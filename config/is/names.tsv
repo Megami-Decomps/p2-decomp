@@ -31819,7 +31819,6 @@ data	08e57ec4	sysModeRequest	reader
 data	08e57ec8	sysModeCurrent	reader	
 data	08e57ecc	sysModeCurrentHigh	reader	
 data	08e57ed0	sysModePrev	reader	
-data	08e57ef8	fldTimerRunning	reader	refs=fldTimerStop,fldTimerFrames
 data	08e57f00	fldTimerFrames	reader	refs=fldTimerDraw,sysSplitDigits,sysGameResetState
 data	08e57f1c	sysModeTitleFlagD	accessor	accessor=sysModeTitle;role=flag
 data	08e57f24	btlGameRecs	type	type=btlClearEncounter
@@ -31958,7 +31957,6 @@ data	08e63f54	menuWinCursor	accessor	accessor=menuWinUpdateAll;role=cursor
 data	08e63f58	menuBgOn	reader	refs=menuDrawBackground
 data	08e63f5c	menuMoneyShown	accessor	accessor=cmpStart
 data	08e63f60	menuSubPanelOn	reader	
-data	08e63f64	menuWinMode	accessor	accessor=menuWinUpdateAll;role=mode
 data	08e63f68	menuPartyStatusShown	accessor	accessor=btlCmdMenuPersonaInit
 data	08e63f6c	menuBattlePartyFlag	accessor	accessor=menuClearBattlePartyFlag
 data	08e63f70	menuGetBattlePartyStatusValue	accessor	accessor=menuGetBattlePartyStatusSetValue

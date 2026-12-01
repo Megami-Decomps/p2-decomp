@@ -97,7 +97,7 @@ char *strcat(char *dst, const char *src);
 char *strchr(const char *, s32);
 s32 strcmp(const char *, const char *);
 char *strcpy(char *dst, const char *src);
-size_t strlen(criFsBinderBindDirectoryWork_t *);
+size_t strlen(const char *s);
 u32 *strncat(strncatWork_t *flags, char *a2, s32 a3);
 s32 strncmp(const char *, const char *, size_t);
 char *strncpy(char *, const char *, size_t);

@@ -1020,10 +1020,10 @@ INCLUDE_ASM(drawCmdSetSemiTrans);
 INCLUDE_ASM(gte_stsxy3);
 INCLUDE_ASM(gte_stsxy3c);
 
-s32 rsin(s16 flags)
+s32 rsin(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (flags & 0xFFF)];
+  v1 = rcossin_tbl[2 * (angle & 0xFFF)];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;

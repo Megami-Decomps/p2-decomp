@@ -1616,9 +1616,9 @@ typedef struct ttlWork_tag {
     f32 emitterY; /* 5fn rw EP 0xbc (1/2 votes) */
     f32 emitterAngle; /* 2fn rw EP 0x90 (1/1 votes) */
     f32 emitterAlpha; /* 3fn rw EP 0xb4 (1/2 votes) */
-    u8 flags; /* 5fn rw EP 0xc4 (1/2 votes) */
+    s8 flags; /* 5fn rw EP 0xc4 (1/2 votes); lb, bltz */
     u8 pad_99[0x3];
-    u32 animTimer; /* 4fn rw EP 0xc0 (1/2 votes) */
+    s32 animTimer; /* 4fn rw EP 0xc0 (1/2 votes); signed div, slti */
     u32 modeTitleFlagC; /* 1fn rw */
     u32 modeTitleCount; /* 1fn rw */
     f32 flashX; /* 2fn w EP 0xb0 (1/1 votes) */
@@ -5976,10 +5976,15 @@ typedef struct menuAreaMarker_tag {
 
 /* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
 typedef struct fldFloorState_tag {
-    u8 map;
-    u8 floor;
-    s8 x;
-    u8 y;
+    union {
+        struct {
+            u8 map;
+            u8 floor;
+            s8 x;
+            u8 y;
+        };
+        s32 id;  /* fldCalcMarkedCell: lw, xor 0x122A000A */
+    };
     s8 xB;
     s8 yB;
     u8 dir;

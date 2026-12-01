@@ -2365,7 +2365,7 @@ s32 drawGetPicturePalette(s32 index)
   return 0;
 }
 
-s32 drawGetPicturePixels(s32 index)
+void *drawGetPicturePixels(s32 index)
 {
   sceGiqPicture_t *v1;
 

@@ -228,19 +228,19 @@ void sndInitSystemSe(void)
     } while (fileUpdateLoadByIdAlloc(0x32C9, (void **)&pack, &size, 0, 231280) != 1);
     packGetEntry(pack, 0, &data, sndBankHeadSize);
     packGetEntry(pack, 1, &body, &sndBankBodySize);
-    sndBankBody[0] = (s32)body;
+    sndBankBody[0] = body;
     sndBankBuf[0] = data;
-    sndBankHead[0] = (s32)data;
+    sndBankHead[0] = data;
     sndBankState[0] = 0;
-    sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, (s32)data, (s32)body);
+    sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, data, body);
     sndBankBuf[0] = pack;
     packGetEntry(pack, 2, &data, sndBankHeadSize);
     packGetEntry(pack, 3, &body, &sndBankBodySize);
-    sndBankBody[1] = (s32)body;
-    sndBankHead[1] = (s32)data;
+    sndBankBody[1] = body;
+    sndBankHead[1] = data;
     sndBankBuf[1] = data;
     sndBankState[1] = 0;
-    sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, (s32)data, (s32)body);
+    sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, data, body);
     sndBankBuf[1] = pack;
 }
 #else
@@ -1429,12 +1429,12 @@ void sndLoadEventBanks(u16 eventId)
         } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, len) != 1);
         packGetEntry(pack, 0, &head, sndBankHeadSize);
         packGetEntry(pack, 1, &body, &sndBankBodySize);
-        sndBankHead[slot] = (s32)head;
+        sndBankHead[slot] = head;
         n++;
-        sndBankBody[slot] = (s32)body;
+        sndBankBody[slot] = body;
         sndBankBuf[slot] = head;
         sndBankState[slot] = 0;
-        sndBankSsId[slot] = sceSsBindSoundData(&sndBankSsData + slot, (s32)head, (s32)body);
+        sndBankSsId[slot] = sceSsBindSoundData(&sndBankSsData + slot, head, body);
         sndBankLoadedId[slot] = bank;
         sndBankBuf[slot] = pack;
     next:

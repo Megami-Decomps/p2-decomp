@@ -189,7 +189,7 @@ s32 drawGetPictureHeight(s32 index);
 u16 *drawDuplicatePicture(s32 index, s32 index2);
 s32 drawDuplicatePictureProc(s32 index);
 s32 drawGetPicturePalette(s32 index);
-s32 drawGetPicturePixels(s32 index);
+void *drawGetPicturePixels(s32 index);
 void drawGetPicturePixelsNop(void);
 drawCmd_t *drawCmdAlloc(u32);
 drawCmd_t *drawCmdAllocUnchecked(s32);
@@ -356,7 +356,7 @@ extern SceUID *movSoundWork;
 extern movPlayLoopWork_t *movMemWork;
 extern SceUID *movPreparePlayPtrB;
 extern s32 movThreadSoundIndex;
-extern criFsBinderBindDirectoryWork_t *saveConfirmText;
+extern char *saveConfirmText;
 extern s32 saveKind;
 extern u32 *savePackData;
 

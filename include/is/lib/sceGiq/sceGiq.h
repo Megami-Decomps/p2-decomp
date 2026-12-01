@@ -150,7 +150,7 @@ s32 sceGiqPictureGetPaletteFrame(sceGiqPicture_t *a1);
 s32 sceGiqPictureSetPaletteFrame2(sceGiqPicture_t *a1, s16 a2);
 s32 sceGiqPictureGetPaletteFrame2(sceGiqPicture_t *a1);
 s32 sceGiqPictureSetDissolve(sceGiqPicture_t *a1, float a2);
-s32 sceGiqPictureGetImagePixels(sceGiqPicture_t *a1, s32 a2, s32 a3);
+void *sceGiqPictureGetImagePixels(sceGiqPicture_t *a1, s32 a2, s32 a3);
 sceGiqImage_t *sceGiqImageGetNext(sceGiqImage_t *);
 s32 sceGiqImageGetUsage(sceGiqImage_t *a1);
 s32 sceGiqImageGetFormat(sceGiqImage_t *a1);

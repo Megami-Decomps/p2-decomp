@@ -140,7 +140,7 @@ void gteRtpsMapClip(f32 x, f32 y, f32 z);
 u32 drawCmdSetSemiTrans(s16, drawCmd_t *);
 void gte_stsxy3(s16 *a1, s16 *a2, s16 *a3);
 s32 gte_stsxy3c(u16 *);
-s32 rsin(s16 flags);
+s32 rsin(s32 angle);
 s32 rcos(s32 angle);
 void gte_SetTransMatrix(u32 *a1);
 void gte_SetRotMatrix(MATRIX *m);

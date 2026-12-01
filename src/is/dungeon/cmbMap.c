@@ -1231,7 +1231,7 @@ INCLUDE_ASM(cmbUpdateMapChara);
 
 #ifdef NON_MATCHING
 /* 457 of 414 words differ: redraft vs union header: 457/414 off (13 reg), size 471 vs 414; flags2 char gives seb vs andi 0xff (proto_fixes row added); switch+ternary uv inset, per-prim vertex writes */
-void cmbAddPrim(char flags, s32 a2, cmbAddPrimWork_t *a3, char flags2)
+void cmbAddPrim(char flags, s32 a2, cmbAddPrimWork_t *a3, u8 flags2)
 {
     drawCmd_t *cmd;
     GuVertexCV16 *vtx0;

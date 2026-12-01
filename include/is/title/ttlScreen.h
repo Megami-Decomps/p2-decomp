@@ -7,7 +7,7 @@
 void ttlInitWork(void);
 void ttlSetStepFlag(void);
 void ttlAddParticle(s32 a1, s32 a2);
-u32 ttlUpdateParticles(void);
+void ttlUpdateParticles(void);
 void ttlUpdateLogoMoves();
 void ttlUpdateFadeIn();
 void ttlUpdateItemMoves(void);
