@@ -107,8 +107,8 @@ record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts
     }
 }
 
-/// The game functions a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
-record Profile(string Name, Totals Totals, int Excluded, List<string> Asm);
+/// The game functions (and, apart, the library functions) a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
+record Profile(string Name, Totals Totals, int Excluded, List<string> Asm, Totals LibTotals, List<string> LibAsm);
 
 record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles)
 {
@@ -180,6 +180,9 @@ static class Measure
         return m.Success ? long.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : -1;
     }
 
+    static List<string> AsmNames(IEnumerable<Func> funcs) =>
+        funcs.Where(f => f.State == "asm").OrderBy(f => f.Addr).Select(f => f.Name).ToList();
+
     /// One profile per config/GAME/profile_NAME.txt: each address maps to the function that starts at or contains it.
     static List<Profile> Profiles(string root, string game, List<Unit> units)
     {
@@ -193,6 +196,7 @@ static class Measure
         foreach (string file in Directory.GetFiles(dir, "profile_*.txt").Order())
         {
             var hit = new HashSet<Func>();
+            var libHit = new HashSet<Func>();
             int excluded = 0;
             foreach (var line in File.ReadLines(file))
             {
@@ -204,14 +208,19 @@ static class Measure
                 int i = starts.BinarySearch(addr);
                 if (i < 0)
                     i = ~i - 1;
-                if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size && !sorted[i].Lib)
+                if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size && sorted[i].Lib)
+                {
+                    libHit.Add(sorted[i].Func);
+                    excluded++;
+                }
+                else if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size)
                     hit.Add(sorted[i].Func);
                 else
                     excluded++;
             }
             string name = Path.GetFileNameWithoutExtension(file)["profile_".Length..];
             result.Add(new Profile(name, Totals.Of(hit), excluded,
-                hit.Where(f => f.State == "asm").OrderBy(f => f.Addr).Select(f => f.Name).ToList()));
+                AsmNames(hit), Totals.Of(libHit), AsmNames(libHit)));
         }
         return result;
     }
@@ -296,6 +305,13 @@ static class Report
                     foreach (string n in p.Asm)
                         w.WriteStringValue(n);
                     w.WriteEndArray();
+                    w.WriteStartObject("lib");
+                    WriteTotals(w, p.LibTotals);
+                    w.WriteEndObject();
+                    w.WriteStartArray("libAsm");
+                    foreach (string n in p.LibAsm)
+                        w.WriteStringValue(n);
+                    w.WriteEndArray();
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -356,6 +372,10 @@ static class Report
             foreach (var p in g.Profiles)
                 Console.WriteLine($"{g.Id} {p.Name} profile: {p.Totals.CFunctions} of {p.Totals.Functions} functions in C, " +
                                   $"{p.Totals.CBytes} of {p.Totals.Bytes} bytes, {p.Totals.Drafts} drafts, {p.Excluded} excluded");
+        foreach (var g in games)
+            foreach (var p in g.Profiles)
+                Console.WriteLine($"{g.Id} {p.Name} profile lib: {p.LibTotals.CFunctions} of {p.LibTotals.Functions} functions in C, " +
+                                  $"{p.LibTotals.CBytes} of {p.LibTotals.Bytes} bytes, {p.LibTotals.Drafts} drafts");
     }
 }
 
