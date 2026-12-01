@@ -3735,7 +3735,7 @@ void sndInitStreams(void)
         s->thread = -1;
         s->nextIndex = -1;
         s->index = -1;
-        *(u32 *)s->pad_8 = 1024;
+        s->fadeStep = 1024;
         s->bufSize = 0x8000;
         s->volume = 0x8000;
         s->readState = 0;
@@ -3821,7 +3821,7 @@ s32 sndStreamStop(s32 ch)
     if (s->active) {
         s->nextIndex = -1;
         s->busy = 1;
-        sceKernelSetEventFlag(s->eventFlag, 2);
+        sceKernelSetEventFlag(s->atrac.eventFlag, 2);
     }
     sndStreamWork[ch].index = -1;
     return -1;
@@ -3846,7 +3846,7 @@ s32 sndStreamRequestWait(s32 track, s32 ch, s32 volume)
             if (track != s->index) {
                 s->nextIndex = track;
                 s->busy = 1;
-                sceKernelSetEventFlag(s->eventFlag, 2);
+                sceKernelSetEventFlag(s->atrac.eventFlag, 2);
                 s->scale = 4096;
                 s->volume = volume;
                 s->bufSize = 0x8000;

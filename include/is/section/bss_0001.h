@@ -497,7 +497,6 @@ extern s32 movSoundFrameCount;
 extern s32 movEndFrame;
 extern s32 movFileDataSize;
 extern s32 movAbortReq;
-extern s32 D_08E55004[49];
 extern u8 saveSavePending[8];
 extern s32 saveDeleteResult;
 extern s32 saveErrorState;

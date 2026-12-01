@@ -45,7 +45,7 @@ extern u8 btlShouchikubaiData_1[2790];
 extern u8 btlActStartCrossFortuneProcBuf[62];
 extern datChar_t datCharTable[174];
 extern u8 sysItemRecTable[32];
-extern itemRec_t datItemRecs[1226];
+extern itemRec_t datItemRecs[714];
 extern btlAreaPackWork_t *btlAreaPackWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */

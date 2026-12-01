@@ -23502,6 +23502,7 @@ data	08c6433c	cmpCardBuildListEndB	accessor	accessor=cmpCardBuildList;role=end
 data	08c64e44	datItemTables_1	reader	refs=datItemTables
 data	08c64e64	cmpConsumableDefs	reader	refs=cmpConsumableBuildList
 data	08c6534c	datItemRecs	type	type=cmpCheckItemUsable
+data	08c6a164	datEnemyRecs	reader	refs=datGetEnemyRec
 data	08c6d964	datFlagSkillTable	reader	
 data	08c6d9b0	datMemberHpSpRates	reader	refs=datSetupUnitStatsFrom,datFlagSkillTable
 data	08c6da10	datResistOverrideTable	reader	

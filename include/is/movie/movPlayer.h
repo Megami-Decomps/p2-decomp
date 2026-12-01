@@ -231,7 +231,7 @@ extern drawCmdCreateSpriteRecWork_t saveFadeRect;
 extern u16 saveStartInstallBufC[22];
 extern u16 saveStartInstallBufD[10];
 extern u16 saveTitleStr[12];
-extern u16 *saveConfirmDialogTable[8];
+extern u16 *saveConfirmDialogTable[7];
 extern u16 saveDetailStr[20];
 extern u16 saveDigitTable[10];
 extern char saveUtf8Table[];
