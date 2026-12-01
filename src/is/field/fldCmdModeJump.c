@@ -21,8 +21,16 @@ void fldCmd_BTLEVT(u32 *a1, u8 *a2)
   *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_SHOPLOAD);
-INCLUDE_ASM(fldCmd_SHOP);
+void fldCmd_SHOPLOAD(s32 a1, u8 *a2)
+{
+    shopLoadForEvent(a2);
+}
+
+void fldCmd_SHOP(s16 *a1, u8 *a2)
+{
+    fldRequestShop(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_NENTRY);
 
 void fldCmd_MOVIE(s32 *a1, u8 *a2)

@@ -20,7 +20,17 @@ frmInitEnableMapWork_t *sysCheckPartyLeaderProcF(btlResClearFieldCDrawWork_t *a1
 }
 
 INCLUDE_ASM(sysCheckPartyLeaderProcG);
-INCLUDE_ASM(sysCheckPartyLeaderProcH);
+
+frmInitEnableMapWork_t *sysCheckPartyLeaderProcH(btlResClearFieldCDrawWork_t *btlWork8917DA4)
+{
+  frmInitEnableMapWork_t *result;
+  btlWork8917DA4->unitTaskNop = btlFusionUnitUpdateDraw;
+  result = frmFindUnitTask(btlWork8917DA4);
+  if (result)
+    return (frmInitEnableMapWork_t *)frmEnableListRun(btlWork8917DA4);
+  return result;
+}
+
 INCLUDE_ASM(sysCheckPartyLeaderProcI);
 INCLUDE_ASM(sysCheckPartyLeaderProcJ);
 INCLUDE_ASM(sysCheckPartyLeaderDraw);

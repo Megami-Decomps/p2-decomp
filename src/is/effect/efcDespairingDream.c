@@ -3,7 +3,18 @@
 #include "effect/efcDespairingDream.h"
 
 INCLUDE_ASM(efcSkillReminiscenceWave);
-INCLUDE_ASM(efcReminiscenceWaveInitHit);
+
+s32 efcReminiscenceWaveInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcReminiscenceWaveSlot;
+  v2 = efcReminiscenceWaveSys;
+  obj->slot = efcReminiscenceWaveSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcReminiscenceWaveUpdateHit(efcObj_t *obj)
 {
@@ -28,7 +39,18 @@ s32 efcDelusionChannelingUpdateModel(efcChannelingModel_t *a1)
 }
 
 INCLUDE_ASM(efcSkillDelusionChanneling);
-INCLUDE_ASM(efcDelusionChannelingInitHit);
+
+s32 efcDelusionChannelingInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcDelusionChannelingSlot;
+  v2 = efcDelusionChannelingSys;
+  obj->slot = efcDelusionChannelingSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcDelusionChannelingUpdateHit(efcObj_t *obj)
 {
@@ -37,7 +59,13 @@ s32 efcDelusionChannelingUpdateHit(efcObj_t *obj)
 
 INCLUDE_ASM(efcDelusionChannelingHitMain);
 INCLUDE_ASM(efcDespairingDreamInitModel);
-INCLUDE_ASM(efcDespairingDreamInitLight);
+
+s32 efcDespairingDreamInitLight(s32 *elem)
+{
+    elem[2] = efcDespairingDreamSlot;
+    return -1;
+}
+
 INCLUDE_ASM(efcDespairingDreamUpdateLight);
 INCLUDE_ASM(efcSkillDespairingDream);
 INCLUDE_ASM(efcDespairingDreamInitSprite);

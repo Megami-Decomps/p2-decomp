@@ -218,7 +218,7 @@ void saveInitDeleteAutoLoad(s32 list);
 void saveInitDeleteAutoSave(void);
 s32 saveProcConfirmDeleteListSave(void);
 s32 saveDeleteMain(saveKind kind);
-void saveSetGameDetail(void);
+void saveSetGameDetail(s32);
 void saveSetDefaultDetail(void);
 void saveConfirmDialogUpdate(s32 draw);
 s32 saveStartInstall(void);

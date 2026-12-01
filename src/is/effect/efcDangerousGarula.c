@@ -1,21 +1,76 @@
-#include "include_asm.h"
+#include "common.h"
+#include "battle/btlOrder.h"
+#include "effect/efcDangerousGarula.h"
+#include "lib/crt/crt0.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcDangerousGarulaInitCore_374);
-INCLUDE_ASM(efcDangerousGarulaUpdateCore_374);
+
+s32 efcDangerousGarulaUpdateCore_374(efcGarulaUpdateCore374Work_t *a1)
+{
+    s32 idx;
+    sprObj_t *p;
+
+    idx = a1->sprObj;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    p->scale = a1->scale;
+    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_374->checkRunningNop)(
+        p, efcDangerousGarulaPos_374, 0);
+    return 0;
+}
+
 INCLUDE_ASM(efcDangerousGarulaInitDebris_374);
 INCLUDE_ASM(efcDangerousGarulaUpdateDebris_374);
 INCLUDE_ASM(efcDangerousGarulaInitBlast_374);
 INCLUDE_ASM(efcDangerousGarulaUpdateBlast_374);
 INCLUDE_ASM(efcSkillDangerousGarula_374);
 INCLUDE_ASM(efcDangerousGarulaInitCore_375);
-INCLUDE_ASM(efcDangerousGarulaUpdateCore_375);
+
+s32 efcDangerousGarulaUpdateCore_375(efcGarulaUpdateCore374Work_t *a1)
+{
+    s32 idx;
+    sprObj_t *p;
+
+    idx = a1->sprObj;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    p->scale = a1->scale;
+    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_375->checkRunningNop)(
+        p, efcDangerousGarulaPos_375, 0);
+    return 0;
+}
+
 INCLUDE_ASM(efcDangerousGarulaInitDebris_375);
 INCLUDE_ASM(efcDangerousGarulaUpdateDebris_375);
 INCLUDE_ASM(efcDangerousGarulaInitBlast_375);
 INCLUDE_ASM(efcDangerousGarulaUpdateBlast_375);
 INCLUDE_ASM(efcSkillDangerousGarula_375);
 INCLUDE_ASM(efcDangerousGarulaInitCore_376);
-INCLUDE_ASM(efcDangerousGarulaUpdateCore_376);
+
+s32 efcDangerousGarulaUpdateCore_376(efcGarulaUpdateCore376Work_t *a1)
+{
+    s32 idx;
+    sprObj_t *p;
+
+    idx = a1->sprObj;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    p->scale = a1->scale;
+    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_376->checkRunningNop)(
+        p, efcDangerousGarulaPos_376, 0);
+    return 0;
+}
+
 INCLUDE_ASM(efcDangerousGarulaInitDebris_376);
 INCLUDE_ASM(efcDangerousGarulaUpdateDebris_376);
 INCLUDE_ASM(efcDangerousGarulaInitBlast_376);

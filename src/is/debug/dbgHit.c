@@ -11,8 +11,29 @@ INCLUDE_ASM(dbgHitDrawRectList);
 INCLUDE_ASM(dbgHitDrawBox);
 INCLUDE_ASM(dbgHitDrawCursorUpdate);
 INCLUDE_ASM(dbgHitDrawCursorUpdateB);
-INCLUDE_ASM(dbgHitDrawCursorUpdateC);
-INCLUDE_ASM(dbgHitDrawCursorUpdateD);
+
+void dbgHitDrawCursorUpdateC(void)
+{
+  if (D_08D3726C != 0x15E)
+  {
+    D_08D3726C = 0x15E;
+    D_08D37268 = 0;
+  }
+  if (D_08D37268 < 10)
+    D_08D37268++;
+}
+
+void dbgHitDrawCursorUpdateD(void)
+{
+  if (D_08D3726C != 0x15F)
+  {
+    D_08D3726C = 0x15F;
+    D_08D37268 = 0;
+  }
+  if (D_08D37268 < 10)
+    D_08D37268++;
+}
+
 INCLUDE_ASM(dbgHitDrawCursorProc);
 INCLUDE_ASM(dbgHitDrawCursor);
 INCLUDE_ASM(dbgEditCollectHits);
@@ -29,6 +50,17 @@ void dbgHitEditMenuNop(void)
 INCLUDE_ASM(dbgModelPrintLoop);
 INCLUDE_ASM(dbgAttrEditMenuUpdate);
 INCLUDE_ASM(dbgAttrEditMenuUpdateB);
-INCLUDE_ASM(dbgAttrEditMenuUpdateC);
+
+void dbgAttrEditMenuUpdateC(void)
+{
+  if (D_08D372A4 != 0x1C2)
+  {
+    D_08D372A4 = 0x1C2;
+    D_08D372A0 = 0;
+  }
+  if (D_08D372A0 < 10)
+    D_08D372A0++;
+}
+
 INCLUDE_ASM(dbgModelMenuSet);
 INCLUDE_ASM(dbgAttrEditMenu);

@@ -8,7 +8,7 @@ void btlFusionCondInitLayout(s32 a1);
 s32 btlCheckAnyFusionSpellKnownGet(void);
 s32 btlCheckAnyFusionSpellKnown(void);
 void btlCloseFusionCondText(void);
-s32 btlCloseFusionCondTextSet(void);
+void btlCloseFusionCondTextSet(void);
 void btlCloseFusionCondTextGet(void);
 void btlFusionCondInitListSet(u16 a1);
 s32 btlCloseFusionCondTextProc(void);

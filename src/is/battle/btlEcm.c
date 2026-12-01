@@ -1,5 +1,9 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEcm.h"
+#include "battle/btlProject.h"
+#include "encount/encRoll.h"
+#include "section/bss_0001.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(btlEcmInit);
@@ -30,7 +34,12 @@ INCLUDE_ASM(btlEcmRequestLoad);
 INCLUDE_ASM(btlEcmUpdateLoad);
 INCLUDE_ASM(btlEcmCheckLoading);
 INCLUDE_ASM(btlEcmGetPartyFormation);
-INCLUDE_ASM(btlEcmGetEnemyFormation);
+
+u32 *btlEcmGetEnemyFormation(void)
+{
+  return btlEcmGetFormationRec(btlEcmEventTable[8 * btlEcmWork->battleId + 2]);
+}
+
 INCLUDE_ASM(btlEcmGetEventEnemy);
 
 void btlEcmGetEventEnemyNop(void)
@@ -62,20 +71,39 @@ s32 btlEcmCheckFileBusy(void)
 
 INCLUDE_ASM(btlEcmMatchWaitKey);
 INCLUDE_ASM(btlEcmCmdPload);
-INCLUDE_ASM(btlEcmCheckLoadDone);
+
+s32 btlEcmCheckLoadDone(void *args)
+{
+  return btlEffectLoadNext() != 1;
+}
+
 INCLUDE_ASM(btlEcmCmdMload);
 INCLUDE_ASM(btlEcmPlayDemonSe);
 INCLUDE_ASM(btlEcmCheckSeLoaded);
 INCLUDE_ASM(func_0896B0BC);
 INCLUDE_ASM(btlEcmStopDemonSe);
 INCLUDE_ASM(btlEcmCmdEvent);
-INCLUDE_ASM(btlEcmCheckCameraMove);
-INCLUDE_ASM(btlEcmCheckCameraTurn);
+
+s32 btlEcmCheckCameraMove(void *args)
+{
+    return btlCameraCheckBusy() == 1;
+}
+
+s32 btlEcmCheckCameraTurn(void *args)
+{
+    return btlEcmCheckCameraTurnGet() == 1;
+}
+
 INCLUDE_ASM(btlEcmCmdHiki);
 INCLUDE_ASM(btlEcmCmdCamera);
 INCLUDE_ASM(btlEcmCmdCenter);
 INCLUDE_ASM(btlEcmCmdScr);
-INCLUDE_ASM(btlEcmCheckCameraBusy);
+
+s32 btlEcmCheckCameraBusy(void *args)
+{
+    return btlCameraCheckBusy() == 1;
+}
+
 INCLUDE_ASM(btlEcmCmdCharatoumei);
 INCLUDE_ASM(btlEcmClearVars);
 INCLUDE_ASM(btlEcmCmdBukiparg);

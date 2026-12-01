@@ -13,7 +13,7 @@ s32 efcThunderInfernoUpdateSprite(efcObj_t *);
 extern efcThunderInfernoWork_t *efcThunderInfernoWork;
 extern s32 efcThunderInfernoMainPool;
 extern s32 efcThunderInfernoPool;
-extern efcThunderInfernoSlotCur_t *efcThunderInfernoSlotCur;
+extern efcSlot_t *efcThunderInfernoSlotCur;
 extern efcSys_t *efcThunderInfernoSpriteSys;
 extern struct efcSlot_tag *efcThunderInfernoMainSlotCur;
 extern struct efcSys_tag *efcThunderInfernoSys;

@@ -66,7 +66,7 @@ void btlEcmCmdBukiparg(s32 a1);
 void **btlEcmCmdBankload(s16 a1, s32 a2);
 s32 btlEcmFindUnitByChar(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 btlEcmWaitHoldColor(btlEcmWaitHoldColorWork_t *a1);
-s32 btlEcmCmdFocus(s16 a1, s32 a2, s16 a3, s32 a4);
+s32 btlEcmCmdFocus(s32 a1, s32 a2, s32 a3, s32 a4);
 void btlEcmCmdBukiset(s32 a1);
 s32 btlEcmWaitPcome(s16 *a1);
 s32 btlEcmCmdCharawait(s16 a1);

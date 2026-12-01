@@ -1,15 +1,23 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "debug/dbgMenu.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "section/bss_0001.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fontDrawStrChars);
-INCLUDE_ASM(fontDrawStrDraw);
+
+void fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
+{
+    fontDrawStrChars(a1, a2, a3, a4, a5, a6, a7, a8, a9, 0, 1);
+}
+
 INCLUDE_ASM(fontDrawStrDrawB);
 INCLUDE_ASM(fontDrawStr);
 INCLUDE_ASM(fontDrawStrCenter);
@@ -35,7 +43,14 @@ INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpenWait);
 INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpen);
 INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpenProc);
 INCLUDE_ASM(btlCmdMenuSkillDraw);
-INCLUDE_ASM(btlCmdMenuOrderInit);
+
+void btlCmdMenuOrderInit(s32 a1)
+{
+    btlOrderMenuSaveAndStart();
+    btlOrderMenuBuildListArg1(0);
+    menuStartSideBarMoveIn();
+}
+
 INCLUDE_ASM(btlCmdMenuOrderDraw);
 INCLUDE_ASM(btlResultGetItemTypeIcon);
 INCLUDE_ASM(btlGetInfoBarAlias);
@@ -47,7 +62,12 @@ INCLUDE_ASM(btlCalcTargetCursorPos);
 INCLUDE_ASM(btlCmdMenuPersonaClearRecsInit);
 INCLUDE_ASM(btlCmdMenuPersonaClearRecs);
 INCLUDE_ASM(btlDrawBeginBattleMes);
-INCLUDE_ASM(btlCmdMenuMemberSlideOutProc);
+
+void btlCmdMenuMemberSlideOutProc(void)
+{
+    btlSetSkillCursorInit();
+    menuStartSideBarMoveIn();
+}
 
 s32 btlCmdMenuMemberSlideOut(btlCmdMenuMemberSlideOutWork_t *a1)
 {
@@ -82,7 +102,17 @@ INCLUDE_ASM(mmpAnalyzeInitBattleCalc);
 INCLUDE_ASM(mmpAnalyzeSetupUnitDemon);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoWaitOpen);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoDraw);
-INCLUDE_ASM(comCmdPADJMPSet);
+
+void comCmdPADJMPSet(void)
+{
+    btlWork_t *v0;
+
+    v0 = btlWork;
+    v0->selDstX = 31457280;
+    v0->selState = 1;
+    v0->selDelay = 0;
+}
+
 INCLUDE_ASM(btlCmdMenuItemDrawWinSet);
 INCLUDE_ASM(btlCmdMenuItemDrawWin);
 INCLUDE_ASM(btlCmdMenuPersonaViewInit);
@@ -151,10 +181,76 @@ u8 *j_btlFusionCondResetLayout(void)
 
 INCLUDE_ASM(btlCmdMenuFusionDrawHelp);
 INCLUDE_ASM(btlCmdMenuOrderHelpDrawProc);
-INCLUDE_ASM(btlCmdMenuOrderHelpDraw);
+
+void btlCmdMenuOrderHelpDraw(btlOrderHelpFusionCond_t *a1)
+{
+    menuDrawHelpBarPlain(btlCmdMenuOrderHelpLabel, 0, 0, btlCmdMenuOrderHelpText);
+    drawButtonPrompt(0x14, 383, 6, 0);
+    drawButtonPrompt(0x14, 431, 6, 1);
+    menuDrawRect(0x21, 0, 0, 480, 272, 0x80000000, 0x80000000, 0x80000000, 0x80000000);
+    btlOrderHelpDrawFusionCond(a1);
+}
+
+#ifdef NON_MATCHING
+/* 23 of 23 words differ: topY/topStepY closed; 16 off: retail clears topX..topStepY as one 32-byte block (memset order 0,0x1C,4..0x18 via base+0x4C) whose stores alias btlWork (reload, first store kept); memset(&topX,0,32) reproduces the order but gcc drops the reload (tmp/btlDrawFusionContinueWinInit.memset.c); needs a sub-struct type for top* (header_gaps) */
+btlWork_t *btlDrawFusionContinueWinInit(menuWin_t *menuWin)
+{
+    btlWork_t *work;
+
+    work = btlWork;
+    work->topX = 0;
+    work->topStepY = 0;
+    work->topY = 0;
+    work->topState = 0;
+    work->topDstX = 0;
+    work->topDstY = 0;
+    work->topDelay = 0;
+    work->topStepX = 0;
+    work = btlWork;
+    work->pos = 1;
+    work->topDstX = 0xA0000;
+    work->topDstY = 0x520000;
+    work->topX = 0xA0000;
+    work->topY = 0x520000;
+    work->topState = 1;
+    work->topDelay = 0;
+    return work;
+}
+#else
 INCLUDE_ASM(btlDrawFusionContinueWinInit);
+#endif
+
 INCLUDE_ASM(btlDrawFusionContinueWin);
+
+#ifdef NON_MATCHING
+/* 23 of 23 words differ: topY/topStepY closed; 16 off: retail clears topX..topStepY as one 32-byte block (memset order 0,0x1C,4..0x18 via base+0x4C) whose stores alias btlWork (reload, first store kept); memset(&topX,0,32) reproduces the order but gcc drops the reload (tmp/btlDrawFusionContinueWinInit.memset.c); needs a sub-struct type for top* (header_gaps) */
+btlWork_t *btlDrawActionConfirmWinInit(menuWin_t *menuWin)
+{
+    btlWork_t *work;
+
+    work = btlWork;
+    work->topX = 0;
+    work->topStepY = 0;
+    work->topY = 0;
+    work->topState = 0;
+    work->topDstX = 0;
+    work->topDstY = 0;
+    work->topDelay = 0;
+    work->topStepX = 0;
+    work = btlWork;
+    work->pos = 1;
+    work->topDstX = 0xA0000;
+    work->topDstY = 0x520000;
+    work->topX = 0xA0000;
+    work->topY = 0x520000;
+    work->topState = 1;
+    work->topDelay = 0;
+    return work;
+}
+#else
 INCLUDE_ASM(btlDrawActionConfirmWinInit);
+#endif
+
 INCLUDE_ASM(btlDrawActionConfirmWin);
 INCLUDE_ASM(btlDrawInfoFrame);
 INCLUDE_ASM(btlSkillInfoDraw);
@@ -169,7 +265,11 @@ void btlInfoBarShowNop(void)
 {
 }
 
-INCLUDE_ASM(btlInfoBarHide);
+void btlInfoBarHide(void)
+{
+    sysCallbackRemove(btlInfoBarDraw);
+}
+
 INCLUDE_ASM(btlPanelSlideStart);
 INCLUDE_ASM(btlPanelSlideReset);
 INCLUDE_ASM(btlDrawActionName);
@@ -182,8 +282,17 @@ void btlPartySelWinSyncNop(void)
 }
 
 INCLUDE_ASM(btlPartySelWinCheckIdle);
-INCLUDE_ASM(btlPartySelSetMode);
-INCLUDE_ASM(btlPartySelWinOpen);
+
+void btlPartySelSetMode(s32 mode)
+{
+    btlWork->mode = mode;
+}
+
+void btlPartySelWinOpen(void)
+{
+    menuWinOpen(0, btlPartySelWinInit, btlPartySelWinUpdate, btlPartySelWinDraw);
+}
+
 INCLUDE_ASM(func_08829F54);
 INCLUDE_ASM(btlCopyLabelStr);
 INCLUDE_ASM(btlPartyPanelShow);
@@ -193,8 +302,17 @@ INCLUDE_ASM(btlFreeAllPictures);
 INCLUDE_ASM(func_0882A11C);
 INCLUDE_ASM(btlWaitIconStart);
 INCLUDE_ASM(btlPartyPanelDraw);
-INCLUDE_ASM(btlSetMesStr);
-INCLUDE_ASM(btlSetChoiceStr);
+
+void btlSetMesStr(u16 *str)
+{
+    btlWork->str = str;
+}
+
+void btlSetChoiceStr(s32 index, u16 *str)
+{
+    btlChoiceStrs[index] = str;
+}
+
 INCLUDE_ASM(btlMainWinDeactivate);
 INCLUDE_ASM(btlChoiceWinOpen);
 INCLUDE_ASM(btlPartyPanelFadeOut);
@@ -206,7 +324,11 @@ void btlWinUpdateNop(menuWin_t *win)
 INCLUDE_ASM(btlWaitIconDraw);
 INCLUDE_ASM(func_0882A570);
 INCLUDE_ASM(btlFreeRecPicture);
-INCLUDE_ASM(btlPerMoveTask);
+
+void btlPerMoveTask(void)
+{
+    menuUpdatePartyStatusSlide(5);
+}
 
 void btlPerMoveStart()
 {
@@ -214,7 +336,11 @@ void btlPerMoveStart()
     sysCallbackAdd(btlPerMoveTask, 0);
 }
 
-INCLUDE_ASM(btlPerMoveStop);
+void btlPerMoveStop(void)
+{
+    sysCallbackRemove(btlPerMoveTask);
+}
+
 INCLUDE_ASM(btlInitCmdMarks);
 INCLUDE_ASM(func_0882A808);
 INCLUDE_ASM(btlUpdateCmdMarkAnim);
@@ -232,8 +358,17 @@ s32 btlMesFadeGetState(void)
     return btlMesFadeState;
 }
 
-INCLUDE_ASM(btlMesFadeCheckBusy);
-INCLUDE_ASM(btlMesFadeReset);
+s32 btlMesFadeCheckBusy(void)
+{
+    return btlMesFadeState == 0 || btlMesFadeState == 2;
+}
+
+void btlMesFadeReset(void)
+{
+    btlMesFadeCount = 0;
+    btlMesFadeState = 0;
+}
+
 INCLUDE_ASM(btlMesFadeDraw);
 INCLUDE_ASM(btlCmdMenuHidePanels);
 INCLUDE_ASM(btlCmdMenuHidePanelsProc);
@@ -251,12 +386,21 @@ void btlDrawWaitIconRun()
     sysCallbackAdd((void (*)())btlDrawWaitIcon, 0);
 }
 
-INCLUDE_ASM(btlRemoveWaitIcon);
+void btlRemoveWaitIcon(void)
+{
+    sysCallbackRemove(btlDrawWaitIcon);
+}
+
 INCLUDE_ASM(btlSetCmdVoice);
 INCLUDE_ASM(btlClearTargetInfoRects);
 INCLUDE_ASM(comCmdREACTRECProc);
 INCLUDE_ASM(btlClearTargetInfoRect);
-INCLUDE_ASM(func_0882B248);
+
+void func_0882B248(void)
+{
+    btlWork->cmdMenuOpenFlag = 1;
+}
+
 INCLUDE_ASM(btlCmdMenuFusionConfirmUpdate);
 INCLUDE_ASM(btlCmdMenuFusionUpdate);
 INCLUDE_ASM(btlDrawTargetCursor);
@@ -283,7 +427,15 @@ void btlPartySelWinDrawHelp(menuWin_t *menuWin)
 }
 
 INCLUDE_ASM(btlPartySelWinDraw);
-INCLUDE_ASM(btlCmdMenuAnalyzeDraw);
+
+void btlCmdMenuAnalyzeDraw(menuWin_t *menuWin)
+{
+    menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, btlCmdMenuMesSelectTarget);
+    drawButtonPrompt(0x14, 383, 6, 0);
+    drawButtonPrompt(0x14, 431, 6, 1);
+    btlDrawTargetCursor();
+    btlDrawTargetInfo();
+}
 
 void btlCmdMenuSkillTargetDraw(menuWin_t *menuWin)
 {

@@ -105,21 +105,34 @@ void stsBuildSkillListNopC(void)
 }
 
 INCLUDE_ASM(func_08856F70);
-INCLUDE_ASM(stsDrawStatusEquipAlpha);
+
+void stsDrawStatusEquipAlpha(u8 unit, u8 kind, u32 layer, s32 x, s32 y, s32 alphaPercent)
+{
+    func_08856F70(unit, kind, layer, x, y, alphaPercent);
+}
+
 INCLUDE_ASM(stsDrawStatusEquip);
 
 void stsDrawStatusEquipNop(void)
 {
 }
 
-INCLUDE_ASM(stsGetFirstSkillId);
+datSkill stsGetFirstSkillId(u8 unit)
+{
+    return stsSkillList[8 * unit];
+}
 
 void stsGetFirstSkillIdNop(void)
 {
 }
 
 INCLUDE_ASM(stsSetSkillRowColor);
-INCLUDE_ASM(stsCheckSkillHelpMoving);
+
+s32 stsCheckSkillHelpMoving(void)
+{
+    return stsSkillHelpState == 0 || stsSkillHelpState == 2;
+}
+
 INCLUDE_ASM(stsDrawSkillHelp);
 INCLUDE_ASM(stsUpdateSkillCursor);
 INCLUDE_ASM(stsResetSkillCursor);
@@ -151,10 +164,20 @@ void stsResetSkillCursorNopE(void)
 INCLUDE_ASM(stsSetSkillHelpOpen);
 INCLUDE_ASM(stsSetupStatusObjs);
 INCLUDE_ASM(func_0885768C);
-INCLUDE_ASM(stsDrawSkillListAlpha);
+
+u32 stsDrawSkillListAlpha(u32 layer, s32 x, s32 y, u8 unit, s32 alphaPercent)
+{
+    return func_0885768C(layer, x, y, unit, alphaPercent);
+}
+
 INCLUDE_ASM(stsDrawSkillList);
 INCLUDE_ASM(func_08857984);
-INCLUDE_ASM(stsDrawSkillListColorAlpha);
+
+s32 stsDrawSkillListColorAlpha(u32 layer, s32 x, s32 y, u8 unit, s32 alphaPercent, s32 mode)
+{
+    return func_08857984(layer, x, y, unit, alphaPercent, mode);
+}
+
 INCLUDE_ASM(stsDrawSkillListColor);
 
 void stsDrawSkillListColorNop(void)

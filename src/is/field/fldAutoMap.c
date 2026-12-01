@@ -92,7 +92,10 @@ s32 fldGetMapReady(void)
     return fldMapReady;
 }
 
-INCLUDE_ASM(qstGetEditPos);
+s32 *qstGetEditPos(void)
+{
+    return &qstEditPos;
+}
 
 void fldSetCursorDrawMode(s32 a1)
 {

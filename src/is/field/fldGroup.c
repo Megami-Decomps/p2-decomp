@@ -98,7 +98,15 @@ void fldClearSpriteFlag(void)
     fldSpriteFlag = 0;
 }
 
-INCLUDE_ASM(evtClearStartScriptsFlag);
+s32 evtClearStartScriptsFlag(void)
+{
+    s32 result;
+
+    result = evtStartScriptsFlagB;
+    evtStartScriptsFlagB = 0;
+    return result;
+}
+
 INCLUDE_ASM(evtClearStartScriptsFlagCalc);
 
 void evtClearStartScriptsFlagCalcB(s32 a1)
@@ -138,7 +146,11 @@ INCLUDE_ASM(dbgEditorMoveCharaProcC);
 INCLUDE_ASM(sysRequestClear);
 INCLUDE_ASM(sysRequestField);
 INCLUDE_ASM(sysRequestMode3);
-INCLUDE_ASM(mapRequestExitSet);
+
+void mapRequestExitSet(s32 a1, s32 a2)
+{
+    sysRequestKind[0] = 17;
+}
 
 void sysSetRequestArgs(s32 a1)
 {
@@ -154,7 +166,13 @@ INCLUDE_ASM(sysRequestTitle);
 INCLUDE_ASM(sysRequestEvent);
 INCLUDE_ASM(sysRequestPrepare);
 INCLUDE_ASM(fldRequestSave);
-INCLUDE_ASM(shopSetEventFileFlagSet);
+
+void shopSetEventFileFlagSet(void)
+{
+    shopEventFileFlag2c = 0;
+    shopEventFileFlag30 = 0;
+    shopEventFileFlag34 = 0;
+}
 
 void shopSetEventFileFlag34(s32 a1)
 {
@@ -176,7 +194,12 @@ INCLUDE_ASM(fldRequestShop);
 INCLUDE_ASM(fldRequestShopProc);
 INCLUDE_ASM(sysRequestCasino);
 INCLUDE_ASM(sysRequestCasinoSet);
-INCLUDE_ASM(eflwDisableExitMap);
+
+void eflwDisableExitMap(void)
+{
+    sysRequestClearFlagB[0] = 1;
+}
+
 INCLUDE_ASM(eflwRequestExitMap);
 INCLUDE_ASM(eflwGetBranchEntry);
 INCLUDE_ASM(sysRunRequest);

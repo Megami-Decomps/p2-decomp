@@ -1,5 +1,4 @@
 #include "common.h"
-#include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpStatus.h"
 #include "menu/menuCommon.h"
@@ -44,7 +43,11 @@ INCLUDE_ASM(cmpPersonaUpdateMove);
 INCLUDE_ASM(cmpPersonaSetCursorMember);
 INCLUDE_ASM(cmpPersonaGetCursorId);
 INCLUDE_ASM(cmpInitSubMenuListParty);
-INCLUDE_ASM(cmpPersonaGetWinCursor);
+
+s32 cmpPersonaGetWinCursor(void)
+{
+    return cmpPersonaWork.menuWin->cursor;
+}
 
 void cmpPersonaInitCursor(void)
 {

@@ -52,7 +52,11 @@ s32 sndPlayBgmVol(u32 track, s32 ch, s32 vol)
     return sndPlayBgm(track, ch, vol);
 }
 
-INCLUDE_ASM(sndPlayBgmDefault);
+s32 sndPlayBgmDefault(u32 track, s32 ch)
+{
+    return sndPlayBgm(track, ch, 0x8000);
+}
+
 INCLUDE_ASM(sndChangeBgm);
 
 s32 sndChangeBgmVol(u32 track, s32 ch, s32 vol)
@@ -60,13 +64,26 @@ s32 sndChangeBgmVol(u32 track, s32 ch, s32 vol)
     return sndChangeBgm(track, ch, vol);
 }
 
-INCLUDE_ASM(sndChangeBgmDefault);
+s32 sndChangeBgmDefault(u32 track, s32 ch)
+{
+    return sndChangeBgm(track, ch, 0x8000);
+}
+
 INCLUDE_ASM(sndPlaySe);
 INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
 INCLUDE_ASM(sndPlayEventSe);
-INCLUDE_ASM(sndPlayTimeaSe);
-INCLUDE_ASM(sndPlayVelvetSe);
+
+s32 sndPlayTimeaSe(s32 note)
+{
+    return sndPlaySe(16, note);
+}
+
+s32 sndPlayVelvetSe(s32 note)
+{
+    return sndPlaySe(16, note);
+}
+
 INCLUDE_ASM(sndPlayCasinoSe);
 INCLUDE_ASM(func_08846654);
 INCLUDE_ASM(sndPlayUnitSe);
@@ -125,7 +142,11 @@ void sndPlayEventSoundVol(s32 id, s32 vol)
     sndRequestEventSound(id, vol);
 }
 
-INCLUDE_ASM(sndPlayEventSound);
+void sndPlayEventSound(s32 id)
+{
+    sndRequestEventSound(id, 0x8000);
+}
+
 INCLUDE_ASM(sndControlEventSound);
 INCLUDE_ASM(sndFadeEventSound);
 INCLUDE_ASM(sndStopEventSound);

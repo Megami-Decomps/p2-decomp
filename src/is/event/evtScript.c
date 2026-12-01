@@ -5,9 +5,13 @@
 #include "event/evtTkEffect.h"
 #include "field/fldParty.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
+#include "shop/shopMain.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(evtQuakeInit);
 INCLUDE_ASM(evtQuakeGetCamera);
@@ -72,12 +76,29 @@ INCLUDE_ASM(evtMesApplyFadeOut);
 INCLUDE_ASM(evtSelectDrawPrompt);
 INCLUDE_ASM(evtWaitReturnTitle);
 INCLUDE_ASM(evtDrawReturnLabel);
-INCLUDE_ASM(evtRequestReturnTitle);
-INCLUDE_ASM(evtClearAltPicMode);
+
+s32 evtRequestReturnTitle(void)
+{
+    ttlSetReturnFlag();
+    return 1;
+}
+
+void evtClearAltPicMode(void)
+{
+    shopSetAltPicMode(0);
+    menuSetMesPicAltMode(0);
+}
+
 INCLUDE_ASM(evtSetAltPicMode);
 INCLUDE_ASM(evtWorkAllocMes);
 INCLUDE_ASM(evtUpdatePartyPanel);
-INCLUDE_ASM(evtMesBoxClose);
+
+void evtMesBoxClose(void)
+{
+    evtMesBandActive = 0;
+    menuMesBandClose(0);
+}
+
 INCLUDE_ASM(evtMesCancelFadeOut);
 INCLUDE_ASM(evtMesDrawChars);
 INCLUDE_ASM(evtMain);
@@ -136,7 +157,25 @@ INCLUDE_ASM(evtDbufInit);
 INCLUDE_ASM(evtDbufSwap);
 INCLUDE_ASM(evtDbufAlloc);
 INCLUDE_ASM(evtMesPoolInit);
+
+#ifdef NON_MATCHING
+/* 9 of 8 words differ: register order: retail keeps count-1 in v0 (the return) and moves free through v1; gcc does the reverse and adds a move v0,v1. Tried free local and direct forms */
+s32 evtPoolPop(u32 *a1, evtPoolPopWork_t *a2)
+{
+    s32 *v3;
+    s32 result;
+
+    *a1 = a2->free;
+    v3 = (s32 *)*a2->free;
+    result = a2->count - 1;
+    a2->count = result;
+    a2->free = v3;
+    return result;
+}
+#else
 INCLUDE_ASM(evtPoolPop);
+#endif
+
 INCLUDE_ASM(evtPoolPush);
 INCLUDE_ASM(evtPoolPopNode);
 
@@ -148,7 +187,12 @@ void evtMesSetGlyphSpacing(s32 spacing)
 INCLUDE_ASM(evtMesGetRunLength);
 INCLUDE_ASM(evtMesGetStrLength);
 INCLUDE_ASM(evtMesSetTextMode);
-INCLUDE_ASM(evtMesTextSetSpeed);
+
+void evtMesTextSetSpeed(evtMesPool_t *text, s16 n)
+{
+    text->mesCtrlSelectValueC = n;
+}
+
 INCLUDE_ASM(evtMesTextSetDelay);
 INCLUDE_ASM(evtMesTextAppend);
 INCLUDE_ASM(evtMesTextCheckDone);
@@ -156,7 +200,12 @@ INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
 INCLUDE_ASM(evtMesPoolFree);
 INCLUDE_ASM(evtMesTextAdd);
-INCLUDE_ASM(evtMesSetColor);
+
+void evtMesSetColor(u8 color)
+{
+    evtMesColor[0] = color;
+}
+
 INCLUDE_ASM(evtMesGetEntry);
 INCLUDE_ASM(evtMesPoolAlloc);
 INCLUDE_ASM(evtMesTextCreateAscii);
@@ -188,7 +237,17 @@ void evtSelectUpdateSet(void)
 INCLUDE_ASM(evtSelectUpdate);
 INCLUDE_ASM(evtSelectClearFlag);
 INCLUDE_ASM(scrInitWork);
+
+#ifdef NON_MATCHING
+/* 1 of 4 words differ: nonmatch: asm lh 0x8 (s16 read of the word at buf[2]); header buf is s32[3] in btlEcmWorkScrBuf_t. Needs the s16 member layout (header gap) */
+s32 scrSetProcFlagGet(void)
+{
+    return scrPack->buf[2];
+}
+#else
 INCLUDE_ASM(scrSetProcFlagGet);
+#endif
+
 INCLUDE_ASM(scrSetProcFlagGetB);
 
 void scrSetProcFlag(s32 a1)
@@ -198,11 +257,20 @@ void scrSetProcFlag(s32 a1)
 
 INCLUDE_ASM(scrRunThreads);
 INCLUDE_ASM(scrGetArgValue);
-INCLUDE_ASM(scrWorkFree);
+
+void scrWorkFree(void)
+{
+    sysMemFree(scrWork);
+}
+
 INCLUDE_ASM(scrWorkFreeInit);
 INCLUDE_ASM(scrSetWorkReg);
 INCLUDE_ASM(scrGetWorkReg);
-INCLUDE_ASM(btlEcmUpdateGet);
+
+s32 btlEcmUpdateGet(void)
+{
+    return scrWork->scrThread != NULL;
+}
 
 s32 scrGetProcFlag(void)
 {
@@ -228,7 +296,10 @@ void scrStartProcByNameNopC(void)
 {
 }
 
-INCLUDE_ASM(scrStartProcByNameResult3);
+void scrStartProcByNameResult3(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
 
 void scrStartProcByNameNopD(void)
 {
@@ -274,7 +345,11 @@ s32 fldCmd_SCR_t1(s32 *a1, s32 a2)
 }
 
 INCLUDE_ASM(fldCmd_HIKI_t1);
-INCLUDE_ASM(fldCmd_FOCUS_t1);
+
+s32 fldCmd_FOCUS_t1(u32 *a1, s32 a2)
+{
+    return btlEcmCmdFocus(*a1, a1[1], a1[2], a2);
+}
 
 void fldCmd_SETVIEW_t1(s32 *a1, u8 *a2)
 {
@@ -294,7 +369,11 @@ void fldCmd_BANKPARG_t1(s16 *a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_BANKLOAD_t1);
+void **fldCmd_BANKLOAD_t1(s16 *a1, s32 a2)
+{
+    return btlEcmCmdBankload(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_CHARASET_t1);
 
 void fldCmd_CHARADEL_t1(s32 *a1, u8 *a2)
@@ -310,7 +389,11 @@ void fldCmd_CHARAPAL_t1(s32 *a1, u8 *a2)
 INCLUDE_ASM(fldCmd_MOVE_t1);
 INCLUDE_ASM(fldCmd_FindUnitByChar);
 INCLUDE_ASM(fldCmd_ANIME_t1);
-INCLUDE_ASM(fldCmd_PANIME_t1);
+
+s32 fldCmd_PANIME_t1(s32 *a1)
+{
+    return btlEcmCmdPanime(*a1, a1[1], a1[2]);
+}
 
 void fldCmd_ANIMEOFF_t1(u32 *a1, u8 *a2)
 {
@@ -354,7 +437,16 @@ void fldCmd_BUKIPARG(u32 *a1, u8 *a2)
   *a2 = 3;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 3 words differ: nonmatch: asm loads a0 with lh 0(a0) (s16 first member) and a1 with lw 4(a0) (s32); u32 *a1 gives lw. Need a param struct with s16 at 0 and s32 at 4 (not in header) */
+void fldCmd_CHARATOUMEI_t1(u32 *a1)
+{
+    btlEcmCmdCharatoumei(*a1, a1[1]);
+}
+#else
 INCLUDE_ASM(fldCmd_CHARATOUMEI_t1);
+#endif
+
 INCLUDE_ASM(fldCmd_EVENT_t1);
 INCLUDE_ASM(fldCmd_FADESET_t1);
 
@@ -365,7 +457,11 @@ void fldCmd_FADEINSIDE(s32 a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_FADEOUTSIDE_t1);
+void fldCmd_FADEOUTSIDE_t1(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_FADEWAIT_t1);
 
 void fldCmd_SE(s32 *a1, u8 *a2)
@@ -387,7 +483,16 @@ void fldCmd_NGPG(s32 *a1, u8 *a2)
 {
 }
 
+#ifdef NON_MATCHING
+/* 1 of 4 words differ: nonmatch 1: asm lh 4(a0) for the s16 argument; the arg block is s16 at 4 but the param is s32 *. Needs a struct or s16 pointer param (proto/header) */
+s32 fldCmd_PCOME(s32 *a1, s32 a2)
+{
+    return btlEcmCmdPcome(*a1, a1[1], a2);
+}
+#else
 INCLUDE_ASM(fldCmd_PCOME);
+#endif
+
 INCLUDE_ASM(fldCmd_PATACK);
 INCLUDE_ASM(fldCmd_PDEL);
 INCLUDE_ASM(fldCmd_PLOAD);
@@ -438,8 +543,25 @@ void fldCmd_GetItemName(u32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_GetCatName);
 INCLUDE_ASM(fldCmd_GetDemonName);
-INCLUDE_ASM(fldCmdTableProcId24);
-INCLUDE_ASM(fldCmdTableProcId25);
+
+void fldCmdTableProcId24(u32 *a1, u8 *a2)
+{
+    s32 *name;
+
+    name = datGetName(2, scrGetArgValue(a1[1]));
+    scrRegs[*a1] = (s32)name;
+    *a2 = 3;
+}
+
+void fldCmdTableProcId25(u32 *a1, u8 *a2)
+{
+    s32 *name;
+
+    name = datGetName(14, scrGetArgValue(a1[1]));
+    scrRegs[*a1] = (s32)name;
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmdTableProcId26);
 INCLUDE_ASM(fldCmd_FormatNumber);
 INCLUDE_ASM(fldCmd_MesPicStart);
@@ -449,7 +571,13 @@ INCLUDE_ASM(fldCmd_MovePicToPos);
 INCLUDE_ASM(fldCmdTableProcId32);
 INCLUDE_ASM(fldCmdTableProcId33);
 INCLUDE_ASM(fldCmd_InvertPicturePalette);
-INCLUDE_ASM(fldCmd_OpenMesBox);
+
+void fldCmd_OpenMesBox(void)
+{
+    evtMesResetFadeOut();
+    evtSelectOpenMesBox();
+}
+
 INCLUDE_ASM(fldCmd_MesBoxClose);
 INCLUDE_ASM(fldCmdTableSetId92);
 INCLUDE_ASM(fldCmdTableUpdateId93);
@@ -496,11 +624,31 @@ INCLUDE_ASM(fldCmd_SPREC);
 INCLUDE_ASM(fldCmd_STCHG);
 INCLUDE_ASM(fldCmd_STREC);
 INCLUDE_ASM(fldCmd_EQUIP);
-INCLUDE_ASM(fldCmd_Result3Id128);
-INCLUDE_ASM(fldCmd_Result3Id129);
-INCLUDE_ASM(fldCmd_Result3Id130);
-INCLUDE_ASM(fldCmd_Result3Id131);
-INCLUDE_ASM(fldCmd_Result3Id132);
+
+void fldCmd_Result3Id128(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
+void fldCmd_Result3Id129(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
+void fldCmd_Result3Id130(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
+void fldCmd_Result3Id131(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
+void fldCmd_Result3Id132(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
 
 void fldCmd_NopId133(s32 *a1, u8 *a2)
 {

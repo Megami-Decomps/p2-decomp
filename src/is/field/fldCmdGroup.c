@@ -1,6 +1,8 @@
 #include "common.h"
 #include "event/evtModel.h"
+#include "event/evtScript.h"
 #include "field/fldCmdGroup.h"
+#include "field/fldGroup.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 
@@ -33,7 +35,16 @@ INCLUDE_ASM(fldCmdTableSetId141);
 INCLUDE_ASM(fldCmd_LOADGRP);
 INCLUDE_ASM(fldCmd_SETGRP);
 INCLUDE_ASM(fldCmd_BLTGRP);
-INCLUDE_ASM(fldCmd_DELGRP);
+
+void fldCmd_DELGRP(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *CharaObj;
+
+    CharaObj = scrGetArgValue(*a1);
+    fldGroupDelete(CharaObj);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_FADESET);
 INCLUDE_ASM(fldCmdTableProcId147);
 INCLUDE_ASM(fldCmd_FADEOUTSIDE);
@@ -47,6 +58,11 @@ void fldCmd_PlayEventSe(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_PlayEventSoundVol);
 INCLUDE_ASM(fldCmd_LoadEventBanks);
-INCLUDE_ASM(fldCmd_BGMLOADSet0);
+
+void fldCmd_BGMLOADSet0(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmdTableProcId156);
 INCLUDE_ASM(fldCmd_FadeEventSound);

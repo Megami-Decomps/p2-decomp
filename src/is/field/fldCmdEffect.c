@@ -36,7 +36,11 @@ INCLUDE_ASM(fldCmd_CASINO);
 INCLUDE_ASM(fldCmd_CASINOTBL);
 INCLUDE_ASM(fldCmd_TODPLAY);
 INCLUDE_ASM(fldCmdTableProcId195);
-INCLUDE_ASM(fldCmd_TODLOAD);
+
+void fldCmd_TODLOAD(s32 *a1, u8 *a2)
+{
+    fldTodLoadAtex(*a1, a2);
+}
 
 void fldCmd_NopId198Set0(s32 *a1, u8 *a2)
 {
@@ -76,7 +80,11 @@ void fldCmdTableProcId209(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_MOVEXYZ);
-INCLUDE_ASM(fldCmd_SAVE);
+
+void fldCmd_SAVE(s32 a1, u8 *a2)
+{
+    fldRequestSave(a2);
+}
 
 void fldCmd_TODSTOP(s16 *a1, u8 *a2)
 {
@@ -90,8 +98,20 @@ void fldCmd_PEFECT(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_QUAKE);
-INCLUDE_ASM(fldCmd_TkEffectLoadId220Set0);
+void fldCmd_QUAKE(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *CharaObj;
+
+    CharaObj = scrGetArgValue(*a1);
+    evtQuakeSetLevel(CharaObj);
+    *a2 = 3;
+}
+
+void fldCmd_TkEffectLoadId220Set0(s32 *a1, u8 *a2)
+{
+    evtTkEffectLoad(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_TK_EFECT);
 INCLUDE_ASM(fldCmdTableProcId222);
 
@@ -102,8 +122,17 @@ void fldCmd_StopTkEffect(s16 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_WaitTkEffect);
-INCLUDE_ASM(fldCmd_YK_EFC_PLD);
-INCLUDE_ASM(fldCmd_EfcFieldLoad);
+
+void fldCmd_YK_EFC_PLD(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
+void fldCmd_EfcFieldLoad(s16 *a1, u8 *a2)
+{
+    efcFieldStartLoad(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_YK_EFECT);
 INCLUDE_ASM(fldCmd_YK_CEFECT);
 INCLUDE_ASM(fldCmd_YK_EFECT_WT);
@@ -153,7 +182,11 @@ void fldCmdTableProcId256(s32 *a1, u8 *a2)
   *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_Result3Id257Set0);
+void fldCmd_Result3Id257Set0(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_SNDRESUME);
 
 void fldCmd_MASKGRP(s32 *a1, u8 *a2)

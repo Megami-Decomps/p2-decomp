@@ -80,7 +80,7 @@ void mmpInitInventory(s32 keepOpts);
 void mmpRestoreLocation(void);
 s32 mmpLoadDungeon(void);
 void mmpInitSpotsProc(void *a1, void *a2, mmpInitSpotsWork_t *a3);
-s32 mmpDistrictWinUpdate(u32 *a1);
+s32 mmpDistrictWinUpdate(menuWin_t *win);
 char *mmpGetLocationLabel(void);
 void mmpDrawDistrictMenu(menuWin_t *menuWin);
 void mmpInitSpots(void);

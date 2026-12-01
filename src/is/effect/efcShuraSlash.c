@@ -38,7 +38,20 @@ s32 efc4ShuraSlashUpdateModel(efc4ShuraSlashModel_t *a1)
 
 INCLUDE_ASM(efc4ShuraSlashInitSprite);
 INCLUDE_ASM(efc4ShuraSlashUpdateSprite);
-INCLUDE_ASM(efc4ShuraSlashInitSprite2);
+
+s32 efc4ShuraSlashInitSprite2(efc4ShuraSlashSprite2_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efc4ShuraSlashSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 8, 0);
+  a1->scale = 4608;
+  return 0;
+}
 
 s32 efc4ShuraSlashUpdateSprite2(efc4ShuraSlashSprite2_t *a1)
 {

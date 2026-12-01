@@ -9,7 +9,13 @@ INCLUDE_ASM(qstSceneDrawDraw);
 INCLUDE_ASM(qstDrawSceneName);
 INCLUDE_ASM(qstDrawNpcList);
 INCLUDE_ASM(qstDrawPosPanel);
-INCLUDE_ASM(qstResetSceneBlink);
+
+void qstResetSceneBlink(void)
+{
+    qstSceneBlinkTimer = 0;
+    qstSceneBlinkOn = 0;
+}
+
 INCLUDE_ASM(qstResetSceneHover);
 
 s32 qstGetItemSceneAllowed(void)

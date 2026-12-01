@@ -53,7 +53,12 @@ s32 ttlUpdateExtraWinOpen(menuWin_t *win)
     return result;
 }
 
-INCLUDE_ASM(ttlStartStoreCheck);
+void ttlStartStoreCheck(void)
+{
+    ttlStoreCheckActive = 1;
+    ttlStoreState[0] = 0;
+}
+
 INCLUDE_ASM(ttlDrawExtraWin);
 INCLUDE_ASM(ttlUpdateStoreCheck);
 INCLUDE_ASM(ttlDrawPageHelp);
@@ -78,13 +83,36 @@ void ttlQuestNetStateNopId12(void)
 
 INCLUDE_ASM(ttlQuestNetStateTableSetId13);
 INCLUDE_ASM(ttlQuestNetReceive);
-INCLUDE_ASM(menuDialogSetMessageNoDim);
+
+void menuDialogSetMessageNoDim(void)
+{
+    menuDialogSetMessageOnly();
+    menuDialogSetNoDim();
+}
+
 INCLUDE_ASM(ttlQuestNetConfirmDone);
-INCLUDE_ASM(ttlQuestNetStateTableSetId22);
+
+void ttlQuestNetStateTableSetId22(void)
+{
+    btlMoveWork->questNetFlagB = 0;
+}
+
 INCLUDE_ASM(ttlQuestNetSaveData);
-INCLUDE_ASM(ttlQuestNetStateTableProcId26);
+
+void ttlQuestNetStateTableProcId26(void)
+{
+    menuDialogInitYesNo(1);
+    menuDialogSetNoDim();
+}
+
 INCLUDE_ASM(ttlQuestNetStateTableSetId29);
-INCLUDE_ASM(menuDialogSetMessageNoDim_0);
+
+void menuDialogSetMessageNoDim_0(void)
+{
+    menuDialogSetMessageOnly();
+    menuDialogSetNoDim();
+}
+
 INCLUDE_ASM(ttlQuestNetStateTableProcId32);
 
 void ttlQuestNetStateNopId33(void)
@@ -153,7 +181,7 @@ INCLUDE_ASM(sysRandProcB);
 
 #ifdef NON_MATCHING
 /* 20 of 16 words differ: nonmatch: 2 register-only (lw base reg), 20 vs 16 words */
-u32 sysRand(void)
+s32 sysRand(void)
 {
   u32 hi;
   u32 v0;

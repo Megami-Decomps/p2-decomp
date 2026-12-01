@@ -19,7 +19,7 @@ s32 efcKillerWindUpdateShard(efcObj_t *);
 s32 efcSkillKillerWind(efcSys_t *);
 extern s32 efcBloodyHoneymoonPool;
 extern s32 *efcBloodyHoneymoonRunning;
-extern efcBloodyHoneymoon_t *efcBloodyHoneymoonSlotCur;
+extern efcSlot_t *efcBloodyHoneymoonSlotCur;
 extern efcSys_t *efcBloodyHoneymoonSys;
 extern struct efcSlot_tag *efcBloodyHoneymoonMainSlotCur;
 extern struct efcSys_tag *efcBloodyHoneymoonMainSys;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
@@ -11,7 +12,12 @@ void sysGetCardCountPreNop(void)
 }
 
 INCLUDE_ASM(sysGetCardCountPreNopInit);
-INCLUDE_ASM(cmpGetItemListBuf);
+
+s16 *cmpGetItemListBuf(void)
+{
+    return &cmpItemListBuf;
+}
+
 INCLUDE_ASM(sysGetCardCount);
 INCLUDE_ASM(cmpConsumableToggleMode);
 INCLUDE_ASM(cmpGetConsumableMode_0);
@@ -52,7 +58,12 @@ void sysFindMemberByPersonaPreNop(void)
 }
 
 INCLUDE_ASM(sysFindMemberByPersona);
-INCLUDE_ASM(shopRequestMenu);
+
+void shopRequestMenu(s32 a1)
+{
+    sysGameResetStateValueB[0] = 1;
+}
+
 INCLUDE_ASM(itemGetPersonaId);
 
 s32 itemGetPersonaIdRet0(void)
@@ -169,7 +180,20 @@ INCLUDE_ASM(SetLightMatrix);
 #endif
 
 INCLUDE_ASM(SetColorMatrix);
+
+#ifdef NON_MATCHING
+/* 3 of 9 words differ: retail loads a1[6] once into v0 and returns it, the store to 8 comes before jr. Reloading a1[6] for the return gives 3 words; with a result local, 6 words (register order). Try a result var in the stores order sw 0,4,8 with return last */
+s32 SetTransMatrix(u32 *a1)
+{
+    gteTrans.vx = a1[5];
+    gteTrans.vy = a1[6];
+    gteTrans.vz = a1[7];
+    return a1[6];
+}
+#else
 INCLUDE_ASM(SetTransMatrix);
+#endif
+
 INCLUDE_ASM(PushMatrix);
 INCLUDE_ASM(PopMatrix);
 INCLUDE_ASM(ReadRotMatrix);
@@ -220,10 +244,47 @@ s32 gteGetH(void)
     return gteH;
 }
 
+#ifdef NON_MATCHING
+/* 6 of 9 words differ: retail loads z, pos, count as lhu (unsigned locals) and stores vz first, then vx, vy; gcc keeps the lhu order differently and stores vx first (6 words, 3 register). Proto: retail returns nothing, header says s32 (proto_fixes row needed for void) */
+void gte_ldv0(fldPlayerMove_t *a1)
+{
+    u16 z;
+    u16 pos;
+    u16 count;
+
+    z = a1->z;
+    pos = a1->pos;
+    count = a1->count;
+    gteV0.vz = z;
+    gteV0.vx = pos;
+    gteV0.vy = count;
+}
+#else
 INCLUDE_ASM(gte_ldv0);
+#endif
+
 INCLUDE_ASM(gte_rtps);
+
+#ifdef NON_MATCHING
+/* 5 of 7 words differ: retail loads [1] then [0] as lhu (unsigned, gteSxy2 header is s16: needs u16 local) and stores [1] after the [0] load. Draft with u16 v2 reaches lhu; store/load order still off (5 words). header s16 vs lhu is the open part */
+s16 *gte_stsxy(s16 *a1)
+{
+    u16 v2;
+
+    a1[1] = gteSxy2[1];
+    v2 = gteSxy2[0];
+    *a1 = v2;
+    return gteSxy2;
+}
+#else
 INCLUDE_ASM(gte_stsxy);
-INCLUDE_ASM(gte_stsz);
+#endif
+
+void gte_stsz(u32 *a1)
+{
+    *a1 = gteSz0;
+}
+
 INCLUDE_ASM(RotTrans);
 INCLUDE_ASM(RotTransSV);
 
@@ -247,7 +308,12 @@ s32 gteGetHRet0B(void)
 INCLUDE_ASM(VectorNormal);
 INCLUDE_ASM(VectorNormalSS);
 INCLUDE_ASM(SquareRoot0);
-INCLUDE_ASM(rcosRaw);
+
+u16 rcosRaw(s16 angle)
+{
+    return rcossin_tbl[2 * (angle & 0xFFF) + 1];
+}
+
 INCLUDE_ASM(rsinRaw);
 INCLUDE_ASM(csqrt);
 INCLUDE_ASM(ratan2);
@@ -258,9 +324,40 @@ INCLUDE_ASM(gte_ldv3c);
 INCLUDE_ASM(gte_ldrgb);
 INCLUDE_ASM(gte_ldlv0);
 INCLUDE_ASM(gte_ldclmv);
-INCLUDE_ASM(gte_ldsxy0);
-INCLUDE_ASM(gte_ldsxy1);
-INCLUDE_ASM(gte_ldsxy2);
+
+void gte_ldsxy0(s16 *sxy)
+{
+    u16 v1;
+    u16 v2;
+
+    v1 = sxy[1];
+    v2 = sxy[0];
+    gteSxy0[1] = v1;
+    gteSxy0[0] = v2;
+}
+
+void gte_ldsxy1(s16 *sxy)
+{
+    u16 v1;
+    u16 v2;
+
+    v1 = sxy[1];
+    v2 = sxy[0];
+    gteSxy1[1] = v1;
+    gteSxy1[0] = v2;
+}
+
+void gte_ldsxy2(s16 *sxy)
+{
+    u16 v1;
+    u16 v2;
+
+    v1 = sxy[1];
+    v2 = sxy[0];
+    gteSxy2[1] = v1;
+    gteSxy2[0] = v2;
+}
+
 INCLUDE_ASM(gte_ldsxy3);
 INCLUDE_ASM(gte_rtpt);
 INCLUDE_ASM(gte_rt);
@@ -291,12 +388,66 @@ void gte_stsxy3_g3(POLY_G3 *p)
     p->y2 = gteSxy2[1];
 }
 
-INCLUDE_ASM(gte_stsxy3_ft3);
-INCLUDE_ASM(gte_stsxy3_gt3);
-INCLUDE_ASM(gte_stsxy3_f4);
-INCLUDE_ASM(gte_stsxy3_g4);
-INCLUDE_ASM(gte_stsxy3_ft4);
-INCLUDE_ASM(gte_stsxy3_gt4);
+void gte_stsxy3_ft3(POLY_G3 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
+void gte_stsxy3_gt3(POLY_GT3 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
+void gte_stsxy3_f4(POLY_F4 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
+void gte_stsxy3_g4(POLY_G4 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
+void gte_stsxy3_ft4(POLY_G3 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
+void gte_stsxy3_gt4(POLY_GT4 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
+
 INCLUDE_ASM(gte_stflg);
 INCLUDE_ASM(gte_stsz3);
 INCLUDE_ASM(gte_stsz3c);
@@ -334,7 +485,12 @@ void rsinRawNopB(void)
 
 INCLUDE_ASM(gte_strgb);
 INCLUDE_ASM(gteInitDepthScale);
-INCLUDE_ASM(gteSetDepthScale);
+
+void gteSetDepthScale(f32 scale)
+{
+    gteDepthScale = scale;
+}
+
 INCLUDE_ASM(gteTransPersGum);
 INCLUDE_ASM(gteRtptGum);
 INCLUDE_ASM(gteRtpsGum);

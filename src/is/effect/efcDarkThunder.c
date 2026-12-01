@@ -1,10 +1,25 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcDarkThunder.h"
 
 INCLUDE_ASM(efcSkillDarkThunderInferno);
 INCLUDE_ASM(efcDarkThunderInfernoInitSprite);
-INCLUDE_ASM(efcDarkThunderInfernoInitHit);
+
+s32 efcDarkThunderInfernoInitHit(efcDarkThunderInfernoHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcDarkThunderInfernoSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 1, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcDarkThunderInfernoUpdateHit);
 INCLUDE_ASM(efcDarkThunderInfernoHitMain);
 INCLUDE_ASM(efcDarkThunderInfernoUpdateSprite);
@@ -19,7 +34,18 @@ INCLUDE_ASM(efcSkillFaerieWind);
 INCLUDE_ASM(efcFaerieWindUpdateSprite);
 INCLUDE_ASM(efcUnseasonableBloomInitModel);
 INCLUDE_ASM(efcSkillUnseasonableBloom);
-INCLUDE_ASM(efcUnseasonableBloomInitHit);
+
+s32 efcUnseasonableBloomInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcUnseasonableBloomSlot;
+  v2 = efcUnseasonableBloomSys;
+  obj->slot = efcUnseasonableBloomSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcUnseasonableBloomUpdateHit(efcObj_t *obj)
 {
@@ -30,7 +56,18 @@ INCLUDE_ASM(efcUnseasonableBloomHitMain);
 INCLUDE_ASM(efcUnseasonableBloomUpdateModel);
 INCLUDE_ASM(efcFloralProfusionInitModel);
 INCLUDE_ASM(efcSkillFloralProfusion);
-INCLUDE_ASM(efcFloralProfusionInitHit);
+
+s32 efcFloralProfusionInitHit(efcFloralProfusionHit_t *a1)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcFloralProfusionSlot;
+  v2 = efcFloralProfusionSys;
+  a1->slot = efcFloralProfusionSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcFloralProfusionUpdateHit(efcObj_t *obj)
 {
@@ -62,7 +99,18 @@ s32 efcRUpdateModel_164(efcRUpdateModel164Work_t *a1)
 }
 
 INCLUDE_ASM(efcSkillR_164);
-INCLUDE_ASM(efcRInitHit_164);
+
+s32 efcRInitHit_164(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcRSlot_164;
+  v2 = efcRSys_164;
+  obj->slot = efcRSlot_164;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcRUpdateHit_164(efcObj_t *obj)
 {

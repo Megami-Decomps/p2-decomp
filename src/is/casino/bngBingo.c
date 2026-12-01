@@ -1,11 +1,24 @@
-#include "include_asm.h"
+#include "common.h"
+#include "casino/bngBingo.h"
+#include "dungeon/cmbMap.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(casRunModePrompt);
-INCLUDE_ASM(fldPlayEncounterTransitionArg0Arg1);
+
+s32 fldPlayEncounterTransitionArg0Arg1(void)
+{
+    return fldPlayEncounterTransition(0, 1);
+}
+
 INCLUDE_ASM(casUpdateWipe);
 INCLUDE_ASM(casLoadTextures);
 INCLUDE_ASM(casFreeTextures);
-INCLUDE_ASM(casGetTexture);
+
+s32 casGetTexture(s32 index)
+{
+    return casTextures[index];
+}
+
 INCLUDE_ASM(casDrawWipe);
 INCLUDE_ASM(casDrawNumber);
 INCLUDE_ASM(casDrawBanner);

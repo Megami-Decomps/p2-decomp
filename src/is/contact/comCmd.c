@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEncounter.h"
+#include "battle/frmForm.h"
 #include "contact/comCmd.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
@@ -11,7 +12,24 @@ INCLUDE_ASM(comInitLoadQueue);
 INCLUDE_ASM(comAddLoadQueue);
 INCLUDE_ASM(comClearLoadQueue);
 INCLUDE_ASM(comUpdateLoadQueue);
-INCLUDE_ASM(comClearScriptSlots);
+
+void comClearScriptSlots(void)
+{
+    comScriptBank_t *bank;
+    comScriptLoadQueueHead_t *queue;
+
+    comScriptWork.curBank = 0;
+    for (bank = comScriptWork.banks; bank != &comScriptWork.banks[3]; bank++) {
+        bank->state = 0;
+        bank->bank = 0xFF;
+    }
+    for (queue = comScriptWork.queue; queue != &comScriptWork.queue[3]; queue++) {
+        queue->state = 0;
+    }
+    comScriptWork.tail = comScriptWork.queue;
+    comScriptWork.head = comScriptWork.queue;
+}
+
 INCLUDE_ASM(comRequestLoadSe);
 INCLUDE_ASM(comLoadScriptBank);
 INCLUDE_ASM(scrSetCurrentBank);
@@ -35,7 +53,15 @@ void comAddScriptLoadEntryNop(void)
 
 INCLUDE_ASM(comInitScriptLoad);
 INCLUDE_ASM(comResetSpriteSlots);
-INCLUDE_ASM(comSetFrameRateSet);
+
+s32 comSetFrameRateSet(s32 a1)
+{
+    s32 old = comResetSpriteWorkValueC[1];
+
+    comResetSpriteWorkValueC[1] = a1;
+    return old;
+}
+
 INCLUDE_ASM(comResetSpriteSlotsProc);
 INCLUDE_ASM(comLoadPicture);
 INCLUDE_ASM(comLoadPictureWait);
@@ -45,8 +71,20 @@ void comRequestObjectMovePreNop(s32 a1, s32 a2)
 {
 }
 
-INCLUDE_ASM(comRequestObjectMove);
-INCLUDE_ASM(comRequestObjectScale);
+s32 comRequestObjectMove(s32 handle, s16 *rect, s32 speed, u8 *status)
+{
+    if (status)
+        *status = 2;
+    return -1;
+}
+
+s32 comRequestObjectScale(s32 handle, s16 *rect, s32 speed, u8 *status)
+{
+    if (status)
+        *status = 2;
+    return -1;
+}
+
 INCLUDE_ASM(comInitSpriteWork);
 INCLUDE_ASM(comSetSpriteFlag);
 INCLUDE_ASM(func_0896FC28);
@@ -369,8 +407,17 @@ INCLUDE_ASM(comCmd_OUT);
 INCLUDE_ASM(comCmd_BGMVOL);
 INCLUDE_ASM(comCmd_BITOFF);
 INCLUDE_ASM(comCmd_INTPLUS);
-INCLUDE_ASM(comCmd_JOYPLUS);
-INCLUDE_ASM(comCmd_ANGPLUS);
+
+void comCmd_JOYPLUS(s32 a1)
+{
+    emtAddEmotion(0, 1);
+}
+
+void comCmd_ANGPLUS(s32 a1)
+{
+    emtAddEmotion(1, 1);
+}
+
 INCLUDE_ASM(comCmd_FEARPLUS);
 INCLUDE_ASM(comCmd_STTSCHG);
 INCLUDE_ASM(comCmd_REACTREC);
@@ -418,9 +465,33 @@ INCLUDE_ASM(comCmd_DVLESC);
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_BYE);
 INCLUDE_ASM(comCmd_PLRTURN);
-INCLUDE_ASM(comCmd_EMYTURN);
+
+s32 comCmd_EMYTURN(void)
+{
+    s32 result;
+    struct emtTask_tag *emtTask;
+
+    scrSetCurrentBank(0);
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, 11);
+    emtTask->script = (u8 *)result;
+    return result;
+}
+
 INCLUDE_ASM(comCmd_BTLEND);
-INCLUDE_ASM(comCmd_NAMESET);
+
+s32 comCmd_NAMESET(void)
+{
+    s32 result;
+    struct emtTask_tag *emtTask;
+
+    scrSetCurrentBank(0);
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, 13);
+    emtTask->script = (u8 *)result;
+    return result;
+}
+
 INCLUDE_ASM(comCmd_ESELDST);
 
 void comCmd_PSELSET(s32 a1)
@@ -506,7 +577,11 @@ void comCmd_ICONDSP(s32 a1)
 {
 }
 
-INCLUDE_ASM(comCmd_ICONCLS);
+void comCmd_ICONCLS(void)
+{
+    frmGetUnitPosProc(1);
+}
+
 INCLUDE_ASM(comCmd_ICONSET);
 INCLUDE_ASM(comCmd_ICONRESET);
 INCLUDE_ASM(comCmd_LOADEVE);
@@ -627,7 +702,23 @@ void comUnitMoveStartId4(s32 a1)
 
 INCLUDE_ASM(comUpdateUnitWalkStep);
 INCLUDE_ASM(comEndUnitWalk);
+
+#ifdef NON_MATCHING
+/* 13 of 15 words differ: still open: comUnitMoveBusy[1]/comUnitMoveSpeed separate externs, retail sw 4(Busy base); 13 off with typed loop */
+void comClearUnitMoves(void)
+{
+    comUnitMove_t *p;
+
+    comUnitMoveSpeed = 1;
+    comUnitMoveBusy[0] = 0;
+    for (p = comUnitMoves; p != &comUnitMoves[10]; p++) {
+        p->active = 0;
+    }
+}
+#else
 INCLUDE_ASM(comClearUnitMoves);
+#endif
+
 INCLUDE_ASM(comAddSpotEffect);
 INCLUDE_ASM(comResetSelWinProc);
 INCLUDE_ASM(comResetSelWin);
@@ -786,7 +877,12 @@ INCLUDE_ASM(comPselWinMove);
 INCLUDE_ASM(comPselWinCancel);
 INCLUDE_ASM(comPselWinConfirm);
 INCLUDE_ASM(comPselWinClose);
-INCLUDE_ASM(btlGetPartyBuf);
+
+btlGetPartyBufWork_t *btlGetPartyBuf(void)
+{
+    return &btlPartyBuf;
+}
+
 INCLUDE_ASM(comPselWinReset);
 INCLUDE_ASM(comOpenPselWin);
 INCLUDE_ASM(comPselWinOpen);
@@ -818,5 +914,10 @@ INCLUDE_ASM(comCselWinFuncId5);
 #endif
 
 INCLUDE_ASM(comCselWinFuncTableProcId6);
-INCLUDE_ASM(comGetCselWinFlags);
+
+s16 *comGetCselWinFlags(void)
+{
+    return &comCselWinFlags;
+}
+
 INCLUDE_ASM(comOpenCselWin);

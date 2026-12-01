@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlFusionUnit.h"
+#include "battle/frmForm.h"
 
 INCLUDE_ASM(btlFusionUnitUpdate);
 INCLUDE_ASM(btlFusionSetUnitsProc);
@@ -13,7 +14,15 @@ INCLUDE_ASM(btlResultRunBannerProc);
 INCLUDE_ASM(btlEcmCmdPcomeProc);
 INCLUDE_ASM(btlFusionUnitInitProc);
 INCLUDE_ASM(btlPlayDefeatSound);
-INCLUDE_ASM(btlSeqCmdKillUnitProc);
+
+void btlSeqCmdKillUnitProc(btlVoiceLoadFuncsWork_t *a1)
+{
+    a1->task = btlUpdateUnitDefeat;
+    a1->flags = (void *)256;
+    a1->scale = NULL;
+    frmInitTaskListProc(a1);
+}
+
 INCLUDE_ASM(btlSeqCmdKillUnitProcB);
 INCLUDE_ASM(btlUpdateUnitDefeat);
 

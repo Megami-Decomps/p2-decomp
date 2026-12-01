@@ -1,5 +1,7 @@
 #include "common.h"
+#include "camp/cmpConsumable.h"
 #include "camp/cmpSkill.h"
+#include "lib/libc/libc.h"
 
 INCLUDE_ASM(comGetItemCatPrefixCalc);
 INCLUDE_ASM(menuGetTextColor);
@@ -29,10 +31,20 @@ void cmpCheckSkillUsableNop(void)
 
 INCLUDE_ASM(cmpSkillRunMode);
 INCLUDE_ASM(cmpSkillUpdateReturn);
-INCLUDE_ASM(cmpGetSkillMode);
+
+s32 cmpGetSkillMode(void)
+{
+    return cmpSkillMode[0];
+}
+
 INCLUDE_ASM(cmpSkillGetCounts);
 INCLUDE_ASM(cmpSkillClearCastFlag);
-INCLUDE_ASM(cmpSkillCheckCastMode);
+
+s32 cmpSkillCheckCastMode(void)
+{
+    return cmpSkillUpdateCastFlagD == 1;
+}
+
 INCLUDE_ASM(cmpSkillInitCursor);
 INCLUDE_ASM(cmpSkillDrawList);
 INCLUDE_ASM(cmpPlayFlashWipe);
@@ -40,4 +52,8 @@ INCLUDE_ASM(cmpSkillSetupParty);
 INCLUDE_ASM(cmpSkillUpdateList);
 INCLUDE_ASM(cmpSkillUpdateCast);
 INCLUDE_ASM(cmpSkillUpdateTarget);
-INCLUDE_ASM(cmpConsumableClearBuf);
+
+void cmpConsumableClearBuf(void)
+{
+    memset(cmpConsumableBuf, -1, 0x200);
+}

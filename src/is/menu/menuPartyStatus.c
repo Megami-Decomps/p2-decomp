@@ -2,8 +2,13 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
-INCLUDE_ASM(menuGetBattlePartyStatus);
+s32 *menuGetBattlePartyStatus(s32 a1)
+{
+    return &menuBattlePartyStatus[34 * a1];
+}
+
 INCLUDE_ASM(menuResetPartyStatus);
 
 s32 *menuClearPartyStatus(void)
@@ -91,7 +96,11 @@ INCLUDE_ASM(menuGetBattlePartyStatusSetValueGet);
 INCLUDE_ASM(menuGetBattlePartyStatusSetValueDraw);
 INCLUDE_ASM(menuDrawPartyStatusSlot);
 INCLUDE_ASM(menuGetPartyMoveStatusCalc);
-INCLUDE_ASM(menuGetPartyMoveStatus);
+
+s32 *menuGetPartyMoveStatus(s32 index)
+{
+    return &menuResetPartyMoveStatusBufB[34 * index];
+}
 
 s32 evtGetPartyMoveState(void)
 {
@@ -100,7 +109,12 @@ s32 evtGetPartyMoveState(void)
 
 INCLUDE_ASM(evtGetPartyMoveStateDraw);
 INCLUDE_ASM(menuDrawPartyMoveStatusDraw);
-INCLUDE_ASM(menuGetFacilityPartyStatus);
+
+s32 *menuGetFacilityPartyStatus(s32 index)
+{
+    return &menuFacilityPartyStatusBuf[34 * index];
+}
+
 INCLUDE_ASM(mmpDrawFacilitySelectCalc);
 INCLUDE_ASM(menuInitOrderPartyPanels);
 INCLUDE_ASM(menuPartyPanelsStartMoveOut);
@@ -179,7 +193,12 @@ void cmpSetSkillWinShown(s32 a1)
 }
 
 INCLUDE_ASM(cmpSkillDrawWin);
-INCLUDE_ASM(cmpSkillMoveUpdate);
+
+s32 cmpSkillMoveUpdate(s32 unused)
+{
+    return menuMoveUpdate(unused, &cmpSkillMove);
+}
+
 INCLUDE_ASM(cmpSkillUpdateModeList);
 INCLUDE_ASM(cmpSkillDrawPanel);
 INCLUDE_ASM(cmpConfigResetWork);
@@ -213,7 +232,11 @@ s32 cmpConfigApplyBgmRet1(void)
     return 1;
 }
 
-INCLUDE_ASM(cmpConfigDrawDialog);
+void cmpConfigDrawDialog(void)
+{
+    menuDialogDraw(19);
+}
+
 INCLUDE_ASM(cmpConfigUpdateInput);
 INCLUDE_ASM(cmpConfigDrawOptionBox);
 INCLUDE_ASM(cmpConfigDrawOptionBar);
@@ -230,10 +253,27 @@ void cmpSetItemWinShown(s32 a1)
     cmpItemWinShown = a1;
 }
 
-INCLUDE_ASM(cmpSetItemTab);
-INCLUDE_ASM(cmpItemMoveUpdate);
-INCLUDE_ASM(cmpCardMoveUpdate);
-INCLUDE_ASM(cmpCardFreePicture);
+void cmpSetItemTab(u32 a1)
+{
+    if (a1 >= 3)
+        a1 = 0;
+    cmpItemTabWork[0] = a1;
+}
+
+s32 cmpItemMoveUpdate(s32 unused)
+{
+    return menuMoveUpdate(unused, &cmpItemMove);
+}
+
+s32 cmpCardMoveUpdate(s32 unused)
+{
+    return menuMoveUpdate(unused, &cmpCardMove);
+}
+
+void cmpCardFreePicture(void)
+{
+    drawFreePicture(cmpCardPictureId);
+}
 
 void cmpSetCardPictureDirty(void)
 {

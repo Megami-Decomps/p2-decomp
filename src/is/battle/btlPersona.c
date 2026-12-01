@@ -1,9 +1,19 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlFusionCond.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlText.h"
+#include "section/bss_0001.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(btlAnalyzeInitLayout);
-INCLUDE_ASM(btlAnalyzeHideInfo);
+
+void btlAnalyzeHideInfo(void)
+{
+    btlCloseTextWork(btlAnalyzeWork);
+}
+
 INCLUDE_ASM(btlAnalyzeShowTabs);
 INCLUDE_ASM(btlAnalyzeHideTabs);
 INCLUDE_ASM(func_0893109C);
@@ -20,8 +30,17 @@ INCLUDE_ASM(btlAnalyzeOpenItemPage);
 INCLUDE_ASM(btlPersonaViewInitLayout);
 INCLUDE_ASM(btlPersonaViewShowInfo);
 INCLUDE_ASM(btlPersonaViewSetSpCost);
-INCLUDE_ASM(btlPersonaViewHideInfo);
-INCLUDE_ASM(btlPersonaViewSetInfoHidden);
+
+void btlPersonaViewHideInfo(void)
+{
+    btlCloseTextWork(btlPersonaViewWork);
+}
+
+void btlPersonaViewSetInfoHidden(void)
+{
+    btlPersonaViewWork->flags |= 0x100u;
+}
+
 INCLUDE_ASM(btlPersonaViewShowStats);
 INCLUDE_ASM(btlPersonaViewHideStats);
 INCLUDE_ASM(btlPersonaViewShowParams);
@@ -58,9 +77,19 @@ INCLUDE_ASM(btlPersonaPicLoadCallback);
 INCLUDE_ASM(btlPersonaPicRequestLoad);
 INCLUDE_ASM(btlDrawResetPrimPtr);
 INCLUDE_ASM(btlCmdListCheck_NoFilteredUnits);
-INCLUDE_ASM(btlCheckLoadBusy);
+
+s32 btlCheckLoadBusy(void)
+{
+    return j_fileGetBnpBusy() != 0;
+}
+
 INCLUDE_ASM(btlPersonaViewInit);
-INCLUDE_ASM(btlPersonaViewCheckIdle);
+
+s32 btlPersonaViewCheckIdle(void)
+{
+    return btlPersonaViewState == 1;
+}
+
 INCLUDE_ASM(btlPersonaViewEnd);
 INCLUDE_ASM(btlPersonaPicToggle);
 INCLUDE_ASM(btlPersonaViewUpdate);
@@ -71,7 +100,12 @@ INCLUDE_ASM(btlItemReserveRemove);
 INCLUDE_ASM(btlItemReserveRestore);
 INCLUDE_ASM(btlItemReserveInit);
 INCLUDE_ASM(btlItemListUpdate);
-INCLUDE_ASM(btlItemCheckAny);
+
+s32 btlItemCheckAny(void)
+{
+    return btlItemCheckHeld() == 1;
+}
+
 INCLUDE_ASM(btlItemCheckUsable);
 INCLUDE_ASM(btlItemSelectTarget);
 INCLUDE_ASM(btlItemGetCursorItem);
@@ -87,9 +121,19 @@ void btlItemMenuInitNop(void)
 INCLUDE_ASM(btlFusionCondInitList);
 INCLUDE_ASM(btlFusionCondCheckTop);
 INCLUDE_ASM(btlFusionCondEnd);
-INCLUDE_ASM(btlFusionCondCheckAny);
+
+s32 btlFusionCondCheckAny(void)
+{
+    return btlCheckAnyFusionSpellKnown() == 1;
+}
+
 INCLUDE_ASM(btlFusionUpdateCombo);
-INCLUDE_ASM(btlFusionGetComboCount);
+
+s32 btlFusionGetComboCount(void)
+{
+    return btlFusionComboCount[0];
+}
+
 INCLUDE_ASM(btlFusionCompareUnits);
 INCLUDE_ASM(btlFusionCheckNotMember);
 INCLUDE_ASM(btlFusionFindMemberSkill);

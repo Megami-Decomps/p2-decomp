@@ -1,4 +1,6 @@
-#include "include_asm.h"
+#include "common.h"
+#include "debug/movTest.h"
+#include "menu/menuCommon.h"
 
 INCLUDE_ASM(movTestInit);
 INCLUDE_ASM(movTestDrawProc);
@@ -10,7 +12,12 @@ INCLUDE_ASM(movTestDrawMovieEntry);
 INCLUDE_ASM(movTestDrawPlayerPanel);
 INCLUDE_ASM(movTestDrawScrollBar);
 INCLUDE_ASM(movTestMoviePageInit);
-INCLUDE_ASM(movTestMoviePageUpdateMove);
+
+s32 movTestMoviePageUpdateMove(s32 a1)
+{
+    return menuMoveUpdate(5, &movTestMovieListMove);
+}
+
 INCLUDE_ASM(movTestFreePictures);
 INCLUDE_ASM(movTestInitTrigger);
 INCLUDE_ASM(movTestUpdateTrigger);

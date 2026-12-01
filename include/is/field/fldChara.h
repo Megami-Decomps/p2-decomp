@@ -30,7 +30,7 @@ void fldObjLink(fldObjLinkWork_t *a1, fldObjLinkWorkB_t *a2);
 void fldObjUpdateLinkPos(fldObjLinkPos_t *a1);
 s32 fldCmdGETDISTANSGet(s32 a1, s32 a2);
 void fldObjSetAnimeDir(fldLoadCharaBankWork_t *);
-void cmbCheckCharaIdRangeA(s32 a1);
+s32 cmbCheckCharaIdRangeA(s32 a1);
 s32 cmbCheckCharaIdRangeB(s32 a1);
 s32 fldCheckCharaBankId(s32);
 void fldCmdFREESTAProc(void);

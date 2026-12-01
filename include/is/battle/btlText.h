@@ -59,7 +59,7 @@ s32 *btlRetLayoutArgAddSetG(s32 a1, s32 a2, s32 a3, s32 *a4);
 s32 btlRetLayoutArgAddSetH(s32 a1, s16 a2, char a3, char a4, char a5, s16 a6, s16 a7, char a8, char a9, char a10, char a11, btlPersonaListLayout_t *a12);
 s32 btlRetLayoutArg4Add8(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 btlRetLayoutArgAddSetI(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9);
-s32 btlRetLayoutArgAddSetJ(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondInitLayoutWorkC_t *a9);
+s32 btlRetLayoutArgAddSetJ(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9);
 s32 btlRetLayoutArgAddSetK(s32 a1, s16 a2, char a3, char a4, s16 a5, s16 a6, u8 *a7, btlAnalyzeOpenStatsPageWork_t *a8);
 s32 btlRetLayoutArgAddProcF(s32 a1, u16 *a2, s32 *a3, POLY_G4 *a4);
 s32 btlInitTextWorkSet(s32 a1, s16 a2, s16 a3, btlInitCmdWindowWork_t *a4);

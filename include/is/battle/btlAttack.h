@@ -65,7 +65,7 @@ s32 btlPadGetRepeat(s32 key);
 s32 btlGetCursorSlot(s32 index);
 sysGameWork_t *btlSetCursorSlot(s32 index, u8 a2);
 s32 btlLoadCursorSlot(s32 index);
-void btlStoreCursorSlot(s32 index, s8 value);
+void btlStoreCursorSlot(s32 index, s32 value);
 s32 btlPadCheckPress(s32 key);
 s32 btlPadCheckRepeat(s32 key);
 s32 btlPadCheckHold(s32 key);

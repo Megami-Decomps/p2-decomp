@@ -6,7 +6,7 @@
 
 s32 efcSkillSuperMegido_390(efcSys_t *);
 s32 efcSuperMegidoInitCore_390(efcSuperMegidoInitCore390Work_t *a1);
-s32 efcSuperMegidoUpdateCore_390(efcSuperMegidoUpdateCore390Work_t *);
+s32 efcSuperMegidoUpdateCore_390(efcSuperMegidoUpdateCore390Work_t *a1);
 s32 efcSuperMegidoInitBlast_390(efcBlastCore_t *obj);
 s32 efcSuperMegidoUpdateBlast_390(efcBlastCore_t *obj);
 s32 efcSuperMegidoHitMain_390(efcSys_t *);

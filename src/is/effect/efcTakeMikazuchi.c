@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcTakeMikazuchi.h"
 
 INCLUDE_ASM(efcKingFrostEmitParticle);
@@ -23,6 +24,20 @@ INCLUDE_ASM(efcTakeMikazuchiUpdateCaster);
 INCLUDE_ASM(efcTakeMikazuchiInitShard);
 INCLUDE_ASM(efcTakeMikazuchiUpdateShard);
 INCLUDE_ASM(efcSkillTakeMikazuchi);
-INCLUDE_ASM(efcTakeMikazuchiInitHit);
+
+s32 efcTakeMikazuchiInitHit(efcKingFrostHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcTakeMikazuchiSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 1, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcTakeMikazuchiUpdateHit);
 INCLUDE_ASM(efcTakeMikazuchiHitMain);

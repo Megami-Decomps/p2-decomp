@@ -243,7 +243,12 @@ INCLUDE_ASM(mapFreeBgPack);
 INCLUDE_ASM(mapCheckInArea);
 INCLUDE_ASM(mapRequestExit);
 INCLUDE_ASM(mapGetRoomLink);
-INCLUDE_ASM(mapGetRoomInfo);
+
+u16 *mapGetRoomInfo(s32 room)
+{
+    return &mapRoomTable[15 * room];
+}
+
 INCLUDE_ASM(mapRequestRoom);
 INCLUDE_ASM(mapSetCursorPos);
 

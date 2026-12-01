@@ -90,7 +90,11 @@ s32 efcFieldDrawPrimsGet(s16 a1)
     return efcField47Work->objs[a1].flagsB != 0;
 }
 
-INCLUDE_ASM(efcFieldDrawFuncsGetId0);
+s32 efcFieldDrawFuncsGetId0(s32 a1, char a2)
+{
+    return a1 >> (14 - a2);
+}
+
 INCLUDE_ASM(efcField47DrawPrims);
 INCLUDE_ASM(efcModelSetMatrix_0);
 INCLUDE_ASM(efcInitPoolsProc);
@@ -146,7 +150,12 @@ INCLUDE_ASM(efcFieldLoadFile);
 INCLUDE_ASM(efcFieldLoadFileDraw);
 INCLUDE_ASM(efcCalcNodeMatrixDraw);
 INCLUDE_ASM(efcCalcNodeMatrix);
-INCLUDE_ASM(efcCalcNodeMatrixArg0);
+
+u32 *efcCalcNodeMatrixArg0(u32 *a1)
+{
+    return efcCalcNodeMatrix(a1, 0);
+}
+
 INCLUDE_ASM(efcCalcNodeMatrixArgInit);
 INCLUDE_ASM(efcCalcNodeMatrixArgProc);
 INCLUDE_ASM(efcInitFieldSysUpdate);

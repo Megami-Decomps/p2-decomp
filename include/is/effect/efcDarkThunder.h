@@ -21,7 +21,7 @@ s32 efcSkillFaerieWind(efcSys_t *);
 s32 efcFaerieWindUpdateSprite(efcObj_t *);
 s32 efcUnseasonableBloomInitModel(efcBloomModel_t *);
 s32 efcSkillUnseasonableBloom(efcSys_t *);
-s32 efcUnseasonableBloomInitHit(efcUnseasonableBloomHit_t *);
+s32 efcUnseasonableBloomInitHit(efcObj_t *obj);
 s32 efcUnseasonableBloomUpdateHit(efcObj_t *obj);
 s32 efcUnseasonableBloomHitMain(efcSys_t *);
 s32 efcUnseasonableBloomUpdateModel(efcObj_t *);

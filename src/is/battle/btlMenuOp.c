@@ -1,9 +1,15 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlMenuOp.h"
+#include "battle/btlText.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(btlUpdateSeq);
-INCLUDE_ASM(btlCheckInfoBarTimer);
+
+s32 btlCheckInfoBarTimer(void)
+{
+    return btlInfoBarTimer[0] != 0;
+}
 
 void btlCheckInfoBarTimerNop(void)
 {
@@ -60,7 +66,12 @@ void btlCheckEscapeDoneNop(void)
 
 INCLUDE_ASM(btlPlayEscape);
 INCLUDE_ASM(btlUpdateEscape);
-INCLUDE_ASM(btlGetEscapeMes);
+
+s16 *btlGetEscapeMes(void)
+{
+    return &btlEscapeMes;
+}
+
 INCLUDE_ASM(btlFusionInitList);
 INCLUDE_ASM(btlFusionUpdateList);
 INCLUDE_ASM(btlFusionDecideList);
@@ -110,5 +121,10 @@ s32 btlCmdCheck_Always(void)
 }
 
 INCLUDE_ASM(btlInitCmdWindow);
-INCLUDE_ASM(btlShowCmdWindow);
+
+s32 btlShowCmdWindow(void)
+{
+    return btlLinkTextWork(btlCmdWindow->obj);
+}
+
 INCLUDE_ASM(btlSetCmdWindowCursor);

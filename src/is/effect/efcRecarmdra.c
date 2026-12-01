@@ -1,6 +1,8 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcRecarmdra.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcRecarmdraDrawTarget);
 INCLUDE_ASM(efcRecarmdraInitModel);
@@ -43,7 +45,22 @@ INCLUDE_ASM(efcRecarmdraUpdateShard);
 INCLUDE_ASM(efcTrafuriRotateVec);
 INCLUDE_ASM(efcTrafuriInitSprite);
 INCLUDE_ASM(efcTrafuriUpdateSprite);
-INCLUDE_ASM(efcTrafuriUpdateShardSlow);
+
+s32 efcTrafuriUpdateShardSlow(efcTrafuriShardSlow_t *a1)
+{
+    s32 index;
+    sprObj_t *obj;
+
+    index = a1->sprObj;
+    obj = &fldCharaSprPool->obj[index];
+    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
+        sprObjFree(index);
+        return -1;
+    }
+    efcTrafuriMoveSys->checkRunningNop(obj, &efcTrafuriPool->scaleB, &a1->buf);
+    return 0;
+}
+
 INCLUDE_ASM(efcTrafuriInitShardFast);
 INCLUDE_ASM(efcTrafuriUpdateShardFast);
 INCLUDE_ASM(efcTrafuriInitMove);

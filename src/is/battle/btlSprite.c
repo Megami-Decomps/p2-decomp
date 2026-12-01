@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAttack.h"
 #include "battle/btlSprite.h"
 
 INCLUDE_ASM(btlActRunTurnSetC);
@@ -17,7 +18,13 @@ INCLUDE_ASM(btlSeqCmdAddPersonaRankExpProc);
 INCLUDE_ASM(btlAddSpriteEffectDraw);
 INCLUDE_ASM(btlAddSpriteEffect);
 INCLUDE_ASM(btlAddSpriteEffectSet);
-INCLUDE_ASM(btlFusionCreateUnitsTaskRun);
+
+s32 btlFusionCreateUnitsTaskRun(s16 a1)
+{
+    btlFusionCreateUnitsTaskRunValue = a1;
+    return btlForEachEffect(0, btlAddSpriteEffectSet);
+}
+
 INCLUDE_ASM(btlAddSpriteEffectSetB);
 INCLUDE_ASM(btlAddSpriteEffectRun);
 INCLUDE_ASM(btlAddSpriteEffectDrawB);

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlEffectCalc.h"
 #include "battle/btlEffectPool.h"
 
 INCLUDE_ASM(btlInitEffectPoolRun);
@@ -10,8 +11,16 @@ void btlSetEffectPoolTableNop(s32 a1)
 {
 }
 
-INCLUDE_ASM(btlSetEffectPoolTableNopProc);
-INCLUDE_ASM(btlSetEffectPoolTableNopSetB);
+void btlSetEffectPoolTableNopProc(void)
+{
+    btlSetEffectTable(btlEffectPoolWork->table);
+}
+
+void btlSetEffectPoolTableNopSetB(void)
+{
+    btlBaseCount = btlEffectPoolWork->base;
+}
+
 INCLUDE_ASM(btlSetEffectPoolTableNopRun);
 INCLUDE_ASM(btlDebugRunActTestProc);
 INCLUDE_ASM(btlSetEffectPoolTableNopProcB);

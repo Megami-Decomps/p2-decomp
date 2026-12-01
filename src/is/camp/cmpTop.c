@@ -11,10 +11,21 @@
 INCLUDE_ASM(cmpReturnTop);
 INCLUDE_ASM(cmpStart);
 INCLUDE_ASM(menuCheckFirstWinActive);
-INCLUDE_ASM(menuCheckFirstWinActiveProc);
+
+void menuCheckFirstWinActiveProc(void)
+{
+    menuGetMoneyShownSet(0);
+    menuSetSubPanelOn(0);
+}
+
 INCLUDE_ASM(cmpInitSubMenuList);
 INCLUDE_ASM(cmpInitSubMenuListArgProc);
-INCLUDE_ASM(cmpInitSubMenuListArg98);
+
+void cmpInitSubMenuListArg98(u32 *a1, s32 a2)
+{
+    cmpInitSubMenuList(a1, a2, 98);
+}
+
 INCLUDE_ASM(cmpInitSubMenuListArgProcB);
 
 #ifdef NON_MATCHING
@@ -24,7 +35,7 @@ s32 *cmpTopWaitOpen(u32 *a1)
   s32 updated;
   s32 *result;
 
-  updated = menuWinUpdateOpen((menuWin_t *)a1);
+  updated = menuWinUpdateOpen(a1);
   result = (s32 *)menuMesPicUpdateUpdate();
   if ( !(updated | (u32)result) )
     menuWinSetUpdate(a1[1], (void (*)(menuWin_t *))cmpTopUpdate);
@@ -36,20 +47,19 @@ INCLUDE_ASM(cmpTopWaitOpen);
 
 #ifdef NON_MATCHING
 /* 20 of 37 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 *cmpTopWaitOpenBarsDrop(u32 *a1)
+void cmpTopWaitOpenBarsDrop(menuWin_t *a1)
 {
     s32 updated;
     s32 v3;
     s32 *result;
 
-    updated = menuWinUpdateOpen((menuWin_t *)a1);
+    updated = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
     v3 = updated | menuMesPicUpdateUpdate();
     result = (s32 *)(menuUpdateBarMoves() | v3);
     if (!result)
-        menuWinSetUpdate(a1[1], cmpTopUpdate);
-    return result;
+        menuWinSetUpdate(a1->index, cmpTopUpdate);
 }
 #else
 INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
@@ -61,7 +71,7 @@ void cmpTopWaitOpenBarsIn(u32 *a1)
 {
     s32 busy;
 
-    busy = menuWinUpdateOpen((menuWin_t *)a1);
+    busy = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState()) {
         menuSetPartyMoveStatusMode(1);
     }
@@ -84,7 +94,7 @@ INCLUDE_ASM(cmpConsumableInit);
 
 #ifdef NON_MATCHING
 /* 31 of 31 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 cmpConsumableWaitOpen(menuWin_t *a1)
+void cmpConsumableWaitOpen(menuWin_t *a1)
 {
     s32 updated;
     s32 result;
@@ -113,7 +123,7 @@ void cmpCardWaitOpen(u32 *a1)
     s32 item;
 
     bars = menuUpdateBarMoves();
-    win = menuWinUpdateOpen((menuWin_t *)a1);
+    win = menuWinUpdateOpen(a1);
     item = cmpItemMoveUpdate(5);
     if (!(bars | (cmpCardMoveUpdate(5) | (win | item)))) {
         menuWinSetUpdate(a1[1], cmpCardUpdate);
@@ -121,9 +131,37 @@ void cmpCardWaitOpen(u32 *a1)
 }
 
 INCLUDE_ASM(cmpCardDraw);
-INCLUDE_ASM(cmpEquipWaitOpen);
+
+void cmpEquipWaitOpen(u32 *a1)
+{
+    s32 bars;
+    s32 win;
+    s32 item;
+
+    bars = menuUpdateBarMoves();
+    win = menuWinUpdateOpen((menuWin_t *)a1);
+    item = cmpUpdateEquipTopMove(5);
+    if (!(bars | (cmpEquipMoveUpdate(5) | (win | item)))) {
+        menuWinSetUpdate(a1[1], cmpEquipUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpPersonaWaitOpen);
-INCLUDE_ASM(cmpStatusWaitOpen);
+
+void cmpStatusWaitOpen(u32 *a1)
+{
+    s32 bars;
+    s32 win;
+    s32 item;
+
+    bars = menuUpdateBarMoves();
+    win = menuWinUpdateOpen((menuWin_t *)a1);
+    item = mmpMemberUpdatePortraitMove(5);
+    if (!(bars | (mmpMemberUpdateProfileMove(5) | (win | item)))) {
+        menuWinSetUpdate(a1[1], cmpStatusUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpAnalyzeInit);
 INCLUDE_ASM(cmpAnalyzeWaitOpen);
 INCLUDE_ASM(cmpAnalyzeDraw);
@@ -143,7 +181,19 @@ void cmpAnalyzeDemonWaitOpen(menuWin_t *a1)
 
 INCLUDE_ASM(cmpAnalyzeDemonDraw);
 INCLUDE_ASM(cmpAnalyzePersonaInit);
-INCLUDE_ASM(cmpAnalyzePersonaWaitOpen);
+
+void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
+{
+    s32 bars;
+    s32 list;
+
+    bars = menuUpdateBarMoves();
+    list = mmpAnalyzeUpdateListMove(5);
+    if (!(bars | (list | mmpAnalyzeUpdateModelBoxMove(5)))) {
+        menuWinSetUpdate(a1->index, cmpAnalyzePersonaUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpAnalyzePersonaDraw);
 
 #ifdef NON_MATCHING
@@ -172,18 +222,17 @@ INCLUDE_ASM(cmpTacticsInit);
 
 #ifdef NON_MATCHING
 /* 30 of 30 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 cmpTacticsWaitOpen(u32 *a1)
+void cmpTacticsWaitOpen(menuWin_t *a1)
 {
     s32 updated;
     s32 result;
     s32 v4;
 
     updated = menuUpdateBarMoves();
-    v4 = menuWinUpdateOpen((menuWin_t *)a1);
+    v4 = menuWinUpdateOpen(a1);
     result = menuUpdateBarMoves();
     if (!(updated | v4 | result))
-        menuWinSetUpdate(a1[1], cmpTacticsUpdate);
-    return result;
+        menuWinSetUpdate(a1->index, cmpTacticsUpdate);
 }
 #else
 INCLUDE_ASM(cmpTacticsWaitOpen);
@@ -194,7 +243,14 @@ INCLUDE_ASM(cmpOrderInit);
 INCLUDE_ASM(cmpOrderWaitOpen);
 INCLUDE_ASM(cmpOrderDraw);
 INCLUDE_ASM(cmpCondInit);
-INCLUDE_ASM(cmpCondWaitOpen);
+
+void cmpCondWaitOpen(btlCmdMenuPersona_t *a1)
+{
+    if (!menuUpdateBarMoves()) {
+        menuWinSetUpdate(a1->state, cmpCondUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpCondDraw);
 
 void cmpSystemWaitOpen(menuWin_t *win)
@@ -212,7 +268,14 @@ void cmpSystemWaitOpen(menuWin_t *win)
 INCLUDE_ASM(cmpSystemUpdate);
 INCLUDE_ASM(cmpSystemDraw);
 INCLUDE_ASM(cmpConfigInit);
-INCLUDE_ASM(cmpConfigWaitOpen);
+
+void cmpConfigWaitOpen(btlCmdMenuPersona_t *a1)
+{
+    if (!menuUpdateBarMoves()) {
+        menuWinSetUpdate(a1->state, cmpConfigUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpConfigDraw);
 
 void cmpConfigDrawNop(void)
@@ -242,9 +305,19 @@ void cmpLoadDraw(menuWin_t *menuWin)
 }
 
 INCLUDE_ASM(cmpTitleInit);
-INCLUDE_ASM(cmpTitleDraw);
+
+void cmpTitleDraw(menuWin_t *menuWin)
+{
+    menuDialogDraw(26);
+}
+
 INCLUDE_ASM(cmpRetireInit);
-INCLUDE_ASM(cmpRetireDraw);
+
+void cmpRetireDraw(menuWin_t *menuWin)
+{
+    menuDialogDraw(26);
+}
+
 INCLUDE_ASM(cmpStatusDraw);
 INCLUDE_ASM(cmpItemUpdate);
 INCLUDE_ASM(cmpAnalyzeUpdate);
@@ -256,8 +329,29 @@ INCLUDE_ASM(cmpTopInitBarsDrop);
 INCLUDE_ASM(cmpSkillInit);
 INCLUDE_ASM(cmpCardInit);
 INCLUDE_ASM(cmpEquipInit);
-INCLUDE_ASM(cmpPersonaInit);
-INCLUDE_ASM(cmpStatusInit);
+
+s32 cmpPersonaInit(menuWin_t *a1)
+{
+    cmpPersonaInitWork();
+    cmpPersonaInitMoves();
+    cmpPersonaSetMenuWin(a1);
+    cmpSetPersonaWinShown(1);
+    menuStripInit(0);
+    cmpInitSubMenuList(a1, perPartyList.count, 98);
+    cmpPersonaInitCursor();
+}
+
+s32 cmpStatusInit(menuWin_t *a1)
+{
+    mmpMemberReset();
+    mmpMemberStartMoves();
+    mmpMemberSetWin(a1);
+    mmpMemberSetDrawOn(1);
+    menuStripInit(0);
+    cmpInitSubMenuList(a1, perPartyList.count, 98);
+    return mmpMemberRestoreCursor();
+}
+
 INCLUDE_ASM(cmpReturnToSubMenu);
 INCLUDE_ASM(cmpRetireUpdate);
 INCLUDE_ASM(cmpTitleUpdate);
@@ -335,7 +429,20 @@ s32 cmpPersonaUpdate(menuWin_t *win)
   return result;
 }
 
-INCLUDE_ASM(cmpEquipUpdate);
+s32 cmpEquipUpdate(menuWin_t *win)
+{
+  s32 result;
+  result = cmpEquipUpdateList();
+  if (result == 1)
+  {
+    drawFadeOutBlack(32);
+    drawFadeWait();
+    win->active = 0;
+    return cmpReturnToTop();
+  }
+  return result;
+}
+
 INCLUDE_ASM(cmpSkillUpdate);
 INCLUDE_ASM(cmpSkillDraw);
 INCLUDE_ASM(cmpEquipDraw);

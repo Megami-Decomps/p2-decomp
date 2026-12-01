@@ -26,7 +26,7 @@ extern struct efcSys_tag *efcThunderBaptismLightSys;
 extern struct efcSlot_tag *efcThunderBaptismMainSlotCur;
 extern struct efcSys_tag *efcThunderBaptismSys;
 extern s32 efcAsteroidBombPool;
-extern efcAsteroidBombSlot_t *efcAsteroidBombSlot;
+extern efcSlot_t *efcAsteroidBombSlot;
 extern efcSys_t *efcAsteroidBombHitSys;
 extern s32 efcAsteroidBombSlotCur;
 extern efcSys_t *efcAsteroidBombSys;

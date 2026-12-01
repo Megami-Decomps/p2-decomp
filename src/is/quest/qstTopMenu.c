@@ -1,4 +1,6 @@
 #include "common.h"
+#include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -17,14 +19,22 @@ void qstTopMenuStateTableSetId0(void)
     qstNextScreen = 3;
 }
 
-INCLUDE_ASM(qstTopMenuStateTableProcId1);
+void qstTopMenuStateTableProcId1(void)
+{
+    qstResetMoves();
+    qstFreeRoomImages();
+}
 
 void qstTopMenuStateTableSetId1(void)
 {
     qstNextScreen = 5;
 }
 
-INCLUDE_ASM(qstTopMenuStateTableProcId5);
+void qstTopMenuStateTableProcId5(void)
+{
+    qstResetMoves();
+    qstFreeRoomImages();
+}
 
 void qstClearNextScreen(void)
 {
@@ -33,7 +43,12 @@ void qstClearNextScreen(void)
 
 INCLUDE_ASM(qstTopMenuSaveUpdate);
 INCLUDE_ASM(qstTopMenuSaveInit);
-INCLUDE_ASM(qstTopMenuMoveUpdate);
+
+s32 qstTopMenuMoveUpdate(void)
+{
+    return menuMoveUpdate(5, &qstTopMenuMove);
+}
+
 INCLUDE_ASM(qstTopMenuStateTableProcId3);
 INCLUDE_ASM(qstSaveQuestFile);
 INCLUDE_ASM(qstTopMenuScreenInit);
@@ -64,7 +79,11 @@ INCLUDE_ASM(qstTopMenuSubEditId2);
 INCLUDE_ASM(qstTopMenuSubInitEdit);
 INCLUDE_ASM(qstTopMenuSubStartConfirm);
 INCLUDE_ASM(qstTopMenuMapChange);
-INCLUDE_ASM(qstTopMenuSubStateInitNopIdProc);
+
+void qstTopMenuSubStateInitNopIdProc(void)
+{
+    menuMoveUpdate(5, &qstTopMenuSubMove);
+}
 
 void qstTopMenuSubStateInitNopId5(void)
 {
@@ -75,6 +94,10 @@ void qstTopMenuSubStateTableSetId5(void)
     qstNextScreen = 2;
 }
 
-INCLUDE_ASM(qstTopMenuSubDrawProc);
+void qstTopMenuSubDrawProc(void)
+{
+    menuMoveUpdate(5, &qstTopMenuSubMove);
+}
+
 INCLUDE_ASM(qstTopMenuSubDraw);
 INCLUDE_ASM(qstPhaseListUpdateSet);

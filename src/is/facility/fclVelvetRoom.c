@@ -87,18 +87,38 @@ INCLUDE_ASM(fclSummonArcanaListInit);
 INCLUDE_ASM(fclSummonDraw);
 INCLUDE_ASM(mdlInitTable);
 INCLUDE_ASM(mdlGetObj);
-INCLUDE_ASM(mdlSetFlags);
+
+void mdlSetFlags(s16 index, s32 flags)
+{
+    mdlTable->objs[0].flagsB |= flags;
+}
+
 INCLUDE_ASM(mdlSetObjParam);
 INCLUDE_ASM(mdlFindData);
 INCLUDE_ASM(mdlShowObj);
-INCLUDE_ASM(mdlCheckActive);
+
+s32 mdlCheckActive(void)
+{
+    btlInitEffectTableWork_t *obj = mdlTable->objs;
+    s32 i;
+
+    for (i = 0; i < mdlTable->objCount; i++, obj++) {
+        if (obj->flagsB) {
+            break;
+        }
+    }
+    return i != mdlTable->objCount;
+}
 
 s32 mdlCheckObjActive(s16 index)
 {
     return mdlTable->objs[index].flagsB != 0;
 }
 
-INCLUDE_ASM(fclEffectDrawFuncsGetId0);
+s32 fclEffectDrawFuncsGetId0(s32 a1, char a2)
+{
+    return a1 >> (14 - a2);
+}
 
 void mdlCheckObjActiveNop(void)
 {
@@ -106,7 +126,12 @@ void mdlCheckObjActiveNop(void)
 
 INCLUDE_ASM(mdlCheckObjActiveNopProc);
 INCLUDE_ASM(mdlCalcNodeMatrix);
-INCLUDE_ASM(mdlCalcNodeMatrixArg0);
+
+u32 *mdlCalcNodeMatrixArg0(u32 *a1)
+{
+    return mdlCalcNodeMatrix(a1, 0);
+}
+
 INCLUDE_ASM(mdlCalcNodeMatrixArgInit);
 INCLUDE_ASM(mdlCalcNodeMatrixArgProc);
 INCLUDE_ASM(mdlCalcNodeMatrixArgUpdate);
@@ -208,7 +233,13 @@ INCLUDE_ASM(fclSummonEffectResetCount);
 INCLUDE_ASM(fclSummonEffectWaitModel);
 INCLUDE_ASM(fclSummonEffectSetCharaAnime);
 INCLUDE_ASM(fclSummonEffectFadeInSprite);
-INCLUDE_ASM(fclSummonEffectStartMes);
+
+void fclSummonEffectStartMes(void)
+{
+    fclSummonEffectEndAtexFlag = 0;
+    fclSummonEffectStepMask |= 0xC0u;
+}
+
 INCLUDE_ASM(fclSummonEffectFadeOut);
 INCLUDE_ASM(fclSummonEffectStartAtex);
 INCLUDE_ASM(fclSummonEffectWaitMes);

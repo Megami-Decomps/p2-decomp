@@ -40,7 +40,19 @@ s32 efcGrandCrossUpdateModel(efcGrandCrossModel_t *a1)
 INCLUDE_ASM(efcGrandCrossInitSprite);
 INCLUDE_ASM(efcGrandCrossUpdateSprite);
 INCLUDE_ASM(efcSkillGrandCross);
-INCLUDE_ASM(efcSkillGrandCrossRetMRun);
+
+s32 efcSkillGrandCrossRetMRun(efcObj_t *obj)
+{
+    efcSlot_t *v1;
+    efcSys_t *v2;
+
+    v1 = efcGrandCrossSlot;
+    v2 = efcGrandCrossSys;
+    obj->index = 4096;
+    obj->slot = v1;
+    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    return 0;
+}
 
 s32 efcSkillGrandCrossRetM1(void *elem)
 {

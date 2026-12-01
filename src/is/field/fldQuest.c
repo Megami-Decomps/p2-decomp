@@ -11,7 +11,11 @@ void mapRequestReload()
 }
 
 INCLUDE_ASM(fldSetupQuestPackUpdate);
-INCLUDE_ASM(fldGetReturnMapFloor);
+
+u16 fldGetReturnMapFloor(void)
+{
+    return fldReturnMapFloor[0];
+}
 
 btlEcmWorkScrBuf_t *fldGetQuestPack(void)
 {
@@ -20,7 +24,11 @@ btlEcmWorkScrBuf_t *fldGetQuestPack(void)
 
 INCLUDE_ASM(fldGetQuestPackSet);
 INCLUDE_ASM(fldCheckQuestReturn);
-INCLUDE_ASM(fldGetQuestData);
+
+fldGetQuestDataWork_t *fldGetQuestData(void)
+{
+    return &utlDataWork;
+}
 
 s32 fldGetQuestId(void)
 {
@@ -29,7 +37,12 @@ s32 fldGetQuestId(void)
 
 INCLUDE_ASM(fldStoreReturnPos);
 INCLUDE_ASM(fldGetQuestChunkMapFloorCalc);
-INCLUDE_ASM(fldGetQuestChunkMapFloor);
+
+s32 *fldGetQuestChunkMapFloor(void)
+{
+    return &fldQuestChunkMapFloor;
+}
+
 INCLUDE_ASM(fldFindQuestChunkValue);
 
 s32 qstGetBgmId(void)

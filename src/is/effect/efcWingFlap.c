@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcWingFlap.h"
 
 INCLUDE_ASM(efcSkillSonicBullet);
@@ -18,7 +19,21 @@ s32 efcSonicBulletUpdateModel(efcSonicBulletModel_t *a1)
 }
 
 INCLUDE_ASM(efcSonicBulletInitHit);
-INCLUDE_ASM(efcSonicBulletInitSprite);
+
+s32 efcSonicBulletInitSprite(efcSonicBulletSprite_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcSonicBulletSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 1, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcSonicBulletUpdateSprite);
 INCLUDE_ASM(efcSonicBulletHitMain);
 INCLUDE_ASM(efcSonicBulletUpdateHit);
@@ -72,7 +87,18 @@ INCLUDE_ASM(efcWingFlapUpdateShard);
 INCLUDE_ASM(efcWingFlapInitMove);
 INCLUDE_ASM(efcWingFlapUpdateMove);
 INCLUDE_ASM(efcSkillWingFlap);
-INCLUDE_ASM(efcWingFlapInitHit);
+
+s32 efcWingFlapInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcWingFlapSlot;
+  v2 = efcWingFlapSys;
+  obj->slot = efcWingFlapSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcWingFlapUpdateHit(efcObj_t *obj)
 {

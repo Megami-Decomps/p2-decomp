@@ -12,8 +12,17 @@ INCLUDE_ASM(frmInitUnitWorkProcC);
 INCLUDE_ASM(frmCreateUnitShadowProc);
 INCLUDE_ASM(frmCreateUnitShadowUpdate);
 INCLUDE_ASM(frmCreateUnitShadow);
-INCLUDE_ASM(frmCreateUnitShadowArg0);
-INCLUDE_ASM(frmCreateUnitShadowArg1);
+
+void frmCreateUnitShadowArg0(frmUnit_t *unkWork8E8AF80P4, s32 a2)
+{
+    frmCreateUnitShadow(unkWork8E8AF80P4, 0);
+}
+
+void frmCreateUnitShadowArg1(frmUnit_t *unkWork8E8AF80P4)
+{
+    frmCreateUnitShadow(unkWork8E8AF80P4, 1);
+}
+
 INCLUDE_ASM(frmCreateUnitSpr);
 INCLUDE_ASM(btlEcmFreeEventObjsProc);
 INCLUDE_ASM(frmGetUnitEnemyKind);

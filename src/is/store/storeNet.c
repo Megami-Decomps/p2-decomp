@@ -49,7 +49,11 @@ void adhocDisconnectNop(void)
 INCLUDE_ASM(adhocParentReadData);
 INCLUDE_ASM(adhocChildWriteData);
 INCLUDE_ASM(adhocTermTransfer);
-INCLUDE_ASM(adhocGetPeerName);
+
+char *adhocGetPeerName(void)
+{
+    return &adhocPeerName;
+}
 
 s32 adhocStartTransferParent(s32 a1)
 {
@@ -69,7 +73,22 @@ s32 adhocStartTransferParent(s32 a1)
 INCLUDE_ASM(adhocCheckChildRequest);
 INCLUDE_ASM(adhocThreadTransferParent);
 INCLUDE_ASM(adhocTransferInitParent);
-INCLUDE_ASM(adhocStartTransferChild);
+
+s32 adhocStartTransferChild(s32 a1)
+{
+    s32 inited;
+
+    inited = sceNetAdhocTransferInitChild(1024);
+    if (inited < 0
+        || (inited = sceNetAdhocTransferCreateChild(0, 0), inited < 0)
+        || (inited = sceNetAdhocTransferStartChild(16, 16), inited < 0)) {
+        sceNetAdhocTransferStopChild();
+        sceNetAdhocTransferDeleteChild();
+        sceNetAdhocTransferTermChild();
+    }
+    return inited;
+}
+
 INCLUDE_ASM(adhocGetParentList);
 INCLUDE_ASM(adhocThreadTransferChild);
 INCLUDE_ASM(adhocTransferInitChild);
@@ -101,7 +120,10 @@ void storeStepUpdateNopId9(void)
 {
 }
 
-INCLUDE_ASM(storeCheckApctlErrorArg5);
+void storeCheckApctlErrorArg5(void)
+{
+    storeCheckApctlError(5);
+}
 
 s32 storeStepInitRet0Id6(void)
 {
@@ -203,7 +225,11 @@ s32 storeStepInitRet0Id11(void)
     return 0;
 }
 
-INCLUDE_ASM(storeStepInitRetIdSetB);
+void storeStepInitRetIdSetB(void)
+{
+    D_08D34C60 = 0;
+    D_08D34C5C = 0;
+}
 
 void storeStepPreUpdateNopId11(void)
 {
@@ -213,7 +239,11 @@ void storeStepUpdateNopId11(void)
 {
 }
 
-INCLUDE_ASM(storeCheckApctlErrorArg5_0);
+void storeCheckApctlErrorArg5_0(void)
+{
+    storeCheckApctlError(5);
+}
+
 INCLUDE_ASM(storeTermNp);
 INCLUDE_ASM(storeInitNp);
 
@@ -249,7 +279,11 @@ void j_storeTermNp(void)
     storeTermNp();
 }
 
-INCLUDE_ASM(storeChangeStepArg6);
+void storeChangeStepArg6(void)
+{
+    storeChangeStep(6);
+}
+
 INCLUDE_ASM(storeSetPsnRequest);
 
 s32 storeStepInitRet0Id15(void)
@@ -318,7 +352,11 @@ void storeStepUpdateNopId12(void)
 {
 }
 
-INCLUDE_ASM(storeCheckApctlErrorArg5_1);
+void storeCheckApctlErrorArg5_1(void)
+{
+    storeCheckApctlError(5);
+}
+
 INCLUDE_ASM(storeCheckApctlErrorArgInit);
 INCLUDE_ASM(storeChangeStepProc);
 INCLUDE_ASM(storeChangeStep);

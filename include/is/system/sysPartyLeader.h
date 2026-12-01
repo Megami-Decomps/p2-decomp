@@ -12,7 +12,7 @@ s32 sysCheckPartyLeaderProcD(btlResClearFieldCDrawWork_t *a1);
 void sysCheckPartyLeaderProcE(btlVoiceLoadFuncsWork_t *a1);
 frmInitEnableMapWork_t *sysCheckPartyLeaderProcF(btlResClearFieldCDrawWork_t *a1);
 s32 sysCheckPartyLeaderProcG(btlVoiceLoadFuncsWork_t *a1);
-void sysCheckPartyLeaderProcH(btlResClearFieldCDrawWork_t *btlWork8917DA4);
+frmInitEnableMapWork_t *sysCheckPartyLeaderProcH(btlResClearFieldCDrawWork_t *btlWork8917DA4);
 void sysCheckPartyLeaderProcI(u8 *a1);
 void sysCheckPartyLeaderProcJ(btlVoiceLoadFuncsWork_t *a1);
 s32 sysCheckPartyLeaderDraw(btlResClearFieldCDrawWork_t *a1);

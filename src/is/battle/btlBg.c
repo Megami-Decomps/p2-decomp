@@ -50,7 +50,12 @@ INCLUDE_ASM(btlBgInitWorkCalc);
 INCLUDE_ASM(btlBgInitWork);
 INCLUDE_ASM(btlLoadBgEntrySet);
 INCLUDE_ASM(btlLoadBgEntrySetB);
-INCLUDE_ASM(btlLoadBgEntryGet);
+
+s32 btlLoadBgEntryGet(s32 a1)
+{
+    return btlBgFileAddrs[a1];
+}
+
 INCLUDE_ASM(btlLoadBgEntry);
 INCLUDE_ASM(btlBgFreeEffectGet);
 INCLUDE_ASM(btlBgFreeEffectInit);

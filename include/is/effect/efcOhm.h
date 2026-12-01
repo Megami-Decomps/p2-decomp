@@ -21,7 +21,7 @@ s32 efcGrandCrossUpdateModel(efcGrandCrossModel_t *a1);
 s32 efcGrandCrossInitSprite(efcGrandCrossInitSpriteWork_t *);
 s32 efcGrandCrossUpdateSprite(efcGrandCrossUpdateSpriteWork_t *p0);
 s32 efcSkillGrandCross(efcSys_t *);
-s32 efcSkillGrandCrossRetMRun(efcGrandCross_t *);
+s32 efcSkillGrandCrossRetMRun(efcObj_t *obj);
 s32 efcSkillGrandCrossRetM1(void *elem);
 s32 efcGrandCrossHitMain(efcSys_t *);
 s32 efcOhmInitModel(efcOhmModel_t *a1);

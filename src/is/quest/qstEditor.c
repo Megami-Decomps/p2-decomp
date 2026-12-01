@@ -1,9 +1,11 @@
 #include "common.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(qstPhaseListUpdate);
 INCLUDE_ASM(qstPhaseListRunWidgets);
@@ -48,7 +50,24 @@ void qstPhaseListExitUpdate(void)
 }
 
 INCLUDE_ASM(qstPhaseListResetPanels);
+
+#ifdef NON_MATCHING
+/* 2 of 29 words differ: gap closed; code matches, only the loop end reloc differs: qstPhaseListPanels+0x68 vs qstCursorFlash (same address, byte-equal after link) */
+s32 qstPhaseListUpdatePanels(void)
+{
+    s32 moving = menuMoveUpdate(5, &qstPhaseListTitlePanel);
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        moving |= menuMoveUpdate(5, &qstPhaseListPanels[i]);
+    }
+    qstPhaseListPanelsMoving = moving;
+    return moving;
+}
+#else
 INCLUDE_ASM(qstPhaseListUpdatePanels);
+#endif
+
 INCLUDE_ASM(qstPhaseListUpdateSlide);
 INCLUDE_ASM(qstPhaseListDrawPanels);
 INCLUDE_ASM(qstPhaseListInit);
@@ -112,11 +131,25 @@ INCLUDE_ASM(qstPhaseCreateStartInit);
 INCLUDE_ASM(qstPhaseCreateConfirmInit);
 INCLUDE_ASM(qstPhaseCreateDirInit);
 INCLUDE_ASM(qstDrawMapFloorList);
-INCLUDE_ASM(qstPhaseCreateUpdatePanel);
+
+s32 qstPhaseCreateUpdatePanel(void)
+{
+    return menuMoveUpdate(10, &qstPhaseCreatePanel);
+}
+
 INCLUDE_ASM(qstDrawDirBox);
 INCLUDE_ASM(qstDrawDirBoxDim);
-INCLUDE_ASM(qstPhaseCreateUpdateDirPanel);
-INCLUDE_ASM(qstPhaseCreateUpdateConfirmPanel);
+
+void qstPhaseCreateUpdateDirPanel(void)
+{
+    menuMoveUpdate(5, &qstPhaseCreatePanel);
+}
+
+void qstPhaseCreateUpdateConfirmPanel(void)
+{
+    menuMoveUpdate(5, &qstPhaseCreatePanel);
+}
+
 INCLUDE_ASM(qstDrawDirMarker);
 INCLUDE_ASM(qstPhaseCreateDirUpdate);
 INCLUDE_ASM(qstPhaseCreateInit);
@@ -143,7 +176,11 @@ void qstPhaseEditNpcInit(void)
     qstResetMoves();
 }
 
-INCLUDE_ASM(qstPhaseEditNpcUpdate);
+void qstPhaseEditNpcUpdate(void)
+{
+    qstNextScreen = 9;
+    qstInitNpcList();
+}
 
 void qstPhaseEditEventInit(void)
 {
@@ -165,7 +202,11 @@ void qstPhaseEditExitUpdate(void)
     qstNextScreen = 5;
 }
 
-INCLUDE_ASM(qstPhaseEditUpdateEncounterPanel);
+void qstPhaseEditUpdateEncounterPanel(void)
+{
+    menuMoveUpdate(5, &qstEncounterPanel);
+}
+
 INCLUDE_ASM(qstPhaseEditEncounterInit);
 INCLUDE_ASM(qstPhaseEditEncounterUpdate);
 INCLUDE_ASM(qstPhaseEditDraw);
@@ -211,8 +252,17 @@ void qstStartEditExitUpdate(void)
 
 INCLUDE_ASM(qstStartEditDirInit);
 INCLUDE_ASM(qstStartEditFloorInit);
-INCLUDE_ASM(qstStartEditUpdateListPanel);
-INCLUDE_ASM(qstStartEditUpdateDirPanel);
+
+void qstStartEditUpdateListPanel(void)
+{
+    menuMoveUpdate(10, &qstStartEditListPanel);
+}
+
+void qstStartEditUpdateDirPanel(void)
+{
+    menuMoveUpdate(5, &qstStartEditDirPanel);
+}
+
 INCLUDE_ASM(qstStartEditSelectInit);
 INCLUDE_ASM(qstStartEditMapInit);
 INCLUDE_ASM(qstStartEditMapUpdate);
@@ -240,7 +290,12 @@ INCLUDE_ASM(qstNpcMenuCopyInit);
 INCLUDE_ASM(qstNpcMenuDeleteInit);
 INCLUDE_ASM(qstNpcMenuDeleteUpdate);
 INCLUDE_ASM(qstNpcMenuDraw);
-INCLUDE_ASM(qstNpcMenuPlaceInit);
+
+void qstNpcMenuPlaceInit(void)
+{
+    qstNpcPlaceReset();
+    qstResetMoves();
+}
 
 void qstNpcMenuPlaceUpdate(void)
 {
@@ -402,7 +457,12 @@ void qstNpcPlaceSubUpdateNopId7(void)
 
 INCLUDE_ASM(qstNpcPlaceDirInit);
 INCLUDE_ASM(qstNpcPlaceDirUpdate);
-INCLUDE_ASM(qstNpcPlaceUpdateBoxPanel);
+
+s32 qstNpcPlaceUpdateBoxPanel(void)
+{
+    return menuMoveUpdate(5, &qstNpcPlaceBoxPanel);
+}
+
 INCLUDE_ASM(qstFindPlaceAtCursor);
 INCLUDE_ASM(qstFindPlaceAtCell);
 
@@ -444,9 +504,26 @@ INCLUDE_ASM(qstPictureRunWidgets);
 INCLUDE_ASM(qstPictureSelectInit);
 INCLUDE_ASM(qstCheckNoPicture);
 INCLUDE_ASM(qstGetLoadedPicture);
-INCLUDE_ASM(qstPictureDrawDialog);
+
+void qstPictureDrawDialog(void)
+{
+    menuDialogDraw(12);
+}
+
 INCLUDE_ASM(qstPictureExitInit);
-INCLUDE_ASM(qstPictureUpdatePanels);
+
+s32 qstPictureUpdatePanels(void)
+{
+    s32 v0;
+    s32 v1;
+
+    v0 = menuMoveUpdate(5, &qstPictureListPanel);
+    v1 = v0 | menuMoveUpdate(5, &qstPicturePreviewPanel);
+    if (!v1)
+        qstPictureUpdateFunc[0] = 0;
+    return v1;
+}
+
 INCLUDE_ASM(qstFreeChosenImage);
 INCLUDE_ASM(qstLoadBnpTexture);
 
@@ -458,7 +535,12 @@ s32 qstGetPictureTexId()
 INCLUDE_ASM(qstLoadPicture);
 INCLUDE_ASM(qstPictureLoadCallback);
 INCLUDE_ASM(qstLoadExtraPicture);
-INCLUDE_ASM(qstFreePictureTex);
+
+void qstFreePictureTex(void)
+{
+    drawFreePicture(287);
+}
+
 INCLUDE_ASM(qstFreeMapImage);
 
 void qstSetMapPickMode(s32 mode)
@@ -563,8 +645,16 @@ void qstEventExitUpdate(void)
     qstNextScreen = 7;
 }
 
-INCLUDE_ASM(qstEventUpdateListPanel);
-INCLUDE_ASM(qstEventUpdateMenuPanel);
+s32 qstEventUpdateListPanel(void)
+{
+    return menuMoveUpdate(5, &qstEventListPanel);
+}
+
+s32 qstEventUpdateMenuPanel(void)
+{
+    return menuMoveUpdate(5, &qstEventMenuPanel);
+}
+
 INCLUDE_ASM(qstEventDraw);
 INCLUDE_ASM(qstGetScene);
 INCLUDE_ASM(qstEventSceneDeleteUpdate);
@@ -719,7 +809,11 @@ void qstSceneSubTableSetId19(void)
     qstNextScreen = 15;
 }
 
-INCLUDE_ASM(qstSceneTypePanelUpdate);
+s32 qstSceneTypePanelUpdate(void)
+{
+    return menuMoveUpdate(5, &qstSceneTypePanel);
+}
+
 INCLUDE_ASM(qstSceneUpdatePanelMoves);
 INCLUDE_ASM(qstSceneItemUpdateMoves);
 INCLUDE_ASM(qstMeasureText);
@@ -768,7 +862,12 @@ void qstPictureStateUpdateNopId3(void)
 
 INCLUDE_ASM(qstPictureUpdateStartSelect);
 INCLUDE_ASM(qstPictureStateDraw);
-INCLUDE_ASM(qstPictureDirMoveUpdate);
+
+s32 qstPictureDirMoveUpdate(void)
+{
+    return menuMoveUpdate(5, &qstPictureDirMove);
+}
+
 INCLUDE_ASM(qstPictureSetHelp);
 INCLUDE_ASM(qstDrawInfoPanel);
 

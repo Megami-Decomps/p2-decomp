@@ -9,7 +9,7 @@ s32 shopSellRunState(void);
 void shopSellStartInit(void);
 void shopSellStartUpdate(void);
 void shopSellStateInitNopId6(void);
-s32 shopSellExitUpdate(void);
+void shopSellExitUpdate(void);
 void shopSellStateInitNopId1(void);
 s32 shopSellCloseInit(void);
 s32 shopSellCloseUpdate(void);

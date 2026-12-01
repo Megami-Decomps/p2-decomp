@@ -40,7 +40,18 @@ s32 efcPhotonCannonUpdateModel(efcHamaModel_t *a1)
 
 INCLUDE_ASM(efcPhotonCannonInitSprite);
 INCLUDE_ASM(efcSkillPhotonCannon);
-INCLUDE_ASM(efcPhotonCannonInitHit);
+
+s32 efcPhotonCannonInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcPhotonCannonSlot;
+  v2 = efcPhotonCannonSys;
+  obj->slot = efcPhotonCannonSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcPhotonCannonUpdateHit(efcObj_t *obj)
 {
@@ -92,7 +103,18 @@ INCLUDE_ASM(efcFrenzyUpdateBurst);
 INCLUDE_ASM(efcFrenzyInitHideUnit);
 INCLUDE_ASM(efcFrenzyUpdateHideUnit);
 INCLUDE_ASM(efcSkillFrenzy);
-INCLUDE_ASM(efcFrenzyInitHit);
+
+s32 efcFrenzyInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcFrenzySlot;
+  v2 = efcFrenzySys;
+  obj->slot = efcFrenzySlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcFrenzyUpdateHit(efcObj_t *obj)
 {

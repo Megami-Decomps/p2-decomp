@@ -1,6 +1,7 @@
 #include "common.h"
 #include "field/fldChara.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(fldDrawObjsProc);
 INCLUDE_ASM(fldDrawObjsSet);
@@ -121,8 +122,17 @@ INCLUDE_ASM(fldObjLink);
 INCLUDE_ASM(fldObjUpdateLinkPos);
 INCLUDE_ASM(fldCmdGETDISTANSGet);
 INCLUDE_ASM(fldObjSetAnimeDir);
-INCLUDE_ASM(cmbCheckCharaIdRangeA);
-INCLUDE_ASM(cmbCheckCharaIdRangeB);
+
+s32 cmbCheckCharaIdRangeA(s32 a1)
+{
+    return (u32)(a1 - 0x17B) < 0x1D;
+}
+
+s32 cmbCheckCharaIdRangeB(s32 a1)
+{
+    return (u32)(a1 - 0x19C) < 0x29;
+}
+
 INCLUDE_ASM(fldCheckCharaBankId);
 INCLUDE_ASM(fldCmdFREESTAProc);
 INCLUDE_ASM(fldCmdCHARAWAITCalc);
@@ -157,8 +167,17 @@ void dbgClearEditorExitId(void)
 INCLUDE_ASM(dbgEditorRequestExit);
 INCLUDE_ASM(dbgEditorCheckPictureHit);
 INCLUDE_ASM(fldInvertVramPalettes);
-INCLUDE_ASM(fldFreeWorkCopy);
-INCLUDE_ASM(evtSetCameraYawDeg);
+
+void fldFreeWorkCopy(void)
+{
+    sysMemFree(unkWork7Copy);
+}
+
+void evtSetCameraYawDeg(float a1)
+{
+    evtCameraYawDeg = a1;
+}
+
 INCLUDE_ASM(fldObjStoreReturnPos);
 INCLUDE_ASM(qstCheckCellOccupiedProc);
 INCLUDE_ASM(fldCmdWAVFADSETtProc);
@@ -195,7 +214,11 @@ INCLUDE_ASM(dbgEditorMoveCharaProcD);
 INCLUDE_ASM(dbgEditorMoveCharaProcE);
 INCLUDE_ASM(dbgEditorMoveCharaLoad);
 INCLUDE_ASM(evtDrawDraw);
-INCLUDE_ASM(evtMainProcB);
+
+void evtMainProcB(s32 a1)
+{
+    dbgEditorMoveCharaLoad(a1, 0);
+}
 
 void fldSetPictureDrawMode(s32 a1)
 {
@@ -212,11 +235,35 @@ void fldSetPictureState(s32 a1)
   fldPictureState = a1;
 }
 
-INCLUDE_ASM(fldCreateCharaObjSetField6);
-INCLUDE_ASM(fldCreateCharaObjSetField7);
-INCLUDE_ASM(fldCreateCharaObjSetField8);
+void fldCreateCharaObjSetField6(fldCreateCharaObjSetField6Work_t *a1, char a2)
+{
+    a1->value = a2;
+}
+
+void fldCreateCharaObjSetField7(fldCreateCharaObjSetField7Work_t *a1, char a2)
+{
+    a1->value = a2;
+}
+
+void fldCreateCharaObjSetField8(fldCreateCharaObjSetField8Work_t *a1, char a2)
+{
+    a1->value = a2;
+}
+
 INCLUDE_ASM(fldCreateCharaObjSetFieldSet);
 INCLUDE_ASM(fldCreateCharaObjGetFieldSet);
-INCLUDE_ASM(fldCreateCharaObjGetField8);
-INCLUDE_ASM(fldCreateCharaObjGetField9);
-INCLUDE_ASM(fldCreateCharaObjClearField9);
+
+s32 fldCreateCharaObjGetField8(fldCreateCharaObjGetField8Work_t *a1)
+{
+    return a1->value;
+}
+
+s32 fldCreateCharaObjGetField9(fldCreateCharaObjGetField9Work_t *a1)
+{
+    return a1->value;
+}
+
+void fldCreateCharaObjClearField9(fldCreateCharaObjClearField9Work_t *a1)
+{
+    a1->value = 0;
+}

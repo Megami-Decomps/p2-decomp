@@ -2,11 +2,14 @@
 #include "battle/btlAttack.h"
 #include "battle/btlBgm.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlMain.h"
 #include "battle/btlMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "lib/crt/crt0.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(btlFreeBnpEntrySet);
 INCLUDE_ASM(btlFreeBnpEntryCalcB);
@@ -143,7 +146,24 @@ void SetSprt(s32 a1)
 {
 }
 
+#ifdef NON_MATCHING
+/* 5 of 7 words differ: retail sets v0=32 (return) in the beqz delay slot and stores valueB then value; s32 result before the if gives li order differences (3 to 5 words). Try the return in the delay slot shape (beqzl) for sonnet */
+s32 btlGetWorkMemNopFSet(btlGetWorkMemWork_t *a1)
+{
+    s32 result;
+
+    result = 32;
+    if (a1)
+    {
+        a1->valueB = 32;
+        a1->value = 4;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(btlGetWorkMemNopFSet);
+#endif
+
 INCLUDE_ASM(btlDrawEffectNodesSet);
 INCLUDE_ASM(btlGetWorkMemNopFSetB);
 INCLUDE_ASM(btlGetWorkMemNopFSetC);
@@ -151,7 +171,11 @@ INCLUDE_ASM(btlGetScratchBufSet);
 INCLUDE_ASM(btlGetScratchBufSetB);
 INCLUDE_ASM(btlGetScratchBufSetC);
 INCLUDE_ASM(btlGetScratchBufSetD);
-INCLUDE_ASM(btlGetScratchBuf);
+
+btlScratchBuf_t *btlGetScratchBuf(void)
+{
+    return &btlScratchBuf;
+}
 
 void btlGetScratchBufNop(void)
 {
@@ -416,7 +440,18 @@ void DrawSync(s32 mode)
 {
 }
 
+#ifdef NON_MATCHING
+/* 3 of 4 words differ: nonmatch: three adjacent stores (offsets 8, 0, 4) come out in a different order; tried source orders (8,0,4), (4,0,8), (0,8,4). Likely needs sw reorder idiom or a struct */
+void sndFadeOutNopFSet(u32 *a1, s32 a2, s32 a3, s32 a4)
+{
+    a1[2] = a4;
+    *a1 = a2;
+    a1[1] = a3;
+}
+#else
 INCLUDE_ASM(sndFadeOutNopFSet);
+#endif
+
 INCLUDE_ASM(setVector);
 
 s32 sndFadeOutRet0(void)
@@ -606,17 +641,44 @@ INCLUDE_ASM(btlCheckSkillBlocked);
 INCLUDE_ASM(btlCheckSkillUsable);
 INCLUDE_ASM(func_088ED988);
 INCLUDE_ASM(btlSaveSkillCursor);
-INCLUDE_ASM(func_088EDA7C);
+
+void func_088EDA7C(u32 *a1, s16 a2)
+{
+    btlMenuSkillBuf = a1;
+    btlMenuSkillId = a2;
+}
+
 INCLUDE_ASM(btlCmdMenuSkillTargetMove);
 INCLUDE_ASM(btlCmdMenuSkillTargetDecide);
 INCLUDE_ASM(btlSelectSkillTarget);
 INCLUDE_ASM(btlCheckSkillSpMsg);
 INCLUDE_ASM(btlCheckSkillSlot);
 INCLUDE_ASM(btlUpdateSkillCursor);
-INCLUDE_ASM(btlRestoreUnitOrder);
+
+s32 btlRestoreUnitOrder(void)
+{
+    s8 *orderPrev;
+    s32 i;
+
+    if (btlOrderMenuCursor[2] - 1 > 0) {
+        orderPrev = btlCmdMenuWork.orderPrev;
+        i = 0;
+        do {
+            frmUnitWork->unit[(u8)*orderPrev].order = i;
+            i++;
+            orderPrev++;
+        } while (i < btlOrderMenuCursor[2] - 1);
+    }
+    return btlUpdatePartyOrder();
+}
+
 INCLUDE_ASM(btlApplyUnitOrder);
 INCLUDE_ASM(btlOrderMenuSaveOrder);
-INCLUDE_ASM(btlOrderMenuGetCursor);
+
+s32 btlOrderMenuGetCursor(s32 index)
+{
+    return btlOrderMenuCursor[index];
+}
 
 void btlOrderMenuSetCursor(s32 cursor)
 {
@@ -625,7 +687,11 @@ void btlOrderMenuSetCursor(s32 cursor)
 
 INCLUDE_ASM(btlOrderMenuCancelSwap);
 INCLUDE_ASM(btlOrderMenuInit);
-INCLUDE_ASM(btlOrderMenuStoreCursor);
+
+void btlOrderMenuStoreCursor(void)
+{
+    btlStoreCursorSlot(2, btlOrderMenuCursor[0]);
+}
 
 #ifdef NON_MATCHING
 /* 14 of 25 words differ: target addresses btlOrderMenuCount as 8(&btlOrderMenuCursor); header has separate externs so gcc uses two lui; layout/def order issue */
@@ -647,7 +713,24 @@ s32 btlOrderMenuGetSwapSel(void)
 
 INCLUDE_ASM(btlOrderMenuCheckChanged);
 INCLUDE_ASM(btlOrderMenuUpdate);
-INCLUDE_ASM(btlOrderMenuApply);
+
+s32 btlOrderMenuApply(void)
+{
+    s8 *orderPrev;
+    s32 i;
+
+    if (btlOrderMenuCursor[2] - 1 > 0) {
+        orderPrev = btlCmdMenuWork.orderPrev;
+        i = 0;
+        do {
+            frmUnitWork->unit[(u8)*orderPrev].order = i;
+            i++;
+            orderPrev++;
+        } while (i < btlOrderMenuCursor[2] - 1);
+    }
+    return btlUpdatePartyOrder();
+}
+
 INCLUDE_ASM(btlFormationMenuUpdate);
 INCLUDE_ASM(btlResultExpWinOpen);
 INCLUDE_ASM(btlResultExpWinClose);
@@ -668,7 +751,12 @@ INCLUDE_ASM(btlResultUpdateLevelUp);
 INCLUDE_ASM(btlResultExpWinUpdateCount);
 INCLUDE_ASM(btlResultExpWinUpdateOpen);
 INCLUDE_ASM(btlResultExpWinDraw);
-INCLUDE_ASM(btlResultStatWinOpen);
+
+void btlResultStatWinOpen(void)
+{
+    menuWinOpen(0, btlResultStatWinInit, btlResultStatWinUpdateOpen, btlResultStatWinDraw);
+}
+
 INCLUDE_ASM(btlResultFinish);
 INCLUDE_ASM(btlResultStatWinInit);
 INCLUDE_ASM(btlResultStatWinStartClose);
@@ -708,11 +796,29 @@ void btlClearCmdMenuPersonaWork(void)
 }
 
 INCLUDE_ASM(btlOrderMenuDraw);
-INCLUDE_ASM(func_088F66B4);
-INCLUDE_ASM(func_088F66BC);
+
+s32 func_088F66B4(saveKind kind)
+{
+    return btlOrderMenuDraw(kind, 0);
+}
+
+s32 func_088F66BC(drawCmd_t *a1)
+{
+    return btlOrderMenuDraw(a1, 1);
+}
+
 INCLUDE_ASM(btlOrderMenuBuildList);
-INCLUDE_ASM(btlOrderMenuBuildListArg0);
-INCLUDE_ASM(btlOrderMenuBuildListArg1);
+
+void btlOrderMenuBuildListArg0(s32 a1)
+{
+    btlOrderMenuBuildList(a1, 0);
+}
+
+s32 btlOrderMenuBuildListArg1(s32 a1)
+{
+    return btlOrderMenuBuildList(a1, 1);
+}
+
 INCLUDE_ASM(btlOrderMenuRebuild);
 INCLUDE_ASM(btlOrderMenuUpdateIntroProc);
 INCLUDE_ASM(btlOrderMenuUpdateIntro);
@@ -744,14 +850,24 @@ INCLUDE_ASM(btlFusionCondCreate);
 INCLUDE_ASM(btlFusionCondInitWinProc);
 INCLUDE_ASM(btlFusionCondInitWin);
 INCLUDE_ASM(btlFusionCondReset);
-INCLUDE_ASM(btlFusionCondWorkFree);
+
+void btlFusionCondWorkFree(void)
+{
+    sysMemFree(btlFusionCondWork);
+}
+
 INCLUDE_ASM(btlFusionCondDraw);
 INCLUDE_ASM(btlFusionCondResetLayoutProc);
 INCLUDE_ASM(btlFusionCondResetLayout);
 INCLUDE_ASM(mmpCondInitInit);
 INCLUDE_ASM(btlFusionDrawCond);
 INCLUDE_ASM(func_088FA5D4);
-INCLUDE_ASM(func_088FA5DC);
+
+void func_088FA5DC(void)
+{
+    btlFusionDrawCond(1);
+}
+
 INCLUDE_ASM(btlFusionFindGroup);
 INCLUDE_ASM(func_088FA66C);
 INCLUDE_ASM(btlFusionRestoreGroups);
@@ -798,7 +914,24 @@ INCLUDE_ASM(btlVoiceIdPairsProcId62);
 INCLUDE_ASM(btlFusionOrderStartNopEProc);
 INCLUDE_ASM(sprObjCreate);
 INCLUDE_ASM(sprObjFree);
+
+#ifdef NON_MATCHING
+/* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */
+s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
+{
+    sprObjFuncTablePtrE_t *result;
+    u32 flags;
+
+    result = a1->obj;
+    flags = result->flags;
+    result->flagsUnused[2] = 3;
+    result->flags = flags | 4;
+    return (s32 *)result;
+}
+#else
 INCLUDE_ASM(sprObjFuncTableSetId1);
+#endif
+
 INCLUDE_ASM(sprObjFuncTableSetId2);
 INCLUDE_ASM(sprObjFuncTableSetId4);
 INCLUDE_ASM(sprObjFuncTableProcId9);
@@ -809,7 +942,12 @@ void sprSetDrawMode(s32 a1, s32 a2, s32 a3)
 }
 
 INCLUDE_ASM(btlDrawSceneProc);
-INCLUDE_ASM(sprGetDefaultAnim);
+
+void *sprGetDefaultAnim(void)
+{
+    return &sprDefaultAnim;
+}
+
 INCLUDE_ASM(btlDrawSprObj);
 INCLUDE_ASM(sprObjSetAnimPreNopDraw);
 
@@ -827,22 +965,20 @@ INCLUDE_ASM(sprObjFuncTableUpdateId0);
 INCLUDE_ASM(sprObjFuncTableProcId3);
 
 #ifdef NON_MATCHING
-/* 16 of 16 words differ: gap closed (fade, sprObjCreateState); 17/16: retail seh into v1, bltz, li v0 K used for both sb and return; tried member -=, s16 local if/else both orders, shared state var */
-s32 sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
+/* 2 of 16 words differ: 2 reg-only (seh into v0, retail v1): void body (no return value, proto_fixes void); flags clear is ~2 not ~6; tried member -=, s16 local, s32 local with (s16) test */
+void sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
 {
     sprObj_t *obj = a1->obj;
-    s16 fade = obj->fade - 0x400;
-    s32 state;
+    s16 fade;
 
+    fade = obj->fade - 0x400;
     obj->fade = fade;
     if (fade < 0) {
-        state = 3;
-        obj->flags = (obj->flags & ~6) | 4;
+        obj->sprObjCreateState = 3;
+        obj->flags = (obj->flags & ~2) | 4;
     } else {
-        state = 1;
+        obj->sprObjCreateState = 1;
     }
-    obj->sprObjCreateState = state;
-    return state;
 }
 #else
 INCLUDE_ASM(sprObjFuncTableProcId8);

@@ -67,7 +67,18 @@ INCLUDE_ASM(efcRagnarokUpdateFlame);
 INCLUDE_ASM(efcRagnarokInitFade);
 INCLUDE_ASM(efcRagnarokUpdateFade);
 INCLUDE_ASM(efcSkillRagnarok);
-INCLUDE_ASM(efcRagnarokInitHit);
+
+s32 efcRagnarokInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcRagnarokSlot;
+  v2 = efcRagnarokSys;
+  obj->slot = efcRagnarokSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcRagnarokUpdateHit(efcObj_t *obj)
 {

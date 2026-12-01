@@ -1,6 +1,9 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
+#include "section/bss_0001.h"
 #include "shop/shopMain.h"
 
 INCLUDE_ASM(shopCheckInputTable);
@@ -82,8 +85,17 @@ void shopFacilityUpdateNopId12(void)
 
 INCLUDE_ASM(shopClearPendingItems);
 INCLUDE_ASM(menuDrawAmount);
-INCLUDE_ASM(shopGetPictureSlotGet);
-INCLUDE_ASM(shopGetPictureSlot);
+
+s32 shopGetPictureSlotGet(s32 a1)
+{
+    return shopPictureIds[a1];
+}
+
+s32 shopGetPictureSlot(s32 a1)
+{
+    return shopPictureSlots[a1];
+}
+
 INCLUDE_ASM(shopFreePictures);
 INCLUDE_ASM(shopFacilityMain);
 INCLUDE_ASM(shopLoadPicture);
@@ -92,7 +104,12 @@ INCLUDE_ASM(shopSetCountArrows);
 INCLUDE_ASM(shopSetCountArrowsDraw);
 INCLUDE_ASM(shopSetPicture);
 INCLUDE_ASM(shopPictureMoveStart);
-INCLUDE_ASM(shopUpdatePictureMove);
+
+s32 shopUpdatePictureMove(void)
+{
+    return menuMoveUpdate(5, &shopPictureMove);
+}
+
 INCLUDE_ASM(shopDrawPicture);
 INCLUDE_ASM(shopDrawBlinkSprite);
 INCLUDE_ASM(shopDrawListArrows);
@@ -148,7 +165,12 @@ void shopBuyOneStateInitNopId7(void)
 
 INCLUDE_ASM(shopBuyOneOpenInit);
 INCLUDE_ASM(shopBuyOneOpenUpdate);
-INCLUDE_ASM(shopBuyOneCloseInit);
+
+void shopBuyOneCloseInit(void)
+{
+    shopOneTimePanelFlag = 0;
+    menuSetFacilityPartyStatusMode(0);
+}
 
 void shopBuyOneCloseUpdate(void)
 {

@@ -4,7 +4,17 @@
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(emtInitTaskPool);
+
+#ifdef NON_MATCHING
+/* 4 of 4 words differ: nonmatch 4: retail has a dead lw of emtTaskSpeed into v0 before the sw (a read with no use, not written in C without a dummy); header is s32[1], wrote [0] */
+void emtSetTaskSpeed(s32 speed)
+{
+    emtTaskSpeed[0] = speed;
+}
+#else
 INCLUDE_ASM(emtSetTaskSpeed);
+#endif
+
 INCLUDE_ASM(emtAddTask);
 INCLUDE_ASM(emtUpdateTasks);
 

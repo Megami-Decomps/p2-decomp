@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "effect/efcSummonGuards.h"
 #include "section/bss_0001.h"
 
@@ -26,11 +27,39 @@ INCLUDE_ASM(efcWhateverDrillInitFade);
 INCLUDE_ASM(efcWhateverDrillUpdateFade);
 INCLUDE_ASM(efcSkillWhateverDrill);
 INCLUDE_ASM(efcWhateverDrillUpdateHit);
-INCLUDE_ASM(efcChillDrillInitSprite);
+
+s32 efcChillDrillInitSprite(efcChillDrillSprite_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcChillDrillSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcChillDrillUpdateSprite);
 INCLUDE_ASM(efcChillDrillInitHit);
 INCLUDE_ASM(efcChillDrillUpdateHit);
-INCLUDE_ASM(efcChillDrillInitFlash);
+
+s32 efcChillDrillInitFlash(efcChillDrillFlash_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcChillDrillSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 2, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcChillDrillUpdateFlash);
 INCLUDE_ASM(efcChillDrillInitAttack);
 

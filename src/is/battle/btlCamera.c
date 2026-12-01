@@ -1,7 +1,11 @@
 #include "common.h"
 #include "battle/btlCamera.h"
 
-INCLUDE_ASM(btlGetViewMatrix);
+btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void)
+{
+    return &btlViewMatrix;
+}
+
 INCLUDE_ASM(btlGetViewMatrixSet);
 INCLUDE_ASM(btlGetCameraPos);
 INCLUDE_ASM(btlCameraUpdate);
@@ -67,4 +71,12 @@ s32 btlGetBgmStartChannel(void)
     return btlBgmStartChannel;
 }
 
-INCLUDE_ASM(btlGetBgmStartChannelCalc);
+s32 btlGetBgmStartChannelCalc(void)
+{
+    s32 result;
+
+    result = 15;
+    if (btlBgmStartChannel == 1)
+        return result;
+    return 1;
+}

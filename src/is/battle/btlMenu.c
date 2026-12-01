@@ -13,7 +13,7 @@ INCLUDE_ASM(btlMenuToggleEnd);
 
 void btlMenuTopResetCursor()
 {
-  btlMenuTopValue = 0;
+  btlMenuTopValue[0] = 0;
 }
 
 void btlSetCmdDecided()

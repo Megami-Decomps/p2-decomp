@@ -4,6 +4,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(datGetEnemyRec);
@@ -87,7 +88,11 @@ void btlDrawSwapNop(void)
 {
 }
 
-INCLUDE_ASM(btlSetDrawOrigin);
+void btlSetDrawOrigin(s16 x, s16 y)
+{
+    btlDrawOrigin[1] = y;
+    btlDrawOrigin[0] = x;
+}
 
 void btlSetDrawOriginNop(s32 a1, s32 a2)
 {
@@ -171,7 +176,11 @@ void btlGetHookStartTimeNopD(void)
 }
 
 INCLUDE_ASM(btlSetTaskUpdate);
-INCLUDE_ASM(btlResetTaskUpdate);
+
+void btlResetTaskUpdate(void)
+{
+    btlHookWork->nop = btlUpdateTaskNop;
+}
 
 void btlUpdateHookNop(void)
 {
@@ -210,9 +219,19 @@ INCLUDE_ASM(btlPlaceFormationUnits);
 INCLUDE_ASM(btlSaveMemberFlags);
 INCLUDE_ASM(btlInitScreen);
 INCLUDE_ASM(btlSetQuoteUnitFirst);
-INCLUDE_ASM(btlSetQuoteUnitNext);
+
+void btlSetQuoteUnitNext(s8 unit)
+{
+    btlQuoteUnitNext[0] = unit;
+}
+
 INCLUDE_ASM(btlSelectQuoteUnit);
-INCLUDE_ASM(btlGetWinQuoteUnit);
+
+s32 btlGetWinQuoteUnit(void)
+{
+    return btlWinQuoteUnit;
+}
+
 INCLUDE_ASM(btlUpdateQuote);
 INCLUDE_ASM(btlGetWorkBase);
 
@@ -241,7 +260,11 @@ void btlResetFrameStepNop(void)
 }
 
 INCLUDE_ASM(btlDrawResetEnv);
-INCLUDE_ASM(btlSprSetCopyHook);
+
+void btlSprSetCopyHook(void)
+{
+    fldCharaSprPool->nop = btlSprCopyPrims;
+}
 
 void *btlSprSetCopyHookSet(s8 index)
 {
@@ -277,7 +300,15 @@ void btlGetFrameStepPreNop(void)
 }
 
 INCLUDE_ASM(btlGetFrameStep);
-INCLUDE_ASM(btlDrawAllocPrim);
+
+void btlDrawAllocPrim(btlUpdateLightsWork_t **btlWork8E88948P108, s32 index)
+{
+    btlUpdateLightsWork_t *primBufBuf;
+
+    primBufBuf = btlDrawWork->primBufBuf;
+    btlDrawWork->primBufBuf = (btlUpdateLightsWork_t *)((char *)primBufBuf + index);
+    *btlWork8E88948P108 = primBufBuf;
+}
 
 void btlDrawAllocPrimNop(void)
 {
@@ -391,14 +422,27 @@ INCLUDE_ASM(btlFusionPruneQueue);
 INCLUDE_ASM(btlFusionCancelAllQueue);
 INCLUDE_ASM(btlFusionFinishAllQueue);
 INCLUDE_ASM(btlFusionUpdateUnitTurn);
-INCLUDE_ASM(btlSetFirstActUnit);
+
+void btlSetFirstActUnit(s8 unit)
+{
+    btlFirstActUnit[0] = unit;
+}
+
 INCLUDE_ASM(btlGetFirstActUnit);
 INCLUDE_ASM(btlSetFirstActTarget);
 INCLUDE_ASM(btlCheckPartyUnit);
 INCLUDE_ASM(btlCheckEnemyUnit);
 INCLUDE_ASM(btlCheckPartyOrEnemyUnit);
-INCLUDE_ASM(btlGetActOrder);
-INCLUDE_ASM(btlGetSaveActOrderBuf);
+
+frmUnit_t **btlGetActOrder(void)
+{
+    return &btlActOrder;
+}
+
+void *btlGetSaveActOrderBuf(void)
+{
+    return &btlSaveActOrderBuf;
+}
 
 s32 btlGetActIndex(void)
 {
@@ -412,10 +456,27 @@ void btlSetActIndex(s32 index)
 
 INCLUDE_ASM(btlCompareUnitSpeed);
 INCLUDE_ASM(btlCompareUnitSlot);
-INCLUDE_ASM(btlSortUnitsBySpeed);
-INCLUDE_ASM(btlSortUnitsBySlot);
+
+void btlSortUnitsBySpeed(frmUnit_t **list, u32 n)
+{
+    if (n)
+        qsort(list, n, 4u, btlCompareUnitSpeed);
+}
+
+void btlSortUnitsBySlot(frmUnit_t **list, u32 n)
+{
+    if (n)
+        qsort(list, n, 4u, btlCompareUnitSlot);
+}
+
 INCLUDE_ASM(btlGetPartyUnitsSorted);
-INCLUDE_ASM(btlSortUnitsByPriority);
+
+void btlSortUnitsByPriority(frmUnit_t **list, u32 n)
+{
+    if (n)
+        qsort(list, n, 4u, btlCompareUnitSlot);
+}
+
 INCLUDE_ASM(btlMakeActNodes);
 INCLUDE_ASM(btlCopyActNodes);
 
@@ -446,7 +507,12 @@ void btlGetPartyOrderEnableNop(void)
 }
 
 INCLUDE_ASM(btlGetActOrderIds);
-INCLUDE_ASM(btlGetActOrderSave);
+
+frmUnit_t **btlGetActOrderSave(void)
+{
+    return &btlActOrderSave;
+}
+
 INCLUDE_ASM(btlSetActOrderIds);
 INCLUDE_ASM(btlPackActOrder);
 INCLUDE_ASM(btlSaveActOrder);

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlActTurn.h"
 #include "battle/btlCamera.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(btlActResetTurn);
 INCLUDE_ASM(btlSetActTurnFlagProc);
@@ -19,4 +20,8 @@ s32 btlGetActTurnFlag()
 
 INCLUDE_ASM(btlGetActTurnFlagProc);
 INCLUDE_ASM(btlInitUnitWork);
-INCLUDE_ASM(btlSeqStop);
+
+void btlSeqStop(void)
+{
+    btlUnitWork->flags &= ~1u;
+}

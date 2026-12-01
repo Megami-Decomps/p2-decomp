@@ -1,6 +1,7 @@
 #include "common.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldCmd.h"
@@ -51,20 +52,41 @@ void fldCmd_ClearSelectFlag(s32 a1, u8 *a2)
 
 INCLUDE_ASM(fldCmdTableSetId249);
 INCLUDE_ASM(fldCmdTableProcId263);
-INCLUDE_ASM(fldCmd_CAMERA_t2);
+
+u32 fldCmd_CAMERA_t2(s32 *a1, u8 *a2)
+{
+  s32 ArgValue;
+  ArgValue = scrGetArgValue(*a1);
+  return cmbTurnCamera(ArgValue, a1[1], a2);
+}
+
 INCLUDE_ASM(fldCmd_CENTER_t2);
 INCLUDE_ASM(fldCmd_StartZoom);
 INCLUDE_ASM(fldCmd_FOCUS_t2);
 INCLUDE_ASM(fldCmd_SETVIEW_t2);
 INCLUDE_ASM(fldCmd_BANKSET_t2);
 INCLUDE_ASM(fldCmd_BANKPARG_t2);
-INCLUDE_ASM(fldCmd_BANKLOAD_t2);
+
+s32 fldCmd_BANKLOAD_t2(s32 *a1, u8 *status)
+{
+    return cmbLoadBank(*a1, status);
+}
+
 INCLUDE_ASM(fldCmd_CHARASET_t2);
 INCLUDE_ASM(fldCmd_CHARADEL_t2);
 INCLUDE_ASM(fldCmd_CHARAPAL_t2);
 INCLUDE_ASM(fldCmd_MOVE_t2);
-INCLUDE_ASM(fldCmd_ANIME_t2);
-INCLUDE_ASM(fldCmd_PANIME_t2);
+
+s32 fldCmd_ANIME_t2(s32 *a1)
+{
+    return cmbSetCharaAnime(*a1, a1[1], a1[2]);
+}
+
+void fldCmd_PANIME_t2(s32 *a1)
+{
+    cmbSetCharaPanime(*a1, a1[1], a1[2]);
+}
+
 INCLUDE_ASM(fldCmd_ANIMEOFF_t2);
 INCLUDE_ASM(fldCmd_MUKI_t2);
 
@@ -73,7 +95,12 @@ void fldCmd_MUKI8_t2(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_KAO_t2);
-INCLUDE_ASM(fldCmd_CHARAWAIT_t2);
+
+void fldCmd_CHARAWAIT_t2(s32 *a1, u8 *a2)
+{
+    cmbWaitChara(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_MUKI2CHAR_t2);
 INCLUDE_ASM(fldCmd_MUKI4CHAR_t2);
 INCLUDE_ASM(fldCmd_SETFREE_t2);
@@ -90,7 +117,11 @@ void fldCmd_FREESTP_t2(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_FREESTA_t2);
 INCLUDE_ASM(fldCmd_SetCharaEventScript);
-INCLUDE_ASM(fldCmd_MUKIDIR_t2);
+
+void fldCmd_MUKIDIR_t2(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
 
 void fldCmd_EVENT_t2(s32 *a1, u8 *a2)
 {
@@ -99,12 +130,30 @@ void fldCmd_EVENT_t2(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_MMAP);
 INCLUDE_ASM(fldCmd_FADESET_t2);
-INCLUDE_ASM(fldCmd_FADEINSIDE_t2);
-INCLUDE_ASM(fldCmd_FADEOUTSIDE_t2);
-INCLUDE_ASM(fldCmd_FADEWAIT_t2);
+
+void fldCmd_FADEINSIDE_t2(s32 *a1)
+{
+    fldFadeInsideSet(*a1, a1[1], a1[2]);
+}
+
+s32 fldCmd_FADEOUTSIDE_t2(s32 *a1)
+{
+    return fldFadeOutsideSet(*a1, a1[1], a1[2]);
+}
+
+s32 fldCmd_FADEWAIT_t2(s32 *a1, u8 *a2)
+{
+    return fldFadeInsideWait(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_SE_t2);
 INCLUDE_ASM(fldCmd_BGM_t2);
-INCLUDE_ASM(fldCmd_SNDFADE_t2);
+
+void fldCmd_SNDFADE_t2(s32 *a1, u8 *a2)
+{
+    cmbFadeSound(*a1, a1[1], a1[2]);
+}
+
 INCLUDE_ASM(fldCmd_SNDFADEOUT_t2);
 INCLUDE_ASM(fldCmd_SNDSTOP_t2);
 
@@ -149,7 +198,11 @@ void fldCmd_StopBlinkSpriteSet2(s16 *a1, u8 *a2)
     fldCmd_StopBlinkSprite(a1, a2);
 }
 
-INCLUDE_ASM(fldCmd_DNGEFCT);
+s32 fldCmd_DNGEFCT(s32 *a1, u8 *a2)
+{
+    return fldDngEfctStart(*a1, a2);
+}
+
 INCLUDE_ASM(fldCmd_BSTFLIP);
 INCLUDE_ASM(fldCmd_WaitCameraView);
 INCLUDE_ASM(fldCmd_CAMERA2);
@@ -160,7 +213,12 @@ void fldCmd_CENTER(s32 *p0, u8 *p1)
   fldCameraOffsetPtr = NULL;
 }
 
-INCLUDE_ASM(fldCmd_SCR);
+void fldCmd_SCR(s32 *p0, fldCameraSetCenterWork_t *p1)
+{
+  fldCameraStartMove(*p0, p0[1], p0[2], p0[3], p1);
+  fldCameraOffsetPtr = NULL;
+}
+
 INCLUDE_ASM(fldCmd_HIKI);
 INCLUDE_ASM(fldCmd_FOCUS);
 INCLUDE_ASM(fldCmd_SETVIEW);
@@ -186,13 +244,29 @@ INCLUDE_ASM(fldCmd_PANIME);
 INCLUDE_ASM(fldCmd_ANIMEOFF);
 INCLUDE_ASM(fldCmd_MUKI);
 INCLUDE_ASM(fldCmd_MUKI8);
-INCLUDE_ASM(fldCmd_KAO);
+
+void fldCmd_KAO(s32 *a1, u8 *a2)
+{
+  fldDrawObjsWork_t *CharaObj;
+
+  CharaObj = fldFindCharaObj(*a1);
+  fldCmdKAOProc((fldObjTurnDirWork_t *)CharaObj, a1[1]);
+  *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_ALLMUKI);
 INCLUDE_ASM(fldCmd_CHARAWAIT);
 INCLUDE_ASM(fldCmd_MUKI2CHAR);
 INCLUDE_ASM(fldCmd_MUKI4CHAR);
 INCLUDE_ASM(fldCmd_SETFREE);
-INCLUDE_ASM(fldCmd_UNFREE);
+
+void fldCmd_UNFREE(s32 a1, u8 *a2)
+{
+    fldCmdUNFREESet();
+    mapDrawBgObjCalc(2);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_FREESTP);
 INCLUDE_ASM(fldCmd_FREESTA);
 INCLUDE_ASM(fldCmd_FREE2CHRSET);

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcGnome.h"
 
 INCLUDE_ASM(efcArmageddonInitModel);
@@ -80,7 +81,21 @@ s32 efcSylphUpdateModel(efcObj_t *obj)
 INCLUDE_ASM(efcSylphInitCaster);
 INCLUDE_ASM(efcSylphUpdateCaster);
 INCLUDE_ASM(efcSkillSylph);
-INCLUDE_ASM(efcSylphInitHit);
+
+s32 efcSylphInitHit(efcSylphHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcSylphSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 1, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcSylphUpdateHit);
 INCLUDE_ASM(efcSylphInitBlade);
 INCLUDE_ASM(efcSylphUpdateBlade);
@@ -127,6 +142,20 @@ INCLUDE_ASM(efcKingFrostInitCaster);
 INCLUDE_ASM(efcKingFrostInitShard);
 INCLUDE_ASM(efcKingFrostUpdateShard);
 INCLUDE_ASM(efcSkillKingFrost);
-INCLUDE_ASM(efcKingFrostInitHit);
+
+s32 efcKingFrostInitHit(efcKingFrostHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcKingFrostSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 1, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcKingFrostUpdateHit);
 INCLUDE_ASM(efcKingFrostHitMain);

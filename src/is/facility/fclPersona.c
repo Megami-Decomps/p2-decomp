@@ -1,7 +1,9 @@
 #include "common.h"
 #include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "menu/menuCommon.h"
 #include "shop/shopMain.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fclPersonaMutateEffectGetParam);
@@ -241,7 +243,11 @@ void qstShopStateInitNopId7(void)
 }
 
 INCLUDE_ASM(qstShopEndUpdate);
-INCLUDE_ASM(qstShopEndInit);
+
+void qstShopEndInit(void)
+{
+    evtPlaceNameSetMode(2);
+}
 
 void qstShopOpenInit(void)
 {
@@ -283,7 +289,10 @@ void qstSetResult(s32 result)
     qstResult = result;
 }
 
-INCLUDE_ASM(qstPlaySe);
+void qstPlaySe(void)
+{
+    sndPlaySe(0, 256);
+}
 
 s32 qstGetResult(void)
 {
@@ -312,7 +321,12 @@ INCLUDE_ASM(qstInitSaveHeaders);
 INCLUDE_ASM(qstClearSaveHeaders);
 INCLUDE_ASM(qstGetSaveHeader);
 INCLUDE_ASM(qstLoadSave);
-INCLUDE_ASM(qstDrawDialog);
+
+void qstDrawDialog(void)
+{
+    menuDialogDraw(32);
+}
+
 INCLUDE_ASM(qstShowMsRemovedDialog);
 
 s32 qstGetBoughtKind(void)

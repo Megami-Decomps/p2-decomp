@@ -13,8 +13,16 @@ s32 mmpAnalyzeCheckArcanaFocus(void)
 }
 
 INCLUDE_ASM(mmpAnalyzeSetMode);
-INCLUDE_ASM(mmpAnalyzeUpdateContractMove);
-INCLUDE_ASM(mmpAnalyzeUpdateListMove);
+
+s32 mmpAnalyzeUpdateContractMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpAnalyzeContractMove);
+}
+
+s32 mmpAnalyzeUpdateListMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpAnalyzeListMove);
+}
 
 s32 mmpAnalyzeSetListMoveStill(void)
 {
@@ -51,7 +59,12 @@ INCLUDE_ASM(mmpAnalyzeDrawContractFrame);
 INCLUDE_ASM(mmpAnalyzeDrawDemonFrames);
 INCLUDE_ASM(mmpAnalyzeDrawBattleFrames);
 INCLUDE_ASM(mmpAnalyzeDrawPersonaFrames);
-INCLUDE_ASM(mmpAnalyzeUpdateModelBoxMove);
+
+s32 mmpAnalyzeUpdateModelBoxMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpAnalyzeModelBoxMove);
+}
+
 INCLUDE_ASM(mmpAnalyzeUpdateStatusMoves);
 INCLUDE_ASM(mmpAnalyzeDrawArcanaList);
 INCLUDE_ASM(mmpAnalyzeDrawEntryList);
@@ -68,9 +81,21 @@ INCLUDE_ASM(mmpAnalyzeMain);
 INCLUDE_ASM(mmpMemberReset);
 INCLUDE_ASM(mmpMemberStartMoves);
 INCLUDE_ASM(mmpMemberSetMode);
-INCLUDE_ASM(mmpMemberUpdatePortraitMove);
-INCLUDE_ASM(mmpMemberUpdateProfileMove);
-INCLUDE_ASM(mmpMemberUpdateSummaryMove);
+
+s32 mmpMemberUpdatePortraitMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpMemberPortraitMove);
+}
+
+s32 mmpMemberUpdateProfileMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpMemberProfileMove);
+}
+
+s32 mmpMemberUpdateSummaryMove(s32 unused)
+{
+    return menuMoveUpdate(unused, &mmpMemberSummaryMove);
+}
 
 void mmpMemberSetWin(menuWin_t *mmpWork8CEC708)
 {
@@ -160,7 +185,22 @@ INCLUDE_ASM(mmpInitInventory);
 INCLUDE_ASM(mmpRestoreLocation);
 INCLUDE_ASM(mmpLoadDungeon);
 INCLUDE_ASM(mmpInitSpotsProc);
-INCLUDE_ASM(mmpDistrictWinUpdate);
+
+s32 mmpDistrictWinUpdate(menuWin_t *win)
+{
+    s32 result;
+    s32 updated;
+
+    updated = menuWinUpdateOpen(win);
+    result = menuUpdateBarMoves();
+    if (!(updated | result)) {
+        menuWinSetUpdate(win->index, mmpDistrictWinDecide);
+        win->input = 1;
+        return 1;
+    }
+    return result;
+}
+
 INCLUDE_ASM(mmpGetLocationLabel);
 INCLUDE_ASM(mmpDrawDistrictMenu);
 INCLUDE_ASM(mmpInitSpots);

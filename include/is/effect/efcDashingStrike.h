@@ -17,7 +17,7 @@ s32 efcDashingStrikeUpdateBurst(char *elem);
 s32 efcDashingStrikeInitHideUnit(s32 *elem);
 s32 efcDashingStrikeUpdateHideUnit(u16 *elem);
 s32 efcSkillDashingStrike(efcSys_t *);
-s32 efcDashingStrikeInitHit(u32 *elem);
+s32 efcDashingStrikeInitHit(efcObj_t *obj);
 s32 efcDashingStrikeUpdateHit(void *elem);
 s32 efcDashingStrikeHitMain(efcSys_t *);
 s32 efcDashingStrikeUpdateShard(efcDashingStrikeUpdateShardWork_t *);

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -112,7 +113,11 @@ s32 menuGetBgOn()
   return menuBgOn;
 }
 
-INCLUDE_ASM(menuClearBarMoves);
+void menuClearBarMoves(void)
+{
+    memset(menuBarMoves, 0, sizeof(menuBarMoves));
+}
+
 INCLUDE_ASM(menuClearBarMovesProc);
 INCLUDE_ASM(menuClearBarMovesProcB);
 INCLUDE_ASM(menuWinUpdateOpenUpdate);
@@ -122,7 +127,12 @@ INCLUDE_ASM(drawButtonPromptProcB);
 INCLUDE_ASM(drawButtonPrompt);
 INCLUDE_ASM(menuDrawBarButtonPrompt);
 INCLUDE_ASM(menuUpdateListCursor);
-INCLUDE_ASM(menuUpdateListCursorArg1Arg1);
+
+s32 menuUpdateListCursorArg1Arg1(u32 *a1, s32 *a2, u32 a3, u32 a4)
+{
+    return menuUpdateListCursor(a1, a2, a3, a4, 1, 1);
+}
+
 INCLUDE_ASM(menuUpdateListCursorArg0Arg1);
 INCLUDE_ASM(menuUpdateListCursorArgArgUpdate);
 INCLUDE_ASM(btlDrawLabelFrame);
@@ -229,7 +239,11 @@ INCLUDE_ASM(menuDrawTextureProc);
 INCLUDE_ASM(menuRunFlashSync);
 INCLUDE_ASM(menuRunFlashSyncUpdate);
 INCLUDE_ASM(menuDrawParamFrame);
-INCLUDE_ASM(menuDrawParamFrameArg100);
+
+void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
+{
+    menuDrawParamFrame(a1, a2, a3, a4, 100);
+}
 
 void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
 {
@@ -344,7 +358,11 @@ void j_menuDrawCardFrame(u32 a1, s32 a2, s32 a3, u32 a4, s32 a5)
     menuDrawCardFrame(a1, a2, a3, a4, a5);
 }
 
-INCLUDE_ASM(menuDrawCardFrameArg100);
+void menuDrawCardFrameArg100(u32 a1, s32 a2, s32 a3, u32 a4)
+{
+    menuDrawCardFrame(a1, a2, a3, a4, 100);
+}
+
 INCLUDE_ASM(menuDrawPersonalityFrame);
 
 void j_menuDrawPersonalityFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
@@ -352,7 +370,11 @@ void j_menuDrawPersonalityFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
     menuDrawPersonalityFrame(a1, a2, a3, a4, a5);
 }
 
-INCLUDE_ASM(menuDrawPersonalityFrameArg100);
+void menuDrawPersonalityFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
+{
+    menuDrawPersonalityFrame(a1, a2, a3, a4, 100);
+}
+
 INCLUDE_ASM(menuDrawLine);
 INCLUDE_ASM(menuWinResetCursorRepeatProc);
 INCLUDE_ASM(menuWinResetCursorRepeat);
@@ -383,7 +405,11 @@ void j_menuDrawSkillListFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
     menuDrawSkillListFrame(a1, a2, a3, a4, a5);
 }
 
-INCLUDE_ASM(menuDrawSkillListFrameArg100);
+void menuDrawSkillListFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
+{
+    menuDrawSkillListFrame(a1, a2, a3, a4, 100);
+}
+
 INCLUDE_ASM(menuDrawShadedPanel);
 INCLUDE_ASM(menuDrawDigits);
 INCLUDE_ASM(menuDrawDigitsColor);

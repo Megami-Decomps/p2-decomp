@@ -9,7 +9,18 @@ INCLUDE_ASM(efcLoiseauDeFeuInitSpriteRun);
 INCLUDE_ASM(efcLoiseauDeFeuUpdateSpriteProc);
 INCLUDE_ASM(efcLoiseauDeFeuUpdateSprite);
 INCLUDE_ASM(efcSkillLoiseauDeFeu);
-INCLUDE_ASM(efcLoiseauDeFeuInitHit);
+
+s32 efcLoiseauDeFeuInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcLoiseauDeFeuSlot;
+  v2 = efcLoiseauDeFeuSys;
+  obj->slot = efcLoiseauDeFeuSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcLoiseauDeFeuUpdateHit(void *elem)
 {
@@ -77,7 +88,19 @@ INCLUDE_ASM(efcLandsparkInitShard);
 INCLUDE_ASM(efcLandsparkInitShake);
 INCLUDE_ASM(efcLandsparkUpdateShake);
 INCLUDE_ASM(efcSkillLandspark);
-INCLUDE_ASM(efcLandsparkInitHit);
+
+s32 efcLandsparkInitHit(efcObj_t *obj)
+{
+    efcSlot_t *v1;
+    efcSys_t *v2;
+
+    v1 = efcLandsparkSlot;
+    v2 = efcLandsparkSys;
+    obj->index = 4096;
+    obj->slot = v1;
+    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    return 0;
+}
 
 s32 efcLandsparkUpdateHit(void)
 {

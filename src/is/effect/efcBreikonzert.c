@@ -12,7 +12,29 @@ INCLUDE_ASM(efcPralayaHitMain);
 INCLUDE_ASM(efcPralayaUpdateSprite);
 INCLUDE_ASM(efcTripleDownInitAttack);
 INCLUDE_ASM(efcTripleDownUpdateAttack);
+
+#ifdef NON_MATCHING
+/* 19 of 30 words differ: x/attr union closed; 19 off: sprObjCreate returns s16 (proto_fixes) so retail has no seh; tail sched (sh scale before offset loads) untestable until then; slot s32 holds efcSlot_t* */
+s32 efcTripleDownInitSprite(efcTripleDownSprite_t *a1)
+{
+    efcSlot_t *slot;
+    s32 sprObj;
+    s32 offset;
+
+    slot = efcTripleDownSlot;
+    a1->slot = slot;
+    sprObj = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    a1->sprObj = sprObj;
+    sprObjSetAnim(sprObj, 1, 0);
+    a1->scale = 4096;
+    offset = efcTripleDownSpriteOffset[0];
+    a1->valueD = efcTripleDownSpriteOffset[1];
+    a1->valueC = offset;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcTripleDownInitSprite);
+#endif
 
 s32 efcTripleDownUpdateSprite(efcTripleDownSprite_t *a1)
 {
@@ -37,7 +59,23 @@ INCLUDE_ASM(efcTripleDownUpdateHit);
 INCLUDE_ASM(efcSharpshootInitAttack);
 INCLUDE_ASM(efcSharpshootUpdateAttack);
 INCLUDE_ASM(efcSharpshootInitSprite);
-INCLUDE_ASM(efcSharpshootUpdateSprite);
+
+s32 efcSharpshootUpdateSprite(efcSharpshootSprite_t *a1)
+{
+    s32 idx;
+    sprObj_t *obj;
+
+    idx = a1->sprObj;
+    obj = &fldCharaSprPool->obj[idx];
+    if (!obj->sprObjCreateState || obj->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcSharpshootSys->checkRunningNopB)(
+        obj, &efcSharpshootSys->rec[0].efcRec44S24, &a1->valueC);
+    return 0;
+}
+
 INCLUDE_ASM(efcSharpshootUpdateCameraSet);
 INCLUDE_ASM(efcSharpshootUpdateCamera);
 INCLUDE_ASM(efcSkillSharpshoot);

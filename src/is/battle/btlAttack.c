@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "section/bss_0001.h"
 
@@ -42,7 +43,28 @@ INCLUDE_ASM(btlGetMemberRec);
 INCLUDE_ASM(btlFindMemberSlot);
 INCLUDE_ASM(btlBackupUnitRecs);
 INCLUDE_ASM(btlInitUnitStatus);
+
+#ifdef NON_MATCHING
+/* 37 of 37 words differ: stBonus closed; 37 off: retail inlines btlGetUnitRec(i) and btlGetUnitStatus(i) (defined just before in btlAttack, still asm): each recomputes i*84/i*76 per branch; needs those two in C first. Also btlPartyRec_t.st still u8 (asm lb, header_gaps) */
+s32 btlGetUnitSt(s8 index)
+{
+    btlPartyRec_t *rec;
+    btlUnitStatus_t *status;
+
+    rec = &btlPartyRec[index];
+    if (btlUseBackupRecs) {
+        rec = &btlPartyRecBackup[index];
+    }
+    status = &btlUnitStatus[index];
+    if (btlUseBackupRecs) {
+        status = &btlUnitStatusBackup[index];
+    }
+    return (u8)(rec->st + status->stBonus);
+}
+#else
 INCLUDE_ASM(btlGetUnitSt);
+#endif
+
 INCLUDE_ASM(btlGetUnitMa);
 INCLUDE_ASM(btlGetUnitEn);
 INCLUDE_ASM(btlGetUnitAg);
@@ -110,12 +132,22 @@ INCLUDE_ASM(btlPadCheckHold);
 INCLUDE_ASM(btlPlayPadSe);
 INCLUDE_ASM(btlSetUseItem);
 INCLUDE_ASM(btlCheckItemConsumed);
-INCLUDE_ASM(btlGetUseItemRec);
+
+itemRec_t *btlGetUseItemRec(void)
+{
+    return datGetItemRec(btlItemWork->id);
+}
+
 INCLUDE_ASM(btlGetItemSkill);
 INCLUDE_ASM(btlGetItemTargetType);
 INCLUDE_ASM(btlGetItemTargetSide);
 INCLUDE_ASM(btlInitItemCounts);
-INCLUDE_ASM(btlDisableLocalItemCounts);
+
+void btlDisableLocalItemCounts(void)
+{
+    btlItemWork->flags &= ~1u;
+}
+
 INCLUDE_ASM(btlEnableLocalItemCounts);
 INCLUDE_ASM(btlGetItemCount);
 INCLUDE_ASM(btlCheckItemPersona);

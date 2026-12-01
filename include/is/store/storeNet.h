@@ -112,7 +112,7 @@ s32 storeInitPsn(void);
 s32 storeFreePsnBuf(void);
 s32 storeUpdatePsn(void);
 s32 storeCheckParentalControl(void);
-void storeSetPsnFieldcSet(u32 *a1);
+s32 storeSetPsnFieldcSet(u32 *a1);
 void storeSetPsnField9c(s32 a1);
 s32 storeStepInitRet0Id0(void);
 void storeStepEnterNopId0(void);

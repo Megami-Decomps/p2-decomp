@@ -19,7 +19,16 @@ void shopSellStateInitNopId6(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 1 of 5 words differ: nonmatch 1: only the lui pairing differs (retail HI16 has no LO16 in unit, ours pairs +1ce8). Same case as the idiom 'lui [hi X lo +far]'; void return (proto_fixes row) */
+void shopSellExitUpdate(void)
+{
+    shopSellState = 7;
+    menuSetMoneyDelta(0);
+}
+#else
 INCLUDE_ASM(shopSellExitUpdate);
+#endif
 
 void shopSellStateInitNopId1(void)
 {

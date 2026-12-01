@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 *menuGetBattlePartyStatus(s32);
+s32 *menuGetBattlePartyStatus(s32 a1);
 void menuResetPartyStatus(void);
 s32 *menuClearPartyStatus(void);
 void menuSetPartyStatus(s32 a1, s32 a2, s32 a3);

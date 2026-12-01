@@ -9,7 +9,7 @@ void cmpConsumableRunMode(void);
 void cmpConsumablePair2NopId7(void);
 void cmpConsumablePair0NopId13(void);
 void cmpConsumableFuncNopId0(void);
-s32 cmpConsumableClearMode(void);
+void cmpConsumableClearMode(void);
 s32 cmpItemListClearInitFlag(void);
 s16 *cmpGetConsumableBuf(void);
 s32 cmpGetConsumableBufGet(u16 index);

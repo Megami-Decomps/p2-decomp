@@ -7,7 +7,7 @@
 s32 shopFeeRunState(void);
 void shopFeeStateInitNopId0(void);
 s32 shopFeeStartUpdate(void);
-s32 shopFeeExitInit(void);
+void shopFeeExitInit(void);
 s32 shopFeeExitUpdate(void);
 void shopFeeStateInitNopId7(void);
 s32 shopFeeInputInit(void);

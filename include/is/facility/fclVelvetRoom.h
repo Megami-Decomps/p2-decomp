@@ -111,7 +111,7 @@ s32 fclSummonEffectResetCount(void);
 s32 fclSummonEffectWaitModel(void);
 s32 fclSummonEffectSetCharaAnime(void);
 s32 fclSummonEffectFadeInSprite(void);
-s32 fclSummonEffectStartMes(void);
+void fclSummonEffectStartMes(void);
 s32 fclSummonEffectFadeOut(void);
 s32 fclSummonEffectStartAtex(void);
 s32 fclSummonEffectWaitMes(void);

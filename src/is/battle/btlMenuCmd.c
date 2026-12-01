@@ -43,7 +43,12 @@ void btlCmdListCheck_SkillNopB(void)
 {
 }
 
-INCLUDE_ASM(btlMenuSetTarget);
+void btlMenuSetTarget(s32 *target, datSkill skillId)
+{
+    btlMenuTargetDest = target;
+    btlMenuTargetSkill = skillId;
+}
+
 INCLUDE_ASM(btlMenuUpdateTarget);
 INCLUDE_ASM(btlMenuSkillTargetEnd);
 INCLUDE_ASM(btlMenuSkillInitTarget);

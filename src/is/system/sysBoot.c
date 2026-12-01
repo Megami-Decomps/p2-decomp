@@ -26,10 +26,32 @@ s32 fileGetBnpUnpackFlag(void)
     return fileBnpUnpackFlag;
 }
 
-INCLUDE_ASM(fileBnpGetEntry);
-INCLUDE_ASM(fileBnpFreeEntry);
-INCLUDE_ASM(fileBnpGetEntrySize);
-INCLUDE_ASM(fileGetBnpUnpackPtr);
+void *fileBnpGetEntry(s32 index)
+{
+    return fileBnpEntryTable[index];
+}
+
+void fileBnpFreeEntry(s32 index)
+{
+  void **v1;
+  v1 = (void **)&fileBnpEntryTable[index];
+  if (*v1)
+  {
+    sysMemFree(*v1);
+    *v1 = NULL;
+  }
+}
+
+s32 fileBnpGetEntrySize(s32 index)
+{
+    return fileBnpEntrySizeTable[index];
+}
+
+s32 fileGetBnpUnpackPtr(s32 a1)
+{
+    return fileBnpUnpackPtrs[a1];
+}
+
 INCLUDE_ASM(fileBnpStartLoadPacked);
 INCLUDE_ASM(fileBnpFreeAllEntries);
 INCLUDE_ASM(fileBnpStartLoadWithFunc);
@@ -61,7 +83,11 @@ INCLUDE_ASM(sysGameInitWorkDefaultsInit);
 INCLUDE_ASM(sysGameInitWorkDefaults);
 INCLUDE_ASM(sysBootDrawSaveText);
 INCLUDE_ASM(sysBootShowAutoSaveText);
-INCLUDE_ASM(sysBootHideSaveText);
+
+void sysBootHideSaveText(void)
+{
+    sysCallbackRemove(sysBootDrawSaveText);
+}
 
 s32 sysCheckImageFlag(s32 id)
 {

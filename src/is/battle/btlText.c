@@ -7,7 +7,12 @@ INCLUDE_ASM(btlPlayIntroProcB);
 INCLUDE_ASM(btlEcmPlaySeRetProc);
 INCLUDE_ASM(btlGetDemonSeTableSet);
 INCLUDE_ASM(btlGetDemonSeTableProc);
-INCLUDE_ASM(btlGetDemonSeTable);
+
+u8 *btlGetDemonSeTable(void)
+{
+    return &btlDemonSeTable;
+}
+
 INCLUDE_ASM(btlGetSeIdIndex);
 INCLUDE_ASM(btlGetSeId);
 
@@ -78,9 +83,26 @@ INCLUDE_ASM(btlTextWorkUpdate);
 INCLUDE_ASM(btlTextWorkUpdateProcD);
 INCLUDE_ASM(btlRetLayoutArgAddProc);
 INCLUDE_ASM(btlRetLayoutArgAddProcB);
-INCLUDE_ASM(btlRetLayoutArgAddSet);
+
+s32 btlRetLayoutArgAddSet(s32 *a1)
+{
+    s32 result;
+
+    result = *a1 + 24;
+    *a1 = result;
+    return result;
+}
+
 INCLUDE_ASM(btlRetLayoutArgAddProcC);
-INCLUDE_ASM(btlRetLayoutArgAddSetB);
+
+s32 btlRetLayoutArgAddSetB(s32 *a1)
+{
+    s32 result;
+
+    result = *a1 + 28;
+    *a1 = result;
+    return result;
+}
 
 #ifdef NON_MATCHING
 /* 9 of 11 words differ: nonmatch 9: flags loaded with lb (s8 member, header u8, header_gaps.tsv); our tail duplicates (bnez + early jr) where retail branches over the then-block; direct-field form was worse */
@@ -103,9 +125,25 @@ s32 btlRetLayoutArgAddProcD(btlRetLayoutArgAddProcDWork_t *a1)
 INCLUDE_ASM(btlRetLayoutArgAddProcD);
 #endif
 
-INCLUDE_ASM(btlRetLayoutArgAddSetC);
+s32 btlRetLayoutArgAddSetC(s32 *a1)
+{
+    s32 result;
+
+    result = *a1 + 28;
+    *a1 = result;
+    return result;
+}
+
 INCLUDE_ASM(btlRetLayoutArgAddSetD);
-INCLUDE_ASM(btlRetLayoutArgAddSetE);
+
+s32 btlRetLayoutArgAddSetE(s32 *a1)
+{
+    s32 result;
+
+    result = *a1 + 24;
+    *a1 = result;
+    return result;
+}
 
 #ifdef NON_MATCHING
 /* 9 of 11 words differ: nonmatch 9: flags loaded with lb (s8 member, header u8, header_gaps.tsv); our tail duplicates (bnez + early jr) where retail branches over the then-block; direct-field form was worse */
@@ -147,7 +185,20 @@ s32 btlRetLayoutArgAddSetI(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s1
   return (s32)&a9[1];
 }
 
-INCLUDE_ASM(btlRetLayoutArgAddSetJ);
+s32 btlRetLayoutArgAddSetJ(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9)
+{
+  a9->value = (a1 << 8) | 5;
+  a9->valueE = 64;
+  a9->valueB = a2;
+  a9->valueC = a3;
+  a9->valueD = a4;
+  a9->valueF = a5;
+  a9->valueG = a6;
+  a9->valueH = a7;
+  a9->valueI = a8;
+  return (s32)&a9[1];
+}
+
 INCLUDE_ASM(btlRetLayoutArgAddSetK);
 INCLUDE_ASM(btlRetLayoutArgAddProcF);
 INCLUDE_ASM(btlInitTextWorkSet);

@@ -125,9 +125,26 @@ void cmbRequestEvent(void)
 }
 
 INCLUDE_ASM(cmbStartZoom);
-INCLUDE_ASM(cmbClearZoom);
+
+void cmbClearZoom(void)
+{
+    cmbZoom = 0;
+    cmbZoomFrames = 0;
+    cmbZoomStatus = 0;
+}
+
 INCLUDE_ASM(cmbUpdateZoom);
-INCLUDE_ASM(cmbGetZoom);
+
+s32 cmbGetZoom(void)
+{
+    s32 result;
+
+    result = 0;
+    if (cmbZoomStatus)
+        return cmbZoom;
+    return result;
+}
+
 INCLUDE_ASM(cmbRequestBattle);
 INCLUDE_ASM(cmbLoadScriptCb);
 
@@ -160,7 +177,11 @@ s32 cmbGetExitEvent(void)
     return cmbExitEvent;
 }
 
-INCLUDE_ASM(cmbClearExitEvent);
+void cmbClearExitEvent(void)
+{
+    cmbExitEvent = 0;
+    cmbExitTarget = 0;
+}
 
 s32 cmbGetExitTarget(void)
 {
@@ -227,7 +248,12 @@ INCLUDE_ASM(cmbCreateAilmentSpr);
 INCLUDE_ASM(cmbUpdateBankLoad);
 INCLUDE_ASM(cmbCellToPos);
 INCLUDE_ASM(cmbGetCharaPos);
-INCLUDE_ASM(cmbGetEventStatus);
+
+s32 cmbGetEventStatus(s32 index)
+{
+    return cmbEventStatus[index];
+}
+
 INCLUDE_ASM(cmbSetCharaEventScript);
 INCLUDE_ASM(cmbLoadBankCb);
 INCLUDE_ASM(cmbLoadBankExCb);

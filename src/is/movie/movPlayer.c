@@ -12,18 +12,45 @@ INCLUDE_ASM(movTimeQueuePushSet);
 INCLUDE_ASM(movTimeQueuePushProc);
 INCLUDE_ASM(movTimeQueuePush);
 INCLUDE_ASM(movTimeQueuePop);
-INCLUDE_ASM(movTimeQueuePopGetField14);
+
+s32 movTimeQueuePopGetField14(movTimeQueuePopGetField14Work_t *a1)
+{
+    return a1->count;
+}
+
 INCLUDE_ASM(movTimeQueuePopGetField18);
-INCLUDE_ASM(movTimeQueuePopGetFieldSet);
+
+s32 movTimeQueuePopGetFieldSet(movQueue_t *a1, u32 *a2)
+{
+    *a2 = a1->pts[a1->tail];
+    return 0;
+}
+
 INCLUDE_ASM(movTimeQueuePopGetFieldSetB);
 INCLUDE_ASM(movTimeQueuePopGetFieldSetC);
-INCLUDE_ASM(movTimeQueuePopGetFieldGet);
+
+s32 movTimeQueuePopGetFieldGet(movTimeQueuePopGetFieldGetWork_t *a1)
+{
+    return a1->capacity - a1->count;
+}
+
 INCLUDE_ASM(movInitDisplaySet);
-INCLUDE_ASM(movInitDisplayGet);
+
+s32 movInitDisplayGet(movInitDisplayWork_t *a1)
+{
+    return a1->capacity - a1->count;
+}
+
 INCLUDE_ASM(movInitDisplaySetB);
 INCLUDE_ASM(movInitDisplay);
 INCLUDE_ASM(movConvertFrame);
-INCLUDE_ASM(movConvertFrameSetField20);
+
+s32 movConvertFrameSetField20(movConvertFrameSetField20Work_t *a1, s32 a2)
+{
+    a1->value = a2;
+    return 0;
+}
+
 INCLUDE_ASM(movPlayInit);
 INCLUDE_ASM(movFrameQueuePop);
 INCLUDE_ASM(movFrameQueuePush);
@@ -32,7 +59,12 @@ INCLUDE_ASM(movFrameQueuePushSetEventBit1);
 INCLUDE_ASM(movFrameQueuePushClearEventBits);
 INCLUDE_ASM(movGetEventFlagPattern);
 INCLUDE_ASM(movKernelSetEventFlagProc);
-INCLUDE_ASM(movKernelSetEventFlag);
+
+s32 movKernelSetEventFlag(SceUID *a1, u32 a2)
+{
+    return sceKernelSetEventFlag(*a1, a2);
+}
+
 INCLUDE_ASM(movIoSemaInit);
 
 s32 movFreeIoSema(void)
@@ -97,7 +129,18 @@ INCLUDE_ASM(movVblankFreeGetField4);
 INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
 INCLUDE_ASM(movPreparePlay);
+
+#ifdef NON_MATCHING
+/* 1 of 8 words differ: 1 word: the lui for movAbortReq has no LO16 in retail (ours pairs lo +014). Reloc pairing, not code; check with prx check-prx or leave for the link tier */
+void movClearAbortReq(void)
+{
+    movPreparePlayFlagC = 1;
+    movAbortReq = 0;
+    movPreparePlayFlagD = 0;
+}
+#else
 INCLUDE_ASM(movClearAbortReq);
+#endif
 
 void movSetAbortReq(s32 a1)
 {
@@ -170,7 +213,17 @@ SceUInt movQueryStreamProc(movQueryStreamWorkB_t *a1)
     return (v3.currentPattern >> 3) & 1;
 }
 
-INCLUDE_ASM(movQueryStreamProcB);
+SceUInt movQueryStreamProcB(movQueryStreamWorkC_t *a1)
+{
+    SceUID *eventFlag;
+    SceKernelEventFlagInfo v3;
+
+    eventFlag = (SceUID *)a1->eventFlag;
+    v3.size = 52;
+    sceKernelReferEventFlagStatus(*eventFlag, &v3);
+    return (v3.currentPattern >> 2) & 1;
+}
+
 INCLUDE_ASM(movQueryStreamProcC);
 INCLUDE_ASM(movQueryStreamProcD);
 INCLUDE_ASM(movQueryStreamProcE);
@@ -188,7 +241,21 @@ INCLUDE_ASM(movStopDecodeVideo);
 INCLUDE_ASM(movReadRingbuffer);
 INCLUDE_ASM(movTermThreads);
 INCLUDE_ASM(movActivateUmd);
-INCLUDE_ASM(movTermIo);
+
+s32 movTermIo(void)
+{
+  SceUID v0;
+  if (movIoSema >= 0)
+  {
+    sceUmdCancelWaitDriveStat();
+    sceKernelWaitSema(movIoSema, 1, NULL);
+    v0 = movIoSema;
+    movIoSema = -1;
+    sceKernelDeleteSema(v0);
+  }
+  return 0;
+}
+
 INCLUDE_ASM(movCheckPlayEnd);
 INCLUDE_ASM(movPlayLoop);
 INCLUDE_ASM(movPlay);
@@ -222,11 +289,26 @@ s32 saveProcEndSub(void)
 INCLUDE_ASM(saveProcInit);
 INCLUDE_ASM(saveProcExec);
 INCLUDE_ASM(saveProcSet);
-INCLUDE_ASM(saveProcGet);
+
+saveProcFunc saveProcGet(saveProc_t *proc, s32 idx)
+{
+    return proc->slot[idx];
+}
+
 INCLUDE_ASM(saveProcClear);
-INCLUDE_ASM(saveProcSetMain);
+
+void saveProcSetMain(saveProc_t *proc, saveProcFunc fn)
+{
+    proc->slot[0] = fn;
+}
+
 INCLUDE_ASM(saveGetDataBuf);
-INCLUDE_ASM(saveCheckLoadOk);
+
+s32 saveCheckLoadOk(void)
+{
+    return saveUtilitySavedataWork.loadOk;
+}
+
 INCLUDE_ASM(saveStoreGame);
 
 void saveStoreGameNop(void)
@@ -252,7 +334,12 @@ void saveSetAltTitle(s32 alt)
 }
 
 INCLUDE_ASM(saveSetDetailText);
-INCLUDE_ASM(saveCheckSavePending);
+
+s32 saveCheckSavePending(void)
+{
+    return saveSavePending[0];
+}
+
 INCLUDE_ASM(saveCheckDir);
 INCLUDE_ASM(saveMsgDialogUpdate);
 INCLUDE_ASM(saveInstallMsgUpdate);
@@ -272,7 +359,11 @@ s32 cpkCheckReopenPackThunk(void)
     return cpkCheckReopenPack();
 }
 
-INCLUDE_ASM(saveGetInstallParam);
+void *saveGetInstallParam(void)
+{
+    return &saveInstallParam;
+}
+
 INCLUDE_ASM(saveConvStrToUtf8);
 INCLUDE_ASM(saveConvMsgLineToUtf8);
 INCLUDE_ASM(saveConvMsgToUtf8);
@@ -384,7 +475,12 @@ INCLUDE_ASM(saveProcListSaveRetry);
 INCLUDE_ASM(saveProcConfirmListSave);
 INCLUDE_ASM(saveInitAutoSave);
 INCLUDE_ASM(saveAutoSaveWait);
-INCLUDE_ASM(saveAutoSave);
+
+s32 saveAutoSave(saveKind kind)
+{
+    return saveAutoSaveWait(kind, 0);
+}
+
 INCLUDE_ASM(saveProcAutoSaveRetry);
 INCLUDE_ASM(saveProcConfirmAutoSave);
 INCLUDE_ASM(saveProcConfirmDeleteAutoSave);

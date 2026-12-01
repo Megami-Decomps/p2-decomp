@@ -48,7 +48,11 @@ void func_089640E0(s32 a1)
     rec->head = NULL;
 }
 
-INCLUDE_ASM(efcAllocItemSet);
+void efcAllocItemSet(s32 index, s16 a2)
+{
+    efcRecPool->rec[index].scale = a2;
+}
+
 INCLUDE_ASM(efcAllocItemSetB);
 INCLUDE_ASM(efcAllocItem);
 

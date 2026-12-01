@@ -28,7 +28,7 @@ s32 btlMenuOrderCancelSwap(void);
 s32 btlMenuOrderCheckEnd(void);
 void btlMenuOrderRestoreDraw(void);
 s32 btlMenuOrderUpdate(void);
-extern s32 btlMenuTopValue;
+extern s32 btlMenuTopValue[2];
 extern s32 btlMenuToggleValue;
 extern s32 btlMenuCmdValueTable[15];
 extern s32 btlCmdDecided;

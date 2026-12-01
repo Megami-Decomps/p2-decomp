@@ -1,7 +1,11 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlMain.h"
 #include "battle/btlPreload.h"
 #include "battle/btlText.h"
+#include "lib/crt/crt0.h"
+#include "menu/menuWin.h"
 #include "section/bss_0001.h"
 #include "title/ttlScreen.h"
 
@@ -87,7 +91,12 @@ INCLUDE_ASM(func_0893B510);
 INCLUDE_ASM(btlCloseMenuToggleText);
 INCLUDE_ASM(btlCloseMenuToggleTextProcB);
 INCLUDE_ASM(btlItemMenuBuildList);
-INCLUDE_ASM(btlCloseMenuToggleSubText);
+
+void btlCloseMenuToggleSubText(void)
+{
+    btlCloseTextWork(btlMenuToggleSubWork);
+}
+
 INCLUDE_ASM(btlCloseMenuToggleSubTextSet);
 INCLUDE_ASM(btlItemCheckMenuUsableGet);
 INCLUDE_ASM(btlItemCheckMenuUsableSet);
@@ -109,7 +118,11 @@ void btlItemCheckHeldNop(void)
 }
 
 INCLUDE_ASM(btlResultBannerStart);
-INCLUDE_ASM(btlNextResultBannerStep);
+
+void btlNextResultBannerStep(void)
+{
+    btlResultBannerStep++;
+}
 
 s32 btlGetResultBannerStep()
 {
@@ -157,8 +170,17 @@ void btlResultBannerUpdateNopG(void)
 }
 
 INCLUDE_ASM(btlInitWindowsProcB);
-INCLUDE_ASM(btlLinkFusionMesText);
-INCLUDE_ASM(btlCloseFusionMesText);
+
+void btlLinkFusionMesText(void)
+{
+    btlLinkTextWork(btlFusionMesWork);
+}
+
+void btlCloseFusionMesText(void)
+{
+    btlCloseTextWork(btlFusionMesWork);
+}
+
 INCLUDE_ASM(btlFusionSetSkillMes);
 INCLUDE_ASM(btlFusionShowListLines);
 INCLUDE_ASM(btlFusionSetListLayout);
@@ -172,27 +194,48 @@ char *btlGetMemberListName(s16 id) {
     return (char *)btlMemberListTable + btlMemberListTable[id + 1];
 }
 
-INCLUDE_ASM(btlSetEscapeMesProc);
+s32 *btlSetEscapeMesProc(s16 a1)
+{
+    return datGetName(22, a1);
+}
 
 char * btlGetResultMes(s16 id) {
     return (char *)btlResultMesTable + btlResultMesTable[id + 1];
 }
 
-INCLUDE_ASM(btlGetMenuMesProc);
+s32 *btlGetMenuMesProc(s16 a1)
+{
+    return datGetName(23, a1);
+}
 
 char * btlGetMenuMes(s16 id) {
     return (char *)btlMenuMesTable + btlMenuMesTable[id + 1];
 }
 
-INCLUDE_ASM(btlGetMesTextProc);
+s32 *btlGetMesTextProc(s16 a1)
+{
+    return datGetName(24, a1);
+}
 
 char * btlGetMesText(s16 id) {
     return (char *)btlMesTextTable + btlMesTextTable[id + 1];
 }
 
-INCLUDE_ASM(btlGetBaseAttackAttrProc);
-INCLUDE_ASM(btlGetBaseAttackAttr);
-INCLUDE_ASM(btlActCmdAttackGet);
+s32 *btlGetBaseAttackAttrProc(s16 a1)
+{
+    return datGetName(25, a1);
+}
+
+s32 btlGetBaseAttackAttr(s16 index)
+{
+    return btlAttackAttrTable[index] >> 4;
+}
+
+s32 btlActCmdAttackGet(s16 a1)
+{
+    return btlAttackAttrTable[a1] & 0xF;
+}
+
 INCLUDE_ASM(btlCheckSkillHasEffect);
 INCLUDE_ASM(btlActReviveUnitsGet);
 INCLUDE_ASM(btlGetSkillApproachDist);
@@ -218,8 +261,20 @@ s32 btlGetPersonaCompatRateGet(s16 a1, s16 a2)
     return btlAffinityTable[((datCharTable[a1 & 0x1FF].compat[slot >> 1] >> ((slot & 1) * 4)) & 0xF) * 4];
 }
 
-INCLUDE_ASM(btlGetPersonaCompatRate);
-INCLUDE_ASM(btlGetPersonaCompatRateCalcB);
+s32 btlGetPersonaCompatRate(s16 a1, s16 a2)
+{
+    s32 n = (a2 & 0x1FF) - 1;
+
+    return btlAffinityTable[4 * ((datCharTable[a1 & 0x1FF].compat[n >> 1] >> (4 * (n & 1))) & 0xF) + 1];
+}
+
+s32 btlGetPersonaCompatRateCalcB(s16 a1, s16 a2)
+{
+    s32 n = (a2 & 0x1FF) - 1;
+
+    return btlAffinityTable[4 * ((datCharTable[a1 & 0x1FF].compat[n >> 1] >> (4 * (n & 1))) & 0xF) + 2];
+}
+
 INCLUDE_ASM(btlSetFlag);
 INCLUDE_ASM(btlClearFlag);
 INCLUDE_ASM(btlCheckFlag);
@@ -272,7 +327,12 @@ INCLUDE_ASM(btlSeqCmdTableProcId39);
 INCLUDE_ASM(btlSeqCmd_SelectQuoteUnit);
 INCLUDE_ASM(btlSeqCmdSelectQuoteUnitProc);
 INCLUDE_ASM(btlSeqCmdCheckEffectSkipProc);
-INCLUDE_ASM(btlSeqCmd_CheckEffectSkip);
+
+s32 btlSeqCmd_CheckEffectSkip(void)
+{
+    btlCheckEffectSkip();
+    return 1;
+}
 
 s32 btlSeqCmd_Ret1Id35(void)
 {
@@ -363,7 +423,23 @@ INCLUDE_ASM(btlActRunTurnProcB);
 
 INCLUDE_ASM(btlActPlayEffectProc);
 INCLUDE_ASM(btlActCmdSkillProcB);
-INCLUDE_ASM(btlActCmdSkillProcC);
+
+void btlActCmdSkillProcC(s32 a1, s32 a2)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 2;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
 INCLUDE_ASM(btlSeqAddWaitGaugeTasks);
 
 #ifdef NON_MATCHING
@@ -502,7 +578,22 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnitAnim(signed char a1)
 INCLUDE_ASM(btlSeqAddSetUnitAnim);
 #endif
 
-INCLUDE_ASM(btlActCmdSkillProcD);
+void btlActCmdSkillProcD(s32 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 13;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
 INCLUDE_ASM(btlActCmdAttackProc);
 
 #ifdef NON_MATCHING
@@ -563,7 +654,23 @@ INCLUDE_ASM(btlSeqAddStartEffectProc);
 
 INCLUDE_ASM(btlSeqAddStartEffectProcB);
 INCLUDE_ASM(btlSeqAddReviveUnitUpdate);
-INCLUDE_ASM(btlActCmdDefendProc);
+
+void btlActCmdDefendProc(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 25;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
 INCLUDE_ASM(btlActAddAttackSeqProc);
 INCLUDE_ASM(btlSeqAddReviveUnitProc);
 
@@ -594,7 +701,23 @@ INCLUDE_ASM(btlSeqAddReviveUnitProcB);
 #endif
 
 INCLUDE_ASM(btlSeqAddReviveUnit);
-INCLUDE_ASM(btlSeqAddRemoveUnit);
+
+void btlSeqAddRemoveUnit(s32 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 30;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
 INCLUDE_ASM(btlSeqAddSetUnitDir);
 INCLUDE_ASM(btlSeqAddWaitUnitSignal);
 INCLUDE_ASM(btlSeqAddWaitUnitAnimEnd);
@@ -660,7 +783,32 @@ INCLUDE_ASM(btlActCmdSkillProcF);
 
 INCLUDE_ASM(btlActCmdSkillProcG);
 INCLUDE_ASM(btlSeqAddAddItemProc);
+
+#ifdef NON_MATCHING
+/* 8 of 26 words differ: gap closed; 8 off: addu valueC/start operand order (family-wide) and retail loads D_08C7932F before the mode store; local temp hoists it to entry */
+u8 *btlSeqAddAddItemProcB(s16 a1)
+{
+    btlUnitWork_t *work = btlUnitWork;
+    btlActRecoverHpSpWork_t *cur = work->work8E8B104P14;
+    btlActRecoverHpSpWork_t *start = work->work8E8B104P14D;
+
+    if ((s32)&cur->count >= (s32)start + work->valueC) {
+        work->valueD = (s32)cur;
+        cur = start;
+        work->work8E8B104P14 = start;
+    }
+    cur->mode = a1 >> 8;
+    cur->seqCmdTableIndex = D_08C7932F;
+    cur->seqValue = 2;
+    cur->index = a1;
+    work = btlUnitWork;
+    work->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&work->work8E8B104P14->count;
+    return &work->work8E8B104P14->seqCmdTableIndex;
+}
+#else
 INCLUDE_ASM(btlSeqAddAddItemProcB);
+#endif
+
 INCLUDE_ASM(btlSeqAddAddItemProcC);
 INCLUDE_ASM(btlSeqAddAddItem);
 
@@ -921,7 +1069,11 @@ s32 btlSeqCmd_PlayUnitVoice(void)
     return btlPlayUnitVoice();
 }
 
-INCLUDE_ASM(btlSeqCmdTableProcId14);
+s32 btlSeqCmdTableProcId14(void)
+{
+    return btlPlayUnitVoice() != 0;
+}
+
 INCLUDE_ASM(btlSeqCmd_PlayVoiceAnim);
 INCLUDE_ASM(btlSeqCmd_FusionAction);
 INCLUDE_ASM(btlSeqCmd_WaitUnitAnimEnd);
@@ -952,7 +1104,12 @@ void btlActSetTurnResult(s32 v)
     btlActTurnResult = v;
 }
 
-INCLUDE_ASM(btlActResetFreePos);
+void btlActResetFreePos(void)
+{
+    btlActBigUnitCount = 0;
+    btlActFreePosFound = 0;
+}
+
 INCLUDE_ASM(btlActResetFreePosProc);
 INCLUDE_ASM(btlActResetFreePosProcB);
 INCLUDE_ASM(btlActResetFreePosProcC);
@@ -980,7 +1137,12 @@ s32 btlActGetKeepOrder(void)
 INCLUDE_ASM(btlActInitRun);
 INCLUDE_ASM(btlWaitIdle);
 INCLUDE_ASM(btlActWaitSeqFull);
-INCLUDE_ASM(btlActWaitSeq);
+
+void btlActWaitSeq(void)
+{
+    btlWaitIdle(1);
+}
+
 INCLUDE_ASM(btlActKillUnit);
 INCLUDE_ASM(btlActSetUnitDown);
 INCLUDE_ASM(btlActSetUnitDownClearStatus);
@@ -1102,7 +1264,18 @@ s32 btlActRunItemFuncRet0(void)
 }
 
 INCLUDE_ASM(btlActRunItemFuncRetWait);
-INCLUDE_ASM(btlAilmentApply_Tetrakarn);
+
+s32 btlAilmentApply_Tetrakarn(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 turns;
+
+    tetrakarn = a1->tetrakarn;
+    tetrakarn->flags |= 1;
+    turns = sysRand() % 5 + 4;
+    tetrakarn->turns[0] = turns;
+    return turns;
+}
 
 s32 btlAilmentApply_Makarakarn(btlAilmentApplyTableWork_t *a1)
 {
@@ -1116,7 +1289,17 @@ s32 btlAilmentApply_Makarakarn(btlAilmentApplyTableWork_t *a1)
   return result;
 }
 
-INCLUDE_ASM(btlAilmentApply_Tetraja);
+s32 btlAilmentApply_Tetraja(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 result;
+
+    tetrakarn = a1->tetrakarn;
+    result = tetrakarn->flags | 4;
+    tetrakarn->flags = result;
+    return result;
+}
+
 INCLUDE_ASM(btlAilmentApply_AlphaBlaster);
 INCLUDE_ASM(btlAilmentApply_OmegaCluster);
 INCLUDE_ASM(btlAilmentApply_Diamai);
@@ -1126,7 +1309,18 @@ void btlAilmentApply_NopId6(s32 a1)
 }
 
 INCLUDE_ASM(btlAilmentApply_R146);
-INCLUDE_ASM(btlAilmentApply_HolyGrail);
+
+s32 btlAilmentApply_HolyGrail(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 turns;
+
+    tetrakarn = a1->tetrakarn;
+    tetrakarn->flags |= 0x200;
+    turns = sysRand() % 3 + 2;
+    tetrakarn->turns[9] = turns;
+    return turns;
+}
 
 s32 btlAilmentApply_DespairingDream(btlAilmentApplyTableWork_t *a1)
 {
@@ -1142,10 +1336,51 @@ s32 btlAilmentApply_DespairingDream(btlAilmentApplyTableWork_t *a1)
 
 INCLUDE_ASM(btlAilmentApply_LonginusCopy);
 INCLUDE_ASM(btlAilmentApply_NornsBlink);
-INCLUDE_ASM(btlAilmentApplyTableSetId13);
-INCLUDE_ASM(btlAilmentApplyTableSetId14);
-INCLUDE_ASM(btlAilmentApply_MuscleDrink);
+
+s32 btlAilmentApplyTableSetId13(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 result;
+
+    tetrakarn = a1->tetrakarn;
+    result = tetrakarn->flags | 8192;
+    tetrakarn->flags = result;
+    return result;
+}
+
+s32 btlAilmentApplyTableSetId14(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 result;
+
+    tetrakarn = a1->tetrakarn;
+    result = tetrakarn->flags | 16384;
+    tetrakarn->flags = result;
+    return result;
+}
+
+s32 btlAilmentApply_MuscleDrink(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *tetrakarn;
+    s32 result;
+
+    tetrakarn = a1->tetrakarn;
+    result = tetrakarn->flags | 32768;
+    tetrakarn->flags = result;
+    return result;
+}
+
+#ifdef NON_MATCHING
+/* 7 of 6 words differ: retail loads tetrakarn into v1 and moves it to v0 (result) after the flags load; both draft shapes (result var, direct |=) give v0 load first; tried 2 */
+u32 *btlAilmentApplyTableSetId16(btlAilmentApplyTableWork_t *a1)
+{
+    a1->tetrakarn->flags |= 0x10000u;
+    return &a1->tetrakarn->flags;
+}
+#else
 INCLUDE_ASM(btlAilmentApplyTableSetId16);
+#endif
+
 INCLUDE_ASM(btlAilmentApplyTableSetId17);
 
 void btlAilmentApply_NopId18(s32 a1)
@@ -1176,7 +1411,26 @@ void btlAilmentTurn_NopId7(s32 a1)
 {
 }
 
+#ifdef NON_MATCHING
+/* 4 of 27 words differ: 4 reg-only (v0/v1 for ptr/count in the pre-call decrement), same as matched-NON_MATCHING sibling btlAilmentTurn_R146; tried -=, pre-decrement, ptr local before decrement, s8 count assign-in-if */
+u8 *btlAilmentTurn_NornsBlink(btlAilmentTurnDiamaiWork_t *a1)
+{
+    btlAilmentTurnNornsBlinkWork_t *ptr;
+    s8 count;
+
+    ptr = a1->ptr;
+    ptr->count--;
+    btlSeqAddSetAilmentTurns(12, -1);
+    ptr = a1->ptr;
+    if ((count = ptr->count) <= 0) {
+        ptr->flags &= ~0x1000;
+        return btlSeqAddClearAilment(a1->value, 12);
+    }
+    return (u8 *)(s32)count;
+}
+#else
 INCLUDE_ASM(btlAilmentTurn_NornsBlink);
+#endif
 
 void btlAilmentTurn_NopId13(s32 a1)
 {
@@ -1212,9 +1466,22 @@ void btlAilmentTurn_NopId20(s32 a1)
 
 INCLUDE_ASM(btlCalcAilmentHit);
 INCLUDE_ASM(btlAddActResult);
-INCLUDE_ASM(btlActItem_Ohnusa);
-INCLUDE_ASM(btlActItem_EnergyDrink);
-INCLUDE_ASM(btlActItem_Tranquilizer);
+
+s32 btlActItem_Ohnusa(u8 *a1, s8 a2, s8 a3)
+{
+    return btlAddActResult(2, a1, a2, a3, 11, 72);
+}
+
+s32 btlActItem_EnergyDrink(u8 *a1, u8 a2, u8 a3)
+{
+    return btlAddActResult(2, a1, a2, a3, 11, 1296);
+}
+
+s32 btlActItem_Tranquilizer(u8 *a1, u8 a2, u8 a3)
+{
+    return btlAddActResult(2, a1, a2, a3, 11, 516);
+}
+
 INCLUDE_ASM(btlActItem_SpiritRib);
 INCLUDE_ASM(btlActItem_Soma);
 
@@ -1332,7 +1599,15 @@ s32 btlActStart_R163(u8 *a1, u8 a2, u8 a3)
 
 INCLUDE_ASM(btlActApplyTargets);
 INCLUDE_ASM(btlActStart_BraveDance);
-INCLUDE_ASM(btlActStart_DarkGrandCross);
+
+s32 btlActStart_DarkGrandCross(u8 *a1, s8 a2, s8 a3)
+{
+    s32 r;
+
+    r = sysRand();
+    btlAddActResult(2, a1, a2, a3, 13, 1 << btlActRandomAilmentTable[r % 7]);
+    return 1;
+}
 
 #ifdef NON_MATCHING
 /* 4 of 27 words differ: 4 reg-only: ptr for decrement lands in v0 not v1; count is read lb (field should be s8); tried local ptr, assign-in-if */
@@ -1361,7 +1636,12 @@ INCLUDE_ASM(btlCalcPhysSkillAttack);
 INCLUDE_ASM(btlCalcNormalAttack);
 INCLUDE_ASM(btlCalcSkillAttack);
 INCLUDE_ASM(btlActCalcSkillDamage);
-INCLUDE_ASM(btlActStart_LastQuake);
+
+s32 btlActStart_LastQuake(u8 *a1, s8 a2, s8 a3)
+{
+    return btlActCalcSkillDamage(12, a1, a2, a3);
+}
+
 INCLUDE_ASM(btlActStart_BlazingBurst);
 INCLUDE_ASM(btlActStart_MegaBlaze);
 INCLUDE_ASM(btlActStart_IceCrush);

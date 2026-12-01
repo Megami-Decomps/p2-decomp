@@ -32,7 +32,13 @@ s32 qstLoadDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5,
 
 INCLUDE_ASM(menuSetCursorRepeatArg1);
 INCLUDE_ASM(qstLoadStateTableProcId2);
-INCLUDE_ASM(qstLoadStateTableProcId0);
+
+void qstLoadStateTableProcId0(void)
+{
+    menuStripStart(0);
+    qstResetMoves();
+}
+
 INCLUDE_ASM(qstScreenClearWork);
 
 void j_qstResetMoves(void)
@@ -89,7 +95,12 @@ void qstOverviewStateUpdateNopId3(void)
 
 INCLUDE_ASM(qstOverviewStartMapMove);
 INCLUDE_ASM(qstOverviewMapSelectUpdate);
-INCLUDE_ASM(qstOverviewMapMoveUpdate);
+
+s32 qstOverviewMapMoveUpdate(void)
+{
+    return menuMoveUpdate(5, &qstOverviewMapMove);
+}
+
 INCLUDE_ASM(qstOverviewMapMoveStart);
 INCLUDE_ASM(qstOverviewConfirmUpdate);
 

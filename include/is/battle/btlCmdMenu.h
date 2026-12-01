@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 fontDrawStrChars(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9, s32 a10, s32 a11);
-s32 fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
+void fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 void fontDrawStrDrawB(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
@@ -43,7 +43,7 @@ s32 btlCalcTargetCursorPos(frmUnit_t *unkWork8E8AF80P4, u32 *a2, u32 *a3);
 s32 btlCmdMenuPersonaClearRecsInit(void);
 void btlCmdMenuPersonaClearRecs(void);
 s32 btlDrawBeginBattleMes(void);
-s32 btlCmdMenuMemberSlideOutProc(void);
+void btlCmdMenuMemberSlideOutProc(void);
 s32 btlCmdMenuMemberSlideOut(btlCmdMenuMemberSlideOutWork_t *a1);
 void btlCmdMenuMemberClose(menuWin_t *menuWin);
 void btlCmdMenuDrawPrompts(void);
@@ -75,7 +75,7 @@ void btlCmdMenuFusionDraw(menuWin_t *menuWin);
 u8 *j_btlFusionCondResetLayout(void);
 void btlCmdMenuFusionDrawHelp(menuWin_t *menuWin);
 s32 btlCmdMenuOrderHelpDrawProc(void);
-void btlCmdMenuOrderHelpDraw(btlOrderHelpFusionCond_t *);
+void btlCmdMenuOrderHelpDraw(btlOrderHelpFusionCond_t *a1);
 btlWork_t *btlDrawFusionContinueWinInit(menuWin_t *menuWin);
 void btlDrawFusionContinueWin(menuWin_t *menuWin);
 btlWork_t *btlDrawActionConfirmWinInit(menuWin_t *menuWin);

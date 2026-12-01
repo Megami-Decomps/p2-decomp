@@ -1,9 +1,31 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcEclipseMirror.h"
 
 INCLUDE_ASM(efcOmniDimensionDrawTarget);
+
+#ifdef NON_MATCHING
+/* 10 of 30 words differ: x/attr union closed; 10 off: seh a0 (needs s16 sprObjCreate, proto_fixes) and tail sched: retail sh valueB before the ofs[1]/ofs[0] loads, gcc hoists loads; tried both store orders */
+s32 efcOmniDimensionInitSprite(efcOmniDimensionSprite_t *a1)
+{
+    efcSlot_t *slot;
+    s32 sprObj;
+
+    slot = efcOmniDimensionSlot;
+    a1->slot = slot;
+    sprObj = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    a1->value = sprObj;
+    sprObjSetAnim(sprObj, 0, 0);
+    a1->valueB = 5120;
+    a1->offsetZ = efcOmniDimensionSpriteOfs[1];
+    a1->offset = efcOmniDimensionSpriteOfs[0];
+    return 0;
+}
+#else
 INCLUDE_ASM(efcOmniDimensionInitSprite);
+#endif
+
 INCLUDE_ASM(efcOmniDimensionUpdateSprite);
 INCLUDE_ASM(efcOmniDimensionInitTarget);
 INCLUDE_ASM(efcOmniDimensionUpdateTarget);
@@ -67,7 +89,18 @@ INCLUDE_ASM(efcTerrorFortuneHitMain);
 INCLUDE_ASM(efcSkillTerrorFortune);
 INCLUDE_ASM(efcDemonicBreathUpdateCloud);
 INCLUDE_ASM(efcSkillDemonicBreath);
-INCLUDE_ASM(efcDemonicBreathInitHit);
+
+s32 efcDemonicBreathInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcDemonicBreathSlot;
+  v2 = efcDemonicBreathSys;
+  obj->slot = efcDemonicBreathSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcDemonicBreathUpdateHit(efcObj_t *obj)
 {
@@ -78,7 +111,18 @@ INCLUDE_ASM(efcDemonicBreathHitMain);
 INCLUDE_ASM(efcDemonicBreathInitCloud);
 INCLUDE_ASM(efcFireBreathUpdateCloud);
 INCLUDE_ASM(efcSkillFireBreath);
-INCLUDE_ASM(efcFireBreathInitHit);
+
+s32 efcFireBreathInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcFireBreathSlot;
+  v2 = efcFireBreathSys;
+  obj->slot = efcFireBreathSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcFireBreathUpdateHit(efcObj_t *obj)
 {
@@ -89,7 +133,18 @@ INCLUDE_ASM(efcFireBreathHitMain);
 INCLUDE_ASM(efcFireBreathInitCloud);
 INCLUDE_ASM(efcIceBreathUpdateCloud);
 INCLUDE_ASM(efcSkillIceBreath);
-INCLUDE_ASM(efcIceBreathInitHit);
+
+s32 efcIceBreathInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcIceBreathSlot;
+  v2 = efcIceBreathSys;
+  obj->slot = efcIceBreathSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcIceBreathUpdateHit(efcObj_t *obj)
 {

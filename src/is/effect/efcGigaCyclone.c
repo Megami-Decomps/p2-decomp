@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcGigaCyclone.h"
 
 INCLUDE_ASM(efcThunderCrushInitModel);
@@ -17,12 +18,39 @@ s32 efcThunderCrushUpdateModel(efcThunderCrushModel_t *a1)
 }
 
 INCLUDE_ASM(efcSkillThunderCrush);
-INCLUDE_ASM(efcThunderCrushInitHit);
+
+s32 efcThunderCrushInitHit(efcThunderCrushHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcThunderCrushSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcThunderCrushUpdateHit);
 INCLUDE_ASM(efcThunderCrushHitMain);
 INCLUDE_ASM(efcMeltdownInitModel);
 INCLUDE_ASM(efcSkillMeltdown);
-INCLUDE_ASM(efcMeltdownInitSprite);
+
+s32 efcMeltdownInitSprite(efcMeltdownSprite_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcMeltdownSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
 
 s32 efcMeltdownInitHit(efcObj_t *a1)
 {
@@ -56,8 +84,33 @@ s32 efcTidalWaveUpdateModel(efcTidalWaveModel_t *a1)
 }
 
 INCLUDE_ASM(efcSkillTidalWave);
-INCLUDE_ASM(efcTidalWaveInitSprite);
-INCLUDE_ASM(efcTidalWaveInitHit);
+
+s32 efcTidalWaveInitSprite(efcTidalWaveSprite_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcTidalWaveSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
+s32 efcTidalWaveInitHit(efcObj_t *a1)
+{
+    efcSlot_t *v1;
+    efcSys_t *v2;
+
+    v1 = efcTidalWaveSlot;
+    v2 = efcTidalWaveSys;
+    a1->slot = efcTidalWaveSlot;
+    ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+    return -1;
+}
+
 INCLUDE_ASM(efcTidalWaveUpdateUnit);
 INCLUDE_ASM(efcTidalWaveHitMain);
 INCLUDE_ASM(efcTidalWaveEmitParticle);
@@ -80,7 +133,19 @@ INCLUDE_ASM(efcGigaCycloneUpdateShard);
 INCLUDE_ASM(efcGigaCycloneInitShardRing);
 INCLUDE_ASM(efcGigaCycloneUpdateShardRing);
 INCLUDE_ASM(efcSkillGigaCyclone);
-INCLUDE_ASM(efcGigaCycloneInitHit);
+
+s32 efcGigaCycloneInitHit(efcObj_t *a1)
+{
+    efcSlot_t *v1;
+    efcSys_t *v2;
+
+    v1 = efcGigaCycloneSlot;
+    v2 = efcGigaCycloneSys;
+    a1->slot = efcGigaCycloneSlot;
+    ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+    return -1;
+}
+
 INCLUDE_ASM(efcGigaCycloneUpdateUnit);
 INCLUDE_ASM(efcGigaCycloneHitMain);
 INCLUDE_ASM(efcGigaCycloneInitShard);
@@ -99,7 +164,21 @@ s32 efcHellishDesertUpdateModel(efcHellishDesertModel_t *a1)
 }
 
 INCLUDE_ASM(efcSkillHellishDesert);
-INCLUDE_ASM(efcHellishDesertInitHit);
+
+s32 efcHellishDesertInitHit(efcHellishDesertHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcHellishDesertSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcHellishDesertInitTarget);
 INCLUDE_ASM(efcHellishDesertUpdateTarget);
 INCLUDE_ASM(efcHellishDesertHitMain);

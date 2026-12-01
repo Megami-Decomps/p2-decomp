@@ -1,10 +1,29 @@
-#include "include_asm.h"
+#include "common.h"
+#include "battle/btlOrder.h"
+#include "dungeon/cmbMap.h"
+#include "effect/efcField03.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcField03InitSprite);
 INCLUDE_ASM(efcField03Update);
 INCLUDE_ASM(efcField_03);
 INCLUDE_ASM(efcFieldCalcBezier);
-INCLUDE_ASM(efcField04InitSprite);
+
+s32 efcField04InitSprite(efcField04Sprite_t *a1)
+{
+    efcSlot_t *slot;
+    s32 sprObj;
+
+    slot = efcField04Slot;
+    a1->slot = slot;
+    sprObj = cmbCreateSprObj(&slot->x, &slot->attr, slot->anim, slot->animData);
+    a1->sprObj = sprObj;
+    fldCharaSprPool->obj[sprObj].slot = 263;
+    sprObjSetAnim(a1->sprObj, 0, 0);
+    a1->scale = 4096;
+    return 0;
+}
+
 INCLUDE_ASM(efcField_04);
 INCLUDE_ASM(efcField04Update);
 INCLUDE_ASM(efcField05InitSprite);
@@ -18,7 +37,19 @@ INCLUDE_ASM(efcField07InitSprite);
 INCLUDE_ASM(efcField_07);
 INCLUDE_ASM(efcField07EmitParticle);
 INCLUDE_ASM(efcField07Update);
+
+#ifdef NON_MATCHING
+/* 4 of 7 words differ: retail: li 4096, sh index, then move v0,zero (return 0) and sw slot last; gcc hoists return 0 and loads the slot first. Tried local and direct forms */
+s32 efcField08Init(efcObj_t *obj)
+{
+    obj->index = 4096;
+    obj->slot = efcField08Slot;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcField08Init);
+#endif
+
 INCLUDE_ASM(efcField08Update);
 INCLUDE_ASM(efcField_08);
 INCLUDE_ASM(efcField09InitSprite);

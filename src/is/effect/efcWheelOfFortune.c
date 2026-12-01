@@ -2,6 +2,8 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcWheelOfFortune.h"
+#include "lib/crt/crt0.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcTripleChargeRotateVec);
 INCLUDE_ASM(efcTripleChargeInitModel);
@@ -16,11 +18,32 @@ INCLUDE_ASM(efcTripleChargeUpdateBurst);
 INCLUDE_ASM(efcSkillTripleCharge);
 INCLUDE_ASM(efcTripleChargeUpdateModel);
 INCLUDE_ASM(efcDarkGrandCrossInitModel);
-INCLUDE_ASM(efcDarkGrandCrossUpdateModel);
+
+s32 efcDarkGrandCrossUpdateModel(efcDarkGrandCrossModel_t *a1)
+{
+    if (btlCheckEffectSlotUsed(a1->sprObj)) {
+        return 0;
+    }
+    efcSetEffectId(4096);
+    return -1;
+}
+
 INCLUDE_ASM(efcDarkGrandCrossInitSprite);
 INCLUDE_ASM(efcDarkGrandCrossUpdateSprite);
 INCLUDE_ASM(efcSkillDarkGrandCross);
-INCLUDE_ASM(efcSkillDarkGrandCrossRetMRun);
+
+s32 efcSkillDarkGrandCrossRetMRun(efcObj_t *obj)
+{
+    efcSlot_t *v1;
+    efcSys_t *v2;
+
+    v1 = efcDarkGrandCrossSlot;
+    v2 = efcDarkGrandCrossSys;
+    obj->index = 4096;
+    obj->slot = v1;
+    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    return 0;
+}
 
 s32 efcSkillDarkGrandCrossRetM1(void *elem)
 {
@@ -62,7 +85,21 @@ s32 efcWheelOfFortuneUpdateModel(efcWheelOfFortuneModel_t *a1)
 }
 
 INCLUDE_ASM(efcSkillWheelOfFortune);
-INCLUDE_ASM(efcWheelOfFortuneInitHit);
+
+s32 efcWheelOfFortuneInitHit(efcWheelOfFortuneHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcWheelOfFortuneSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcWheelOfFortuneInitShard);
 INCLUDE_ASM(efcWheelOfFortuneUpdateShard);
 INCLUDE_ASM(efcWheelOfFortuneHitMain);
@@ -127,7 +164,24 @@ INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_370);
 INCLUDE_ASM(efcSkillDynamicAgilao_370);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_370);
 INCLUDE_ASM(efcAtomicBufulaInitCore_371);
-INCLUDE_ASM(efcAtomicBufulaUpdateCore_371);
+
+s32 efcAtomicBufulaUpdateCore_371(efcAtomicBufulaUpdateCore371Work_t *a1)
+{
+    s32 idx;
+    sprObj_t *p;
+
+    idx = a1->sprObj;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    p->scale = a1->scale;
+    ((void (*)(sprObj_t *, s32 *, u32))efcAtomicBufulaSys_371->checkRunningNop)(
+        p, efcAtomicBufulaBlast_371, 0);
+    return 0;
+}
+
 INCLUDE_ASM(efcAtomicBufulaInitShard_371);
 INCLUDE_ASM(efcAtomicBufulaUpdateShard_371);
 INCLUDE_ASM(efcAtomicBufulaInitBlast_371);

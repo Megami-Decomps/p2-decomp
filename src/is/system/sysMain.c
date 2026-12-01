@@ -4,6 +4,7 @@
 #include "lib/sceGu/sceGuTerm.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+#include "section/sceStub_text.h"
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 
@@ -133,8 +134,17 @@ INCLUDE_ASM(sysClockReset);
 INCLUDE_ASM(sysAddPlayTime);
 INCLUDE_ASM(sysClockGetElapsedSec);
 INCLUDE_ASM(sysClockGetElapsedFrames);
-INCLUDE_ASM(sysGetGameBufEntry);
-INCLUDE_ASM(sysGetGameBufEntryGet);
+
+char *sysGetGameBufEntry(s32 a1)
+{
+    return (char *)&sysGameBuf[32 * a1];
+}
+
+char *sysGetGameBufEntryGet(s32 index)
+{
+    return (char *)&sysLoadSlotRecs[32 * index];
+}
+
 INCLUDE_ASM(sysGetGameBufEntryLoad);
 INCLUDE_ASM(sysGameInit);
 INCLUDE_ASM(sysInitPlayClock);
@@ -223,7 +233,11 @@ s32 sysGetFrameInterval(void)
     return sysFrameInterval;
 }
 
-INCLUDE_ASM(sysGuSetFov);
+void sysGuSetFov(f32 f1)
+{
+    sysGuFovDeg = f1;
+}
+
 INCLUDE_ASM(sysGuGetFovDeg);
 
 void j_sceGuTerm(s32 a1)
@@ -285,9 +299,34 @@ char *sysMemZalloc2(size_t a1, s32 a2)
 
 INCLUDE_ASM(sysMemFree_0);
 INCLUDE_ASM(sysMemPrintStats);
-INCLUDE_ASM(sysMemZalloc);
-INCLUDE_ASM(sysMemZalloc3);
-INCLUDE_ASM(sysMemZallocGiq);
+
+char *sysMemZalloc(size_t size)
+{
+  char *v3;
+  v3 = memalign(0x10, size);
+  if (v3)
+    memset(v3, 0, size);
+  return v3;
+}
+
+char *sysMemZalloc3(size_t size)
+{
+  char *v3;
+  v3 = memalign(0x10, size);
+  if (v3)
+    memset(v3, 0, size);
+  return v3;
+}
+
+char *sysMemZallocGiq(size_t a1)
+{
+  char *v3;
+  v3 = memalign(0x10, a1);
+  if (v3)
+    memset(v3, 0, a1);
+  return v3;
+}
+
 INCLUDE_ASM(sysMemFree);
 INCLUDE_ASM(sysMemFree_1);
 INCLUDE_ASM(sysMemFree_2);
@@ -353,7 +392,11 @@ void fileClearCriErrFlag(void)
 INCLUDE_ASM(fileCriErrCallback);
 INCLUDE_ASM(fileIoctlSetKey);
 INCLUDE_ASM(sysMemZallocCallback);
-INCLUDE_ASM(sysMemFreeCallback);
+
+void sysMemFreeCallback(void *obj, void *ptr)
+{
+    sysMemFree_0(ptr);
+}
 
 void sysMemFreeCallbackNop(void)
 {
@@ -380,20 +423,59 @@ INCLUDE_ASM(fileUpdateLoadByIdAlloc);
 INCLUDE_ASM(fileLoadByIdWait);
 INCLUDE_ASM(fileLoadDrmFile);
 INCLUDE_ASM(fileSetupDrmKey);
-INCLUDE_ASM(drawGetCmdFlag);
-INCLUDE_ASM(drawSetCmdFlag);
+
+s32 drawGetCmdFlag(void)
+{
+    return drawCmdFlag[0];
+}
+
+void drawSetCmdFlag(char a1)
+{
+    drawCmdFlag[0] = a1;
+}
+
+#ifdef NON_MATCHING
+/* 2 of 5 words differ: nonmatch: asm stores words (sw) to drawScreenScalePctX/Y; header declares u8[4] (sysMain.h:367-368). Needs s32 header type, a header fix, not a cast */
+void drawSetScreenScalePct(s32 a1, s32 a2)
+{
+    drawScreenScalePctX = a1;
+    drawScreenScalePctY = a2;
+}
+#else
 INCLUDE_ASM(drawSetScreenScalePct);
+#endif
+
 INCLUDE_ASM(drawGetScreenScalePct);
 INCLUDE_ASM(drawSetScreenScale);
 INCLUDE_ASM(drawScaleScreenPos);
 INCLUDE_ASM(drawCmdClearLayers);
 INCLUDE_ASM(drawFreePicture);
 INCLUDE_ASM(drawSetPictureClut);
-INCLUDE_ASM(drawGetPictureClut);
-INCLUDE_ASM(drawGetPictureTintFlag);
-INCLUDE_ASM(drawGetPictureSizeByte);
-INCLUDE_ASM(drawGetPictureEntry);
-INCLUDE_ASM(drawGetInvertClut);
+
+s32 drawGetPictureClut(s32 index)
+{
+    return drawPictureClutBuf[index];
+}
+
+s32 drawGetPictureTintFlag(s32 index)
+{
+    return drawPictureTintFlags[index];
+}
+
+s32 drawGetPictureSizeByte(s32 a1)
+{
+    return (u8)drawPictureSizes[a1];
+}
+
+s32 drawGetPictureEntry(s32 index)
+{
+    return drawPictureTable[index];
+}
+
+s32 drawGetInvertClut(s32 a1)
+{
+    return drawInvertClutBuf[a1];
+}
 
 void drawFreeInvertClut(s32 index)
 {
@@ -436,7 +518,14 @@ s32 drawGetPictureWidth(s32 a1)
     return sceGiqImageGetWidth(Image, 0);
 }
 
-INCLUDE_ASM(drawGetPictureHeight);
+s32 drawGetPictureHeight(s32 index)
+{
+    sceGiqImage_t *Image;
+
+    Image = sceGiqPictureGetImage((sceGiqPicture_t *)drawPictureTable[index]);
+    return sceGiqImageGetHeight(Image, 0);
+}
+
 INCLUDE_ASM(drawDuplicatePicture);
 INCLUDE_ASM(drawDuplicatePictureProc);
 
@@ -484,9 +573,22 @@ void drawCmdAppendNop(void)
 
 INCLUDE_ASM(drawCmdAppendNopDraw);
 INCLUDE_ASM(drawGetCmdDummySet);
-INCLUDE_ASM(drawGetCmdDummy);
-INCLUDE_ASM(drawGetCmdDummy_0);
-INCLUDE_ASM(drawGetCmdDummy_1);
+
+drawCmd_t *drawGetCmdDummy(void)
+{
+    return &drawCmdDummy;
+}
+
+drawCmd_t *drawGetCmdDummy_0(void)
+{
+    return &drawCmdDummy;
+}
+
+drawCmd_t *drawGetCmdDummy_1(void)
+{
+    return &drawCmdDummy;
+}
+
 INCLUDE_ASM(drawFadeInit);
 INCLUDE_ASM(drawFadeInBlack);
 INCLUDE_ASM(drawFadeInBlackRange);
@@ -504,8 +606,15 @@ s32 drawGetFadeBusy(void)
     return drawFadeBusy;
 }
 
-INCLUDE_ASM(drawGetFadeScaleX);
-INCLUDE_ASM(drawGetFadeScaleY);
+s32 *drawGetFadeScaleX(void)
+{
+    return &drawFadeScaleX;
+}
+
+s32 *drawGetFadeScaleY(void)
+{
+    return &drawFadeScaleY;
+}
 
 void sysInvertFrameBufThunk(s32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 {
@@ -522,8 +631,17 @@ s32 drawFadeGetState(void)
 }
 
 INCLUDE_ASM(drawGetFadeLevel);
-INCLUDE_ASM(drawGetCmdDummy_2);
-INCLUDE_ASM(drawGetCmdDummy_3);
+
+drawCmd_t *drawGetCmdDummy_2(void)
+{
+    return &drawCmdDummy;
+}
+
+drawCmd_t *drawGetCmdDummy_3(void)
+{
+    return &drawCmdDummy;
+}
+
 INCLUDE_ASM(drawGetCmdDummySetB);
 INCLUDE_ASM(drawCreateInvertClutSet);
 INCLUDE_ASM(drawCreateInvertClut);
@@ -559,7 +677,12 @@ INCLUDE_ASM(drawCmdCreatePolyG3);
 INCLUDE_ASM(drawCmdCreatePolyG4);
 INCLUDE_ASM(drawCmdAllocLayer);
 INCLUDE_ASM(drawCmdCreateQuadVerts);
-INCLUDE_ASM(drawCmdCreateQuadVertsArg1);
+
+u32 drawCmdCreateQuadVertsArg1(u32 index, u32 *a2)
+{
+    return drawCmdCreateQuadVerts(index, a2, 1);
+}
+
 INCLUDE_ASM(drawCmdCreateQuadVertsArg0);
 INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
 INCLUDE_ASM(drawCmdCreateSpriteDstAlpha);
@@ -583,7 +706,12 @@ INCLUDE_ASM(drawLoadPictureFile);
 INCLUDE_ASM(sndInitStreams);
 INCLUDE_ASM(sndStreamDeleteThreads);
 INCLUDE_ASM(sndStreamSetStateByte);
-INCLUDE_ASM(sndStreamGetStateByte);
+
+s32 sndStreamGetStateByte(s32 index)
+{
+    return (s32)sndStreamWork[index].stateByte;
+}
+
 INCLUDE_ASM(sndStreamGetIndex);
 INCLUDE_ASM(sndStreamGetNextIndex);
 INCLUDE_ASM(sndStreamCheckActive);
@@ -600,8 +728,16 @@ s32 sndGetStreamField5c()
   return sndStreamWork[0].readState;
 }
 
-INCLUDE_ASM(sndFadeOutSamplesSetEventBit2);
-INCLUDE_ASM(sndFadeOutSamplesSetEventBit1);
+s32 sndFadeOutSamplesSetEventBit2(sndOutSamplesSetEventBit2Work_t *a1)
+{
+    return sceKernelSetEventFlag(a1->prev, 2);
+}
+
+s32 sndFadeOutSamplesSetEventBit1(sndOutSamplesSetEventBit1Work_t *a1)
+{
+    return sceKernelSetEventFlag(a1->prev, 1);
+}
+
 INCLUDE_ASM(sndStreamClose);
 INCLUDE_ASM(sndSeekAtracStream);
 INCLUDE_ASM(sndAddAtracStreamData);

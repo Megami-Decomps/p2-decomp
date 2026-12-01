@@ -17,9 +17,25 @@ void cmpConsumableFuncNopId0(void)
 {
 }
 
-INCLUDE_ASM(cmpConsumableClearMode);
-INCLUDE_ASM(cmpItemListClearInitFlag);
-INCLUDE_ASM(cmpGetConsumableBuf);
+void cmpConsumableClearMode(void)
+{
+    cmpConsumableMode = 0;
+}
+
+s32 cmpItemListClearInitFlag(void)
+{
+    s32 result;
+
+    result = cmpItemListInitFlagB;
+    cmpItemListInitFlagB = 0;
+    return result;
+}
+
+s16 *cmpGetConsumableBuf(void)
+{
+    return &cmpConsumableBuf;
+}
+
 INCLUDE_ASM(cmpGetConsumableBufGet);
 INCLUDE_ASM(cmpCheckConsumableUsable);
 INCLUDE_ASM(cmpGetConsumableMode);

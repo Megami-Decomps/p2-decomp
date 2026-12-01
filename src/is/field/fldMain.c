@@ -1,5 +1,6 @@
 #include "common.h"
 #include "contact/comSelect.h"
+#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "section/bss_0001.h"
 
@@ -95,7 +96,11 @@ void fldSetQuestMapData(void *data)
 
 INCLUDE_ASM(fldReloadQuestFloor);
 INCLUDE_ASM(fldSetQuestChunkKind);
-INCLUDE_ASM(fldGetQuestChunkKind);
+
+s32 fldGetQuestChunkKind(void)
+{
+    return fldQuestChunkKind[0];
+}
 
 void fldSetQuestChunkValue(s32 value)
 {
@@ -162,7 +167,13 @@ INCLUDE_ASM(fldMapMarkCell);
 INCLUDE_ASM(fldMarkPlayerCell);
 INCLUDE_ASM(cmbDrawMap);
 INCLUDE_ASM(fldSwapPrimBuf);
-INCLUDE_ASM(fldMapViewDraw);
+
+void fldMapViewDraw(void)
+{
+    fldSwapPrimBuf();
+    cmbDrawMap(1);
+}
+
 INCLUDE_ASM(fldDraw);
 INCLUDE_ASM(fldDebugPosSelectCalc);
 INCLUDE_ASM(fldLoadMapTextureCalc);
@@ -192,8 +203,19 @@ INCLUDE_ASM(fldPlayerInput);
 INCLUDE_ASM(cmbUpdatePlayerMove);
 INCLUDE_ASM(cmbUpdatePlayerFrame);
 INCLUDE_ASM(sysModeFieldInit);
-INCLUDE_ASM(dbgMenuUpdateProc);
-INCLUDE_ASM(sysModeField);
+
+void dbgMenuUpdateProc(void)
+{
+    sysModeFieldInit(1);
+    fldFreeMapWork();
+}
+
+void sysModeField(s32 a1)
+{
+    sysModeFieldInit(0);
+    fldFreeMapWork();
+}
+
 INCLUDE_ASM(fldUpdateTurnInput);
 INCLUDE_ASM(fldBuildMapTiles);
 INCLUDE_ASM(fldSaveFloorState);
@@ -202,11 +224,28 @@ INCLUDE_ASM(fldUpdateMapVisitProc);
 INCLUDE_ASM(fldCalcMarkedCell);
 INCLUDE_ASM(fldUnpackVisitBits);
 INCLUDE_ASM(cmbLoadExitRoom);
-INCLUDE_ASM(cmbGetMapWork);
-INCLUDE_ASM(sysGetModeFieldIndex);
-INCLUDE_ASM(fldGetMarkedCellX);
+
+cmbGetMapWork_t *cmbGetMapWork(void)
+{
+    return &cmbMapWork;
+}
+
+s32 *sysGetModeFieldIndex(void)
+{
+    return &sysModeFieldIndex;
+}
+
+s32 fldGetMarkedCellX(void)
+{
+    return fldMarkedCellX;
+}
+
 INCLUDE_ASM(fldGetMarkedCellY);
-INCLUDE_ASM(cmbSaveMapWork);
+
+void cmbSaveMapWork(void)
+{
+    cmbMapWorkBackup = cmbMapWork;
+}
 
 void cmbRestoreMapWork(void)
 {
@@ -219,7 +258,14 @@ INCLUDE_ASM(fldGetFloorInfo);
 INCLUDE_ASM(fldUpdateFloorVisited);
 INCLUDE_ASM(fldFindFloorEntry);
 INCLUDE_ASM(fldUpdateMapVisit);
-INCLUDE_ASM(sysRunRequestLoad);
+
+void sysRunRequestLoad(void)
+{
+    cmbLoadExitRoom();
+    fldUpdateMapVisit(0);
+    fldWaitDebugWarpDraw();
+}
+
 INCLUDE_ASM(fldSelectFloorStep);
 INCLUDE_ASM(fldBuildCurFloor);
 INCLUDE_ASM(fldLoadMapWait);

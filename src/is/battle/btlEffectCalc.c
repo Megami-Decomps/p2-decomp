@@ -1,9 +1,15 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlText.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(btlSetCmdWindowCursorRun);
-INCLUDE_ASM(btlCmdWindowClose);
+
+void btlCmdWindowClose(void)
+{
+    btlCloseTextWork(btlCmdWindow->obj);
+}
+
 INCLUDE_ASM(btlCmdRunChecks);
 INCLUDE_ASM(btlResultInitWork);
 INCLUDE_ASM(btlResultInitWorkProc);
@@ -14,7 +20,12 @@ void btlSetCmdWindowCursorNop(void)
 }
 
 INCLUDE_ASM(btlSetCmdWindowCursorNopSet);
-INCLUDE_ASM(btlResultStartTimerSet);
+
+void btlResultStartTimerSet(s16 a1)
+{
+    btlResultDrawTimePtrB->value = a1;
+}
+
 INCLUDE_ASM(btlResultStartTimer);
 INCLUDE_ASM(btlResultStopTimer);
 INCLUDE_ASM(btlResultClearTimerFlag);
@@ -41,7 +52,10 @@ btlInitEffectTableWork_t *btlGetEffectRec(s16 index)
     return &btlEffectTable->objs[index];
 }
 
-INCLUDE_ASM(btlGetEffectRecSet);
+void btlGetEffectRecSet(s32 a1, s32 a2)
+{
+    btlEffectTable->objs[0].flagsB |= a2;
+}
 
 void btlGetEffectRecSetB(s16 index, s16 a2)
 {
@@ -87,12 +101,22 @@ s32 btlGetProjMode(void)
     return btlProjMode;
 }
 
-INCLUDE_ASM(btlEffectNodeDrawFuncsGetId0);
+s32 btlEffectNodeDrawFuncsGetId0(s32 a1, char a2)
+{
+    return a1 >> (14 - a2);
+}
+
 INCLUDE_ASM(btlEffectNodeDrawFuncsCalcId1);
 INCLUDE_ASM(btlEffectNodeDrawFuncsCalcId2);
 INCLUDE_ASM(efcModelSetMatrixProc);
 INCLUDE_ASM(efcModelSetMatrix);
-INCLUDE_ASM(btlUpdateEffectsSet);
+
+void btlUpdateEffectsSet(s32 a1, s32 a2)
+{
+    btlEffectTable->valueB = a1;
+    btlEffectTable->valueC = a2;
+}
+
 INCLUDE_ASM(efcSetEffectId);
 
 void btlSetEffectTable(fclSummonEffectMdlTable_t *unkTable54)
@@ -132,7 +156,12 @@ void btlSetProjMode(s32 a1)
 }
 
 INCLUDE_ASM(btlCalcEffectNodeMatrix);
-INCLUDE_ASM(btlCalcEffectNodeMatrixArg0);
+
+u32 *btlCalcEffectNodeMatrixArg0(u32 *a1)
+{
+    return btlCalcEffectNodeMatrix(a1, 0);
+}
+
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgInit);
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgProc);
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgUpdate);
@@ -165,8 +194,17 @@ INCLUDE_ASM(btlDrawEffectNodesDrawB);
 INCLUDE_ASM(btlDrawEffectNodesDrawC);
 INCLUDE_ASM(btlDrawEffectNodes);
 INCLUDE_ASM(btlGetRecBufEntryProc);
-INCLUDE_ASM(btlGetRecBufEntrySet);
-INCLUDE_ASM(btlGetRecBufEntry);
+
+void btlGetRecBufEntrySet(s32 index, s32 a2)
+{
+    btlRecBuf[index] = a2;
+}
+
+s32 btlGetRecBufEntry(s32 index)
+{
+    return btlRecBuf[index];
+}
+
 INCLUDE_ASM(btlGetRecBufEntryRun);
 
 s32 btlGetRecBufEntryRet1(void)
@@ -175,10 +213,21 @@ s32 btlGetRecBufEntryRet1(void)
 }
 
 INCLUDE_ASM(btlGetRecBufEntryRetGet);
-INCLUDE_ASM(btlGetRandBuf);
+
+char *btlGetRandBuf(void)
+{
+    return &btlRandBuf;
+}
+
 INCLUDE_ASM(btlGetRandBufGet);
 INCLUDE_ASM(btlPickRandBufEntry);
-INCLUDE_ASM(btlSetRandBufEntry);
+
+char *btlSetRandBufEntry(s32 index, char a2)
+{
+    btlRandBuf[index] = a2;
+    return btlRandBuf;
+}
+
 INCLUDE_ASM(btlSetRandBufEntryProc);
 INCLUDE_ASM(btlCheckUnitAilmentIs);
 INCLUDE_ASM(btlCheckUnitCharIs);

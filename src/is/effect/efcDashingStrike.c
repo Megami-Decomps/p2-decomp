@@ -39,7 +39,18 @@ INCLUDE_ASM(efcDashingStrikeUpdateBurst);
 INCLUDE_ASM(efcDashingStrikeInitHideUnit);
 INCLUDE_ASM(efcDashingStrikeUpdateHideUnit);
 INCLUDE_ASM(efcSkillDashingStrike);
-INCLUDE_ASM(efcDashingStrikeInitHit);
+
+s32 efcDashingStrikeInitHit(efcObj_t *obj)
+{
+  efcSlot_t *v1;
+  efcSys_t *v2;
+
+  v1 = efcDashingStrikeSlot;
+  v2 = efcDashingStrikeSys;
+  obj->slot = efcDashingStrikeSlot;
+  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  return 0;
+}
 
 s32 efcDashingStrikeUpdateHit(void *elem)
 {
