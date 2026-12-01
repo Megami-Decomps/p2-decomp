@@ -141,7 +141,43 @@ evtFadeWork_t *evtGetFadeWork(void)
 }
 
 INCLUDE_ASM(evtGetFadeWorkProc);
+
+#ifdef NON_MATCHING
+/* 43 of 108 words differ: 43 off: first 0x130 match (reg-only), projection t: retail computes dz*pz, then denominator, then madd dx*px; ours numerator first; len local and sum orders tried; proto fix SVECTOR */
+s32 evtGetFadeWorkProcB(SVECTOR **seg, SVECTOR *pos)
+{
+    SVECTOR *start = seg[0];
+    SVECTOR *end = seg[1];
+    s32 y = pos->vy;
+    s32 startDist, endDist;
+    s32 dx, dz, len, t;
+
+    if (y > start->vy || y < start->vy - 170)
+        return 0;
+    if (y > end->vy || y < end->vy - 170)
+        return 0;
+    startDist = (pos->vx - start->vx) * (pos->vx - start->vx) + (pos->vz - start->vz) * (pos->vz - start->vz);
+    endDist = (pos->vx - end->vx) * (pos->vx - end->vx) + (pos->vz - end->vz) * (pos->vz - end->vz);
+    if (SquareRoot0(startDist) < 32)
+        return 1;
+    if (SquareRoot0(endDist) < 32)
+        return 1;
+    dz = end->vz - start->vz;
+    dx = end->vx - start->vx;
+    len = dx * dx + dz * dz;
+    t = ((dx * (pos->vx - start->vx) + dz * (pos->vz - start->vz)) << 7) / len;
+    if (t < 0 || t > 128)
+        return 0;
+    dz = ((dz * t) >> 7) + start->vz - pos->vz;
+    dx = ((dx * t) >> 7) + start->vx - pos->vx;
+    if (SquareRoot0(dx * dx + dz * dz) > 32)
+        return 0;
+    return 1;
+}
+#else
 INCLUDE_ASM(evtGetFadeWorkProcB);
+#endif
+
 INCLUDE_ASM(fldObjCheckHitInRangeProc);
 INCLUDE_ASM(fldObjCheckHitInRangeProcB);
 INCLUDE_ASM(fldObjCheckHitInRange);

@@ -2,6 +2,7 @@
 #include "battle/btlPersona.h"
 #include "field/fldAutoMap.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -44,7 +45,26 @@ INCLUDE_ASM(mapGetTileAttr);
 INCLUDE_ASM(menuClearWinModes);
 INCLUDE_ASM(func_089A3944);
 INCLUDE_ASM(func_089A3980);
+
+#ifdef NON_MATCHING
+/* 7 of 112 words differ: 7 off: 4 are the 14.0f literal reloc (.rodata.cst4 vs lit_F14_08c12c00, needs data unit), 3 v0/v1 swap in 16*(a2-1); (a2-1)*16 same */
+void fldDrawPlaceNameDraw(u32 a1, s32 a2, s32 p7, s32 p8)
+{
+    if (a2 == 0) {
+        drawCmdCreateSprite(190, a1, -1, 0.0f, 0.0f, 14.0f, 14.0f, p7, p8);
+    } else if (a2 == -1) {
+        menuDrawLineDstAlphaDraw(a1, p7, p8, 13, 13, 0xFF000043, 0xFF000043, 0xFF000043, 0xFF000043);
+        menuDrawFrame(a1, p7, p8, 13, 13, 0xFF14145D);
+    } else {
+        menuDrawLineDstAlphaDraw(a1, p7, p8, 13, 13, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+        menuDrawFrame(a1, p7, p8, 13, 13, 0xFF3E3E87);
+        drawCmdCreateSprite(191, a1, -1, (a2 - 1) * 16, 0.0f, 14.0f, 14.0f, p7, p8);
+    }
+}
+#else
 INCLUDE_ASM(fldDrawPlaceNameDraw);
+#endif
+
 INCLUDE_ASM(fldGetDebugWarpFlagProc);
 
 s32 fldGetDebugWarpFlag(void)

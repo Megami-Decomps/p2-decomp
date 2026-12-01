@@ -1,7 +1,12 @@
 #include "common.h"
+#include "battle/btlBg.h"
+#include "field/fldBg.h"
 #include "field/mapRoom.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGiq/sceGiq.h"
+#include "lib/sceGu/sceGuCallback.h"
+#include "lib/sceGu/sceGuDrawBuffer2.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGu/sceGuSwapBuffers.h"
 #include "lib/sceGu/sceGuTerm.h"
@@ -12,6 +17,7 @@
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "status/stsStatus.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(sysPowerTick);
@@ -266,22 +272,20 @@ INCLUDE_ASM(sysPadUpdateTrigger);
 INCLUDE_ASM(sysPadRead);
 
 #ifdef NON_MATCHING
-/* 3 of 5 words differ: and operand order a0,v1 vs v1,a0 (3 reg-only); tried operand swap, local, if/return */
+/* 3 of 5 words differ: 3 reg-only: retail lui v0, lw v1, and v0,a0,v1; ours lui v1, lw v0 (global value lands in v0); operand swap, local, if/return, != 0 tried */
 s32 sysPadCheckHeld(s32 a1)
 {
-    if (a1 & sysPadHeld)
-        return 1;
-    return 0;
+    return (a1 & sysPadHeld) != 0;
 }
 #else
 INCLUDE_ASM(sysPadCheckHeld);
 #endif
 
 #ifdef NON_MATCHING
-/* 1 of 15 words differ: 1 reg-only: and a0,v1 operand order; same cause as sysPadCheckHeld */
+/* 1 of 15 words differ: 1 reg-only: first and is v1,v1,a0 vs retail v1,a0,v1 (second and matches); operand swap, s32 mask, result-variable if form (9 off) tried */
 s32 sysPadCheckTrigger(u32 mask)
 {
-    return (sysPadHeld & mask) != 0 && (mask & sysPadHeldPrev) == 0;
+    return (mask & sysPadHeld) != 0 && (mask & sysPadHeldPrev) == 0;
 }
 #else
 INCLUDE_ASM(sysPadCheckTrigger);
@@ -462,7 +466,70 @@ void sysGuSwapBuffers(void)
 INCLUDE_ASM(sysGuSwapBuffers);
 #endif
 
+#ifdef NON_MATCHING
+/* 60 of 205 words differ: 60 off: 14 are string literal relocs (lit_S* vs .rodata.str1.4, data unit); rest is a one word scheduling shift in the h:m:s divisions (retail mfhi before srl 11) that runs to the first sceGuGetMemory */
+s32 dbgOverlayDraw(void)
+{
+    char buf[64];
+    u32 sec;
+    s32 load;
+    u16 *v;
+
+    if (dbgPerfMeter) {
+        sceGuDisable(GU_TEXTURE_2D);
+        sceGuDisable(GU_DEPTH_TEST);
+        sprintf(buf, "CPU %d%%", sysCpuLoadPct);
+        sceGuDebugPrint(8, 2, 0xFFFFFF, buf);
+        sprintf(buf, "GPU %d%%", sysGpuLoadPct);
+        sceGuDebugPrint(200, 2, 0xFFFFFF, buf);
+        sprintf(buf, "USEMEM :%d REMAIN MEM:%d", sysMemUsedBytes, (sce_newlib_heap_kb_size[0] << 10) - sysMemUsedBytes);
+        sceGuDebugPrint(8, 12, 0xFFFFFF, buf);
+        sprintf(buf, "FRAME %d: %d PRG: %d PCNT: %d", sysFrameVblanks, sysFrameVcount, 0, sysTaskFrameCount);
+        sceGuDebugPrint(8, 22, 0xFFFFFF, buf);
+        sec = sysClockGetElapsedSec();
+        sprintf(buf, "GamePlayingTime %03d:%02d:%02d", sec / 3600, sec % 3600 / 60, sec % 60);
+        sceGuDebugPrint(8, 32, 0xFFFFFF, buf);
+        sprintf(buf, dbgOverlayText);
+        sceGuDebugPrint(8, 42, 0xFFFFFF, buf);
+
+        load = sysCpuLoadPct;
+        v = sceGuGetMemory(16);
+        v[1] = 80;
+        v[4] = 0x8F00;
+        v[5] = load + 80;
+        v[0] = 0x8F00;
+        v[2] = 2;
+        v[6] = 9;
+        v[3] = 0;
+        v[7] = 0;
+        sceGuDrawArray(GU_SPRITES, 0x800118, 2, NULL, v);
+
+        load = sysGpuLoadPct;
+        v = sceGuGetMemory(16);
+        v[1] = 272;
+        v[4] = 0x800F;
+        v[0] = 0x800F;
+        v[2] = 2;
+        v[5] = load + 272;
+        v[6] = 9;
+        v[3] = 0;
+        v[7] = 0;
+        sceGuDrawArray(GU_SPRITES, 0x800118, 2, NULL, v);
+
+        sprintf(buf, "IL=%02d", fileGetPackErrorShown());
+        sceGuDebugPrint(440, 256, 0xFFFFFF, buf);
+        sprintf(buf, "CF=%02d", sysGetConfig(10));
+        sceGuDebugPrint(440, 264, 0xFFFFFF, buf);
+        return sceGuFinish();
+    }
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuDisable(GU_DEPTH_TEST);
+    return sceGuFinish();
+}
+#else
 INCLUDE_ASM(dbgOverlayDraw);
+#endif
+
 INCLUDE_ASM(sysMemInitTables);
 
 char *sysMemAlign(u32 a1, size_t a2)
@@ -885,7 +952,109 @@ INCLUDE_ASM(drawSetPictureTexInvert);
 INCLUDE_ASM(drawFadeWait);
 INCLUDE_ASM(drawTintPicturePalette);
 INCLUDE_ASM(drawCmdInit);
+
+#ifdef NON_MATCHING
+/* 256 of 277 words differ: 256 off, size 278 vs 277: block layout differs (retail jumps into the loop with the flags&1 tcv draw block first; ours falls into the type test); retail compares the layer pointer against drawFadeScaleY (&head[-1]), ours an index; clut table address via rodata literal both */
+void drawCmdDrawAll(void)
+{
+    s32 layer;
+    drawCmd_t *cmd;
+    sceGiqPicture_t *pic;
+    s32 count;
+    s32 prim;
+
+    sceKernelDcacheWritebackAll();
+    sceGuTexFilter(0, 0);
+    for (layer = 4095; layer >= 0; layer--) {
+        for (cmd = drawCmdLayerHead[layer]; cmd != NULL; cmd = cmd->next) {
+            if (cmd->type >= 0) {
+                pic = (sceGiqPicture_t *)drawPictureTable[cmd->type];
+                if (pic == NULL)
+                    continue;
+                count = cmd->vertex_count;
+                if (cmd->blend_src == 0)
+                    sceGuEnable(GU_BLEND);
+                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+                sceGuTexMode(3, 0, 0, 1);
+                if (cmd->clutIndex != 0 && drawPictureClutBuf[cmd->type] != 0)
+                    drawSetPictureTexClut(cmd, cmd->type);
+                else
+                    sceGiqPictureActivate(pic);
+                sceGuColor(cmd->color);
+                if (cmd->flags & 1)
+                    sceGuDrawArray(GU_TRIANGLE_STRIP, 0x80011E, count, NULL, &cmd->vtx);
+                else
+                    sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, count, NULL, cmd);
+                continue;
+            }
+            switch (cmd->type) {
+            case -2:
+                sceGuTexFilter(7, 1);
+                sceGuTexMode(3, 0, 0, 0);
+                sceGuTexImage(0, 512, 512, 512, sysFrameTexBuf[movFrameIndex[0] ? 0 : 1]);
+                sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xFFFFFFFF, 0);
+                sceGuEnable(GU_BLEND);
+                sceKernelDcacheWritebackAll();
+                sceGuColor(cmd->color);
+                sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
+                sceKernelDcacheWritebackAll();
+                break;
+            case -80:
+                drawCmdDrawBankTexFlat(cmd);
+                break;
+            case -84:
+                drawCmdDrawBankTexGouraud(cmd);
+                break;
+            case -81:
+                drawCmdDrawClutTex(cmd);
+                break;
+            case -82:
+                drawCmdDrawClutTexBlend(cmd);
+                break;
+            case -83:
+                drawCmdDrawPictureTex(cmd);
+                break;
+            case -90:
+                sceGuColor(cmd->color);
+                sceGuTexMode(3, 0, 0, 0);
+                sceGuTexImage(0, 512, 512, 512, cmd->tex_addr);
+                sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
+                break;
+            case -128:
+                sceGuEnable(GU_BLEND);
+                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+                sceGuDisable(GU_TEXTURE_2D);
+                sceGuColor(0xFFFFFFFF);
+                prim = GU_TRIANGLE_STRIP;
+                count = cmd->vertex_count;
+                goto draw;
+            case -129:
+                sceGuEnable(GU_BLEND);
+                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+                sceGuDisable(GU_TEXTURE_2D);
+                sceGuColor(0xFFFFFFFF);
+                prim = GU_LINE_STRIP;
+                count = 5;
+                goto draw;
+            case -130:
+                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+                sceGuEnable(GU_BLEND);
+                sceGuDisable(GU_TEXTURE_2D);
+                sceGuColor(0xFFFFFFFF);
+                prim = GU_LINES;
+                count = 2;
+            draw:
+                sceGuDrawArray(prim, 0x80011C, count, NULL, &cmd->vtx);
+                sceGuEnable(GU_TEXTURE_2D);
+                break;
+            }
+        }
+    }
+    sceGuScissor(0, 0, 480, 272);
+}
+#else
 INCLUDE_ASM(drawCmdDrawAll);
+#endif
 
 #ifdef NON_MATCHING
 /* 162 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
@@ -995,8 +1164,110 @@ u32 drawCmdCreateQuadVertsArg1(u32 index, u32 *a2)
 }
 
 INCLUDE_ASM(drawCmdCreateQuadVertsArg0);
+
+#ifdef NON_MATCHING
+/* 103 of 112 words differ: 103 off: madd for &drawCmdPool[count] (ours shifts, as drawCmdAllocLayer); retail duplicates the tail into both paths; two-return shape gave 110; proto fix GuVertexCV16 */
+drawCmd_t *drawCmdCreateLineG2DstAlpha(u32 index, GuVertexCV16 *v)
+{
+    drawCmd_t *cmd = &drawCmdDummy;
+
+    if (index < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[index] == NULL)
+            drawCmdLayerHead[index] = cmd;
+        else
+            drawCmdLayerTail[index]->next = cmd;
+        drawCmdLayerTail[index] = cmd;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+        cmd->vertex_count = 4;
+    }
+    cmd->type = -130;
+    cmd->layer = index;
+    cmd->vtx.cv[0] = v[0];
+    cmd->vtx.cv[1] = v[1];
+    cmd->blend_src = 2;
+    cmd->blend_dst = 5;
+    cmd->blend_op = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
+#endif
+
+#ifdef NON_MATCHING
+/* 167 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
+drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8)
+{
+    drawCmd_t *cmd;
+    u32 u0, v0, u1, v1;
+    s16 x0, y0, x1, y1;
+
+    if (p1 < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[p1] == NULL)
+            drawCmdLayerHead[p1] = cmd;
+        else
+            drawCmdLayerTail[p1]->next = cmd;
+        drawCmdLayerTail[p1] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = p1;
+    cmd->type = p0;
+    cmd->color = p2;
+    u0 = p3;
+    cmd->tv[0].u = u0;
+    v0 = p4;
+    cmd->tv[0].v = v0;
+    u1 = p3 + p5;
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = p4 + p6;
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        p5 = p5 * drawScreenScale.x;
+        p6 = p6 * drawScreenScale.y;
+        p7 = 240.0f - (240.0f - p7) * drawScreenScale.x;
+        p8 = 136.0f - (136.0f - p8) * drawScreenScale.y;
+    }
+    x0 = p7;
+    y0 = p8;
+    x1 = p7 + p5;
+    y1 = p8 + p6;
+    cmd->tv[0].x = x0;
+    cmd->tv[0].y = y0;
+    cmd->tv[0].z = 0;
+    cmd->tv[1].x = x1;
+    cmd->tv[1].y = y0;
+    cmd->tv[1].z = 0;
+    cmd->tv[2].x = x0;
+    cmd->tv[2].y = y1;
+    cmd->tv[2].z = 0;
+    cmd->tv[3].x = x1;
+    cmd->tv[3].y = y1;
+    cmd->tv[3].z = 0;
+    cmd->blend_src = 2;
+    cmd->blend_dst = 5;
+    cmd->blend_op = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteDstAlpha);
+#endif
+
 INCLUDE_ASM(drawCmdCreateSpriteDstAlphaInit);
 INCLUDE_ASM(drawFreeAllPicturesProc);
 

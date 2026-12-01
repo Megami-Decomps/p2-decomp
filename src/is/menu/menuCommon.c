@@ -366,7 +366,67 @@ INCLUDE_ASM(menuDrawSegmentGauge);
 INCLUDE_ASM(menuDialogDrawMessage);
 INCLUDE_ASM(menuWinCheckDecide);
 INCLUDE_ASM(menuWinCheckDecideFlash);
+
+#ifdef NON_MATCHING
+/* 145 of 146 words differ: 145 off: shape right (4 lines, a7 tested per call, tail call); retail frame 0x40 keeps x, x16, y, w, x+w in s-regs incl s8 and spills bottom to sp+0, redundant sehs (s16 locals from s32 args?); ours 0x30 */
+drawCmd_t *menuDrawFrameLines(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
+{
+    s16 bottom = a3 + a5;
+
+    menuLineRec[0].color = a6;
+    menuLineRec[0].x = a2;
+    menuLineRec[0].y = bottom + 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = a6;
+    menuLineRec[1].x = a2;
+    menuLineRec[1].y = a3 + 1;
+    menuLineRec[1].z = 0;
+    if (a7)
+        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
+    else
+        drawCmdCreateLineG2(a1, menuLineRec);
+
+    menuLineRec[0].color = a6;
+    menuLineRec[0].x = a2;
+    menuLineRec[0].y = a3;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = a6;
+    menuLineRec[1].x = a2 + a4;
+    menuLineRec[1].y = a3;
+    menuLineRec[1].z = 0;
+    if (a7)
+        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
+    else
+        drawCmdCreateLineG2(a1, menuLineRec);
+
+    menuLineRec[0].color = a6;
+    menuLineRec[0].x = a2 + a4;
+    menuLineRec[0].y = a3;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = a6;
+    menuLineRec[1].x = a2 + a4;
+    menuLineRec[1].y = bottom;
+    menuLineRec[1].z = 0;
+    if (a7)
+        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
+    else
+        drawCmdCreateLineG2(a1, menuLineRec);
+
+    menuLineRec[0].color = a6;
+    menuLineRec[0].x = a2 + a4 + 1;
+    menuLineRec[0].y = bottom;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = a6;
+    menuLineRec[1].x = a2 + 1;
+    menuLineRec[1].y = bottom;
+    menuLineRec[1].z = 0;
+    if (a7)
+        return drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
+    return drawCmdCreateLineG2(a1, menuLineRec);
+}
+#else
 INCLUDE_ASM(menuDrawFrameLines);
+#endif
 
 void menuDrawFrameDstAlpha(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
 {

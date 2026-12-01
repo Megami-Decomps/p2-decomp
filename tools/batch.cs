@@ -63,7 +63,6 @@ try
         "pool" when rest.Length >= 3 => Pooler.Run(cfg, rest),
         "retest" when rest.Length >= 1 => Drafts.Retest(cfg, rest[0], rest[1..]),
         "next" when rest.Length is 1 or 3 => Next.Run(cfg, rest[0], rest[1..]),
-        "decl-test" => DeclTest(rest[0]),
         "check-nonmatching" => NonMatchingCheck.Run(cfg, rest),
         _ => Usage(),
     };
@@ -857,6 +856,8 @@ static class Feedback
                 string name = c[0].Trim();
                 string decl = declCol >= 0 && declCol < c.Length ? GetDeclaration(name, c[declCol].Trim(), isProto) : "";
                 string raw = declCol >= 0 && declCol < c.Length ? c[declCol].Trim() : "";
+                if (decl == "" && !isProto && IsDeclaration(raw))
+                    decl = raw;
                 if (!isProto && raw != "" && (decl == "" || !IsDeclaration(decl)))
                 {
                     say($"header_gaps.tsv: {id}: {name}: decl is not one C declaration, moved to the note: {raw}");
@@ -872,14 +873,16 @@ static class Feedback
 
     /// True when TEXT looks like one C declaration ending in `;` (array, pointer, function pointer, prototype,
     /// bitfield, qualifiers), not prose.
-    public static bool TestDecl(string t) => IsDeclaration(t);
     static bool IsDeclaration(string text)
     {
-        if (!text.EndsWith(';') || text.Contains('\n') || text.AsSpan().ContainsAny("`\""))
+        if (!text.EndsWith(';') || text.Contains('\n') || text.AsSpan().ContainsAny("`\"") || text.Contains("->"))
             return false;
         if (!text.Contains('{') && text.Count(ch => ch == ';') != 1)
             return false;
-        if (Regex.IsMatch(text, @"\b[A-Za-z]+ [a-z]+ (is|are|should|because|which|needs?|must)\b|[.!?]\s+[A-Z]"))
+        string outside = Regex.Replace(Regex.Replace(text, @"\([^)]*\)", ""), @"\{[^}]*\}", "");
+        if (Regex.IsMatch(outside, @"\b(is|are|the|but|should|because|which|not|has|have|with|need|needs|must|here|wrong|then|when|no|reads|as|in|and|or|to|for|from|at)\b") ||
+            Regex.IsMatch(text, @":(?!\s*\d+\s*;$)") ||
+            Regex.IsMatch(text, @"[.!?]\s+[A-Z]|\.;$"))
             return false;
         // a type word followed by a declarator: name, (*name), or *name, then ; [ , ( : = or {
         return Regex.IsMatch(text, @"^[\w \t*]*[\w\*\)]\s*(\(\s*\*+\s*\w+\s*\)|\w+)\s*([\[\(,:=;{]|$)") &&

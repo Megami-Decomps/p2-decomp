@@ -326,11 +326,9 @@ void gteGetHNop(void)
 {
 }
 
-#ifdef NON_MATCHING
-/* 11 of 40 words differ: register-only (x0/y0/y1 in t0/t2/t1 vs t2/t1/t0); sum order x0*y1+x1*y2+x2*y0-... fixed the madd order; tried decl orders */
 s32 NormalClip(s32 flags, s32 flags2, s32 flags3)
 {
-    s32 x0, y0, x1, y1, x2, y2;
+    s32 x2, y2, x1, y0, y1, x0;
 
     x0 = flags & 0xFFFF;
     y0 = (flags >> 16) & 0xFFFF;
@@ -352,9 +350,6 @@ s32 NormalClip(s32 flags, s32 flags2, s32 flags3)
         y2 |= 0xFFFF0000;
     return x0 * y1 + x1 * y2 + x2 * y0 - x0 * y2 - x1 * y0 - x2 * y1;
 }
-#else
-INCLUDE_ASM(NormalClip);
-#endif
 
 INCLUDE_ASM(OuterProduct0);
 
