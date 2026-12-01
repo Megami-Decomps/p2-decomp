@@ -100,18 +100,18 @@ void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
 
     target = (fldFadeSetTargetWork_t *)fldFadeSetParamsPtrC->pad_c;
     fldFadeSetParamsPtrD->target = target;
-    target->g = (u32)a3 >> 8;
-    target->b = (u32)a3 >> 16;
-    target->outsideG = (u32)a4 >> 8;
-    target->outsideB = (u32)a4 >> 16;
-    target->r = a3;
-    target->outsideR = a4;
+    target->g[0] = (u32)a3 >> 8;
+    target->b[0] = (u32)a3 >> 16;
+    target->g[1] = (u32)a4 >> 8;
+    target->b[1] = (u32)a4 >> 16;
+    target->r[0] = a3;
+    target->r[1] = a4;
     target->flags = a5;
     fldFadeSetParamsPtrC->valueD = a1;
     fldFadeSetParamsPtrC->valueE = a2;
-    target->outsideFade = 0;
+    target->fade[1] = 0;
     fldFadeSetParamsValueB = a5;
-    target->fade = 0;
+    target->fade[0] = 0;
 }
 #else
 INCLUDE_ASM(fldFadeSetParams);
@@ -133,32 +133,32 @@ void evtRunFade(s32 a1)
         evtFadeState = -1;
         return;
     }
-    fade = target->fade;
-    if ((target->flags & 4) && fade == NULL && target->outsideFade == NULL) {
+    fade = target->fade[0];
+    if ((target->flags & 4) && fade == NULL && target->fade[1] == NULL) {
         target->flags = 0;
         params->target = NULL;
         return;
     }
     if (fade != NULL) {
-        target->r = fade->colorR;
-        target->g = fade->colorG;
-        target->b = fade->colorB;
+        target->r[0] = fade->colorR;
+        target->g[0] = fade->colorG;
+        target->b[0] = fade->colorB;
         *fade->fadeStatus = 3;
         if (fade->hold) {
             target->flags |= 4;
         }
-        target->fade = NULL;
+        target->fade[0] = NULL;
     }
-    fade = target->outsideFade;
+    fade = target->fade[1];
     if (fade != NULL) {
-        target->outsideR = fade->colorR;
-        target->outsideG = fade->colorG;
-        target->outsideB = fade->colorB;
+        target->r[1] = fade->colorR;
+        target->g[1] = fade->colorG;
+        target->b[1] = fade->colorB;
         *fade->fadeStatus = 3;
         if (fade->hold) {
             target->flags |= 4;
         }
-        target->outsideFade = NULL;
+        target->fade[1] = NULL;
     }
     if (evtFadeState == 1) {
         drawFadeInBlackFrames(evtFadeFrames);

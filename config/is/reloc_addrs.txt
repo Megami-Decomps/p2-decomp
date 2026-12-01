@@ -2678,8 +2678,8 @@ rom:0x1950A4 reloc:MIPS_LO16 symbol:fldInitPlayerValueB addend:0x0
 rom:0x1950CC reloc:MIPS_LO16 symbol:fldInitPlayerValueB addend:0x0
 rom:0x195C90 reloc:MIPS_HI16 symbol:fldLoadMapValueE addend:0x0
 rom:0x195CA8 reloc:MIPS_HI16 symbol:cmbPlayerAnimTable addend:0x0
-rom:0x196FC8 reloc:MIPS_HI16 symbol:cmbUpdateSpritesEndC addend:0x0
-rom:0x196FDC reloc:MIPS_LO16 symbol:cmbUpdateSpritesEndC addend:0x0
+rom:0x196FC8 reloc:MIPS_HI16 symbol:cmbEffectParts addend:0x84
+rom:0x196FDC reloc:MIPS_LO16 symbol:cmbEffectParts addend:0x84
 rom:0x1970B4 reloc:MIPS_LO16 symbol:cmbEffectKind addend:0x0
 rom:0x197330 reloc:MIPS_LO16 symbol:cmbEffectKind addend:0x0
 rom:0x197480 reloc:MIPS_LO16 symbol:fldLocation addend:0x0

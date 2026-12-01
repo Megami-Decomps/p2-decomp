@@ -4,9 +4,9 @@
 
 #include "common.h"
 
-void fldDrawPictureSprite(fldDrawPictureSpriteWork_t *work, u32 color, s32 flip, s32 prio);
-void j_fldDrawPictureSprite(fldDrawPictureSpriteWork_t *unkWork89B43D8, u32 a2, s32 a3, s32 a4);
-void fldDrawPictureSpriteArgM1(fldDrawPictureSpriteWork_t *unkWork89B43D8, u32 a2, s32 a3);
-void fldDrawPictureSpriteArg0ArgM1(fldDrawPictureSpriteWork_t *a1, u32 a2);
+void fldDrawPictureSprite(sysFlushWork_t *work, u32 color, s32 flip, s32 prio);
+void j_fldDrawPictureSprite(sysFlushWork_t *unkWork89B43D8, u32 a2, s32 a3, s32 a4);
+void fldDrawPictureSpriteArgM1(sysFlushWork_t *unkWork89B43D8, u32 a2, s32 a3);
+void fldDrawPictureSpriteArg0ArgM1(sysFlushWork_t *a1, u32 a2);
 
 #endif

@@ -292,6 +292,7 @@ void fldCmd_PlayBgm(u32 *a1, u8 *a2);
 void fldCmd_NopId162(s32 *a1, u8 *a2);
 void fldCmd_TAIKIONALL(s32 a1, u8 *a2);
 extern u32 evtPicCreateTable[294];
+extern evtMesCtrlFunc_t evtMesCtrlTable[65];
 extern u16 evtQuestRankTable[][6];
 extern u16 *evtQuestRankDefault;
 extern s16 evtPicPosTable[14];

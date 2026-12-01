@@ -1554,7 +1554,7 @@ char *sysMemZalloc(size_t size)
   return v3;
 }
 
-char *sysMemZalloc3(size_t size)
+void *sysMemZalloc3(size_t size)
 {
   char *v3;
   v3 = memalign(0x10, size);
@@ -2310,7 +2310,7 @@ void drawFreeInvertClut(s32 index)
 
 s32 drawFindFreePictureSlotCalc(void)
 {
-  u32 *v0;
+  sceGiqPicture_t **v0;
   s32 v1;
   v0 = drawPictureTable;
   v1 = 0;
@@ -2324,7 +2324,7 @@ s32 drawFindFreePictureSlotCalc(void)
 
 s32 drawFindFreePictureSlot(void)
 {
-    u32 *p = drawScenePictures_9;
+    sceGiqPicture_t **p = &drawPictureTable[318];
     s32 i = 318;
 
     while (*p++ != 0) {
@@ -2716,7 +2716,7 @@ void drawCmdInit(void)
     s32 i;
 
     drawCmdPool = sysMemZalloc(0x56000);
-    for (i = 0; i < 242; i++) {
+    for (i = 0; i < 512; i++) {
         drawPictureTable[i] = 0;
         drawPictureClutBuf[i] = NULL;
         drawInvertClutBuf[i] = NULL;

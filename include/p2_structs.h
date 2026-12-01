@@ -200,7 +200,8 @@ typedef struct mapGetModelRecWork_tag {
 typedef struct fldGetQuestDataWork_tag {
     u8 pad_0[0x8c];
     u16 value;
-    u8 pad_8e[0x6];
+    u8 pad_8e[0x2];
+    s32 rate;  /* encGetAreaSet */
     s16 battleArea;
     u8 pad_96[0x2a];
     u16 valueC;
@@ -1403,7 +1404,7 @@ typedef struct sprAnimEntry_tag {
 } sprAnimEntry_t;
 /* VRAM x/y pair, 2-aligned, copied as one word (lw/sw, lwl/lwr when only 2-aligned) */
 typedef struct sprVramPos_tag {
-    u16 xy[2];
+    s16 xy[2];
 } sprVramPos_t;
 typedef struct fldDrawObjsWorkC_tag { s16 id; u8 used; u8 pad; u16 anim[0x1500]; } fldDrawObjsWorkC_t;
 typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 common; sprAnimEntry_t entries[0x400]; } fldDrawObjsWorkD_t;
@@ -10571,6 +10572,7 @@ typedef struct evtMesWin_tag {
     u8 flag35;  /* 0x35 sb 1 */
     u8 pad_36[0x12];
 } evtMesWin_t;  /* 0x48 */
+typedef void (*evtMesCtrlFunc_t)(evtMesWin_t *win, void *buf, s32 *flush);  /* evtMesCtrlTable entry */
 
 typedef struct evtMesCmd_tag {
     evtMesLink_t next;  /* 0x0 */
@@ -12165,35 +12167,31 @@ typedef struct efcThunderCrushWork_tag {
     efcThunderCrush_t valueB[2];  /* 6 */
 } efcThunderCrushWork_t;  /* 0x14 */
 
-typedef struct fldFadeCheckBusyWork_tag {
-    s8 dstR;  /* 4 */
-    s8 dstG;  /* 2 */
-    s8 dstB;  /* 2 */
-    s8 fadeState;  /* 2 */
-    u8 pad_4[0xc];
-} fldFadeCheckBusyWork_t;  /* 0x10 */
 
 typedef struct evtRunFadeWork_tag {
-    u8 colorR;  /* 2 */
-    u8 colorG;  /* 2 */
-    u8 colorB;  /* 2 */
-    u8 hold;  /* 2 */
-    u8 pad_4[0x20];
-    u8 * fadeStatus;  /* 2 */
+    u8 colorR;
+    u8 colorG;
+    u8 colorB;
+    u8 hold;
+    s32 curR;  /* 20.12 */
+    s32 curG;
+    s32 curB;
+    s32 stepR;  /* (dst - cur) << 12 / frames */
+    s32 stepG;
+    s32 stepB;
+    s32 frames;
+    s32 frameStep;
+    u8 *fadeStatus;  /* 3 when done */
 } evtRunFadeWork_t;  /* 0x28 */
 
-typedef struct fldFadeSetTargetWork_tag {
+typedef struct fldFadeSetTargetWork_tag {  /* index 0 inside, 1 outside */
     u8 pad_0[0x1d4];
-    u8 r;  /* 2 */
-    u8 outsideR;  /* 2 */
-    u8 g;  /* 2 */
-    u8 outsideG;  /* 2 */
-    u8 b;  /* 2 */
-    u8 outsideB;  /* 2 */
+    u8 r[2];
+    u8 g[2];
+    u8 b[2];
     u8 pad_1da[0x1];
-    u8 flags;  /* 8 */
-    fldFadeCheckBusyWork_t * fade;  /* 4 */
-    evtRunFadeWork_t * outsideFade;  /* 8 */
+    u8 flags;
+    evtRunFadeWork_t *fade[2];
 } fldFadeSetTargetWork_t;  /* 0x1e4 */
 
 typedef struct fldFadeSetParamsPtrD_tag {
@@ -23829,12 +23827,18 @@ typedef struct cmbPlayerSpr_tag {  /* IS cmbPlayerSprPos 08e9232c: player sprite
     s32 runState;  /* 0x58 sw4 */
 } cmbPlayerSpr_t;  /* 0x5c */
 /* field fade state (IS fldFadeActive 08e9243c) */
+typedef struct fldFadeChannel_tag {
+    s32 active;
+    s32 target;
+    s32 level;
+    s32 step;
+    s32 mode;
+} fldFadeChannel_t;  /* 0x14 */
 typedef struct fldFadeWork_tag {
     s32 active;
-    s32 value;
-    u8 pad_8[0x10];
-    s32 valueB;
-} fldFadeWork_t;  /* 0x1c */
+    fldFadeChannel_t inside;
+    fldFadeChannel_t outside;
+} fldFadeWork_t;  /* 0x2c */
 /* player rotation, camera offset, move and coordinate block (IS fldInitPlayerValueB 08e93d38) */
 typedef struct fldPlayerCoord_tag {
     s32 initValue[4];
@@ -23853,7 +23857,10 @@ typedef struct menuPlaceName_tag {
     s8 debugWarpFlag;
     u8 pad_9[0x3];
     s32 x;
-    u8 pad_10[0xc];
+    s32 y;
+    s32 valueC;
+    s16 valueD;
+    u8 pad_1a[0x2];
     s32 valueB;
 } menuPlaceName_t;  /* 0x20 */
 typedef struct sndSeFade_tag {
@@ -31328,18 +31335,7 @@ typedef struct fldDngEfctDrawBuf_tag {  /* IS 8d02184 data_is_08d02184, modules 
     u8 buf[384];
 } fldDngEfctDrawBuf_t;  /* 0x180 */
 
-#ifndef P2_EP
-
-typedef struct cmbSpritesWork_tag {  /* IS 8d028c0 data_is_08d028c0, modules fw_cmbi */
-    s32 value;  /* 10 */
-    s32 valueB;  /* 3 */
-    u8 pad_8[0x4c];
-} cmbSpritesWork_t;  /* 0x54 */
-
-#endif
-
-/* 24-byte sprite record next to cmbSpritesWork; EP loops hold a pointer to timer (shifted by 12). */
-#ifdef P2_EP
+/* cmbEffectParts and cmbEffectObj records; loops hold a pointer to timer (shifted by 12). */
 typedef struct cmbSpriteRec_tag {
     s16 sprite;
     u8 pad_2[2];
@@ -31350,7 +31346,6 @@ typedef struct cmbSpriteRec_tag {
     s32 step;
     u8 stepUnused[0x4];
 } cmbSpriteRec_t;  /* 0x18 */
-#endif
 
 #ifdef P2_EP
 
@@ -38956,24 +38951,6 @@ typedef struct fldTexAnimInitBufB_tag {
 } fldTexAnimInitBufB_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
-typedef struct fldDngEfctInitBuf_tag {
-    u8 pad_0[0x4];
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 pad_7[0x5];
-    u8 r1;
-    u8 g1;
-    u8 b1;
-    u8 pad_f[0x5];
-    u8 r2;
-    u8 g2;
-    u8 b2;
-    u8 pad_17[0x5];
-    u8 r3;
-    u8 g3;
-    u8 b3;
-} fldDngEfctInitBuf_t;  /* 0x1f */
 #ifndef P2_EP
 #endif
 /* cmbPlayerHitTable: cmbMovePlayerHit copies move into a stack fldPlayerMove_t and reads mulPos/mulZ as u16.
@@ -40586,24 +40563,32 @@ typedef struct fldSetFreeInitWorkB_tag {
 } fldSetFreeInitWorkB_t;  /* 0x12 */
 #ifndef P2_EP
 #endif
-typedef struct fldDrawPictureSpriteWorkB_tag {
-    s16 value;
-    u8 valueB;
-    u8 pad_3[0x1];
-} fldDrawPictureSpriteWorkB_t;  /* 0x4 */
+typedef struct fldDrawPictureSpriteWorkB_tag {  /* anim frame */
+    u16 sprite;  /* cel list index */
+    u8 time;  /* frame wait */
+    u8 flags;
+    s16 dx;
+    s16 dy;
+} fldDrawPictureSpriteWorkB_t;  /* 0x8 */
 #ifndef P2_EP
 #endif
-typedef struct fldDrawPictureSpriteWorkC_tag {
-    u8 value;
-    u8 pad_1[0x5];
-    s16 valueB;
-    s16 valueC;
-} fldDrawPictureSpriteWorkC_t;  /* 0xa */
+typedef struct fldDrawPictureSpriteWorkC_tag {  /* cel */
+    s8 x;
+    s8 y;
+    u8 u;
+    u8 v;
+    u8 w;
+    u8 h;
+    u16 flags;
+    u16 rot;
+    u8 pad_a[0x2];
+} fldDrawPictureSpriteWorkC_t;  /* 0xc */
 #ifndef P2_EP
 #endif
-typedef struct fldDrawPictureSpriteWorkD_tag {
-    s16 value;
-} fldDrawPictureSpriteWorkD_t;  /* 0x2 */
+typedef struct fldDrawPictureSpriteWorkD_tag {  /* per id, at the start of the anim and cel files */
+    u16 count;
+    u16 offset;  /* byte offset from the file base */
+} fldDrawPictureSpriteWorkD_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
 typedef struct fldSpotlightSetWorkE_tag {

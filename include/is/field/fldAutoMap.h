@@ -114,7 +114,6 @@ extern s32 skipMob;
 extern s32 (*fldLeaveMapFunc)(void);
 extern s32 qstPosCount;
 extern menuPlaceName_t menuPlaceNameShown;
-extern s32 menuPlaceNameX;
 extern menuAreaMapWork_t menuWinModes;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -144,6 +143,5 @@ extern f32 fldDebugWarpY;
 extern f32 fldDebugWarpX;
 extern s32 menuResetWinModesFlagD;
 extern s32 menuResetWinModesFlagE;
-extern s8 fldDebugWarpFlag[4];
 
 #endif

@@ -509,7 +509,7 @@ func	0880ac24	drawGetPictureEntry	reader	refs=drawPictureTable,drawGetPictureSiz
 func	0880ac3c	drawGetInvertClut	reader	refs=drawInvertClutBuf
 func	0880ac54	drawFreeInvertClut	reader	refs=drawInvertClutBuf,sysMemFree
 func	0880ac98	drawFindFreePictureSlotCalc	neighbour	neighbour=drawFindFreePictureSlot;role=calc
-func	0880acd4	drawFindFreePictureSlot	reader	refs=drawScenePictures_9
+func	0880acd4	drawFindFreePictureSlot	reader	refs=drawPictureTable
 func	0880ad10	drawFindFreePicture	reader	refs=drawPictureTable
 func	0880ad7c	drawGetPictureWidth	reader	refs=sceGiqImageGetWidth,drawPictureTable,mmpDrawMapTitle
 func	0880adb0	drawGetPictureHeight	reader	refs=sceGiqImageGetHeight,drawPictureTable,mmpDrawMapTitle
@@ -6329,7 +6329,7 @@ func	089a3860	mapGetTileAttr	reader	refs=width,height,cmbCheckFrontEvent
 func	089a3914	menuClearWinModes	reader	refs=fldWarpFade,menuResetWinModesFlagF
 func	089a3994	fldDrawPlaceNameDraw	caller	caller=fldDrawPlaceName;role=draw
 func	089a3b54	fldGetDebugWarpFlagProc	neighbour	neighbour=fldGetDebugWarpFlag;role=proc
-func	089a3c04	fldGetDebugWarpFlag	reader	refs=fldDebugWarpFlag,cmbUpdatePlayerMove,cmbWaitFade
+func	089a3c04	fldGetDebugWarpFlag	reader	refs=menuPlaceNameShown,cmbUpdatePlayerMove,cmbWaitFade
 func	089a3c10	fldBuildVisitGrid	reader	refs=fldEnterMap,fldSetFloor,fldStepFloor
 func	089a3e24	fldEnterMap	reader	refs=floor,dbgMenuUpdate,qstTriggerMapInit
 func	089a40a0	fldStartAutoMapDraw	reader	refs=dbgMenuUpdate,fldDebugPosSelectValueC,sysCallbackAdd
@@ -6374,9 +6374,9 @@ func	089a4b24	fldExitMap	reader	refs=qstPictureScreenInit,drawFadeOutBlack,fldDr
 func	089a4b8c	qstGetDebugWarpPos	reader	refs=fldDebugWarpX,fldDebugWarpZ,qstDrawMapObjects
 func	089a4bb0	qstGetDebugWarpPosRun	neighbour	neighbour=qstGetDebugWarpPos;role=run
 func	089a4dc8	fldWaitDebugWarpDraw	neighbour	neighbour=fldWaitDebugWarp;role=draw
-func	089a4f4c	fldWaitDebugWarp	reader	refs=sysWaitFrame,fldDebugWarpFlag
+func	089a4f4c	fldWaitDebugWarp	reader	refs=sysWaitFrame,menuPlaceNameShown
 func	089a4f80	qstGetEditPosXyz	reader	refs=qstPhaseCreatePosUpdate,qstStartEditPosUpdate,qstNpcPlacePosUpdate
-func	089a5034	fldDrawPlaceName	reader	refs=menuDrawAll,fontGetStrWidth,fldDebugWarpFlag
+func	089a5034	fldDrawPlaceName	reader	refs=menuDrawAll,fontGetStrWidth,menuPlaceNameShown
 func	089a591c	fldCheckCellBlocked	reader	refs=qstCheckCellOccupied
 func	089a5ad0	qstTriggerMapUpdateProc	caller	caller=qstTriggerMapUpdate;role=proc
 func	089a5b78	qstPictureWaitConfirm	reader	refs=qstPicturePlaceItem,qstPictureUpdatePlace,qstPictureMobDelete
@@ -6388,11 +6388,11 @@ func	089a650c	fldStartEditPos	reader	refs=sysModeFieldInit,sysGetModeFieldIndex
 func	089a65ec	fldLeaveMap	reader	refs=dbgMenuUpdate,qstPhaseCreatePosUpdate,fldTriggerWork
 func	089a6734	qstTriggerPosExit	reader	refs=qstTriggerPosUpdate,qstFindPlaceAtCell,mapFreeAll
 func	089a68b4	fldDebugWarp	reader	
-func	089a6aa8	evtPlaceNameStartOut	reader	refs=evtSelectOpenMesBox,evtMain,menuPlaceNameX
+func	089a6aa8	evtPlaceNameStartOut	reader	refs=evtSelectOpenMesBox,evtMain,menuPlaceNameShown
 func	089a6ae0	evtPlaceNameStartOutProc	neighbour	neighbour=evtPlaceNameStartOut;role=proc
 func	089a6b54	menuPlaceNameSetMode	reader	refs=sysModeFieldInit,cmbRunWarpSelect,cmbWaitFade
 func	089a6c10	evtPlaceNameSetMode	reader	refs=evtMain,sysRunRequest,qstShopEndInit
-func	089a6cc0	menuStartPlaceNameMove	reader	refs=menuPlaceNameShown,menuPlaceNameX,fldTimerStartMove
+func	089a6cc0	menuStartPlaceNameMove	reader	refs=menuPlaceNameShown,fldTimerStartMove
 func	089a6d70	fldStepFloor	reader	refs=floor,fldSetFloor
 func	089a6e44	fldDrawFloorLabel	reader	refs=fldDrawAutoMap,qstDrawPlaceInfo,menuDrawRect
 func	089a70f8	qstTriggerPosLoadRoom	reader	refs=qstTriggerPosInit,fldGetCellRoom,fldSaveTexPages
@@ -27083,22 +27083,10 @@ data	08cbc238	drawCmdCount	accessor	accessor=drawCmdCreateSprite,drawCmdInit;rol
 data	08cbc23c	drawCmdCreateSpriteScaledValueB	accessor	accessor=drawCmdCreateSpriteScaled;role=value
 data	08cbc26c	drawCmdPool	reader	
 data	08cbc270	drawPictureSizes	reader	refs=drawFreePicture
-data	08cbc454	drawScenePictures_0	reader	refs=drawFreeScenePictures
-data	08cbc4ec	drawScenePictures_1	reader	refs=drawFreeScenePictures
 data	08cbc670	drawPictureTintFlags	reader	refs=drawFreePicture,drawTintPicturePalette
-data	08cbc762	drawScenePictures_2	reader	refs=drawFreeScenePictures
-data	08cbc7ae	drawScenePictures_3	reader	refs=drawFreeScenePictures
 data	08cbc870	drawInvertClutBuf	reader	refs=drawCreateInvertClut,drawSetPictureTexInvert
-data	08cbcc38	drawScenePictures_4	reader	refs=drawFreeScenePictures
-data	08cbcd68	drawScenePictures_5	reader	refs=drawFreeScenePictures
 data	08cbd070	drawPictureClutBuf	reader	refs=drawFreePicture,drawSetPictureTexClut
-data	08cbd438	drawScenePictures_6	reader	refs=drawFreeScenePictures
-data	08cbd568	drawScenePictures_7	reader	refs=drawFreeScenePictures
 data	08cbd870	drawPictureTable	reader	refs=sceGiqPictureGetImage,drawFreePicture
-data	08cbdc38	drawScenePictures_8	reader	refs=drawFreeScenePictures
-data	08cbdcbc	drawFreeScenePicturesEndC	accessor	accessor=drawFreeScenePictures;role=end
-data	08cbdd68	drawScenePictures_9	reader	refs=drawFreeScenePictures
-data	08cbdeec	drawFreeScenePicturesEndD	accessor	accessor=drawFreeScenePictures;role=end
 data	08cbe070	sndAtracWritableBytes	reader	refs=sceAtracGetStreamDataInfo,sndAtracWritePtr,sceIoReadAsync
 data	08cbe074	sndAtracWritePtr	reader	refs=sceAtracGetStreamDataInfo,sceIoReadAsync,sndAddAtracStreamDataAsync
 data	08cbe078	movPrepareMode	accessor	accessor=movPreparePlay;role=mode
@@ -28085,8 +28073,7 @@ data	08d0216c	fldTexAnimStepBufD	accessor	accessor=fldTexAnimStep;role=buf
 data	08d02176	fldTexAnimStepEndB	accessor	accessor=fldTexAnimStep;role=end
 data	08d02178	fldTexAnimStepBufE	accessor	accessor=fldTexAnimStep;role=buf
 data	08d02184	fldDngEfctDrawBuf	accessor	accessor=fldDngEfctDraw;role=buf
-data	08d02304	fldDngEfctInitBuf	accessor	accessor=fldDngEfctInit;role=buf
-data	08d0230c	fldDngEfctDrawValueB	accessor	accessor=fldDngEfctDraw;role=value
+data	08d02304	fldDngEfctPolys	reader	refs=fldDngEfctInit,fldDngEfctDraw
 data	08d02424	cmbRunWarpSelectUnread	unread	writer=cmbRunWarpSelect
 data	08d02428	fldEndEncCurTable	reader	refs=fldEndEncAvoid,fldEndEncAvoidTable,fldEndEncTable
 data	08d0242c	cmbWarpEntry	type	type=cmbRunWarpSelect
@@ -28125,9 +28112,6 @@ data	08d024ac	cmbMapAltFiles	reader
 data	08d024b0	cmbBankTex	reader	
 data	08d024b4	cmbEventStatus	reader	
 data	08d028b4	cmbEffectParts	reader	
-data	08d028c0	cmbSpritesWork	type	type=menuWork8D028C0_t
-data	08d02938	cmbUpdateSpritesEndC	accessor	accessor=cmbUpdateSprites;role=end
-data	08d02a40	cmbUpdateSpritesEndD	accessor	accessor=cmbUpdateSprites;role=end
 data	08d02bb4	cmbEffectObj	reader	
 data	08d02bcc	cmbViewDir	reader	
 data	08d02bd0	cmbViewDirPrev	reader	
@@ -28168,8 +28152,6 @@ data	08d03ddc	fldDebugWarpX	reader	refs=fldDebugWarp
 data	08d03de0	menuResetWinModesFlagD	accessor	accessor=menuResetWinModes;role=flag
 data	08d03de4	menuResetWinModesFlagE	accessor	accessor=menuResetWinModes;role=flag
 data	08d03de8	menuPlaceNameShown	reader	refs=menuPlaceNameSetMode
-data	08d03df0	fldDebugWarpFlag	accessor	accessor=fldDebugWarp;role=flag
-data	08d03df4	menuPlaceNameX	reader	refs=menuResetWork,fldDrawPlaceName
 data	08d03e08	menuWinModes	reader	refs=menuSetWinMode,fldEnterMap
 data	08d03ea8	dbgEditorFlag	accessor	accessor=dbgEditorUpdate;role=flag
 data	08d03eac	dbgEditorExitId	accessor	accessor=dbgEditorRequestExit
@@ -33385,7 +33367,6 @@ type	cmbScriptCtxP_t	cmbScriptCtxP_t	layout
 type	cmbSetCharaAnimeWork_t	cmbSetCharaAnimeWork_t	accessor	accessor=cmbSetCharaAnime
 type	cmbSetRoomNameWork_t	cmbSetRoomNameWork_t	accessor	accessor=cmbSetRoomName
 type	cmbSprAnim_t	cmbSprAnim_t	layout	
-type	cmbSpritesWork_t	cmbSpritesWork_t	global	global=cmbSpritesWork
 type	cmbStatus_t	cmbStatus_t	flow	param=param
 type	cmbTextWork_t	cmbTextWork_t	global	
 type	cmbWarpEntry_t	cmbWarpEntry_t	global	global=cmbWarpEntry
@@ -35441,7 +35422,6 @@ type	fldCreateCharaObjWorkB_t	fldCreateCharaObjWorkB_t	accessor	accessor=fldCrea
 type	fldCreateCharaObjWork_t	fldCreateCharaObjWork_t	accessor	accessor=fldCreateCharaObjSet
 type	fldDebugPosSelectWork_t	fldDebugPosSelectWork_t	accessor	accessor=fldDebugPosSelect
 type	fldDngEfctDrawBuf_t	fldDngEfctDrawBuf_t	global	global=fldDngEfctDrawBuf
-type	fldDngEfctInitBuf_t	fldDngEfctInitBuf_t	global	global=fldDngEfctInitBuf
 type	fldDngEfct_t	fldDngEfct_t	accessor	accessor=fldDngEfctInit
 type	fldDrawObjPrimsWork_t	fldDrawObjPrimsWork_t	accessor	accessor=fldDrawObjPrims
 type	fldDrawObjsWorkB_t	fldDrawObjsWorkB_t	accessor	accessor=fldDrawObjsDraw
@@ -35462,7 +35442,6 @@ type	fldDrawPictureSpriteWorkC_t	fldDrawPictureSpriteWorkC_t	accessor	accessor=f
 type	fldDrawPictureSpriteWorkD_t	fldDrawPictureSpriteWorkD_t	accessor	accessor=fldDrawPictureSprite
 type	fldDrawPictureSpriteWork_t	fldDrawPictureSpriteWork_t	accessor	accessor=fldDrawPictureSprite
 type	fldFaceObjTask_t	fldFaceObjTask_t	layout	
-type	fldFadeCheckBusyWork_t	fldFadeCheckBusyWork_t	accessor	accessor=fldFadeCheckBusy
 type	fldFadeSetParamsPtrC_t	fldFadeSetParamsPtrC_t	global	global=fldFadeSetParamsPtrC
 type	fldFadeSetParamsPtrD_t	fldFadeSetParamsPtrD_t	global	global=fldFadeSetParamsPtrD
 type	fldFadeSetTargetWorkB_t	fldFadeSetTargetWorkB_t	accessor	accessor=fldFadeSetTarget

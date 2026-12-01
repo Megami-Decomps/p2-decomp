@@ -537,8 +537,8 @@ void cmbUpdateScript(s32 a1)
                 if (!fldPlayerTurnReq[0]) {
                     cmbMoveActive[0] = 0;
                     cmbBankLoadActive[0] = 0;
-                    fldFadeActive.valueB = 0;
-                    fldFadeActive.value = 0;
+                    fldFadeActive.outside.active = 0;
+                    fldFadeActive.inside.active = 0;
                     cmbTurnActive[0] = 0;
                     cmbUpdateScriptUnread = 0;
                     fldFadeActive.active = 0;

@@ -106,7 +106,7 @@ INCLUDE_ASM(fldGetDebugWarpFlagProc);
 
 s32 fldGetDebugWarpFlag(void)
 {
-    return fldDebugWarpFlag[0];
+    return menuPlaceNameShown.debugWarpFlag;
 }
 
 INCLUDE_ASM(fldBuildVisitGrid);
