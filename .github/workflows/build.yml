@@ -144,9 +144,10 @@ jobs:
 
   # Kept apart from the build so the job that runs repository tools never
   # holds a token that can write anything.
+  # Pages needs a paid plan for a private repo; set the repository variable PAGES_ENABLED=true once it is on.
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: needs.build.outputs.publish == 'true' && vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -37,3 +37,5 @@ On a push to `main` with the originals available, CI fetches `history.json` from
 (a 404 starts a new history, any other failure stops the publish), runs `progress site build/site`
 and deploys it to GitHub Pages from a separate job that alone holds the Pages token. Pushes to `main`
 publish one at a time so each extends the last history.
+The deploy job runs only when the repository variable `PAGES_ENABLED` is `true`: Pages on a private
+repository needs a paid plan.
