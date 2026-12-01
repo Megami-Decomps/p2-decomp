@@ -413,7 +413,81 @@ INCLUDE_ASM(mapInitPolyGT3);
 INCLUDE_ASM(mapInitPolyFT4);
 INCLUDE_ASM(mapInitPolyGT4);
 INCLUDE_ASM(mapInitDrawParams);
+
+#ifdef NON_MATCHING
+/* 188 of 198 words differ: redraft vs current header: 188/198 off; reg alloc (s3/s5 hold &x1/&x2 early, gteFlag lui hoisted), size 214 vs 198; ternary max */
+s32 mapDrawPolyFT3(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim = ctx->prim;
+    mapPrimCtxVerticesRec_t *vertices = ctx->vertices;
+    mapPrimCtxVerticesRec_t *v0;
+    mapPrimCtxVerticesRec_t *v1;
+    mapPrimCtxVerticesRec_t *v2;
+    POLY_FT3 *poly;
+    drawCmd_t *cmd;
+    s32 sz[4];
+    s32 layer;
+    s32 depth;
+
+    v0 = &vertices[prim->ft3.verts[0]];
+    v1 = &vertices[prim->ft3.verts[1]];
+    v2 = &vertices[prim->ft3.verts[2]];
+    sz[3] = 0;
+    sz[2] = 0;
+    sz[1] = 0;
+    sz[0] = 0;
+    gteFlag = 0;
+    poly = &prim->ft3.poly[0];
+    gteSz0 = mapTransPers(&poly->x0, v0->x, v0->y, v0->z);
+    if (gteSz0 >= 0) {
+        gteSz1 = mapTransPers(&poly->x1, v1->x, v1->y, v1->z);
+        if (gteSz1 >= 0) {
+            gteSz2 = mapTransPers(&poly->x2, v2->x, v2->y, v2->z);
+        }
+    }
+    if (gteFlag) {
+        return gteFlag;
+    }
+    if (poly->x0 * poly->y1 + poly->x1 * poly->y2 + poly->x2 * poly->y0
+        - poly->x0 * poly->y2 - poly->x1 * poly->y0 - poly->x2 * poly->y1 <= 0) {
+        if (!(ctx->flags & 2)) {
+            return 0;
+        }
+    }
+    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    if (!((u16)poly->x0 < 0x201 && (u16)poly->y0 < 0x131)
+        && !((u16)poly->x1 < 0x201 && (u16)poly->y1 < 0x131)
+        && !((u16)poly->x2 < 0x201 && (u16)poly->y2 < 0x131)) {
+        return 0;
+    }
+    depth = sz[1] > sz[0] ? sz[1] : sz[0];
+    depth = sz[2] > depth ? sz[2] : depth;
+    depth += ctx->depthBias;
+    if (poly->pad2 == 0) {
+        return 0;
+    }
+    cmd = &mapPrimPool[poly->pad2 & 0x7FFF];
+    layer = depth + 256;
+    if (layer < 4096) {
+        cmd->tv[0].x = poly->x0;
+        cmd->tv[0].y = poly->y0;
+        cmd->tv[1].x = poly->x1;
+        cmd->tv[1].y = poly->y1;
+        cmd->tv[2].x = poly->x2;
+        cmd->tv[2].y = poly->y2;
+        if (drawCmdLayerHead[layer]) {
+            drawCmdLayerTail[layer]->next = cmd;
+        } else {
+            drawCmdLayerHead[layer] = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->next = 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(mapDrawPolyFT3);
+#endif
 
 #ifdef NON_MATCHING
 /* 207 of 198 words differ: 207/198 off; correct C from current headers (u16 verts, z at +4); original keeps vertex ptrs in more saved regs, shares tail labels; not tuned */
@@ -573,5 +647,178 @@ s32 mapDrawPolyG4(mapPrimCtx_t *ctx)
 INCLUDE_ASM(mapDrawPolyG4);
 #endif
 
+#ifdef NON_MATCHING
+/* 243 of 251 words differ: redraft vs current header: 243/251 off; reg alloc/schedule differs (size 239 vs 251), ternary max, sz3 as separate u32 */
+s32 mapDrawPolyFT4(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim = ctx->prim;
+    mapPrimCtxVerticesRec_t *vertices = ctx->vertices;
+    mapPrimCtxVerticesRec_t *v0;
+    mapPrimCtxVerticesRec_t *v1;
+    mapPrimCtxVerticesRec_t *v2;
+    mapPrimCtxVerticesRec_t *v3;
+    POLY_FT4 *poly;
+    drawCmd_t *cmd;
+    s32 sz[3];
+    u32 sz3;
+    s32 layer;
+    s32 depth;
+    s32 depthB;
+
+    v0 = &vertices[prim->ft4.verts[0]];
+    v1 = &vertices[prim->ft4.verts[1]];
+    v2 = &vertices[prim->ft4.verts[2]];
+    sz3 = 0;
+    sz[2] = 0;
+    sz[1] = 0;
+    sz[0] = 0;
+    gteFlag = 0;
+    poly = &prim->ft4.poly[0];
+    gteSz0 = mapTransPers(&poly->x0, v0->x, v0->y, v0->z);
+    if (gteSz0 >= 0) {
+        gteSz1 = mapTransPers(&poly->x1, v1->x, v1->y, v1->z);
+        if (gteSz1 >= 0) {
+            gteSz2 = mapTransPers(&poly->x2, v2->x, v2->y, v2->z);
+        }
+    }
+    if (gteFlag) {
+        return gteFlag;
+    }
+    if (poly->x0 * poly->y1 + poly->x1 * poly->y2 + poly->x2 * poly->y0
+        - poly->x0 * poly->y2 - poly->x1 * poly->y0 - poly->x2 * poly->y1 <= 0) {
+        if (!(ctx->flags & 2)) {
+            return 0;
+        }
+    }
+    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    v3 = &vertices[prim->ft4.verts[3]];
+    gteSz0 = mapTransPers(&poly->x3, v3->x, v3->y, v3->z);
+    gte_stsz(&sz3);
+    if (gteFlag) {
+        return gteFlag;
+    }
+    if (!((u16)poly->x0 < 0x201 && (u16)poly->y0 < 0x131)
+        && !((u16)poly->x1 < 0x201 && (u16)poly->y1 < 0x131)
+        && !((u16)poly->x2 < 0x201 && (u16)poly->y2 < 0x131)
+        && !((u16)poly->x3 < 0x201 && (u16)poly->y3 < 0x131)) {
+        return 0;
+    }
+    depth = (s32)sz3 > sz[2] ? (s32)sz3 : sz[2];
+    depthB = sz[1] > sz[0] ? sz[1] : sz[0];
+    depth = depth > depthB ? depth : depthB;
+    depth += ctx->depthBias;
+    if (poly->pad3 == 0) {
+        return 0;
+    }
+    cmd = &mapPrimPool[poly->pad3 & 0x7FFF];
+    layer = depth + 256;
+    if (layer < 4096) {
+        cmd->tv[0].x = poly->x0;
+        cmd->tv[0].y = poly->y0;
+        cmd->tv[1].x = poly->x1;
+        cmd->tv[1].y = poly->y1;
+        cmd->tv[2].x = poly->x2;
+        cmd->tv[2].y = poly->y2;
+        cmd->tv[3].x = poly->x3;
+        cmd->tv[3].y = poly->y3;
+        if (drawCmdLayerHead[layer]) {
+            drawCmdLayerTail[layer]->next = cmd;
+        } else {
+            drawCmdLayerHead[layer] = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->next = 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(mapDrawPolyFT4);
+#endif
+
+#ifdef NON_MATCHING
+/* 251 of 251 words differ: redraft vs current header: all words off from frame start; not tuned, same shape as FT4 with gt4 poly (x3 at 0x2C, pad3 0x32, tcv) */
+s32 mapDrawPolyGT4(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim = ctx->prim;
+    mapPrimCtxVerticesRec_t *vertices = ctx->vertices;
+    mapPrimCtxVerticesRec_t *v0;
+    mapPrimCtxVerticesRec_t *v1;
+    mapPrimCtxVerticesRec_t *v2;
+    mapPrimCtxVerticesRec_t *v3;
+    POLY_GT4 *poly;
+    drawCmd_t *cmd;
+    s32 sz[3];
+    u32 sz3;
+    s32 layer;
+    s32 depth;
+    s32 depthB;
+
+    v0 = &vertices[prim->gt4.verts[0]];
+    v1 = &vertices[prim->gt4.verts[1]];
+    v2 = &vertices[prim->gt4.verts[2]];
+    sz3 = 0;
+    sz[2] = 0;
+    sz[1] = 0;
+    sz[0] = 0;
+    gteFlag = 0;
+    poly = &prim->gt4.poly[0];
+    gteSz0 = mapTransPers(&poly->x0, v0->x, v0->y, v0->z);
+    if (gteSz0 >= 0) {
+        gteSz1 = mapTransPers(&poly->x1, v1->x, v1->y, v1->z);
+        if (gteSz1 >= 0) {
+            gteSz2 = mapTransPers(&poly->x2, v2->x, v2->y, v2->z);
+        }
+    }
+    if (gteFlag) {
+        return gteFlag;
+    }
+    if (poly->x0 * poly->y1 + poly->x1 * poly->y2 + poly->x2 * poly->y0
+        - poly->x0 * poly->y2 - poly->x1 * poly->y0 - poly->x2 * poly->y1 <= 0) {
+        if (!(ctx->flags & 2)) {
+            return 0;
+        }
+    }
+    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    v3 = &vertices[prim->gt4.verts[3]];
+    gteSz0 = mapTransPers(&poly->x3, v3->x, v3->y, v3->z);
+    gte_stsz(&sz3);
+    if (gteFlag) {
+        return gteFlag;
+    }
+    if (!((u16)poly->x0 < 0x201 && (u16)poly->y0 < 0x131)
+        && !((u16)poly->x1 < 0x201 && (u16)poly->y1 < 0x131)
+        && !((u16)poly->x2 < 0x201 && (u16)poly->y2 < 0x131)
+        && !((u16)poly->x3 < 0x201 && (u16)poly->y3 < 0x131)) {
+        return 0;
+    }
+    depth = (s32)sz3 > sz[2] ? (s32)sz3 : sz[2];
+    depthB = sz[1] > sz[0] ? sz[1] : sz[0];
+    depth = depth > depthB ? depth : depthB;
+    depth += ctx->depthBias;
+    if (poly->pad3 == 0) {
+        return 0;
+    }
+    cmd = &mapPrimPool[poly->pad3 & 0x7FFF];
+    layer = depth + 256;
+    if (layer < 4096) {
+        cmd->vtx.tcv[0].x = poly->x0;
+        cmd->vtx.tcv[0].y = poly->y0;
+        cmd->vtx.tcv[1].x = poly->x1;
+        cmd->vtx.tcv[1].y = poly->y1;
+        cmd->vtx.tcv[2].x = poly->x2;
+        cmd->vtx.tcv[2].y = poly->y2;
+        cmd->vtx.tcv[3].x = poly->x3;
+        cmd->vtx.tcv[3].y = poly->y3;
+        if (drawCmdLayerHead[layer]) {
+            drawCmdLayerTail[layer]->next = cmd;
+        } else {
+            drawCmdLayerHead[layer] = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->next = 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(mapDrawPolyGT4);
+#endif

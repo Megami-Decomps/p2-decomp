@@ -1115,7 +1115,168 @@ done:
 INCLUDE_ASM(cmbUpdateMapChara);
 #endif
 
+#ifdef NON_MATCHING
+/* 457 of 414 words differ: redraft vs union header: 457/414 off (13 reg), size 471 vs 414; flags2 char gives seb vs andi 0xff (proto_fixes row added); switch+ternary uv inset, per-prim vertex writes */
+void cmbAddPrim(char flags, s32 a2, cmbAddPrimWork_t *a3, char flags2)
+{
+    drawCmd_t *cmd;
+    GuVertexCV16 *vtx0;
+    GuVertexCV16 *vtx1;
+    GuVertexCV16 *vtx2;
+    GuVertexCV16 *vtx3;
+    s32 layer;
+    s32 type;
+    s32 tpage;
+    u32 color;
+    u8 u0, u1, u2, u3, uMax;
+    u8 v0, v1, v2, v3, vMax;
+    u8 r, g, b, high;
+
+    layer = a2 + 256;
+    switch (flags & 0xFD) {
+    case 36:
+        color = cmbPrimColor;
+        tpage = (u16)(a3->ft3.tpage & cmbPrimUvMask[0]) - 23;
+        cmd = drawCmdAlloc(layer);
+        cmd->layer = layer;
+        cmd->color = color;
+        cmd->vertex_count = 3;
+        u0 = a3->ft3.u0;
+        u1 = a3->ft3.u1;
+        u2 = a3->ft3.u2;
+        uMax = u0 > u1 ? u0 : u1;
+        uMax = u2 > uMax ? u2 : uMax;
+        v0 = a3->ft3.v0;
+        v1 = a3->ft3.v1;
+        v2 = a3->ft3.v2;
+        vMax = v0 > v1 ? v0 : v1;
+        vMax = v2 > vMax ? v2 : vMax;
+        cmd->tv[0].u = u0 == uMax ? uMax - cmbPrimUvInset : u0 + cmbPrimUvInset;
+        cmd->tv[1].u = u1 == uMax ? uMax - cmbPrimUvInset : u1 + cmbPrimUvInset;
+        cmd->tv[2].u = u2 == uMax ? u2 - cmbPrimUvInset : u2 + cmbPrimUvInset;
+        cmd->tv[0].v = v0 == vMax ? vMax - cmbPrimUvInset : v0 + cmbPrimUvInset;
+        cmd->tv[1].v = v1 == vMax ? vMax - cmbPrimUvInset : v1 + cmbPrimUvInset;
+        cmd->tv[2].v = v2 == vMax ? v2 - cmbPrimUvInset : v2 + cmbPrimUvInset;
+        type = fldApplyTexPageFT3(cmd, tpage);
+        cmd->type = type;
+        cmd->tv[0].x = a3->ft3.x0;
+        cmd->tv[0].z = 0;
+        cmd->tv[0].y = a3->ft3.y0;
+        cmd->tv[1].x = a3->ft3.x1;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].y = a3->ft3.y1;
+        cmd->tv[2].x = a3->ft3.x2;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = a3->ft3.y2;
+        if (flags2 & 2) {
+            r = a3->ft3.r0;
+            g = a3->ft3.g0;
+            b = a3->ft3.b0;
+            high = cmd->color >> 24;
+            if (!(r | g | b)) {
+                high = 0;
+            }
+            cmd->color = r | (g << 8) | (b << 16) | (high << 24);
+            gteSetPrimBlend((a3->ft3.tpage >> 5) & 3, cmd, 0);
+        }
+        break;
+    case 32:
+        cmd = drawCmdAlloc(layer);
+        cmd->layer = layer;
+        cmd->type = -128;
+        vtx0 = drawCmdGetVertex(cmd, 0);
+        vtx1 = drawCmdGetVertex(cmd, 1);
+        drawCmdGetVertex(cmd, 2)->color = 0x80000000;
+        vtx1->color = 0x80000000;
+        vtx0->color = 0x80000000;
+        drawCmdGetVertex(cmd, 0)->x = a3->f3.x2;
+        drawCmdGetVertex(cmd, 0)->y = a3->f3.y2;
+        drawCmdGetVertex(cmd, 1)->x = a3->f3.x0;
+        drawCmdGetVertex(cmd, 1)->y = a3->f3.y0;
+        drawCmdGetVertex(cmd, 2)->x = a3->f3.x1;
+        drawCmdGetVertex(cmd, 2)->y = a3->f3.y1;
+        cmd->vertex_count = 3;
+        break;
+    case 40:
+        cmd = drawCmdAlloc(layer);
+        cmd->layer = layer;
+        cmd->type = -128;
+        vtx0 = drawCmdGetVertex(cmd, 0);
+        vtx1 = drawCmdGetVertex(cmd, 1);
+        vtx2 = drawCmdGetVertex(cmd, 2);
+        drawCmdGetVertex(cmd, 3)->color = 0x80000000;
+        vtx2->color = 0x80000000;
+        vtx1->color = 0x80000000;
+        vtx0->color = 0x80000000;
+        drawCmdGetVertex(cmd, 0)->x = a3->f4.x2;
+        drawCmdGetVertex(cmd, 0)->y = a3->f4.y2;
+        drawCmdGetVertex(cmd, 1)->x = a3->f4.x0;
+        drawCmdGetVertex(cmd, 1)->y = a3->f4.y0;
+        drawCmdGetVertex(cmd, 2)->x = a3->f4.x3;
+        drawCmdGetVertex(cmd, 2)->y = a3->f4.y3;
+        drawCmdGetVertex(cmd, 3)->x = a3->f4.x1;
+        drawCmdGetVertex(cmd, 3)->y = a3->f4.y1;
+        break;
+    case 44:
+        color = cmbPrimColor;
+        tpage = (u16)(a3->ft4.tpage & cmbPrimUvMask[0]) - 23;
+        cmd = drawCmdAlloc(layer);
+        cmd->layer = layer;
+        cmd->color = color;
+        u0 = a3->ft4.u0;
+        u1 = a3->ft4.u1;
+        u2 = a3->ft4.u2;
+        u3 = a3->ft4.u3;
+        uMax = u0 > u1 ? u0 : u1;
+        uMax = u2 > uMax ? u2 : uMax;
+        uMax = u3 > uMax ? u3 : uMax;
+        v0 = a3->ft4.v0;
+        v1 = a3->ft4.v1;
+        v2 = a3->ft4.v2;
+        v3 = a3->ft4.v3;
+        vMax = v0 > v1 ? v0 : v1;
+        vMax = v2 > vMax ? v2 : vMax;
+        vMax = v3 > vMax ? v3 : vMax;
+        cmd->tv[0].u = u0 == uMax ? uMax - cmbPrimUvInset : u0 + cmbPrimUvInset;
+        cmd->tv[1].u = u1 == uMax ? uMax - cmbPrimUvInset : u1 + cmbPrimUvInset;
+        cmd->tv[2].u = u2 == uMax ? uMax - cmbPrimUvInset : u2 + cmbPrimUvInset;
+        cmd->tv[3].u = u3 == uMax ? u3 - cmbPrimUvInset : u3 + cmbPrimUvInset;
+        cmd->tv[0].v = v0 == vMax ? vMax - cmbPrimUvInset : v0 + cmbPrimUvInset;
+        cmd->tv[1].v = v1 == vMax ? vMax - cmbPrimUvInset : v1 + cmbPrimUvInset;
+        cmd->tv[2].v = v2 == vMax ? vMax - cmbPrimUvInset : v2 + cmbPrimUvInset;
+        cmd->tv[3].v = v3 == vMax ? v3 - cmbPrimUvInset : v3 + cmbPrimUvInset;
+        type = fldApplyTexPageFT4(cmd, tpage);
+        cmd->type = type;
+        cmd->tv[0].x = a3->ft4.x0;
+        cmd->tv[0].z = 0;
+        cmd->tv[0].y = a3->ft4.y0;
+        cmd->tv[1].x = a3->ft4.x1;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].y = a3->ft4.y1;
+        cmd->tv[2].x = a3->ft4.x2;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = a3->ft4.y2;
+        cmd->tv[3].x = a3->ft4.x3;
+        cmd->tv[3].z = 0;
+        cmd->tv[3].y = a3->ft4.y3;
+        if (flags2 & 2) {
+            r = a3->ft4.r0;
+            g = a3->ft4.g0;
+            b = a3->ft4.b0;
+            high = cmd->color >> 24;
+            if (!(r | g | b)) {
+                high = 0;
+            }
+            cmd->color = r | (g << 8) | (b << 16) | (high << 24);
+            gteSetPrimBlend((a3->ft4.tpage >> 5) & 3, cmd, 0);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM(cmbAddPrim);
+#endif
+
 INCLUDE_ASM(cmbDrawObjPolyFT4);
 INCLUDE_ASM(cmbDrawObjPolyFT3);
 INCLUDE_ASM(cmbDrawRotPolyF4);
