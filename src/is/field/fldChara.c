@@ -98,8 +98,6 @@ INCLUDE_ASM(fldDrawObjsProcD);
 INCLUDE_ASM(fldDrawObjsCalcD);
 INCLUDE_ASM(fldDrawObjsProcE);
 
-#ifdef NON_MATCHING
-/* 1 of 19 words differ: 1 word, symbol only: target j names the alabel func_089AC478 inside the function (same address as ours, +0x24); code identical. Needs the alabel removed from the asm or the check to accept it */
 u8 *fldDrawObjsProcF(void)
 {
     u8 *p;
@@ -114,9 +112,6 @@ u8 *fldDrawObjsProcF(void)
     }
     return NULL;
 }
-#else
-INCLUDE_ASM(fldDrawObjsProcF);
-#endif
 
 INCLUDE_ASM(fldDrawObjsProcG);
 INCLUDE_ASM(fldDrawObjsProcH);

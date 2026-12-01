@@ -22,6 +22,7 @@
 //     -D NAME             define NAME when compiling (repeatable), e.g. -D NON_MATCHING
 //     -n N                check: differences to print (default 8)
 //     --side [N]          check: side by side view of the whole function (or its first N words)
+//     --asm               splice: put INCLUDE_ASM(FUNC); in place of the definition (DRAFT is not read)
 //     --nonmatching TEXT  splice: wrap the definition in #ifdef NON_MATCHING with TEXT as its comment
 //     --out FILE          splice: write here instead of the unit source
 //
@@ -67,7 +68,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or KeyNotFoun
 class Options
 {
     public string Command = "", Unit = "", Func = "", Draft = "", Src = "", Nonmatching = "", Out = "";
-    public bool HasNonmatching;
+    public bool HasNonmatching, Asm;
     public List<string> Defines = new();
     public int Shown = 8;
     public int Side = -1;    // -1 off, 0 whole function
@@ -90,6 +91,7 @@ class Options
                 case "--out": opt.Out = Full(Next()); break;
                 case "-D": opt.Defines.Add(Next()); break;
                 case "-n": opt.Shown = int.Parse(Next()); break;
+                case "--asm": opt.Asm = true; break;
                 case "--nonmatching": opt.Nonmatching = Next(); opt.HasNonmatching = true; break;
                 case "--side":
                     opt.Side = i + 1 < args.Length && int.TryParse(args[i + 1], out int n) ? n : 0;
@@ -196,6 +198,11 @@ static class Commands
 
     public static int Splice(Options opt)
     {
+        if (opt.Asm)
+        {
+            File.WriteAllText(opt.Out != "" ? opt.Out : opt.Src, Splicer.SpliceAsm(File.ReadAllText(opt.Src), opt.Func));
+            return 0;
+        }
         string text = Splicer.Splice(File.ReadAllText(opt.Src), opt.Func, File.ReadAllText(opt.Draft),
                                      opt.HasNonmatching ? opt.Nonmatching : null, Headers.GetGame(opt.Unit));
         File.WriteAllText(opt.Out != "" ? opt.Out : opt.Src, text);
@@ -647,6 +654,12 @@ static class Splicer
         string text = string.Join("\n", add);
         bool afterDecl = items.Any(i => i.End <= at && i.Kind == ItemKind.Decl);
         return Headers.SetIncludes(unit[..at].TrimEnd('\n') + (afterDecl ? "\n" : "\n\n") + text + "\n\n" + unit[at..], game);
+    }
+
+    public static string SpliceAsm(string unit, string func)
+    {
+        var (start, end) = FindSlot(unit, Parse(unit), func);
+        return unit[..start] + $"INCLUDE_ASM({func});" + unit[end..];
     }
 
     /// The text range FUNC takes in the unit: its NON_MATCHING block, INCLUDE_ASM line or C definition.

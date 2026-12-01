@@ -1171,18 +1171,47 @@ static class Lander
             Say($"reverted {allUnits.Count} units to {landDir}/base");
             return RunNinja(cfg, Say) ? 0 : 1;
         }
-        if (rows.Count == 0)
+        // A row whose function is already plain C in src keeps it (src may have been edited since the draft); a
+        // match replaces a NON_MATCHING body. A nonmatch or error row that is C in src is demoted.
+        var kept = new HashSet<Dictionary<string, string>>();
+        var forced = new HashSet<Dictionary<string, string>>();
+        foreach (var r in results.Where(r => r["result"] == "error" || r["result"].StartsWith("nonmatch") || r["result"] == "match"))
+        {
+            if (GetSlot(File.ReadAllText(GetSource(cfg, r["unit"])), r["name"]) != "c")
+                continue;
+            if (r["result"] == "match" && rows.Contains(r))
+            {
+                kept.Add(r);
+                Say($"{r["name"]}: src already has a C definition; kept");
+            }
+            else if (r["result"].StartsWith("nonmatch") && rows.Contains(r))
+                forced.Add(r);
+            else if (r["result"] == "error" && File.Exists(Path.Combine(dir, r["name"] + ".c")))
+            {
+                var (code, output) = Proc.Run(cfg.MatchTool, ["splice", $"{cfg.Game}/{r["unit"]}", r["name"], Path.Combine(dir, r["name"] + ".c"), "--asm"]);
+                if (code != 0)
+                {
+                    Say($"DECIDE splice {r["name"]}: {output.Trim()}");
+                    return Fail();
+                }
+                r.Remove("landed");
+                Say($"{r["name"]}: recorded {r["result"]}; C in src put back to INCLUDE_ASM");
+            }
+        }
+        if (rows.Count == 0 && !results.Any(r => r["result"] == "error"))
         {
             Say("nothing to land");
             return 0;
         }
+        bool TrySpliceRow(Dictionary<string, string> r, string? nonmatching, Action<string> say) =>
+            kept.Contains(r) || TrySplice(cfg, dir, r, nonmatching, say);
 
         // Prototypes: the batch's fixes, and each definition whose types differ from its header line.
         Feedback.CleanGaps(cfg, Say);
         Feedback.Collect(cfg, dir, Say);
         var fixes = new List<Dictionary<string, string>>();
         bool refused = false;
-        foreach (var r in rows)
+        foreach (var r in rows.Where(r => !kept.Contains(r)))
         {
             var (code, output) = Proc.Run(cfg.MatchTool, ["proto", $"{cfg.Game}/{r["unit"]}", r["name"], Path.Combine(dir, r["name"] + ".c")]);
             var f = output.TrimEnd('\n').Split('\t');
@@ -1218,7 +1247,7 @@ static class Lander
 
         // Splice every draft as plain C, measure in the unit, then wrap the ones that differ.
         foreach (var r in rows)
-            if (!TrySplice(cfg, dir, r, null, Say))
+            if (!TrySpliceRow(r, null, Say))
                 return Fail();
         var plainBuild = Compile(cfg, units, u => GetSource(cfg, u), false);
         // A draft whose prototype differs from the header conflicts with it: leave that row as INCLUDE_ASM until the
@@ -1241,7 +1270,7 @@ static class Lander
             foreach (var u in redo)
                 File.Copy(GetBase(landDir, u), GetSource(cfg, u), true);
             foreach (var r in rows.Where(r => redo.Contains(r["unit"])))
-                if (!TrySplice(cfg, dir, r, null, Say))
+                if (!TrySpliceRow(r, null, Say))
                     return Fail();
             foreach (var (u, b) in Compile(cfg, redo, u => GetSource(cfg, u), false))
                 plainBuild[u] = b;
@@ -1255,12 +1284,12 @@ static class Lander
         bool decide = false;
         // Rows recorded as not matching are wrapped first: a differing draft can spoil a neighbor (a HI16 that
         // pairs with the neighbor's LO16), so the rest are measured again without them.
-        var unmatched = rows.Where(r => r["result"] != "match" && plain[r["unit"]].TryGetValue(r["name"], out var m) && m.Differ > 0).ToList();
+        var unmatched = rows.Where(r => r["result"] != "match" && plain[r["unit"]].TryGetValue(r["name"], out var m) && (m.Differ > 0 || forced.Contains(r))).ToList();
         foreach (var r in unmatched)
         {
             var m = plain[r["unit"]][r["name"]];
             string note = r["note"] != "" ? $": {r["note"]}" : "";
-            if (!TrySplice(cfg, dir, r, $"{m.Differ} of {m.Words} words differ{note}", Say))
+            if (!TrySpliceRow(r, $"{m.Differ} of {m.Words} words differ{note}", Say))
                 return Fail();
             r["landed"] = $"nm {m.Differ}";
         }
@@ -1283,13 +1312,13 @@ static class Lander
                 decide = true;
                 continue;
             }
-            if (m.Differ == 0)
+            if (m.Differ == 0 || kept.Contains(r))
             {
                 r["landed"] = "c";
                 continue;
             }
             string note = r["note"] != "" ? $": {r["note"]}" : "";
-            if (!TrySplice(cfg, dir, r, $"{m.Differ} of {m.Words} words differ{note}", Say))
+            if (!TrySpliceRow(r, $"{m.Differ} of {m.Words} words differ{note}", Say))
                 return Fail();
             r["landed"] = $"nm {m.Differ}";
             if (r["result"] == "match")
@@ -1412,6 +1441,16 @@ static class Lander
             say($"DECIDE {e.Message}");
             return false;
         }
+    }
+
+    /// How the unit text holds FUNC: "asm" (INCLUDE_ASM), "nm" (NON_MATCHING block) or "c" (plain definition).
+    static string GetSlot(string text, string func)
+    {
+        var lines = text.Split('\n');
+        int i = Array.FindIndex(lines, l => l.Trim() == $"INCLUDE_ASM({func});");
+        if (i < 0)
+            return "c";
+        return i > 0 && i + 1 < lines.Length && lines[i - 1].Trim() == "#else" && lines[i + 1].Trim() == "#endif" ? "nm" : "asm";
     }
 
     static string GetSource(Config cfg, string unit) => Path.Combine(cfg.Repo, "src", cfg.Game, unit + ".c");
