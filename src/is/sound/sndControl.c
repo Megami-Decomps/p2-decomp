@@ -801,7 +801,26 @@ INCLUDE_ASM(sndStopVoice);
 INCLUDE_ASM(sndBindSeBank);
 INCLUDE_ASM(sndLoadExtraVoiceBank);
 INCLUDE_ASM(sndLoadCasinoBank);
+
+#ifdef NON_MATCHING
+/* 2 of 39 words differ: 2 off, register only: lui v0 vs v1 after jal sndBindSeBank; needs proto fix void sndBindSeBank (proto_fixes) */
+void sndLoadFieldBank(s32 id)
+{
+    s32 offset = sndFieldFileTable[id][0];
+    s32 size = sndFieldFileTable[id][1] - offset;
+    u32 loaded;
+    void *buf;
+
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(0x138A, &buf, &loaded, offset, size) != 1);
+    sndBindSeBank(32, buf);
+    sndBankLoadedId[32] = id;
+}
+#else
 INCLUDE_ASM(sndLoadFieldBank);
+#endif
+
 INCLUDE_ASM(sndLoadVoiceBank);
 INCLUDE_ASM(sndBindBank);
 INCLUDE_ASM(sndLoadBtlBank);

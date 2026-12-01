@@ -523,7 +523,38 @@ s32 fldGetTimerFrames()
   return fldLocation.fldTimerFrames;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 79 words differ: reloc name only (2 words): fldLocation.fldTimerRunning is the fldTimerRunning symbol (same address 0x08E57EF8, fldLocation+0x10CC); landed fldPauseTimer shows the same diff and links byte-identical; bytes match */
+void fldTimerStartMove(s32 a1)
+{
+    if (fldLocation.fldTimerRunning) {
+        switch (a1) {
+        case 1:
+            fldTimerMode = a1;
+            menuMoveStart(&fldTimerMove, 351, 8, 351, 8, 1, 0, 4);
+            break;
+        case 2:
+            fldTimerMode = 0;
+            break;
+        case 3:
+            if (fldTimerMode != 3) {
+                menuMoveStart(&fldTimerMove, 480, 8, 351, 8, 1, 0, 8);
+                fldTimerFlag = 1;
+            }
+            break;
+        case 4:
+            if (fldTimerMode != 4) {
+                menuPanelMoveInit(&fldTimerMove, 351, 8, 480, 8, 1, 0, 4);
+                fldTimerFlag = 1;
+            }
+            break;
+        }
+        fldTimerMode = a1;
+    }
+}
+#else
 INCLUDE_ASM(fldTimerStartMove);
+#endif
 
 void fldTimerUpdateMove(void)
 {

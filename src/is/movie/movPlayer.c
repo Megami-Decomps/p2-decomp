@@ -4,10 +4,12 @@
 #include "dungeon/cmbMap.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceWave/sceWave.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 void movSetRingbufferBlocks(s32 a1, s32 a2)
@@ -474,10 +476,90 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
 INCLUDE_ASM(movInitIo);
 INCLUDE_ASM(movThreadRead);
 INCLUDE_ASM(movCheckRingbufferFull);
+
+#ifdef NON_MATCHING
+/* 52 of 109 words differ: frame 0x30 vs ours 0x20 (16 unused local bytes; both range arrays at sp+0), so every sp offset differs; code matches to +0x9c, size 108 vs 109. Tried shared range, per-branch range[4] */
+s32 movDisplayFrame(movDisplayFrameWork_t *a1)
+{
+    if (a1->syncMode == 1 || a1->syncMode == 255) {
+        s32 range[4];
+
+        range[0] = 0;
+        range[1] = 0;
+        range[2] = movWidth;
+        range[3] = movHeight;
+        if (!sceMpegAvcCsc(&movMpeg, a1->frames[a1->threadDisplayPtrIndex], range, 512, sysFrameTexBuf + movFrameIndex * 0x88000)) {
+            movFrameIndex ^= 1;
+        }
+        a1->threadDisplayPtrIndex = (a1->threadDisplayPtrIndex + 1) % a1->capacity;
+        sceKernelWaitEventFlag(a1->eventFlag->distSq, 1, 0x21, NULL, NULL);
+    } else {
+        s32 range[4];
+
+        range[0] = 0;
+        range[1] = 0;
+        range[2] = movWidth;
+        range[3] = movHeight;
+        if (!sceMpegAvcCsc(&movMpeg, a1->frames[a1->threadDisplayPtrIndex], range, 512, sysFrameTexBuf + movFrameIndex * 0x88000)) {
+            movFrameIndex ^= 1;
+        }
+        a1->threadDisplayPtrIndex = (a1->threadDisplayPtrIndex + 1) % a1->capacity;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(movDisplayFrame);
+#endif
+
 INCLUDE_ASM(movThreadDisplay);
 INCLUDE_ASM(_nsMpegAudioDecode);
+
+#ifdef NON_MATCHING
+/* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
+s32 movThreadSound(SceSize args, movThreadSoundWork_t *argp)
+{
+    movThreadArgsSound_t *sound = argp->movThreadArgs->sound;
+    SceKernelEventFlagInfo info;
+    s32 volume;
+
+    sceKernelWaitEventFlag(*sound->eventFlag, 2, 0, NULL, NULL);
+next:
+    if (!movTermFlag) {
+        info.size = sizeof(info);
+        sceKernelReferEventFlagStatus(*sound->eventFlag, &info);
+        if ((info.currentPattern & 8) && sound->count == 0) {
+            while (sceWaveAudioGetRestSample(0)) {
+                sceKernelDelayThread(1000);
+            }
+            sceKernelSetEventFlag(*sound->eventFlag, 0x20);
+            sceKernelExitThread(0);
+            return 0;
+        } else {
+            if (sound->count > 0) {
+                memcpy(movPcmBufs[movThreadSoundIndex], sound->buffers[sound->index], sound->bufferSize);
+                sound->index = (sound->index + 1) % sound->capacity;
+                volume = 819200 * sysGetConfig(2);
+                sceWaveAudioWriteBlocking(0, volume / 100, volume / 100, movPcmBufs[movThreadSoundIndex]);
+                movThreadSoundIndex ^= 1;
+                sceKernelWaitSema(sound->semaid, 1, NULL);
+                sound->count--;
+                sceKernelSignalSema(sound->semaid, 1);
+                movSoundFrameCount++;
+            } else {
+                movThreadSoundCountB++;
+                sceKernelDelayThread(1000);
+            }
+            goto next;
+        }
+    }
+    sceKernelSetEventFlag(*sound->eventFlag, 0x20);
+    sceKernelExitThread(0);
+    return 0;
+}
+#else
 INCLUDE_ASM(movThreadSound);
+#endif
+
 INCLUDE_ASM(movSoundWriteQueued);
 
 #ifdef NON_MATCHING

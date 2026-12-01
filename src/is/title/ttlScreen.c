@@ -1,4 +1,5 @@
 #include "common.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
@@ -16,7 +17,39 @@ void ttlSetStepFlag(void)
     ttlWork->stepFlagFlag = 1;
 }
 
+#ifdef NON_MATCHING
+/* 59 of 168 words differ: 59 off: float literal relocs (lit_F* vs .rodata.cst4, needs data unit) plus loop head: ours hoists mtc1 zero out of the search loop, retail keeps it per iteration; for/while/goto-found tried; untested goto-loop in tmp/; y before speedY in source fixes store order */
+void ttlAddParticle(s32 a1, s32 a2)
+{
+    ttlAddParticleWork_t *p = ttlWork->particles;
+    s32 i;
+
+    for (i = 0; i < 164; i++) {
+        if (p->percent <= 0.0f) {
+            break;
+        }
+        p++;
+    }
+    if (i == 164) {
+        return;
+    }
+    p->x = ((f32)a1 + (f32)ttlRandBelow(16)) - 8.0f;
+    p->y = ((f32)(a2 + 4) + (f32)ttlRandBelow(8)) - 4.0f;
+    p->speedY = 0.32f;
+    p->speed = (f32)ttlRandBelow(64) - 32.0f;
+    p->accelY = (f32)(ttlRandBelow(160) + 1) / 1000.0f;
+    p->scale = 2500;
+    p->fade = (f32)(ttlRandBelow(153) + 102) / 24.0f;
+    p->scaleStep = ttlRandBelow(120) + 120;
+    if ((s32)p->speed) {
+        p->speed = p->speed / 45.0f;
+    }
+    p->percent = 255.0f;
+}
+#else
 INCLUDE_ASM(ttlAddParticle);
+#endif
+
 INCLUDE_ASM(ttlUpdateParticles);
 
 void ttlUpdateLogoMoves()
@@ -61,7 +94,23 @@ void ttlUpdateFadeIn()
 INCLUDE_ASM(ttlUpdateFadeIn);
 #endif
 
-INCLUDE_ASM(ttlUpdateItemMoves);
+void ttlUpdateItemMoves(void)
+{
+    s32 busy = 0;
+    s32 i;
+
+    if (ttlWork->layerFlags[7] != 1) {
+        for (i = 0; i < 6; i++) {
+            busy |= menuMoveUpdate(5, &ttlWork->itemMoves[i]);
+        }
+        if (busy == 0) {
+            ttlWork->layerFlags[7] = 1;
+            ttlWork->menuReady = 1;
+        } else {
+            ttlWork->menuReady = 0;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* 43 of 57 words differ: nonmatch 43: two ifs (<= 0 sets flag, > 0 updates) matches the asm shape; angle kept in a local; f0/f1 and f20 register choice differs */
@@ -101,7 +150,44 @@ void ttlUpdateCursorMove()
     }
 }
 
+#ifdef NON_MATCHING
+/* 142 of 152 words differ: 142 off: header gaps ttlWork_t.animTimer s32 (signed /6) and .flags s8 (lb, bltz); float literal relocs; frames are two local s32[4] arrays (sp+0, sp+0x10); x/y kept as s32 then cvt at the call; loop uses p = &ttlWork->particles[i] reloaded each iteration, retail has one byte-offset induction var (limit 0x1710), ours still saves 2 more s regs */
+void ttlDrawParticles(void)
+{
+    u32 alpha = ttlWork->emitterAlpha;
+    s32 x = ttlWork->savedEmitterX;
+    s32 y = ttlWork->emitterY;
+    s32 timer = ttlWork->animTimer;
+    s32 flags = ttlWork->flags;
+    s32 framesA[4] = { 0, 48, 96, 48 };
+    s32 framesB[4] = { 144, 192, 240, 192 };
+    s32 frame = 0;
+    s32 i;
+    ttlAddParticleWork_t *p;
+
+    if (timer != 0) {
+        frame = timer / 6;
+    }
+    if (flags & 0x80) {
+        frame = framesA[frame];
+    } else {
+        frame = framesB[frame];
+    }
+    drawCmdCreateSpriteDstAlpha(ttlWork->particlesValue, 0x14, (alpha << 24) | 0xFFFFFF, (f32)frame, 0.0f, 48.0f,
+                                48.0f, (f32)x, (f32)y);
+    for (i = 0; i < 164; i++) {
+        p = &ttlWork->particles[i];
+        if (p->percent / 100.0f <= 1.0f) {
+            continue;
+        }
+        drawCmdCreateSpriteScaledProc(ttlWork->particlesValueB, 0x15, ((u32)p->percent << 24) | 0xFFFFFF, 0.0f, 0.0f,
+                                      24.0f, 24.0f, (f32)(s32)p->x, (f32)(s32)p->y, (f32)(p->scale / 100));
+    }
+}
+#else
 INCLUDE_ASM(ttlDrawParticles);
+#endif
+
 INCLUDE_ASM(ttlDraw);
 INCLUDE_ASM(ttlInitConfigWin);
 INCLUDE_ASM(ttlUpdateConfigWin);
