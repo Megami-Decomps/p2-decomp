@@ -31,7 +31,7 @@ s32 btlGetSkillErrorMes(datSkill skillId)
 {
     s16 id = skillId;
 
-    if ((sysRequestBattleValueB || btlCheckNoEscapeArea() == 1) && id == 78) {
+    if ((fldLocation.encGroupUnits[1] || btlCheckNoEscapeArea() == 1) && id == 78) {
         return 16;
     }
     if (btlValueWork[id].flags & 0x10) {

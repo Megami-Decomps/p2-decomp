@@ -7,7 +7,7 @@ INCLUDE_ASM(fldRestoreReturnLocation);
 
 void mapRequestReload()
 {
-  evtMesArg = 1;
+  fldLocation.evtMesArg = 1;
 }
 
 INCLUDE_ASM(fldSetupQuestPackUpdate);

@@ -48,12 +48,12 @@ void btlLinkMemberTextWorks(void)
 {
     s32 v0 = 0;
     s32 v1 = 6;
-    sysGameRec_t *v2 = btlMemberRecTable;
+    sysGameRec_t *v2 = fldLocation.btlMemberRecTable;
     u32 i;
     u32 *v4;
     s32 j;
 
-    for (i = btlMemberRecTable->flags;; i = v2->flags) {
+    for (i = fldLocation.btlMemberRecTable->flags;; i = v2->flags) {
         --v1;
         ++v2;
         if (i & 1)

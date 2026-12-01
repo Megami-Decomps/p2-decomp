@@ -82,7 +82,7 @@ void sysFlushStart(void)
 
     if (!sysFlushPending) {
         sysFlushPending = 1;
-        if ((void (*)())sysTaskGetMain() == sysGameMainLoop && (sysModeRequest & 0xFFFFEFFF) < 4) {
+        if ((void (*)())sysTaskGetMain() == sysGameMainLoop && (fldLocation.sysModeRequest & 0xFFFFEFFF) < 4) {
             memset(v5, 0, sizeof(v5));
             if (perPartyList.count) {
                 end = perPartyList.slot + perPartyList.count;

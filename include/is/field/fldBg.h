@@ -7,7 +7,7 @@
 void evtInitBgWork(evtBgWork_t *a1);
 s32 dbgModelEditUpdateInit(s16 a1, s16 a2, s16 a3, char a4, char a5, char a6, char a7, char a8, char a9, s16 a10, u32 *a11);
 evtCModelEdit_t *dbgModelEditUpdateProc(s16 p0, s16 p1, s16 p2);
-void mapDrawBgObjCalc(char a1);
+void mapDrawBgObjCalc(u8 a1);
 s32 dbgEditSaveEmkProc(u32 *a1);
 drawCmd_t *mapDrawBgObj(evtCModelEdit_t *obj, s16 scale);
 void evtDrawBgObjs(void);

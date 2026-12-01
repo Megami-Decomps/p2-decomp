@@ -62,7 +62,7 @@ INCLUDE_ASM(sysFindMemberByPersona);
 
 void shopRequestMenu(s32 a1)
 {
-    sysGameResetStateValueB[0] = 1;
+    fldLocation.sysGameResetStateValueB[0] = 1;
 }
 
 INCLUDE_ASM(itemGetPersonaId);

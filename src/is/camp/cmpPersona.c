@@ -54,7 +54,7 @@ void cmpPersonaInitCursor(void)
     if (sysGameWork.cursorReset) {
         cmpPersonaWork.menuWin->cursor = 0;
     } else {
-        cmpPersonaWork.menuWin->cursor = menuGetPartyIndex(menuIndexWork);
+        cmpPersonaWork.menuWin->cursor = menuGetPartyIndex(fldLocation.menuIndexWork);
         cmpSetStatusPersona(cmpPersonaWork.menuWin->cursor);
     }
 }

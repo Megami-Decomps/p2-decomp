@@ -222,7 +222,7 @@ s32 cmpTacticsInit(menuWin_t *a1)
   }
   else
   {
-    a1->cursor = cmpTacticsSavedCursor;
+    a1->cursor = fldLocation.cmpTacticsSavedCursor;
     return 149291008;
   }
   return result;

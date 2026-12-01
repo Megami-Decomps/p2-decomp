@@ -70,7 +70,7 @@ void fclSummonMain(void)
         if (fclSummonState[0] == 9) {
             shopReturnToMenu();
             if (fclSummonFlags & 1)
-                sysGameResetStateValueB[0] = 14;
+                fldLocation.sysGameResetStateValueB[0] = 14;
             return;
         }
     }

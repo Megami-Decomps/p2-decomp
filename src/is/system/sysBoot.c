@@ -311,7 +311,7 @@ s32 sysTaskBoot(void)
     drawFadeOutBlack(16);
     drawFadeWait();
     sysWaitFrame(0);
-    sysModeTitleFlagD[0] = 0;
+    fldLocation.sysModeTitleFlagD = 0;
     sysTaskSetMain(sysGameMainLoop);
 }
 #else

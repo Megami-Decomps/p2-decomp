@@ -76,7 +76,7 @@ void qstTriggerPosExit(s32 a1, s32 a2);
 void fldDebugWarp(s32 a1, s32 a2);
 void evtPlaceNameStartOut(void);
 void evtPlaceNameStartOutProc(void);
-s32 menuPlaceNameSetMode(s32 a1);
+void menuPlaceNameSetMode(s32 a1);
 s32 evtPlaceNameSetMode(s32 a1);
 s32 menuStartPlaceNameMove(s32 a1);
 void fldStepFloor(s32 floor, s32 down);

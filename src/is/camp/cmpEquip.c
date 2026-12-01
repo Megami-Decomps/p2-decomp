@@ -58,7 +58,7 @@ s32 cmpEquipInitCursor(void)
     if (sysGameWork.cursorReset) {
         cmpEquipWork.win->cursor = 0;
     } else {
-        cmpEquipWork.win->cursor = menuGetPartyIndex(cmpEquipSavedMemberId);
+        cmpEquipWork.win->cursor = menuGetPartyIndex(fldLocation.cmpEquipSavedMemberId);
         cmpSetStatusMember(cmpEquipWork.win->cursor);
     }
 }

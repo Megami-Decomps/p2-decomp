@@ -205,7 +205,7 @@ extern s32 cmbUpdateMemberTimersBuf[6];
 extern s32 cmbUpdateMemberTimersBufB[6];
 extern s32 cmbGetMemberTimerLeftBufC[6];
 extern u32 cmbGetMemberTimerLeftBufD[7];
-extern s16 cmbScriptFileTable[644];
+extern fileBnpStartLoadWithFuncWork_t cmbScriptFileTable[];
 extern u8 cmbDirHitCorners[8][4];
 extern u8 cmbHitShapeTable[48];
 extern s16 cmbRandomItemTable[];

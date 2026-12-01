@@ -14,7 +14,7 @@ s32 fileGetBnpUnpackPtr(s32 a1);
 s32 fileBnpStartLoadPacked(s32 a1, u32 *a2, s32 (*a3)(u32, u32), void *a4);
 void fileBnpFreeAllEntries(void);
 s32 fileBnpStartLoadWithFunc(s32, fileBnpStartLoadWithFuncWork_t *, s32, s32 (*)(u32, u32));
-s32 fileBnpStartLoadAlloc(s32 a1, fileBnpStartLoadWithFuncWork_t *a2, s32 a3, s32 (*a4)(u32, u32));
+s32 fileBnpStartLoadAlloc(s32 a1, fileBnpStartLoadWithFuncWork_t *a2, s32 a3, s32 (*a4)(cmbLoadScriptCbWork_t *, cmbStatus_t *));
 s32 fileBnpStartLoad(s32 a1, s16 *a2, s32 (*a3)(u32, u32));
 s32 fileBnpStartLoadAt(s32 a1, s16 *a2, s32 (*a3)(u32, u32), s32 a4);
 void fileBnpLoadWait(void);
@@ -74,7 +74,9 @@ void sysTaskBootNopO(void);
 void sysTaskBootNopP(void);
 void sysTaskBootNopQ(void);
 void sysTaskBootNopR(s32 a1, s32 a2);
-extern char sysTaskBootTextTable[36];
+extern u16 sysTaskBootTextTable[18];
+typedef struct { s32 index; s32 arg1; s32 arg2; s32 arg3; s32 arg4; u32 width; u32 height; } ttlMovieEntry_t; extern ttlMovieEntry_t ttlMovieTable[20];
+extern u16 sysTaskBootMesAutoSave[100];
 extern u32 sysModeTable[26];
 extern u8 stsPersonaPersonality[216];
 extern u32 fileBnpUnpackPtrs[121];
@@ -91,8 +93,6 @@ extern s32 sysBootSaveTextY;
 extern s32 sysBootSaveTextX;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 ttlMovieTable[560];
-extern u8 sysTaskBootMesAutoSave[200];
 extern s32 fileBnpLoading;
 extern s32 fileBnpUnpackFlag;
 extern s32 D_08CE51A4[7];

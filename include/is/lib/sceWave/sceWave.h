@@ -27,7 +27,7 @@ s32 sceWavePause(u32 a1);
 s32 sceWaveReplay(u32 a1);
 s32 sceWaveAllStop(void);
 s32 sceWaveAudioSetFormat(u32 a1, s32 a2);
-void sceWaveAudioGetRestSample(u32 a1);
+s32 sceWaveAudioGetRestSample(u32 a1);
 s32 sceWave_Thread(s32 a1, sceWaveThreadWork_t *a2);
 extern sceWaveVoice_t sceWaveVoices[8];
 extern sceWaveVoice_t sceWavePlayVoices[8];

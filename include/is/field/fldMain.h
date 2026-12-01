@@ -74,7 +74,7 @@ void fldTimerStop();
 void fldPauseTimer();
 void fldStartTimer();
 s32 fldGetTimerFrames();
-s32 fldTimerStartMove(s32 a1);
+void fldTimerStartMove(s32 a1);
 void fldTimerUpdateMove(void);
 void fldTimerDraw(void);
 s16 encGetStepRate(void);
@@ -139,6 +139,7 @@ void sysRunRequestLoad(void);
 s32 fldSelectFloorStep(void);
 void fldBuildCurFloor(void);
 s32 fldLoadMapWait(void);
+extern cmbLoadScriptProcBuf_t cmbLoadScriptProcBuf[42];
 extern u8 fldMapFloorKind[52];
 extern u8 fldMapSeTable[180];
 extern u8 fldMapLoadFlag[56];
@@ -183,7 +184,6 @@ extern fldFloorState_t sysModeFieldIndex;
 extern u8 *fldFloorEntryTable;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 cmbLoadScriptProcBuf[672];
 extern u8 fldDirTable[88];
 extern u8 mapFloorNames[2880];
 extern u8 mapCurFloorNameTable[2880];

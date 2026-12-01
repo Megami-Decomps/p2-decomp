@@ -244,7 +244,7 @@ void evtPlaceNameStartOutProc(void)
     }
 }
 
-s32 menuPlaceNameSetMode(s32 a1)
+void menuPlaceNameSetMode(s32 a1)
 {
     menuPlaceNameShown.value = 0;
     menuPlaceNameShown.valueB = 0;
@@ -266,7 +266,7 @@ s32 menuPlaceNameSetMode(s32 a1)
     } else if (a1 == 4 && menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x >= 4) {
         menuPlaceNameShown.debugWarpFlag = -1;
     }
-    return fldTimerStartMove(a1);
+    fldTimerStartMove(a1);
 }
 
 INCLUDE_ASM(evtPlaceNameSetMode);

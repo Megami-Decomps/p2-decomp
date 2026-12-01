@@ -61,7 +61,7 @@ void fldMdlStopMove(fldMdlStopRotWork_t *a1);
 void mapModelStartRot(mapModelStartRotWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, u8 *a7);
 void fldMdlStopRot(fldMdlStopRotWork_t *a1);
 mapGetModelRecWork_t *mapGetModelRec(s32);
-s32 fldMdlGetWaitState(fldMdlGetWaitStateWork_t *a1);
+s32 fldMdlGetWaitState(mapGetModelRecWork_t *a1);
 void fldMdlGetWaitStateUpdate(evtDrawWorkC_t *a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void fldMdlGetWaitStateProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
 s32 mapGetBgGridSizeProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
@@ -160,6 +160,7 @@ extern u32 mapTexSize;
 extern void *mapEmkData;
 extern s32 mapMarkerState;
 extern s32 mapCursorState;
+extern u8 *mapModelWorkPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C127AC;
@@ -208,6 +209,5 @@ extern s32 mapPrimPoolSize;
 extern s32 mapPrimPoolNext;
 extern u16 mapPrimTotal;
 extern s16 mapViewQuadrant;
-extern s32 mapModelWorkPtr;
 
 #endif

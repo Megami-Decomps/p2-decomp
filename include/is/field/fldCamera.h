@@ -30,9 +30,9 @@ s32 *dbgGetPadMoveVec(s32);
 s32 fldCameraGetZoom(void);
 void dbgEventBgRotateCamera(void);
 extern char dbgEventBgTable[64];
+extern VECTOR cmbFocusOffsetTable[4];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s8 dbgEventBgFlag[4];
-extern u8 cmbFocusOffsetTable[64];
 
 #endif

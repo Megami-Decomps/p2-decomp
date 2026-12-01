@@ -228,7 +228,7 @@ INCLUDE_ASM(fldCmd_SetBranchIndex);
 void fldCmd_BANKLOAD(s32 *a1, u8 *a2)
 {
     s32 id = *a1;
-    s32 on = sndEventSoundOn;
+    s32 on = fldLocation.sndEventSoundOn;
     u8 *p = a2;
 
     if (on == 1 && id == 0) {

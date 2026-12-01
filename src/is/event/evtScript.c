@@ -51,12 +51,12 @@ INCLUDE_ASM(dbgEventSelectInit);
 
 void evtMesFadeReset(void)
 {
-    s32 *p = evtMesFadeBuf;
+    s32 *p = fldLocation.evtMesFadeBuf;
 
     do {
         *p = -1;
         p++;
-    } while (p != &evtMesFadeOut);
+    } while (p != &fldLocation.evtMesFadeOut);
 }
 
 void evtMesClearChars(void)
@@ -66,7 +66,7 @@ void evtMesClearChars(void)
 
 void evtClearMesBandActive(void)
 {
-    evtMesBandActive = 0;
+    fldLocation.evtMesBandActive = 0;
 }
 
 INCLUDE_ASM(evtMesAddChar);
@@ -99,12 +99,12 @@ INCLUDE_ASM(evtSelectEnd);
 
 void evtPicDrawSet(void)
 {
-    evtMesBandActive = 1;
+    fldLocation.evtMesBandActive = 1;
 }
 
 void evtMesStartFadeOut()
 {
-  evtMesFadeOut = 1;
+  fldLocation.evtMesFadeOut = 1;
 }
 
 INCLUDE_ASM(evtMesApplyFadeOut);
@@ -112,7 +112,7 @@ INCLUDE_ASM(evtMesApplyFadeOut);
 void evtSelectDrawPrompt(void)
 {
     if (menuMesBandCloseGetB()) {
-        fontDrawStr(evtSelectPrompt, 54, 200, 14, 14, 0x12, 0xFFFFFFFF, -1, 255);
+        fontDrawStr(fldLocation.evtSelectPrompt, 54, 200, 14, 14, 0x12, 0xFFFFFFFF, -1, 255);
     }
 }
 
@@ -140,12 +140,12 @@ void evtWorkAllocMes(void)
     s32 *p;
 
     evtWork = sysMemZalloc(0x1914);
-    p = evtMesFadeBuf;
+    p = fldLocation.evtMesFadeBuf;
     *p = -1;
     do {
         p++;
         *p = -1;
-    } while (p != &evtMesFadeOut);
+    } while (p != &fldLocation.evtMesFadeOut);
 }
 #else
 INCLUDE_ASM(evtWorkAllocMes);
@@ -159,7 +159,7 @@ void evtUpdatePartyPanel(void)
 
     if (cmbPlayerBusy[0]) {
         if (evtGetPartyMoveState()) {
-            for (p = evtMesFadeBuf; p != &evtMesFadeOut; p++) {
+            for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeOut; p++) {
                 *p = -1;
             }
             menuSetPartyMoveStatusMode(3);
@@ -180,7 +180,7 @@ INCLUDE_ASM(evtUpdatePartyPanel);
 
 void evtMesBoxClose(void)
 {
-    evtMesBandActive = 0;
+    fldLocation.evtMesBandActive = 0;
     menuMesBandClose(0);
 }
 
@@ -221,14 +221,14 @@ void evtDraw(void)
         if (code == 0xFFFF) {
             break;
         }
-        if (n == 0 && evtMesFadeOut) {
-            evtMesFadeOut = 0;
-            evtMesFadeOutCount = 0;
-            evtMesFadeOutAlpha[0] = 0;
+        if (n == 0 && fldLocation.evtMesFadeOut) {
+            fldLocation.evtMesFadeOut = 0;
+            fldLocation.evtMesFadeOutCount = 0;
+            fldLocation.evtMesFadeOutAlpha = 0;
             menuAddMesBandCount(100);
             code = c->code;
         }
-        if (evtMesArg) {
+        if (fldLocation.evtMesArg) {
             str[1] = code >> 8;
             str[0] = c->code;
         } else {
@@ -273,14 +273,14 @@ void evtMesDraw()
         if (code == 0xFFFF) {
             break;
         }
-        if (!n && evtMesFadeOut) {
-            evtMesFadeOut = 0;
-            evtMesFadeOutCount = 0;
-            evtMesFadeOutAlpha[0] = 0;
+        if (!n && fldLocation.evtMesFadeOut) {
+            fldLocation.evtMesFadeOut = 0;
+            fldLocation.evtMesFadeOutCount = 0;
+            fldLocation.evtMesFadeOutAlpha = 0;
             menuAddMesBandCount(100);
             code = c->code;
         }
-        if (evtMesArg) {
+        if (fldLocation.evtMesArg) {
             buf.b[1] = code >> 8;
             buf.b[0] = c->code;
         } else {
@@ -327,7 +327,7 @@ INCLUDE_ASM(evtMesCtrl_SetPos);
 
 s32 evtMesGetFlag(void)
 {
-    return evtMesFlag;
+    return fldLocation.evtMesFlag;
 }
 
 #ifdef NON_MATCHING
@@ -370,7 +370,7 @@ s32 evtMesCtrl_PartyName(evtMesCtrlPartyNameWork_t *a1, s32 a2, u32 *a3)
     s32 *tail;
     u16 x;
 
-    arg = evtMesArg;
+    arg = fldLocation.evtMesArg;
     id = *a1->code;
     *a3 = 1;
     name = &sysGameWork.table[2 * id + 7].battleStats[2];

@@ -132,7 +132,7 @@ s32 btlCheckContactEnabled(void)
         }
     }
     result = i < frmUnitWork->count;
-    if (sysBattleArea != 41 && btlCheckNoEscapeArea() == 1) {
+    if (fldLocation.sysBattleArea != 41 && btlCheckNoEscapeArea() == 1) {
         return 0;
     }
     return result;

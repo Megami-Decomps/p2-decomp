@@ -281,7 +281,7 @@ void fldSetQuestMapData(void *data)
 /* 2 of 28 words differ: 2 register-only words: lui of cmbCharaEventCount is v1 in retail, v0 ours; early return, result var and nested call shapes tried */
 s32 fldReloadQuestFloor(void)
 {
-    if (!sndEventSoundOn) {
+    if (!fldLocation.sndEventSoundOn) {
         return 0;
     }
     fldReloadQuest(fldGetQuestId(), 1);
@@ -340,29 +340,29 @@ INCLUDE_ASM(func_089813AC);
 
 void fldTimerStop()
 {
-  fldTimerRunning = 0;
+  fldLocation.fldTimerRunning = 0;
 }
 
 void fldPauseTimer()
 {
-  fldTimerRunning = 2;
+  fldLocation.fldTimerRunning = 2;
 }
 
 void fldStartTimer()
 {
-  fldTimerRunning = 1;
+  fldLocation.fldTimerRunning = 1;
 }
 
 s32 fldGetTimerFrames()
 {
-  return fldTimerFrames;
+  return fldLocation.fldTimerFrames;
 }
 
 INCLUDE_ASM(fldTimerStartMove);
 
 void fldTimerUpdateMove(void)
 {
-    if (fldTimerRunning && fldTimerFlag) {
+    if (fldLocation.fldTimerRunning && fldTimerFlag) {
         if (menuMoveUpdate(5, &fldTimerMove) == 0) {
             fldTimerFlag = 0;
         }
@@ -382,7 +382,7 @@ void fldTimerDraw(void)
     s16 sx;
     s16 sy;
 
-    if (!fldTimerRunning || !fldTimerMode) {
+    if (!fldLocation.fldTimerRunning || !fldTimerMode) {
         return;
     }
     alpha = (s16)(fldTimerMove.alpha >> 16);
@@ -394,8 +394,8 @@ void fldTimerDraw(void)
     menuDrawRect(27, sx, sy, 129, 17, (204 * alpha / 100) << 24, (204 * alpha / 100) << 24, frame, frame);
     color = ((255 * alpha / 100) << 24) | 0xFFFFFF;
     drawCmdCreateSprite(50, 27, color, 0.0f, 0.0f, 64.0f, 16.0f, x + 3, y + 1);
-    sec = (u32)fldTimerFrames % 60;
-    menuDrawDigitChars((u8 *)sysSplitDigits((u32)fldTimerFrames / 60) + 2, 27, sx + 70, sy + 3, 3, 0, 1, color);
+    sec = (u32)fldLocation.fldTimerFrames % 60;
+    menuDrawDigitChars((u8 *)sysSplitDigits((u32)fldLocation.fldTimerFrames / 60) + 2, 27, sx + 70, sy + 3, 3, 0, 1, color);
     if ((u32)sysTaskFrameCount % 60 >= 31) {
         menuDrawDigit(11, 27, sx + 97, sy + 2, color);
     }

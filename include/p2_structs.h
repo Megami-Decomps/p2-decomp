@@ -10977,7 +10977,8 @@ typedef struct bngUpdateRoundEndWorkB_tag {  /* bngCalledBalls_t with field_8..1
     u8 gameBufUnused[0x30];
 } bngUpdateRoundEndWorkB_t;  /* 0x4c */
 
-typedef union fldLocationB_tag {  /* IS fldLocation 08e56e2c: dword read over an s16 array */
+
+typedef union fldLocationB_tag {  /* EP fldLocation: dword read over an s16 array */
     s32 word;
     s16 half[1];  /* IDB declares half[] (unsized); gcc rejects that in a union */
 } fldLocationB_t;
@@ -33417,17 +33418,218 @@ typedef struct crtCallback_tag {  /* entry of the 16 entry callback list at IS 0
     void (*func)(void);
 } crtCallback_t;  /* 0x18 */
 
-typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c; fldEnterMap stores its arguments here */
-    u8 map;  /* 0x0 index into dbgDungeonTable / fldMapBgmTable, < 45 */
-    u8 floor;  /* 0x1 */
-    u8 pad_2[0x1];
-    u8 x;  /* 0x3 */
-    u8 y;  /* 0x4 */
-    u8 pad_5[0x2];
-    u8 cellWidth;  /* 0x7 fldMapCellWidth */
-    u8 cellHeight;  /* 0x8 fldMapCellHeight */
-    u8 dir;  /* 0x9 */
-} fldLocation_t;  /* 0xa; the game clears 0x249c bytes from here, through sysModeRequest */
+typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one base in retail */
+    union {
+        u16 mapFloor;  /* 0x0 lhu, compared with 0x316 (map 0x16, floor 3) */
+        struct { u8 map; u8 floor; };  /* 0x0, 0x1 lbu */
+    };
+    s8 field_2;  /* 0x2 lb1 sb2 */
+    s8 x;  /* 0x3 lb56 lbu4 sb33 */
+    s8 y;  /* 0x4 lb50 lbu4 sb34 */
+    u8 field_5;  /* 0x5 lbu24 sb2 */
+    u8 field_6;  /* 0x6 lbu10 sb2 */
+    u8 cellWidth;  /* 0x7 lbu30 sb2 */
+    u8 cellHeight;  /* 0x8 lbu20 sb2 */
+    u8 dir;  /* 0x9 lbu50 sb26 */
+    u8 field_a;  /* 0xa lbu4 sb2 */
+    u8 pad_b[0x1];
+    s32 field_c;  /* 0xc lw4 */
+    s32 field_10;  /* 0x10 lw2 */
+    s32 field_14;  /* 0x14 lw4 */
+    s32 field_18;  /* 0x18 lw2 */
+    u8 pad_1c[0x4];
+    s32 field_20;  /* 0x20 lbu2 lw4 sw2 */
+    s32 field_24;  /* 0x24 lw2 sw8 */
+    u16 field_28[16];  /* 0x28 cmbLoadMapEntry sh +0x28 indexed, lhu +0x2c */
+    s32 field_48;  /* 0x48 sw10 */
+    u8 fldMapBufStorage[0x1000];  /* 0x4c */
+    s32 field_104c;  /* 0x104c sw2 */
+    s32 field_1050;  /* 0x1050 lw4 sw2 */
+    s32 field_1054;  /* 0x1054 lw4 sw2 */
+    s32 field_1058;  /* 0x1058 lw4 sw2 */
+    s32 field_105c;  /* 0x105c lw4 sw2 */
+    u8 *fldCurMapBuf;  /* 0x1060 lw16 sw8 */
+    s32 field_1064;  /* 0x1064 sw4 */
+    u8 cmbNameWork;  /* 0x1068 lbu6 sb2 */
+    u8 field_1069;  /* 0x1069 lbu2 sb2 */
+    u16 field_106a;  /* 0x106a sh2 */
+    u16 field_106c;  /* 0x106c lhu2 sh2 */
+    u16 field_106e;  /* 0x106e lhu2 sh2 */
+    u16 field_1070;  /* 0x1070 lhu2 sh2 */
+    u16 field_1072;  /* 0x1072 lhu2 sh2 */
+    u16 field_1074;  /* 0x1074 lhu2 sh2 */
+    u8 pad_1076[0x2];
+    s32 field_1078;  /* 0x1078 lw5 sw4 */
+    u8 pad_107c[0x4];
+    btlEcmWorkScrBuf_t *cmbScriptBuf;  /* 0x1080 lw4 sw4 */
+    s32 id;  /* 0x1084 lw6 sw8 */
+    u16 cmbBankLoadIndex[5];  /* 0x1088 */
+    u8 pad_1092[0x2];
+    s32 field_1094;  /* 0x1094 lw2 sw2 */
+    s32 sysModeRequest;  /* 0x1098 lw28 sw83 */
+    s32 sysModeCurrent;  /* 0x109c lw22 sw5 */
+    s32 sysModeCurrentHigh;  /* 0x10a0 lw4 sw10 */
+    s32 sysModePrev;  /* 0x10a4 lw20 sw18 */
+    s32 field_10a8;  /* 0x10a8 sw6 */
+    s32 field_10ac;  /* 0x10ac sw45 */
+    s32 field_10b0;  /* 0x10b0 sw33 */
+    s32 field_10b4;  /* 0x10b4 sw10 */
+    s32 field_10b8;  /* 0x10b8 sw10 */
+    s32 field_10bc;  /* 0x10bc sw10 */
+    u16 field_10c0;  /* 0x10c0 sh10 */
+    u16 field_10c2;  /* 0x10c2 sh2 */
+    u16 field_10c4;  /* 0x10c4 sh4 */
+    u8 pad_10c6[0x6];
+    s32 fldTimerRunning;  /* 0x10cc lw8 sw14 */
+    s32 field_10d0;  /* 0x10d0 lw2 sw10 */
+    s32 fldTimerFrames;  /* 0x10d4 lw4 sw8 */
+    s32 field_10d8;  /* 0x10d8 sw2 */
+    s32 field_10dc;  /* 0x10dc sw2 */
+    s32 field_10e0;  /* 0x10e0 sw2 */
+    s32 field_10e4;  /* 0x10e4 sw2 */
+    s32 field_10e8;  /* 0x10e8 sw1 */
+    s32 field_10ec;  /* 0x10ec sw2 */
+    u8 sysModeTitleFlagD;  /* 0x10f0 lbu6 sb6 */
+    u8 pad_10f1[0x3];
+    s32 field_10f4;  /* 0x10f4 lw4 sw2 */
+    sysGameRec_t *btlGameRecs;  /* 0x10f8 lw70 sw2 */
+    sysGameRec_t *btlMemberRecTable;  /* 0x10fc lw75 sw2 */
+    s32 field_1100;  /* 0x1100 lw2 sw2 */
+    u8 sysPartyCount;  /* 0x1104 lbu46 sb8 */
+    u8 sysPartyIds[7];  /* 0x1105 */
+    s32 encCount;  /* 0x110c lw12 sw6 */
+    s16 sysBattleArea;  /* 0x1110 lh22 lhu2 sh14 */
+    s16 encAreaSetIndex;  /* 0x1112 lh10 sh4 */
+    s16 encSetSlot;  /* 0x1114 lh2 */
+    s16 encGroupSlot;  /* 0x1116  */
+    u8 encGroupUnits[4];  /* 0x1118 */
+    u8 pad_111c[0x1];
+    u8 btlStartAreaPackLoadEndB;  /* 0x111d sb2 */
+    u8 pad_111e[0x1];
+    u8 btlInitBattleEndB;  /* 0x111f  */
+    u8 field_1120;  /* 0x1120 lbu2 */
+    u8 encResultFlag;  /* 0x1121 lbu4 */
+    u8 pad_1122[0x2];
+    s32 field_1124;  /* 0x1124 sw2 */
+    u8 pad_1128[0x2c];
+    u8 dbgMmpValue;  /* 0x1154 lbu70 sb18 */
+    u8 field_1155;  /* 0x1155 lbu2 sb20 */
+    u8 field_1156;  /* 0x1156 lbu2 sb21 */
+    s8 field_1157;  /* 0x1157 lb6 lbu2 sb10 */
+    s16 field_1158;  /* 0x1158 lh4 sh7 */
+    s16 field_115a;  /* 0x115a lh4 sh6 */
+    u16 field_115c;  /* 0x115c sh7 */
+    u16 field_115e;  /* 0x115e sh7 */
+    menuWin_t *cmpSystemWin;  /* 0x1160 lw12 sw10 */
+    s16 casTableNo;  /* 0x1164 lh4 sh2 */
+    s16 eflwEventId;  /* 0x1166 lh32 lhu20 sh43 */
+    s16 eflwBranchIndex;  /* 0x1168 lh8 lhu6 sh19 */
+    u16 field_116a;  /* 0x116a lhu2 */
+    u8 pad_116c[0x2];
+    u8 field_116e;  /* 0x116e sb4 */
+    u8 field_116f;  /* 0x116f sb4 */
+    u8 field_1170;  /* 0x1170 sb4 */
+    u8 field_1171;  /* 0x1171 sb6 */
+    u8 pad_1172[0x2];
+    s32 mapInitDrawValueB;  /* 0x1174 sw6 */
+    s32 field_1178;  /* 0x1178 sw5 */
+    s32 field_117c;  /* 0x117c sw6 */
+    u8 pad_1180[0x4];
+    u16 sysGameResetStateValueB[32];  /* 0x1184 */
+    u8 fldCmdNameWork[0x44];  /* 0x11c4 */
+    s32 cmpSetStatusPersonaIdValueB;  /* 0x1208 lw2 sw6 */
+    s32 evtSelectCursorSprite;  /* 0x120c lw6 sw12 */
+    s32 field_1210;  /* 0x1210 sw8 */
+    s16 mmpAnalyzeRecBuf[0x100];  /* 0x1214 */
+    u8 mmpAnalyzeInitListEndB[0x200];  /* 0x1414 */
+    s32 evtPressBuf;  /* 0x1614 lw18 sw4 */
+    s32 field_1618;  /* 0x1618 lw2 sw12 */
+    s32 evtSelectActive;  /* 0x161c lw4 sw10 */
+    s32 evtSelectOn;  /* 0x1620 lw2 sw15 */
+    s32 evtSelectLayout;  /* 0x1624 lw10 sw2 */
+    s32 evtSelectCancelled;  /* 0x1628 lw6 sw14 */
+    s32 evtSelectCount;  /* 0x162c lw22 sw8 */
+    s32 evtSelectCursor;  /* 0x1630 lw22 sw21 */
+    s32 evtSelectTextRow;  /* 0x1634 sw2 */
+    u8 evtSelectTexts[16][128];  /* 0x1638 */
+    u32 evtSelectAnim[10];  /* 0x1e38 */
+    s32 field_1e60;  /* 0x1e60 lw2 sw10 */
+    u8 pad_1e64[0x40];
+    u8 evtSelectBuf[0x454];  /* 0x1ea4 */
+    s32 evtSelectTextX;  /* 0x22f8 sw10 */
+    s32 evtSelectTextY;  /* 0x22fc sw10 */
+    s32 evtSelectCursorFade;  /* 0x2300 sw2 */
+    char *evtSelectPrompt;  /* 0x2304 lw2 sw4 */
+    s32 evtMesFadeBuf[7];  /* 0x2308 */
+    s32 evtMesFadeOut;  /* 0x2324 lw12 sw18 */
+    s32 evtMesFadeOutCount;  /* 0x2328 lw4 sw14 */
+    s32 evtMesFadeOutAlpha;  /* 0x232c lw6 sw14 */
+    u8 pad_2330[0x4];
+    s32 evtMesBandActive;  /* 0x2334 sw18 */
+    s32 menuCursorRepeat;  /* 0x2338 lw18 sw64 */
+    s32 field_233c;  /* 0x233c lw5 sw2 */
+    s32 mmpMemberWork;  /* 0x2340 sw14 */
+    s32 field_2344;  /* 0x2344 sw10 */
+    s32 field_2348;  /* 0x2348 sw10 */
+    s32 field_234c;  /* 0x234c sw10 */
+    s32 field_2350;  /* 0x2350 sw10 */
+    s32 datFlagSkillWork[20];  /* 0x2354 */
+    s32 stsStatBonus[5];  /* 0x23a4 */
+    s32 menuGaugeAnim;  /* 0x23b8 lw4 sw8 */
+    s32 evtPicAltPos;  /* 0x23bc lw4 sw6 */
+    s32 field_23c0;  /* 0x23c0 lw6 sw6 */
+    s32 field_23c4;  /* 0x23c4 sw2 */
+    s32 field_23c8;  /* 0x23c8 lw2 sw2 */
+    s32 field_23cc;  /* 0x23cc lw2 sw2 */
+    s32 field_23d0;  /* 0x23d0 lw4 sw2 */
+    s32 field_23d4;  /* 0x23d4 sw2 */
+    s32 field_23d8;  /* 0x23d8 lw2 sw10 */
+    s32 field_23dc;  /* 0x23dc lw2 sw2 */
+    s32 field_23e0;  /* 0x23e0 lw2 sw8 */
+    s32 field_23e4;  /* 0x23e4 lw4 sw4 */
+    s32 field_23e8;  /* 0x23e8 sw2 */
+    s32 field_23ec;  /* 0x23ec lw2 sw2 */
+    s32 field_23f0;  /* 0x23f0 lw4 sw5 */
+    u16 *fontStrArg_0;  /* 0x23f4 lw12 sw40 */
+    u16 *fontStrArg_1;  /* 0x23f8 lw10 sw12 */
+    u16 *fontStrArg_2;  /* 0x23fc lw10 */
+    u16 *fontStrArg_3;  /* 0x2400 lw10 */
+    u16 *fontDrawStrCenterValueC;  /* 0x2404 lw10 */
+    u16 *fontDrawStrCenterValueD;  /* 0x2408 lw10 */
+    u16 *fontStrArg_6;  /* 0x240c lw10 */
+    u16 *fontStrArg_7;  /* 0x2410 lw10 */
+    u16 *fontStrArg_8;  /* 0x2414 lw10 */
+    u16 *fontStrArg_9;  /* 0x2418 lw10 */
+    s32 menuSavedCursors;  /* 0x241c lw2 sw2 */
+    s32 cmpItemSavedCursor;  /* 0x2420 lw2 sw4 */
+    s32 cmpAnalyzeSavedCursor;  /* 0x2424 lw2 sw4 */
+    s32 cmpTacticsSavedCursor;  /* 0x2428 lw2 sw4 */
+    s32 cmpSystemSavedCursor;  /* 0x242c lw2 sw4 */
+    s32 cmpConfigSavedCursor;  /* 0x2430 lw3 sw5 */
+    s32 mmpMemberLastId;  /* 0x2434 lw2 sw4 */
+    s32 field_2438;  /* 0x2438 sw2 */
+    s32 field_243c;  /* 0x243c sw2 */
+    s32 field_2440;  /* 0x2440 sw2 */
+    s32 field_2444;  /* 0x2444 sw2 */
+    s32 cmpEquipSavedMemberId;  /* 0x2448 lw2 sw4 */
+    s32 menuSavedCursor[4];  /* 0x244c */
+    s32 menuIndexWork;  /* 0x245c lw2 sw4 */
+    s32 field_2460;  /* 0x2460 sw2 */
+    s32 field_2464;  /* 0x2464 sw2 */
+    s32 field_2468;  /* 0x2468 sw2 */
+    s32 field_246c;  /* 0x246c sw2 */
+    s32 evtMesFlag;  /* 0x2470 lw2 sw4 */
+    s32 sndEventSoundOn;  /* 0x2474 lw207 sw8 */
+    s32 evtMesArg;  /* 0x2478 lw30 sw16 */
+    s32 field_247c;  /* 0x247c lw4 sw6 */
+    s32 fldQuestLoaded;  /* 0x2480 lw2 sw8 */
+    s32 field_2484;  /* 0x2484 sw4 */
+    s32 field_2488;  /* 0x2488 sw2 */
+    s32 field_248c;  /* 0x248c sw2 */
+    s32 field_2490;  /* 0x2490 lw4 sw8 */
+    s32 field_2494;  /* 0x2494 sw4 */
+    s32 field_2498;  /* 0x2498 lw2 sw4 */
+} fldLocation_t;  /* 0x249c; sysGameMainLoop clears it */
 
 typedef struct dbgDungeonEntry_tag {  /* IS dbgDungeonTable 08c232b8 [46]: DNG TEST start per map */
     s32 floor;
@@ -37356,18 +37558,6 @@ typedef struct mapDrawModelWork_tag {
 } mapDrawModelWork_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
-typedef struct fldLocationRec_tag {
-    u8 mesValue;
-    u8 mesAddCharValue;
-    u8 pad_2[0x2306];
-    s32 picValue;
-    u8 pad_230c[0x34];
-    s32 setupUnitStatsValue;
-    u8 pad_2344[0x10];
-    s32 setupUnitStatsFromValue;
-    u8 pad_2358[0x10];
-    s32 setupUnitStatsFromValueB;
-} fldLocationRec_t;  /* 0x236c */
 #ifndef P2_EP
 #endif
 typedef struct fldCmdPUSHWork_tag {

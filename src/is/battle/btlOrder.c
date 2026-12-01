@@ -729,7 +729,7 @@ void btlCmdMenuMemberDecide(void)
 s32 btlCheckSkillBlocked(datSkill skillId)
 {
     s32 v1 = (s16)skillId;
-    if ((sysRequestBattleValueB || btlCheckNoEscapeArea() == 1) && v1 == 78)
+    if ((fldLocation.encGroupUnits[1] || btlCheckNoEscapeArea() == 1) && v1 == 78)
         return 16;
     if (btlValueWork[v1].flags & 0x10)
         return -1;

@@ -105,7 +105,7 @@ void sceGiqPictureSetWrap(sceGiqPicture_t *a1, char a2, char a3);
 s32 sceGiqPictureGetWrap(sceGiqPicture_t *a1);
 sceGiqImage_t *sceGiqPictureGetImage(sceGiqPicture_t *);
 sceGiqImage_t *sceGiqPictureGetPalette(sceGiqPicture_t *a1);
-s32 sceGiqPictureGetPalettePixels(sceGiqPicture_t *a1, s32 a2, s32 a3);
+void *sceGiqPictureGetPalettePixels(sceGiqPicture_t *a1, s32 a2, s32 a3);
 s32 sceGiqPictureGetImagePlaneCount(sceGiqPicture_t *a1);
 s32 sceGiqPictureGetImagePlane(sceGiqPicture_t *a1);
 s32 sceGiqPictureGetPaletteOffset(sceGiqPicture_t *a1);

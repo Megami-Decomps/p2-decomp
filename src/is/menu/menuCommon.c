@@ -49,12 +49,12 @@ INCLUDE_ASM(menuCheckPadRepeat);
 
 s32 menuGetCursorRepeat()
 {
-  return menuCursorRepeat;
+  return fldLocation.menuCursorRepeat;
 }
 
 void menuSetCursorRepeat(s32 on)
 {
-  menuCursorRepeat = on;
+  fldLocation.menuCursorRepeat = on;
 }
 
 #ifdef NON_MATCHING
@@ -674,7 +674,7 @@ INCLUDE_ASM(menuListMovePage);
 void menuUpdateCursorRepeat(void)
 {
     if (!sysGetPadHeld()) {
-        menuCursorRepeat = 0;
+        fldLocation.menuCursorRepeat = 0;
     }
 }
 
@@ -696,12 +696,12 @@ INCLUDE_ASM(menuStripCheckDone);
 
 void menuGaugeAnimFinish()
 {
-  menuGaugeAnim = 99;
+  fldLocation.menuGaugeAnim = 99;
 }
 
 void menuGaugeAnimReset()
 {
-  menuGaugeAnim = 0;
+  fldLocation.menuGaugeAnim = 0;
 }
 
 INCLUDE_ASM(menuGaugeAnimStep);

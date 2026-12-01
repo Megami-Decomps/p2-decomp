@@ -8,7 +8,7 @@
 
 void fldCmd_StopEventSound(s32 *a1, u8 *a2)
 {
-    if (sndEventSoundOn) {
+    if (fldLocation.sndEventSoundOn) {
         sndStopStream(0);
     } else {
         sndStopEventSound(scrGetArgValue(*a1));

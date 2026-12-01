@@ -928,7 +928,7 @@ void saveSetDataBufNop(void)
 
 void evtClearMesArg()
 {
-  evtMesArg = 0;
+  fldLocation.evtMesArg = 0;
 }
 
 INCLUDE_ASM(qstExitQuest);

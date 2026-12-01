@@ -3,7 +3,7 @@
 #include "section/bss_0001.h"
 
 static inline sysGameRec_t *getMemberRec(s16 id) {
-    sysGameRec_t *rec = btlMemberRecTable;
+    sysGameRec_t *rec = fldLocation.btlMemberRecTable;
     s32 i;
     for (i = 0; i < 6; i++, rec++) {
         if (rec->id == id) {

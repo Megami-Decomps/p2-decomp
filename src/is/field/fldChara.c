@@ -426,7 +426,7 @@ s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
     s32 i;
     s32 r;
 
-    if (sndEventSoundOn) {
+    if (fldLocation.sndEventSoundOn) {
         if (a1 == 1) {
             return 13;
         }

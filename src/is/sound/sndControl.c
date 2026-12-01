@@ -301,7 +301,7 @@ void sndPlayEventSe(s32 id)
 {
     s32 i;
 
-    if (sndEventSoundOn && !cmbGetExitEvent()) {
+    if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
         sndPlaySe(33, id);
         return;
     }
@@ -355,7 +355,7 @@ s32 sndCheckEventSound(s32 id)
     s32 result;
     s32 none = 0;
 
-    if (sndEventSoundOn) {
+    if (fldLocation.sndEventSoundOn) {
         return none;
     }
     if (id < 0) {
@@ -1208,7 +1208,7 @@ s32 sndRequestEventSound(s32 id, s32 vol)
     s32 idx;
     s32 i;
 
-    if (sndEventSoundOn && !cmbGetExitEvent()) {
+    if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
         if (id < 288) {
             return sndStreamRequestWait(id, 0, 0x8000);
         }
@@ -1230,7 +1230,7 @@ s32 sndRequestEventSound(s32 id, s32 vol)
         bgm = sndEventBgmTable[idx];
         if ((u32)(bgm + 3) < 2) {
             if (bgm == -2) {
-                sndLoadEventBanks(eflwEventId);
+                sndLoadEventBanks(fldLocation.eflwEventId);
             }
             if (id == 12636 && vol >= 0x4000) {
                 for (i = 33; i < 65; i++) {

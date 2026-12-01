@@ -721,14 +721,14 @@ void cmbSetMapChara(u8 index, s8 x, s8 z)
     cmbChara_t *chara;
     s32 bank;
 
-    if (sndEventSoundOn) {
+    if (fldLocation.sndEventSoundOn) {
         rec = slot->rec;
         chara = &cmbCharas[rec];
         if (!chara->flag) {
             cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)fldMapEvents->hdr[index].dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
             slot = &cmbMapCharaSlots[index];
             slot->timer = 90;
-            if (!sndEventSoundOn) {
+            if (!fldLocation.sndEventSoundOn) {
                 return;
             }
             goto check;
@@ -739,7 +739,7 @@ void cmbSetMapChara(u8 index, s8 x, s8 z)
     }
     slot = &cmbMapCharaSlots[index];
     slot->timer = 90;
-    if (!sndEventSoundOn) {
+    if (!fldLocation.sndEventSoundOn) {
         return;
     }
 check:
@@ -783,7 +783,7 @@ void cmbUpdateMapChara(u8 index, s8 x, s8 z)
             cmbCharas[i].anim = (u8)hdr->kind;
             slot->bank = hdr->bank;
             slot->anim = (u8)hdr->kind;
-            if (sndEventSoundOn) {
+            if (fldLocation.sndEventSoundOn) {
                 slot->anim = dbgEditorInitWorkProc(hdr->bank, 1);
             }
             slot->rec = i;

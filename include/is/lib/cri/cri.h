@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 criFs_CalculateWorkSizeForLibrary(s32 *a1, u32 *a2);
-void criFs_Initialize(s32 *a1, s32 a2, s32 a3);
+void criFs_Initialize(s32 *a1, char *buf, s32 size);
 s32 criFs_CheckConfig(s32 *a1);
 s32 criFs_InitializeProc(s32 a1, s32 a2);
 s32 criFs_InitializeModules(s32 *a1, s32 a2, s32 a3);
@@ -180,7 +180,7 @@ s32 criFs_AllocWork(s32 a1);
 void criFsBinder_FreeWork(s32 a1);
 s32 criUserHeap_AllocLocked(criUserHeapAllocWork_t *criWork8A7BEC0, s32 a2);
 void criFsBinder_FreeWorkLocked(s32 *a1, s32 a2);
-void criFsBinder_SetUserHeap(s32 a1, s32 a2, s32 a3);
+void criFsBinder_SetUserHeap(char *(*alloc)(s32, size_t), void (*free)(void *, void *), s32 a3);
 s32 criFsBinder_LookupIdProcD(u32 a1);
 s32 criFsBinder_LookupIdProcE(u32 a1);
 void criFsBinder_SetUserHeapProc(u32 *a1, u32 *a2, u32 *a3);
@@ -396,7 +396,7 @@ s32 criFsList_InitCalcC(char flags, u32 a2, s32 a3);
 s32 fileLoadDrmFileSet(s32);
 s32 criFsList_InitGetE(void);
 s32 criFsList_InitProcF(const char *a1);
-void crifsioutil_SetDnasExt(s32 a1, criFsBinderBindDirectoryWork_t *criWork8A6686C);
+void crifsioutil_SetDnasExt(s32 (*ioctl)(SceUID), const char *ext);
 s32 criFsList_InitGetF(void);
 s32 criFsList_InitGetG(void);
 s32 crifsioutil_CheckRootPath(const char *a1);
@@ -654,7 +654,7 @@ s32 (*criCs_Leave(s32 *a1))(u32, u32, u32, u32, u32);
 const char *criErr_GetMessage(const char *a1);
 void criErr_Printf(const char *a1, void *a2, void *a3, s32 a4, s32 a5, void *a6, s32 a7, s32 a8, s32 a9, s32 a10);
 void criErr_SetCallbackCalc(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
-void criErr_SetCallback(s32 (*a1)(u32, u32, u32, u32, u32));
+void criErr_SetCallback(void (*a1)(const char *, void *, void *, char *, s32, s32, s32, s32, s32, s32));
 s32 criErr_GetCountSet(s32);
 s32 criErr_GetCount(s32 a1);
 void criErr_ResetCount(s32 a1);
