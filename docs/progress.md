@@ -1,0 +1,39 @@
+# Progress
+
+`tools/bin/progress` measures the build, after `tools/bin/ninja`:
+
+```
+tools/bin/progress report                       # build/progress.json and a TSV of the totals
+tools/bin/progress site build/site [--history FILE]
+```
+
+It takes the units from `objdiff.json` and each unit's functions from its asm object (the function
+symbols of `.text`; bytes are their sizes). A function counts as C when the unit's C object defines it
+without the `NAME.NON_MATCHING` marker an `INCLUDE_ASM` brings. A draft is a function the source keeps
+behind `#ifdef NON_MATCHING`; the build takes its asm, so it counts as asm. C counts only for a game
+whose last build passed `prx check` (`build/<game>/check.txt`), which proves the linked image equals the
+original; `site` refuses a game without it.
+
+`build/progress.json` has per game, per unit and per function: `functions`, `c_functions`, `bytes`,
+`c_bytes`, `drafts`, and each function's `state` (`c`, `asm` or `draft`), plus `image_match` and
+`prx_match` per game.
+
+## Site
+
+`progress site DIR` writes:
+
+| File | Contents |
+|------|----------|
+| `index.html` | totals per game, history chart, unit tables (filter, click a header to sort) |
+| `report.json` | the report the page was made from, with the commit and date |
+| `history.json` | one entry per published commit, oldest first: the totals per game |
+| `badges/<game>-code.json`, `badges/<game>-functions.json` | shields.io endpoint badges |
+
+`--history FILE` is the `history.json` of the previous site; this commit's entry is added to it,
+replacing one for the same commit. `--commit` and `--date` default to `HEAD` and its commit date,
+`--repo` to the repository of a GitHub Actions run (for the commit link).
+
+On a push to `main` with the originals available, CI fetches `history.json` from the published site
+(a 404 starts a new history, any other failure stops the publish), runs `progress site build/site`
+and deploys it to GitHub Pages from a separate job that alone holds the Pages token. Pushes to `main`
+publish one at a time so each extends the last history.

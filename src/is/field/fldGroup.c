@@ -1,0 +1,183 @@
+#include "common.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "event/evtModelList.h"
+#include "field/fldCityMap.h"
+#include "field/fldGroup.h"
+#include "lib/crt/crt0.h"
+#include "sound/sndControl.h"
+
+INCLUDE_ASM(fldCmd_FADEINSIDE_t3);
+
+void fldCmd_FADEOUTSIDE_t3(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_FADEWAIT_t3);
+
+void fldCmd_SE_t3(s32 *a1, u8 *a2)
+{
+  sndPlayEventBankSe(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_BGM_t3(s32 *args, u8 *state)
+{
+    btlGetScratchBufNopB(args[0]);
+    *state = 3;
+}
+
+void fldCmd_SNDFADE_t3(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_SNDFADEOUT_t3(fldCmdSNDFADEOUTT3Work_t *a1, u8 *a2)
+{
+    fldRequestCityMapNop(a1->state);
+    *a2 = 3;
+}
+
+void fldCmd_SNDSTOP_t3(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_SNDWAIT_t3(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_GETSNDREQ_t3(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_SYMBOL_SET);
+
+void fldCmd_MOVIE2MMP_t3(u32 *a1, u8 *a2)
+{
+  mmpSaveCursorSpot(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldFadeInitWork);
+INCLUDE_ASM(dbgEventSelectInitDraw);
+INCLUDE_ASM(fldFadeSetParamsProc);
+INCLUDE_ASM(fldFadeSetParams);
+INCLUDE_ASM(fldFadeCheckBusy);
+INCLUDE_ASM(fldFadeSetTargetProc);
+INCLUDE_ASM(fldFadeSetTarget);
+INCLUDE_ASM(evtRunFade);
+INCLUDE_ASM(fldInitGroupWork);
+INCLUDE_ASM(fldGroupFind);
+INCLUDE_ASM(fldGroupLoad);
+INCLUDE_ASM(fldGroupLoadLoad);
+INCLUDE_ASM(fldGroupSetProc);
+INCLUDE_ASM(fldGroupSet);
+INCLUDE_ASM(fldGroupDelete);
+INCLUDE_ASM(fldGroupBlit);
+INCLUDE_ASM(fldGroupDrawPictures);
+
+void fldSpriteInitWork(efcFieldPool_t *unkWork8E9D59C)
+{
+    fldSpriteWorkPtr = (s32)unkWork8E9D59C;
+    fldSpriteWork = unkWork8E9D59C;
+    unkWork8E9D59C->animData[0].scaleB = evtPoolInit((efcFieldPoolInitWork_t *)&unkWork8E9D59C->animData[0].pos, 0x100u, 32);
+    unkWork8E9D59C->animData[0].scale = NULL;
+    unkWork8E9D59C->animData[0].flags = (s32)unkWork8E9D59C;
+}
+
+INCLUDE_ASM(fldSpriteDrawAll);
+INCLUDE_ASM(fldSpriteFind);
+INCLUDE_ASM(fldSpriteSet);
+INCLUDE_ASM(fldSpriteStartBlink);
+INCLUDE_ASM(fldSpriteStopBlink);
+INCLUDE_ASM(evtInitFadeWork);
+INCLUDE_ASM(evtStartScriptsSet);
+INCLUDE_ASM(evtStartScripts);
+
+void fldClearSpriteFlag(void)
+{
+    fldSpriteFlag = 0;
+}
+
+INCLUDE_ASM(evtClearStartScriptsFlag);
+INCLUDE_ASM(evtClearStartScriptsFlagCalc);
+
+void evtClearStartScriptsFlagCalcB(s32 a1)
+{
+    evtInitFadeWorkC_t *p;
+
+    for (p = evtFadeWork->head2[a1].next; p != NULL; p = p->next) {
+        p->flag = 0;
+    }
+}
+
+INCLUDE_ASM(evtFadeLoadListsCalc);
+INCLUDE_ASM(evtFadeLoadLists);
+
+evtFadeWork_t *evtGetFadeWork(void)
+{
+    return evtFadeWork;
+}
+
+INCLUDE_ASM(evtGetFadeWorkProc);
+INCLUDE_ASM(evtGetFadeWorkProcB);
+INCLUDE_ASM(fldObjCheckHitInRangeProc);
+INCLUDE_ASM(fldObjCheckHitInRangeProcB);
+INCLUDE_ASM(fldObjCheckHitInRange);
+INCLUDE_ASM(fldObjSetWalkOnHitProc);
+INCLUDE_ASM(dbgEditorCheckPictureHitProc);
+INCLUDE_ASM(fldCreateCharaObjSet);
+INCLUDE_ASM(fldObjCheckHitInRangeProcC);
+INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);
+INCLUDE_ASM(dbgEditorMoveCharaProc);
+INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
+INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
+INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
+INCLUDE_ASM(sysRequestClearProc);
+INCLUDE_ASM(dbgEditorMoveCharaProcB);
+INCLUDE_ASM(dbgEditorMoveCharaProcC);
+INCLUDE_ASM(sysRequestClear);
+INCLUDE_ASM(sysRequestField);
+INCLUDE_ASM(sysRequestMode3);
+INCLUDE_ASM(mapRequestExitSet);
+
+void sysSetRequestArgs(s32 a1)
+{
+  sysRequestArgs = a1;
+}
+
+INCLUDE_ASM(sysRequestBattle);
+INCLUDE_ASM(sysSetBattleEncounter);
+INCLUDE_ASM(sysRequestBattleAlt);
+INCLUDE_ASM(sysRequestMovie);
+INCLUDE_ASM(sysRequestMovieReturnEvent);
+INCLUDE_ASM(sysRequestTitle);
+INCLUDE_ASM(sysRequestEvent);
+INCLUDE_ASM(sysRequestPrepare);
+INCLUDE_ASM(fldRequestSave);
+INCLUDE_ASM(shopSetEventFileFlagSet);
+
+void shopSetEventFileFlag34(s32 a1)
+{
+    shopEventFileFlag34 = a1;
+}
+
+void shopSetEventFileFlag30(s32 a1)
+{
+    shopEventFileFlag30 = a1;
+}
+
+void shopSetEventFileFlag2c(s32 a1)
+{
+    shopEventFileFlag2c = a1;
+}
+
+INCLUDE_ASM(shopLoadForEvent);
+INCLUDE_ASM(fldRequestShop);
+INCLUDE_ASM(fldRequestShopProc);
+INCLUDE_ASM(sysRequestCasino);
+INCLUDE_ASM(sysRequestCasinoSet);
+INCLUDE_ASM(eflwDisableExitMap);
+INCLUDE_ASM(eflwRequestExitMap);
+INCLUDE_ASM(eflwGetBranchEntry);
+INCLUDE_ASM(sysRunRequest);
+INCLUDE_ASM(evtInitScriptWork);

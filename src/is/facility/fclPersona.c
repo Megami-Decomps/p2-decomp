@@ -1,0 +1,338 @@
+#include "common.h"
+#include "facility/fclPersona.h"
+#include "menu/menuCommon.h"
+#include "shop/shopMain.h"
+#include "system/sysMain.h"
+
+INCLUDE_ASM(fclPersonaMutateEffectGetParam);
+INCLUDE_ASM(fclPersonaMutateEffectDrawPoints);
+INCLUDE_ASM(fclPersonaMutateEffectDrawModel);
+INCLUDE_ASM(fclPersonaMutateEffectLoadMesWin);
+INCLUDE_ASM(fclPersonaMutateEffectLoadDone);
+INCLUDE_ASM(fclPersonaMutateEffectDrawLoad);
+INCLUDE_ASM(fclPersonaMutateEffectDrawLoadB);
+INCLUDE_ASM(fclPersonaMutateEffectDraw);
+
+void fclPersonaMutateEffectStateInitNopId0(s32 a1)
+{
+}
+
+INCLUDE_ASM(fclPersonaMutateEffectClearPersona);
+INCLUDE_ASM(fclPersonaMutateEffectGotoResetAnime);
+INCLUDE_ASM(fclPersonaMutateEffectEnd);
+INCLUDE_ASM(fclPersonaMutateEffectLoadPicture);
+INCLUDE_ASM(fclPersonaMutateEffectFadeInSprite);
+INCLUDE_ASM(fclPersonaMutateEffectStartMes);
+INCLUDE_ASM(fclPersonaMutateEffectFadeOut);
+INCLUDE_ASM(fclPersonaMutateEffectStartAnime);
+INCLUDE_ASM(fclPersonaMutateEffectResetAnime);
+INCLUDE_ASM(fclPersonaMutateEffectResetFade);
+INCLUDE_ASM(fclPersonaMutateEffectWaitLoad);
+INCLUDE_ASM(fclPersonaMutateEffectWaitInput);
+INCLUDE_ASM(fclPersonaMutateEffectWaitMes);
+INCLUDE_ASM(fclPersonaMutateEffectInit);
+INCLUDE_ASM(fclPersonaMutateEffectMain);
+INCLUDE_ASM(fclPersonaMutateEffectInitModel);
+INCLUDE_ASM(fclPersonaMutateEffectWaitModel);
+INCLUDE_ASM(fclPersonaMutateEffectShowSprite);
+INCLUDE_ASM(cdsDraw);
+INCLUDE_ASM(cdsMain);
+
+void cdsStateInitNopId0(void)
+{
+}
+
+void cdsStateTableSetId0(void)
+{
+    cdsBuyInputState = 1;
+}
+
+void cdsExitInit(void)
+{
+}
+
+INCLUDE_ASM(cdsExitUpdate);
+
+void cdsEndInit(void)
+{
+}
+
+void cdsStateInitNopId1(void)
+{
+}
+
+INCLUDE_ASM(cdsOpenUpdate);
+INCLUDE_ASM(cdsCloseInit);
+INCLUDE_ASM(cdsCloseUpdate);
+
+void cdsStateInitNopId2(void)
+{
+}
+
+INCLUDE_ASM(cdsBuyInputInit);
+INCLUDE_ASM(cdsBuyStartDecide);
+INCLUDE_ASM(cdsStartBuyScript);
+INCLUDE_ASM(cdsBuyWaitDecide);
+INCLUDE_ASM(cdsBuyInput);
+INCLUDE_ASM(cdsBuyExec);
+INCLUDE_ASM(cdsInit);
+INCLUDE_ASM(cdsSelectUpdate);
+INCLUDE_ASM(cdsPlayDraw);
+
+void cdsPlayMainSet(void)
+{
+    cdsPlayCurCd = -1;
+}
+
+INCLUDE_ASM(cdsPlayMain);
+
+void cdsPlayStateInitNopId0(void)
+{
+}
+
+void cdsPlayStartUpdate(void)
+{
+    cdsPlayNextState = 1;
+}
+
+void cdsPlayStateInitNopId8(void)
+{
+}
+
+INCLUDE_ASM(cdsPlayStateTableProcId8);
+
+void cdsPlayStateInitNopId9(void)
+{
+}
+
+void cdsPlayStateInitNopId1(void)
+{
+}
+
+INCLUDE_ASM(cdsPlayOpenUpdate);
+INCLUDE_ASM(cdsPlayExitInit);
+INCLUDE_ASM(cdsPlayExitUpdate);
+
+void cdsPlayStateInitNopId2(void)
+{
+}
+
+INCLUDE_ASM(cdsPlayGenreUpdate);
+INCLUDE_ASM(cdsPlayListInit);
+INCLUDE_ASM(cdsPlayListUpdate);
+INCLUDE_ASM(cdsPlayStartCdInit);
+INCLUDE_ASM(cdsPlayStartCdUpdate);
+INCLUDE_ASM(cdsPlayOpenMesBand);
+INCLUDE_ASM(cdsPlayPlayingUpdate);
+INCLUDE_ASM(cdsPlayStopCdInit);
+INCLUDE_ASM(cdsPlayStopCdUpdate);
+INCLUDE_ASM(cdsPlayInit);
+INCLUDE_ASM(stsSetupPersona_0);
+INCLUDE_ASM(fclPersonaSwapClearWork);
+INCLUDE_ASM(fclPersonaSwapInit);
+INCLUDE_ASM(fclPersonaSwapMain);
+INCLUDE_ASM(fclPersonaSwapStartInit);
+
+void fclPersonaSwapStartUpdate(void)
+{
+    fclPersonaSwapState = 1;
+}
+
+s32 fclPersonaSwapEnd(void)
+{
+  fclPersonaSwapState = 7;
+  fclPersonaSwapClearWork();
+  return (s32)sysCallbackRemove((void (*)())fclPersonaSwapDraw);
+}
+
+s32 fclPersonaSwapStateInitId7(void)
+{
+    return shopRefreshPartyStats();
+}
+
+void fclPersonaSwapStateInitNopId9(void)
+{
+}
+
+void fclPersonaSwapStateUpdateNopId9(void)
+{
+}
+
+void fclPersonaSwapStateInitNopId3(void)
+{
+}
+
+void fclPersonaSwapStateUpdateNopId3(void)
+{
+}
+
+void fclPersonaSwapStateInitNopId4(void)
+{
+}
+
+void fclPersonaSwapStateUpdateNopId4(void)
+{
+}
+
+INCLUDE_ASM(fclPersonaSwapBuildList);
+INCLUDE_ASM(fclPersonaSwapDraw);
+INCLUDE_ASM(fclPersonaSwapSelectUpdate);
+INCLUDE_ASM(fclPersonaSwapSetPanels);
+INCLUDE_ASM(fclPersonaSwapSetPanelsArg0);
+INCLUDE_ASM(fclPersonaSwapStatusInit);
+
+void fclPersonaSwapSelectInit(void)
+{
+    fclPersonaSwapSetPanels(11);
+    fclPersonaSwapHelpText = fclPersonaSwapSelectText;
+    menuMoneyWinSetText(fclPersonaSwapSelectText);
+}
+
+INCLUDE_ASM(fclPersonaSwapListInit);
+INCLUDE_ASM(fclPersonaSwapListUpdate);
+INCLUDE_ASM(fclPersonaSwapStatusUpdate);
+INCLUDE_ASM(stsSetupPersona_1);
+INCLUDE_ASM(fclPersonaDeleteClearWork);
+INCLUDE_ASM(fclPersonaDeleteInit);
+INCLUDE_ASM(fclPersonaDeleteMain);
+INCLUDE_ASM(fclPersonaDeleteOpenInit);
+
+s32 fclPersonaDeleteEndInit(void)
+{
+  fclPersonaDeleteNextState = 7;
+  fclPersonaDeleteClearWork();
+  return (s32)sysCallbackRemove((void (*)())fclPersonaDeleteDraw);
+}
+
+void fclPersonaDeleteStateInitNopId7(void)
+{
+}
+
+void fclPersonaDeleteStateUpdateNopId1(void)
+{
+}
+
+void fclPersonaDeleteStateInitNopId2(void)
+{
+}
+
+void fclPersonaDeleteStateUpdateNopId2(void)
+{
+}
+
+INCLUDE_ASM(fclPersonaDeleteInitRows);
+INCLUDE_ASM(fclPersonaDeleteBuildList);
+INCLUDE_ASM(fclPersonaDeleteSetPanels);
+INCLUDE_ASM(fclPersonaDeleteExitInit);
+INCLUDE_ASM(fclPersonaDeleteStatusInit);
+INCLUDE_ASM(fclPersonaDeleteMesInit);
+INCLUDE_ASM(fclPersonaDeleteConfirmInit);
+INCLUDE_ASM(fclPersonaDeleteMesUpdate);
+INCLUDE_ASM(fclPersonaDeleteSetupList);
+INCLUDE_ASM(fclPersonaDeleteOpenUpdate);
+INCLUDE_ASM(fclPersonaDeleteConfirmUpdate);
+INCLUDE_ASM(fclPersonaDeleteStatusUpdate);
+INCLUDE_ASM(fclPersonaDeleteDraw);
+INCLUDE_ASM(fclPersonaDeleteListUpdate);
+INCLUDE_ASM(qstShopMain);
+
+void qstShopStateInitNopId7(void)
+{
+}
+
+INCLUDE_ASM(qstShopEndUpdate);
+INCLUDE_ASM(qstShopEndInit);
+
+void qstShopOpenInit(void)
+{
+}
+
+void qstShopStateInitNopId2(void)
+{
+}
+
+s32 qstGetMsRemoved(void)
+{
+    return qstMsRemoved;
+}
+
+void qstShopNoticeInit(void)
+{
+    qstFirstQuestBought = 0;
+}
+
+void qstSetSelectedQuest(s32 quest)
+{
+    qstSelectedQuest = quest;
+}
+
+INCLUDE_ASM(qstShopExitUpdate);
+INCLUDE_ASM(qstShopNoMoneyInit);
+INCLUDE_ASM(qstShopNoMoneyUpdate);
+
+void qstShopNoMoneyUpdateNop(void)
+{
+}
+
+INCLUDE_ASM(qstInitClearCount);
+INCLUDE_ASM(qstSetRankReg);
+INCLUDE_ASM(qstSetResultReg);
+
+void qstSetResult(s32 result)
+{
+    qstResult = result;
+}
+
+INCLUDE_ASM(qstPlaySe);
+
+s32 qstGetResult(void)
+{
+    return qstResult;
+}
+
+s32 qstGetSelectedQuest(void)
+{
+    return qstSelectedQuest;
+}
+
+void *qstGetQuestData(void)
+{
+    return qstQuestData;
+}
+
+void shopFacilityInitNopId27(void)
+{
+}
+
+void shopFacilityUpdateNopId27(void)
+{
+}
+
+INCLUDE_ASM(qstInitSaveHeaders);
+INCLUDE_ASM(qstClearSaveHeaders);
+INCLUDE_ASM(qstGetSaveHeader);
+INCLUDE_ASM(qstLoadSave);
+INCLUDE_ASM(qstDrawDialog);
+INCLUDE_ASM(qstShowMsRemovedDialog);
+
+s32 qstGetBoughtKind(void)
+{
+    return qstBoughtKind;
+}
+
+INCLUDE_ASM(qstShopDraw);
+INCLUDE_ASM(qstShopConfirmInit);
+INCLUDE_ASM(qstShopConfirmUpdate);
+INCLUDE_ASM(qstShopInit);
+INCLUDE_ASM(qstClearSelection);
+INCLUDE_ASM(qstCommitSelection);
+INCLUDE_ASM(qstShopNoticeUpdate);
+INCLUDE_ASM(qstCheckMemoryStick);
+INCLUDE_ASM(qstShopCloseInit);
+INCLUDE_ASM(qstScanSaves);
+INCLUDE_ASM(qstShopOpenUpdate);
+INCLUDE_ASM(qstShopCloseUpdate);
+INCLUDE_ASM(qstBuyInput);
+INCLUDE_ASM(qstShopLoadInit);
+INCLUDE_ASM(qstShopLoadUpdate);
+INCLUDE_ASM(qstShopExitInit);

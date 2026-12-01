@@ -1,0 +1,113 @@
+#include "common.h"
+#include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
+#include "effect/efcBreikonzert.h"
+#include "section/bss_0001.h"
+
+INCLUDE_ASM(efcSkillPralaya);
+INCLUDE_ASM(efcPralayaInitSprite);
+INCLUDE_ASM(efcPralayaInitShard);
+INCLUDE_ASM(efcPralayaUpdateShard);
+INCLUDE_ASM(efcPralayaHitMain);
+INCLUDE_ASM(efcPralayaUpdateSprite);
+INCLUDE_ASM(efcTripleDownInitAttack);
+INCLUDE_ASM(efcTripleDownUpdateAttack);
+INCLUDE_ASM(efcTripleDownInitSprite);
+
+s32 efcTripleDownUpdateSprite(efcTripleDownSprite_t *a1)
+{
+    s32 idx;
+    sprObj_t *obj;
+
+    idx = a1->sprObj;
+    obj = &fldCharaSprPool->obj[idx];
+    if (!obj->sprObjCreateState || obj->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcTripleDownSys->checkRunningNopB)(
+        obj, &efcTripleDownSys->rec[0].efcRec44S24, &a1->valueC);
+    return 0;
+}
+
+INCLUDE_ASM(efcSkillTripleDown);
+INCLUDE_ASM(efcTripleDownInitHit);
+INCLUDE_ASM(efcTripleDownHitMain);
+INCLUDE_ASM(efcTripleDownUpdateHit);
+INCLUDE_ASM(efcSharpshootInitAttack);
+INCLUDE_ASM(efcSharpshootUpdateAttack);
+INCLUDE_ASM(efcSharpshootInitSprite);
+INCLUDE_ASM(efcSharpshootUpdateSprite);
+INCLUDE_ASM(efcSharpshootUpdateCameraSet);
+INCLUDE_ASM(efcSharpshootUpdateCamera);
+INCLUDE_ASM(efcSkillSharpshoot);
+INCLUDE_ASM(efcSharpshootInitModel);
+
+s32 efcSharpshootUpdateModel(efcSharpshootModel_t *a1)
+{
+    s32 v1;
+    s32 v2;
+
+    v1 = btlCheckEffectSlotUsed(a1->index);
+    v2 = -1;
+    if (v1)
+        return 0;
+    return v2;
+}
+
+INCLUDE_ASM(efcSharpshootInitHit);
+INCLUDE_ASM(efcSharpshootHitMain);
+INCLUDE_ASM(efcSharpshootUpdateHit);
+INCLUDE_ASM(efcRepeaterInitAttack);
+INCLUDE_ASM(efcRepeaterUpdateAttack);
+INCLUDE_ASM(efcRepeaterInitModel);
+
+s32 efcRepeaterUpdateModel(efcRepeaterModel_t *a1)
+{
+    s32 v1;
+    s32 v2;
+
+    v1 = btlCheckEffectSlotUsed(a1->sprObj);
+    v2 = -1;
+    if (v1)
+        return 0;
+    return v2;
+}
+
+INCLUDE_ASM(efcRepeaterInitHit);
+INCLUDE_ASM(efcSkillRepeater);
+INCLUDE_ASM(efcRepeaterUpdateHit);
+INCLUDE_ASM(efcBarrageInitAttack);
+INCLUDE_ASM(efcBarrageUpdateAttack);
+INCLUDE_ASM(efcBarrageUpdateShot);
+INCLUDE_ASM(efcBarrageUpdateShard);
+INCLUDE_ASM(efcSkillBarrage);
+INCLUDE_ASM(efcBarrageInitHit);
+INCLUDE_ASM(efcBarrageInitHitShard);
+INCLUDE_ASM(efcBarrageUpdateHitShard);
+INCLUDE_ASM(efcBarrageHitMain);
+INCLUDE_ASM(efcBarrageInitShot);
+INCLUDE_ASM(efcBarrageInitShard);
+INCLUDE_ASM(efcBarrageUpdateHit);
+INCLUDE_ASM(efcMyriadArrowsRotateVec);
+INCLUDE_ASM(efcSkillMyriadArrows);
+INCLUDE_ASM(efcMyriadArrowsInitHit);
+INCLUDE_ASM(efcMyriadArrowsUpdateSprite);
+INCLUDE_ASM(efcMyriadArrowsInitShard);
+INCLUDE_ASM(efcMyriadArrowsUpdateShard);
+INCLUDE_ASM(efcMyriadArrowsHitMain);
+INCLUDE_ASM(efcMyriadArrowsUpdateHit);
+INCLUDE_ASM(efcMyriadArrowsInitSprite);
+INCLUDE_ASM(efcBreikonzertRotateVec);
+INCLUDE_ASM(efcBreikonzertInitAttack);
+INCLUDE_ASM(efcBreikonzertUpdateAttack);
+INCLUDE_ASM(efcBreikonzertUpdateShot);
+INCLUDE_ASM(efcBreikonzertUpdateShard);
+INCLUDE_ASM(efcSkillBreikonzert);
+INCLUDE_ASM(efcBreikonzertInitHit);
+INCLUDE_ASM(efcBreikonzertInitHitShard);
+INCLUDE_ASM(efcBreikonzertUpdateHitShard);
+INCLUDE_ASM(efcBreikonzertHitMain);
+INCLUDE_ASM(efcBreikonzertInitShot);
+INCLUDE_ASM(efcBreikonzertInitShard);
+INCLUDE_ASM(efcBreikonzertUpdateHit);

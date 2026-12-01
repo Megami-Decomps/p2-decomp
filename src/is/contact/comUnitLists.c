@@ -1,0 +1,73 @@
+#include "common.h"
+#include "battle/frmForm.h"
+#include "contact/comUnitLists.h"
+#include "section/bss_0001.h"
+
+INCLUDE_ASM(comBuildUnitLists);
+INCLUDE_ASM(comCompareUnitListMaxCalc);
+INCLUDE_ASM(comCompareUnitListMax);
+INCLUDE_ASM(comResetUnitObjs);
+INCLUDE_ASM(comCmdREACTRECProcB);
+INCLUDE_ASM(comGetUnitCmdList);
+INCLUDE_ASM(comRollEnemyItemDrop);
+INCLUDE_ASM(comCheckUnitSelectable);
+INCLUDE_ASM(comCheckUnitStatus);
+INCLUDE_ASM(comStartUnitHpChange);
+INCLUDE_ASM(comStartUnitHpChangeProc);
+
+s32 btlEcmSetUnitStatusAnim(void)
+{
+    return frmSetUnitStatusAnim();
+}
+
+INCLUDE_ASM(btlEcmSetUnitStatusAnimProc);
+INCLUDE_ASM(btlEcmSetUnitStatusAnimRetSet);
+
+s32 btlEcmSetUnitStatusAnimRet0(void)
+{
+    return 0;
+}
+
+void btlEcmSetUnitStatusAnimNop(void)
+{
+}
+
+INCLUDE_ASM(comGetTargetUnits);
+INCLUDE_ASM(comInitUnitLists);
+INCLUDE_ASM(comInitUnitListsProc);
+INCLUDE_ASM(comCmdLOADEVEProc);
+INCLUDE_ASM(comGetUnitName);
+INCLUDE_ASM(comGetArcana);
+INCLUDE_ASM(gwGetDemonArcanaName);
+INCLUDE_ASM(gwCheckItemCountMax);
+INCLUDE_ASM(gwGetItemCount);
+INCLUDE_ASM(gwAddItem);
+INCLUDE_ASM(gwGetItemMesName);
+INCLUDE_ASM(gwCheckMoneyMax);
+
+s32 gwGetMoney()
+{
+  return sysGameWork.money;
+}
+
+INCLUDE_ASM(func_0897C5F4);
+INCLUDE_ASM(comCmdMXCRDJMPGet);
+INCLUDE_ASM(gwGetMoneyCalc);
+INCLUDE_ASM(fldGetLocationRun);
+INCLUDE_ASM(fldGetLocation);
+
+s32 fldGetLocationCalc(u16 *a1, u16 *a2)
+{
+    u32 v2 = *a1;
+    u32 v3 = *a2;
+
+    if (v2 < v3) {
+        return 1;
+    }
+    if (v2 > v3) {
+        return -1;
+    }
+    return 0;
+}
+
+INCLUDE_ASM(comAddCancelId);

@@ -1,0 +1,206 @@
+#include "common.h"
+#include "effect/efcSys.h"
+#include "event/evtAtex.h"
+#include "event/evtModel.h"
+#include "event/evtScript.h"
+#include "event/evtTkEffect.h"
+#include "field/fldChara.h"
+#include "field/fldCityMap.h"
+#include "field/fldCmdEffect.h"
+#include "field/fldGroup.h"
+#include "sound/sndControl.h"
+
+INCLUDE_ASM(fldCmd_NGPG_t0);
+INCLUDE_ASM(fldCmd_TAIKIOFF);
+INCLUDE_ASM(fldCmd_TAIKION);
+INCLUDE_ASM(fldCmd_TAIKIOFFALL);
+
+void fldCmd_KAITENOFF(s32 a1, u8 *a2)
+{
+  fldObjClearFlags(2u);
+  *a2 = 3;
+}
+
+void fldCmd_ENDMOVIE(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_WALKSE);
+INCLUDE_ASM(fldCmd_WALKDEF);
+INCLUDE_ASM(fldCmd_WALKALL);
+INCLUDE_ASM(fldCmd_WALKONHIT);
+INCLUDE_ASM(fldCmd_EXPTEFLW);
+INCLUDE_ASM(fldCmdTableSetId190);
+INCLUDE_ASM(fldCmdTableProcId191);
+INCLUDE_ASM(fldCmd_CASINO);
+INCLUDE_ASM(fldCmd_CASINOTBL);
+INCLUDE_ASM(fldCmd_TODPLAY);
+INCLUDE_ASM(fldCmdTableProcId195);
+INCLUDE_ASM(fldCmd_TODLOAD);
+
+void fldCmd_NopId198Set0(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId199Set0(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_DELNUMPLT(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_EFCT_TK(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_EFCT_TK_C(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_EFCT_TK_OFF(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_EFCT_TK_LD(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmdTableProcId207);
+INCLUDE_ASM(fldCmd_CHARASET_0x52);
+
+void fldCmdTableProcId209(s32 *a1, u8 *a2)
+{
+    fldCmdMOVEXYZProcB(a1[0], a1[1]);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_MOVEXYZ);
+INCLUDE_ASM(fldCmd_SAVE);
+
+void fldCmd_TODSTOP(s16 *a1, u8 *a2)
+{
+  evtAtexStopById(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_PEFECT(s32 *a1, u8 *a2)
+{
+    fldCmdPEFECTProc(a1[0], a1[1]);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_QUAKE);
+INCLUDE_ASM(fldCmd_TkEffectLoadId220Set0);
+INCLUDE_ASM(fldCmd_TK_EFECT);
+INCLUDE_ASM(fldCmdTableProcId222);
+
+void fldCmd_StopTkEffect(s16 *a1, u8 *a2)
+{
+  evtTkEffectStop(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_WaitTkEffect);
+INCLUDE_ASM(fldCmd_YK_EFC_PLD);
+INCLUDE_ASM(fldCmd_EfcFieldLoad);
+INCLUDE_ASM(fldCmd_YK_EFECT);
+INCLUDE_ASM(fldCmd_YK_CEFECT);
+INCLUDE_ASM(fldCmd_YK_EFECT_WT);
+INCLUDE_ASM(fldCmd_MAPBLT);
+INCLUDE_ASM(fldCmd_KAGESIZE);
+INCLUDE_ASM(fldCmd_ATEXRUN);
+
+void fldCmd_ATEXSTOP(s16 *a1, u8 *a2)
+{
+  evtAtexStop(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_CHR_MDLLINK);
+INCLUDE_ASM(fldCmd_SET_EVTNUM);
+INCLUDE_ASM(fldCmd_RASTER);
+
+void fldCmd_BattleAlt(u32 *a1, u8 *a2)
+{
+  sysRequestBattleAlt(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_StartBlinkSprite);
+INCLUDE_ASM(fldCmd_StopBlinkSprite);
+INCLUDE_ASM(fldCmdTableProcId240);
+INCLUDE_ASM(fldCmd_SNDMARK);
+INCLUDE_ASM(fldCmd_COMROT);
+
+void fldCmd_SPOTLIGHT(s32 *a1, u8 *a2)
+{
+  fldSpotlightSet(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_GETDISTANS);
+
+void fldCmd_EXPSELOAD(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmdTableProcId254);
+
+void fldCmdTableProcId256(s32 *a1, u8 *a2)
+{
+  sndPlayEventSe(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_Result3Id257Set0);
+INCLUDE_ASM(fldCmd_SNDRESUME);
+
+void fldCmd_MASKGRP(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_PEREFCTVRAM);
+
+void fldCmd_KILLAMAP(s32 a1, u8 *a2)
+{
+  eflwDisableExitMap();
+  *a2 = 3;
+}
+
+void fldCmd_YK_EFC_STP(s32 *a1, u8 *a2)
+{
+  fldCmdYKEFCSTPSet(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_WHITEOUTEND(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_CHARAPRI);
+INCLUDE_ASM(fldCmd_SetBranchIndex);
+INCLUDE_ASM(fldCmd_BANKLOAD);
+INCLUDE_ASM(fldCmd_CHARASET);
+INCLUDE_ASM(fldCmd_EVENTON);
+INCLUDE_ASM(fldCmd_DUNG_t3);
+
+void fldCmd_EVENT_t3(fldCmdEVENTT3Work_t *a1, u8 *a2)
+{
+    mmpRequestBranchEvent(a1->value);
+    *a2 = 3;
+}
+
+void fldCmd_SHOPMENU(s32 a1, u8 *a2)
+{
+  fldCmdSHOPMENUSet();
+  *a2 = 3;
+}
+
+void fldCmd_MOVIE_t3(s32 *a1, u8 *a2)
+{
+    fldRequestCityMap(a1[0], a1[1]);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_FADESET_t3);

@@ -1,0 +1,822 @@
+#include "common.h"
+#include "battle/btlEncounter.h"
+#include "contact/comCmd.h"
+#include "contact/comUnitLists.h"
+#include "contact/emtEmotion.h"
+#include "lib/crt/crt0.h"
+#include "section/bss_0001.h"
+#include "sound/sndControl.h"
+
+INCLUDE_ASM(comInitLoadQueue);
+INCLUDE_ASM(comAddLoadQueue);
+INCLUDE_ASM(comClearLoadQueue);
+INCLUDE_ASM(comUpdateLoadQueue);
+INCLUDE_ASM(comClearScriptSlots);
+INCLUDE_ASM(comRequestLoadSe);
+INCLUDE_ASM(comLoadScriptBank);
+INCLUDE_ASM(scrSetCurrentBank);
+INCLUDE_ASM(scrGetMessagePtr);
+INCLUDE_ASM(comUpdateScriptLoad);
+
+s32 j_comUpdateScriptLoad(void)
+{
+    return comUpdateScriptLoad();
+}
+
+INCLUDE_ASM(comScriptBankLoadEntry);
+INCLUDE_ASM(scrGetLabelPtr);
+INCLUDE_ASM(comInitScriptLoadQueue);
+INCLUDE_ASM(comAddScriptLoadEntry);
+INCLUDE_ASM(comResetSpriteWork);
+
+void comAddScriptLoadEntryNop(void)
+{
+}
+
+INCLUDE_ASM(comInitScriptLoad);
+INCLUDE_ASM(comResetSpriteSlots);
+INCLUDE_ASM(comSetFrameRateSet);
+INCLUDE_ASM(comResetSpriteSlotsProc);
+INCLUDE_ASM(comLoadPicture);
+INCLUDE_ASM(comLoadPictureWait);
+INCLUDE_ASM(comResetSpriteMove);
+
+void comRequestObjectMovePreNop(s32 a1, s32 a2)
+{
+}
+
+INCLUDE_ASM(comRequestObjectMove);
+INCLUDE_ASM(comRequestObjectScale);
+INCLUDE_ASM(comInitSpriteWork);
+INCLUDE_ASM(comSetSpriteFlag);
+INCLUDE_ASM(func_0896FC28);
+INCLUDE_ASM(comResetSpriteAnims);
+INCLUDE_ASM(comCmdVIEWMOVEGet);
+INCLUDE_ASM(comUpdateSpriteLoad);
+
+void comInitSpriteWorkNop(void)
+{
+}
+
+INCLUDE_ASM(comSpriteLoadEntry);
+INCLUDE_ASM(comClearSpriteWork);
+INCLUDE_ASM(comResetRequestQueue);
+INCLUDE_ASM(comRunFadeRequests);
+INCLUDE_ASM(comAddRequest);
+INCLUDE_ASM(comAddRequestRun);
+INCLUDE_ASM(comReqRemoveFromList);
+
+s32 comAddRequestRet1(void)
+{
+    return 1;
+}
+
+INCLUDE_ASM(comAddRequestRetSet);
+
+s32 scrSetRegPreRet1(void)
+{
+    return 1;
+}
+
+INCLUDE_ASM(scrSetRegPreRetSet);
+INCLUDE_ASM(scrSetRegPreRetSetB);
+
+s32 scrSetRegPreRetSetC(u32 *a1)
+{
+    s32 v1 = -1;
+
+    if ((*a1 & 0x1000) != 0) {
+        *a1 &= ~0x1000u;
+        v1 = 0;
+        a1[4] = 0;
+    }
+    return v1;
+}
+
+s32 comReqTextCreateSet(u32 *a1)
+{
+  if ((*a1 & 0x10000) == 0 || (*a1 & 0x1000) != 0)
+    return -1;
+  *a1 = (*a1 & ~0x2) | 0x1000;
+  return 0;
+}
+
+s32 comReqTextCreateSetB(u32 *a1)
+{
+    s32 v1 = -1;
+
+    if ((*a1 & 0x1000) != 0) {
+        *a1 &= ~0x1000u;
+        v1 = 0;
+        a1[3] = 0;
+    }
+    return v1;
+}
+
+INCLUDE_ASM(comReqTextCreate);
+INCLUDE_ASM(comReqOpenMesWinProc);
+INCLUDE_ASM(comReqOpenMesWin);
+INCLUDE_ASM(comReqOpenMesWinProcB);
+INCLUDE_ASM(comReqOpenMesWinLoad);
+
+s32 comAddRequestRetProc(u32 *a1)
+{
+  s32 v1;
+  u32 v3;
+
+  v1 = -1;
+  if ( (*a1 & 0x1000) != 0 )
+  {
+    comResetSpriteMove(a1[7]);
+    v3 = *a1;
+    a1[7] = 0;
+    v1 = 0;
+    *a1 = v3 & 0xFFFFEFFF;
+  }
+  return v1;
+}
+
+INCLUDE_ASM(comAddRequestRetSetB);
+INCLUDE_ASM(comAddRequestRetProcB);
+INCLUDE_ASM(comAddRequestRetSetC);
+INCLUDE_ASM(comAddRequestRetSetD);
+INCLUDE_ASM(comAddRequestRetSetE);
+
+s32 comAddRequestRet0(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(comAddRequestRetDraw);
+INCLUDE_ASM(comAddRequestRetProcC);
+INCLUDE_ASM(comInitRequestFuncsDraw);
+INCLUDE_ASM(comInitRequestFuncs);
+INCLUDE_ASM(comReqAddToList);
+INCLUDE_ASM(comReqSetCurWork);
+INCLUDE_ASM(comReqSetCurWorkProc);
+INCLUDE_ASM(comReqSetCurWorkProcB);
+INCLUDE_ASM(comUpdateWinFuncsDraw);
+INCLUDE_ASM(comUpdateWinFuncsProc);
+INCLUDE_ASM(comUpdateWinFuncs);
+INCLUDE_ASM(comResetSceneRun);
+INCLUDE_ASM(comReqTextUpdate);
+INCLUDE_ASM(comReqObjectMoveUpdate);
+INCLUDE_ASM(comUpdateMesWindows);
+INCLUDE_ASM(func_08972000);
+INCLUDE_ASM(comGetBattleSetRec);
+INCLUDE_ASM(scrSetReg);
+INCLUDE_ASM(comInitScriptWork);
+INCLUDE_ASM(comCmdFindIndex);
+INCLUDE_ASM(comCmd_JMP);
+INCLUDE_ASM(comCmd_RNDMES3);
+INCLUDE_ASM(comCmd_RNDJMP2);
+INCLUDE_ASM(comCmd_RNDJMP4);
+INCLUDE_ASM(comCmd_MENUJMP);
+INCLUDE_ASM(comCmd_REACTJMP);
+
+s32 comCmd_BITJMP(void)
+{
+    s32 result;
+    struct emtTask_tag *emtTask;
+
+    scrSetCurrentBank(2);
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, comCmdCardLabel);
+    emtTask->script = (u8 *)result;
+    return result;
+}
+
+INCLUDE_ASM(comCmd_BITONJMP);
+INCLUDE_ASM(comCmd_BITOFJMP);
+INCLUDE_ASM(comCmd_SEXJMP);
+INCLUDE_ASM(comCmd_CHRJMP);
+INCLUDE_ASM(comCmd_MAPJMP);
+INCLUDE_ASM(comCmd_LVJMP);
+INCLUDE_ASM(comCmd_INTJMP);
+INCLUDE_ASM(comCmd_JOYJMP);
+
+#ifdef NON_MATCHING
+/* 38 of 39 words differ: gcc keeps emotion (s0) and drops label after label==emotion; retail keeps label in s16; tried s32 and void, swapped compare; spurious func_08972808 in target */
+void comCmd_ANGJMP(void)
+{
+    s32 emotion;
+    s16 label;
+    emtTask_t *task;
+
+    emotion = emtGetEmotion(1);
+    label = comCmdScriptWork->cardLabel;
+    if (emotion == label) {
+        if (label == emtGetEmotionMax()) {
+            task = comCmdScriptWork->emtTask;
+            btlWork->countC[1]++;
+            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+        } else {
+            task = comCmdScriptWork->emtTask;
+            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+        }
+    }
+}
+#else
+INCLUDE_ASM(comCmd_ANGJMP);
+#endif
+
+INCLUDE_ASM(comCmd_FEARJMP);
+INCLUDE_ASM(comCmd_DVLJMP);
+INCLUDE_ASM(comCmd_CONTJMP);
+INCLUDE_ASM(comCmd_MXCRDJMP);
+INCLUDE_ASM(comCmd_ITEMJMP);
+INCLUDE_ASM(comCmd_MONEYJMP);
+
+#ifdef NON_MATCHING
+/* 21 of 21 words differ: nonmatch: result compare materialises li v1,1 vs move; 21 words */
+s32 comCmd_CALL(void)
+{
+  s32 result;
+  emtTask_t *emtTask;
+
+  result = gwCheckMoneyMax();
+  if ( result == 1 )
+  {
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, comCmdScriptWork->cardLabel);
+    emtTask->script = (u8 *)result;
+  }
+  return result;
+}
+#else
+INCLUDE_ASM(comCmd_CALL);
+#endif
+
+INCLUDE_ASM(comCmd_RETURN);
+INCLUDE_ASM(comCmd_WAIT);
+INCLUDE_ASM(comCmd_PLRSET);
+
+#ifdef NON_MATCHING
+/* 10 of 16 words differ: nonmatch: extra instruction before return, branch offset 4 */
+u16 *comCmd_PRSJMP(void)
+{
+  u16 *result;
+  u16 *v1;
+
+  result = emtAddTask(comCmdScriptWork, 3);
+  v1 = result;
+  if ( result )
+  {
+    result = comCmdScriptWork;
+    v1[5] = comCmdScriptWork->cardLabel;
+  }
+  return result;
+}
+#else
+INCLUDE_ASM(comCmd_PRSJMP);
+#endif
+
+INCLUDE_ASM(comCmd_CMNDJMP);
+INCLUDE_ASM(comCmd_PLRDIR);
+
+void comCmd_EQUIPJMP(void)
+{
+    struct emtTask_tag *emtTask;
+
+    if (comCmdPartyCase[0] == (s16)comCmdScriptWork->cardLabel) {
+        emtTask = comCmdScriptWork->emtTask;
+        emtTask->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+    }
+}
+
+INCLUDE_ASM(comCmd_STTSJMP);
+INCLUDE_ASM(comCmd_BWAIT);
+INCLUDE_ASM(comCmd_ERRORJMP);
+
+void comCmd_WINCLS()
+{
+    emtCloseFaceWindow();
+}
+
+s32 comCmd_FACEDSP(void)
+{
+    return emtShowFaceWindow();
+}
+
+void comCmd_HELPWINCLS(s32 a1)
+{
+    emtCloseHelpWindow();
+}
+
+s32 comCmd_INFLAGON(void)
+{
+    return emtEnableInFlag();
+}
+
+INCLUDE_ASM(comCmd_FACEFADE);
+INCLUDE_ASM(comCmd_BLKOUT);
+INCLUDE_ASM(comCmd_FACECLS);
+INCLUDE_ASM(comCmd_BLKIN);
+INCLUDE_ASM(comCmd_PLRMOVE);
+INCLUDE_ASM(comCmd_PLRANM);
+INCLUDE_ASM(comCmd_DVLVOICE);
+INCLUDE_ASM(comCmd_CMDDSP);
+INCLUDE_ASM(comCmd_DVLANM);
+INCLUDE_ASM(comCmd_INTANM);
+INCLUDE_ASM(comCmd_PRSDSP);
+
+#ifdef NON_MATCHING
+/* 22 of 33 words differ: returns char* of loop cursor/count (pseudocode shape, int-to-ptr cast); target rotates loop with addu v0,s0,s1 at top; tried void, result=&list[i] top */
+char *comCmd_PRSCLS(void)
+{
+    char *result;
+    s32 i;
+    char count;
+    u8 list[15];
+
+    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, &count, list);
+    result = (char *)count;
+    if (count > 0) {
+        i = 0;
+        result = list;
+        do {
+            ++i;
+            comCmdPRSCLSProc(*result, NULL);
+            result = &list[i];
+        } while (i < count);
+    }
+    return result;
+}
+#else
+INCLUDE_ASM(comCmd_PRSCLS);
+#endif
+
+#ifdef NON_MATCHING
+/* 3 of 33 words differ: 3 words (2 reg): retail reloads count into v1 and uses bnez with &units[i] in v0 (delay slot), ours bnezl; drafted void, return type char* likely void (proto); tried do-while (worse); comGetTargetUnits args should be char* */
+void comCmd_RESETANM(void)
+{
+    s8 count;
+    s8 units[15];
+    s32 i;
+
+    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, (u8 *)&count, (u8 *)units);
+    for (i = 0; i < count; i++) {
+        comResetUnitAnim(units[i], NULL);
+    }
+}
+#else
+INCLUDE_ASM(comCmd_RESETANM);
+#endif
+
+INCLUDE_ASM(comCmd_WINDSP);
+INCLUDE_ASM(comCmd_VIEWMOVE);
+INCLUDE_ASM(comCmd_OUT);
+INCLUDE_ASM(comCmd_BGMVOL);
+INCLUDE_ASM(comCmd_BITOFF);
+INCLUDE_ASM(comCmd_INTPLUS);
+INCLUDE_ASM(comCmd_JOYPLUS);
+INCLUDE_ASM(comCmd_ANGPLUS);
+INCLUDE_ASM(comCmd_FEARPLUS);
+INCLUDE_ASM(comCmd_STTSCHG);
+INCLUDE_ASM(comCmd_REACTREC);
+INCLUDE_ASM(comCmd_GETCARD);
+INCLUDE_ASM(comCmd_GETITEM);
+INCLUDE_ASM(comCmd_GETMNY);
+INCLUDE_ASM(comCmd_CONTRACT);
+INCLUDE_ASM(comCmd_CANCEL);
+INCLUDE_ASM(comCmd_DVLANG);
+INCLUDE_ASM(comCmd_GETFOOL);
+INCLUDE_ASM(comCmd_GETFREE);
+INCLUDE_ASM(comCmd_DLGNGON);
+INCLUDE_ASM(comCmd_DLGNGOFF);
+INCLUDE_ASM(comCmd_REACTEND);
+
+s32 comCmd_TALKEND(void)
+{
+    s32 result;
+    struct emtTask_tag *emtTask;
+
+    scrSetCurrentBank(0);
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, 8);
+    emtTask->script = (u8 *)result;
+    return result;
+}
+
+#ifdef NON_MATCHING
+/* 3 of 16 words differ: nonmatch: 3 register-only, emtTask load base reg */
+s32 comCmd_DVLESC(void)
+{
+  s32 result;
+  emtTask_t *emtTask;
+
+  scrSetCurrentBank(0);
+  emtTask = comCmdScriptWork->emtTask;
+  result = scrGetLabelPtr(-1, 9);
+  emtTask->script = (u8 *)result;
+  return result;
+}
+#else
+INCLUDE_ASM(comCmd_DVLESC);
+#endif
+
+INCLUDE_ASM(comCmd_BGBRGHT);
+INCLUDE_ASM(comCmd_BYE);
+INCLUDE_ASM(comCmd_PLRTURN);
+INCLUDE_ASM(comCmd_EMYTURN);
+INCLUDE_ASM(comCmd_BTLEND);
+INCLUDE_ASM(comCmd_NAMESET);
+INCLUDE_ASM(comCmd_ESELDST);
+
+void comCmd_PSELSET(s32 a1)
+{
+    comOpenEselWinNop();
+}
+
+INCLUDE_ASM(comCmd_PSELDST);
+
+void comCmd_CSELSET(s32 a1)
+{
+    btlGetPartyBufPreNop();
+}
+
+INCLUDE_ASM(comCmd_CSELDST);
+
+void comCmd_CMDJMP(s32 a1)
+{
+    comOpenPselWinNop();
+}
+
+INCLUDE_ASM(comCmd_PLRNUMJMP);
+
+#ifdef NON_MATCHING
+/* 16 of 22 words differ: nonmatch: 16 words, lb register order */
+s32 comCmd_SPRSET(void)
+{
+  s32 result;
+  emtTask_t *emtTask;
+
+  result = (s16)comCmdScriptWork->cardLabel;
+  if ( comCmdRandFlag == result )
+  {
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, comCmdScriptWork->x);
+    emtTask->script = (u8 *)result;
+  }
+  return result;
+}
+#else
+INCLUDE_ASM(comCmd_SPRSET);
+#endif
+
+#ifdef NON_MATCHING
+/* 13 of 17 words differ: nonmatch: 13 words, comCmdScriptWork base register order */
+s32 comCmd_DIALOGUE(void)
+{
+  s32 result;
+  emtTask_t *emtTask;
+
+  scrSetCurrentBank(1);
+  emtTask = comCmdScriptWork->emtTask;
+  result = scrGetLabelPtr(-1, comCmdPartyCase);
+  emtTask->script = (u8 *)result;
+  return result;
+}
+#else
+INCLUDE_ASM(comCmd_DIALOGUE);
+#endif
+
+INCLUDE_ASM(comCmd_PADJMP);
+
+void comCmdSPRRESETSet()
+{
+  comCmdTargetBuf = 1;
+}
+
+void comCmdSPRRESETSetB(s32 a1)
+{
+  comCmdTargetBuf = 1;
+}
+
+INCLUDE_ASM(comCmd_SPRRESET);
+
+s32 comCmd_STATESET(void)
+{
+    return comResetSpriteAnims();
+}
+
+INCLUDE_ASM(comCmd_END);
+
+void comCmd_ICONDSP(s32 a1)
+{
+}
+
+INCLUDE_ASM(comCmd_ICONCLS);
+INCLUDE_ASM(comCmd_ICONSET);
+INCLUDE_ASM(comCmd_ICONRESET);
+INCLUDE_ASM(comCmd_LOADEVE);
+INCLUDE_ASM(comCmd_LOADSE);
+INCLUDE_ASM(comCmd_LOADWAIT);
+
+void comCmd_PTBLREADY(s32 a1)
+{
+}
+
+INCLUDE_ASM(comCmd_DIRECTJMP);
+INCLUDE_ASM(comCmd_FLDRESET);
+INCLUDE_ASM(comCmd_HELPWINDSP);
+INCLUDE_ASM(comCmd_INFLAGOFF);
+INCLUDE_ASM(comCmd_INFLAGJMP);
+INCLUDE_ASM(comCmd_ABITON);
+INCLUDE_ASM(comCmd_ITEMSET);
+INCLUDE_ASM(comCmd_MNYSET);
+INCLUDE_ASM(comCmd_EXPSET);
+INCLUDE_ASM(comCmd_CARDSET);
+INCLUDE_ASM(comCmd_NMBRSET);
+INCLUDE_ASM(comCmd_FREESET);
+INCLUDE_ASM(comCmd_RISASET);
+INCLUDE_ASM(comCmd_REGISTER);
+INCLUDE_ASM(comCmd_ESC);
+INCLUDE_ASM(comCmd_BITON);
+INCLUDE_ASM(comCmd_UNTBRGHT);
+INCLUDE_ASM(comCmd_USPOTON);
+INCLUDE_ASM(comCmd_USPOTOFF);
+INCLUDE_ASM(comCmd_FSPOTON);
+INCLUDE_ASM(comCmd_FSPOTOFF);
+INCLUDE_ASM(comCmd_ESPOTON);
+INCLUDE_ASM(comCmd_ESPOTOFF);
+INCLUDE_ASM(comCmd_CMPRJMP);
+INCLUDE_ASM(comCmd_FRAMERATE2);
+INCLUDE_ASM(comCmd_FRAMERATE1);
+INCLUDE_ASM(comCmd_BOSOSET);
+INCLUDE_ASM(comCmd_MES);
+INCLUDE_ASM(comCmd_Dispatch);
+INCLUDE_ASM(comCmd_HEAL);
+INCLUDE_ASM(comCmd_UNKNOWN);
+INCLUDE_ASM(comCmd_INTMES);
+INCLUDE_ASM(comCmd_JOYMES);
+INCLUDE_ASM(comCmd_ANGMES);
+INCLUDE_ASM(comCmd_FEARMES);
+INCLUDE_ASM(comCmd_CLS);
+INCLUDE_ASM(comCmd_MXCNTJMP);
+INCLUDE_ASM(comClearCmdWork);
+INCLUDE_ASM(comResetCmdFlags);
+INCLUDE_ASM(comCheckTargetListed);
+
+s32 comCheckTargetListedCalc(u16 *a1, u16 *a2)
+{
+    u32 v2 = *a1;
+    u32 v3 = *a2;
+
+    if (v2 < v3) {
+        return 1;
+    }
+    if (v2 > v3) {
+        return -1;
+    }
+    return 0;
+}
+
+INCLUDE_ASM(comCheckTargetListedLoad);
+INCLUDE_ASM(comCmdGETFOOLProc);
+INCLUDE_ASM(comSortTargetList);
+INCLUDE_ASM(comInitPlayerAnimWork);
+INCLUDE_ASM(comStartPlayerAnim);
+INCLUDE_ASM(comCmdUSPOTOFFProc);
+INCLUDE_ASM(comResetUnitAnimProc);
+INCLUDE_ASM(comResetUnitAnimProcB);
+INCLUDE_ASM(comCmdPRSCLSProc);
+INCLUDE_ASM(comResetUnitAnim);
+INCLUDE_ASM(comCreatePersonaSpr);
+INCLUDE_ASM(comPlayerAnimCmd_SetDir);
+INCLUDE_ASM(comPlayerAnimCmd_SetAnim);
+INCLUDE_ASM(comPlayerAnimCmdTableProcId3);
+INCLUDE_ASM(comPlayerAnimCmdTableProcId4);
+INCLUDE_ASM(comPlayerAnimCmd_End);
+INCLUDE_ASM(comClearPlayerAnimWork);
+INCLUDE_ASM(comClearPlayerAnimWorkProc);
+INCLUDE_ASM(comClearPlayerAnimWorkProcB);
+INCLUDE_ASM(comRunPlayerAnimCmdsProc);
+INCLUDE_ASM(comRunPlayerAnimCmdsProcB);
+INCLUDE_ASM(comRunPlayerAnimCmds);
+INCLUDE_ASM(comUpdatePlayerAnims);
+INCLUDE_ASM(comInitUnitMoves);
+INCLUDE_ASM(comUpdateUnitMoves);
+INCLUDE_ASM(comSetUnitMoveSpeed);
+INCLUDE_ASM(comSetUnitMoveSpeedProc);
+
+s32 comUnitMoveStartId0(u8 *a1)
+{
+    return btlVoiceLoadFuncsProcId0(a1);
+}
+
+s32 comUnitMoveStartId1(u8 *a1)
+{
+    return btlVoiceLoadFuncsProcId1(a1);
+}
+
+s32 comUnitMoveStartId2(u8 *a1)
+{
+    return btlVoiceLoadFuncsProcId2(a1);
+}
+
+s32 comUnitMoveStartId3(u8 *a1)
+{
+    return btlVoiceLoadFuncsProcId3(a1);
+}
+
+void comUnitMoveStartId4(s32 a1)
+{
+    btlFreeEncounterResClearField2(a1);
+}
+
+INCLUDE_ASM(comUpdateUnitWalkStep);
+INCLUDE_ASM(comEndUnitWalk);
+INCLUDE_ASM(comClearUnitMoves);
+INCLUDE_ASM(comAddSpotEffect);
+INCLUDE_ASM(comResetSelWinProc);
+INCLUDE_ASM(comResetSelWin);
+
+#ifdef NON_MATCHING
+/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+s32 comClearSelWin(void)
+{
+    u8 *p = comSelWinState.entryResult;
+
+    comSelWinState.resetFlag = 0;
+    comSelWinState.cur->flags = 0;
+    if (p != NULL) {
+        *p = 2;
+    }
+    comSelWinState.entryResult = NULL;
+}
+#else
+INCLUDE_ASM(comClearSelWin);
+#endif
+
+INCLUDE_ASM(comUpdateSelWin);
+INCLUDE_ASM(comSelWinRunEntryProc);
+INCLUDE_ASM(comSelWinRunEntry);
+INCLUDE_ASM(comSelWinPlayMoveSe);
+INCLUDE_ASM(comSelWinDecide);
+
+#ifdef NON_MATCHING
+/* 5 of 11 words differ: nonmatch 5: globals at 0x8CFC9F0 are one struct in retail (one base, sb 2(base), lw 8(base)); header has separate externs (header_gaps.tsv) */
+s32 comSelWinUndo(void)
+{
+    comSelWinState.result = 2;
+    comSelWinState.cur->flags |= 0x40;
+    return sndPlaySe(0, 1);
+}
+#else
+INCLUDE_ASM(comSelWinUndo);
+#endif
+
+#ifdef NON_MATCHING
+/* 5 of 11 words differ: nonmatch 5: globals at 0x8CFC9F0 are one struct in retail (one base, sb 2(base), lw 8(base)); header has separate externs (header_gaps.tsv) */
+s32 comSelWinCancel(void)
+{
+    comSelWinState.result = 3;
+    comSelWinState.cur->flags |= 0x40;
+    return sndPlaySe(0, 1);
+}
+#else
+INCLUDE_ASM(comSelWinCancel);
+#endif
+
+void comSelWinDecideNop(void)
+{
+}
+
+INCLUDE_ASM(comGetSelWinResult);
+INCLUDE_ASM(comGetSelWinResultCalc);
+INCLUDE_ASM(comSetPartyCaseMes);
+INCLUDE_ASM(comCselWinSetChoices);
+
+void comGetSelWinResultNopSet(s16 flags)
+{
+    btlWork->personality = (sysGameWork.demonAnalyzed[flags & 0x7FFF] >> 4) & 1;
+}
+
+void comGetSelWinResultNop(s32 a1)
+{
+}
+
+void btlDrawTargetPersonalityPreNop(s32 a1)
+{
+}
+
+void comGetSelWinResultNopB(s32 a1, s32 a2, s32 a3)
+{
+}
+
+INCLUDE_ASM(btlDrawTargetPersonality);
+
+s32 comEselWinFuncIdSet(s16 a1)
+{
+    btlWork->personality = (sysGameWork.demonAnalyzed[a1 & 0x7FFF] >> 4) & 1;
+}
+
+INCLUDE_ASM(comResetSelWin_0);
+INCLUDE_ASM(comOpenSelWin);
+
+#ifdef NON_MATCHING
+/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+s32 comClearSelWin_0(void)
+{
+    u8 *p = comSelWinState.entryResult;
+
+    comSelWinState.resetFlag = 0;
+    comSelWinState.cur->flags = 0;
+    if (p != NULL) {
+        *p = 2;
+    }
+    comSelWinState.entryResult = NULL;
+}
+#else
+INCLUDE_ASM(comClearSelWin_0);
+#endif
+
+#ifdef NON_MATCHING
+/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+s32 comClearSelWin_1(void)
+{
+    u8 *p = comSelWinState.entryResult;
+
+    comSelWinState.resetFlag = 0;
+    comSelWinState.cur->flags = 0;
+    if (p != NULL) {
+        *p = 2;
+    }
+    comSelWinState.entryResult = NULL;
+}
+#else
+INCLUDE_ASM(comClearSelWin_1);
+#endif
+
+INCLUDE_ASM(comOpenEselWin);
+
+void comOpenEselWinNop(void)
+{
+}
+
+INCLUDE_ASM(comEselWinFuncId0);
+
+s32 comEselWinFuncId1(void)
+{
+    return comSelWinPlayMoveSe();
+}
+
+INCLUDE_ASM(comEselWinDecideConfig);
+INCLUDE_ASM(comEselWinFuncTableProcId3);
+INCLUDE_ASM(comEselWinFuncId4);
+
+#ifdef NON_MATCHING
+/* 1 of 2 words differ: template j_rand */
+void comEselWinFuncId5(void)
+{
+    comSelWinDecideNop();
+}
+#else
+INCLUDE_ASM(comEselWinFuncId5);
+#endif
+
+INCLUDE_ASM(comEselWinFuncTableProcId6);
+
+void btlGetPartyBufPreNop(void)
+{
+}
+
+INCLUDE_ASM(comPselWinMove);
+INCLUDE_ASM(comPselWinCancel);
+INCLUDE_ASM(comPselWinConfirm);
+INCLUDE_ASM(comPselWinClose);
+INCLUDE_ASM(btlGetPartyBuf);
+INCLUDE_ASM(comPselWinReset);
+INCLUDE_ASM(comOpenPselWin);
+INCLUDE_ASM(comPselWinOpen);
+INCLUDE_ASM(comPselWinDecide);
+INCLUDE_ASM(comPselWinUndo);
+
+void comOpenPselWinNop(void)
+{
+}
+
+s32 comCselWinFuncId0(s32 a1)
+{
+    return comSelWinRunEntry(a1);
+}
+
+INCLUDE_ASM(comCselWinSetPos);
+INCLUDE_ASM(comCselWinFuncTableProcId2);
+INCLUDE_ASM(comCselWinFuncTableProcId3);
+INCLUDE_ASM(comCselWinFuncId4);
+
+#ifdef NON_MATCHING
+/* 1 of 2 words differ: template j_rand */
+void comCselWinFuncId5(void)
+{
+    comSelWinDecideNop();
+}
+#else
+INCLUDE_ASM(comCselWinFuncId5);
+#endif
+
+INCLUDE_ASM(comCselWinFuncTableProcId6);
+INCLUDE_ASM(comGetCselWinFlags);
+INCLUDE_ASM(comOpenCselWin);

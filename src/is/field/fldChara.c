@@ -1,0 +1,222 @@
+#include "common.h"
+#include "field/fldChara.h"
+#include "section/bss_0001.h"
+
+INCLUDE_ASM(fldDrawObjsProc);
+INCLUDE_ASM(fldDrawObjsSet);
+
+void fclSummonEffectFadeOutSet(char index)
+{
+  fldCharaSprPool->obj[index].funcIndex = 0;
+}
+
+INCLUDE_ASM(fldDrawObjsDraw);
+INCLUDE_ASM(fldDrawObjsCalc);
+INCLUDE_ASM(fldDrawObjsProcB);
+
+fldDrawObjsWorkD_t *fldDrawObjsCalcB(s32 a1)
+{
+    fldDrawObjsWorkD_t *slotB;
+    s32 i;
+
+    slotB = unkWork7Copy->slotB;
+    for (i = 0; i != 32; ++i) {
+        if (slotB->id == a1) {
+            return slotB;
+        }
+        ++slotB;
+    }
+    return NULL;
+}
+
+fldDrawObjsWorkD_t *fldDrawObjsProcC(void)
+{
+    fldDrawObjsWorkD_t *slotB;
+    s32 v1;
+
+    slotB = unkWork7Copy->slotB;
+    v1 = 32;
+    do {
+        --v1;
+        if (!slotB->used) {
+            slotB->used = 1;
+            return slotB;
+        }
+        ++slotB;
+    } while (v1);
+    return NULL;
+}
+
+#ifdef NON_MATCHING
+/* 1 of 18 words differ: nonmatch: 1 word, loop compare order */
+fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
+{
+  fldDrawObjsWorkE_t *vram;
+  s32 i;
+
+  vram = unkWork7Copy->vram;
+  for ( i = 0; i != 32; ++i )
+  {
+    if ( vram->id == a1 )
+      return vram;
+    ++vram;
+  }
+  return NULL;
+}
+#else
+INCLUDE_ASM(fldDrawObjsCalcC);
+#endif
+
+#ifdef NON_MATCHING
+/* 1 of 19 words differ: nonmatch: 1 word */
+fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
+{
+  fldDrawObjsWorkE_t *vram;
+  s32 v1;
+
+  vram = unkWork7Copy->vram;
+  v1 = 32;
+  do
+  {
+    --v1;
+    if ( !vram->used )
+    {
+      vram->used = 1;
+      return vram;
+    }
+    ++vram;
+  }
+  while ( v1 );
+  return NULL;
+}
+#else
+INCLUDE_ASM(fldDrawObjsProcD);
+#endif
+
+INCLUDE_ASM(fldDrawObjsCalcD);
+INCLUDE_ASM(fldDrawObjsProcE);
+INCLUDE_ASM(fldDrawObjsProcF);
+INCLUDE_ASM(fldDrawObjsProcG);
+INCLUDE_ASM(fldDrawObjsProcH);
+INCLUDE_ASM(fldDrawObjsProcI);
+INCLUDE_ASM(fldDrawObjsProcJ);
+INCLUDE_ASM(fldDrawObjs);
+INCLUDE_ASM(fldFindCharaObjSet);
+INCLUDE_ASM(fldFindCharaObjCalc);
+
+fldDrawObjsWork_t *fldFindCharaObj(s32 a1)
+{
+    fldDrawObjsWork_t *obj;
+
+    for (obj = unkWork7->charaList; obj != NULL; obj = obj->next) {
+        if (obj->id == a1) {
+            return obj;
+        }
+    }
+    return NULL;
+}
+
+INCLUDE_ASM(fldSetPerEffectVramPos);
+INCLUDE_ASM(fldObjLink);
+INCLUDE_ASM(fldObjUpdateLinkPos);
+INCLUDE_ASM(fldCmdGETDISTANSGet);
+INCLUDE_ASM(fldObjSetAnimeDir);
+INCLUDE_ASM(cmbCheckCharaIdRangeA);
+INCLUDE_ASM(cmbCheckCharaIdRangeB);
+INCLUDE_ASM(fldCheckCharaBankId);
+INCLUDE_ASM(fldCmdFREESTAProc);
+INCLUDE_ASM(fldCmdCHARAWAITCalc);
+INCLUDE_ASM(fclSummonEffectSetCharaAnimeSet);
+INCLUDE_ASM(fldObjTurnDir);
+INCLUDE_ASM(fldObjFaceObj);
+INCLUDE_ASM(fldObjSetPalette);
+INCLUDE_ASM(fldCmdWALKDEFSet);
+INCLUDE_ASM(fldSetAllWalkMode);
+INCLUDE_ASM(fldObjSetWalkOnHit);
+INCLUDE_ASM(fldCmdUNFREESet);
+INCLUDE_ASM(fldObjSetFlagsGet);
+INCLUDE_ASM(fldObjSetFlags);
+INCLUDE_ASM(fldObjClearFlags);
+INCLUDE_ASM(sysRunRequestSet);
+INCLUDE_ASM(sysRunRequestSetB);
+INCLUDE_ASM(fldObjClearFlagsGet);
+INCLUDE_ASM(evtMainSet);
+INCLUDE_ASM(fldObjClearFlagsCalc);
+INCLUDE_ASM(dbgEditorMoveCharaRun);
+
+s32 dbgGetEditorExitId(void)
+{
+    return dbgEditorExitId;
+}
+
+void dbgClearEditorExitId(void)
+{
+    dbgEditorExitId = 0;
+}
+
+INCLUDE_ASM(dbgEditorRequestExit);
+INCLUDE_ASM(dbgEditorCheckPictureHit);
+INCLUDE_ASM(fldInvertVramPalettes);
+INCLUDE_ASM(fldFreeWorkCopy);
+INCLUDE_ASM(evtSetCameraYawDeg);
+INCLUDE_ASM(fldObjStoreReturnPos);
+INCLUDE_ASM(qstCheckCellOccupiedProc);
+INCLUDE_ASM(fldCmdWAVFADSETtProc);
+INCLUDE_ASM(fldObjSetShadowSize);
+INCLUDE_ASM(fldObjLoadBank);
+INCLUDE_ASM(fldCmdTAIKIOFFALLProc);
+INCLUDE_ASM(fldGetCharaBank);
+INCLUDE_ASM(fldCmdMOVEXYZProc);
+INCLUDE_ASM(dbgEditorInitWorkProc);
+INCLUDE_ASM(dbgEditorInitWork);
+INCLUDE_ASM(fldCmdPEFECTProc);
+INCLUDE_ASM(fldObjLoadBankTaskProc);
+INCLUDE_ASM(fldObjLoadBankTask);
+INCLUDE_ASM(fldObjLoadBankTaskProcB);
+INCLUDE_ASM(func_089AED3C);
+INCLUDE_ASM(func_089AEDA4);
+INCLUDE_ASM(fldCmdALLMUKIProc);
+INCLUDE_ASM(fclSummonEffectStartAnimeCalc);
+INCLUDE_ASM(fldObjSetAnime);
+INCLUDE_ASM(fldObjStartMove);
+INCLUDE_ASM(fldCmdKAOProc);
+INCLUDE_ASM(fldCmdCHARAProc);
+INCLUDE_ASM(fldLoadCharaBank);
+INCLUDE_ASM(fldObjCreateSprite);
+INCLUDE_ASM(fldObjInitSprites);
+INCLUDE_ASM(fldObjSetAllDir);
+INCLUDE_ASM(fldCmdBANKPARGProc);
+INCLUDE_ASM(fldCreateCharaObj);
+INCLUDE_ASM(fldCmdMOVEXYZProcB);
+INCLUDE_ASM(fldSetFreeInit);
+INCLUDE_ASM(dbgEditorMoveChara);
+INCLUDE_ASM(evtMainProc);
+INCLUDE_ASM(dbgEditorMoveCharaProcD);
+INCLUDE_ASM(dbgEditorMoveCharaProcE);
+INCLUDE_ASM(dbgEditorMoveCharaLoad);
+INCLUDE_ASM(evtDrawDraw);
+INCLUDE_ASM(evtMainProcB);
+
+void fldSetPictureDrawMode(s32 a1)
+{
+  fldPictureDrawMode = a1;
+}
+
+void fldSetPictureDrawModeSet()
+{
+  fldPictureState = 1;
+}
+
+void fldSetPictureState(s32 a1)
+{
+  fldPictureState = a1;
+}
+
+INCLUDE_ASM(fldCreateCharaObjSetField6);
+INCLUDE_ASM(fldCreateCharaObjSetField7);
+INCLUDE_ASM(fldCreateCharaObjSetField8);
+INCLUDE_ASM(fldCreateCharaObjSetFieldSet);
+INCLUDE_ASM(fldCreateCharaObjGetFieldSet);
+INCLUDE_ASM(fldCreateCharaObjGetField8);
+INCLUDE_ASM(fldCreateCharaObjGetField9);
+INCLUDE_ASM(fldCreateCharaObjClearField9);

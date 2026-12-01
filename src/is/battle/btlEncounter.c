@@ -1,0 +1,24 @@
+#include "include_asm.h"
+
+INCLUDE_ASM(btlRunVoiceLoadFunc);
+INCLUDE_ASM(btlVoiceLoadFuncsProcId0);
+INCLUDE_ASM(btlRunVoiceLoadFuncUpdate);
+INCLUDE_ASM(btlVoiceLoadFuncsProcId1);
+INCLUDE_ASM(btlRunVoiceLoadFuncUpdateB);
+INCLUDE_ASM(btlVoiceLoadFuncsProcId2);
+INCLUDE_ASM(btlFreeEncounterResClearFieldDraw);
+INCLUDE_ASM(btlFreeEncounterResClearFieldProc);
+INCLUDE_ASM(btlFreeEncounterResClearField2);
+INCLUDE_ASM(btlFreeEncounterResSetField2);
+INCLUDE_ASM(btlFreeEncounterResSetFieldUpdate);
+INCLUDE_ASM(btlFreeEncounterResSetFieldUpdateB);
+INCLUDE_ASM(btlFreeEncounterResClearFieldBProc);
+INCLUDE_ASM(btlFreeEncounterResClearField2B);
+INCLUDE_ASM(btlFreeEncounterResSetField2B);
+INCLUDE_ASM(btlVoiceLoadFuncsProcId3);
+INCLUDE_ASM(btlFreeEncounterResSetFieldBUpdate);
+INCLUDE_ASM(btlSelectTargetProc);
+INCLUDE_ASM(btlFreeEncounterResClearFieldCDraw);
+INCLUDE_ASM(btlFreeEncounterResClearFieldCProc);
+INCLUDE_ASM(btlFreeEncounterResClearField2C);
+INCLUDE_ASM(btlFreeEncounterResSetField2C);

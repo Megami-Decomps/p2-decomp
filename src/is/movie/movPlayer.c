@@ -1,0 +1,400 @@
+#include "common.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
+#include "movie/movPlayer.h"
+#include "section/bss_0001.h"
+#include "section/sceStub_text.h"
+#include "system/sysMain.h"
+
+INCLUDE_ASM(movSetRingbufferBlocks);
+INCLUDE_ASM(movResetRingbufferBlocks);
+INCLUDE_ASM(movInitFrameQueue);
+INCLUDE_ASM(movTimeQueuePushSet);
+INCLUDE_ASM(movTimeQueuePushProc);
+INCLUDE_ASM(movTimeQueuePush);
+INCLUDE_ASM(movTimeQueuePop);
+INCLUDE_ASM(movTimeQueuePopGetField14);
+INCLUDE_ASM(movTimeQueuePopGetField18);
+INCLUDE_ASM(movTimeQueuePopGetFieldSet);
+INCLUDE_ASM(movTimeQueuePopGetFieldSetB);
+INCLUDE_ASM(movTimeQueuePopGetFieldSetC);
+INCLUDE_ASM(movTimeQueuePopGetFieldGet);
+INCLUDE_ASM(movInitDisplaySet);
+INCLUDE_ASM(movInitDisplayGet);
+INCLUDE_ASM(movInitDisplaySetB);
+INCLUDE_ASM(movInitDisplay);
+INCLUDE_ASM(movConvertFrame);
+INCLUDE_ASM(movConvertFrameSetField20);
+INCLUDE_ASM(movPlayInit);
+INCLUDE_ASM(movFrameQueuePop);
+INCLUDE_ASM(movFrameQueuePush);
+INCLUDE_ASM(movFrameQueuePushGetField20);
+INCLUDE_ASM(movFrameQueuePushSetEventBit1);
+INCLUDE_ASM(movFrameQueuePushClearEventBits);
+INCLUDE_ASM(movGetEventFlagPattern);
+INCLUDE_ASM(movKernelSetEventFlagProc);
+INCLUDE_ASM(movKernelSetEventFlag);
+INCLUDE_ASM(movIoSemaInit);
+
+s32 movFreeIoSema(void)
+{
+  SceUID v0;
+  if (movIoSema >= 0)
+  {
+    sceUmdCancelWaitDriveStat();
+    sceKernelWaitSema(movIoSema, 1, NULL);
+    v0 = movIoSema;
+    movIoSema = -1;
+    sceKernelDeleteSema(v0);
+  }
+  return 0;
+}
+
+INCLUDE_ASM(movSoundInit);
+INCLUDE_ASM(movResetSoundCount);
+INCLUDE_ASM(movPlayInitB);
+INCLUDE_ASM(movSoundInitSetField24);
+INCLUDE_ASM(movSoundWrite);
+INCLUDE_ASM(movSeekFileLoad);
+INCLUDE_ASM(movSeekFile);
+INCLUDE_ASM(movVblankCallback);
+INCLUDE_ASM(control_delete);
+INCLUDE_ASM(movVblankFree);
+INCLUDE_ASM(movVblankFreeProc);
+
+s32 movVblankFreeWait(s32 *a1)
+{
+    sceKernelWaitEventFlag(*a1, 2, 0, NULL, NULL);
+    return 0;
+}
+
+s32 movVblankFreeWaitB(s32 *a1)
+{
+    sceKernelWaitEventFlag(*a1, 1, 0, NULL, NULL);
+    return 0;
+}
+
+s32 movVblankFreeRetWait(movVblankFreeWorkB_t *a1)
+{
+    sceKernelWaitEventFlag(a1->evid, 1, 0x21, NULL, NULL);
+    return 0;
+}
+
+s32 movVblankFreeRetWaitB(movVblankFreeWorkC_t *a1)
+{
+    sceKernelWaitEventFlag(a1->evid, 2, 0x21, NULL, NULL);
+    return 0;
+}
+
+INCLUDE_ASM(movVblankFreeRetSet);
+INCLUDE_ASM(movVblankFreeRetSetB);
+
+s32 movVblankFreeRet0(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(movVblankFreeGetField4);
+INCLUDE_ASM(movVblankFreeSetField4);
+INCLUDE_ASM(movMpegRingbufferAvailableSize);
+INCLUDE_ASM(movPreparePlay);
+INCLUDE_ASM(movClearAbortReq);
+
+void movSetAbortReq(s32 a1)
+{
+    movAbortReq = a1;
+}
+
+s32 movGetPrepareCount(void)
+{
+    return movPrepareCount;
+}
+
+void movSetFrameCount(s32 a1)
+{
+    movEndFrame = a1;
+}
+
+INCLUDE_ASM(movCheckBeforeEnd);
+INCLUDE_ASM(movCheckBeforeEndSet);
+INCLUDE_ASM(movResetPlayState);
+
+s32 movResetPlayStateSet(movQueueB_t *a1, u32 *a2)
+{
+  s32 capacity;
+  s32 count;
+
+  capacity = a1->capacity;
+  count = a1->count;
+  if ( capacity - count > 0 )
+  {
+    *a2 = a1->buffers[a1->nsMpegAudioDecodePtrIndex];
+    return capacity - count;
+  }
+  *a2 = 0;
+  return capacity - count;
+}
+
+s32 movOpenFileCBProc(movOpenFileCBWork_t *a1)
+{
+    sceKernelSetEventFlag(*a1->eventFlag, 0xC00u);
+    return 0;
+}
+
+s32 movOpenFileCBProcB(movOpenFileCBWorkB_t *a1)
+{
+  sceKernelSetEventFlag(*a1->eventFlag, 4u);
+  return 0;
+}
+
+INCLUDE_ASM(movOpenFileCBProcC);
+INCLUDE_ASM(movOpenFileCB);
+INCLUDE_ASM(movOpenPath);
+INCLUDE_ASM(movReadData);
+INCLUDE_ASM(movReadFile);
+INCLUDE_ASM(movOpenFile);
+INCLUDE_ASM(movOpenPathAny);
+INCLUDE_ASM(movOpenPathAnyCalc);
+INCLUDE_ASM(movReadStreamSet);
+INCLUDE_ASM(DvdUmdRetryReadCB);
+INCLUDE_ASM(movReadStream);
+INCLUDE_ASM(movReadStreamProc);
+
+SceUInt movQueryStreamProc(movQueryStreamWorkB_t *a1)
+{
+    SceUID *eventFlag;
+    SceKernelEventFlagInfo v3;
+
+    eventFlag = (SceUID *)a1->eventFlag;
+    v3.size = 52;
+    sceKernelReferEventFlagStatus(*eventFlag, &v3);
+    return (v3.currentPattern >> 3) & 1;
+}
+
+INCLUDE_ASM(movQueryStreamProcB);
+INCLUDE_ASM(movQueryStreamProcC);
+INCLUDE_ASM(movQueryStreamProcD);
+INCLUDE_ASM(movQueryStreamProcE);
+INCLUDE_ASM(movQueryStream);
+INCLUDE_ASM(movInitIo);
+INCLUDE_ASM(movThreadRead);
+INCLUDE_ASM(movCheckRingbufferFull);
+INCLUDE_ASM(movDisplayFrame);
+INCLUDE_ASM(movThreadDisplay);
+INCLUDE_ASM(_nsMpegAudioDecode);
+INCLUDE_ASM(movThreadSound);
+INCLUDE_ASM(movSoundWriteQueued);
+INCLUDE_ASM(movDecodeVideo);
+INCLUDE_ASM(movStopDecodeVideo);
+INCLUDE_ASM(movReadRingbuffer);
+INCLUDE_ASM(movTermThreads);
+INCLUDE_ASM(movActivateUmd);
+INCLUDE_ASM(movTermIo);
+INCLUDE_ASM(movCheckPlayEnd);
+INCLUDE_ASM(movPlayLoop);
+INCLUDE_ASM(movPlay);
+INCLUDE_ASM(movPlayIndex);
+INCLUDE_ASM(movPlayName);
+INCLUDE_ASM(movPlayDiscFileSprite);
+INCLUDE_ASM(movPlayDiscFile);
+INCLUDE_ASM(movPlayFromMemory);
+INCLUDE_ASM(saveUtilitySaveUpdateProc);
+INCLUDE_ASM(saveUtilitySaveUpdate);
+INCLUDE_ASM(saveUtilityLoadUpdate);
+INCLUDE_ASM(saveUtilityDeleteUpdate);
+INCLUDE_ASM(saveGetMsFreeSize);
+INCLUDE_ASM(saveRequestMsgDialog);
+INCLUDE_ASM(saveRequestConfirmDialog);
+INCLUDE_ASM(saveProcWaitAutoLoad);
+INCLUDE_ASM(saveProcWaitOk);
+INCLUDE_ASM(saveProcWaitSave);
+INCLUDE_ASM(saveProcWaitError);
+
+s32 saveProcEndMain(void)
+{
+    return 0;
+}
+
+s32 saveProcEndSub(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(saveProcInit);
+INCLUDE_ASM(saveProcExec);
+INCLUDE_ASM(saveProcSet);
+INCLUDE_ASM(saveProcGet);
+INCLUDE_ASM(saveProcClear);
+INCLUDE_ASM(saveProcSetMain);
+INCLUDE_ASM(saveGetDataBuf);
+INCLUDE_ASM(saveCheckLoadOk);
+INCLUDE_ASM(saveStoreGame);
+
+void saveStoreGameNop(void)
+{
+}
+
+INCLUDE_ASM(saveRestoreSys);
+INCLUDE_ASM(saveGetLoadResult);
+INCLUDE_ASM(saveStoreSys);
+INCLUDE_ASM(saveDrawText);
+INCLUDE_ASM(saveRequestConfirmDialogText);
+INCLUDE_ASM(saveRestoreGame);
+
+void saveRestoreGameNop(void)
+{
+}
+
+INCLUDE_ASM(saveGetUtf8Char);
+
+void saveSetAltTitle(s32 alt)
+{
+    saveAltTitle = alt;
+}
+
+INCLUDE_ASM(saveSetDetailText);
+INCLUDE_ASM(saveCheckSavePending);
+INCLUDE_ASM(saveCheckDir);
+INCLUDE_ASM(saveMsgDialogUpdate);
+INCLUDE_ASM(saveInstallMsgUpdate);
+
+s32 saveCheckInstallStarted(void)
+{
+    return saveInstallStarted;
+}
+
+s32 saveGetUtilityState(void)
+{
+    return saveUtilityState;
+}
+
+s32 cpkCheckReopenPackThunk(void)
+{
+    return cpkCheckReopenPack();
+}
+
+INCLUDE_ASM(saveGetInstallParam);
+INCLUDE_ASM(saveConvStrToUtf8);
+INCLUDE_ASM(saveConvMsgLineToUtf8);
+INCLUDE_ASM(saveConvMsgToUtf8);
+INCLUDE_ASM(saveConvStrToUtf8Mapped);
+INCLUDE_ASM(saveConvMsgToUtf8Mapped);
+INCLUDE_ASM(saveConvNumToUtf8);
+INCLUDE_ASM(saveProcMsError);
+INCLUDE_ASM(saveGetInstallCancel);
+INCLUDE_ASM(saveClearInstallCancel);
+INCLUDE_ASM(saveProcInitAll);
+INCLUDE_ASM(saveConvUtf8ToCode);
+INCLUDE_ASM(saveSetQuestDetail);
+INCLUDE_ASM(saveProcAutoLoadNoSpace);
+INCLUDE_ASM(saveProcListLoadFail);
+INCLUDE_ASM(saveProcListLoadBroken);
+INCLUDE_ASM(saveProcListSaveFail);
+INCLUDE_ASM(saveProcAutoSaveError);
+INCLUDE_ASM(saveProcExecAll);
+INCLUDE_ASM(saveInit);
+INCLUDE_ASM(saveConvUtf8ToStr);
+INCLUDE_ASM(saveUpdate);
+INCLUDE_ASM(saveGetDataSize);
+INCLUDE_ASM(saveProcAutoLoad);
+INCLUDE_ASM(saveProcListLoad);
+INCLUDE_ASM(saveProcListSave);
+INCLUDE_ASM(saveProcAutoSave);
+INCLUDE_ASM(saveProcSizes);
+INCLUDE_ASM(saveApplyLoadData);
+INCLUDE_ASM(saveProcDeleteListSave);
+INCLUDE_ASM(saveProcAutoDelete);
+INCLUDE_ASM(saveProcListDelete);
+INCLUDE_ASM(saveProcDeleteAutoSave);
+INCLUDE_ASM(saveInitParam);
+
+s32 saveStartAutoDelete(void)
+{
+  saveInitParam(SCE_UTILITY_SAVEDATA_AUTODELETE, NULL, 0);
+  sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+  return 0;
+}
+
+s32 saveStartListDelete(void)
+{
+  saveInitParam(PSP_UTILITY_SAVEDATA_LISTDELETE, NULL, 0);
+  sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+  return 0;
+}
+
+s32 saveStartDelete(void)
+{
+    saveInitParam(PSP_UTILITY_SAVEDATA_LISTALLDELETE, 0, 0);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    return 0;
+}
+
+INCLUDE_ASM(saveStartAutoLoad);
+
+s32 saveStartListLoad(void *buf, SceSize size)
+{
+    saveInitParam(PSP_UTILITY_SAVEDATA_LISTLOAD, buf, size);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    return 0;
+}
+
+s32 saveStartSizes(void *buf, SceSize size)
+{
+    saveInitParam(SCE_UTILITY_SAVEDATA_SIZES, buf, size);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    return 0;
+}
+
+s32 saveStartAutoSave(void *buf, SceSize size)
+{
+    saveInitParam(PSP_UTILITY_SAVEDATA_AUTOSAVE, buf, size);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    return 0;
+}
+
+s32 saveStartListSave(void *buf, SceSize size)
+{
+    saveInitParam(PSP_UTILITY_SAVEDATA_LISTSAVE, buf, size);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    return 0;
+}
+
+INCLUDE_ASM(saveInitSizes);
+INCLUDE_ASM(saveInitAutoDelete);
+INCLUDE_ASM(saveInitListLoad);
+INCLUDE_ASM(saveLoadMain);
+INCLUDE_ASM(saveProcListLoadRetry);
+INCLUDE_ASM(saveAutoDeleteMain);
+INCLUDE_ASM(saveDeleteSuspendWait);
+INCLUDE_ASM(saveInitListDelete);
+INCLUDE_ASM(saveInitAutoLoad);
+INCLUDE_ASM(saveAutoLoadMain);
+INCLUDE_ASM(saveProcLoadErrorRetry);
+
+s32 saveProcAutoLoadBroken(void)
+{
+    return saveProcLoadErrorRetry();
+}
+
+INCLUDE_ASM(saveProcAutoLoadNoData);
+INCLUDE_ASM(saveProcAutoLoadRetry);
+INCLUDE_ASM(saveProcDeleteAutoLoad);
+INCLUDE_ASM(saveInitListSave);
+INCLUDE_ASM(saveSaveMain);
+INCLUDE_ASM(saveProcListSaveRetry);
+INCLUDE_ASM(saveProcConfirmListSave);
+INCLUDE_ASM(saveInitAutoSave);
+INCLUDE_ASM(saveAutoSaveWait);
+INCLUDE_ASM(saveAutoSave);
+INCLUDE_ASM(saveProcAutoSaveRetry);
+INCLUDE_ASM(saveProcConfirmAutoSave);
+INCLUDE_ASM(saveProcConfirmDeleteAutoSave);
+INCLUDE_ASM(saveInitDeleteListSave);
+INCLUDE_ASM(saveInitDeleteAutoLoad);
+INCLUDE_ASM(saveInitDeleteAutoSave);
+INCLUDE_ASM(saveProcConfirmDeleteListSave);
+INCLUDE_ASM(saveDeleteMain);
+INCLUDE_ASM(saveSetGameDetail);
+INCLUDE_ASM(saveSetDefaultDetail);
+INCLUDE_ASM(saveConfirmDialogUpdate);
+INCLUDE_ASM(saveStartInstall);
+INCLUDE_ASM(saveInstallUpdate);

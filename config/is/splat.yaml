@@ -1,0 +1,1174 @@
+name: "Persona 2: Innocent Sin (NPJH50329)"
+sha1: 24a6e149459659747b0dce8700a56f586a313b58
+options:
+  basename: is
+  platform: psp
+  compiler: GCC
+  base_path: ../..
+  target_path: build/is/target.bin
+  asm_path: asm/is
+  build_path: build/is
+  ld_script_path: build/is/splat.ld
+  symbol_addrs_path: config/is/symbol_addrs.txt
+  reloc_addrs_path: config/is/reloc_addrs.txt
+  undefined_funcs_auto_path: build/is/undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/is/undefined_syms_auto.txt
+  generated_asm_macros_directory: build/include
+  find_file_boundaries: False
+  migrate_rodata_to_functions: False
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  disasm_unknown: True
+  add_set_gp_64: False
+segments:
+  - name: main
+    type: code
+    start: 0x0
+    vram: 0x08804000
+    bss_size: 0x1E5A9C
+    subsegments:
+      - {start: 0x000000, type: asm, name: section/init, linker_section: .init}
+      - {start: 0x000024, type: asmtu, name: lib/crt/crt0}
+      - {start: 0x000510, type: asmtu, name: system/sysMain}
+      - {start: 0x00FC6C, type: asmtu, name: movie/movPlayer}
+      - {start: 0x01EF9C, type: asmtu, name: title/ttlMessageDraw}
+      - {start: 0x01EFD4, type: asmtu, name: font/fontIconChar}
+      - {start: 0x01F0AC, type: asmtu, name: font/fontStrWidth}
+      - {start: 0x01F7C8, type: asmtu, name: battle/btlCmdMenu}
+      - {start: 0x030F68, type: asmtu, name: debug/dbgMenu}
+      - {start: 0x0413F8, type: asmtu, name: sound/sndControl}
+      - {start: 0x046884, type: asmtu, name: title/ttlScreen}
+      - {start: 0x04EA84, type: asmtu, name: system/sysBoot}
+      - {start: 0x05102C, type: asmtu, name: status/stsStatus}
+      - {start: 0x053E40, type: asmtu, name: menu/menuItem}
+      - {start: 0x05598C, type: asmtu, name: camp/cmpSkill}
+      - {start: 0x05B850, type: asmtu, name: camp/cmpConsumable}
+      - {start: 0x05D3B0, type: asmtu, name: camp/cmpStatus}
+      - {start: 0x05E824, type: asmtu, name: camp/cmpConsumableStub}
+      - {start: 0x05E8DC, type: asmtu, name: gte/gteMatrix}
+      - {start: 0x064000, type: asmtu, name: gte/gteRotMatrix}
+      - {start: 0x064B18, type: asmtu, name: menu/menuWin}
+      - {start: 0x065414, type: asmtu, name: menu/menuCommon}
+      - {start: 0x077E38, type: asmtu, name: camp/cmpTop}
+      - {start: 0x07CB9C, type: asmtu, name: menu/menuPartyStatus}
+      - {start: 0x085D90, type: asmtu, name: camp/cmpEquip}
+      - {start: 0x088974, type: asmtu, name: camp/cmpPersona}
+      - {start: 0x08C3C0, type: asmtu, name: menu/mmpAnalyzeMember}
+      - {start: 0x09B98C, type: asmtu, name: system/sysItemCount}
+      - {start: 0x09C448, type: asmtu, name: field/fldCityMap}
+      - {start: 0x09C6B4, type: asmtu, name: casino/bngBingo}
+      - {start: 0x0B0F00, type: asmtu, name: casino/bjBlackjack}
+      - {start: 0x0BD348, type: asmtu, name: field/mapRoom}
+      - {start: 0x0CA0C4, type: asmtu, name: event/evtAtex}
+      - {start: 0x0CA9B4, type: asmtu, name: field/fldCamera}
+      - {start: 0x0CC3C4, type: asmtu, name: event/evtModelList}
+      - {start: 0x0CD470, type: asmtu, name: event/evtScript}
+      - {start: 0x0D9BE0, type: asmtu, name: field/fldCmd}
+      - {start: 0x0DAD90, type: asmtu, name: field/fldCmdWavFadeSet}
+      - {start: 0x0DAE04, type: asmtu, name: field/fldCmdModeJump}
+      - {start: 0x0DB148, type: asmtu, name: field/fldCmdMovie2evt}
+      - {start: 0x0DB294, type: asmtu, name: field/fldCmdGroup}
+      - {start: 0x0DB774, type: asmtu, name: field/fldCmdModel}
+      - {start: 0x0DBA90, type: asmtu, name: field/fldCmdEffect}
+      - {start: 0x0DD540, type: asmtu, name: field/fldGroup}
+      - {start: 0x0E3B48, type: asmtu, name: field/fldBg}
+      - {start: 0x0E5EC0, type: asmtu, name: battle/btlOrder}
+      - {start: 0x0FAC70, type: asmtu, name: battle/btlPreload}
+      - {start: 0x0FC9E4, type: asmtu, name: battle/btlMain}
+      - {start: 0x105C84, type: asmtu, name: battle/frmForm}
+      - {start: 0x112F0C, type: asmtu, name: battle/btlEncounter}
+      - {start: 0x1140C4, type: asmtu, name: battle/btlEncounterRes}
+      - {start: 0x114558, type: asmtu, name: system/sysPartyLeader}
+      - {start: 0x115638, type: asmtu, name: battle/btlFusionUnit}
+      - {start: 0x116A5C, type: asmtu, name: battle/btlCamera}
+      - {start: 0x118888, type: asmtu, name: battle/btlBgm}
+      - {start: 0x118B84, type: asmtu, name: battle/btlPadSe}
+      - {start: 0x118C68, type: asmtu, name: battle/btlText}
+      - {start: 0x11B500, type: asmtu, name: battle/btlActTurn}
+      - {start: 0x11B684, type: asmtu, name: battle/btlMenuOp}
+      - {start: 0x11DD94, type: asmtu, name: battle/btlEffectCalc}
+      - {start: 0x127A18, type: asmtu, name: battle/btlEffectPool}
+      - {start: 0x128144, type: asmtu, name: battle/btlMenu}
+      - {start: 0x128D7C, type: asmtu, name: battle/btlMenuCmd}
+      - {start: 0x12A6C8, type: asmtu, name: battle/btlFusionCond}
+      - {start: 0x12C1B8, type: asmtu, name: battle/btlPersonaList}
+      - {start: 0x12C884, type: asmtu, name: battle/btlPersona}
+      - {start: 0x134CE4, type: asmtu, name: battle/btlContactScript}
+      - {start: 0x134E1C, type: asmtu, name: battle/btlAct}
+      - {start: 0x14FA4C, type: asmtu, name: battle/btlSprite}
+      - {start: 0x153574, type: asmtu, name: battle/btlBg}
+      - {start: 0x158F78, type: asmtu, name: battle/btlBgTable6}
+      - {start: 0x159560, type: asmtu, name: battle/btlBgTable13}
+      - {start: 0x159E6C, type: asmtu, name: battle/btlBgTable18}
+      - {start: 0x15A668, type: asmtu, name: battle/btlBgTable22}
+      - {start: 0x15B38C, type: asmtu, name: effect/efcFadeEntry}
+      - {start: 0x15BE24, type: asmtu, name: battle/btlAttack}
+      - {start: 0x15EA4C, type: asmtu, name: encount/encRoll}
+      - {start: 0x15F864, type: asmtu, name: event/eflwBranchFunc}
+      - {start: 0x15FF30, type: asmtu, name: battle/btlProject}
+      - {start: 0x164B5C, type: asmtu, name: battle/btlEffectsProc}
+      - {start: 0x164FB0, type: asmtu, name: battle/btlEffects}
+      - {start: 0x165174, type: asmtu, name: battle/btlActEffect}
+      - {start: 0x16562C, type: asmtu, name: battle/btlEcm}
+      - {start: 0x16A934, type: asmtu, name: contact/comCmd}
+      - {start: 0x177144, type: asmtu, name: contact/comUnitLists}
+      - {start: 0x17885C, type: asmtu, name: contact/emtEmotion}
+      - {start: 0x17AB18, type: asmtu, name: contact/comSelect}
+      - {start: 0x17B178, type: asmtu, name: contact/comScript}
+      - {start: 0x17B6B8, type: asmtu, name: dungeon/cmbFrontEvent}
+      - {start: 0x17B6E0, type: asmtu, name: field/fldMain}
+      - {start: 0x18864C, type: asmtu, name: dungeon/cmbMap}
+      - {start: 0x19EFFC, type: asmtu, name: field/fldAutoMap}
+      - {start: 0x1A7D38, type: asmtu, name: field/fldChara}
+      - {start: 0x1B03D8, type: asmtu, name: field/fldPictureSprite}
+      - {start: 0x1B09B0, type: asmtu, name: event/evtTkEffect}
+      - {start: 0x1B1354, type: asmtu, name: field/fldParty}
+      - {start: 0x1B1450, type: asmtu, name: event/evtModel}
+      - {start: 0x1B4538, type: asmtu, name: effect/efcField00}
+      - {start: 0x1B4610, type: asmtu, name: effect/efcField01}
+      - {start: 0x1B5170, type: asmtu, name: effect/efcField03}
+      - {start: 0x1C7188, type: asmtu, name: effect/efcSys}
+      - {start: 0x1D24D0, type: asmtu, name: shop/shopFee}
+      - {start: 0x1D6014, type: asmtu, name: shop/shopMain}
+      - {start: 0x1D98DC, type: asmtu, name: shop/shopBuy}
+      - {start: 0x1DBDB0, type: asmtu, name: shop/shopSell}
+      - {start: 0x1DE44C, type: asmtu, name: facility/fclVelvetRoom}
+      - {start: 0x1F939C, type: asmtu, name: facility/fclPersona}
+      - {start: 0x20B3FC, type: asmtu, name: title/ttlMessage}
+      - {start: 0x212BA0, type: asmtu, name: quest/qstEntryProc}
+      - {start: 0x212CE8, type: asmtu, name: quest/qstDraw}
+      - {start: 0x21C730, type: asmtu, name: quest/qstScreen}
+      - {start: 0x21D2D0, type: asmtu, name: quest/qstOverview}
+      - {start: 0x21DEE8, type: asmtu, name: quest/qstTopMenu}
+      - {start: 0x21F818, type: asmtu, name: quest/qstEditor}
+      - {start: 0x2447D0, type: asmtu, name: field/fldQuest}
+      - {start: 0x249380, type: asmtu, name: debug/movTest}
+      - {start: 0x24DCE8, type: asmtu, name: debug/dbgStoreTest}
+      - {start: 0x24DD2C, type: asmtu, name: debug/dbgTransTest}
+      - {start: 0x24DE50, type: asmtu, name: store/storeNet}
+      - {start: 0x252308, type: asmtu, name: debug/dbgEditSave}
+      - {start: 0x2561D4, type: asmtu, name: debug/dbgHit}
+      - {start: 0x259840, type: asmtu, name: debug/dbgModelMenu}
+      - {start: 0x25B420, type: asmtu, name: lib/libm/libm}
+      - {start: 0x25F9DC, type: asmtu, name: lib/sceGzip/sceGzip_DecompressProc}
+      - {start: 0x2600AC, type: asmtu, name: lib/cri/cri}
+      - {start: 0x27B8BC, type: asmtu, name: effect/efcAgi}
+      - {start: 0x27C2A0, type: asmtu, name: effect/efcEstoma}
+      - {start: 0x27D45C, type: asmtu, name: effect/efcGaruMagna}
+      - {start: 0x282B34, type: asmtu, name: effect/efcBufu}
+      - {start: 0x283060, type: asmtu, name: effect/efcBufula}
+      - {start: 0x28358C, type: asmtu, name: effect/efcBufudyne}
+      - {start: 0x28522C, type: asmtu, name: effect/efcFrei}
+      - {start: 0x285CD8, type: asmtu, name: effect/efcFreila}
+      - {start: 0x287230, type: asmtu, name: effect/efcGry}
+      - {start: 0x287F3C, type: asmtu, name: effect/efcDormina}
+      - {start: 0x288B58, type: asmtu, name: effect/efcBalzac}
+      - {start: 0x288EE4, type: asmtu, name: effect/efcSkillTarukaja}
+      - {start: 0x288FD8, type: asmtu, name: effect/efcSkillRakukaja}
+      - {start: 0x2890CC, type: asmtu, name: effect/efcSkillMakakaja}
+      - {start: 0x2891C0, type: asmtu, name: effect/efcSkillSamakaja}
+      - {start: 0x2892B4, type: asmtu, name: effect/efcDia}
+      - {start: 0x28C620, type: asmtu, name: effect/efcSkillWaterTalons}
+      - {start: 0x28C7DC, type: asmtu, name: effect/efcHama}
+      - {start: 0x28CE44, type: asmtu, name: effect/efcMahama}
+      - {start: 0x28D450, type: asmtu, name: effect/efcHamaon}
+      - {start: 0x28DF08, type: asmtu, name: effect/efcMamudo}
+      - {start: 0x28E514, type: asmtu, name: effect/efcMudoon}
+      - {start: 0x28EB20, type: asmtu, name: effect/efcDekaja}
+      - {start: 0x28FA0C, type: asmtu, name: effect/efcTetraja}
+      - {start: 0x28FD20, type: asmtu, name: effect/efcRecarm}
+      - {start: 0x290DC0, type: asmtu, name: effect/efcSamarecarm}
+      - {start: 0x291E60, type: asmtu, name: effect/efcRecarmdra}
+      - {start: 0x2947F4, type: asmtu, name: effect/efcHellfire}
+      - {start: 0x294FA0, type: asmtu, name: effect/efcFirestorm}
+      - {start: 0x2958D4, type: asmtu, name: effect/efcThunderInferno}
+      - {start: 0x296380, type: asmtu, name: effect/efcWaterspout}
+      - {start: 0x296B2C, type: asmtu, name: effect/efcFearTorrent}
+      - {start: 0x297460, type: asmtu, name: effect/efcBloodyHoneymoon}
+      - {start: 0x29875C, type: asmtu, name: effect/efcEarthsAnger}
+      - {start: 0x29A850, type: asmtu, name: effect/efcFoamyLover}
+      - {start: 0x29B30C, type: asmtu, name: effect/efcNuclearMissile}
+      - {start: 0x29BCF8, type: asmtu, name: effect/efcCrescentMirror}
+      - {start: 0x29DD68, type: asmtu, name: effect/efcThunderBaptism}
+      - {start: 0x29F460, type: asmtu, name: effect/efcNovaKaiser}
+      - {start: 0x2A1CFC, type: asmtu, name: effect/efcAnotherDimension}
+      - {start: 0x2A2354, type: asmtu, name: effect/efcHolyLight}
+      - {start: 0x2A2FE0, type: asmtu, name: effect/efcNirvana}
+      - {start: 0x2A3C7C, type: asmtu, name: effect/efcBrightJudgement}
+      - {start: 0x2A4604, type: asmtu, name: effect/efcAlphaBlaster}
+      - {start: 0x2A4AA4, type: asmtu, name: effect/efcHieroglyphein}
+      - {start: 0x2A52A4, type: asmtu, name: effect/efcStagnantAir}
+      - {start: 0x2A5FB8, type: asmtu, name: effect/efcCursedName}
+      - {start: 0x2A6830, type: asmtu, name: effect/efcDarkVerdict}
+      - {start: 0x2A71B8, type: asmtu, name: effect/efcOmegaCluster}
+      - {start: 0x2A7CE4, type: asmtu, name: effect/efcSleepingSpell}
+      - {start: 0x2A7F8C, type: asmtu, name: effect/efcConfusingDance}
+      - {start: 0x2A855C, type: asmtu, name: effect/efcMarvelousDance}
+      - {start: 0x2A8D18, type: asmtu, name: effect/efcHeavenlyDance}
+      - {start: 0x2A9664, type: asmtu, name: effect/efcGlamorousDance}
+      - {start: 0x2A9FB0, type: asmtu, name: effect/efcSamsara}
+      - {start: 0x2AAB98, type: asmtu, name: effect/efcFeralStep}
+      - {start: 0x2AB5B0, type: asmtu, name: effect/efcEclipseMirror}
+      - {start: 0x2B1538, type: asmtu, name: effect/efcSummonSpirits}
+      - {start: 0x2B1F28, type: asmtu, name: effect/efcMephistopheles}
+      - {start: 0x2B27A8, type: asmtu, name: effect/efcBraveDance}
+      - {start: 0x2B2AD0, type: asmtu, name: effect/efcHeartfeltPrayer}
+      - {start: 0x2B3440, type: asmtu, name: effect/efcHealingMelody}
+      - {start: 0x2B3DB0, type: asmtu, name: effect/efcShouchikubai}
+      - {start: 0x2B5604, type: asmtu, name: effect/efcSuristi}
+      - {start: 0x2B69FC, type: asmtu, name: effect/efcSkill142}
+      - {start: 0x2B73F4, type: asmtu, name: effect/efcEscape}
+      - {start: 0x2B8F14, type: asmtu, name: effect/efcDarkYoung}
+      - {start: 0x2BD4CC, type: asmtu, name: effect/efcSkill154}
+      - {start: 0x2BDB88, type: asmtu, name: effect/efcDarkDimension}
+      - {start: 0x2BE934, type: asmtu, name: effect/efcGeisteblitz}
+      - {start: 0x2C0900, type: asmtu, name: effect/efcDarkThunder}
+      - {start: 0x2C4BDC, type: asmtu, name: effect/efcDarkNovaKaiser}
+      - {start: 0x2C6498, type: asmtu, name: effect/efcDarkFoamyLover}
+      - {start: 0x2C6F54, type: asmtu, name: effect/efcHolyArk}
+      - {start: 0x2CB090, type: asmtu, name: effect/efcDespairingDream}
+      - {start: 0x2CCF48, type: asmtu, name: effect/efcStraightSlash}
+      - {start: 0x2CDA0C, type: asmtu, name: effect/efcFlameCut}
+      - {start: 0x2CE46C, type: asmtu, name: effect/efcIceBlade}
+      - {start: 0x2CEECC, type: asmtu, name: effect/efcWindSlash}
+      - {start: 0x2CF92C, type: asmtu, name: effect/efcEarthSlice}
+      - {start: 0x2D038C, type: asmtu, name: effect/efcBladeOfFury}
+      - {start: 0x2D1104, type: asmtu, name: effect/efcFieryFury}
+      - {start: 0x2D1E18, type: asmtu, name: effect/efcIcyFury}
+      - {start: 0x2D2B2C, type: asmtu, name: effect/efcWindyFury}
+      - {start: 0x2D3840, type: asmtu, name: effect/efcThunderousFury}
+      - {start: 0x2D4554, type: asmtu, name: effect/efcTwinSlash}
+      - {start: 0x2D5018, type: asmtu, name: effect/efcHeatWave}
+      - {start: 0x2D7008, type: asmtu, name: effect/efcPowerSlash}
+      - {start: 0x2D7A20, type: asmtu, name: effect/efcBreikonzert}
+      - {start: 0x2DDE50, type: asmtu, name: effect/efcSonicPunch}
+      - {start: 0x2DE834, type: asmtu, name: effect/efcGiganticFist}
+      - {start: 0x2DF218, type: asmtu, name: effect/efcPressurePoint}
+      - {start: 0x2DFBFC, type: asmtu, name: effect/efcWingFlap}
+      - {start: 0x2E4F54, type: asmtu, name: effect/efcAssaultDive}
+      - {start: 0x2E7314, type: asmtu, name: effect/efcFeralClaw}
+      - {start: 0x2E7DD8, type: asmtu, name: effect/efcPoisonClaw}
+      - {start: 0x2E889C, type: asmtu, name: effect/efcSwiftStrike}
+      - {start: 0x2EA128, type: asmtu, name: effect/efcBash}
+      - {start: 0x2EAD28, type: asmtu, name: effect/efcFrenzy}
+      - {start: 0x2EF804, type: asmtu, name: effect/efcPossession}
+      - {start: 0x2F0E4C, type: asmtu, name: effect/efcKamikaze}
+      - {start: 0x2F34A4, type: asmtu, name: effect/efcSummonGuards}
+      - {start: 0x2F6F30, type: asmtu, name: effect/efcUnderDrill}
+      - {start: 0x2FA0E0, type: asmtu, name: effect/efcAbortiveSlash}
+      - {start: 0x2FAEA8, type: asmtu, name: effect/efcHolySword}
+      - {start: 0x2FE22C, type: asmtu, name: effect/efcSealsRaid}
+      - {start: 0x2FFCA4, type: asmtu, name: effect/efcLandspark}
+      - {start: 0x303014, type: asmtu, name: effect/efcGodHand}
+      - {start: 0x303AAC, type: asmtu, name: effect/efcOhm}
+      - {start: 0x306AA8, type: asmtu, name: effect/efcHellishWar}
+      - {start: 0x3074C0, type: asmtu, name: effect/efcCharmingMelody}
+      - {start: 0x307D0C, type: asmtu, name: effect/efcClassicMelody}
+      - {start: 0x308558, type: asmtu, name: effect/efcAtomicDestruction}
+      - {start: 0x3094F8, type: asmtu, name: effect/efcRagnarok}
+      - {start: 0x30E2E4, type: asmtu, name: effect/efcLowEnd}
+      - {start: 0x312018, type: asmtu, name: effect/efcGnome}
+      - {start: 0x316D9C, type: asmtu, name: effect/efcTakeMikazuchi}
+      - {start: 0x3180E8, type: asmtu, name: effect/efcKagutsuchi}
+      - {start: 0x31B060, type: asmtu, name: effect/efcMegalofire}
+      - {start: 0x31F1A0, type: asmtu, name: effect/efcLastQuake}
+      - {start: 0x324A54, type: asmtu, name: effect/efcIceBlast}
+      - {start: 0x325F84, type: asmtu, name: effect/efcThunderBlast}
+      - {start: 0x326888, type: asmtu, name: effect/efcGigaCyclone}
+      - {start: 0x32AE88, type: asmtu, name: effect/efcMatarukaja}
+      - {start: 0x32B194, type: asmtu, name: effect/efcMarakukaja}
+      - {start: 0x32B4A0, type: asmtu, name: effect/efcMamakakaja}
+      - {start: 0x32B7AC, type: asmtu, name: effect/efcMasamakaja}
+      - {start: 0x32BAB8, type: asmtu, name: effect/efcMasukunda}
+      - {start: 0x32C420, type: asmtu, name: effect/efcDiamai}
+      - {start: 0x32D5EC, type: asmtu, name: effect/efcMediamai}
+      - {start: 0x32E7B8, type: asmtu, name: effect/efcHappy7}
+      - {start: 0x330B1C, type: asmtu, name: effect/efcNornsBlink}
+      - {start: 0x331AE8, type: asmtu, name: effect/efcFlameCutEX}
+      - {start: 0x332548, type: asmtu, name: effect/efcIceBladeEX}
+      - {start: 0x332FA8, type: asmtu, name: effect/efcWindSlashEX}
+      - {start: 0x333A08, type: asmtu, name: effect/efcEarthSliceEX}
+      - {start: 0x334468, type: asmtu, name: effect/efcFieryFuryEX}
+      - {start: 0x33517C, type: asmtu, name: effect/efcIcyFuryEX}
+      - {start: 0x335E90, type: asmtu, name: effect/efcWindyFuryEX}
+      - {start: 0x336BA4, type: asmtu, name: effect/efcThunderousFuryEX}
+      - {start: 0x3378B8, type: asmtu, name: effect/efcDarkSaber}
+      - {start: 0x338318, type: asmtu, name: effect/efcShuraSlash}
+      - {start: 0x3398E8, type: asmtu, name: effect/efcPegasusStrike}
+      - {start: 0x33CCFC, type: asmtu, name: effect/efcPoisonClawEX}
+      - {start: 0x33D7C0, type: asmtu, name: effect/efcDashingStrike}
+      - {start: 0x33F04C, type: asmtu, name: effect/efcWheelOfFortune}
+      - {start: 0x344A98, type: asmtu, name: effect/efcAtomicBufula}
+      - {start: 0x3457F8, type: asmtu, name: effect/efcDangerousGarula}
+      - {start: 0x34C7C4, type: asmtu, name: effect/efcUltraFreila386}
+      - {start: 0x34D364, type: asmtu, name: effect/efcUltraFreila387}
+      - {start: 0x34DF04, type: asmtu, name: effect/efcUltraFreila388}
+      - {start: 0x34EAA4, type: asmtu, name: effect/efcSuperMegido389}
+      - {start: 0x34F124, type: asmtu, name: effect/efcSuperMegido390}
+      - {start: 0x34F7A4, type: asmtu, name: effect/efcSuperMegido391}
+      - {start: 0x34FE24, type: asmtu, name: effect/efcSkill392}
+      - {start: 0x350138, type: asmtu, name: effect/efcSkill393}
+      - {start: 0x35044C, type: asmtu, name: effect/efcSkill394}
+      - {start: 0x350760, type: asmtu, name: effect/efcSkill395}
+      - {start: 0x350A74, type: asmtu, name: effect/efcSooperMegido}
+      - {start: 0x351478, type: asmtu, name: effect/efcSkill404}
+      - {start: 0x352804, type: asmtu, name: effect/efcSkill406}
+      - {start: 0x3537B4, type: asmtu, name: effect/efcSkill407}
+      - {start: 0x354854, type: asmtu, name: effect/efcSkill408}
+      - {start: 0x357FA8, type: asmtu, name: effect/efcItem}
+      - {start: 0x35DDC8, type: asmtu, name: effect/efcSkill424}
+      - {start: 0x35EE68, type: asmtu, name: effect/efcSkill425}
+      - {start: 0x35FF08, type: asmtu, name: effect/efcSkill426}
+      - {start: 0x3611C4, type: asmtu, name: effect/efcItemSoma}
+      - {start: 0x3663C0, type: asmtu, name: effect/efcSkill437}
+      - {start: 0x367D08, type: asmtu, name: lib/libgcc/libgcc}
+      - {start: 0x369A54, type: asmtu, name: lib/libc/libc}
+      - {start: 0x377890, type: asmtu, name: lib/libgcc/crtstuff}
+      - {start: 0x377FD0, type: asmtu, name: lib/sceGiq/sceGiq}
+      - {start: 0x381010, type: asmtu, name: lib/sceGum/sceGum}
+      - {start: 0x38285C, type: asmtu, name: lib/sceGum/sceGumMultQuaternion}
+      - {start: 0x383524, type: asmtu, name: lib/sceGum/sceGumLoadContext}
+      - {start: 0x38403C, type: asmtu, name: lib/sceGum/sceGumScale}
+      - {start: 0x384C44, type: asmtu, name: lib/sceGu/sceGu}
+      - {start: 0x385398, type: asmtu, name: lib/sceGu/sceGuDispBuffer2}
+      - {start: 0x385474, type: asmtu, name: lib/sceGu/sceGuSwapBuffers}
+      - {start: 0x38553C, type: asmtu, name: lib/sceGu/sceGuDrawBuffer}
+      - {start: 0x3859F8, type: asmtu, name: lib/sceGu/sceGuTerm}
+      - {start: 0x385C0C, type: asmtu, name: lib/sceGu/sceGuSetCallback2}
+      - {start: 0x385F04, type: asmtu, name: lib/sceGu/sceGuDrawBuffer2}
+      - {start: 0x3874EC, type: asmtu, name: lib/sceGup/sceGup}
+      - {start: 0x388478, type: asmtu, name: lib/sceGu/sceGuCallback}
+      - {start: 0x388878, type: asmtu, name: lib/sceGu/sceGuDebugFlush}
+      - {start: 0x388AEC, type: asmtu, name: lib/sceGu/sceGuDebugFontInit}
+      - {start: 0x388B8C, type: asmtu, name: lib/sceWave/sceWave}
+      - {start: 0x38A204, type: asmtu, name: lib/sceWave/sceWave_ThreadCalc}
+      - {start: 0x38A2E0, type: asmtu, name: lib/sceSs/sceSs}
+      - {start: 0x38AAEC, type: asmtu, name: lib/sceSs/sceSsSetSustainHold}
+      - {start: 0x38AC18, type: asmtu, name: lib/sceSs/sceSsKeyOffByID}
+      - {start: 0x38B14C, type: asmtu, name: lib/sceSs/sceSsVoiceGetSendLevel}
+      - {start: 0x38EA8C, type: asmtu, name: lib/sceSs/sceSsVoice_refresh}
+      - {start: 0x38EB58, type: asmtu, name: lib/sceSs/voice_refreshWithMix}
+      - {start: 0x38ED98, type: asmtu, name: lib/sceSs/sceSsVoice_noteOn}
+      - {start: 0x38F17C, type: asmtu, name: lib/sceSs/sceSs_StopVoice}
+      - {start: 0x390330, type: asmtu, name: lib/sceSas/sceSas}
+      - {start: 0x390E90, type: asmtu, name: lib/sceGzip/sceGzip}
+      - {start: 0x39118C, type: asmtu, name: lib/sceVfpu/sceVfpu}
+      - {start: 0x391BD8, type: asmtu, name: lib/sceDisplay/sceDisplay}
+      - {start: 0x391C40, type: asm, name: section/fini, linker_section: .fini}
+      - {start: 0x391C5C, type: asm, name: section/sceStub_text, linker_section: .sceStub.text}
+      - {start: 0x3925F4, type: pad, name: gap/08b965f4}
+      - {start: 0x392600, type: rodata, name: section/lib_ent_top, linker_section: .lib.ent.top}
+      - {start: 0x392604, type: rodata, name: section/lib_ent, linker_section: .lib.ent}
+      - {start: 0x392614, type: rodata, name: section/lib_ent_btm, linker_section: .lib.ent.btm}
+      - {start: 0x392618, type: rodata, name: section/lib_stub_top, linker_section: .lib.stub.top}
+      - {start: 0x39261C, type: rodata, name: section/lib_stub, linker_section: .lib.stub}
+      - {start: 0x392900, type: rodata, name: section/lib_stub_btm, linker_section: .lib.stub.btm}
+      - {start: 0x392904, type: rodata, name: section/rodata_sceModuleInfo, linker_section: .rodata.sceModuleInfo}
+      - {start: 0x392938, type: rodata, name: section/rodata_sceResident, linker_section: .rodata.sceResident}
+      - {start: 0x392C08, type: rodata, name: section/rodata_sceNid, linker_section: .rodata.sceNid}
+      - {start: 0x3930D4, type: data, name: section/ctors, linker_section: .ctors}
+      - {start: 0x3930DC, type: data, name: section/dtors, linker_section: .dtors}
+      - {start: 0x3930E4, type: data, name: section/jcr, linker_section: .jcr}
+      - {start: 0x3930E8, type: rodata, name: section/eh_frame, linker_section: .eh_frame}
+      - {start: 0x393160, type: pad, name: gap/08b97160}
+      - {start: 0x393180, type: .rodata, name: lib/crt/crt0}
+      - {start: 0x3931C8, type: .rodata, name: system/sysMain}
+      - {start: 0x3E6234, type: .rodata, name: movie/movPlayer}
+      - {start: 0x3E62B0, type: .rodata, name: font/fontIconChar}
+      - {start: 0x3E63C0, type: .rodata, name: font/fontStrWidth}
+      - {start: 0x3E641C, type: .rodata, name: battle/btlCmdMenu}
+      - {start: 0x3E9764, type: .rodata, name: debug/dbgMenu}
+      - {start: 0x3EC814, type: .rodata, name: sound/sndControl}
+      - {start: 0x3F14E0, type: .rodata, name: title/ttlScreen}
+      - {start: 0x3F16C8, type: .rodata, name: system/sysBoot}
+      - {start: 0x3F16F4, type: .rodata, name: status/stsStatus}
+      - {start: 0x3F1748, type: .rodata, name: menu/menuItem}
+      - {start: 0x3F1750, type: .rodata, name: camp/cmpSkill}
+      - {start: 0x3F17DC, type: .rodata, name: camp/cmpConsumable}
+      - {start: 0x3F18F0, type: .rodata, name: camp/cmpStatus}
+      - {start: 0x3F1950, type: .rodata, name: gte/gteMatrix}
+      - {start: 0x3F5A64, type: .rodata, name: gte/gteRotMatrix}
+      - {start: 0x3F5A7C, type: .rodata, name: menu/menuWin}
+      - {start: 0x3F5B70, type: .rodata, name: menu/menuCommon}
+      - {start: 0x3F6860, type: .rodata, name: camp/cmpTop}
+      - {start: 0x3F6990, type: .rodata, name: menu/menuPartyStatus}
+      - {start: 0x3F6EE8, type: .rodata, name: camp/cmpEquip}
+      - {start: 0x3F71D0, type: .rodata, name: camp/cmpPersona}
+      - {start: 0x3F729C, type: .rodata, name: menu/mmpAnalyzeMember}
+      - {start: 0x3F75F8, type: .rodata, name: system/sysItemCount}
+      - {start: 0x3F8EC4, type: .rodata, name: casino/bngBingo}
+      - {start: 0x3F9800, type: .rodata, name: casino/bjBlackjack}
+      - {start: 0x3F9DB8, type: .rodata, name: event/evtModelList}
+      - {start: 0x3FA470, type: .rodata, name: field/fldGroup}
+      - {start: 0x3FA794, type: .rodata, name: battle/btlOrder}
+      - {start: 0x3FBA28, type: .rodata, name: battle/btlPreload}
+      - {start: 0x3FBA68, type: .rodata, name: battle/btlMain}
+      - {start: 0x3FBB58, type: .rodata, name: battle/frmForm}
+      - {start: 0x3FBBC4, type: .rodata, name: battle/btlEncounterRes}
+      - {start: 0x3FBBDC, type: .rodata, name: battle/btlFusionUnit}
+      - {start: 0x3FBBE4, type: .rodata, name: battle/btlCamera}
+      - {start: 0x3FBC04, type: .rodata, name: battle/btlBgm}
+      - {start: 0x3FBC5C, type: .rodata, name: battle/btlText}
+      - {start: 0x3FBD10, type: .rodata, name: battle/btlMenuOp}
+      - {start: 0x3FBD30, type: .rodata, name: battle/btlEffectCalc}
+      - {start: 0x3FBF44, type: .rodata, name: battle/btlEffectPool}
+      - {start: 0x3FBF4C, type: .rodata, name: battle/btlMenuCmd}
+      - {start: 0x3FBF70, type: .rodata, name: battle/btlPersona}
+      - {start: 0x3FC05C, type: .rodata, name: battle/btlContactScript}
+      - {start: 0x3FC07C, type: .rodata, name: battle/btlAct}
+      - {start: 0x3FC50C, type: .rodata, name: battle/btlSprite}
+      - {start: 0x3FC55C, type: .rodata, name: battle/btlBg}
+      - {start: 0x3FC5D8, type: .rodata, name: battle/btlAttack}
+      - {start: 0x3FC5F4, type: .rodata, name: event/eflwBranchFunc}
+      - {start: 0x3FC604, type: .rodata, name: battle/btlProject}
+      - {start: 0x3FC63C, type: .rodata, name: battle/btlEffectsProc}
+      - {start: 0x3FC640, type: .rodata, name: battle/btlEffects}
+      - {start: 0x3FC644, type: .rodata, name: battle/btlActEffect}
+      - {start: 0x3FC648, type: .rodata, name: battle/btlEcm}
+      - {start: 0x3FC66C, type: .rodata, name: contact/comCmd}
+      - {start: 0x3FC764, type: .rodata, name: contact/comUnitLists}
+      - {start: 0x3FC7D8, type: .rodata, name: contact/emtEmotion}
+      - {start: 0x3FC7F0, type: .rodata, name: field/fldMain}
+      - {start: 0x3FCB18, type: .rodata, name: dungeon/cmbMap}
+      - {start: 0x3FCCBC, type: .rodata, name: field/fldAutoMap}
+      - {start: 0x3FCDE4, type: .rodata, name: field/fldChara}
+      - {start: 0x3FCE40, type: .rodata, name: event/evtTkEffect}
+      - {start: 0x3FD058, type: .rodata, name: field/fldParty}
+      - {start: 0x3FD0A8, type: .rodata, name: event/evtModel}
+      - {start: 0x3FD10C, type: .rodata, name: effect/efcField01}
+      - {start: 0x3FD114, type: .rodata, name: effect/efcField03}
+      - {start: 0x3FD4FC, type: .rodata, name: effect/efcSys}
+      - {start: 0x3FD808, type: .rodata, name: shop/shopFee}
+      - {start: 0x3FD824, type: .rodata, name: shop/shopMain}
+      - {start: 0x3FDA30, type: .rodata, name: shop/shopBuy}
+      - {start: 0x3FDAF4, type: .rodata, name: shop/shopSell}
+      - {start: 0x3FDBE8, type: .rodata, name: facility/fclVelvetRoom}
+      - {start: 0x3FE1A4, type: .rodata, name: facility/fclPersona}
+      - {start: 0x3FE504, type: .rodata, name: title/ttlMessage}
+      - {start: 0x3FEB68, type: .rodata, name: quest/qstEntryProc}
+      - {start: 0x3FEBA8, type: .rodata, name: quest/qstDraw}
+      - {start: 0x3FF4D8, type: .rodata, name: quest/qstScreen}
+      - {start: 0x3FF958, type: .rodata, name: quest/qstOverview}
+      - {start: 0x3FF9B8, type: .rodata, name: quest/qstTopMenu}
+      - {start: 0x3FFA18, type: .rodata, name: quest/qstEditor}
+      - {start: 0x404F6C, type: .rodata, name: field/fldQuest}
+      - {start: 0x405410, type: .rodata, name: debug/movTest}
+      - {start: 0x4059D0, type: .rodata, name: store/storeNet}
+      - {start: 0x405A04, type: .rodata, name: debug/dbgEditSave}
+      - {start: 0x406224, type: .rodata, name: debug/dbgHit}
+      - {start: 0x4063A8, type: .rodata, name: debug/dbgModelMenu}
+      - {start: 0x406454, type: .rodata, name: lib/libm/libm}
+      - {start: 0x406B00, type: .rodata, name: lib/sceGzip/sceGzip_DecompressProc}
+      - {start: 0x406BC0, type: .rodata, name: lib/cri/cri}
+      - {start: 0x40A63C, type: .rodata, name: effect/efcAgi}
+      - {start: 0x40A664, type: .rodata, name: effect/efcEstoma}
+      - {start: 0x40A69C, type: .rodata, name: effect/efcGaruMagna}
+      - {start: 0x40A754, type: .rodata, name: effect/efcBufu}
+      - {start: 0x40A768, type: .rodata, name: effect/efcBufula}
+      - {start: 0x40A77C, type: .rodata, name: effect/efcBufudyne}
+      - {start: 0x40A7D4, type: .rodata, name: effect/efcFrei}
+      - {start: 0x40A7FC, type: .rodata, name: effect/efcFreila}
+      - {start: 0x40A84C, type: .rodata, name: effect/efcGry}
+      - {start: 0x40A884, type: .rodata, name: effect/efcBalzac}
+      - {start: 0x40A888, type: .rodata, name: effect/efcDia}
+      - {start: 0x40A8D0, type: .rodata, name: effect/efcHama}
+      - {start: 0x40A8E0, type: .rodata, name: effect/efcMahama}
+      - {start: 0x40A8F0, type: .rodata, name: effect/efcHamaon}
+      - {start: 0x40A910, type: .rodata, name: effect/efcMamudo}
+      - {start: 0x40A920, type: .rodata, name: effect/efcMudoon}
+      - {start: 0x40A930, type: .rodata, name: effect/efcDekaja}
+      - {start: 0x40A950, type: .rodata, name: effect/efcRecarm}
+      - {start: 0x40A980, type: .rodata, name: effect/efcSamarecarm}
+      - {start: 0x40A9B0, type: .rodata, name: effect/efcRecarmdra}
+      - {start: 0x40AA04, type: .rodata, name: effect/efcHellfire}
+      - {start: 0x40AA14, type: .rodata, name: effect/efcFirestorm}
+      - {start: 0x40AA24, type: .rodata, name: effect/efcThunderInferno}
+      - {start: 0x40AA3C, type: .rodata, name: effect/efcWaterspout}
+      - {start: 0x40AA4C, type: .rodata, name: effect/efcFearTorrent}
+      - {start: 0x40AA5C, type: .rodata, name: effect/efcBloodyHoneymoon}
+      - {start: 0x40AA74, type: .rodata, name: effect/efcEarthsAnger}
+      - {start: 0x40AAA4, type: .rodata, name: effect/efcFoamyLover}
+      - {start: 0x40AABC, type: .rodata, name: effect/efcNuclearMissile}
+      - {start: 0x40AAD4, type: .rodata, name: effect/efcCrescentMirror}
+      - {start: 0x40AB18, type: .rodata, name: effect/efcThunderBaptism}
+      - {start: 0x40AB48, type: .rodata, name: effect/efcNovaKaiser}
+      - {start: 0x40ACEC, type: .rodata, name: effect/efcHolyLight}
+      - {start: 0x40AD0C, type: .rodata, name: effect/efcNirvana}
+      - {start: 0x40AD2C, type: .rodata, name: effect/efcBrightJudgement}
+      - {start: 0x40AD44, type: .rodata, name: effect/efcHieroglyphein}
+      - {start: 0x40AD5C, type: .rodata, name: effect/efcStagnantAir}
+      - {start: 0x40AD64, type: .rodata, name: effect/efcDarkVerdict}
+      - {start: 0x40AD7C, type: .rodata, name: effect/efcOmegaCluster}
+      - {start: 0x40AD94, type: .rodata, name: effect/efcHeavenlyDance}
+      - {start: 0x40ADAC, type: .rodata, name: effect/efcGlamorousDance}
+      - {start: 0x40ADC4, type: .rodata, name: effect/efcSamsara}
+      - {start: 0x40ADC8, type: .rodata, name: effect/efcEclipseMirror}
+      - {start: 0x40AE74, type: .rodata, name: effect/efcSummonSpirits}
+      - {start: 0x40AE8C, type: .rodata, name: effect/efcHeartfeltPrayer}
+      - {start: 0x40AEA4, type: .rodata, name: effect/efcHealingMelody}
+      - {start: 0x40AEBC, type: .rodata, name: effect/efcShouchikubai}
+      - {start: 0x40AEE8, type: .rodata, name: effect/efcSuristi}
+      - {start: 0x40AF18, type: .rodata, name: effect/efcEscape}
+      - {start: 0x40AF50, type: .rodata, name: effect/efcDarkYoung}
+      - {start: 0x40AFFC, type: .rodata, name: effect/efcSkill154}
+      - {start: 0x40B004, type: .rodata, name: effect/efcDarkDimension}
+      - {start: 0x40B010, type: .rodata, name: effect/efcGeisteblitz}
+      - {start: 0x40B058, type: .rodata, name: effect/efcDarkThunder}
+      - {start: 0x40B10C, type: .rodata, name: effect/efcDarkNovaKaiser}
+      - {start: 0x40B298, type: .rodata, name: effect/efcDarkFoamyLover}
+      - {start: 0x40B2B0, type: .rodata, name: effect/efcHolyArk}
+      - {start: 0x40B374, type: .rodata, name: effect/efcDespairingDream}
+      - {start: 0x40B3BC, type: .rodata, name: effect/efcStraightSlash}
+      - {start: 0x40B3E4, type: .rodata, name: effect/efcFlameCut}
+      - {start: 0x40B40C, type: .rodata, name: effect/efcIceBlade}
+      - {start: 0x40B434, type: .rodata, name: effect/efcWindSlash}
+      - {start: 0x40B45C, type: .rodata, name: effect/efcEarthSlice}
+      - {start: 0x40B484, type: .rodata, name: effect/efcBladeOfFury}
+      - {start: 0x40B4AC, type: .rodata, name: effect/efcFieryFury}
+      - {start: 0x40B4D4, type: .rodata, name: effect/efcIcyFury}
+      - {start: 0x40B4FC, type: .rodata, name: effect/efcWindyFury}
+      - {start: 0x40B524, type: .rodata, name: effect/efcThunderousFury}
+      - {start: 0x40B54C, type: .rodata, name: effect/efcTwinSlash}
+      - {start: 0x40B574, type: .rodata, name: effect/efcHeatWave}
+      - {start: 0x40B5C4, type: .rodata, name: effect/efcPowerSlash}
+      - {start: 0x40B5EC, type: .rodata, name: effect/efcBreikonzert}
+      - {start: 0x40B6A4, type: .rodata, name: effect/efcSonicPunch}
+      - {start: 0x40B6CC, type: .rodata, name: effect/efcGiganticFist}
+      - {start: 0x40B6F4, type: .rodata, name: effect/efcPressurePoint}
+      - {start: 0x40B71C, type: .rodata, name: effect/efcWingFlap}
+      - {start: 0x40B7C4, type: .rodata, name: effect/efcAssaultDive}
+      - {start: 0x40B824, type: .rodata, name: effect/efcFeralClaw}
+      - {start: 0x40B84C, type: .rodata, name: effect/efcPoisonClaw}
+      - {start: 0x40B874, type: .rodata, name: effect/efcSwiftStrike}
+      - {start: 0x40B8BC, type: .rodata, name: effect/efcBash}
+      - {start: 0x40B8E4, type: .rodata, name: effect/efcFrenzy}
+      - {start: 0x40B97C, type: .rodata, name: effect/efcPossession}
+      - {start: 0x40B994, type: .rodata, name: effect/efcKamikaze}
+      - {start: 0x40B9C4, type: .rodata, name: effect/efcSummonGuards}
+      - {start: 0x40BA28, type: .rodata, name: effect/efcUnderDrill}
+      - {start: 0x40BAB0, type: .rodata, name: effect/efcAbortiveSlash}
+      - {start: 0x40BAE4, type: .rodata, name: effect/efcHolySword}
+      - {start: 0x40BB5C, type: .rodata, name: effect/efcSealsRaid}
+      - {start: 0x40BB94, type: .rodata, name: effect/efcLandspark}
+      - {start: 0x40BBCC, type: .rodata, name: effect/efcOhm}
+      - {start: 0x40BC14, type: .rodata, name: effect/efcHellishWar}
+      - {start: 0x40BC20, type: .rodata, name: effect/efcCharmingMelody}
+      - {start: 0x40BC40, type: .rodata, name: effect/efcClassicMelody}
+      - {start: 0x40BC60, type: .rodata, name: effect/efcAtomicDestruction}
+      - {start: 0x40BC80, type: .rodata, name: effect/efcRagnarok}
+      - {start: 0x40BCFC, type: .rodata, name: effect/efcLowEnd}
+      - {start: 0x40BD60, type: .rodata, name: effect/efcGnome}
+      - {start: 0x40BDA8, type: .rodata, name: effect/efcTakeMikazuchi}
+      - {start: 0x40BDD8, type: .rodata, name: effect/efcKagutsuchi}
+      - {start: 0x40BE30, type: .rodata, name: effect/efcMegalofire}
+      - {start: 0x40BE98, type: .rodata, name: effect/efcLastQuake}
+      - {start: 0x40BF28, type: .rodata, name: effect/efcIceBlast}
+      - {start: 0x40BF40, type: .rodata, name: effect/efcGigaCyclone}
+      - {start: 0x40BFB0, type: .rodata, name: effect/efcMasukunda}
+      - {start: 0x40BFC8, type: .rodata, name: effect/efcDiamai}
+      - {start: 0x40BFDC, type: .rodata, name: effect/efcMediamai}
+      - {start: 0x40BFF0, type: .rodata, name: effect/efcHappy7}
+      - {start: 0x40C034, type: .rodata, name: effect/efcNornsBlink}
+      - {start: 0x40C064, type: .rodata, name: effect/efcFlameCutEX}
+      - {start: 0x40C08C, type: .rodata, name: effect/efcIceBladeEX}
+      - {start: 0x40C0B4, type: .rodata, name: effect/efcWindSlashEX}
+      - {start: 0x40C0DC, type: .rodata, name: effect/efcEarthSliceEX}
+      - {start: 0x40C104, type: .rodata, name: effect/efcFieryFuryEX}
+      - {start: 0x40C12C, type: .rodata, name: effect/efcIcyFuryEX}
+      - {start: 0x40C154, type: .rodata, name: effect/efcWindyFuryEX}
+      - {start: 0x40C17C, type: .rodata, name: effect/efcThunderousFuryEX}
+      - {start: 0x40C1A4, type: .rodata, name: effect/efcDarkSaber}
+      - {start: 0x40C1CC, type: .rodata, name: effect/efcShuraSlash}
+      - {start: 0x40C20C, type: .rodata, name: effect/efcPegasusStrike}
+      - {start: 0x40C2C4, type: .rodata, name: effect/efcPoisonClawEX}
+      - {start: 0x40C2EC, type: .rodata, name: effect/efcDashingStrike}
+      - {start: 0x40C334, type: .rodata, name: effect/efcWheelOfFortune}
+      - {start: 0x40C3CC, type: .rodata, name: effect/efcAtomicBufula}
+      - {start: 0x40C3DC, type: .rodata, name: effect/efcDangerousGarula}
+      - {start: 0x40C4E4, type: .rodata, name: effect/efcUltraFreila386}
+      - {start: 0x40C504, type: .rodata, name: effect/efcUltraFreila387}
+      - {start: 0x40C524, type: .rodata, name: effect/efcUltraFreila388}
+      - {start: 0x40C544, type: .rodata, name: effect/efcSuperMegido389}
+      - {start: 0x40C54C, type: .rodata, name: effect/efcSuperMegido390}
+      - {start: 0x40C554, type: .rodata, name: effect/efcSuperMegido391}
+      - {start: 0x40C55C, type: .rodata, name: effect/efcSkill404}
+      - {start: 0x40C570, type: .rodata, name: effect/efcSkill406}
+      - {start: 0x40C584, type: .rodata, name: effect/efcSkill407}
+      - {start: 0x40C5B4, type: .rodata, name: effect/efcSkill408}
+      - {start: 0x40C60C, type: .rodata, name: effect/efcItem}
+      - {start: 0x40C684, type: .rodata, name: effect/efcSkill424}
+      - {start: 0x40C6B4, type: .rodata, name: effect/efcSkill425}
+      - {start: 0x40C6E4, type: .rodata, name: effect/efcSkill426}
+      - {start: 0x40C714, type: .rodata, name: effect/efcItemSoma}
+      - {start: 0x40C7CC, type: .rodata, name: effect/efcSkill437}
+      - {start: 0x40C800, type: .rodata, name: lib/libgcc/libgcc}
+      - {start: 0x40C918, type: .rodata, name: lib/libc/libc}
+      - {start: 0x40D418, type: .rodata, name: system/sysMain, linker_section: .rodata.cst4}
+      - {start: 0x40D54C, type: .rodata, name: movie/movPlayer, linker_section: .rodata.cst4}
+      - {start: 0x40D588, type: .rodata, name: font/fontStrWidth, linker_section: .rodata.cst4}
+      - {start: 0x40D590, type: .rodata, name: battle/btlCmdMenu, linker_section: .rodata.cst4}
+      - {start: 0x40D6A4, type: .rodata, name: debug/dbgMenu, linker_section: .rodata.cst4}
+      - {start: 0x40D90C, type: .rodata, name: title/ttlScreen, linker_section: .rodata.cst4}
+      - {start: 0x40DAB0, type: .rodata, name: system/sysBoot, linker_section: .rodata.cst4}
+      - {start: 0x40DAD0, type: .rodata, name: status/stsStatus, linker_section: .rodata.cst4}
+      - {start: 0x40DB28, type: .rodata, name: menu/menuItem, linker_section: .rodata.cst4}
+      - {start: 0x40DB48, type: .rodata, name: camp/cmpSkill, linker_section: .rodata.cst4}
+      - {start: 0x40DBCC, type: .rodata, name: camp/cmpConsumable, linker_section: .rodata.cst4}
+      - {start: 0x40DBF0, type: .rodata, name: gte/gteMatrix, linker_section: .rodata.cst4}
+      - {start: 0x40DC34, type: .rodata, name: gte/gteRotMatrix, linker_section: .rodata.cst4}
+      - {start: 0x40DC40, type: .rodata, name: menu/menuCommon, linker_section: .rodata.cst4}
+      - {start: 0x40DDF0, type: .rodata, name: menu/menuPartyStatus, linker_section: .rodata.cst4}
+      - {start: 0x40DF5C, type: .rodata, name: camp/cmpEquip, linker_section: .rodata.cst4}
+      - {start: 0x40DF9C, type: .rodata, name: camp/cmpPersona, linker_section: .rodata.cst4}
+      - {start: 0x40DFBC, type: .rodata, name: menu/mmpAnalyzeMember, linker_section: .rodata.cst4}
+      - {start: 0x40E18C, type: .rodata, name: casino/bngBingo, linker_section: .rodata.cst4}
+      - {start: 0x40E504, type: .rodata, name: casino/bjBlackjack, linker_section: .rodata.cst4}
+      - {start: 0x40E694, type: .rodata, name: field/mapRoom, linker_section: .rodata.cst4}
+      - {start: 0x40E868, type: .rodata, name: field/fldCamera, linker_section: .rodata.cst4}
+      - {start: 0x40E880, type: .rodata, name: event/evtScript, linker_section: .rodata.cst4}
+      - {start: 0x40E8A8, type: .rodata, name: field/fldGroup, linker_section: .rodata.cst4}
+      - {start: 0x40E8C0, type: .rodata, name: field/fldBg, linker_section: .rodata.cst4}
+      - {start: 0x40E928, type: .rodata, name: battle/btlOrder, linker_section: .rodata.cst4}
+      - {start: 0x40EA80, type: .rodata, name: battle/btlPreload, linker_section: .rodata.cst4}
+      - {start: 0x40EA84, type: .rodata, name: battle/btlMain, linker_section: .rodata.cst4}
+      - {start: 0x40EA98, type: .rodata, name: battle/frmForm, linker_section: .rodata.cst4}
+      - {start: 0x40EAA0, type: .rodata, name: battle/btlEffectCalc, linker_section: .rodata.cst4}
+      - {start: 0x40EAB0, type: .rodata, name: battle/btlFusionCond, linker_section: .rodata.cst4}
+      - {start: 0x40EABC, type: .rodata, name: battle/btlAct, linker_section: .rodata.cst4}
+      - {start: 0x40EAC0, type: .rodata, name: battle/btlSprite, linker_section: .rodata.cst4}
+      - {start: 0x40EB58, type: .rodata, name: battle/btlBgTable13, linker_section: .rodata.cst4}
+      - {start: 0x40EB5C, type: .rodata, name: battle/btlBgTable22, linker_section: .rodata.cst4}
+      - {start: 0x40EB64, type: .rodata, name: field/fldMain, linker_section: .rodata.cst4}
+      - {start: 0x40EB94, type: .rodata, name: dungeon/cmbMap, linker_section: .rodata.cst4}
+      - {start: 0x40EBDC, type: .rodata, name: field/fldAutoMap, linker_section: .rodata.cst4}
+      - {start: 0x40EC74, type: .rodata, name: field/fldChara, linker_section: .rodata.cst4}
+      - {start: 0x40EC88, type: .rodata, name: field/fldPictureSprite, linker_section: .rodata.cst4}
+      - {start: 0x40ECA0, type: .rodata, name: event/evtModel, linker_section: .rodata.cst4}
+      - {start: 0x40ECA4, type: .rodata, name: shop/shopFee, linker_section: .rodata.cst4}
+      - {start: 0x40ECE4, type: .rodata, name: shop/shopMain, linker_section: .rodata.cst4}
+      - {start: 0x40ED2C, type: .rodata, name: shop/shopBuy, linker_section: .rodata.cst4}
+      - {start: 0x40ED7C, type: .rodata, name: shop/shopSell, linker_section: .rodata.cst4}
+      - {start: 0x40EDC8, type: .rodata, name: facility/fclVelvetRoom, linker_section: .rodata.cst4}
+      - {start: 0x40EFAC, type: .rodata, name: facility/fclPersona, linker_section: .rodata.cst4}
+      - {start: 0x40F124, type: .rodata, name: title/ttlMessage, linker_section: .rodata.cst4}
+      - {start: 0x40F174, type: .rodata, name: quest/qstDraw, linker_section: .rodata.cst4}
+      - {start: 0x40F27C, type: .rodata, name: quest/qstEditor, linker_section: .rodata.cst4}
+      - {start: 0x40F440, type: .rodata, name: field/fldQuest, linker_section: .rodata.cst4}
+      - {start: 0x40F444, type: .rodata, name: debug/movTest, linker_section: .rodata.cst4}
+      - {start: 0x40F47C, type: .rodata, name: debug/dbgStoreTest, linker_section: .rodata.cst4}
+      - {start: 0x40F484, type: .rodata, name: debug/dbgTransTest, linker_section: .rodata.cst4}
+      - {start: 0x40F48C, type: .rodata, name: store/storeNet, linker_section: .rodata.cst4}
+      - {start: 0x40F494, type: .rodata, name: debug/dbgEditSave, linker_section: .rodata.cst4}
+      - {start: 0x40F57C, type: .rodata, name: lib/sceGiq/sceGiq, linker_section: .rodata.cst4}
+      - {start: 0x40F590, type: .rodata, name: lib/sceGum/sceGum, linker_section: .rodata.cst4}
+      - {start: 0x40F5B4, type: .rodata, name: lib/sceGum/sceGumMultQuaternion, linker_section: .rodata.cst4}
+      - {start: 0x40F5BC, type: .rodata, name: lib/sceGum/sceGumLoadContext, linker_section: .rodata.cst4}
+      - {start: 0x40F5C8, type: .rodata, name: lib/sceGum/sceGumScale, linker_section: .rodata.cst4}
+      - {start: 0x40F5D0, type: .rodata, name: lib/sceGu/sceGu, linker_section: .rodata.cst4}
+      - {start: 0x40F5D4, type: .rodata, name: lib/sceGu/sceGuDrawBuffer2, linker_section: .rodata.cst4}
+      - {start: 0x40F5E4, type: .rodata, name: lib/sceGup/sceGup, linker_section: .rodata.cst4}
+      - {start: 0x40F5EC, type: .rodata, name: system/sysMain, linker_section: .rodata.str1.4}
+      - {start: 0x4101B8, type: .rodata, name: movie/movPlayer, linker_section: .rodata.str1.4}
+      - {start: 0x410300, type: .rodata, name: battle/btlCmdMenu, linker_section: .rodata.str1.4}
+      - {start: 0x4105E0, type: .rodata, name: menu/mmpAnalyzeMember, linker_section: .rodata.str1.4}
+      - {start: 0x4115E4, type: .rodata, name: field/mapRoom, linker_section: .rodata.str1.4}
+      - {start: 0x412720, type: .rodata, name: event/evtScript, linker_section: .rodata.str1.4}
+      - {start: 0x41279C, type: .rodata, name: field/fldBg, linker_section: .rodata.str1.4}
+      - {start: 0x4128A4, type: .rodata, name: battle/btlMain, linker_section: .rodata.str1.4}
+      - {start: 0x4128CC, type: .rodata, name: battle/btlText, linker_section: .rodata.str1.4}
+      - {start: 0x41299C, type: .rodata, name: battle/btlEffectCalc, linker_section: .rodata.str1.4}
+      - {start: 0x4129C4, type: .rodata, name: battle/btlPersona, linker_section: .rodata.str1.4}
+      - {start: 0x412A0C, type: .rodata, name: battle/btlAct, linker_section: .rodata.str1.4}
+      - {start: 0x412AB4, type: .rodata, name: battle/btlEcm, linker_section: .rodata.str1.4}
+      - {start: 0x412ABC, type: .rodata, name: dungeon/cmbMap, linker_section: .rodata.str1.4}
+      - {start: 0x412AE0, type: .rodata, name: shop/shopMain, linker_section: .rodata.str1.4}
+      - {start: 0x412B08, type: .rodata, name: shop/shopBuy, linker_section: .rodata.str1.4}
+      - {start: 0x412B14, type: .rodata, name: shop/shopSell, linker_section: .rodata.str1.4}
+      - {start: 0x412B20, type: .rodata, name: facility/fclVelvetRoom, linker_section: .rodata.str1.4}
+      - {start: 0x412D1C, type: .rodata, name: quest/qstOverview, linker_section: .rodata.str1.4}
+      - {start: 0x412D6C, type: .rodata, name: quest/qstEditor, linker_section: .rodata.str1.4}
+      - {start: 0x412F5C, type: .rodata, name: debug/dbgStoreTest, linker_section: .rodata.str1.4}
+      - {start: 0x412F6C, type: .rodata, name: debug/dbgTransTest, linker_section: .rodata.str1.4}
+      - {start: 0x412F80, type: .rodata, name: store/storeNet, linker_section: .rodata.str1.4}
+      - {start: 0x413264, type: .rodata, name: debug/dbgEditSave, linker_section: .rodata.str1.4}
+      - {start: 0x414D58, type: .rodata, name: debug/dbgHit, linker_section: .rodata.str1.4}
+      - {start: 0x414F84, type: .rodata, name: debug/dbgModelMenu, linker_section: .rodata.str1.4}
+      - {start: 0x415340, type: .rodata, name: effect/efcDia, linker_section: .rodata.str1.4}
+      - {start: 0x415350, type: .rodata, name: effect/efcItemSoma, linker_section: .rodata.str1.4}
+      - {start: 0x41535C, type: .rodata, name: lib/libc/libc, linker_section: .rodata.str1.4}
+      - {start: 0x41545C, type: pad, name: gap/08c1945c}
+      - {start: 0x415460, type: .rodata, name: field/mapRoom, linker_section: .rodata.0001}
+      - {start: 0x415470, type: .rodata, name: event/evtModel, linker_section: .rodata.0001}
+      - {start: 0x415478, type: .rodata, name: lib/libm/libm, linker_section: .rodata.0001}
+      - {start: 0x415638, type: .rodata, name: lib/libgcc/libgcc, linker_section: .rodata.0001}
+      - {start: 0x415640, type: .rodata, name: lib/libc/libc, linker_section: .rodata.0001}
+      - {start: 0x4156E8, type: .rodata, name: lib/sceGiq/sceGiq, linker_section: .rodata.0001}
+      - {start: 0x4157A4, type: pad, name: gap/08c197a4}
+      - {start: 0x4157B0, type: .rodata, name: lib/sceGiq/sceGiq, linker_section: .rodata.0002}
+      - {start: 0x415800, type: .rodata, name: lib/sceGu/sceGu, linker_section: .rodata.0002}
+      - {start: 0x415BB4, type: .rodata, name: lib/sceGu/sceGuSetCallback2, linker_section: .rodata.0002}
+      - {start: 0x415BC8, type: .rodata, name: lib/sceGup/sceGup, linker_section: .rodata.0002}
+      - {start: 0x415C3C, type: .rodata, name: lib/sceGu/sceGuDebugFlush, linker_section: .rodata.0002}
+      - {start: 0x415F3C, type: .rodata, name: lib/sceWave/sceWave_ThreadCalc, linker_section: .rodata.0002}
+      - {start: 0x415F48, type: .rodata, name: lib/sceSs/sceSsVoiceGetSendLevel, linker_section: .rodata.0002}
+      - {start: 0x416060, type: pad, name: gap/08c1a060}
+      - {start: 0x416080, type: .data, name: lib/crt/crt0}
+      - {start: 0x416220, type: .data, name: system/sysMain}
+      - {start: 0x416478, type: .data, name: movie/movPlayer}
+      - {start: 0x41E3A0, type: .data, name: battle/btlCmdMenu}
+      - {start: 0x41F2B8, type: .data, name: debug/dbgMenu}
+      - {start: 0x41F904, type: .data, name: sound/sndControl}
+      - {start: 0x420B44, type: .data, name: title/ttlScreen}
+      - {start: 0x421760, type: .data, name: system/sysBoot}
+      - {start: 0x421BBC, type: .data, name: menu/menuItem}
+      - {start: 0x421C44, type: .data, name: camp/cmpSkill}
+      - {start: 0x43EAFC, type: .data, name: menu/menuWin}
+      - {start: 0x44425C, type: .data, name: menu/menuCommon}
+      - {start: 0x444E0C, type: .data, name: camp/cmpTop}
+      - {start: 0x445608, type: .data, name: camp/cmpPersona}
+      - {start: 0x44567C, type: .data, name: menu/mmpAnalyzeMember}
+      - {start: 0x4479F0, type: .data, name: casino/bngBingo}
+      - {start: 0x44857C, type: .data, name: casino/bjBlackjack}
+      - {start: 0x448C4C, type: .data, name: field/mapRoom}
+      - {start: 0x44F0A8, type: .data, name: event/evtAtex}
+      - {start: 0x44F2A8, type: .data, name: field/fldCamera}
+      - {start: 0x44F32C, type: .data, name: event/evtScript}
+      - {start: 0x451ED8, type: .data, name: field/fldGroup}
+      - {start: 0x453DBC, type: .data, name: battle/btlOrder}
+      - {start: 0x4555B0, type: .data, name: battle/btlPreload}
+      - {start: 0x466164, type: .data, name: battle/btlMain}
+      - {start: 0x46BC08, type: .data, name: battle/frmForm}
+      - {start: 0x46E410, type: .data, name: battle/btlEncounterRes}
+      - {start: 0x46E440, type: .data, name: system/sysPartyLeader}
+      - {start: 0x46E45C, type: .data, name: battle/btlCamera}
+      - {start: 0x470F30, type: .data, name: battle/btlText}
+      - {start: 0x4712F8, type: .data, name: battle/btlActTurn}
+      - {start: 0x4713F0, type: .data, name: battle/btlMenuOp}
+      - {start: 0x47145C, type: .data, name: battle/btlEffectCalc}
+      - {start: 0x471A08, type: .data, name: battle/btlMenu}
+      - {start: 0x471A64, type: .data, name: battle/btlMenuCmd}
+      - {start: 0x471A90, type: .data, name: battle/btlFusionCond}
+      - {start: 0x471AD4, type: .data, name: battle/btlPersonaList}
+      - {start: 0x471AD8, type: .data, name: battle/btlPersona}
+      - {start: 0x473E0C, type: .data, name: battle/btlAct}
+      - {start: 0x475C1C, type: .data, name: battle/btlSprite}
+      - {start: 0x47BA4C, type: .data, name: battle/btlBg}
+      - {start: 0x47C584, type: .data, name: battle/btlBgTable6}
+      - {start: 0x47C598, type: .data, name: battle/btlBgTable13}
+      - {start: 0x47C6EC, type: .data, name: battle/btlBgTable18}
+      - {start: 0x47C7BC, type: .data, name: battle/btlBgTable22}
+      - {start: 0x47ED7C, type: .data, name: battle/btlAttack}
+      - {start: 0x47EE60, type: .data, name: encount/encRoll}
+      - {start: 0x482720, type: .data, name: battle/btlProject}
+      - {start: 0x484BF8, type: .data, name: battle/btlEcm}
+      - {start: 0x488434, type: .data, name: contact/comCmd}
+      - {start: 0x488900, type: .data, name: contact/comUnitLists}
+      - {start: 0x488D1C, type: .data, name: contact/emtEmotion}
+      - {start: 0x4896A8, type: .data, name: contact/comSelect}
+      - {start: 0x491CCC, type: .data, name: field/fldMain}
+      - {start: 0x495984, type: .data, name: dungeon/cmbMap}
+      - {start: 0x49B108, type: .data, name: field/fldAutoMap}
+      - {start: 0x49C94C, type: .data, name: field/fldChara}
+      - {start: 0x49EDC4, type: .data, name: event/evtTkEffect}
+      - {start: 0x49F004, type: .data, name: event/evtModel}
+      - {start: 0x49F0C0, type: .data, name: effect/efcField00}
+      - {start: 0x49F0CC, type: .data, name: effect/efcField01}
+      - {start: 0x49F0E0, type: .data, name: effect/efcField03}
+      - {start: 0x49F184, type: .data, name: effect/efcSys}
+      - {start: 0x49F278, type: .data, name: shop/shopFee}
+      - {start: 0x4A6AB0, type: .data, name: shop/shopMain}
+      - {start: 0x4A6E90, type: .data, name: shop/shopBuy}
+      - {start: 0x4A79DC, type: .data, name: shop/shopSell}
+      - {start: 0x4A84E4, type: .data, name: facility/fclVelvetRoom}
+      - {start: 0x4A9D4C, type: .data, name: facility/fclPersona}
+      - {start: 0x4AB5D8, type: .data, name: title/ttlMessage}
+      - {start: 0x4AB648, type: .data, name: quest/qstDraw}
+      - {start: 0x4AC1A0, type: .data, name: quest/qstOverview}
+      - {start: 0x4AC1B0, type: .data, name: quest/qstTopMenu}
+      - {start: 0x4B26BC, type: .data, name: debug/movTest}
+      - {start: 0x4B3B98, type: .data, name: store/storeNet}
+      - {start: 0x4B40AC, type: .data, name: debug/dbgEditSave}
+      - {start: 0x4B4F34, type: .data, name: lib/cri/cri}
+      - {start: 0x4B50EC, type: .data, name: effect/efcGaruMagna}
+      - {start: 0x4B517C, type: .data, name: effect/efcBufu}
+      - {start: 0x4B51B0, type: .data, name: effect/efcBufula}
+      - {start: 0x4B51E4, type: .data, name: effect/efcBufudyne}
+      - {start: 0x4B5218, type: .data, name: effect/efcGry}
+      - {start: 0x4B521C, type: .data, name: effect/efcDormina}
+      - {start: 0x4B5234, type: .data, name: effect/efcSkillTarukaja}
+      - {start: 0x4B5240, type: .data, name: effect/efcSkillRakukaja}
+      - {start: 0x4B524C, type: .data, name: effect/efcSkillMakakaja}
+      - {start: 0x4B5258, type: .data, name: effect/efcSkillSamakaja}
+      - {start: 0x4B5264, type: .data, name: effect/efcDia}
+      - {start: 0x4B5280, type: .data, name: effect/efcSkillWaterTalons}
+      - {start: 0x4B5290, type: .data, name: effect/efcHama}
+      - {start: 0x4B52A0, type: .data, name: effect/efcDekaja}
+      - {start: 0x4B5310, type: .data, name: effect/efcHellfire}
+      - {start: 0x4B5318, type: .data, name: effect/efcFirestorm}
+      - {start: 0x4B5320, type: .data, name: effect/efcThunderInferno}
+      - {start: 0x4B5324, type: .data, name: effect/efcWaterspout}
+      - {start: 0x4B532C, type: .data, name: effect/efcFearTorrent}
+      - {start: 0x4B5334, type: .data, name: effect/efcBloodyHoneymoon}
+      - {start: 0x4B5340, type: .data, name: effect/efcEarthsAnger}
+      - {start: 0x4B5344, type: .data, name: effect/efcCrescentMirror}
+      - {start: 0x4B534C, type: .data, name: effect/efcThunderBaptism}
+      - {start: 0x4B5398, type: .data, name: effect/efcAnotherDimension}
+      - {start: 0x4B53A0, type: .data, name: effect/efcNirvana}
+      - {start: 0x4B53A8, type: .data, name: effect/efcAlphaBlaster}
+      - {start: 0x4B53B0, type: .data, name: effect/efcStagnantAir}
+      - {start: 0x4B53EC, type: .data, name: effect/efcDarkVerdict}
+      - {start: 0x4B53F0, type: .data, name: effect/efcOmegaCluster}
+      - {start: 0x4B53F4, type: .data, name: effect/efcHeavenlyDance}
+      - {start: 0x4B5400, type: .data, name: effect/efcGlamorousDance}
+      - {start: 0x4B540C, type: .data, name: effect/efcSamsara}
+      - {start: 0x4B541C, type: .data, name: effect/efcFeralStep}
+      - {start: 0x4B5424, type: .data, name: effect/efcEclipseMirror}
+      - {start: 0x4B5454, type: .data, name: effect/efcSummonSpirits}
+      - {start: 0x4B547C, type: .data, name: effect/efcSkill142}
+      - {start: 0x4B54B0, type: .data, name: effect/efcEscape}
+      - {start: 0x4B54B4, type: .data, name: effect/efcDarkYoung}
+      - {start: 0x4B5530, type: .data, name: effect/efcSkill154}
+      - {start: 0x4B5538, type: .data, name: effect/efcDarkDimension}
+      - {start: 0x4B554C, type: .data, name: effect/efcGeisteblitz}
+      - {start: 0x4B5588, type: .data, name: effect/efcDarkThunder}
+      - {start: 0x4B55A4, type: .data, name: effect/efcDarkNovaKaiser}
+      - {start: 0x4B55AC, type: .data, name: effect/efcHolyArk}
+      - {start: 0x4B560C, type: .data, name: effect/efcDespairingDream}
+      - {start: 0x4B5618, type: .data, name: effect/efcBladeOfFury}
+      - {start: 0x4B561C, type: .data, name: effect/efcFieryFury}
+      - {start: 0x4B5620, type: .data, name: effect/efcIcyFury}
+      - {start: 0x4B5624, type: .data, name: effect/efcWindyFury}
+      - {start: 0x4B5628, type: .data, name: effect/efcThunderousFury}
+      - {start: 0x4B562C, type: .data, name: effect/efcHeatWave}
+      - {start: 0x4B5634, type: .data, name: effect/efcBreikonzert}
+      - {start: 0x4B5688, type: .data, name: effect/efcWingFlap}
+      - {start: 0x4B56B8, type: .data, name: effect/efcAssaultDive}
+      - {start: 0x4B56D0, type: .data, name: effect/efcSwiftStrike}
+      - {start: 0x4B56D4, type: .data, name: effect/efcBash}
+      - {start: 0x4B56E0, type: .data, name: effect/efcFrenzy}
+      - {start: 0x4B572C, type: .data, name: effect/efcPossession}
+      - {start: 0x4B5748, type: .data, name: effect/efcKamikaze}
+      - {start: 0x4B5780, type: .data, name: effect/efcSummonGuards}
+      - {start: 0x4B5BE0, type: .data, name: effect/efcUnderDrill}
+      - {start: 0x4B5C24, type: .data, name: effect/efcAbortiveSlash}
+      - {start: 0x4B5C28, type: .data, name: effect/efcHolySword}
+      - {start: 0x4B5C8C, type: .data, name: effect/efcSealsRaid}
+      - {start: 0x4B5C9C, type: .data, name: effect/efcLandspark}
+      - {start: 0x4B5CF8, type: .data, name: effect/efcGodHand}
+      - {start: 0x4B5D0C, type: .data, name: effect/efcOhm}
+      - {start: 0x4B5E3C, type: .data, name: effect/efcHellishWar}
+      - {start: 0x4B5E5C, type: .data, name: effect/efcCharmingMelody}
+      - {start: 0x4B5E64, type: .data, name: effect/efcClassicMelody}
+      - {start: 0x4B5E6C, type: .data, name: effect/efcAtomicDestruction}
+      - {start: 0x4B5E88, type: .data, name: effect/efcRagnarok}
+      - {start: 0x4B6108, type: .data, name: effect/efcLowEnd}
+      - {start: 0x4B613C, type: .data, name: effect/efcGnome}
+      - {start: 0x4B61E8, type: .data, name: effect/efcTakeMikazuchi}
+      - {start: 0x4B6200, type: .data, name: effect/efcKagutsuchi}
+      - {start: 0x4B6248, type: .data, name: effect/efcMegalofire}
+      - {start: 0x4B628C, type: .data, name: effect/efcLastQuake}
+      - {start: 0x4B6304, type: .data, name: effect/efcIceBlast}
+      - {start: 0x4B6324, type: .data, name: effect/efcThunderBlast}
+      - {start: 0x4B6338, type: .data, name: effect/efcGigaCyclone}
+      - {start: 0x4B6380, type: .data, name: effect/efcMatarukaja}
+      - {start: 0x4B6390, type: .data, name: effect/efcMarakukaja}
+      - {start: 0x4B63A0, type: .data, name: effect/efcMamakakaja}
+      - {start: 0x4B63B0, type: .data, name: effect/efcMasamakaja}
+      - {start: 0x4B63C0, type: .data, name: effect/efcMasukunda}
+      - {start: 0x4B63D0, type: .data, name: effect/efcDiamai}
+      - {start: 0x4B63D4, type: .data, name: effect/efcMediamai}
+      - {start: 0x4B63D8, type: .data, name: effect/efcHappy7}
+      - {start: 0x4B6400, type: .data, name: effect/efcNornsBlink}
+      - {start: 0x4B6408, type: .data, name: effect/efcFieryFuryEX}
+      - {start: 0x4B640C, type: .data, name: effect/efcIcyFuryEX}
+      - {start: 0x4B6410, type: .data, name: effect/efcWindyFuryEX}
+      - {start: 0x4B6414, type: .data, name: effect/efcThunderousFuryEX}
+      - {start: 0x4B6418, type: .data, name: effect/efcShuraSlash}
+      - {start: 0x4B6460, type: .data, name: effect/efcPegasusStrike}
+      - {start: 0x4B646C, type: .data, name: effect/efcDashingStrike}
+      - {start: 0x4B6470, type: .data, name: effect/efcWheelOfFortune}
+      - {start: 0x4B6594, type: .data, name: effect/efcDangerousGarula}
+      - {start: 0x4B65DC, type: .data, name: effect/efcUltraFreila386}
+      - {start: 0x4B65E0, type: .data, name: effect/efcUltraFreila387}
+      - {start: 0x4B65E4, type: .data, name: effect/efcUltraFreila388}
+      - {start: 0x4B65E8, type: .data, name: effect/efcSuperMegido389}
+      - {start: 0x4B65EC, type: .data, name: effect/efcSuperMegido390}
+      - {start: 0x4B65F0, type: .data, name: effect/efcSuperMegido391}
+      - {start: 0x4B65F4, type: .data, name: effect/efcSooperMegido}
+      - {start: 0x4B65F8, type: .data, name: effect/efcSkill404}
+      - {start: 0x4B65FC, type: .data, name: effect/efcSkill407}
+      - {start: 0x4B6610, type: .data, name: effect/efcSkill408}
+      - {start: 0x4B663C, type: .data, name: effect/efcSkill424}
+      - {start: 0x4B6650, type: .data, name: effect/efcSkill425}
+      - {start: 0x4B6664, type: .data, name: effect/efcSkill426}
+      - {start: 0x4B667C, type: .data, name: effect/efcItemSoma}
+      - {start: 0x4B6694, type: .data, name: effect/efcSkill437}
+      - {start: 0x4B66B0, type: .data, name: lib/libc/libc}
+      - {start: 0x4B6E60, type: .data, name: lib/sceGiq/sceGiq}
+      - {start: 0x4B6ECC, type: pad, name: gap/08cbaecc}
+      - {start: 0x4B6F00, type: data, name: section/data_0001, linker_section: .data.0001}
+      - {type: .bss, name: lib/crt/crt0, vram: 0x08CBAF80}
+      - {type: .bss, name: system/sysMain, vram: 0x08CBAF9C}
+      - {type: .bss, name: movie/movPlayer, vram: 0x08CC8814}
+      - {type: .bss, name: debug/dbgMenu, vram: 0x08CE17A0}
+      - {type: .bss, name: sound/sndControl, vram: 0x08CE3900}
+      - {type: .bss, name: title/ttlScreen, vram: 0x08CE4B00}
+      - {type: .bss, name: system/sysBoot, vram: 0x08CE4FB8}
+      - {type: .bss, name: status/stsStatus, vram: 0x08CE55FC}
+      - {type: .bss, name: menu/menuItem, vram: 0x08CE5674}
+      - {type: .bss, name: camp/cmpSkill, vram: 0x08CE5720}
+      - {type: .bss, name: camp/cmpConsumable, vram: 0x08CE59E4}
+      - {type: .bss, name: camp/cmpStatus, vram: 0x08CE5C2C}
+      - {type: .bss, name: gte/gteMatrix, vram: 0x08CE5C30}
+      - {type: .bss, name: menu/menuCommon, vram: 0x08CE9154}
+      - {type: .bss, name: menu/menuPartyStatus, vram: 0x08CEA48C}
+      - {type: .bss, name: camp/cmpEquip, vram: 0x08CEBD08}
+      - {type: .bss, name: camp/cmpPersona, vram: 0x08CEBE90}
+      - {type: .bss, name: menu/mmpAnalyzeMember, vram: 0x08CEC110}
+      - {type: .bss, name: casino/bngBingo, vram: 0x08CEC88C}
+      - {type: .bss, name: casino/bjBlackjack, vram: 0x08CECB20}
+      - {type: .bss, name: field/mapRoom, vram: 0x08CECCC4}
+      - {type: .bss, name: event/evtAtex, vram: 0x08CEDD9C}
+      - {type: .bss, name: event/evtModelList, vram: 0x08CEDDA4}
+      - {type: .bss, name: event/evtScript, vram: 0x08CEDDB4}
+      - {type: .bss, name: field/fldGroup, vram: 0x08CEDEFC}
+      - {type: .bss, name: field/fldBg, vram: 0x08CEDF4C}
+      - {type: .bss, name: battle/btlOrder, vram: 0x08CEEBD8}
+      - {type: .bss, name: battle/btlPreload, vram: 0x08CF4D24}
+      - {type: .bss, name: battle/btlMain, vram: 0x08CF4D34}
+      - {type: .bss, name: battle/frmForm, vram: 0x08CF5398}
+      - {type: .bss, name: battle/btlFusionUnit, vram: 0x08CF5584}
+      - {type: .bss, name: battle/btlCamera, vram: 0x08CF559C}
+      - {type: .bss, name: battle/btlMenuOp, vram: 0x08CF6340}
+      - {type: .bss, name: battle/btlEffectCalc, vram: 0x08CF63BC}
+      - {type: .bss, name: battle/btlEffectPool, vram: 0x08CF641C}
+      - {type: .bss, name: battle/btlMenu, vram: 0x08CF6424}
+      - {type: .bss, name: battle/btlMenuCmd, vram: 0x08CF64D4}
+      - {type: .bss, name: battle/btlFusionCond, vram: 0x08CF6524}
+      - {type: .bss, name: battle/btlPersona, vram: 0x08CF66F0}
+      - {type: .bss, name: battle/btlContactScript, vram: 0x08CF67AC}
+      - {type: .bss, name: battle/btlAct, vram: 0x08CF67B0}
+      - {type: .bss, name: battle/btlSprite, vram: 0x08CF69BC}
+      - {type: .bss, name: battle/btlBg, vram: 0x08CF69E8}
+      - {type: .bss, name: battle/btlBgTable6, vram: 0x08CF6AA8}
+      - {type: .bss, name: battle/btlBgTable13, vram: 0x08CF6B5C}
+      - {type: .bss, name: battle/btlBgTable22, vram: 0x08CF6F70}
+      - {type: .bss, name: effect/efcFadeEntry, vram: 0x08CF6FF4}
+      - {type: .bss, name: battle/btlAttack, vram: 0x08CF73F8}
+      - {type: .bss, name: encount/encRoll, vram: 0x08CF7618}
+      - {type: .bss, name: event/eflwBranchFunc, vram: 0x08CFB720}
+      - {type: .bss, name: battle/btlProject, vram: 0x08CFB848}
+      - {type: .bss, name: battle/btlEcm, vram: 0x08CFB85C}
+      - {type: .bss, name: contact/comCmd, vram: 0x08CFB94C}
+      - {type: .bss, name: contact/comUnitLists, vram: 0x08CFC9FC}
+      - {type: .bss, name: contact/emtEmotion, vram: 0x08CFCA20}
+      - {type: .bss, name: contact/comSelect, vram: 0x08CFCBE8}
+      - {type: .bss, name: field/fldMain, vram: 0x08D00468}
+      - {type: .bss, name: dungeon/cmbMap, vram: 0x08D00D48}
+      - {type: .bss, name: field/fldAutoMap, vram: 0x08D03D1C}
+      - {type: .bss, name: field/fldChara, vram: 0x08D03EA8}
+      - {type: .bss, name: event/evtTkEffect, vram: 0x08D03FE8}
+      - {type: .bss, name: event/evtModel, vram: 0x08D03FF8}
+      - {type: .bss, name: effect/efcField00, vram: 0x08D04C2C}
+      - {type: .bss, name: effect/efcField01, vram: 0x08D04C3C}
+      - {type: .bss, name: effect/efcField03, vram: 0x08D04C74}
+      - {type: .bss, name: effect/efcSys, vram: 0x08D04ED4}
+      - {type: .bss, name: shop/shopFee, vram: 0x08D04F98}
+      - {type: .bss, name: shop/shopMain, vram: 0x08D058EC}
+      - {type: .bss, name: shop/shopBuy, vram: 0x08D06264}
+      - {type: .bss, name: shop/shopSell, vram: 0x08D06FD4}
+      - {type: .bss, name: facility/fclVelvetRoom, vram: 0x08D0C734}
+      - {type: .bss, name: facility/fclPersona, vram: 0x08D154F8}
+      - {type: .bss, name: title/ttlMessage, vram: 0x08D2691C}
+      - {type: .bss, name: quest/qstDraw, vram: 0x08D29B40}
+      - {type: .bss, name: quest/qstScreen, vram: 0x08D29EA8}
+      - {type: .bss, name: quest/qstOverview, vram: 0x08D29EC0}
+      - {type: .bss, name: quest/qstTopMenu, vram: 0x08D29F18}
+      - {type: .bss, name: quest/qstEditor, vram: 0x08D2E7E4}
+      - {type: .bss, name: field/fldQuest, vram: 0x08D30A1C}
+      - {type: .bss, name: debug/movTest, vram: 0x08D33224}
+      - {type: .bss, name: store/storeNet, vram: 0x08D33F78}
+      - {type: .bss, name: debug/dbgEditSave, vram: 0x08D36DF0}
+      - {type: .bss, name: debug/dbgHit, vram: 0x08D371A4}
+      - {type: .bss, name: debug/dbgModelMenu, vram: 0x08D372C0}
+      - {type: .bss, name: lib/cri/cri, vram: 0x08D37300}
+      - {type: .bss, name: effect/efcAgi, vram: 0x08D381F4}
+      - {type: .bss, name: effect/efcEstoma, vram: 0x08D38204}
+      - {type: .bss, name: effect/efcGaruMagna, vram: 0x08D38224}
+      - {type: .bss, name: effect/efcBufu, vram: 0x08D3833C}
+      - {type: .bss, name: effect/efcBufula, vram: 0x08D38354}
+      - {type: .bss, name: effect/efcBufudyne, vram: 0x08D3836C}
+      - {type: .bss, name: effect/efcFrei, vram: 0x08D383B4}
+      - {type: .bss, name: effect/efcFreila, vram: 0x08D383C4}
+      - {type: .bss, name: effect/efcGry, vram: 0x08D383E4}
+      - {type: .bss, name: effect/efcDormina, vram: 0x08D38424}
+      - {type: .bss, name: effect/efcBalzac, vram: 0x08D38464}
+      - {type: .bss, name: effect/efcSkillTarukaja, vram: 0x08D38484}
+      - {type: .bss, name: effect/efcSkillRakukaja, vram: 0x08D38494}
+      - {type: .bss, name: effect/efcSkillMakakaja, vram: 0x08D384A4}
+      - {type: .bss, name: effect/efcSkillSamakaja, vram: 0x08D384B4}
+      - {type: .bss, name: effect/efcDia, vram: 0x08D384C4}
+      - {type: .bss, name: effect/efcSkillWaterTalons, vram: 0x08D3856C}
+      - {type: .bss, name: effect/efcHama, vram: 0x08D38580}
+      - {type: .bss, name: effect/efcMahama, vram: 0x08D385A8}
+      - {type: .bss, name: effect/efcHamaon, vram: 0x08D385C0}
+      - {type: .bss, name: effect/efcMamudo, vram: 0x08D385EC}
+      - {type: .bss, name: effect/efcMudoon, vram: 0x08D38604}
+      - {type: .bss, name: effect/efcDekaja, vram: 0x08D3861C}
+      - {type: .bss, name: effect/efcTetraja, vram: 0x08D3863C}
+      - {type: .bss, name: effect/efcRecarm, vram: 0x08D38654}
+      - {type: .bss, name: effect/efcSamarecarm, vram: 0x08D38668}
+      - {type: .bss, name: effect/efcRecarmdra, vram: 0x08D3867C}
+      - {type: .bss, name: effect/efcHellfire, vram: 0x08D386B4}
+      - {type: .bss, name: effect/efcFirestorm, vram: 0x08D386C8}
+      - {type: .bss, name: effect/efcThunderInferno, vram: 0x08D386E0}
+      - {type: .bss, name: effect/efcWaterspout, vram: 0x08D38744}
+      - {type: .bss, name: effect/efcFearTorrent, vram: 0x08D38758}
+      - {type: .bss, name: effect/efcBloodyHoneymoon, vram: 0x08D38770}
+      - {type: .bss, name: effect/efcEarthsAnger, vram: 0x08D3879C}
+      - {type: .bss, name: effect/efcFoamyLover, vram: 0x08D38844}
+      - {type: .bss, name: effect/efcNuclearMissile, vram: 0x08D3885C}
+      - {type: .bss, name: effect/efcCrescentMirror, vram: 0x08D38874}
+      - {type: .bss, name: effect/efcThunderBaptism, vram: 0x08D3893C}
+      - {type: .bss, name: effect/efcNovaKaiser, vram: 0x08D389B4}
+      - {type: .bss, name: effect/efcAnotherDimension, vram: 0x08D389F0}
+      - {type: .bss, name: effect/efcHolyLight, vram: 0x08D38A08}
+      - {type: .bss, name: effect/efcNirvana, vram: 0x08D38A1C}
+      - {type: .bss, name: effect/efcBrightJudgement, vram: 0x08D38A80}
+      - {type: .bss, name: effect/efcAlphaBlaster, vram: 0x08D38AE4}
+      - {type: .bss, name: effect/efcHieroglyphein, vram: 0x08D38B48}
+      - {type: .bss, name: effect/efcStagnantAir, vram: 0x08D38BAC}
+      - {type: .bss, name: effect/efcCursedName, vram: 0x08D38C24}
+      - {type: .bss, name: effect/efcDarkVerdict, vram: 0x08D38C88}
+      - {type: .bss, name: effect/efcOmegaCluster, vram: 0x08D38CEC}
+      - {type: .bss, name: effect/efcSleepingSpell, vram: 0x08D38D64}
+      - {type: .bss, name: effect/efcConfusingDance, vram: 0x08D38D84}
+      - {type: .bss, name: effect/efcMarvelousDance, vram: 0x08D38D9C}
+      - {type: .bss, name: effect/efcHeavenlyDance, vram: 0x08D38DC8}
+      - {type: .bss, name: effect/efcGlamorousDance, vram: 0x08D38E2C}
+      - {type: .bss, name: effect/efcSamsara, vram: 0x08D38E90}
+      - {type: .bss, name: effect/efcFeralStep, vram: 0x08D38F68}
+      - {type: .bss, name: effect/efcEclipseMirror, vram: 0x08D38FF0}
+      - {type: .bss, name: effect/efcSummonSpirits, vram: 0x08D392C0}
+      - {type: .bss, name: effect/efcMephistopheles, vram: 0x08D392D8}
+      - {type: .bss, name: effect/efcBraveDance, vram: 0x08D392F0}
+      - {type: .bss, name: effect/efcHeartfeltPrayer, vram: 0x08D39308}
+      - {type: .bss, name: effect/efcHealingMelody, vram: 0x08D39320}
+      - {type: .bss, name: effect/efcShouchikubai, vram: 0x08D39338}
+      - {type: .bss, name: effect/efcSuristi, vram: 0x08D3936C}
+      - {type: .bss, name: effect/efcSkill142, vram: 0x08D39398}
+      - {type: .bss, name: effect/efcEscape, vram: 0x08D393B0}
+      - {type: .bss, name: effect/efcDarkYoung, vram: 0x08D39448}
+      - {type: .bss, name: effect/efcSkill154, vram: 0x08D395C0}
+      - {type: .bss, name: effect/efcDarkDimension, vram: 0x08D39624}
+      - {type: .bss, name: effect/efcGeisteblitz, vram: 0x08D39638}
+      - {type: .bss, name: effect/efcDarkThunder, vram: 0x08D3970C}
+      - {type: .bss, name: effect/efcDarkNovaKaiser, vram: 0x08D39924}
+      - {type: .bss, name: effect/efcDarkFoamyLover, vram: 0x08D3995C}
+      - {type: .bss, name: effect/efcHolyArk, vram: 0x08D39974}
+      - {type: .bss, name: effect/efcDespairingDream, vram: 0x08D39A88}
+      - {type: .bss, name: effect/efcStraightSlash, vram: 0x08D39BD8}
+      - {type: .bss, name: effect/efcFlameCut, vram: 0x08D39BEC}
+      - {type: .bss, name: effect/efcIceBlade, vram: 0x08D39C00}
+      - {type: .bss, name: effect/efcWindSlash, vram: 0x08D39C14}
+      - {type: .bss, name: effect/efcEarthSlice, vram: 0x08D39C28}
+      - {type: .bss, name: effect/efcBladeOfFury, vram: 0x08D39C3C}
+      - {type: .bss, name: effect/efcFieryFury, vram: 0x08D39CA0}
+      - {type: .bss, name: effect/efcIcyFury, vram: 0x08D39D04}
+      - {type: .bss, name: effect/efcWindyFury, vram: 0x08D39D68}
+      - {type: .bss, name: effect/efcThunderousFury, vram: 0x08D39DCC}
+      - {type: .bss, name: effect/efcTwinSlash, vram: 0x08D39E30}
+      - {type: .bss, name: effect/efcHeatWave, vram: 0x08D39E44}
+      - {type: .bss, name: effect/efcPowerSlash, vram: 0x08D39F20}
+      - {type: .bss, name: effect/efcBreikonzert, vram: 0x08D39F34}
+      - {type: .bss, name: effect/efcSonicPunch, vram: 0x08D3A070}
+      - {type: .bss, name: effect/efcGiganticFist, vram: 0x08D3A084}
+      - {type: .bss, name: effect/efcPressurePoint, vram: 0x08D3A098}
+      - {type: .bss, name: effect/efcWingFlap, vram: 0x08D3A0AC}
+      - {type: .bss, name: effect/efcAssaultDive, vram: 0x08D3A1F0}
+      - {type: .bss, name: effect/efcFeralClaw, vram: 0x08D3A244}
+      - {type: .bss, name: effect/efcPoisonClaw, vram: 0x08D3A258}
+      - {type: .bss, name: effect/efcSwiftStrike, vram: 0x08D3A26C}
+      - {type: .bss, name: effect/efcBash, vram: 0x08D3A2E8}
+      - {type: .bss, name: effect/efcFrenzy, vram: 0x08D3A2FC}
+      - {type: .bss, name: effect/efcPossession, vram: 0x08D3A4C0}
+      - {type: .bss, name: effect/efcKamikaze, vram: 0x08D3A530}
+      - {type: .bss, name: effect/efcSummonGuards, vram: 0x08D3A5E0}
+      - {type: .bss, name: effect/efcUnderDrill, vram: 0x08D3A640}
+      - {type: .bss, name: effect/efcAbortiveSlash, vram: 0x08D3A734}
+      - {type: .bss, name: effect/efcHolySword, vram: 0x08D3A798}
+      - {type: .bss, name: effect/efcSealsRaid, vram: 0x08D3A850}
+      - {type: .bss, name: effect/efcLandspark, vram: 0x08D3A8C8}
+      - {type: .bss, name: effect/efcGodHand, vram: 0x08D3A9CC}
+      - {type: .bss, name: effect/efcOhm, vram: 0x08D3A9E4}
+      - {type: .bss, name: effect/efcHellishWar, vram: 0x08D3AA74}
+      - {type: .bss, name: effect/efcCharmingMelody, vram: 0x08D3AA88}
+      - {type: .bss, name: effect/efcClassicMelody, vram: 0x08D3AA9C}
+      - {type: .bss, name: effect/efcAtomicDestruction, vram: 0x08D3AAB0}
+      - {type: .bss, name: effect/efcRagnarok, vram: 0x08D3AAD8}
+      - {type: .bss, name: effect/efcLowEnd, vram: 0x08D3AC58}
+      - {type: .bss, name: effect/efcGnome, vram: 0x08D3ADB8}
+      - {type: .bss, name: effect/efcTakeMikazuchi, vram: 0x08D3AFC0}
+      - {type: .bss, name: effect/efcKagutsuchi, vram: 0x08D3B024}
+      - {type: .bss, name: effect/efcMegalofire, vram: 0x08D3B15C}
+      - {type: .bss, name: effect/efcLastQuake, vram: 0x08D3B2D0}
+      - {type: .bss, name: effect/efcIceBlast, vram: 0x08D3B4BC}
+      - {type: .bss, name: effect/efcThunderBlast, vram: 0x08D3B584}
+      - {type: .bss, name: effect/efcGigaCyclone, vram: 0x08D3B5E8}
+      - {type: .bss, name: effect/efcMatarukaja, vram: 0x08D3B81C}
+      - {type: .bss, name: effect/efcMarakukaja, vram: 0x08D3B87C}
+      - {type: .bss, name: effect/efcMamakakaja, vram: 0x08D3B8DC}
+      - {type: .bss, name: effect/efcMasamakaja, vram: 0x08D3B93C}
+      - {type: .bss, name: effect/efcMasukunda, vram: 0x08D3B99C}
+      - {type: .bss, name: effect/efcDiamai, vram: 0x08D3BA10}
+      - {type: .bss, name: effect/efcMediamai, vram: 0x08D3BA7C}
+      - {type: .bss, name: effect/efcHappy7, vram: 0x08D3BAE8}
+      - {type: .bss, name: effect/efcNornsBlink, vram: 0x08D3BB68}
+      - {type: .bss, name: effect/efcFlameCutEX, vram: 0x08D3BB94}
+      - {type: .bss, name: effect/efcIceBladeEX, vram: 0x08D3BBA8}
+      - {type: .bss, name: effect/efcWindSlashEX, vram: 0x08D3BBBC}
+      - {type: .bss, name: effect/efcEarthSliceEX, vram: 0x08D3BBD0}
+      - {type: .bss, name: effect/efcFieryFuryEX, vram: 0x08D3BBE4}
+      - {type: .bss, name: effect/efcIcyFuryEX, vram: 0x08D3BC48}
+      - {type: .bss, name: effect/efcWindyFuryEX, vram: 0x08D3BCAC}
+      - {type: .bss, name: effect/efcThunderousFuryEX, vram: 0x08D3BD10}
+      - {type: .bss, name: effect/efcDarkSaber, vram: 0x08D3BD74}
+      - {type: .bss, name: effect/efcShuraSlash, vram: 0x08D3BD88}
+      - {type: .bss, name: effect/efcPegasusStrike, vram: 0x08D3BDB4}
+      - {type: .bss, name: effect/efcPoisonClawEX, vram: 0x08D3BE18}
+      - {type: .bss, name: effect/efcDashingStrike, vram: 0x08D3BE2C}
+      - {type: .bss, name: effect/efcWheelOfFortune, vram: 0x08D3BEA8}
+      - {type: .bss, name: effect/efcAtomicBufula, vram: 0x08D3C068}
+      - {type: .bss, name: effect/efcDangerousGarula, vram: 0x08D3C098}
+      - {type: .bss, name: effect/efcUltraFreila386, vram: 0x08D3C1B8}
+      - {type: .bss, name: effect/efcUltraFreila387, vram: 0x08D3C220}
+      - {type: .bss, name: effect/efcUltraFreila388, vram: 0x08D3C288}
+      - {type: .bss, name: effect/efcSuperMegido389, vram: 0x08D3C2F0}
+      - {type: .bss, name: effect/efcSuperMegido390, vram: 0x08D3C358}
+      - {type: .bss, name: effect/efcSuperMegido391, vram: 0x08D3C3C0}
+      - {type: .bss, name: effect/efcSkill392, vram: 0x08D3C428}
+      - {type: .bss, name: effect/efcSkill393, vram: 0x08D3C440}
+      - {type: .bss, name: effect/efcSkill394, vram: 0x08D3C458}
+      - {type: .bss, name: effect/efcSkill395, vram: 0x08D3C470}
+      - {type: .bss, name: effect/efcSooperMegido, vram: 0x08D3C488}
+      - {type: .bss, name: effect/efcSkill404, vram: 0x08D3C528}
+      - {type: .bss, name: effect/efcSkill406, vram: 0x08D3C5A8}
+      - {type: .bss, name: effect/efcSkill407, vram: 0x08D3C5C4}
+      - {type: .bss, name: effect/efcSkill408, vram: 0x08D3C5D8}
+      - {type: .bss, name: effect/efcItem, vram: 0x08D3C688}
+      - {type: .bss, name: effect/efcSkill424, vram: 0x08D3C730}
+      - {type: .bss, name: effect/efcSkill425, vram: 0x08D3C744}
+      - {type: .bss, name: effect/efcSkill426, vram: 0x08D3C758}
+      - {type: .bss, name: effect/efcItemSoma, vram: 0x08D3C7BC}
+      - {type: .bss, name: effect/efcSkill437, vram: 0x08D3C8D4}
+      - {type: .bss, name: lib/libc/libc, vram: 0x08D3C938}
+      - {type: .bss, name: lib/sceGiq/sceGiq, vram: 0x08D3CA98}
+      - {type: .bss, name: lib/sceGu/sceGuSetCallback2, vram: 0x08D3CAF0}
+      - {type: .bss, name: lib/sceGu/sceGuDrawBuffer2, vram: 0x08D3CB74}
+      - {type: .bss, name: lib/sceWave/sceWave, vram: 0x08D454A0}
+      - {type: .bss, name: lib/sceSs/sceSsVoiceGetSendLevel, vram: 0x08D46B70}
+      - {type: .bss, name: lib/sceSs/sceSs_StopVoice, vram: 0x08D46D98}
+      - {type: .bss, name: lib/sceSas/sceSas, vram: 0x08D47CCC}
+      - {type: bss, name: gap/08d47cd0, vram: 0x08D47CD0}
+      - {type: bss, name: section/bss_0001, vram: 0x08D47D00, linker_section: .bss.0001}
+  - [0x4B6F48]

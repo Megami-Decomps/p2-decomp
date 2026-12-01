@@ -1,0 +1,14 @@
+# Local work data, not part of the repo
+/.agent
+# Copyrighted inputs
+/orig/
+# Generated
+/asm/
+/build/
+/build.ninja
+/.ninja_*
+/objdiff.json
+/tools/bin/
+/tools/psp-gcc-4.0.4a/
+/.venv/
+__pycache__/

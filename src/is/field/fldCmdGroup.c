@@ -1,0 +1,52 @@
+#include "common.h"
+#include "event/evtModel.h"
+#include "field/fldCmdGroup.h"
+#include "section/bss_0001.h"
+#include "sound/sndControl.h"
+
+void fldCmd_GETPERNUM(s32 *a1, u8 *a2)
+{
+    s32 *v3;
+
+    v3 = &scrWork->vars[*a1];
+    *v3 = fldRollPerNum();
+    *a2 = 3;
+}
+
+void fldCmdTableSetId140(u32 *a1, u8 *a2)
+{
+    scrWork->vars[*a1] = (s16)sysGameWork.flags[52];
+    *a2 = 3;
+}
+
+#ifdef NON_MATCHING
+/* 1 of 12 words differ: HI16 addend 0x2F18 vs target 0x2F1A: target loads sysGameWork+0x2F1A as s16; flags[52]>>16 reuses the 0x2F18 hi and reorders PRX relocs */
+void fldCmdTableSetId141(u32 *a1, u8 *a2)
+{
+    scrWork->vars[*a1] = (s16)(sysGameWork.flags[52] >> 16);
+    *a2 = 3;
+}
+#else
+INCLUDE_ASM(fldCmdTableSetId141);
+#endif
+
+INCLUDE_ASM(fldCmd_LOADGRP);
+INCLUDE_ASM(fldCmd_SETGRP);
+INCLUDE_ASM(fldCmd_BLTGRP);
+INCLUDE_ASM(fldCmd_DELGRP);
+INCLUDE_ASM(fldCmd_FADESET);
+INCLUDE_ASM(fldCmdTableProcId147);
+INCLUDE_ASM(fldCmd_FADEOUTSIDE);
+INCLUDE_ASM(fldCmd_FADEWAIT);
+
+void fldCmd_PlayEventSe(s32 *a1, u8 *a2)
+{
+  sndPlayEventSe(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_PlayEventSoundVol);
+INCLUDE_ASM(fldCmd_LoadEventBanks);
+INCLUDE_ASM(fldCmd_BGMLOADSet0);
+INCLUDE_ASM(fldCmdTableProcId156);
+INCLUDE_ASM(fldCmd_FadeEventSound);

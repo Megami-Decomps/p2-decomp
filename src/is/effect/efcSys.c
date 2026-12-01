@@ -1,0 +1,184 @@
+#include "common.h"
+#include "effect/efcSys.h"
+
+INCLUDE_ASM(efcField39InitTrail);
+INCLUDE_ASM(efcField39UpdateTrail);
+INCLUDE_ASM(efcField_39);
+INCLUDE_ASM(efcField40InitSprite);
+INCLUDE_ASM(efcField_40);
+INCLUDE_ASM(efcField40EmitParticle);
+INCLUDE_ASM(efcField40Update);
+INCLUDE_ASM(efcField41InitSprite);
+INCLUDE_ASM(efcField_41);
+INCLUDE_ASM(efcField41EmitParticle);
+INCLUDE_ASM(efcField41Update);
+INCLUDE_ASM(efcField42InitSprite);
+INCLUDE_ASM(efcField_42);
+INCLUDE_ASM(efcField42EmitParticle);
+INCLUDE_ASM(efcField42Update);
+INCLUDE_ASM(efcField43InitSprite);
+INCLUDE_ASM(efcField_43);
+INCLUDE_ASM(efcField43EmitParticle);
+INCLUDE_ASM(efcField43Update);
+INCLUDE_ASM(efcField44InitSprite);
+INCLUDE_ASM(efcField_44);
+INCLUDE_ASM(efcField44EmitParticle);
+INCLUDE_ASM(efcField44Update);
+INCLUDE_ASM(efcField45InitSprite);
+INCLUDE_ASM(efcField_45);
+INCLUDE_ASM(efcField45EmitParticle);
+INCLUDE_ASM(efcField45Update);
+INCLUDE_ASM(efcField46InitSprite);
+INCLUDE_ASM(efcField_46);
+INCLUDE_ASM(efcField46EmitParticle);
+INCLUDE_ASM(efcField46Update);
+INCLUDE_ASM(efcField47InitSprite);
+INCLUDE_ASM(efcField_47);
+INCLUDE_ASM(efcField47EmitParticle);
+INCLUDE_ASM(efcField47Update);
+INCLUDE_ASM(efcFieldInitWork);
+INCLUDE_ASM(efcFieldFindEntryGet);
+INCLUDE_ASM(efcFieldFindEntrySet);
+
+#ifdef NON_MATCHING
+/* 7 of 11 words differ: nonmatch 7 (5 reg): objs[a1].scale store matches; retail returns base+84*a1 in v0 (record pointer), lui scheduled after sll; return type/record layout open (header_gaps, proto_fixes) */
+u16 *efcFieldFindEntrySetB(s16 a1, u16 a2)
+{
+    efcField47Work->objs[a1].scale = a2;
+}
+#else
+INCLUDE_ASM(efcFieldFindEntrySetB);
+#endif
+
+INCLUDE_ASM(efcFieldFindEntry);
+
+#ifdef NON_MATCHING
+/* 7 of 14 words differ: gap closed (objs[].flagsB); 7 reg-only: index temps v0/v1 swapped; tried |= return, result local, base+index split; try void proto or s32 index */
+s32 efcFieldCheckActiveSet(s16 a1)
+{
+    btlInitEffectTableWork_t *obj;
+
+    obj = efcField47Work->objs;
+    obj += a1;
+    return obj->flagsB |= 6;
+}
+#else
+INCLUDE_ASM(efcFieldCheckActiveSet);
+#endif
+
+#ifdef NON_MATCHING
+/* 4 of 20 words differ: pc decoded (objs walk, stride 0x54); 4 reg-only: beq/xor operand order (i,count) swapped; tried i!=count, count!=i, count>i loop cond */
+s32 efcFieldCheckActive(void)
+{
+    s32 count = efcField47Work->objCount;
+    btlInitEffectTableWork_t *obj = efcField47Work->objs;
+    s32 i;
+
+    for (i = 0; count > i; i++, obj++) {
+        if (obj->flagsB) {
+            break;
+        }
+    }
+    return count != i;
+}
+#else
+INCLUDE_ASM(efcFieldCheckActive);
+#endif
+
+s32 efcFieldDrawPrimsGet(s16 a1)
+{
+    return efcField47Work->objs[a1].flagsB != 0;
+}
+
+INCLUDE_ASM(efcFieldDrawFuncsGetId0);
+INCLUDE_ASM(efcField47DrawPrims);
+INCLUDE_ASM(efcModelSetMatrix_0);
+INCLUDE_ASM(efcInitPoolsProc);
+INCLUDE_ASM(efcInitPools);
+INCLUDE_ASM(efcInitPoolsSet);
+INCLUDE_ASM(efcInitPoolsProcB);
+INCLUDE_ASM(efcUpdateSlots);
+INCLUDE_ASM(efcCheckRunningSet);
+INCLUDE_ASM(efcCheckRunning);
+
+void efcCheckRunningNop(void)
+{
+}
+
+void efcProjectToScreenPreNop(void)
+{
+}
+
+void efcCheckRunningNopB(void)
+{
+}
+
+void efcCheckRunningNopC(void)
+{
+}
+
+s32 efcCheckRunningRet0(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(efcCheckRunningRetCalc);
+INCLUDE_ASM(fldCmdYKEFCSTPSet);
+INCLUDE_ASM(efcCheckRunningRetProc);
+INCLUDE_ASM(efcProjectToScreen);
+
+void efcProjectToScreenNop(void)
+{
+}
+
+void efcFieldStartLoadPreNop(void)
+{
+}
+
+INCLUDE_ASM(efcFieldStartLoadPreNopSet);
+
+void efcProjectToScreenNopB(void)
+{
+}
+
+INCLUDE_ASM(efcFieldStartLoad);
+INCLUDE_ASM(efcFieldLoadFile);
+INCLUDE_ASM(efcFieldLoadFileDraw);
+INCLUDE_ASM(efcCalcNodeMatrixDraw);
+INCLUDE_ASM(efcCalcNodeMatrix);
+INCLUDE_ASM(efcCalcNodeMatrixArg0);
+INCLUDE_ASM(efcCalcNodeMatrixArgInit);
+INCLUDE_ASM(efcCalcNodeMatrixArgProc);
+INCLUDE_ASM(efcInitFieldSysUpdate);
+INCLUDE_ASM(efcInitFieldSysProc);
+INCLUDE_ASM(efcInitFieldSys);
+INCLUDE_ASM(efcInitFieldSysBuild);
+
+s32 efcStartFieldEffectProc(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
+{
+    s32 result;
+
+    result = efcInitFieldSysBuild(a1, a2, a3, a4, a5, a6, 0, 1);
+    return result;
+}
+
+s32 efcStartFieldEffectProcB(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
+{
+    return efcInitFieldSysBuild(a1, a2, a3, a4, a5, a6, 1, 0);
+}
+
+s32 efcStartFieldEffectProcC(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, const char *a6)
+{
+    return efcInitFieldSysBuild(a1, a2, flags, a4, a5, (s32)a6, 0, 0);
+}
+
+INCLUDE_ASM(efcStartFieldEffectProcD);
+INCLUDE_ASM(efcStartFieldEffect);
+INCLUDE_ASM(efcFieldPoolInit);
+INCLUDE_ASM(efcFieldPoolInitUpdate);
+INCLUDE_ASM(efcFieldUpdateNodesProc);
+INCLUDE_ASM(efcFieldPoolInitRun);
+INCLUDE_ASM(efcFieldUpdateNodesProcB);
+INCLUDE_ASM(efcField47UpdateNodes);
+INCLUDE_ASM(efcField47Draw);
+INCLUDE_ASM(efcUpdateFieldSys);

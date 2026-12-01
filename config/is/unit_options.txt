@@ -1,0 +1,3 @@
+# Units with their own build options: <unit> [data] [compiler flags]. data: the C file holds the unit's
+# data too (INCLUDE_DATA lines). Compiler flags replace the default CFLAGS of configure.cs.
+field/fldParty data

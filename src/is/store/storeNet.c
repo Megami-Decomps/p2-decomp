@@ -1,0 +1,338 @@
+#include "common.h"
+#include "section/bss_0001.h"
+#include "section/sceStub_text.h"
+#include "store/storeNet.h"
+
+INCLUDE_ASM(dbgTransTestUpdate);
+INCLUDE_ASM(func_08A51E6C);
+
+s32 adhocGetTransferState(void)
+{
+    return adhocTransferState;
+}
+
+s32 adhocGetSendSize(void)
+{
+    return adhocSendSize;
+}
+
+INCLUDE_ASM(adhocUpdateTransferInputProc);
+INCLUDE_ASM(adhocStopTransfer);
+INCLUDE_ASM(adhocInitTransfer);
+INCLUDE_ASM(adhocUpdateTransfer);
+INCLUDE_ASM(adhocStartSend);
+INCLUDE_ASM(adhocStartReceive);
+INCLUDE_ASM(adhocRunNetconf);
+INCLUDE_ASM(adhocTransferAbort);
+INCLUDE_ASM(adhocStartTransfer);
+INCLUDE_ASM(adhocUpdateTransferState);
+INCLUDE_ASM(adhocUnloadTransferModule);
+INCLUDE_ASM(adhocLoadTransferModule);
+INCLUDE_ASM(adhocTransferCallback);
+INCLUDE_ASM(adhocCheckTransferAbort);
+INCLUDE_ASM(adhocUpdateTransferStateSet);
+INCLUDE_ASM(netTerm);
+INCLUDE_ASM(adhocDisconnect);
+INCLUDE_ASM(net_init);
+INCLUDE_ASM(adhocUpdateTransferInput);
+INCLUDE_ASM(func_08A53018);
+
+s32 adhocDisconnectRet1(s32 a1)
+{
+    return 1;
+}
+
+void adhocDisconnectNop(void)
+{
+}
+
+INCLUDE_ASM(adhocParentReadData);
+INCLUDE_ASM(adhocChildWriteData);
+INCLUDE_ASM(adhocTermTransfer);
+INCLUDE_ASM(adhocGetPeerName);
+
+s32 adhocStartTransferParent(s32 a1)
+{
+    s32 inited;
+
+    inited = sceNetAdhocTransferInitParent(1024);
+    if (inited < 0
+        || (inited = sceNetAdhocTransferCreateParent(0, 0), inited < 0)
+        || (inited = sceNetAdhocTransferStartParent(16, 16), inited < 0)) {
+        sceNetAdhocTransferStopParent();
+        sceNetAdhocTransferDeleteParent();
+        sceNetAdhocTransferTermParent();
+    }
+    return inited;
+}
+
+INCLUDE_ASM(adhocCheckChildRequest);
+INCLUDE_ASM(adhocThreadTransferParent);
+INCLUDE_ASM(adhocTransferInitParent);
+INCLUDE_ASM(adhocStartTransferChild);
+INCLUDE_ASM(adhocGetParentList);
+INCLUDE_ASM(adhocThreadTransferChild);
+INCLUDE_ASM(adhocTransferInitChild);
+INCLUDE_ASM(adhocStartNetconf);
+INCLUDE_ASM(netUpdateNetconf);
+INCLUDE_ASM(adhocStartMsgDialog);
+INCLUDE_ASM(netUpdateMsgDialog);
+INCLUDE_ASM(netInitOskParams);
+INCLUDE_ASM(netUpdateOsk);
+INCLUDE_ASM(adhocGetOskText);
+INCLUDE_ASM(storeThreadDelete);
+INCLUDE_ASM(storeSendMsg);
+INCLUDE_ASM(storeThreadNpGuiCommerceProc);
+INCLUDE_ASM(storeThreadNpGuiCommerce2);
+INCLUDE_ASM(storeInit);
+
+s32 storeStepInitRet0Id9(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(storeStepInitRetIdSet);
+
+void storeStepPreUpdateNopId9(void)
+{
+}
+
+void storeStepUpdateNopId9(void)
+{
+}
+
+INCLUDE_ASM(storeCheckApctlErrorArg5);
+
+s32 storeStepInitRet0Id6(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(storeDisconnectApctl);
+
+void j_storeTermNet(void)
+{
+    storeTermNet();
+}
+
+INCLUDE_ASM(storeCheckApctlDisconnect);
+INCLUDE_ASM(storeUnloadNetModules);
+INCLUDE_ASM(storeLoadNetModules);
+
+s32 storeStepInitRet0Id2(void)
+{
+    return 0;
+}
+
+void storeLoadNetModulesNop(void)
+{
+}
+
+INCLUDE_ASM(storeShowErrorDialog);
+
+void storeUpdateMsgDialog(void)
+{
+    s32 Status;
+
+    Status = sceUtilityMsgDialogGetStatus();
+    if (Status == 2) {
+        sceUtilityMsgDialogUpdate(1);
+    } else if (Status == 3) {
+        sceUtilityMsgDialogShutdownStart();
+    } else if (!Status) {
+        storeMsgDialogDone = 1;
+    }
+}
+
+INCLUDE_ASM(storeCheckMsgDialogDone);
+INCLUDE_ASM(storeOpenMsgDialog);
+INCLUDE_ASM(storeApctlHandler);
+INCLUDE_ASM(storeGetApctlState);
+INCLUDE_ASM(storeCheckApctlError);
+INCLUDE_ASM(storeTermNet);
+
+s32 storeStepInitRet0Id3(void)
+{
+    return 0;
+}
+
+void j_storeTermNetB(void)
+{
+    storeTermNet();
+}
+
+INCLUDE_ASM(storeInitNet);
+INCLUDE_ASM(storeUpdateNetconf);
+INCLUDE_ASM(storeCheckNetconfDone);
+
+s32 storeGetNpSigninState(s32 a1)
+{
+  return storeNpSigninState;
+}
+
+s32 storeCheckNetconfDoneGetValue(void)
+{
+    return storeCheckNetconfDoneValue;
+}
+
+s32 storeStepInitRet0Id1(void)
+{
+    return 0;
+}
+
+void storeStepEnterClearValueId1()
+{
+  storeStepEnterValue1 = 0;
+}
+
+void storeStepPreUpdateNopId1(void)
+{
+}
+
+void storeStepUpdateNopId1(void)
+{
+}
+
+INCLUDE_ASM(storeReadPad);
+INCLUDE_ASM(storeFormatErrorTextGet);
+INCLUDE_ASM(storeFormatErrorText);
+INCLUDE_ASM(storeStepInitRetIdGet);
+
+s32 storeStepInitRet0Id11(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(storeStepInitRetIdSetB);
+
+void storeStepPreUpdateNopId11(void)
+{
+}
+
+void storeStepUpdateNopId11(void)
+{
+}
+
+INCLUDE_ASM(storeCheckApctlErrorArg5_0);
+INCLUDE_ASM(storeTermNp);
+INCLUDE_ASM(storeInitNp);
+
+s32 storeStepInitRet0Id4(void)
+{
+    return 0;
+}
+
+void netTermNp(void)
+{
+    storeTermNp();
+}
+
+INCLUDE_ASM(storeEnterNpSignin);
+INCLUDE_ASM(storeUpdateNpSignin);
+INCLUDE_ASM(storeCheckSignIn);
+
+s32 storeStepInitRet0Id5(void)
+{
+    return 0;
+}
+
+void storeStepTermNopId5(void)
+{
+}
+
+void storeStepEnterNopId5(void)
+{
+}
+
+void j_storeTermNp(void)
+{
+    storeTermNp();
+}
+
+INCLUDE_ASM(storeChangeStepArg6);
+INCLUDE_ASM(storeSetPsnRequest);
+
+s32 storeStepInitRet0Id15(void)
+{
+    return 0;
+}
+
+void storeSetPsnRequestNop(void)
+{
+}
+
+INCLUDE_ASM(storeInitPsn);
+INCLUDE_ASM(storeFreePsnBuf);
+INCLUDE_ASM(storeUpdatePsn);
+INCLUDE_ASM(storeCheckParentalControl);
+INCLUDE_ASM(storeSetPsnFieldcSet);
+INCLUDE_ASM(storeSetPsnField9c);
+
+s32 storeStepInitRet0Id0(void)
+{
+    return 0;
+}
+
+void storeStepEnterNopId0(void)
+{
+}
+
+void storeStepPreUpdateNopId0(void)
+{
+}
+
+void storeStepUpdateNopId0(void)
+{
+}
+
+INCLUDE_ASM(storeDebugPrintf);
+INCLUDE_ASM(storeDebugPrintAt);
+INCLUDE_ASM(storeDebugPrintField);
+INCLUDE_ASM(storeDrawCartCount);
+INCLUDE_ASM(sysDebugPrintf);
+INCLUDE_ASM(storeDumpProductInfo);
+INCLUDE_ASM(storeClearPsnWork);
+
+s32 storeClearPsnWorkRet0(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(storeClearPsnWorkRetProc);
+INCLUDE_ASM(storeClearPsnWorkRetCalc);
+INCLUDE_ASM(storeDrawCartCountCalc);
+INCLUDE_ASM(storeStepInitRetIdInit);
+
+s32 storeStepInitRet0Id12(void)
+{
+    return 0;
+}
+
+INCLUDE_ASM(storeStepInitRetIdSetC);
+
+void storeStepPreUpdateNopId12(void)
+{
+}
+
+void storeStepUpdateNopId12(void)
+{
+}
+
+INCLUDE_ASM(storeCheckApctlErrorArg5_1);
+INCLUDE_ASM(storeCheckApctlErrorArgInit);
+INCLUDE_ASM(storeChangeStepProc);
+INCLUDE_ASM(storeChangeStep);
+
+s32 storeGetPsnField2034()
+{
+  return storePsnWork.psnField2034Value;
+}
+
+void storeSetPsnField2034(s32 a1)
+{
+  storePsnWork.psnField2034Value = a1;
+}
+
+INCLUDE_ASM(storeUpdate);
+INCLUDE_ASM(storeRunStartFuncs);
+INCLUDE_ASM(storeStart);

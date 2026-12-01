@@ -1,0 +1,417 @@
+#include "common.h"
+#include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "section/bss_0001.h"
+#include "system/sysMain.h"
+
+INCLUDE_ASM(menuDrawLineDstAlpha);
+INCLUDE_ASM(menuDrawLineDstAlphaDraw);
+INCLUDE_ASM(menuPlayPressAnim);
+INCLUDE_ASM(menuCheckCancel);
+INCLUDE_ASM(menuCheckSquare);
+INCLUDE_ASM(menuCheckTriangle);
+INCLUDE_ASM(menuCheckPadRepeat);
+
+s32 menuGetCursorRepeat()
+{
+  return menuCursorRepeat;
+}
+
+void menuSetCursorRepeat(s32 on)
+{
+  menuCursorRepeat = on;
+}
+
+#ifdef NON_MATCHING
+/* 38 of 38 words differ: retail multiplies a3 by 229 with mult (li 0xE5), ours shift-adds; byte extraction order g,b,r; one draft only */
+u32 menuGetBlinkColor(menuWin_t *a1, s32 a2, s32 a3)
+{
+    return ((a3 * 229 / 100) << 24)
+        | ((u32)(a2 & 0xFF) * (a1->blink + 20) / 100)
+        | (((u32)((a2 >> 8) & 0xFF) * (a1->blink + 20) / 100) << 8)
+        | (((u32)((a2 >> 16) & 0xFF) * (a1->blink + 20) / 100) << 16);
+}
+#else
+INCLUDE_ASM(menuGetBlinkColor);
+#endif
+
+INCLUDE_ASM(menuGetBlinkColorCalc);
+INCLUDE_ASM(menuGetBlinkColorWait);
+INCLUDE_ASM(mmpDrawNameFrameWait);
+INCLUDE_ASM(mmpDrawNameFrame);
+
+#ifdef NON_MATCHING
+/* 13 of 21 words differ */
+s32 menuDialogDrawBoxDraw(u32 p1, s32 p7, s32 p8)
+{
+    drawCmdCreateSprite(53, p1, 0xCCFFFFFF, 0.0f, 0.0f, 476.0f, 108.0f, p7, p8);
+    return 0;
+}
+#else
+INCLUDE_ASM(menuDialogDrawBoxDraw);
+#endif
+
+INCLUDE_ASM(menuDialogDrawBoxDrawB);
+INCLUDE_ASM(menuDialogDrawBox);
+INCLUDE_ASM(menuDialogDrawText);
+INCLUDE_ASM(ttlQuestNetDrawDraw);
+INCLUDE_ASM(menuDrawDigitDraw);
+INCLUDE_ASM(stsDrawSkillHelpDraw);
+INCLUDE_ASM(btlMesFadeDrawDraw);
+INCLUDE_ASM(ttlQuestNetDrawDrawB);
+INCLUDE_ASM(menuDrawDigitDrawB);
+INCLUDE_ASM(menuDrawDigit);
+INCLUDE_ASM(menuDrawDigitDrawC);
+INCLUDE_ASM(menuDrawDigitChars);
+INCLUDE_ASM(menuDrawDigitCharsDraw);
+INCLUDE_ASM(menuDrawDigitCharsDrawB);
+INCLUDE_ASM(fontDrawNumberDraw);
+INCLUDE_ASM(fontDrawNumber);
+INCLUDE_ASM(menuMoveStart);
+INCLUDE_ASM(menuPanelMoveInit);
+
+s32 menuGetSubPanelOn(void)
+{
+    return menuSubPanelOn;
+}
+
+INCLUDE_ASM(menuGetSubPanelOnUpdate);
+INCLUDE_ASM(menuGetMoneyShownSet);
+
+s32 menuGetMoneyShown(void)
+{
+    return menuMoneyShown;
+}
+
+s32 menuGetMoneyWinWork()
+{
+  return menuMoneyWinWork;
+}
+
+s32 menuGetMoneyDelta()
+{
+  return menuMoneyDelta;
+}
+
+INCLUDE_ASM(menuMoneyWinStart);
+
+void menuSetMoneyDelta(s32 delta)
+{
+  menuMoneyDelta = delta;
+}
+
+INCLUDE_ASM(menuCheckCanPay);
+INCLUDE_ASM(menuApplyMoneyDelta);
+INCLUDE_ASM(menuCountMoneyDelta);
+INCLUDE_ASM(menuSetSubPanelOn);
+INCLUDE_ASM(menuSetBgOn);
+
+s32 menuGetBgOn()
+{
+  return menuBgOn;
+}
+
+INCLUDE_ASM(menuClearBarMoves);
+INCLUDE_ASM(menuClearBarMovesProc);
+INCLUDE_ASM(menuClearBarMovesProcB);
+INCLUDE_ASM(menuWinUpdateOpenUpdate);
+INCLUDE_ASM(menuWinUpdateOpen);
+INCLUDE_ASM(drawButtonPromptProc);
+INCLUDE_ASM(drawButtonPromptProcB);
+INCLUDE_ASM(drawButtonPrompt);
+INCLUDE_ASM(menuDrawBarButtonPrompt);
+INCLUDE_ASM(menuUpdateListCursor);
+INCLUDE_ASM(menuUpdateListCursorArg1Arg1);
+INCLUDE_ASM(menuUpdateListCursorArg0Arg1);
+INCLUDE_ASM(menuUpdateListCursorArgArgUpdate);
+INCLUDE_ASM(btlDrawLabelFrame);
+INCLUDE_ASM(btlResultDrawExpBar);
+INCLUDE_ASM(menuUpdateCursorBlink);
+INCLUDE_ASM(menuAddMesBandCount);
+
+s32 menuMesBandGetAlpha(void)
+{
+    return menuMesBandCount;
+}
+
+INCLUDE_ASM(menuMesBandCheckActive);
+INCLUDE_ASM(menuMesBandOpen);
+INCLUDE_ASM(menuMesBandCloseGet);
+INCLUDE_ASM(menuMesBandCloseGetB);
+INCLUDE_ASM(menuMesBandClose);
+INCLUDE_ASM(qstSetNpcFlagGet);
+
+void qstSetNpcFlag(s32 a1)
+{
+    qstNpcFlag = a1;
+}
+
+void menuMoneyWinSetSelfFade(void)
+{
+    menuMoneyWinFlag = 1;
+}
+
+s32 menuMoneyWinGetTextDone(void)
+{
+    return menuMoneyWinTextDone;
+}
+
+void menuMoneyWinGetTextDoneNop(void)
+{
+}
+
+INCLUDE_ASM(menuMoneyWinCheckActive);
+
+void menuMoneyWinSetText(char *text)
+{
+    menuMoneyWinText = text;
+}
+
+char *menuMoneyWinGetText(void)
+{
+    return menuMoneyWinText;
+}
+
+INCLUDE_ASM(menuMoneyWinGetTextProc);
+
+void menuMoneyWinGetTextNop(void)
+{
+}
+
+void evtLoadPicPreNop(void)
+{
+}
+
+INCLUDE_ASM(evtLoadPic);
+INCLUDE_ASM(menuCheckMesPicActiveProc);
+INCLUDE_ASM(menuCheckMesPicActive);
+
+void menuMesPicRequestClose()
+{
+  menuMesPicMode = 2;
+}
+
+s32 menuGetMesPicMode()
+{
+  return menuMesPicMode;
+}
+
+INCLUDE_ASM(menuMesPicCheckMoving);
+
+void menuSetMesPicAltMode(s32 a1)
+{
+    menuMesPicAltMode = a1;
+}
+
+void menuGetMesPicModeNop(void)
+{
+}
+
+void menuLoadMesPicPreNop(void)
+{
+}
+
+INCLUDE_ASM(menuLoadMesPic);
+INCLUDE_ASM(menuLoadMesPicNopDraw);
+
+void menuLoadMesPicNop(void)
+{
+}
+
+void drawLoadPictureGzPreNop(void)
+{
+}
+
+INCLUDE_ASM(drawLoadPictureGz);
+INCLUDE_ASM(menuDrawTexture);
+INCLUDE_ASM(menuDrawTextureProc);
+INCLUDE_ASM(menuRunFlashSync);
+INCLUDE_ASM(menuRunFlashSyncUpdate);
+INCLUDE_ASM(menuDrawParamFrame);
+INCLUDE_ASM(menuDrawParamFrameArg100);
+
+void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
+{
+    menuDrawParamFrame(a1, a2, a3, a4, a5);
+}
+
+INCLUDE_ASM(menuDrawSpriteGlow);
+INCLUDE_ASM(menuDrawSideArrow);
+INCLUDE_ASM(menuGetStrLen);
+INCLUDE_ASM(menuStrCat);
+INCLUDE_ASM(menuMoveInit);
+INCLUDE_ASM(menuMoveUpdate);
+INCLUDE_ASM(menuGetCharName);
+INCLUDE_ASM(menuListMove);
+INCLUDE_ASM(menuListMovePage);
+INCLUDE_ASM(menuUpdateCursorRepeat);
+
+void menuSetStripShown(s32 shown)
+{
+    menuStripShown = shown;
+}
+
+s32 menuGetStripShown(void)
+{
+    return menuStripShown;
+}
+
+INCLUDE_ASM(menuStripRandomize);
+INCLUDE_ASM(menuStripUpdate);
+INCLUDE_ASM(menuStripStart);
+INCLUDE_ASM(menuStripSetX);
+INCLUDE_ASM(menuStripCheckDone);
+
+void menuGaugeAnimFinish()
+{
+  menuGaugeAnim = 99;
+}
+
+void menuGaugeAnimReset()
+{
+  menuGaugeAnim = 0;
+}
+
+INCLUDE_ASM(menuGaugeAnimStep);
+INCLUDE_ASM(menuDialogInitYesNo);
+
+void menuDialogRequestClose(void)
+{
+    menuDialogCloseRequest = 1;
+}
+
+void menuDialogSetNoDim(void)
+{
+    menuDialogNoDim = 1;
+}
+
+void func_0886E65C(void)
+{
+    menuDialogDimFull = 1;
+}
+
+INCLUDE_ASM(menuDrawNoticeWindow);
+INCLUDE_ASM(menuClearSavedCursors);
+INCLUDE_ASM(menuGetPartyIndex);
+INCLUDE_ASM(menuDrawVBar);
+INCLUDE_ASM(menuListMoveWrap);
+INCLUDE_ASM(menuListMoveWrapPress);
+INCLUDE_ASM(menuListMoveWrapPress2);
+INCLUDE_ASM(menuWinOpen);
+
+void menuWinSetUpdate(s32 index, void (*update)(menuWin_t *))
+{
+    menuWinTable[index].update = update;
+}
+
+void menuWinSetDraw(s32 index, void (*draw)(menuWin_t *))
+{
+    menuWinTable[index].draw = draw;
+}
+
+INCLUDE_ASM(menuWinSetActive);
+INCLUDE_ASM(menuWinCheckOpen);
+INCLUDE_ASM(menuWinUpdateAll);
+INCLUDE_ASM(menuHideSubPanel);
+INCLUDE_ASM(menuDialogSetMessageOnly);
+INCLUDE_ASM(menuDialogReset);
+INCLUDE_ASM(menuDialogRunMessage);
+INCLUDE_ASM(menuDrawRect);
+INCLUDE_ASM(menuUpdateSidePanels);
+INCLUDE_ASM(menuDrawNumberSmall);
+INCLUDE_ASM(menuDrawNumber);
+INCLUDE_ASM(menuDrawNumberAdd);
+INCLUDE_ASM(menuUpdateBarMoves);
+INCLUDE_ASM(menuUpdateSubBarMove);
+INCLUDE_ASM(menuCheckConfirm);
+INCLUDE_ASM(menuDialogRunYesNo);
+INCLUDE_ASM(menuDrawBackground);
+INCLUDE_ASM(menuDrawWaitIcon);
+INCLUDE_ASM(menuDrawSegmentGauge);
+INCLUDE_ASM(menuDialogDrawMessage);
+INCLUDE_ASM(menuWinCheckDecide);
+INCLUDE_ASM(menuWinCheckDecideFlash);
+INCLUDE_ASM(menuDrawFrameLines);
+INCLUDE_ASM(menuDrawFrameDstAlpha);
+INCLUDE_ASM(menuDrawFrame);
+INCLUDE_ASM(menuDrawFrameDraw);
+INCLUDE_ASM(menuDrawFilledFrame);
+INCLUDE_ASM(menuDrawCardFrame);
+
+void j_menuDrawCardFrame(u32 a1, s32 a2, s32 a3, u32 a4, s32 a5)
+{
+    menuDrawCardFrame(a1, a2, a3, a4, a5);
+}
+
+INCLUDE_ASM(menuDrawCardFrameArg100);
+INCLUDE_ASM(menuDrawPersonalityFrame);
+
+void j_menuDrawPersonalityFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
+{
+    menuDrawPersonalityFrame(a1, a2, a3, a4, a5);
+}
+
+INCLUDE_ASM(menuDrawPersonalityFrameArg100);
+INCLUDE_ASM(menuDrawLine);
+INCLUDE_ASM(menuWinResetCursorRepeatProc);
+INCLUDE_ASM(menuWinResetCursorRepeat);
+INCLUDE_ASM(menuWinResetCursorRepeatProcB);
+INCLUDE_ASM(ttlDrawLogo);
+INCLUDE_ASM(ttlDrawLogoArg1);
+INCLUDE_ASM(ttlDrawLogoArg0);
+INCLUDE_ASM(btlCmdMenuDrawItemPanel);
+INCLUDE_ASM(btlDrawChoicePanel);
+INCLUDE_ASM(menuDrawHelpBar);
+INCLUDE_ASM(mmpAnalyzeDrawBattleHelpDraw);
+INCLUDE_ASM(menuDrawHelpBarArg24);
+INCLUDE_ASM(menuDrawHelpBarPlain);
+INCLUDE_ASM(menuDrawStripedBox);
+INCLUDE_ASM(menuDialogDrawBoxBg);
+INCLUDE_ASM(menuDrawBoxBg);
+INCLUDE_ASM(menuDrawPanelBg);
+INCLUDE_ASM(menuDialogDraw);
+INCLUDE_ASM(menuDrawFadeBox);
+INCLUDE_ASM(qstPhaseListDrawBar);
+INCLUDE_ASM(evtSelectDrawBox);
+INCLUDE_ASM(evtSelectDrawList);
+INCLUDE_ASM(menuMesBandUpdate);
+INCLUDE_ASM(menuDrawSkillListFrame);
+
+void j_menuDrawSkillListFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
+{
+    menuDrawSkillListFrame(a1, a2, a3, a4, a5);
+}
+
+INCLUDE_ASM(menuDrawSkillListFrameArg100);
+INCLUDE_ASM(menuDrawShadedPanel);
+INCLUDE_ASM(menuDrawDigits);
+INCLUDE_ASM(menuDrawDigitsColor);
+INCLUDE_ASM(menuDrawMoneyDigits);
+INCLUDE_ASM(ttlQuestNetDrawDrawC);
+INCLUDE_ASM(menuDrawMoneyWindowDraw);
+INCLUDE_ASM(menuDrawMoneyWindow);
+INCLUDE_ASM(menuDrawMoney);
+INCLUDE_ASM(menuDrawPlayTime);
+INCLUDE_ASM(menuDrawAll);
+INCLUDE_ASM(menuStripInit);
+INCLUDE_ASM(menuStripDraw);
+INCLUDE_ASM(menuMesPicUpdateUpdate);
+INCLUDE_ASM(menuMesPicUpdateUpdateB);
+INCLUDE_ASM(menuMesPicUpdate);
+INCLUDE_ASM(cmpTopStartSidePanelsOut);
+INCLUDE_ASM(menuMoneyWinStartClose);
+INCLUDE_ASM(menuMoneyWinDraw);
+INCLUDE_ASM(menuMoneyWinUpdate);
+INCLUDE_ASM(menuMoneyWinOpen);
+INCLUDE_ASM(shopStartBarMoves);
+INCLUDE_ASM(cmpInitSidePanelMoves);
+INCLUDE_ASM(mmpModeWinInitProc);
+INCLUDE_ASM(menuMoneyWinStartMoveProc);
+INCLUDE_ASM(menuMoneyWinStartMove);
+INCLUDE_ASM(menuStartBarMoveIn);
+INCLUDE_ASM(menuStartBarMoveOut);
+INCLUDE_ASM(menuStartSideBarMoveOut);
+INCLUDE_ASM(menuStartSideBarMoveIn);
+INCLUDE_ASM(cmpTopStartBarsIn);
+INCLUDE_ASM(menuMesPicStart);

@@ -1,0 +1,529 @@
+#include "common.h"
+#include "battle/btlEcm.h"
+#include "debug/dbgMenu.h"
+#include "event/evtScript.h"
+#include "event/evtTkEffect.h"
+#include "field/fldParty.h"
+#include "lib/crt/crt0.h"
+#include "menu/menuWin.h"
+#include "section/bss_0001.h"
+#include "system/sysMain.h"
+
+INCLUDE_ASM(evtQuakeInit);
+INCLUDE_ASM(evtQuakeGetCamera);
+INCLUDE_ASM(evtQuakeSetTarget);
+INCLUDE_ASM(evtQuakeSetLevel);
+INCLUDE_ASM(evtQuakeUpdate);
+INCLUDE_ASM(evtAtexStop);
+INCLUDE_ASM(evtAtexStart);
+INCLUDE_ASM(evtAtexUpdate);
+INCLUDE_ASM(evtAtexSetTable);
+INCLUDE_ASM(evtAtexInit);
+INCLUDE_ASM(dbgEventSelectInit);
+
+void evtMesFadeReset(void)
+{
+    s32 *p = evtMesFadeBuf;
+
+    do {
+        *p = -1;
+        p++;
+    } while (p != &evtMesFadeOut);
+}
+
+INCLUDE_ASM(evtMesClearChars);
+
+void evtClearMesBandActive(void)
+{
+    evtMesBandActive = 0;
+}
+
+INCLUDE_ASM(evtMesAddChar);
+INCLUDE_ASM(evtSelectOpenMesBox);
+INCLUDE_ASM(evtPicAlloc);
+INCLUDE_ASM(evtWorkFree);
+INCLUDE_ASM(evtWorkFreeMes);
+INCLUDE_ASM(eflwRunBranchEvent);
+INCLUDE_ASM(evtMesResetFadeOut);
+
+void evtResetPartyPanelDelay(void)
+{
+    evtPartyPanelDelay = 0;
+}
+
+INCLUDE_ASM(evtSelectInit);
+INCLUDE_ASM(evtSelectStartOpen);
+INCLUDE_ASM(evtSelectStartClose);
+INCLUDE_ASM(evtSelectWaitOpen);
+INCLUDE_ASM(evtSelectWaitClose);
+INCLUDE_ASM(evtSelectEnd);
+
+void evtPicDrawSet(void)
+{
+    evtMesBandActive = 1;
+}
+
+void evtMesStartFadeOut()
+{
+  evtMesFadeOut = 1;
+}
+
+INCLUDE_ASM(evtMesApplyFadeOut);
+INCLUDE_ASM(evtSelectDrawPrompt);
+INCLUDE_ASM(evtWaitReturnTitle);
+INCLUDE_ASM(evtDrawReturnLabel);
+INCLUDE_ASM(evtRequestReturnTitle);
+INCLUDE_ASM(evtClearAltPicMode);
+INCLUDE_ASM(evtSetAltPicMode);
+INCLUDE_ASM(evtWorkAllocMes);
+INCLUDE_ASM(evtUpdatePartyPanel);
+INCLUDE_ASM(evtMesBoxClose);
+INCLUDE_ASM(evtMesCancelFadeOut);
+INCLUDE_ASM(evtMesDrawChars);
+INCLUDE_ASM(evtMain);
+INCLUDE_ASM(evtWorkInit);
+INCLUDE_ASM(sysModeEvent);
+INCLUDE_ASM(dbgEventSelect);
+INCLUDE_ASM(evtDraw);
+INCLUDE_ASM(evtMesDraw);
+INCLUDE_ASM(evtSelectYesNo);
+INCLUDE_ASM(evtSelectList);
+INCLUDE_ASM(eflwInitFlags);
+INCLUDE_ASM(eflwRestoreEventId);
+INCLUDE_ASM(evtPicInit);
+INCLUDE_ASM(evtPicRequestLoad);
+INCLUDE_ASM(evtPicUpdateLoad);
+INCLUDE_ASM(func_088D541C);
+INCLUDE_ASM(evtPicCreate);
+INCLUDE_ASM(func_088D5804);
+INCLUDE_ASM(evtPicDraw);
+INCLUDE_ASM(evtGetQuestRankName);
+INCLUDE_ASM(evtGetQuestRank);
+
+void evtMesCtrl_None(void *ctx, void *buf, s32 *flush)
+{
+}
+
+INCLUDE_ASM(evtMesCtrl_Result);
+INCLUDE_ASM(evtMesCtrl_SetAttr);
+INCLUDE_ASM(evtMesCtrl_LineSpace);
+INCLUDE_ASM(evtMesCtrl_Color);
+INCLUDE_ASM(evtMesCtrl_Icon);
+INCLUDE_ASM(evtMesCtrl_ColorCode);
+INCLUDE_ASM(evtMesCtrl_Speed);
+INCLUDE_ASM(evtMesCtrl_Space);
+INCLUDE_ASM(evtMesCtrl_SetPos);
+
+s32 evtMesGetFlag(void)
+{
+    return evtMesFlag;
+}
+
+INCLUDE_ASM(evtMesCtrl_NewLine);
+INCLUDE_ASM(evtMesCtrl_NewPage);
+INCLUDE_ASM(evtMesCtrl_End);
+INCLUDE_ASM(evtMesCtrl_Wait);
+INCLUDE_ASM(evtMesCtrl_KeyWait);
+INCLUDE_ASM(evtMesCtrl_Select);
+INCLUDE_ASM(evtMesCtrl_RegStr);
+INCLUDE_ASM(evtMesCtrl_PartyName);
+INCLUDE_ASM(evtMesCtrl_DemonName);
+INCLUDE_ASM(evtMesCtrl_Money);
+INCLUDE_ASM(evtMesCtrl_ArgStr);
+INCLUDE_ASM(evtMesCtrl_Rank);
+INCLUDE_ASM(evtMesCtrl_Glyph);
+INCLUDE_ASM(evtDbufInit);
+INCLUDE_ASM(evtDbufSwap);
+INCLUDE_ASM(evtDbufAlloc);
+INCLUDE_ASM(evtMesPoolInit);
+INCLUDE_ASM(evtPoolPop);
+INCLUDE_ASM(evtPoolPush);
+INCLUDE_ASM(evtPoolPopNode);
+
+void evtMesSetGlyphSpacing(s32 spacing)
+{
+    evtMesGlyphSpacing = spacing;
+}
+
+INCLUDE_ASM(evtMesGetRunLength);
+INCLUDE_ASM(evtMesGetStrLength);
+INCLUDE_ASM(evtMesSetTextMode);
+INCLUDE_ASM(evtMesTextSetSpeed);
+INCLUDE_ASM(evtMesTextSetDelay);
+INCLUDE_ASM(evtMesTextAppend);
+INCLUDE_ASM(evtMesTextCheckDone);
+INCLUDE_ASM(evtMesTextShowGlyph);
+INCLUDE_ASM(evtMesFormatNumber);
+INCLUDE_ASM(evtMesPoolFree);
+INCLUDE_ASM(evtMesTextAdd);
+INCLUDE_ASM(evtMesSetColor);
+INCLUDE_ASM(evtMesGetEntry);
+INCLUDE_ASM(evtMesPoolAlloc);
+INCLUDE_ASM(evtMesTextCreateAscii);
+INCLUDE_ASM(evtMesInit);
+INCLUDE_ASM(fontGetStrWidth2);
+INCLUDE_ASM(fontGetEventStrWidth2);
+INCLUDE_ASM(evtMesUpdateTexts);
+INCLUDE_ASM(evtMesTextDraw);
+INCLUDE_ASM(evtMesTextCreate);
+INCLUDE_ASM(evtMesTextCreateEvent);
+INCLUDE_ASM(evtMesTextCreateSwap);
+INCLUDE_ASM(evtMesWinCheckFlag);
+INCLUDE_ASM(evtMesWinInit);
+INCLUDE_ASM(evtMesWinSetPos);
+INCLUDE_ASM(evtMesWinCreate);
+INCLUDE_ASM(evtMesWinClose);
+INCLUDE_ASM(evtMesWinSetFlags);
+INCLUDE_ASM(emtUpdateMesWindowGet);
+INCLUDE_ASM(evtMesWinClearFlagBit);
+INCLUDE_ASM(evtMesWinUpdate);
+INCLUDE_ASM(evtSelectInitWork);
+INCLUDE_ASM(evtSelectInitWorkInit);
+
+void evtSelectUpdateSet(void)
+{
+    evtSelectInitWorkFlagB = 1;
+}
+
+INCLUDE_ASM(evtSelectUpdate);
+INCLUDE_ASM(evtSelectClearFlag);
+INCLUDE_ASM(scrInitWork);
+INCLUDE_ASM(scrSetProcFlagGet);
+INCLUDE_ASM(scrSetProcFlagGetB);
+
+void scrSetProcFlag(s32 a1)
+{
+    scrProcFlag = a1;
+}
+
+INCLUDE_ASM(scrRunThreads);
+INCLUDE_ASM(scrGetArgValue);
+INCLUDE_ASM(scrWorkFree);
+INCLUDE_ASM(scrWorkFreeInit);
+INCLUDE_ASM(scrSetWorkReg);
+INCLUDE_ASM(scrGetWorkReg);
+INCLUDE_ASM(btlEcmUpdateGet);
+
+s32 scrGetProcFlag(void)
+{
+    return scrProcFlag;
+}
+
+INCLUDE_ASM(scrStartProcByIndex);
+INCLUDE_ASM(scrStartProcByName);
+
+void scrStartProcByNameNop(void)
+{
+}
+
+void fldCmdWaitBgmStreamPreNop(void)
+{
+}
+
+void scrStartProcByNameNopB(void)
+{
+}
+
+void scrStartProcByNameNopC(void)
+{
+}
+
+INCLUDE_ASM(scrStartProcByNameResult3);
+
+void scrStartProcByNameNopD(void)
+{
+}
+
+INCLUDE_ASM(fclSaveBgm);
+INCLUDE_ASM(fclRestoreBgm);
+
+void scrStartProcByNameNopE(void)
+{
+}
+
+void scrStartProcByNameNopF(void)
+{
+}
+
+void scrStartProcByNameNopG(void)
+{
+}
+
+INCLUDE_ASM(fldCmdWaitBgmStream);
+
+s32 fldCmdWaitBgmStreamRetM1(void)
+{
+    return -1;
+}
+
+u32 fldCmd_CAMERA_t1(s32 *a1, s32 a2)
+{
+  s32 ArgValue;
+  ArgValue = scrGetArgValue(*a1);
+  return btlEcmCmdCamera(ArgValue, a1[1], a2);
+}
+
+s32 fldCmd_CENTER_t1(s32 *a1, s32 a2)
+{
+    return btlEcmCmdCenter(*a1, a1[1], a1[2], 4096 / a1[3], a2);
+}
+
+s32 fldCmd_SCR_t1(s32 *a1, s32 a2)
+{
+    return btlEcmCmdScr(*a1, a1[1], a1[2], 4096 / a1[3], a2);
+}
+
+INCLUDE_ASM(fldCmd_HIKI_t1);
+INCLUDE_ASM(fldCmd_FOCUS_t1);
+
+void fldCmd_SETVIEW_t1(s32 *a1, u8 *a2)
+{
+    btlEcmCmdSetview(a1[1], a1[2], a1[3]);
+    *a2 = 3;
+}
+
+void fldCmd_CHARACAMERA_t1(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_BANKSET_t1);
+
+void fldCmd_BANKPARG_t1(s16 *a1, u8 *a2)
+{
+    btlEcmCmdBankparg(*a1);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_BANKLOAD_t1);
+INCLUDE_ASM(fldCmd_CHARASET_t1);
+
+void fldCmd_CHARADEL_t1(s32 *a1, u8 *a2)
+{
+    btlEcmCmdCharadel(a1[0], a1[1]);
+    *a2 = 3;
+}
+
+void fldCmd_CHARAPAL_t1(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_MOVE_t1);
+INCLUDE_ASM(fldCmd_FindUnitByChar);
+INCLUDE_ASM(fldCmd_ANIME_t1);
+INCLUDE_ASM(fldCmd_PANIME_t1);
+
+void fldCmd_ANIMEOFF_t1(u32 *a1, u8 *a2)
+{
+  btlEcmCmdAnimeoff(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_MUKI_t1(s32 *a1, u8 *a2)
+{
+    btlEcmCmdMuki(a1[0], a1[1]);
+    *a2 = 3;
+}
+
+void fldCmd_MUKI8_t1(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_KAO_t1(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_CHARAWAIT_t1);
+
+void fldCmd_MUKI2CHAR_t1(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_MUKI4CHAR_t1(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_BUKISET(s32 *a1, u8 *a2)
+{
+  btlEcmCmdBukiset(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_BUKIPARG(u32 *a1, u8 *a2)
+{
+  btlEcmCmdBukiparg(*a1);
+  *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_CHARATOUMEI_t1);
+INCLUDE_ASM(fldCmd_EVENT_t1);
+INCLUDE_ASM(fldCmd_FADESET_t1);
+
+void fldCmd_FADEINSIDE(s32 a1, u8 *a2)
+{
+    drawResetFadeScale();
+    drawFadeInBlack(16);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_FADEOUTSIDE_t1);
+INCLUDE_ASM(fldCmd_FADEWAIT_t1);
+
+void fldCmd_SE(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_BGM);
+INCLUDE_ASM(fldCmd_BGMLOAD);
+INCLUDE_ASM(fldCmd_SNDFADE);
+INCLUDE_ASM(fldCmd_SNDFADEOUT);
+INCLUDE_ASM(fldCmd_SNDSTOP);
+INCLUDE_ASM(fldCmd_SNDWAIT);
+
+void fldCmd_GETSNDREQ(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NGPG(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_PCOME);
+INCLUDE_ASM(fldCmd_PATACK);
+INCLUDE_ASM(fldCmd_PDEL);
+INCLUDE_ASM(fldCmd_PLOAD);
+INCLUDE_ASM(fldCmd_MLOAD);
+
+void fldCmd_Nop(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_JumpIfTrue);
+INCLUDE_ASM(fldCmd_JumpIfFalse);
+INCLUDE_ASM(fldCmd_JumpIfEqual);
+INCLUDE_ASM(fldCmd_JumpIfNotEqual);
+INCLUDE_ASM(fldCmd_JumpIfInRange);
+INCLUDE_ASM(fldCmdTableProcId6);
+INCLUDE_ASM(fldCmdTableSetId7);
+
+void fldCmd_SetReg(u32 *a1, u8 *a2)
+{
+    s32 *v3;
+
+    v3 = &scrWork->vars[*a1];
+    *v3 = scrGetArgValue(a1[1]);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_AddReg);
+INCLUDE_ASM(fldCmd_Sub);
+INCLUDE_ASM(fldCmd_PUSH);
+INCLUDE_ASM(fldCmd_POP);
+INCLUDE_ASM(fldCmdTableProcId13);
+INCLUDE_ASM(fldCmdTableSetId14);
+INCLUDE_ASM(fldCmdTableSetId15);
+INCLUDE_ASM(fldCmd_Rand);
+INCLUDE_ASM(fldCmdTableSetId17);
+INCLUDE_ASM(fldCmd_CWAIT);
+INCLUDE_ASM(fldCmdTableProcId19);
+INCLUDE_ASM(fldCmdTableProcId20);
+
+void fldCmd_GetItemName(u32 *a1, u8 *a2)
+{
+    s32 *name;
+
+    name = datGetName(8, scrGetArgValue(a1[1]));
+    scrRegs[*a1] = (s32)name;
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_GetCatName);
+INCLUDE_ASM(fldCmd_GetDemonName);
+INCLUDE_ASM(fldCmdTableProcId24);
+INCLUDE_ASM(fldCmdTableProcId25);
+INCLUDE_ASM(fldCmdTableProcId26);
+INCLUDE_ASM(fldCmd_FormatNumber);
+INCLUDE_ASM(fldCmd_MesPicStart);
+INCLUDE_ASM(fldCmd_PicStart);
+INCLUDE_ASM(fldCmdTableProcId30);
+INCLUDE_ASM(fldCmd_MovePicToPos);
+INCLUDE_ASM(fldCmdTableProcId32);
+INCLUDE_ASM(fldCmdTableProcId33);
+INCLUDE_ASM(fldCmd_InvertPicturePalette);
+INCLUDE_ASM(fldCmd_OpenMesBox);
+INCLUDE_ASM(fldCmd_MesBoxClose);
+INCLUDE_ASM(fldCmdTableSetId92);
+INCLUDE_ASM(fldCmdTableUpdateId93);
+INCLUDE_ASM(fldCmd_SetFlag);
+INCLUDE_ASM(fldCmd_ClearFlag);
+INCLUDE_ASM(fldCmd_GETBIT);
+INCLUDE_ASM(fldCmd_SetLocalFlag);
+INCLUDE_ASM(fldCmd_ClearLocalFlag);
+INCLUDE_ASM(fldCmd_CheckLocalFlag);
+INCLUDE_ASM(fldCmd_CheckMemberFlag);
+INCLUDE_ASM(fldCmdTableProcId101);
+INCLUDE_ASM(fldCmd_RTNNKM);
+INCLUDE_ASM(fldCmd_EQP2ITM);
+INCLUDE_ASM(fldCmdTableSetId104);
+INCLUDE_ASM(fldCmd_GETHP);
+INCLUDE_ASM(fldCmdTableSetId106);
+INCLUDE_ASM(fldCmd_CheckPersona);
+INCLUDE_ASM(fldCmd_PUTPERSONA);
+INCLUDE_ASM(fldCmdTableProcId109);
+INCLUDE_ASM(fldCmdTableProcId110);
+INCLUDE_ASM(fldCmdTableProcId111);
+INCLUDE_ASM(fldCmd_CheckItemFull);
+INCLUDE_ASM(fldCmd_CheckStockFull);
+INCLUDE_ASM(fldCmd_AddMoney);
+INCLUDE_ASM(fldCmdTableProcId115);
+INCLUDE_ASM(fldCmdTableProcId116);
+INCLUDE_ASM(fldCmd_RemoveItem);
+INCLUDE_ASM(fldCmd_RemovePersona);
+INCLUDE_ASM(fldCmd_AddPersona);
+INCLUDE_ASM(fldCmd_PERSONAOUT);
+INCLUDE_ASM(fldCmd_DamageParty);
+
+void fldCmd_HPREC(s16 *a1, u8 *a2)
+{
+    sysGameRec_t *MemberRec;
+
+    MemberRec = fldGetMemberRec(*a1);
+    MemberRec->hp = fldGetMemberRecCalc(*a1, 4);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmdTableProcId123);
+INCLUDE_ASM(fldCmd_SPREC);
+INCLUDE_ASM(fldCmd_STCHG);
+INCLUDE_ASM(fldCmd_STREC);
+INCLUDE_ASM(fldCmd_EQUIP);
+INCLUDE_ASM(fldCmd_Result3Id128);
+INCLUDE_ASM(fldCmd_Result3Id129);
+INCLUDE_ASM(fldCmd_Result3Id130);
+INCLUDE_ASM(fldCmd_Result3Id131);
+INCLUDE_ASM(fldCmd_Result3Id132);
+
+void fldCmd_NopId133(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId134(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId135(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmdTableSetId150);
+INCLUDE_ASM(fldCmd_GETDGNINF);
+INCLUDE_ASM(fldCmd_PlayBgm);
+
+void fldCmd_NopId162(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_TAIKIONALL(s32 a1, u8 *a2)
+{
+  sndStopStream(1);
+  *a2 = 3;
+}

@@ -1,0 +1,633 @@
+#include "common.h"
+#include "lib/libc/libc.h"
+#include "lib/sceGiq/sceGiq.h"
+#include "lib/sceGu/sceGuTerm.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "section/bss_0001.h"
+#include "status/stsStatus.h"
+#include "system/sysMain.h"
+
+INCLUDE_ASM(sysPowerTick);
+INCLUDE_ASM(sysIncPowerTickDelay);
+
+void sysClearPowerTickDelay(void)
+{
+    sysPowerTickDelay = 0;
+}
+
+INCLUDE_ASM(sysRunFrame);
+INCLUDE_ASM(sysGameDrawFrame);
+INCLUDE_ASM(sysGameBeginFrame);
+INCLUDE_ASM(sysLoadMigPictures);
+
+s32 sysGetFlushPending(void)
+{
+    return sysFlushPending;
+}
+
+INCLUDE_ASM(sysFlushStart);
+
+void sysClearFlushPending(void)
+{
+    sysFlushPending = 0;
+}
+
+INCLUDE_ASM(sysFlushDraw);
+INCLUDE_ASM(sysAllocBuffers);
+INCLUDE_ASM(sysGameTerm);
+INCLUDE_ASM(utlGetVecAngle);
+INCLUDE_ASM(sysExitCallback);
+INCLUDE_ASM(sysRegisterExitCallback);
+INCLUDE_ASM(sysDeleteExitCallback);
+INCLUDE_ASM(sysPowerCallback);
+INCLUDE_ASM(sysRegisterPowerCallback);
+INCLUDE_ASM(sysUpdateFrame);
+INCLUDE_ASM(sysFinishFrame);
+INCLUDE_ASM(sysInit);
+INCLUDE_ASM(main);
+INCLUDE_ASM(sysFlushPendingFrames);
+INCLUDE_ASM(sysWaitFrame);
+INCLUDE_ASM(sysCopyWords);
+INCLUDE_ASM(sysCopyBlockRows);
+INCLUDE_ASM(sysClearClockRecs);
+INCLUDE_ASM(sysCallbackRemoveGroup);
+INCLUDE_ASM(sysCallbackRunPost);
+
+#ifdef NON_MATCHING
+/* 32 of 28 words differ: a2 is u16 (andi 0xffff) not s16 header; loop shapes (two cursors, single cursor, for) all 27+ words off, gcc unrolls/hoists table end differently */
+char *sysCallbackAddPreCount(s32 a1, u16 a2)
+{
+    crtCallback_t *v2;
+    s32 v3;
+    crtCallback_t *i;
+
+    v2 = sysCallbackTable;
+    v3 = 0;
+    for (i = sysCallbackTable;; ++i) {
+        s32 phase = v2->phase;
+        ++v3;
+        ++v2;
+        if (!phase)
+            break;
+        if (v3 == 16)
+            return NULL;
+    }
+    if (!i)
+        return NULL;
+    i->phase = 1;
+    i->count = a2;
+    i->func = (void (*)())a1;
+    i->group = 0;
+    i->args[0] = 0;
+    i->args[1] = 0;
+    i->args[2] = 0;
+    i->args[3] = 0;
+    return (char *)i;
+}
+#else
+INCLUDE_ASM(sysCallbackAddPreCount);
+#endif
+
+INCLUDE_ASM(sysCallbackRemoveSet);
+INCLUDE_ASM(sysCallbackRemove);
+INCLUDE_ASM(sysCallbackCheck);
+INCLUDE_ASM(sysSplitDigits);
+
+s32 j_rand(void)
+{
+    return rand();
+}
+
+INCLUDE_ASM(sysSortPairsDesc);
+INCLUDE_ASM(sysSortKeyedDesc);
+INCLUDE_ASM(sysSortPairsAsc);
+INCLUDE_ASM(sysSortKeyedAsc);
+INCLUDE_ASM(sysConvertRgb555To8888);
+INCLUDE_ASM(sysConvertRgb555To4444);
+INCLUDE_ASM(sysConvertRgbToInit);
+INCLUDE_ASM(sysCreateGim);
+INCLUDE_ASM(sysCallbackAddPreGroup);
+INCLUDE_ASM(sysCallbackAddPostCount);
+INCLUDE_ASM(sysCallbackAdd);
+INCLUDE_ASM(ttlRandBelow);
+INCLUDE_ASM(sysCallbackRunPre);
+INCLUDE_ASM(sysCreateGimFromTex);
+INCLUDE_ASM(sysCreateGimAlloc);
+INCLUDE_ASM(sysCreateGimAllocInit);
+
+void sysTaskSetMain(s32 (*a1)())
+{
+    sysMainTask = a1;
+}
+
+INCLUDE_ASM(sysTaskRunFrame);
+INCLUDE_ASM(sysRunPostFrame);
+
+s32 sysTaskGetMain(void)
+{
+    return sysMainTask;
+}
+
+INCLUDE_ASM(sysTaskGetMainProc);
+INCLUDE_ASM(sysClockReset);
+INCLUDE_ASM(sysAddPlayTime);
+INCLUDE_ASM(sysClockGetElapsedSec);
+INCLUDE_ASM(sysClockGetElapsedFrames);
+INCLUDE_ASM(sysGetGameBufEntry);
+INCLUDE_ASM(sysGetGameBufEntryGet);
+INCLUDE_ASM(sysGetGameBufEntryLoad);
+INCLUDE_ASM(sysGameInit);
+INCLUDE_ASM(sysInitPlayClock);
+INCLUDE_ASM(sysPadInit);
+
+u32 sysGetPadHeld()
+{
+  return sysPadHeld;
+}
+
+INCLUDE_ASM(sysPadGetPressedBits);
+INCLUDE_ASM(sysPadGetTriggerBits);
+INCLUDE_ASM(dbgPadCheckHeld);
+INCLUDE_ASM(sysPadCheckPressed);
+INCLUDE_ASM(sysPadGetRepeatBits);
+
+s32 sysPadGetAnalogX(void)
+{
+    return sysPadAnalogX;
+}
+
+s32 sysPadGetAnalogY(void)
+{
+    return sysPadAnalogY;
+}
+
+void sysClearPadHeld()
+{
+  sysPadHeld = 0;
+}
+
+void sysSetPadFlag(s32 a1)
+{
+    sysPadFlag = a1;
+}
+
+INCLUDE_ASM(sysPadUpdateTrigger);
+INCLUDE_ASM(sysPadRead);
+INCLUDE_ASM(sysPadCheckHeld);
+INCLUDE_ASM(sysPadCheckTrigger);
+
+#ifdef NON_MATCHING
+/* 21 of 17 words differ: 21 of 17 words: our loop addresses sysPadUpdateTriggerCountB with no lo part; asm loop compares addresses in registers */
+s32 dbgCheckPadTrigger(s32 a1)
+{
+  u8 *v1;
+  u32 *v2;
+  s32 v3;
+  v1 = sysPadTrigger;
+  v2 = (u32 *)sysPadTable;
+  v3 = 0;
+  do
+  {
+    if (*v1++)
+      v3 |= *v2;
+    ++v2;
+  }
+  while (v1 != sysPadUpdateTriggerCountB);
+  return (v3 & a1) != 0;
+}
+#else
+INCLUDE_ASM(dbgCheckPadTrigger);
+#endif
+
+INCLUDE_ASM(sysPadCheckRepeat);
+INCLUDE_ASM(sysPadCheckTriggerBits);
+INCLUDE_ASM(sysPadCheckRepeatDir);
+
+void sysSetFrameInterval(s32 a1)
+{
+    sysFrameInterval = a1;
+}
+
+void sysSetFrameIntervalSet(void)
+{
+    sysFrameInterval = 1;
+}
+
+void sysClearFrameInterval(void)
+{
+    sysFrameInterval = 0;
+}
+
+s32 sysGetFrameInterval(void)
+{
+    return sysFrameInterval;
+}
+
+INCLUDE_ASM(sysGuSetFov);
+INCLUDE_ASM(sysGuGetFovDeg);
+
+void j_sceGuTerm(s32 a1)
+{
+    sceGuTerm();
+}
+
+s32 sysGetGuState(void)
+{
+    return sysGuState;
+}
+
+void sysSetGuState(s32 a1)
+{
+    sysGuState = a1;
+}
+
+void sysSetGuStateNop(void)
+{
+}
+
+INCLUDE_ASM(dbgSetOverlayText);
+INCLUDE_ASM(sysUpdateVcount);
+
+s32 sysGetFrameVblanks(void)
+{
+    return sysFrameVblanks;
+}
+
+INCLUDE_ASM(drawGuFillRect);
+INCLUDE_ASM(sysReadFrameVcount);
+INCLUDE_ASM(sysReadFrameVcountProc);
+INCLUDE_ASM(sysInvertFrameBuf);
+
+void sysReadFrameVcountNop(s32 a1)
+{
+}
+
+INCLUDE_ASM(sysGuSetView);
+INCLUDE_ASM(sysGuBeginFrame);
+INCLUDE_ASM(sysGuInit);
+INCLUDE_ASM(sysGuSwapBuffers);
+INCLUDE_ASM(dbgOverlayDraw);
+INCLUDE_ASM(sysMemInitTables);
+
+char *sysMemAlign(u32 a1, size_t a2)
+{
+    return memalign(a1, a2);
+}
+
+char *sysMemZalloc2(size_t a1, s32 a2)
+{
+  char *v3;
+  v3 = memalign(0x10, a1);
+  if (v3)
+    memset(v3, 0, a1);
+  return v3;
+}
+
+INCLUDE_ASM(sysMemFree_0);
+INCLUDE_ASM(sysMemPrintStats);
+INCLUDE_ASM(sysMemZalloc);
+INCLUDE_ASM(sysMemZalloc3);
+INCLUDE_ASM(sysMemZallocGiq);
+INCLUDE_ASM(sysMemFree);
+INCLUDE_ASM(sysMemFree_1);
+INCLUDE_ASM(sysMemFree_2);
+
+s32 fileGetBnpBusy()
+{
+  return fileBnpBusy;
+}
+
+void fileSetBnpBusy(s32 a1)
+{
+  fileBnpBusy = a1;
+}
+
+INCLUDE_ASM(fileCheckUmdReadable);
+INCLUDE_ASM(packGetEntry);
+INCLUDE_ASM(fileFreeBuf);
+INCLUDE_ASM(fileOpen);
+INCLUDE_ASM(fileOpenAsync);
+INCLUDE_ASM(fileOpenWait);
+INCLUDE_ASM(fileGetStat);
+
+void fileClearPackErrorReqSet(void)
+{
+    filePackErrorReq = 1;
+}
+
+void fileClearPackErrorReq(void)
+{
+    filePackErrorReq = 0;
+}
+
+s32 fileGetPackErrorReq(void)
+{
+    return filePackErrorReq;
+}
+
+void sysReopenPackSet(void)
+{
+    filePackErrorShown = 1;
+}
+
+void fileClearPackErrorShown(void)
+{
+    filePackErrorShown = 0;
+}
+
+s32 fileGetPackErrorShown(void)
+{
+    return filePackErrorShown;
+}
+
+s32 fileGetCriErrFlag(void)
+{
+    return fileCriErrFlag;
+}
+
+void fileClearCriErrFlag(void)
+{
+    fileCriErrFlag = 0;
+}
+
+INCLUDE_ASM(fileCriErrCallback);
+INCLUDE_ASM(fileIoctlSetKey);
+INCLUDE_ASM(sysMemZallocCallback);
+INCLUDE_ASM(sysMemFreeCallback);
+
+void sysMemFreeCallbackNop(void)
+{
+}
+
+INCLUDE_ASM(cpkGetFileSize);
+INCLUDE_ASM(cpkGetBinderSize);
+INCLUDE_ASM(cpkGetBinderSizeProc);
+INCLUDE_ASM(cpkOpenPackProc);
+INCLUDE_ASM(cpkOpenPack);
+INCLUDE_ASM(fileInitCri);
+INCLUDE_ASM(fileInit);
+INCLUDE_ASM(cpkReopenPack);
+INCLUDE_ASM(cpkCheckReopenPack);
+INCLUDE_ASM(packCheckSignature);
+INCLUDE_ASM(fileWaitUmdReady);
+INCLUDE_ASM(fileLoad);
+INCLUDE_ASM(fileLoadRetry);
+INCLUDE_ASM(packLoad);
+INCLUDE_ASM(fileOpenUmd);
+INCLUDE_ASM(sysCheckPspFile);
+INCLUDE_ASM(fileUpdateLoadById);
+INCLUDE_ASM(fileUpdateLoadByIdAlloc);
+INCLUDE_ASM(fileLoadByIdWait);
+INCLUDE_ASM(fileLoadDrmFile);
+INCLUDE_ASM(fileSetupDrmKey);
+INCLUDE_ASM(drawGetCmdFlag);
+INCLUDE_ASM(drawSetCmdFlag);
+INCLUDE_ASM(drawSetScreenScalePct);
+INCLUDE_ASM(drawGetScreenScalePct);
+INCLUDE_ASM(drawSetScreenScale);
+INCLUDE_ASM(drawScaleScreenPos);
+INCLUDE_ASM(drawCmdClearLayers);
+INCLUDE_ASM(drawFreePicture);
+INCLUDE_ASM(drawSetPictureClut);
+INCLUDE_ASM(drawGetPictureClut);
+INCLUDE_ASM(drawGetPictureTintFlag);
+INCLUDE_ASM(drawGetPictureSizeByte);
+INCLUDE_ASM(drawGetPictureEntry);
+INCLUDE_ASM(drawGetInvertClut);
+
+void drawFreeInvertClut(s32 index)
+{
+  void **v1;
+  v1 = (void **)&drawInvertClutBuf[index];
+  if (*v1)
+  {
+    sysMemFree(*v1);
+    *v1 = NULL;
+  }
+}
+
+#ifdef NON_MATCHING
+/* 1 of 15 words differ: 1 word: retail tail-jumps to func_0880ACB8 (loop head of the same loop), ours loops in place */
+s32 drawFindFreePictureSlotCalc(void)
+{
+  u32 *v0;
+  s32 v1;
+  v0 = drawPictureTable;
+  v1 = 0;
+  while (*v0++ != 0)
+  {
+    if (++v1 == 512)
+      return -1;
+  }
+  return v1;
+}
+#else
+INCLUDE_ASM(drawFindFreePictureSlotCalc);
+#endif
+
+INCLUDE_ASM(drawFindFreePictureSlot);
+INCLUDE_ASM(drawFindFreePicture);
+
+s32 drawGetPictureWidth(s32 a1)
+{
+    sceGiqImage_t *Image;
+
+    Image = sceGiqPictureGetImage((sceGiqPicture_t *)drawPictureTable[a1]);
+    return sceGiqImageGetWidth(Image, 0);
+}
+
+INCLUDE_ASM(drawGetPictureHeight);
+INCLUDE_ASM(drawDuplicatePicture);
+INCLUDE_ASM(drawDuplicatePictureProc);
+
+#ifdef NON_MATCHING
+/* 5 of 13 words differ: 5 of 13: retail beqz to a zero return, ours bnez and a non-tail return; if/else and early return tried */
+s32 drawGetPicturePalette(s32 index)
+{
+  sceGiqPicture_t *v1;
+  v1 = (sceGiqPicture_t *)drawPictureTable[index];
+  if (v1)
+    return sceGiqPictureGetPalettePixels(v1, 0, 0);
+  return 0;
+}
+#else
+INCLUDE_ASM(drawGetPicturePalette);
+#endif
+
+#ifdef NON_MATCHING
+/* 5 of 13 words differ: nonmatch: 5 of 13 words, sceGiq call arg order */
+s32 drawGetPicturePixels(s32 index)
+{
+  sceGiqPicture_t *v1;
+
+  v1 = (sceGiqPicture_t *)drawPictureTable[index];
+  if ( v1 )
+    return sceGiqPictureGetImagePixels(v1, 0, 0);
+  return 0;
+}
+#else
+INCLUDE_ASM(drawGetPicturePixels);
+#endif
+
+void drawGetPicturePixelsNop(void)
+{
+}
+
+INCLUDE_ASM(drawCmdAlloc);
+INCLUDE_ASM(drawCmdAllocUnchecked);
+INCLUDE_ASM(drawCmdGetVertex);
+INCLUDE_ASM(drawCmdAppend);
+
+void drawCmdAppendNop(void)
+{
+}
+
+INCLUDE_ASM(drawCmdAppendNopDraw);
+INCLUDE_ASM(drawGetCmdDummySet);
+INCLUDE_ASM(drawGetCmdDummy);
+INCLUDE_ASM(drawGetCmdDummy_0);
+INCLUDE_ASM(drawGetCmdDummy_1);
+INCLUDE_ASM(drawFadeInit);
+INCLUDE_ASM(drawFadeInBlack);
+INCLUDE_ASM(drawFadeInBlackRange);
+INCLUDE_ASM(drawFadeOutBlack);
+INCLUDE_ASM(func_0880B498);
+INCLUDE_ASM(drawFadeInWhite);
+INCLUDE_ASM(drawFadeInWhiteRange);
+INCLUDE_ASM(drawFadeOutWhite);
+INCLUDE_ASM(drawFadeOutWhiteRange);
+INCLUDE_ASM(drawResetFadeScaleProc);
+INCLUDE_ASM(drawResetFadeScale);
+
+s32 drawGetFadeBusy(void)
+{
+    return drawFadeBusy;
+}
+
+INCLUDE_ASM(drawGetFadeScaleX);
+INCLUDE_ASM(drawGetFadeScaleY);
+
+void sysInvertFrameBufThunk(s32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
+{
+  sysInvertFrameBuf(a1);
+}
+
+INCLUDE_ASM(func_0880B714);
+INCLUDE_ASM(drawFadeInBlackFrames);
+INCLUDE_ASM(drawFadeOutBlackFrames);
+
+s32 drawFadeGetState(void)
+{
+    return drawFadeState;
+}
+
+INCLUDE_ASM(drawGetFadeLevel);
+INCLUDE_ASM(drawGetCmdDummy_2);
+INCLUDE_ASM(drawGetCmdDummy_3);
+INCLUDE_ASM(drawGetCmdDummySetB);
+INCLUDE_ASM(drawCreateInvertClutSet);
+INCLUDE_ASM(drawCreateInvertClut);
+INCLUDE_ASM(drawInvertPicturePalette);
+INCLUDE_ASM(drawSetPictureTexClut);
+INCLUDE_ASM(drawSetPictureTexInvert);
+INCLUDE_ASM(drawFadeWait);
+INCLUDE_ASM(drawTintPicturePalette);
+INCLUDE_ASM(drawCmdInit);
+INCLUDE_ASM(drawCmdDrawAll);
+INCLUDE_ASM(drawCmdCreateSprite);
+INCLUDE_ASM(drawCmdCreateSpriteRec);
+INCLUDE_ASM(drawCmdCreateLineG2);
+INCLUDE_ASM(drawCmdCreateQuad);
+INCLUDE_ASM(menuDrawPartyStatusSlotDraw);
+
+drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float a6, float a7, float a8, float a9, float a10, float a11, float a12, float a13)
+{
+    return drawCmdCreateQuad(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
+}
+
+INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
+INCLUDE_ASM(drawCmdCreateSpriteRot);
+INCLUDE_ASM(drawCmdCreateSpriteRotAt);
+INCLUDE_ASM(drawCmdCreateSpriteRotAtInit);
+INCLUDE_ASM(drawCmdCreateSpriteScaledProc);
+INCLUDE_ASM(drawCmdCreateSpriteScaled);
+INCLUDE_ASM(drawFadeUpdate);
+INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
+INCLUDE_ASM(drawCmdCreateSpriteScalePct);
+INCLUDE_ASM(drawCmdCreateRectScalePct);
+INCLUDE_ASM(drawCmdCreatePolyG3);
+INCLUDE_ASM(drawCmdCreatePolyG4);
+INCLUDE_ASM(drawCmdAllocLayer);
+INCLUDE_ASM(drawCmdCreateQuadVerts);
+INCLUDE_ASM(drawCmdCreateQuadVertsArg1);
+INCLUDE_ASM(drawCmdCreateQuadVertsArg0);
+INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
+INCLUDE_ASM(drawCmdCreateSpriteDstAlpha);
+INCLUDE_ASM(drawCmdCreateSpriteDstAlphaInit);
+INCLUDE_ASM(drawFreeAllPicturesProc);
+
+#ifdef NON_MATCHING
+/* 1 of 2 words differ: nonmatch: retail passes char p3 in a3 without seb; s32 p3 and char p3 both differ, header is char */
+s32 drawFreeAllPicturesProcB(s32 p0, u32 p1, u32 p2, s32 p3, float p4, float p5, float p6, float p7, float p8, float p9)
+{
+    return drawCmdCreateSpriteDstAlphaInit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+}
+#else
+INCLUDE_ASM(drawFreeAllPicturesProcB);
+#endif
+
+INCLUDE_ASM(drawFreeAllPictures);
+INCLUDE_ASM(drawFreeScenePictures);
+INCLUDE_ASM(drawLoadPicture);
+INCLUDE_ASM(drawLoadPictureFile);
+INCLUDE_ASM(sndInitStreams);
+INCLUDE_ASM(sndStreamDeleteThreads);
+INCLUDE_ASM(sndStreamSetStateByte);
+INCLUDE_ASM(sndStreamGetStateByte);
+INCLUDE_ASM(sndStreamGetIndex);
+INCLUDE_ASM(sndStreamGetNextIndex);
+INCLUDE_ASM(sndStreamCheckActive);
+INCLUDE_ASM(sndStreamReset);
+INCLUDE_ASM(cmpConfigUpdateInputSet);
+INCLUDE_ASM(sndStreamFadeVolumeSet);
+INCLUDE_ASM(sndStreamFadeVolume);
+INCLUDE_ASM(sndStreamGetVolume);
+INCLUDE_ASM(sndStreamGetVolumeSet);
+INCLUDE_ASM(sndFadeOutSamples);
+
+s32 sndGetStreamField5c()
+{
+  return sndStreamWork[0].readState;
+}
+
+INCLUDE_ASM(sndFadeOutSamplesSetEventBit2);
+INCLUDE_ASM(sndFadeOutSamplesSetEventBit1);
+INCLUDE_ASM(sndStreamClose);
+INCLUDE_ASM(sndSeekAtracStream);
+INCLUDE_ASM(sndAddAtracStreamData);
+INCLUDE_ASM(sndAddAtracStreamDataAsync);
+INCLUDE_ASM(sndAtracPrintDecodePos);
+INCLUDE_ASM(sndResetBgmAtrac);
+INCLUDE_ASM(sndPollStreamFlags);
+INCLUDE_ASM(sndStreamStopFade);
+INCLUDE_ASM(sndStreamStop);
+INCLUDE_ASM(sndStreamRequest);
+INCLUDE_ASM(sndStreamRequestWait);
+INCLUDE_ASM(sndStreamOpen);
+INCLUDE_ASM(sndStreamPlay);
+INCLUDE_ASM(sndStreamUpdate);
+INCLUDE_ASM(sndThreadBgm);
+
+void dbgClearCharViewMode(void)
+{
+    dbgCharViewMode = 0;
+}
+
+s32 sndThreadBgmRet0(void)
+{
+    return 0;
+}
+
+void sndThreadBgmNop(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
+{
+}

@@ -1,0 +1,208 @@
+#include "common.h"
+#include "dungeon/cmbMap.h"
+#include "event/evtScript.h"
+#include "field/fldCamera.h"
+#include "field/fldChara.h"
+#include "field/fldCmd.h"
+#include "field/fldCmdEffect.h"
+#include "field/fldMain.h"
+#include "section/bss_0001.h"
+
+INCLUDE_ASM(fldCmd_WaitBgm);
+INCLUDE_ASM(fldCmd_SetMemberPersona);
+INCLUDE_ASM(fldCmd_SetSelectResult);
+INCLUDE_ASM(fldCmdTableProcId212);
+INCLUDE_ASM(fldCmdTableSetId213);
+INCLUDE_ASM(fldCmdTableProcId214);
+INCLUDE_ASM(fldCmdTableSetId215);
+INCLUDE_ASM(fldCmdTableProcId218);
+
+void fldCmd_StartTimer(s32 *a1, u8 *a2)
+{
+  fldTimerStart(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_StopTimer(s32 a1, u8 *a2)
+{
+    fldTimerStop();
+    *a2 = 3;
+}
+
+void fldCmd_NopId243(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId244(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId245(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_SetMovieReturnNewGame);
+
+void fldCmd_ClearSelectFlag(s32 a1, u8 *a2)
+{
+    evtSelectClearFlag();
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmdTableSetId249);
+INCLUDE_ASM(fldCmdTableProcId263);
+INCLUDE_ASM(fldCmd_CAMERA_t2);
+INCLUDE_ASM(fldCmd_CENTER_t2);
+INCLUDE_ASM(fldCmd_StartZoom);
+INCLUDE_ASM(fldCmd_FOCUS_t2);
+INCLUDE_ASM(fldCmd_SETVIEW_t2);
+INCLUDE_ASM(fldCmd_BANKSET_t2);
+INCLUDE_ASM(fldCmd_BANKPARG_t2);
+INCLUDE_ASM(fldCmd_BANKLOAD_t2);
+INCLUDE_ASM(fldCmd_CHARASET_t2);
+INCLUDE_ASM(fldCmd_CHARADEL_t2);
+INCLUDE_ASM(fldCmd_CHARAPAL_t2);
+INCLUDE_ASM(fldCmd_MOVE_t2);
+INCLUDE_ASM(fldCmd_ANIME_t2);
+INCLUDE_ASM(fldCmd_PANIME_t2);
+INCLUDE_ASM(fldCmd_ANIMEOFF_t2);
+INCLUDE_ASM(fldCmd_MUKI_t2);
+
+void fldCmd_MUKI8_t2(s32 *a1, u8 *a2)
+{
+}
+
+INCLUDE_ASM(fldCmd_KAO_t2);
+INCLUDE_ASM(fldCmd_CHARAWAIT_t2);
+INCLUDE_ASM(fldCmd_MUKI2CHAR_t2);
+INCLUDE_ASM(fldCmd_MUKI4CHAR_t2);
+INCLUDE_ASM(fldCmd_SETFREE_t2);
+
+void fldCmd_UNFREE_t2(s32 *a1, u8 *a2)
+{
+    cmbClearFree();
+}
+
+void fldCmd_FREESTP_t2(s32 *a1, u8 *a2)
+{
+    cmbStopFree();
+}
+
+INCLUDE_ASM(fldCmd_FREESTA_t2);
+INCLUDE_ASM(fldCmd_SetCharaEventScript);
+INCLUDE_ASM(fldCmd_MUKIDIR_t2);
+
+void fldCmd_EVENT_t2(s32 *a1, u8 *a2)
+{
+    cmbRequestEvent();
+}
+
+INCLUDE_ASM(fldCmd_MMAP);
+INCLUDE_ASM(fldCmd_FADESET_t2);
+INCLUDE_ASM(fldCmd_FADEINSIDE_t2);
+INCLUDE_ASM(fldCmd_FADEOUTSIDE_t2);
+INCLUDE_ASM(fldCmd_FADEWAIT_t2);
+INCLUDE_ASM(fldCmd_SE_t2);
+INCLUDE_ASM(fldCmd_BGM_t2);
+INCLUDE_ASM(fldCmd_SNDFADE_t2);
+INCLUDE_ASM(fldCmd_SNDFADEOUT_t2);
+INCLUDE_ASM(fldCmd_SNDSTOP_t2);
+
+void fldCmd_SNDWAIT_t2(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_GETSNDREQ_t2(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NGPG_t2(s32 *a1, u8 *a2)
+{
+    fldFadeInsideWaitNop();
+}
+
+void fldCmd_NopId198Set2(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_NopId199Set2(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_DELNUMPLT_t2(s32 *a1, u8 *a2)
+{
+}
+
+void fldCmd_RequestBattle(u32 *a1, u8 *a2)
+{
+  cmbRequestBattle(*a1);
+  *a2 = 3;
+}
+
+void fldCmd_StartBlinkSpriteSet2(s32 *a1, u8 *a2)
+{
+    fldCmd_StartBlinkSprite(a1, a2);
+}
+
+void fldCmd_StopBlinkSpriteSet2(s16 *a1, u8 *a2)
+{
+    fldCmd_StopBlinkSprite(a1, a2);
+}
+
+INCLUDE_ASM(fldCmd_DNGEFCT);
+INCLUDE_ASM(fldCmd_BSTFLIP);
+INCLUDE_ASM(fldCmd_WaitCameraView);
+INCLUDE_ASM(fldCmd_CAMERA2);
+
+void fldCmd_CENTER(s32 *p0, u8 *p1)
+{
+  fldCameraSetCenter(*p0, p0[1], p0[2], p0[3], p1);
+  fldCameraOffsetPtr = NULL;
+}
+
+INCLUDE_ASM(fldCmd_SCR);
+INCLUDE_ASM(fldCmd_HIKI);
+INCLUDE_ASM(fldCmd_FOCUS);
+INCLUDE_ASM(fldCmd_SETVIEW);
+INCLUDE_ASM(fldCmd_CHARACAMERA);
+INCLUDE_ASM(fldCmd_BANKSET);
+
+void fldCmd_BANKPARG(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *CharaObj;
+
+    CharaObj = fldFindCharaObj(*a1);
+    fldCmdBANKPARGProc(CharaObj);
+    *a2 = 3;
+}
+
+INCLUDE_ASM(fldCmd_CHARADEL);
+INCLUDE_ASM(fldCmd_CHARAPAL);
+INCLUDE_ASM(fldCmd_MOVE);
+INCLUDE_ASM(fldCmdTableProcId53);
+INCLUDE_ASM(fldCmdTableProcId54);
+INCLUDE_ASM(fldCmd_ANIME);
+INCLUDE_ASM(fldCmd_PANIME);
+INCLUDE_ASM(fldCmd_ANIMEOFF);
+INCLUDE_ASM(fldCmd_MUKI);
+INCLUDE_ASM(fldCmd_MUKI8);
+INCLUDE_ASM(fldCmd_KAO);
+INCLUDE_ASM(fldCmd_ALLMUKI);
+INCLUDE_ASM(fldCmd_CHARAWAIT);
+INCLUDE_ASM(fldCmd_MUKI2CHAR);
+INCLUDE_ASM(fldCmd_MUKI4CHAR);
+INCLUDE_ASM(fldCmd_SETFREE);
+INCLUDE_ASM(fldCmd_UNFREE);
+INCLUDE_ASM(fldCmd_FREESTP);
+INCLUDE_ASM(fldCmd_FREESTA);
+INCLUDE_ASM(fldCmd_FREE2CHRSET);
+INCLUDE_ASM(fldCmd_EVENTOFF);
+INCLUDE_ASM(fldCmd_MUKIRESET);
+INCLUDE_ASM(fldCmd_MUKIDIR);
+INCLUDE_ASM(fldCmd_MUKIDIR8);
+
+void fldCmdTableProcId75(s32 *a1, u8 *a2)
+{
+  fldObjCreateSprite(*a1);
+  *a2 = 3;
+}
