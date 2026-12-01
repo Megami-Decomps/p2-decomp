@@ -132,7 +132,7 @@ evtSelectNode_t *evtSelectInitWorkInit(u16 *a1, s16 *a2, s32 a3, u8 *a4);
 void evtSelectUpdateSet(void);
 void evtSelectUpdate(void);
 void evtSelectClearFlag(void);
-void scrInitWork(scrInitWork_t *a1, btlEcmWorkScrBuf_t *a2, s32 a3);
+void scrInitWork(scrWork_t *work, btlEcmWorkScrBuf_t *pack, s32 tableKind);
 s32 scrSetProcFlagGet(void);
 s32 scrSetProcFlagGetB(s32 a1);
 void scrSetProcFlag(s32 a1);

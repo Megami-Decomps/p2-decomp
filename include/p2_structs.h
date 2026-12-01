@@ -3279,10 +3279,11 @@ typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     u8 pad_4[0x18];
     scrThread_t *scrThread;  /* 10 */
     fldCmdTableWorkL_t *tail;  /* 8 */
-    u8 pad_24[0x4];
+    scrThread_t *free;  /* thread pool free list */
     fldCmdJumpIfTrueWork_t *current;  /* 24 */
-    u8 pad_2c[0x400];
-    s32 *vars;  /* script registers */
+    scrThread_t threadPool[32];
+    s32 varBuf[32];
+    s32 *vars;  /* script registers, = varBuf */
     u8 cmdPUSHPtrUnused[0x4];
 #ifndef P2_EP
     u32 bits[2];  /* local flag bits */
@@ -3292,7 +3293,11 @@ typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     s16 cmdTableCount;  /* 2 */
     u8 flags;  /* 5 */
     u8 pad_44f[0x1];
-} scrWork_t;  /* IS 0x450, EP 0x448 */
+#ifndef P2_EP
+    u8 tableKind;  /* 0..3 = fldCmdTable, fldCmdTable1..3 */
+    u8 pad_451[0x3];
+#endif
+} scrWork_t;  /* IS 0x454, EP 0x448 */
 
 typedef struct menuStaffCreditWork_tag {  /* IS ptr 8e9fba4, alloc [6112] */
     u8 pad_0[0x18];
@@ -4987,11 +4992,11 @@ typedef struct fldCmdTable_tag {  /* record of unkWork8E65DF8.field_c / record o
     s32 cmdPicValue;  /* 15 */
 } fldCmdTable_t;  /* 0x8 */
 
-typedef struct fldCmdTableWorkN_tag {  /* element of btlEcmWorkScrBuf_t.field_4 */
-    s32 value;
-    u8 pad_4[0x3c];
-    s32 index;  /* 2 */
-    fldCmdTableWorkL_t *ptr;  /* 2 */
+/* script procedure record (scrPack procs); scrStartProcByName strcmps the name */
+typedef struct fldCmdTableWorkN_tag {
+    char name[0x40];
+    s32 index;
+    fldCmdTableWorkL_t *ptr;
 } fldCmdTableWorkN_t;  /* 0x48 */
 
 typedef struct unkWork8E65DF8P0_tag {  /* btlEcmWorkScrBuf_t.pad_0 */
@@ -5854,12 +5859,17 @@ typedef struct comSelWinState_tag {
 } comSelWinState_t;  /* 0xc */
 
 /* Packed file header read bytewise (pointer may be unaligned), IS 08d30a2c / EP 08dc24bc. */
+/* Script pack header (scrPack, mmpScriptPack). scrInitWork turns the offsets into pointers by adding the
+   pack base unless data has 0x8000000 set; procCount is not relocated. */
 typedef struct btlEcmWorkScrBuf_tag {
-    s32 buf[3];
-    fldCmdTable_t *cmdTable;  /* 39 */
-    u8 bufB[4];
-    u8 bufC[4];
-} btlEcmWorkScrBuf_t;  /* 0x18, merged 3 */
+    void *data;
+    fldCmdTableWorkN_t *procs;
+    s16 procCount;
+    u8 pad_a[2];
+    fldCmdTable_t *cmdTable;
+    void *dataB;
+    u8 *text;
+} btlEcmWorkScrBuf_t;  /* 0x18 */
 /* Packed chunk header read bytewise, IS dword_8D330CC. */
 typedef struct fldParseQuestChunksWork_tag {
     u8 buf[2];
@@ -14435,22 +14445,6 @@ typedef struct scrInitWork_tag {
     u8 initMode;  /* 1 */
     u8 pad_449[0x3];
 } scrInitWork_t;  /* 0x44c */
-#else
-typedef struct scrInitWork_tag {
-    s32 cmdTable;  /* 4 */
-    u8 pad_4[0x18];
-    s32 threads;  /* 1 */
-    s32 tail;  /* 1 */
-    s32 pool;  /* 1 */
-    u8 pad_28[0x4];
-    void * poolBuf;  /* 2 */
-    u8 bufUnused[0x41c];
-    u16 frameStep;  /* 1 */
-    u8 flags;  /* 1 */
-    u8 pad_44f[0x1];
-    u8 tableKind;  /* 1 */
-    u8 pad_451[0x3];
-} scrInitWork_t;  /* 0x454 */
 #endif
 
 typedef struct frmAddUnitWork_tag {
@@ -39949,6 +39943,14 @@ typedef struct scrPackPRCRecP_tag {
     u8 pad_50[0x4];
     s32 cmdFlag;
 } scrPackPRCRecP_t;  /* 0x58 */
+
+/* picture command record at scrPack + cmdTable[i].cmdPicValue (a byte offset from the pack base) */
+typedef struct scrPackPicRec_tag {
+    s32 id;
+    evtPicCreateWorkB_t *source;  /* evtPicCreate argument */
+    s32 value;
+    scrPackPRCRecP_t *pic;
+} scrPackPicRec_t;  /* >= 0x10 */
 #ifndef P2_EP
 #endif
 typedef struct fldFadeSetTargetWorkB_tag {

@@ -190,7 +190,7 @@ void eflwRunBranchEvent(void)
     fileLoadByIdWait(0x1771, (u32 **)&file, size, eflwBranchScriptTable[2 * index], eflwBranchScriptTable[2 * index + 1] - eflwBranchScriptTable[2 * index]);
     sceGzipDecompress(buf, 102400, (u8 *)file, NULL);
     work = sysMemZalloc(0x51C);
-    scrInitWork((scrInitWork_t *)work, (btlEcmWorkScrBuf_t *)buf, 0);
+    scrInitWork((scrWork_t *)work, (btlEcmWorkScrBuf_t *)buf, 0);
     scrStartProcByName("START", &thread);
     while (scrRunThreads() != 0) {
     }
@@ -1135,10 +1135,10 @@ INCLUDE_ASM(evtSelectClearFlag);
 INCLUDE_ASM(scrInitWork);
 
 #ifdef NON_MATCHING
-/* 1 of 4 words differ: nonmatch: asm lh 0x8 (s16 read of the word at buf[2]); header buf is s32[3] in btlEcmWorkScrBuf_t. Needs the s16 member layout (header gap) */
+/* retest: procCount is now the s16 at +8 (asm lh 0x8) */
 s32 scrSetProcFlagGet(void)
 {
-    return scrPack->buf[2];
+    return scrPack->procCount;
 }
 #else
 INCLUDE_ASM(scrSetProcFlagGet);
@@ -1201,13 +1201,13 @@ s32 scrStartProcByName(const char *a1, void *a2)
     fldCmdTableWorkL_t *proc;
     fldCmdTable_t *pc;
 
-    count = (s16)scrPack->buf[2];
+    count = scrPack->procCount;
     if (count > 0) {
-        entry = (fldCmdTableWorkN_t *)scrPack->buf[1];
+        entry = scrPack->procs;
         i = 0;
         while (1) {
             i++;
-            if (!strcmp(a1, entry)) {
+            if (!strcmp(a1, entry->name)) {
                 break;
             }
             entry++;
@@ -1234,7 +1234,7 @@ s32 scrStartProcByName(const char *a1, void *a2)
         } else {
             tail = work->tail;
 alloc:
-            tail->next = (fldCmdTableWorkL_t *)evtPoolAlloc(1, (s32 *)work->pad_24, 28);
+            tail->next = (fldCmdTableWorkL_t *)evtPoolAlloc(1, &work->free, 28);
             ret = 1;
             proc = work->tail->next;
             pc = &scrPack->cmdTable[entry->index];
@@ -1535,7 +1535,7 @@ INCLUDE_ASM(fldCmd_POP);
 
 void fldCmdTableProcId13(u32 *a1, void *a2)
 {
-    scrWorkFreeInit((fldCmdTableWorkN_t *)(scrPack->buf[1] + 72 * *a1), a2);
+    scrWorkFreeInit(&scrPack->procs[*a1], a2);
 }
 
 INCLUDE_ASM(fldCmdTableSetId14);
@@ -1557,11 +1557,11 @@ void fldCmd_CWAIT(u32 *a1, u8 *a2)
 /* 6 of 24 words differ: local s16[2] literal compiles to .rodata copy, target uses lit_ symbol; reg order differs */
 void fldCmdTableProcId19(u32 *a1, u8 *a2)
 {
-    s32 v2;
+    u16 *v2;
     fldCmdJumpIfTrueWork_t *current;
     s16 v4[2] = { 0x36, 0xC8 };
 
-    v2 = *(u32 *)scrPack->bufC + *a1;
+    v2 = (u16 *)(scrPack->text + *a1);
     current = scrWork->current;
     current->cmdTableValue = *(u16 *)evtSelectInitWorkInit(v2, v4, 1, a2);
 }
@@ -1643,7 +1643,7 @@ void fldCmd_InvertPicturePalette(u32 *a1, u8 *a2)
         return;
     }
     pack = scrPack;
-    rec = *(scrPackPRCRecP_t **)((char *)&pack->buf[3] + pack->cmdTable[*a1].cmdPicValue);
+    rec = ((scrPackPicRec_t *)((u8 *)pack + pack->cmdTable[*a1].cmdPicValue))->pic;
     index = rec->cmdInvertPictureIndex;
     rec->invert = a1[1];
     drawInvertPicturePalette(index);
