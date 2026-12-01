@@ -1168,7 +1168,12 @@ s32 fldSetPrimPtrRet0G(void)
     return 0;
 }
 
-INCLUDE_ASM(fldSwapPrimBufProc);
+s32 fldSwapPrimBufProc(fldPrimBufState_t *a1)
+{
+    fldSetPrimPtrNopAQProcValue = *a1;
+    return 0;
+}
+
 INCLUDE_ASM(gteSetRotTransMatrix);
 
 void gteSetRotTransMatrixNop(void)

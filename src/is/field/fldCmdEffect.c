@@ -8,6 +8,8 @@
 #include "field/fldCityMap.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldGroup.h"
+#include "lib/crt/crt0.h"
+#include "section/bss_0001.h"
 #include "sound/sndControl.h"
 
 INCLUDE_ASM(fldCmd_NGPG_t0);
@@ -222,7 +224,20 @@ void fldCmd_WHITEOUTEND(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_CHARAPRI);
 INCLUDE_ASM(fldCmd_SetBranchIndex);
-INCLUDE_ASM(fldCmd_BANKLOAD);
+
+void fldCmd_BANKLOAD(s32 *a1, u8 *a2)
+{
+    s32 id = *a1;
+    s32 on = sndEventSoundOn;
+    u8 *p = a2;
+
+    if (on == 1 && id == 0) {
+        *p = 3;
+    } else {
+        fldObjLoadBank(id, p);
+    }
+}
+
 INCLUDE_ASM(fldCmd_CHARASET);
 INCLUDE_ASM(fldCmd_EVENTON);
 INCLUDE_ASM(fldCmd_DUNG_t3);

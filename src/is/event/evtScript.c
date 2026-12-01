@@ -73,7 +73,15 @@ INCLUDE_ASM(evtMesAddChar);
 INCLUDE_ASM(evtSelectOpenMesBox);
 INCLUDE_ASM(evtPicAlloc);
 INCLUDE_ASM(evtWorkFree);
-INCLUDE_ASM(evtWorkFreeMes);
+
+void evtWorkFreeMes(void)
+{
+    sysCallbackRemove(evtMesDraw);
+    sysMemFree(evtWork);
+    evtWork = NULL;
+    mapResetDrawParams();
+}
+
 INCLUDE_ASM(eflwRunBranchEvent);
 INCLUDE_ASM(evtMesResetFadeOut);
 
@@ -124,7 +132,24 @@ void evtClearAltPicMode(void)
 }
 
 INCLUDE_ASM(evtSetAltPicMode);
+
+#ifdef NON_MATCHING
+/* 10 of 18 words differ: loop tried while(++p!=) and do/while; target hoists both addrs before first store */
+void evtWorkAllocMes(void)
+{
+    s32 *p;
+
+    evtWork = sysMemZalloc(0x1914);
+    p = evtMesFadeBuf;
+    *p = -1;
+    do {
+        p++;
+        *p = -1;
+    } while (p != &evtMesFadeOut);
+}
+#else
 INCLUDE_ASM(evtWorkAllocMes);
+#endif
 
 #ifdef NON_MATCHING
 /* 36 of 44 words differ: retest */
@@ -291,7 +316,42 @@ INCLUDE_ASM(evtMesCtrl_Wait);
 INCLUDE_ASM(evtMesCtrl_KeyWait);
 INCLUDE_ASM(evtMesCtrl_Select);
 INCLUDE_ASM(evtMesCtrl_RegStr);
+
+#ifdef NON_MATCHING
+/* 67 of 76 words differ: best variant earlier was 23 words (no return); retail returns *tail loaded before store; branch polarity/Create vs Swap block layout and x+width order differ; name is sysGameWork+0x4170+id*0xA8 via table[2*id+7].battleStats[2] */
+s32 evtMesCtrl_PartyName(evtMesCtrlPartyNameWork_t *a1, s32 a2, u32 *a3)
+{
+    s32 arg;
+    s32 id;
+    u16 *name;
+    evtMesPool_t *text;
+    s32 *tail;
+    u16 x;
+
+    arg = evtMesArg;
+    id = *a1->code;
+    *a3 = 1;
+    name = &sysGameWork.table[2 * id + 7].battleStats[2];
+    if (arg) {
+        text = evtMesTextCreate(name, a1->x, a1->y, a1->mode, a1->flags);
+    } else {
+        text = evtMesTextCreateSwap(name, a1->x, a1->y, a1->mode, a1->flags);
+    }
+    evtMesTextSetSpeed(text, a1->n);
+    x = a1->x;
+    x += fontGetStrWidth2(name);
+    tail = a1->tail;
+    a1->tail = &text->next;
+    a1->x = x;
+    text->next = *tail;
+    text->pad_4[0] = 0;
+    *tail = (s32)text;
+    return text->next;
+}
+#else
 INCLUDE_ASM(evtMesCtrl_PartyName);
+#endif
+
 INCLUDE_ASM(evtMesCtrl_DemonName);
 INCLUDE_ASM(evtMesCtrl_Money);
 INCLUDE_ASM(evtMesCtrl_ArgStr);
@@ -398,7 +458,20 @@ INCLUDE_ASM(evtMesGetEntry);
 INCLUDE_ASM(evtMesPoolAlloc);
 INCLUDE_ASM(evtMesTextCreateAscii);
 INCLUDE_ASM(evtMesInit);
-INCLUDE_ASM(fontGetStrWidth2);
+
+s32 fontGetStrWidth2(u16 *a1)
+{
+    s32 n = 0;
+
+    if (*a1 <= 0xFEFF) {
+        do {
+            a1++;
+            n++;
+        } while (*a1 <= 0xFEFF);
+        n *= 14;
+    }
+    return n;
+}
 
 s32 fontGetEventStrWidth2(u16 *a1)
 {
@@ -511,7 +584,78 @@ s32 scrGetProcFlag(void)
 }
 
 INCLUDE_ASM(scrStartProcByIndex);
+
+#ifdef NON_MATCHING
+/* 98 of 80 words differ: correct C; reg alloc s2/s3 swapped and epilogue/early-return placement differ (target returns via shared tail at top); buf[1]/buf[2] s32 cast to pointer = header gap btlEcmWorkScrBuf_t; fldCmdTableWorkN_t.ptr missing? (exists) */
+s32 scrStartProcByName(const char *a1, void *a2)
+{
+    s32 count;
+    s32 i;
+    s32 ret;
+    fldCmdTableWorkN_t *entry;
+    scrWork_t *work;
+    scrThread_t *thread;
+    fldCmdTableWorkL_t *tail;
+    fldCmdTableWorkL_t *proc;
+    fldCmdTable_t *pc;
+
+    count = (s16)scrPack->buf[2];
+    if (count > 0) {
+        entry = (fldCmdTableWorkN_t *)scrPack->buf[1];
+        i = 0;
+        while (1) {
+            i++;
+            if (!strcmp(a1, entry)) {
+                break;
+            }
+            entry++;
+            if (count == i) {
+                scrStartProcName = (s32)a1;
+                return 0;
+            }
+        }
+        work = scrWork;
+        scrProcFlag = 0;
+        thread = work->scrThread;
+        if (thread) {
+            while (1) {
+                ret = 0;
+                if ((fldCmdTableWorkN_t *)thread->proc == entry) {
+                    break;
+                }
+                thread = thread->scrThread;
+                if (!thread) {
+                    tail = work->tail;
+                    goto alloc;
+                }
+            }
+        } else {
+            tail = work->tail;
+alloc:
+            tail->next = (fldCmdTableWorkL_t *)evtPoolAlloc(1, (s32 *)work->pad_24, 28);
+            ret = 1;
+            proc = work->tail->next;
+            pc = &scrPack->cmdTable[entry->index];
+            work->tail = proc;
+            proc->next = 0;
+            proc = work->tail;
+            entry->ptr = proc;
+            proc->valueC = 0;
+            proc->status = a2;
+            proc->pc = pc;
+            proc->proc = (s32)entry;
+            proc->valueB = 0;
+            *(u8 *)work->tail->status = 2;
+        }
+    } else {
+        scrStartProcName = (s32)a1;
+        return 0;
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(scrStartProcByName);
+#endif
 
 void scrStartProcByNameNop(void)
 {
@@ -761,13 +905,34 @@ INCLUDE_ASM(fldCmd_AddReg);
 INCLUDE_ASM(fldCmd_Sub);
 INCLUDE_ASM(fldCmd_PUSH);
 INCLUDE_ASM(fldCmd_POP);
-INCLUDE_ASM(fldCmdTableProcId13);
+
+void fldCmdTableProcId13(u32 *a1, void *a2)
+{
+    scrWorkFreeInit((fldCmdTableWorkN_t *)(scrPack->buf[1] + 72 * *a1), a2);
+}
+
 INCLUDE_ASM(fldCmdTableSetId14);
 INCLUDE_ASM(fldCmdTableSetId15);
 INCLUDE_ASM(fldCmd_Rand);
 INCLUDE_ASM(fldCmdTableSetId17);
 INCLUDE_ASM(fldCmd_CWAIT);
+
+#ifdef NON_MATCHING
+/* 6 of 24 words differ: local s16[2] literal compiles to .rodata copy, target uses lit_ symbol; reg order differs */
+void fldCmdTableProcId19(u32 *a1, u8 *a2)
+{
+    s32 v2;
+    fldCmdJumpIfTrueWork_t *current;
+    s16 v4[2] = { 0x36, 0xC8 };
+
+    v2 = *(u32 *)scrPack->bufC + *a1;
+    current = scrWork->current;
+    current->cmdTableValue = *(u16 *)evtSelectInitWorkInit(v2, v4, 1, a2);
+}
+#else
 INCLUDE_ASM(fldCmdTableProcId19);
+#endif
+
 INCLUDE_ASM(fldCmdTableProcId20);
 
 void fldCmd_GetItemName(u32 *a1, u8 *a2)
@@ -802,12 +967,33 @@ void fldCmdTableProcId25(u32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmdTableProcId26);
 INCLUDE_ASM(fldCmd_FormatNumber);
-INCLUDE_ASM(fldCmd_MesPicStart);
+
+void fldCmd_MesPicStart(fldCmdMesPicStartWork_t *a1, u8 *a2)
+{
+    if (shopGetAltPicMode()) {
+        if (!menuCheckMesPicActive()) {
+            menuMesPicStart(a1->id);
+        }
+        *a2 = 3;
+    } else {
+        a1->value = (s32)evtPicRequestLoad(a1->id, a2);
+    }
+}
+
 INCLUDE_ASM(fldCmd_PicStart);
 INCLUDE_ASM(fldCmdTableProcId30);
 INCLUDE_ASM(fldCmd_MovePicToPos);
 INCLUDE_ASM(fldCmdTableProcId32);
-INCLUDE_ASM(fldCmdTableProcId33);
+
+void fldCmdTableProcId33(u32 *a1, u8 *a2)
+{
+    if (shopGetAltPicMode()) {
+        *a2 = 3;
+    } else {
+        *a2 = scrPack->cmdTable[*a1].cmdCWAITValue;
+    }
+}
+
 INCLUDE_ASM(fldCmd_InvertPicturePalette);
 
 void fldCmd_OpenMesBox(void)
@@ -816,7 +1002,15 @@ void fldCmd_OpenMesBox(void)
     evtSelectOpenMesBox();
 }
 
-INCLUDE_ASM(fldCmd_MesBoxClose);
+void fldCmd_MesBoxClose(s32 a1, u8 *a2)
+{
+    if (shopGetAltPicMode()) {
+        *a2 = 3;
+        return;
+    }
+    evtMesBoxClose();
+    *a2 = 3;
+}
 
 void fldCmdTableSetId92(s32 a1, u8 *a2)
 {
@@ -825,7 +1019,13 @@ void fldCmdTableSetId92(s32 a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmdTableUpdateId93);
-INCLUDE_ASM(fldCmd_SetFlag);
+
+void fldCmd_SetFlag(s32 *a1, u8 *a2)
+{
+    sysGameWork.flags[*a1 / 32] |= 1 << *a1;
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_ClearFlag);
 INCLUDE_ASM(fldCmd_GETBIT);
 INCLUDE_ASM(fldCmd_SetLocalFlag);

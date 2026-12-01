@@ -2,6 +2,7 @@
 #include "field/fldChara.h"
 #include "field/fldCmdModeJump.h"
 #include "field/fldGroup.h"
+#include "title/ttlMessage.h"
 
 void fldCmdTableProcId78(s32 a1, u8 *a2)
 {
@@ -31,7 +32,14 @@ void fldCmd_SHOP(s16 *a1, u8 *a2)
     fldRequestShop(*a1, a2);
 }
 
-INCLUDE_ASM(fldCmd_NENTRY);
+s32 fldCmd_NENTRY(s32 a1, u8 *a2)
+{
+    s32 result;
+
+    result = ttlNameEntryRun();
+    *a2 = 3;
+    return result;
+}
 
 void fldCmd_MOVIE(s32 *a1, u8 *a2)
 {

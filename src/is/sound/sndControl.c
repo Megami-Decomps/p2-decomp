@@ -1,6 +1,10 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
+#include "field/fldMain.h"
+#include "lib/libc/libc.h"
 #include "lib/sceSas/sceSas.h"
 #include "lib/sceSs/sceSs.h"
+#include "lib/sceSs/sceSsKeyOffByID.h"
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
@@ -86,9 +90,72 @@ INCLUDE_ASM(sndStopSe);
 
 INCLUDE_ASM(sndEnd);
 INCLUDE_ASM(sndGetBgmId);
-INCLUDE_ASM(sndWaitStream);
+
+void sndWaitStream(s32 ch)
+{
+    do {
+        sysWaitFrame(0);
+    } while (sndStreamCheckActive(ch));
+}
+
+#ifdef NON_MATCHING
+/* 18 of 38 words differ: loop end is &sndBankStateSize (=sndBankLoadedId+66 reloc), ours uses array+66; sndEffectParam sym; 18 words */
+void sndInitWork(void)
+{
+    s32 *buf;
+    s32 *id;
+
+    sndInitWorkUnreadC = 1;
+    buf = sndBankBuf;
+    id = sndBankLoadedId;
+    sndInitWorkUnreadB = 0;
+    sndInitWorkUnread = 0;
+    sndInitWorkUnreadD[0] = 0;
+    do {
+        *buf++ = 0;
+        *id++ = 0;
+    } while (buf != sndBankBuf + 66);
+    memset(sndSeFadeList, 0, sizeof(sndSeFadeList));
+    sndSeVolume = 3200;
+    sceSsSetEffectParam(sndEffectParam);
+}
+#else
 INCLUDE_ASM(sndInitWork);
+#endif
+
+#ifdef NON_MATCHING
+/* 98 of 98 words differ: all words shifted by reg alloc: retail keeps only &pack in s2 and &size as move a2,sp, ours also holds &size in a saved reg; sndBankBuf is u32 *[66] now so no (s32) cast on it */
+void sndInitSystemSe(void)
+{
+    s32 size;
+    u32 *pack;
+    void *data;
+    void *body;
+
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(0x32C9, (void **)&pack, &size, 0, 231280) != 1);
+    packGetEntry(pack, 0, &data, sndBankHeadSize);
+    packGetEntry(pack, 1, &body, &sndBankBodySize);
+    sndBankBody[0] = (s32)body;
+    sndBankBuf[0] = data;
+    sndBankHead[0] = (s32)data;
+    sndBankState[0] = 0;
+    sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, (s32)data, (s32)body);
+    sndBankBuf[0] = pack;
+    packGetEntry(pack, 2, &data, sndBankHeadSize);
+    packGetEntry(pack, 3, &body, &sndBankBodySize);
+    sndBankBody[1] = (s32)body;
+    sndBankHead[1] = (s32)data;
+    sndBankBuf[1] = data;
+    sndBankState[1] = 0;
+    sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, (s32)data, (s32)body);
+    sndBankBuf[1] = pack;
+}
+#else
 INCLUDE_ASM(sndInitSystemSe);
+#endif
+
 INCLUDE_ASM(sndLoadVelvetBank);
 INCLUDE_ASM(sndLoadTimeaBank);
 
@@ -169,7 +236,33 @@ s32 sndChangeBgmDefault(u32 track, s32 ch)
 INCLUDE_ASM(sndPlaySe);
 INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
+
+#ifdef NON_MATCHING
+/* 2 of 53 words differ: 2 words reloc-only (hi sndEventSeSlots/sndBankLoadedId addend form), code identical */
+void sndPlayEventSe(s32 id)
+{
+    s32 i;
+
+    if (sndEventSoundOn && !cmbGetExitEvent()) {
+        sndPlaySe(33, id);
+        return;
+    }
+    if (id == 12636) {
+        sndSeVolume >>= 3;
+    }
+    for (i = 33; i < 65; i++) {
+        if (sndEventSeSlots[i - 33] != NULL && id == sndBankLoadedId[i]) {
+            if (i >= 0) {
+                sndPlaySe(i, 0);
+            }
+            break;
+        }
+    }
+    sndSeVolume = 3200;
+}
+#else
 INCLUDE_ASM(sndPlayEventSe);
+#endif
 
 s32 sndPlayTimeaSe(s32 note)
 {
@@ -346,7 +439,159 @@ void sndUpdateSeFades(void)
 INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
+#ifdef NON_MATCHING
+/* 329 of 337 words differ: full C, structure follows pseudocode only loosely (merged duplicate bank checks and tail NoteOff); original has sysGetConfig(3) test first and separate no-config path; not tuned */
+s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
+{
+    s32 key;
+    s32 stopSlot;
+    s32 stopNote;
+    s32 moved;
+    u32 voice;
+    s32 voices;
+    s32 bit;
+    s32 target;
+    s32 cur;
+    s32 level;
+    s32 levelR;
+    s32 scaled;
+    sndSeFade_t *fade;
+
+    key = (slot << 8) + note;
+    stopSlot = slot;
+    stopNote = note;
+    moved = slot == 0 && note >= 256;
+    if (moved) {
+        stopSlot = 1;
+        stopNote = note - 256;
+    }
+    if (!sndBankBuf[stopSlot]) {
+        return 0;
+    }
+    if (sysGetConfig(3)) {
+        sndNoteKey = stopNote + (stopSlot << 8);
+        sceKernelWaitSemaCB(sndSema, 1, NULL);
+        if (stopSlot != 0) {
+            voice = 1;
+            if (stopSlot != 2) {
+                voice = 2;
+                if (stopSlot != 3) {
+                    voice = 3;
+                    if ((u32)(stopSlot - 4) >= 12) {
+                        voice = 4;
+                        if ((u32)(stopSlot - 16) >= 16) {
+                            voice = 0;
+                        }
+                    }
+                }
+            }
+        } else {
+            voice = 0;
+        }
+        voices = sceSsGetVoice(voice, sndNoteKey);
+        sceKernelSignalSema(sndSema, 1);
+        if (!voices) {
+            return 0;
+        }
+        for (fade = sndSeFadeList; fade != &sndSeFadeList[16]; fade++) {
+            if (fade->step && key == fade->note + (fade->bank << 8)) {
+                return 0;
+            }
+        }
+        target = vol << 12 >> 7;
+        for (fade = sndSeFadeList; fade->step; fade++) {
+            if (fade == &sndSeFadeList[16]) {
+                return 0;
+            }
+        }
+        fade->step = 0;
+        fade->vol = 0;
+        fade->target = 0;
+        fade->bank = 0;
+        fade->note = 0;
+        if (slot != 0) {
+            voice = 1;
+            if (slot != 2) {
+                voice = 2;
+                if (slot != 3) {
+                    voice = 3;
+                    if ((u32)(slot - 4) >= 12) {
+                        voice = 4;
+                        if ((u32)(slot - 16) >= 16) {
+                            voice = 0;
+                        }
+                    }
+                }
+            }
+        } else {
+            voice = 0;
+        }
+        sceKernelWaitSemaCB(sndSema, 1, NULL);
+        voices = sceSsGetVoice(voice, key);
+        sceKernelSignalSema(sndSema, 1);
+        for (bit = 0; bit != 32; bit++) {
+            if (voices & (1 << bit)) {
+                sceKernelWaitSemaCB(sndSema, 1, NULL);
+                sceSsVoiceGetLevel(bit, &level, &levelR);
+                sceKernelSignalSema(sndSema, 1);
+                fade->vol = level;
+                break;
+            }
+        }
+        cur = fade->vol;
+        scaled = 0;
+        if (sysGetConfig(3) && cur) {
+            scaled = cur * sysGetConfig(3) / 4;
+        }
+        fade->vol = scaled;
+        if (sndSeVolume != 3200 && scaled) {
+            fade->vol = scaled * sndSeVolume / 3200;
+        }
+        fade->target = target;
+        scaled = 0;
+        if (sysGetConfig(3) && target) {
+            scaled = target * sysGetConfig(3) / 4;
+        }
+        cur = fade->vol;
+        fade->target = scaled;
+        fade->bank = slot;
+        fade->note = note;
+        if (cur != scaled) {
+            if (cur < scaled) {
+                fade->step = (scaled - cur) / frames;
+            } else {
+                fade->step = -((cur - scaled) / frames);
+            }
+            return 1;
+        }
+    }
+    sndNoteKey = stopNote + (stopSlot << 8);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    if (stopSlot != 0) {
+        voice = 1;
+        if (stopSlot != 2) {
+            voice = 2;
+            if (stopSlot != 3) {
+                voice = 3;
+                if ((u32)(stopSlot - 4) >= 12) {
+                    voice = 4;
+                    if ((u32)(stopSlot - 16) >= 16) {
+                        voice = 0;
+                    }
+                }
+            }
+        }
+    } else {
+        voice = 0;
+    }
+    sceSsNoteOff(voice, 0x40, sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+    return 0;
+}
+#else
 INCLUDE_ASM(sndFadeSe);
+#endif
+
 INCLUDE_ASM(sndFadeEventBankSe);
 INCLUDE_ASM(sndFadeOutTimeaSe);
 INCLUDE_ASM(sndStopCasinoSe);
@@ -361,7 +606,515 @@ INCLUDE_ASM(sndLoadFieldBank);
 INCLUDE_ASM(sndLoadVoiceBank);
 INCLUDE_ASM(sndBindBank);
 INCLUDE_ASM(sndLoadBtlBank);
-INCLUDE_ASM(sndFreeBanks);
+
+void sndFreeBanks(void)
+{
+    if (sndBankBuf[2]) {
+        sceSsUnbindSoundData(sndBankSsId[2]);
+        if (sndBankBuf[2]) {
+            sysMemFree_0(sndBankBuf[2]);
+        }
+        sndBankBuf[2] = 0;
+        sndBankLoadedId[2] = 0;
+    }
+    if (sndBankBuf[3]) {
+        sceSsUnbindSoundData(sndBankSsId[3]);
+        if (sndBankBuf[3]) {
+            sysMemFree_0(sndBankBuf[3]);
+        }
+        sndBankBuf[3] = 0;
+        sndBankLoadedId[3] = 0;
+    }
+    if (sndBankBuf[4]) {
+        sceSsUnbindSoundData(sndBankSsId[4]);
+        if (sndBankBuf[4]) {
+            sysMemFree_0(sndBankBuf[4]);
+        }
+        sndBankBuf[4] = 0;
+        sndBankLoadedId[4] = 0;
+    }
+    if (sndBankBuf[5]) {
+        sceSsUnbindSoundData(sndBankSsId[5]);
+        if (sndBankBuf[5]) {
+            sysMemFree_0(sndBankBuf[5]);
+        }
+        sndBankBuf[5] = 0;
+        sndBankLoadedId[5] = 0;
+    }
+    if (sndBankBuf[6]) {
+        sceSsUnbindSoundData(sndBankSsId[6]);
+        if (sndBankBuf[6]) {
+            sysMemFree_0(sndBankBuf[6]);
+        }
+        sndBankBuf[6] = 0;
+        sndBankLoadedId[6] = 0;
+    }
+    if (sndBankBuf[7]) {
+        sceSsUnbindSoundData(sndBankSsId[7]);
+        if (sndBankBuf[7]) {
+            sysMemFree_0(sndBankBuf[7]);
+        }
+        sndBankBuf[7] = 0;
+        sndBankLoadedId[7] = 0;
+    }
+    if (sndBankBuf[8]) {
+        sceSsUnbindSoundData(sndBankSsId[8]);
+        if (sndBankBuf[8]) {
+            sysMemFree_0(sndBankBuf[8]);
+        }
+        sndBankBuf[8] = 0;
+        sndBankLoadedId[8] = 0;
+    }
+    if (sndBankBuf[9]) {
+        sceSsUnbindSoundData(sndBankSsId[9]);
+        if (sndBankBuf[9]) {
+            sysMemFree_0(sndBankBuf[9]);
+        }
+        sndBankBuf[9] = 0;
+        sndBankLoadedId[9] = 0;
+    }
+    if (sndBankBuf[10]) {
+        sceSsUnbindSoundData(sndBankSsId[10]);
+        if (sndBankBuf[10]) {
+            sysMemFree_0(sndBankBuf[10]);
+        }
+        sndBankBuf[10] = 0;
+        sndBankLoadedId[10] = 0;
+    }
+    if (sndBankBuf[11]) {
+        sceSsUnbindSoundData(sndBankSsId[11]);
+        if (sndBankBuf[11]) {
+            sysMemFree_0(sndBankBuf[11]);
+        }
+        sndBankBuf[11] = 0;
+        sndBankLoadedId[11] = 0;
+    }
+    if (sndBankBuf[12]) {
+        sceSsUnbindSoundData(sndBankSsId[12]);
+        if (sndBankBuf[12]) {
+            sysMemFree_0(sndBankBuf[12]);
+        }
+        sndBankBuf[12] = 0;
+        sndBankLoadedId[12] = 0;
+    }
+    if (sndBankBuf[13]) {
+        sceSsUnbindSoundData(sndBankSsId[13]);
+        if (sndBankBuf[13]) {
+            sysMemFree_0(sndBankBuf[13]);
+        }
+        sndBankBuf[13] = 0;
+        sndBankLoadedId[13] = 0;
+    }
+    if (sndBankBuf[14]) {
+        sceSsUnbindSoundData(sndBankSsId[14]);
+        if (sndBankBuf[14]) {
+            sysMemFree_0(sndBankBuf[14]);
+        }
+        sndBankBuf[14] = 0;
+        sndBankLoadedId[14] = 0;
+    }
+    if (sndBankBuf[15]) {
+        sceSsUnbindSoundData(sndBankSsId[15]);
+        if (sndBankBuf[15]) {
+            sysMemFree_0(sndBankBuf[15]);
+        }
+        sndBankBuf[15] = 0;
+        sndBankLoadedId[15] = 0;
+    }
+    if (sndBankBuf[16]) {
+        sceSsUnbindSoundData(sndBankSsId[16]);
+        if (sndBankBuf[16]) {
+            sysMemFree_0(sndBankBuf[16]);
+        }
+        sndBankBuf[16] = 0;
+        sndBankLoadedId[16] = 0;
+    }
+    if (sndBankBuf[17]) {
+        sceSsUnbindSoundData(sndBankSsId[17]);
+        if (sndBankBuf[17]) {
+            sysMemFree_0(sndBankBuf[17]);
+        }
+        sndBankBuf[17] = 0;
+        sndBankLoadedId[17] = 0;
+    }
+    if (sndBankBuf[18]) {
+        sceSsUnbindSoundData(sndBankSsId[18]);
+        if (sndBankBuf[18]) {
+            sysMemFree_0(sndBankBuf[18]);
+        }
+        sndBankBuf[18] = 0;
+        sndBankLoadedId[18] = 0;
+    }
+    if (sndBankBuf[19]) {
+        sceSsUnbindSoundData(sndBankSsId[19]);
+        if (sndBankBuf[19]) {
+            sysMemFree_0(sndBankBuf[19]);
+        }
+        sndBankBuf[19] = 0;
+        sndBankLoadedId[19] = 0;
+    }
+    if (sndBankBuf[20]) {
+        sceSsUnbindSoundData(sndBankSsId[20]);
+        if (sndBankBuf[20]) {
+            sysMemFree_0(sndBankBuf[20]);
+        }
+        sndBankBuf[20] = 0;
+        sndBankLoadedId[20] = 0;
+    }
+    if (sndBankBuf[21]) {
+        sceSsUnbindSoundData(sndBankSsId[21]);
+        if (sndBankBuf[21]) {
+            sysMemFree_0(sndBankBuf[21]);
+        }
+        sndBankBuf[21] = 0;
+        sndBankLoadedId[21] = 0;
+    }
+    if (sndBankBuf[22]) {
+        sceSsUnbindSoundData(sndBankSsId[22]);
+        if (sndBankBuf[22]) {
+            sysMemFree_0(sndBankBuf[22]);
+        }
+        sndBankBuf[22] = 0;
+        sndBankLoadedId[22] = 0;
+    }
+    if (sndBankBuf[23]) {
+        sceSsUnbindSoundData(sndBankSsId[23]);
+        if (sndBankBuf[23]) {
+            sysMemFree_0(sndBankBuf[23]);
+        }
+        sndBankBuf[23] = 0;
+        sndBankLoadedId[23] = 0;
+    }
+    if (sndBankBuf[24]) {
+        sceSsUnbindSoundData(sndBankSsId[24]);
+        if (sndBankBuf[24]) {
+            sysMemFree_0(sndBankBuf[24]);
+        }
+        sndBankBuf[24] = 0;
+        sndBankLoadedId[24] = 0;
+    }
+    if (sndBankBuf[25]) {
+        sceSsUnbindSoundData(sndBankSsId[25]);
+        if (sndBankBuf[25]) {
+            sysMemFree_0(sndBankBuf[25]);
+        }
+        sndBankBuf[25] = 0;
+        sndBankLoadedId[25] = 0;
+    }
+    if (sndBankBuf[26]) {
+        sceSsUnbindSoundData(sndBankSsId[26]);
+        if (sndBankBuf[26]) {
+            sysMemFree_0(sndBankBuf[26]);
+        }
+        sndBankBuf[26] = 0;
+        sndBankLoadedId[26] = 0;
+    }
+    if (sndBankBuf[27]) {
+        sceSsUnbindSoundData(sndBankSsId[27]);
+        if (sndBankBuf[27]) {
+            sysMemFree_0(sndBankBuf[27]);
+        }
+        sndBankBuf[27] = 0;
+        sndBankLoadedId[27] = 0;
+    }
+    if (sndBankBuf[28]) {
+        sceSsUnbindSoundData(sndBankSsId[28]);
+        if (sndBankBuf[28]) {
+            sysMemFree_0(sndBankBuf[28]);
+        }
+        sndBankBuf[28] = 0;
+        sndBankLoadedId[28] = 0;
+    }
+    if (sndBankBuf[29]) {
+        sceSsUnbindSoundData(sndBankSsId[29]);
+        if (sndBankBuf[29]) {
+            sysMemFree_0(sndBankBuf[29]);
+        }
+        sndBankBuf[29] = 0;
+        sndBankLoadedId[29] = 0;
+    }
+    if (sndBankBuf[30]) {
+        sceSsUnbindSoundData(sndBankSsId[30]);
+        if (sndBankBuf[30]) {
+            sysMemFree_0(sndBankBuf[30]);
+        }
+        sndBankBuf[30] = 0;
+        sndBankLoadedId[30] = 0;
+    }
+    if (sndBankBuf[31]) {
+        sceSsUnbindSoundData(sndBankSsId[31]);
+        if (sndBankBuf[31]) {
+            sysMemFree_0(sndBankBuf[31]);
+        }
+        sndBankBuf[31] = 0;
+        sndBankLoadedId[31] = 0;
+    }
+    if (sndBankBuf[32]) {
+        sceSsUnbindSoundData(sndBankSsId[32]);
+        if (sndBankBuf[32]) {
+            sysMemFree_0(sndBankBuf[32]);
+        }
+        sndBankBuf[32] = 0;
+        sndBankLoadedId[32] = 0;
+    }
+    if (sndBankBuf[33]) {
+        sceSsUnbindSoundData(sndBankSsId[33]);
+        if (sndBankBuf[33]) {
+            sysMemFree_0(sndBankBuf[33]);
+        }
+        sndBankBuf[33] = 0;
+        sndBankLoadedId[33] = 0;
+    }
+    if (sndBankBuf[34]) {
+        sceSsUnbindSoundData(sndBankSsId[34]);
+        if (sndBankBuf[34]) {
+            sysMemFree_0(sndBankBuf[34]);
+        }
+        sndBankBuf[34] = 0;
+        sndBankLoadedId[34] = 0;
+    }
+    if (sndBankBuf[35]) {
+        sceSsUnbindSoundData(sndBankSsId[35]);
+        if (sndBankBuf[35]) {
+            sysMemFree_0(sndBankBuf[35]);
+        }
+        sndBankBuf[35] = 0;
+        sndBankLoadedId[35] = 0;
+    }
+    if (sndBankBuf[36]) {
+        sceSsUnbindSoundData(sndBankSsId[36]);
+        if (sndBankBuf[36]) {
+            sysMemFree_0(sndBankBuf[36]);
+        }
+        sndBankBuf[36] = 0;
+        sndBankLoadedId[36] = 0;
+    }
+    if (sndBankBuf[37]) {
+        sceSsUnbindSoundData(sndBankSsId[37]);
+        if (sndBankBuf[37]) {
+            sysMemFree_0(sndBankBuf[37]);
+        }
+        sndBankBuf[37] = 0;
+        sndBankLoadedId[37] = 0;
+    }
+    if (sndBankBuf[38]) {
+        sceSsUnbindSoundData(sndBankSsId[38]);
+        if (sndBankBuf[38]) {
+            sysMemFree_0(sndBankBuf[38]);
+        }
+        sndBankBuf[38] = 0;
+        sndBankLoadedId[38] = 0;
+    }
+    if (sndBankBuf[39]) {
+        sceSsUnbindSoundData(sndBankSsId[39]);
+        if (sndBankBuf[39]) {
+            sysMemFree_0(sndBankBuf[39]);
+        }
+        sndBankBuf[39] = 0;
+        sndBankLoadedId[39] = 0;
+    }
+    if (sndBankBuf[40]) {
+        sceSsUnbindSoundData(sndBankSsId[40]);
+        if (sndBankBuf[40]) {
+            sysMemFree_0(sndBankBuf[40]);
+        }
+        sndBankBuf[40] = 0;
+        sndBankLoadedId[40] = 0;
+    }
+    if (sndBankBuf[41]) {
+        sceSsUnbindSoundData(sndBankSsId[41]);
+        if (sndBankBuf[41]) {
+            sysMemFree_0(sndBankBuf[41]);
+        }
+        sndBankBuf[41] = 0;
+        sndBankLoadedId[41] = 0;
+    }
+    if (sndBankBuf[42]) {
+        sceSsUnbindSoundData(sndBankSsId[42]);
+        if (sndBankBuf[42]) {
+            sysMemFree_0(sndBankBuf[42]);
+        }
+        sndBankBuf[42] = 0;
+        sndBankLoadedId[42] = 0;
+    }
+    if (sndBankBuf[43]) {
+        sceSsUnbindSoundData(sndBankSsId[43]);
+        if (sndBankBuf[43]) {
+            sysMemFree_0(sndBankBuf[43]);
+        }
+        sndBankBuf[43] = 0;
+        sndBankLoadedId[43] = 0;
+    }
+    if (sndBankBuf[44]) {
+        sceSsUnbindSoundData(sndBankSsId[44]);
+        if (sndBankBuf[44]) {
+            sysMemFree_0(sndBankBuf[44]);
+        }
+        sndBankBuf[44] = 0;
+        sndBankLoadedId[44] = 0;
+    }
+    if (sndBankBuf[45]) {
+        sceSsUnbindSoundData(sndBankSsId[45]);
+        if (sndBankBuf[45]) {
+            sysMemFree_0(sndBankBuf[45]);
+        }
+        sndBankBuf[45] = 0;
+        sndBankLoadedId[45] = 0;
+    }
+    if (sndBankBuf[46]) {
+        sceSsUnbindSoundData(sndBankSsId[46]);
+        if (sndBankBuf[46]) {
+            sysMemFree_0(sndBankBuf[46]);
+        }
+        sndBankBuf[46] = 0;
+        sndBankLoadedId[46] = 0;
+    }
+    if (sndBankBuf[47]) {
+        sceSsUnbindSoundData(sndBankSsId[47]);
+        if (sndBankBuf[47]) {
+            sysMemFree_0(sndBankBuf[47]);
+        }
+        sndBankBuf[47] = 0;
+        sndBankLoadedId[47] = 0;
+    }
+    if (sndBankBuf[48]) {
+        sceSsUnbindSoundData(sndBankSsId[48]);
+        if (sndBankBuf[48]) {
+            sysMemFree_0(sndBankBuf[48]);
+        }
+        sndBankBuf[48] = 0;
+        sndBankLoadedId[48] = 0;
+    }
+    if (sndBankBuf[49]) {
+        sceSsUnbindSoundData(sndBankSsId[49]);
+        if (sndBankBuf[49]) {
+            sysMemFree_0(sndBankBuf[49]);
+        }
+        sndBankBuf[49] = 0;
+        sndBankLoadedId[49] = 0;
+    }
+    if (sndBankBuf[50]) {
+        sceSsUnbindSoundData(sndBankSsId[50]);
+        if (sndBankBuf[50]) {
+            sysMemFree_0(sndBankBuf[50]);
+        }
+        sndBankBuf[50] = 0;
+        sndBankLoadedId[50] = 0;
+    }
+    if (sndBankBuf[51]) {
+        sceSsUnbindSoundData(sndBankSsId[51]);
+        if (sndBankBuf[51]) {
+            sysMemFree_0(sndBankBuf[51]);
+        }
+        sndBankBuf[51] = 0;
+        sndBankLoadedId[51] = 0;
+    }
+    if (sndBankBuf[52]) {
+        sceSsUnbindSoundData(sndBankSsId[52]);
+        if (sndBankBuf[52]) {
+            sysMemFree_0(sndBankBuf[52]);
+        }
+        sndBankBuf[52] = 0;
+        sndBankLoadedId[52] = 0;
+    }
+    if (sndBankBuf[53]) {
+        sceSsUnbindSoundData(sndBankSsId[53]);
+        if (sndBankBuf[53]) {
+            sysMemFree_0(sndBankBuf[53]);
+        }
+        sndBankBuf[53] = 0;
+        sndBankLoadedId[53] = 0;
+    }
+    if (sndBankBuf[54]) {
+        sceSsUnbindSoundData(sndBankSsId[54]);
+        if (sndBankBuf[54]) {
+            sysMemFree_0(sndBankBuf[54]);
+        }
+        sndBankBuf[54] = 0;
+        sndBankLoadedId[54] = 0;
+    }
+    if (sndBankBuf[55]) {
+        sceSsUnbindSoundData(sndBankSsId[55]);
+        if (sndBankBuf[55]) {
+            sysMemFree_0(sndBankBuf[55]);
+        }
+        sndBankBuf[55] = 0;
+        sndBankLoadedId[55] = 0;
+    }
+    if (sndBankBuf[56]) {
+        sceSsUnbindSoundData(sndBankSsId[56]);
+        if (sndBankBuf[56]) {
+            sysMemFree_0(sndBankBuf[56]);
+        }
+        sndBankBuf[56] = 0;
+        sndBankLoadedId[56] = 0;
+    }
+    if (sndBankBuf[57]) {
+        sceSsUnbindSoundData(sndBankSsId[57]);
+        if (sndBankBuf[57]) {
+            sysMemFree_0(sndBankBuf[57]);
+        }
+        sndBankBuf[57] = 0;
+        sndBankLoadedId[57] = 0;
+    }
+    if (sndBankBuf[58]) {
+        sceSsUnbindSoundData(sndBankSsId[58]);
+        if (sndBankBuf[58]) {
+            sysMemFree_0(sndBankBuf[58]);
+        }
+        sndBankBuf[58] = 0;
+        sndBankLoadedId[58] = 0;
+    }
+    if (sndBankBuf[59]) {
+        sceSsUnbindSoundData(sndBankSsId[59]);
+        if (sndBankBuf[59]) {
+            sysMemFree_0(sndBankBuf[59]);
+        }
+        sndBankBuf[59] = 0;
+        sndBankLoadedId[59] = 0;
+    }
+    if (sndBankBuf[60]) {
+        sceSsUnbindSoundData(sndBankSsId[60]);
+        if (sndBankBuf[60]) {
+            sysMemFree_0(sndBankBuf[60]);
+        }
+        sndBankBuf[60] = 0;
+        sndBankLoadedId[60] = 0;
+    }
+    if (sndBankBuf[61]) {
+        sceSsUnbindSoundData(sndBankSsId[61]);
+        if (sndBankBuf[61]) {
+            sysMemFree_0(sndBankBuf[61]);
+        }
+        sndBankBuf[61] = 0;
+        sndBankLoadedId[61] = 0;
+    }
+    if (sndBankBuf[62]) {
+        sceSsUnbindSoundData(sndBankSsId[62]);
+        if (sndBankBuf[62]) {
+            sysMemFree_0(sndBankBuf[62]);
+        }
+        sndBankBuf[62] = 0;
+        sndBankLoadedId[62] = 0;
+    }
+    if (sndBankBuf[63]) {
+        sceSsUnbindSoundData(sndBankSsId[63]);
+        if (sndBankBuf[63]) {
+            sysMemFree_0(sndBankBuf[63]);
+        }
+        sndBankBuf[63] = 0;
+        sndBankLoadedId[63] = 0;
+    }
+    if (sndBankBuf[64]) {
+        sceSsUnbindSoundData(sndBankSsId[64]);
+        if (sndBankBuf[64]) {
+            sysMemFree_0(sndBankBuf[64]);
+        }
+        sndBankBuf[64] = 0;
+        sndBankLoadedId[64] = 0;
+    }
+}
+
 INCLUDE_ASM(sndFreeAllBanks);
 INCLUDE_ASM(sndLoadUnitBank);
 INCLUDE_ASM(sndLoadComBank);
@@ -387,7 +1140,85 @@ INCLUDE_ASM(sndFreeSubBank);
 #endif
 
 INCLUDE_ASM(sndLoadEventBanks);
+
+#ifdef NON_MATCHING
+/* 147 of 149 words differ: functionally complete; target reads sndEventSoundOn via fldLocation base (+0x2474), ours separate lui: stack/regs shift everything */
+s32 sndRequestEventSound(s32 id, s32 vol)
+{
+    s32 bgm;
+    s32 cur;
+    s32 idx;
+    s32 i;
+
+    if (sndEventSoundOn && !cmbGetExitEvent()) {
+        if (id < 288) {
+            return sndStreamRequestWait(id, 0, 0x8000);
+        }
+        return id < 288;
+    }
+    if (id < 0) {
+        return id - 4096;
+    }
+    if ((u32)(id - 4096) < 0x803) {
+        bgm = fldGetMapBgmId(id);
+        if (bgm < 0) {
+            return bgm;
+        }
+    } else {
+        idx = id & 0x1FF;
+        if (idx >= 0x171) {
+            idx = 0;
+        }
+        bgm = sndEventBgmTable[idx];
+        if ((u32)(bgm + 3) < 2) {
+            if (bgm == -2) {
+                sndLoadEventBanks(eflwEventId);
+            }
+            if (id == 12636 && vol >= 0x4000) {
+                for (i = 33; i < 65; i++) {
+                    if (sndEventSeSlots[i - 33] != NULL && sndBankLoadedId[i] == 12636) {
+                        if (i >= 0) {
+                            s32 r;
+
+                            sndSeVolume >>= 3;
+                            r = sndFadeSe(i, 0, 127, 60);
+                            sndSeVolume = 3200;
+                            return r;
+                        }
+                        break;
+                    }
+                }
+            }
+            sndPlayEventSe(id);
+            sndSeVolume = 3200;
+            return 147718144;
+        }
+        if (bgm < 0) {
+            return -2;
+        }
+    }
+    if (sndStreamCheckActive(0)) {
+        cur = sndStreamGetIndex(0);
+        if (sysGetConfig(1)) {
+            idx = bgm + 144;
+            if ((u32)bgm >= 0x90) {
+                idx = bgm;
+            }
+        } else {
+            idx = bgm - 144;
+            if ((u32)(bgm - 144) >= 0x90) {
+                idx = bgm;
+            }
+        }
+        if (idx == cur) {
+            return (s32)sndStreamFadeVolume(vol, 10, 0);
+        }
+    }
+    return sndPlayBgm(bgm, 0, vol);
+}
+#else
 INCLUDE_ASM(sndRequestEventSound);
+#endif
 
 void sndPlayEventSoundVol(s32 id, s32 vol)
 {
@@ -399,9 +1230,91 @@ void sndPlayEventSound(s32 id)
     sndRequestEventSound(id, 0x8000);
 }
 
+#ifdef NON_MATCHING
+/* 143 of 149 words differ: functionally complete draft; frame/saved regs differ (target 5 saved regs, ours fewer); loop shape (target v9 index) not tried */
+void sndControlEventSound(s32 id, s32 fade, s32 vol, s32 time)
+{
+    s32 level = 0;
+    s32 slot;
+    u32 voice;
+
+    if (vol) {
+        level = (vol << 15) / 127;
+    }
+    if ((id & 0xF000) == 0x1000) {
+        if (!vol) {
+            sndStreamStop(0);
+            return;
+        }
+        if (sndStreamCheckActive(0)) {
+            sndStreamFadeVolume(level, time, 0);
+        } else {
+            sndRequestEventSound(id, level);
+        }
+        return;
+    }
+    if ((id & 0xFFF) < 0x171 && sndEventBgmTable[id & 0xFFF] >= 0) {
+        if (!vol) {
+            if (fade) {
+                sndStreamStopFade(0);
+            } else {
+                sndStreamStop(0);
+            }
+            return;
+        }
+        if (sndStreamCheckActive(0)) {
+            sndStreamFadeVolume(level, time, 0);
+        } else {
+            sndRequestEventSound(id, level);
+        }
+        return;
+    }
+    for (slot = 0; slot < 32; slot++) {
+        if (sndEventSeSlots[slot] != NULL && id == sndBankLoadedId[slot + 33]) {
+            break;
+        }
+    }
+    if (slot == 32) {
+        return;
+    }
+    if (slot + 33 >= 0) {
+        if (fade) {
+            sndFadeSe(slot + 33, 0, vol, time);
+        } else {
+            sndNoteKey = (slot + 33) << 8;
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            if (slot == -33) {
+                voice = 0;
+            } else if (slot == -31) {
+                voice = 1;
+            } else if (slot == -30) {
+                voice = 2;
+            } else if ((u32)(slot + 29) < 12) {
+                voice = 3;
+            } else if ((u32)(slot + 17) < 16) {
+                voice = 4;
+            } else {
+                voice = 0;
+            }
+            sceSsNoteOff(voice, 0x40, sndNoteKey);
+            sceKernelSignalSema(sndSema, 1);
+        }
+    }
+}
+#else
 INCLUDE_ASM(sndControlEventSound);
-INCLUDE_ASM(sndFadeEventSound);
-INCLUDE_ASM(sndStopEventSound);
+#endif
+
+void sndFadeEventSound(s32 id, s32 vol, s32 time)
+{
+    sndControlEventSound(id, 1, vol, time);
+}
+
+void sndStopEventSound(s32 id)
+{
+    sndControlEventSound(id, 0, 0, 0);
+}
+
 INCLUDE_ASM(sndFreeSeBank);
 INCLUDE_ASM(sndLoadEventBank);
 INCLUDE_ASM(sndLoadCommonEventBanks);

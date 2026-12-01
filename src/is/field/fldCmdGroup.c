@@ -56,7 +56,15 @@ void fldCmd_PlayEventSe(s32 *a1, u8 *a2)
   *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_PlayEventSoundVol);
+void fldCmd_PlayEventSoundVol(s32 *a1, u8 *a2)
+{
+    s32 vol = (a1[1] << 15) / 127;
+    s32 id = scrGetArgValue(*a1);
+
+    sndPlayEventSoundVol(id, vol);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_LoadEventBanks);
 
 void fldCmd_BGMLOADSet0(s32 a1, u8 *a2)
@@ -65,4 +73,11 @@ void fldCmd_BGMLOADSet0(s32 a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmdTableProcId156);
-INCLUDE_ASM(fldCmd_FadeEventSound);
+
+void fldCmd_FadeEventSound(s32 *a1, u8 *a2)
+{
+    s32 id = scrGetArgValue(*a1);
+
+    sndFadeEventSound(id, 0, a1[1]);
+    *a2 = 3;
+}

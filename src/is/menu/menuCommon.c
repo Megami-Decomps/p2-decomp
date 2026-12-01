@@ -14,6 +14,30 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
+static inline s32 UpdateBarMove(menuMove_t *m)
+{
+    if (m->state != 1) {
+        return 0;
+    }
+    if (m->wait) {
+        m->wait--;
+    } else if (m->frames) {
+        m->frames--;
+        m->x += m->stepX;
+        m->y += m->stepY;
+        m->alpha += m->alphaStep;
+        if (m->alpha >= m->alphaTarget << 16) {
+            m->alpha = m->alphaTarget << 16;
+        }
+    } else {
+        m->x = m->toX;
+        m->y = m->toY;
+        m->alpha = m->alphaTarget << 16;
+        m->state = 0;
+    }
+    return 1;
+}
+
 INCLUDE_ASM(menuDrawLineDstAlpha);
 INCLUDE_ASM(menuDrawLineDstAlphaDraw);
 INCLUDE_ASM(menuPlayPressAnim);
@@ -101,7 +125,38 @@ INCLUDE_ASM(menuDrawDigitCharsDraw);
 INCLUDE_ASM(menuDrawDigitCharsDrawB);
 INCLUDE_ASM(fontDrawNumberDraw);
 INCLUDE_ASM(fontDrawNumber);
+
+#ifdef NON_MATCHING
+/* 35 of 59 words differ: return value void in retail? v0 scratch; retail hoists a8/2 sign fix before the branch and orders div by 3276800 first; 35 words off */
+s32 menuMoveStart(u32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+{
+    s32 dx;
+    s32 dy;
+
+    a1[1] = a3 << 16;
+    a1[0] = a2 << 16;
+    a1[3] = a4 << 16;
+    a1[4] = a5 << 16;
+    a1[2] = a6;
+    a1[5] = a7;
+    if (sysGetFrameInterval()) {
+        a8 /= 2;
+        a1[5] /= 2;
+    }
+    dx = a1[3] - a1[0];
+    dy = a1[4] - a1[1];
+    a1[9] = 80;
+    a1[10] = 50;
+    a1[8] = a8;
+    a1[11] = 0;
+    a1[12] = 3276800 / a8;
+    a1[6] = dx / a8;
+    a1[7] = dy / a8;
+}
+#else
 INCLUDE_ASM(menuMoveStart);
+#endif
+
 INCLUDE_ASM(menuPanelMoveInit);
 
 s32 menuGetSubPanelOn(void)
@@ -151,7 +206,43 @@ s32 *menuSetSubPanelOn(s32 a1)
 INCLUDE_ASM(menuSetSubPanelOn);
 #endif
 
+#ifdef NON_MATCHING
+/* 43 of 58 words differ: end pointer rematerialized as lui+addiu(8160) instead of s4+8160; tried idx loops, row ptr, end local */
+void menuSetBgOn(s32 on)
+{
+    menuSetBgOnWork_t *row;
+    menuSetBgOnWork_t *cell;
+    menuSetBgOnWork_t *end;
+    s32 col;
+
+    if (menuBgOn == on) {
+        return;
+    }
+    menuBgOn = on;
+    if (on) {
+        row = menuBgCells;
+        cell = row;
+        end = row + 17 * 30;
+        do {
+            for (col = 0; col < 30; col++) {
+                cell->index = rand() & 7;
+                cell->alphaSpeed = menuBgAlphaTable[rand() & 3];
+                cell->alphaTimer = 0.0f;
+                cell->alphaIndex = rand() & 7;
+                cell++;
+            }
+            row += 30;
+            cell = row;
+        } while (row != end);
+        menuBgScrollAFrac = 0.0f;
+        menuBgScrollA = 0;
+        menuBgScrollBFrac = 0.0f;
+        menuBgScrollB = 0;
+    }
+}
+#else
 INCLUDE_ASM(menuSetBgOn);
+#endif
 
 s32 menuGetBgOn()
 {
@@ -241,7 +332,24 @@ s32 menuMesBandGetAlpha(void)
 }
 
 INCLUDE_ASM(menuMesBandCheckActive);
+
+#ifdef NON_MATCHING
+/* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
+void menuMesBandOpen(void)
+{
+    if (!sysCallbackCheck((s32)menuMesBandUpdate)) {
+        menuMesBandWork[0] = 1;
+        menuMesBandWork[2] = 272;
+        menuMesBandWork[3] = 0;
+        menuMesBandWork[4] = 0;
+        menuMesBandWork[1] = 0;
+        sysCallbackAdd((void (*)())menuMesBandUpdate, 0);
+    }
+}
+#else
 INCLUDE_ASM(menuMesBandOpen);
+#endif
+
 INCLUDE_ASM(menuMesBandCloseGet);
 
 s32 menuMesBandCloseGetB(void)
@@ -249,7 +357,25 @@ s32 menuMesBandCloseGetB(void)
     return menuMesBandWork[0] == 2;
 }
 
+#ifdef NON_MATCHING
+/* 5 of 33 words differ: return type is void in retail (proto_fixes); store order [3] hoisted, 5 words */
+s32 *menuMesBandClose(s32 a1)
+{
+    if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {
+        menuMesBandWork[0] = 3;
+    } else {
+        sysCallbackRemove((void (*)())menuMesBandUpdate);
+        menuMesBandWork[4] = 0;
+        menuMesBandWork[0] = 0;
+        menuMesBandWork[1] = 0;
+        menuMesBandWork[2] = 0;
+        menuMesBandWork[3] = 0;
+    }
+}
+#else
 INCLUDE_ASM(menuMesBandClose);
+#endif
+
 INCLUDE_ASM(qstSetNpcFlagGet);
 
 void qstSetNpcFlag(s32 a1)
@@ -295,7 +421,11 @@ void evtLoadPicPreNop(void)
 
 INCLUDE_ASM(evtLoadPic);
 INCLUDE_ASM(menuCheckMesPicActiveProc);
-INCLUDE_ASM(menuCheckMesPicActive);
+
+s32 menuCheckMesPicActive(void)
+{
+    return menuMesPicWork > 0;
+}
 
 void menuMesPicRequestClose()
 {
@@ -361,7 +491,18 @@ void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
 
 INCLUDE_ASM(menuDrawSpriteGlow);
 INCLUDE_ASM(menuDrawSideArrow);
-INCLUDE_ASM(menuGetStrLen);
+
+s32 menuGetStrLen(u8 *str)
+{
+    s32 len;
+
+    len = 0;
+    while (str[0] != 0xFF || str[1] != 0xFF) {
+        str += 2;
+        len += 2;
+    }
+    return len;
+}
 
 #ifdef NON_MATCHING
 /* 48 of 46 words differ: correct C; gcc makes dst a pointer IV (move t2,a0) where retail keeps dst+j each iter; 48 vs 46 words, pointer locals tried (worse) */
@@ -512,7 +653,20 @@ INCLUDE_ASM(menuUpdateSidePanels);
 INCLUDE_ASM(menuDrawNumberSmall);
 INCLUDE_ASM(menuDrawNumber);
 INCLUDE_ASM(menuDrawNumberAdd);
+
+#ifdef NON_MATCHING
+/* 79 of 94 words differ: inline per-bar helper called twice gets closest (79 off, 2 reg-only); target block layout differs, wait path out of line */
+s32 menuUpdateBarMoves(void)
+{
+    s32 a = UpdateBarMove(&menuBarMoves[0]);
+    s32 b = UpdateBarMove(&menuBarMoves[1]);
+
+    return a | b;
+}
+#else
 INCLUDE_ASM(menuUpdateBarMoves);
+#endif
+
 INCLUDE_ASM(menuUpdateSubBarMove);
 INCLUDE_ASM(menuCheckConfirm);
 INCLUDE_ASM(menuDialogRunYesNo);
@@ -1016,7 +1170,55 @@ INCLUDE_ASM(cmpInitSidePanelMoves);
 INCLUDE_ASM(mmpModeWinInitProc);
 INCLUDE_ASM(menuMoneyWinStartMoveProc);
 INCLUDE_ASM(menuMoneyWinStartMove);
+
+#ifdef NON_MATCHING
+/* 90 of 103 words differ: 90/103 words off: uses 3 saved regs vs target 2 (s0 base, s1 hi); local base pointer variant no better */
+s32 menuStartBarMoveIn(void)
+{
+    s32 frames;
+
+    menuBarMoves[0].y = -1572864;
+    menuBarMoves[0].state = 1;
+    menuBarMoves[0].x = 0;
+    menuBarMoves[0].toX = 0;
+    menuBarMoves[0].toY = 0;
+    menuBarMoves[0].wait = 0;
+    frames = 8;
+    if (sysGetFrameInterval()) {
+        frames = 4;
+        menuBarMoves[0].wait /= 2;
+    }
+    menuBarMoves[0].value = 80;
+    menuBarMoves[0].frames = frames;
+    menuBarMoves[0].alphaTarget = 50;
+    menuBarMoves[1].state = 1;
+    menuBarMoves[0].alpha = 0;
+    menuBarMoves[1].x = 0;
+    menuBarMoves[1].y = 0;
+    menuBarMoves[1].toX = 0;
+    menuBarMoves[1].toY = 0;
+    menuBarMoves[1].wait = 0;
+    menuBarMoves[0].alphaStep = 3276800 / frames;
+    menuBarMoves[0].stepX = (menuBarMoves[0].toX - menuBarMoves[0].x) / frames;
+    menuBarMoves[0].stepY = (menuBarMoves[0].toY - menuBarMoves[0].y) / frames;
+    frames = 8;
+    if (sysGetFrameInterval()) {
+        frames = 4;
+        menuBarMoves[1].wait /= 2;
+    }
+    menuBarMoves[1].value = 80;
+    menuBarMoves[1].alphaTarget = 50;
+    menuBarMoves[1].frames = frames;
+    menuBarMoves[1].alpha = 0;
+    menuBarMoves[1].alphaStep = 3276800 / frames;
+    menuBarMoves[1].stepX = (menuBarMoves[1].toX - menuBarMoves[1].x) / frames;
+    menuBarMoves[1].stepY = (menuBarMoves[1].toY - menuBarMoves[1].y) / frames;
+    return 80;
+}
+#else
 INCLUDE_ASM(menuStartBarMoveIn);
+#endif
+
 INCLUDE_ASM(menuStartBarMoveOut);
 
 #ifdef NON_MATCHING

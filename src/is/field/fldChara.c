@@ -1,8 +1,10 @@
 #include "common.h"
+#include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(fldDrawObjsProc);
 INCLUDE_ASM(fldDrawObjsSet);
@@ -268,15 +270,47 @@ INCLUDE_ASM(fldCmdCHARAWAITCalc);
 #endif
 
 INCLUDE_ASM(fclSummonEffectSetCharaAnimeSet);
-INCLUDE_ASM(fldObjTurnDir);
-INCLUDE_ASM(fldObjFaceObj);
+
+void fldObjTurnDir(fldObjTurnDirWork_t *a1, s32 a2)
+{
+    if (a1) {
+        a1->value = (unkWork7->objTurnDirPtr->value + a2) % 8;
+    }
+}
+
+void fldObjFaceObj(fldObjFaceObjWork_t *a1, fldObjFaceObjWorkB_t *a2)
+{
+    u16 value;
+    u16 posX;
+    s16 dz;
+
+    if (a1) {
+        if (a2) {
+            value = a2->value;
+            posX = a1->posX;
+            dz = a2->valueB - a1->posZ;
+            a1->baseDir = a1->dirFromVector;
+            a1->dirFromVector = fldGetDirFromVector((s16)(value - posX), dz);
+        }
+    }
+}
+
 INCLUDE_ASM(fldObjSetPalette);
 INCLUDE_ASM(fldCmdWALKDEFSet);
 INCLUDE_ASM(fldSetAllWalkMode);
 INCLUDE_ASM(fldObjSetWalkOnHit);
 INCLUDE_ASM(fldCmdUNFREESet);
-INCLUDE_ASM(fldObjSetFlagsGet);
-INCLUDE_ASM(fldObjSetFlags);
+
+dbgEditorMoveCharaWork_t *fldObjSetFlagsGet(void)
+{
+    return unkWork7->ptrB;
+}
+
+void fldObjSetFlags(u8 flags)
+{
+    unkWork7->objFlags |= flags;
+}
+
 INCLUDE_ASM(fldObjClearFlags);
 INCLUDE_ASM(sysRunRequestSet);
 INCLUDE_ASM(sysRunRequestSetB);
@@ -320,9 +354,66 @@ INCLUDE_ASM(fldCmdWAVFADSETtProc);
 INCLUDE_ASM(fldObjSetShadowSize);
 INCLUDE_ASM(fldObjLoadBank);
 INCLUDE_ASM(fldCmdTAIKIOFFALLProc);
+
+#ifdef NON_MATCHING
+/* 18 of 15 words differ: retail j into loop middle (rotated while); do-while/while/for all give strength-reduced or inverted loops */
+void *fldGetCharaBank(s32 a1)
+{
+    u8 *p = fldCharaBankIdList;
+
+    do {
+        if (a1 == *p++) {
+            return fldCharaBank_0;
+        }
+    } while (p != fldObjMoveAnimeIds);
+    return fldCharaBank_1;
+}
+#else
 INCLUDE_ASM(fldGetCharaBank);
+#endif
+
 INCLUDE_ASM(fldCmdMOVEXYZProc);
+
+#ifdef NON_MATCHING
+/* 45 of 84 words differ: first draft 45/84 off; condition order and loop vs pointer compare differ; target loop bound is fldObjMoveAnimeIds pointer */
+s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
+{
+    s32 i;
+    s32 r;
+
+    if (sndEventSoundOn) {
+        if (a1 == 1) {
+            return 13;
+        }
+        if (a1 == 38 || a1 == 36 || a1 == 58) {
+            return 0;
+        }
+        if (a2 && a1 == 163) {
+            return 0;
+        }
+        if ((u32)(a1 - 379) < 29) {
+            return 7;
+        }
+        if (a1 == 40 || a1 == 39 || a1 == 90 || a1 == 453 || (u32)(a1 - 450) < 3 || a1 == 108
+            || (u32)(a1 - 355) < 24 || (u32)(a1 - 412) < 41) {
+            return 0;
+        }
+    }
+    for (i = 0; i < 24; i++) {
+        if (a1 == fldCharaBankIdList[i]) {
+            return 13;
+        }
+    }
+    r = sysRand();
+    if ((u32)(r % 6 - 3) >= 2) {
+        return r % 6 + 30;
+    }
+    return 30;
+}
+#else
 INCLUDE_ASM(dbgEditorInitWorkProc);
+#endif
+
 INCLUDE_ASM(dbgEditorInitWork);
 INCLUDE_ASM(fldCmdPEFECTProc);
 INCLUDE_ASM(fldObjLoadBankTaskProc);
@@ -334,7 +425,25 @@ INCLUDE_ASM(fldCmdALLMUKIProc);
 INCLUDE_ASM(fclSummonEffectStartAnimeCalc);
 INCLUDE_ASM(fldObjSetAnime);
 INCLUDE_ASM(fldObjStartMove);
+
+#ifdef NON_MATCHING
+/* 3 of 36 words differ: local dir[5] init is .rodata copy, target copies from fldObjDirTable symbol; only symbol differs */
+void fldCmdKAOProc(char *a1, s32 index)
+{
+    s32 dir[5] = { 4, 3, 0, 1, 2 };
+    s32 v;
+
+    if (a1) {
+        v = dir[index];
+        fldObjSetAnime((fldLoadCharaBankWork_t *)a1, v, 1);
+        a1[1] = v;
+        fldObjSetAnimeDir((fldLoadCharaBankWork_t *)a1);
+    }
+}
+#else
 INCLUDE_ASM(fldCmdKAOProc);
+#endif
+
 INCLUDE_ASM(fldCmdCHARAProc);
 INCLUDE_ASM(fldLoadCharaBank);
 INCLUDE_ASM(fldObjCreateSprite);

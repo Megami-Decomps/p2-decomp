@@ -1,23 +1,33 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "battle/btlPersona.h"
 #include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
+#include "lib/cri/cri.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/libm/libm.h"
 #include "lib/sceGiq/sceGiq.h"
+#include "lib/sceGu/sceGu.h"
 #include "lib/sceGu/sceGuCallback.h"
+#include "lib/sceGu/sceGuDrawBuffer.h"
 #include "lib/sceGu/sceGuDrawBuffer2.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGu/sceGuSwapBuffers.h"
 #include "lib/sceGu/sceGuTerm.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
+#include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "store/storeNet.h"
 #include "system/sysBoot.h"
@@ -113,7 +123,22 @@ INCLUDE_ASM(utlGetVecAngle);
 INCLUDE_ASM(sysExitCallback);
 INCLUDE_ASM(sysRegisterExitCallback);
 INCLUDE_ASM(sysDeleteExitCallback);
-INCLUDE_ASM(sysPowerCallback);
+
+s32 sysPowerCallback(s32 a1, s32 flags)
+{
+    if (flags & 0x10000) {
+        if (sysPowerState) {
+            sysPowerState = 2;
+        }
+        return 0;
+    }
+    if ((flags & 0x20000) == 0 || !sysPowerState) {
+        return 0;
+    }
+    sysPowerState = 3;
+    return 0;
+}
+
 INCLUDE_ASM(sysRegisterPowerCallback);
 INCLUDE_ASM(sysUpdateFrame);
 
@@ -211,7 +236,41 @@ INCLUDE_ASM(sysWaitFrame);
 INCLUDE_ASM(sysCopyWords);
 INCLUDE_ASM(sysCopyBlockRows);
 INCLUDE_ASM(sysClearClockRecs);
+
+#ifdef NON_MATCHING
+/* 41 of 43 words differ: pseudocode shape ok; gcc inlines memset(p,0,24) as 6 stores, retail calls memset (alignment-1 dest?); void* cast no help */
+void sysCallbackRemoveGroup(u8 a1)
+{
+    s32 group;
+    crtCallback_t *p;
+    crtCallback_t *cur;
+    s32 i;
+
+    group = a1;
+    if (group) {
+        if (group < 3) {
+            p = sysCallbackTable;
+            do {
+                for (i = p->group;; i = p->group) {
+                    cur = p++;
+                    if (i != group) {
+                        break;
+                    }
+                    memset(cur, 0, sizeof(crtCallback_t));
+                    if ((u8 *)p == sysCallbackWork) {
+                        return;
+                    }
+                }
+            } while ((u8 *)p != sysCallbackWork);
+        }
+    } else {
+        memset(sysCallbackTable, 0, sizeof(sysCallbackTable));
+    }
+}
+#else
 INCLUDE_ASM(sysCallbackRemoveGroup);
+#endif
+
 INCLUDE_ASM(sysCallbackRunPost);
 
 #ifdef NON_MATCHING
@@ -250,7 +309,24 @@ INCLUDE_ASM(sysCallbackAddPreCount);
 #endif
 
 INCLUDE_ASM(sysCallbackRemoveSet);
+
+#ifdef NON_MATCHING
+/* 3 of 18 words differ: splicer fixed; 3 off: retail beq+nop where gcc fills a beql delay slot with the func load, and a nop vs move v0,zero at the end */
+void (*sysCallbackRemove(void (*a1)()))()
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++) {
+        if (sysCallbackTable[i].phase && sysCallbackTable[i].func == a1) {
+            sysCallbackTable[i].phase = 0;
+            return sysCallbackTable[i].func;
+        }
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM(sysCallbackRemove);
+#endif
 
 s32 sysCallbackCheck(s32 a1)
 {
@@ -314,7 +390,47 @@ INCLUDE_ASM(sysSortPairsDesc);
 INCLUDE_ASM(sysSortKeyedDesc);
 INCLUDE_ASM(sysSortPairsAsc);
 INCLUDE_ASM(sysSortKeyedAsc);
-INCLUDE_ASM(sysConvertRgb555To8888);
+
+char *sysConvertRgb555To8888(u16 *a1, s32 a2, s32 a3)
+{
+    s32 n = a2 * a3;
+    char *result = sysMemZalloc(4 * n);
+    u16 *src;
+    u32 *dst;
+    s32 i;
+
+    if (n) {
+        src = a1;
+        dst = (u32 *)result;
+        for (i = 0; i != n; i++) {
+            u32 c = *src;
+            s32 r = (c >> 10) & 0x1F;
+            s32 b = c & 0x1F;
+            s32 g = (c >> 5) & 0x1F;
+
+            if (c) {
+                if (b) {
+                    b = 8 * b + 7;
+                }
+                b |= 0xFF000000;
+                if (g) {
+                    g = 8 * g + 7;
+                }
+                b |= g << 8;
+                if (r) {
+                    r = 8 * r + 7;
+                }
+                *dst = b | (r << 16);
+            } else {
+                *dst = 0;
+            }
+            src++;
+            dst++;
+        }
+    }
+    return result;
+}
+
 INCLUDE_ASM(sysConvertRgb555To4444);
 INCLUDE_ASM(sysConvertRgbToInit);
 INCLUDE_ASM(sysCreateGim);
@@ -433,7 +549,13 @@ s32 sysTaskGetMain(void)
 }
 
 INCLUDE_ASM(sysTaskGetMainProc);
-INCLUDE_ASM(sysClockReset);
+
+void sysClockReset(void)
+{
+    sceRtcGetCurrentClockLocalTime(&sysClockDateTime);
+    sceRtcGetTick(&sysClockDateTime, &sysClockStartTick);
+}
+
 INCLUDE_ASM(sysAddPlayTime);
 INCLUDE_ASM(sysClockGetElapsedSec);
 INCLUDE_ASM(sysClockGetElapsedFrames);
@@ -449,16 +571,95 @@ char *sysGetGameBufEntryGet(s32 index)
 }
 
 INCLUDE_ASM(sysGetGameBufEntryLoad);
+
+#ifdef NON_MATCHING
+/* 112 of 127 words differ: pseudocode shape; delay slot after memset (retail li a2 in slot, ours lui s0) and block1 store order shift everything by one word */
+void sysGameInit(void)
+{
+  menuResetWork();
+  memset(sysGameBuf, 0, sizeof(sysGameBuf));
+  sysGameLoadCount = 1;
+  sysGameLoadFileBase = 277;
+  sysGameLoadSlot = 1;
+  fileBnpStartLoad(7000, cmbCharaTable, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysFlushStart();
+  sysGameLoadSlot = 2;
+  sysGameLoadCount = 18;
+  sysGameLoadFileBase = 278;
+  fileBnpStartLoad(7000, sysGameBnpFiles2, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysGameLoadSlot = 3;
+  sysGameLoadCount = 13;
+  sysGameLoadFileBase = 280;
+  fileBnpStartLoad(7000, sysGameBnpFiles1, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysGameLoadSlot = 4;
+  sysGameLoadCount = 7;
+  sysGameLoadFileBase = 282;
+  fileBnpStartLoad(7000, sysGameBnpFiles0, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysGameLoadSlot = 5;
+  sysGameLoadCount = 28;
+  sysGameLoadFileBase = 284;
+  fileBnpStartLoad(7000, sysGameFuncTable, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysGameLoadSlot = 6;
+  sysGameLoadCount = 24;
+  sysGameLoadFileBase = 286;
+  fileBnpStartLoad(7000, sysGameBnpFiles3, sysGetGameBufEntryLoad);
+  fileBnpLoadWait();
+  sysFlushStart();
+  sysGameInitLoad();
+  sndInitSystemSe();
+  memset(sysFlags, 0, 0x408u);
+  menuMoneyWinGetTextNop();
+  qstInitSaveHeaders();
+  mapResetDrawParams();
+  gteInitDepthScale();
+  sysBootHideSaveText();
+  sysMainTask = sysTaskBoot;
+  sysFlushPendingFrames();
+}
+#else
 INCLUDE_ASM(sysGameInit);
-INCLUDE_ASM(sysInitPlayClock);
-INCLUDE_ASM(sysPadInit);
+#endif
+
+void sysInitPlayClock(void)
+{
+    sysClearClockRecs(0);
+    sysCallbackRemoveGroup(0);
+    sysPlayTime = 0;
+    sysMainTask = sysGameInit;
+    sceRtcGetCurrentClockLocalTime(&sysClockDateTime);
+    sceRtcGetTick(&sysClockDateTime, &sysClockStartTick);
+}
+
+void sysPadInit(void)
+{
+    s32 *p;
+
+    sysPadFlag = 0;
+    sceCtrlSetSamplingMode(1);
+    sceCtrlSetSamplingCycle(0);
+    sceCtrlSetIdleCancelThreshold(64, -1);
+    p = sysPadRepeatDelays;
+    do {
+        *p = 12;
+        p++;
+    } while (p != sysPadState);
+}
 
 u32 sysGetPadHeld()
 {
   return sysPadHeld;
 }
 
-INCLUDE_ASM(sysPadGetPressedBits);
+s32 sysPadGetPressedBits(void)
+{
+    return ~sysPadHeldPrev & sysPadHeld;
+}
+
 INCLUDE_ASM(sysPadGetTriggerBits);
 INCLUDE_ASM(dbgPadCheckHeld);
 INCLUDE_ASM(sysPadCheckPressed);
@@ -733,8 +934,42 @@ s32 sysGetFrameVblanks(void)
 }
 
 INCLUDE_ASM(drawGuFillRect);
-INCLUDE_ASM(sysReadFrameVcount);
+
+void sysReadFrameVcount(void)
+{
+    sysFrameVcount = sceDisplayGetVcount();
+}
+
+#ifdef NON_MATCHING
+/* 72 of 76 words differ: far off: target has an aligned loop (lw/sw) and an unaligned loop (lwl/lwr, needs packed struct, none in project types) selected at runtime; drafted single loop */
+void sysReadFrameVcountProc(u32 *a1)
+{
+    s32 offset;
+    sysSetBattleEncounterWork_t *src;
+    sysSetBattleEncounterWork_t *end;
+    u32 *dst;
+    u32 *px;
+
+    offset = 0;
+    if (sysFrameCount % 2 != 1) {
+        offset = 0x88000;
+    }
+    src = (sysSetBattleEncounterWork_t *)((u8 *)sceGeEdramGetAddr() + offset);
+    end = src + 0xBF40;
+    dst = a1;
+    do {
+        *(sysSetBattleEncounterWork_t *)dst = *src;
+        src++;
+        dst += 4;
+    } while (src != end);
+    for (px = a1; px != a1 + 0x2FD00; px++) {
+        *px |= 0xFF000000;
+    }
+}
+#else
 INCLUDE_ASM(sysReadFrameVcountProc);
+#endif
+
 INCLUDE_ASM(sysInvertFrameBuf);
 
 void sysReadFrameVcountNop(s32 a1)
@@ -773,7 +1008,61 @@ INCLUDE_ASM(sysGuSetView);
 #endif
 
 INCLUDE_ASM(sysGuBeginFrame);
+
+#ifdef NON_MATCHING
+/* 12 of 147 words differ: only 12 words: float literal relocs lit_F* vs .rodata.cst4 (as other float rows); code matches */
+void sysGuInit(void)
+{
+  f32 pos[4];
+  sysFrameInterval = 1;
+  sceKernelChangeCurrentThreadAttr(0, 0x4000u);
+  sceGuInit();
+  sceGuDisplay(0);
+  sceGuStart(GU_DIRECT, &sysGuBuf, 0x100000);
+  sceGuDrawBuffer(GU_PSM_8888, NULL, 512);
+  sceGuDispBuffer(480, 272, (void *)0x88000, 512);
+  sceGuDepthBuffer((void *)0x110000, 512);
+  sceGuOffset(0x710u, 0x778u);
+  sceGuViewport(2048, 2048, 480, 272);
+  sceGuDepthRange(50000, 10000);
+  sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+  sceGuEnable(GU_BLEND);
+  sceGuScissor(0, 0, 480, 272);
+  sceGuEnable(GU_SCISSOR_TEST);
+  sceGuDepthFunc(7);
+  sceGuEnable(GU_DEPTH_TEST);
+  sceGuFrontFace(0);
+  sceGuShadeModel(1);
+  sceGuEnable(GU_CLIP_PLANES);
+  sceGuLightColor(0, GU_DIFFUSE, 0xFFC0C0C0);
+  sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFF);
+  pos[0] = -1.0;
+  pos[1] = 1.0;
+  pos[2] = 1.0;
+  sceGuLight(0, 0, 6, pos);
+  sceGuEnable(GU_LIGHT0);
+  sceGuEnable(GU_LIGHTING);
+  sceGuAmbient(0xFF808080);
+  sceGuColor(0xFFFFFFFF);
+  sceGumSetMatrixStack(&sysGuMatrix, 8, 8, 32, 0);
+  sceGumMatrixMode(GU_PROJECTION);
+  sceGumLoadIdentity();
+  sysGuFovDeg = 30.0;
+  sceGumPerspective(0.5235988f, 1.7647059f, 1.0f, 100.0f);
+  sceGumMatrixMode(GU_MODEL);
+  sceGuClearColor(0xFF000000);
+  sceGuClearDepth(0);
+  sceGuClearStencil(0);
+  sceGuFinish();
+  sceGuSync(0, 0);
+  sceDisplayWaitVblankStartCB();
+  sceDisplaySetMode(0, 480, 272);
+  sysGuFlag = 0;
+  sysGuState = 0;
+}
+#else
 INCLUDE_ASM(sysGuInit);
+#endif
 
 #ifdef NON_MATCHING
 /* 34 of 110 words differ: 30 of 34 register-only (retail one more temp around the load pct block); n == 0 early return fixed the size; inner loop is sysUpdateVcount inlined */
@@ -890,7 +1179,16 @@ s32 dbgOverlayDraw(void)
 INCLUDE_ASM(dbgOverlayDraw);
 #endif
 
-INCLUDE_ASM(sysMemInitTables);
+void sysMemInitTables(void)
+{
+    sysMemAllocCount = 0;
+    sysMemAlloc16Count = 0;
+    sysMemInitTablesUnread = 0;
+    memset(sysMemAllocPtrs, 0, sizeof(sysMemAllocPtrs));
+    memset(sysMemAllocSizes, 0, sizeof(sysMemAllocSizes));
+    memset(sysMemInitBuf, 0, sizeof(sysMemInitBuf));
+    sysMemUsedBytes = 0;
+}
 
 char *sysMemAlign(u32 a1, size_t a2)
 {
@@ -937,7 +1235,30 @@ char *sysMemZallocGiq(size_t a1)
 }
 
 INCLUDE_ASM(sysMemFree);
+
+#ifdef NON_MATCHING
+/* 1 of 33 words differ: register-only: bne operand order, *p++ != a1 and a1 != *p++ both give s0,v0 */
+void sysMemFree_1(void *a1)
+{
+    void **p;
+    s32 i;
+
+    if (a1) {
+        p = sysMemAllocPtrs;
+        i = 0;
+        while (a1 != *p++) {
+            if (++i == 2048) {
+                goto done;
+            }
+        }
+        memset(a1, 221, sysMemAllocSizes[i]);
+done:
+        free(a1);
+    }
+}
+#else
 INCLUDE_ASM(sysMemFree_1);
+#endif
 
 #ifdef NON_MATCHING
 /* 1 of 33 words differ: bne operand order only; tried while/for/goto, *p++ != a1, cur==a1 */
@@ -1035,7 +1356,11 @@ void fileClearCriErrFlag(void)
 
 INCLUDE_ASM(fileCriErrCallback);
 INCLUDE_ASM(fileIoctlSetKey);
-INCLUDE_ASM(sysMemZallocCallback);
+
+char *sysMemZallocCallback(s32 a1, size_t a2)
+{
+    return sysMemZalloc2(a2, 1);
+}
 
 void sysMemFreeCallback(void *obj, void *ptr)
 {
@@ -1050,10 +1375,80 @@ INCLUDE_ASM(cpkGetFileSize);
 INCLUDE_ASM(cpkGetBinderSize);
 INCLUDE_ASM(cpkGetBinderSizeProc);
 INCLUDE_ASM(cpkOpenPackProc);
+
+#ifdef NON_MATCHING
+/* 184 of 186 words differ: a1 stored to stack and tested after bind, two identical wait loops in target (a1!=0 and a1==0); ours single loop, 184/186 off */
+void cpkOpenPack(s32 a1)
+{
+    u32 size[4];
+
+    criFsBinder_Create((s32 *)&cpkBinderHn);
+    cpkOpenPackFlagC = 0;
+    cpkOpenPackFlagD = 0;
+    sprintf((char *)cpkInstallPath, "ms0:/PSP/SAVEDATA/%s%s/%s", "NPJH50329", "INST", "I020.DAT");
+    sprintf(cpkPackPath, "disc0:/PSP_GAME/USRDIR/pack/%s", "P2PT_ALL.cpk");
+    criFsBinder_GetWorkSizeForBindCpkByIdProc(0, (char *)cpkInstallPath, cpkOpenPackFlagC, (s32)cpkPackPath, (size_t *)&cpkOpenPackValueB);
+    cpkOpenPackValueB = (cpkOpenPackValueB + 31) / 32 * 32;
+    cpkMemBuf = sysMemZalloc2(cpkOpenPackValueB, 1);
+    sprintf((char *)cpkInstallPath, "ms0:/PSP/SAVEDATA/%s%s/%s", "NPJH50329", "INST", "I020.DAT");
+    sprintf(cpkPackPath, "disc0:/PSP_GAME/USRDIR/pack/%s", "P2PT_ALL.cpk");
+    cpkOpenPackProcB(cpkOpenPackFlagD, (char *)cpkInstallPath, cpkOpenPackFlagC, cpkPackPath, (s32)cpkMemBuf, cpkOpenPackValueB, &cpkPackSize);
+    sysMemFree_0(cpkMemBuf);
+    cpkMemBuf = NULL;
+    cpkMemWork = (btlFusionCondWork_t *)sysMemZalloc2(cpkPackSize, 1);
+    for (;;) {
+        sprintf((char *)cpkInstallPath, "ms0:/PSP/SAVEDATA/%s%s/%s", "NPJH50329", "INST", "I020.DAT");
+        sprintf(cpkPackPath, "disc0:/PSP_GAME/USRDIR/pack/%s", "P2PT_ALL.cpk");
+        criFsBinder_BindCpkAllocWork((s32)cpkBinderHn, cpkOpenPackFlagD, (char *)cpkInstallPath, cpkOpenPackFlagC, cpkPackPath, cpkMemWork, cpkPackSize, &cpkBinderId);
+        for (;;) {
+            criFsBinder_GetStatus(cpkBinderId, cpkBinderStatus);
+            if (cpkBinderStatus[0] == 2) {
+                size[0] = 0;
+                mfci_get_adr_size(cpkBinderId, size);
+                return;
+            }
+            if (cpkBinderStatus[0] == 6) {
+                criFsBinder_Unbind(cpkBinderId);
+                break;
+            }
+            criFs_ExecuteMain();
+            sceKernelDelayThreadCB(10000);
+        }
+    }
+}
+#else
 INCLUDE_ASM(cpkOpenPack);
+#endif
+
 INCLUDE_ASM(fileInitCri);
 INCLUDE_ASM(fileInit);
+
+#ifdef NON_MATCHING
+/* 2 of 39 words differ: 2 reg-only: cpkBinderHn lui into v1 (ours v0); decl order swap worse */
+s32 cpkReopenPack(void)
+{
+    s32 result;
+    u32 size;
+
+    criFsBinder_Unbind(cpkBinderId);
+    criFsBinder_Destroy(cpkBinderHn);
+    sysMemFree_0(cpkMemWork);
+    cpkMemWork = NULL;
+    cpkOpenPack(1);
+    cpkReopenPackProc(cpkBinderId, (u32 *)&result);
+    size = 0;
+    mfci_get_adr_size(cpkBinderId, &size);
+    if (!result) {
+        size = 0;
+        mfci_get_adr_size(cpkBinderId, &size);
+        return size == 0;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(cpkReopenPack);
+#endif
+
 INCLUDE_ASM(cpkCheckReopenPack);
 INCLUDE_ASM(packCheckSignature);
 
@@ -1081,7 +1476,69 @@ INCLUDE_ASM(fileLoad);
 INCLUDE_ASM(fileLoadRetry);
 INCLUDE_ASM(packLoad);
 INCLUDE_ASM(fileOpenUmd);
+
+#ifdef NON_MATCHING
+/* 99 of 103 words differ: correct C; retail reads sysCheckPspFileCountB first and shares one epilogue (func_0880A1E0 alabel: v0=a0); not tuned */
+s32 sysCheckPspFile(const char *a1, char **a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+{
+    s32 r;
+    s32 *p;
+    s32 off;
+    s32 *sz;
+    s32 i;
+    u32 n;
+    char key[16];
+
+    if (sysCheckPspFileCountB) {
+        if (sysCheckPspFileCountB != 1) {
+            return 0;
+        }
+        p = (s32 *)*a2;
+        strcpy(key, "PSPCHECK");
+        if (p) {
+            off = 4 * *p + 4;
+            if ((off & 0xF) != 0) {
+                off = (off & ~0xF) + 16;
+            }
+            sz = p + 1;
+            if (a3 > 0) {
+                i = 0;
+                do {
+                    n = *sz;
+                    i++;
+                    sz++;
+                    if ((n & 0xF) != 0) {
+                        n = (n & ~0xF) + 16;
+                    }
+                    off += n;
+                } while (a3 != i);
+            }
+            if (p[a3 + 1] == 10 && !strncmp((char *)p + off, key, 8) && sysCheckPspFileValueB == a4) {
+                sysCheckPspFileCountB = 0;
+                return 1;
+            }
+        }
+        sysCheckPspFileCountB = 0;
+        if (p) {
+            sysMemFree_0(p);
+        }
+        sceKernelDelayThreadCB(200000);
+        return 0;
+    }
+    r = fileOpenUmd(a1, a2, &sysCheckPspFileValueB, a4, a3, a6, a7, a8);
+    if (r < 0) {
+        return -1;
+    }
+    if (r != 1) {
+        return 0;
+    }
+    sysCheckPspFileCountB++;
+    return 0;
+}
+#else
 INCLUDE_ASM(sysCheckPspFile);
+#endif
+
 INCLUDE_ASM(fileUpdateLoadById);
 INCLUDE_ASM(fileUpdateLoadByIdAlloc);
 INCLUDE_ASM(fileLoadByIdWait);
@@ -1134,7 +1591,19 @@ INCLUDE_ASM(drawCmdClearLayers);
 #endif
 
 INCLUDE_ASM(drawFreePicture);
+
+#ifdef NON_MATCHING
+/* 14 of 17 words differ: store order and a3*a4 operand order tried; target mult a3,a4 then lui order differs */
+u8 *drawSetPictureClut(s32 index, s32 a2, s16 a3, s16 a4)
+{
+    drawPictureSizes[index] = a3 * a4;
+    drawPictureClutBuf[index] = (void *)a2;
+    drawPictureTintFlags[index] = 0;
+    return drawPictureTintFlags;
+}
+#else
 INCLUDE_ASM(drawSetPictureClut);
+#endif
 
 s32 drawGetPictureClut(s32 index)
 {
@@ -1349,7 +1818,18 @@ void drawFadeInBlack(s32 frames)
 }
 
 INCLUDE_ASM(drawFadeInBlackRange);
-INCLUDE_ASM(drawFadeOutBlack);
+
+s32 drawFadeOutBlack(s32 a1)
+{
+    drawFadeLayer = 3;
+    if (drawFadeLevel != 255) {
+        drawFadeTarget = 255;
+        drawFadeState = 2;
+        drawFadeFrames = a1;
+        drawFadeLevel = 0;
+    }
+}
+
 INCLUDE_ASM(func_0880B498);
 INCLUDE_ASM(drawFadeInWhite);
 INCLUDE_ASM(drawFadeInWhiteRange);
@@ -1381,7 +1861,15 @@ s32 drawFadeOutWhiteRange(s32 a1, s32 a2, s32 a3, u32 a4)
 INCLUDE_ASM(drawFadeOutWhiteRange);
 #endif
 
-INCLUDE_ASM(drawResetFadeScaleProc);
+void drawResetFadeScaleProc(s32 *a1)
+{
+    sysReadFrameVcountProc(a1);
+    fldCmdTex_addrBuf = a1;
+    drawFadeBusy = 1;
+    drawFadeScaleX[0] = 4096;
+    drawFadeScaleY[0] = 4096;
+}
+
 INCLUDE_ASM(drawResetFadeScale);
 
 s32 drawGetFadeBusy(void)
@@ -1431,7 +1919,15 @@ INCLUDE_ASM(drawCreateInvertClut);
 INCLUDE_ASM(drawInvertPicturePalette);
 INCLUDE_ASM(drawSetPictureTexClut);
 INCLUDE_ASM(drawSetPictureTexInvert);
-INCLUDE_ASM(drawFadeWait);
+
+s32 drawFadeWait(void)
+{
+    do {
+        sysWaitFrame(0);
+    } while (drawFadeState);
+    return drawFadeState;
+}
+
 INCLUDE_ASM(drawTintPicturePalette);
 INCLUDE_ASM(drawCmdInit);
 
@@ -1607,7 +2103,87 @@ INCLUDE_ASM(drawCmdCreateSprite);
 
 INCLUDE_ASM(drawCmdCreateSpriteRec);
 INCLUDE_ASM(drawCmdCreateLineG2);
+
+#ifdef NON_MATCHING
+/* 248 of 273 words differ: retest */
+drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, float w, float h, float u, float v, float px, float py, float sx, float sy, float angle)
+{
+    drawCmd_t *cmd;
+    u32 u0;
+    u32 v0;
+    u32 u1;
+    u32 v1;
+    float s;
+    float c;
+    float left;
+    float top;
+    float right;
+    float bottom;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL) {
+            drawCmdLayerHead[layer] = cmd;
+        } else {
+            drawCmdLayerTail[layer]->next = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = layer;
+    cmd->type = type;
+    cmd->color = color;
+    u0 = u;
+    cmd->tv[0].u = u0;
+    v0 = v;
+    cmd->tv[0].v = v0;
+    u1 = u + w;
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = v + h;
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        h = h * (float)drawScreenScalePctY / 100.0f;
+        w = w * (float)drawScreenScalePctX / 100.0f;
+        x = (240.0f - x) * (float)drawScreenScalePctX / -100.0f + 240.0f;
+        y = (136.0f - y) * (float)drawScreenScalePctY / -100.0f + 136.0f;
+    }
+    right = sx * (w - px);
+    left = -px * sx;
+    s = sin(angle);
+    bottom = sy * (h - py);
+    top = -py * sy;
+    c = cos(angle);
+    x += px;
+    y += py;
+    cmd->tv[0].x = x + (left * c + top * s);
+    cmd->tv[0].y = y + (left * -s + top * c);
+    cmd->tv[0].z = 0;
+    cmd->tv[1].x = x + (right * c + top * s);
+    cmd->tv[1].y = y + (right * -s + top * c);
+    cmd->tv[1].z = 0;
+    cmd->tv[2].x = x + (left * c + bottom * s);
+    cmd->tv[2].y = y + (left * -s + bottom * c);
+    cmd->tv[2].z = 0;
+    cmd->tv[3].x = x + (right * c + bottom * s);
+    cmd->tv[3].y = y + (right * -s + bottom * c);
+    cmd->tv[3].z = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateQuad);
+#endif
+
 INCLUDE_ASM(menuDrawPartyStatusSlotDraw);
 
 drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float a6, float a7, float a8, float a9, float a10, float a11, float a12, float a13, float a14)
@@ -1616,7 +2192,79 @@ drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float
 }
 
 INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
+
+#ifdef NON_MATCHING
+/* 227 of 251 words differ: retest */
+drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, float angle)
+{
+    drawCmd_t *cmd;
+    u32 u0;
+    u32 v0;
+    u32 u1;
+    u32 v1;
+    float s;
+    float c;
+    float x0;
+    float y0;
+
+    if (p1 < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[p1] == NULL) {
+            drawCmdLayerHead[p1] = cmd;
+        } else {
+            drawCmdLayerTail[p1]->next = cmd;
+        }
+        drawCmdLayerTail[p1] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = p1;
+    cmd->type = p0;
+    cmd->color = p2;
+    u0 = p7;
+    cmd->tv[0].u = u0;
+    v0 = p8;
+    cmd->tv[0].v = v0;
+    u1 = p7 + p5;
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = p8 + p6;
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        p4 = (136.0f - p4) * (float)drawScreenScalePctY / -100.0f + 136.0f;
+        p3 = (240.0f - p3) * (float)drawScreenScalePctX / -100.0f + 240.0f;
+    }
+    s = sin(angle);
+    c = cos(angle);
+    x0 = 0.0f;
+    y0 = 0.0f;
+    cmd->tv[0].x = p3 + (x0 * c + y0 * s);
+    cmd->tv[0].y = p4 + (x0 * -s + y0 * c);
+    cmd->tv[0].z = 0;
+    cmd->tv[1].x = p3 + (p9 * c + y0 * s);
+    cmd->tv[1].y = p4 + (p9 * -s + y0 * c);
+    cmd->tv[1].z = 0;
+    cmd->tv[2].x = p3 + (x0 * c + p10 * s);
+    cmd->tv[2].y = p4 + (x0 * -s + p10 * c);
+    cmd->tv[2].z = 0;
+    cmd->tv[3].x = p3 + (p9 * c + p10 * s);
+    cmd->tv[3].y = p4 + (p9 * -s + p10 * c);
+    cmd->tv[3].z = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteRot);
+#endif
+
 INCLUDE_ASM(drawCmdCreateSpriteRotAt);
 
 #ifdef NON_MATCHING
@@ -1817,7 +2465,80 @@ INCLUDE_ASM(drawCmdCreateSpriteScaled);
 INCLUDE_ASM(drawFadeUpdate);
 INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
 INCLUDE_ASM(drawCmdCreateSpriteScalePct);
+
+#ifdef NON_MATCHING
+/* 168 of 208 words differ: retest */
+void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x1, float y1, float u, float v, float w, float h)
+{
+    drawCmd_t *cmd;
+    u32 u0;
+    u32 v0;
+    u32 u1;
+    u32 v1;
+    s16 sx0;
+    s16 sy0;
+    s16 sx1;
+    s16 sy1;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL) {
+            drawCmdLayerHead[layer] = cmd;
+        } else {
+            drawCmdLayerTail[layer]->next = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = layer;
+    cmd->type = -2;
+    cmd->color = color;
+    u0 = u;
+    cmd->tv[0].u = u0;
+    v0 = v;
+    cmd->tv[0].v = v0;
+    u1 = u + w;
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = v + h;
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        x0 = (240.0f - x0) * (float)drawScreenScalePctX / -100.0f + 240.0f;
+        y0 = (136.0f - y0) * (float)drawScreenScalePctY / -100.0f + 136.0f;
+        x1 = (float)drawScreenScalePctX * (240.0f - x1) / -100.0f + 240.0f;
+        y1 = (float)drawScreenScalePctY * (136.0f - y1) / -100.0f + 136.0f;
+    }
+    sx0 = x0;
+    sy0 = y0;
+    sx1 = x1;
+    sy1 = y1;
+    cmd->tv[0].z = 0;
+    cmd->tv[0].x = sx0;
+    cmd->tv[0].y = sy0;
+    cmd->tv[1].z = 0;
+    cmd->tv[1].y = sy0;
+    cmd->tv[1].x = sx1;
+    cmd->tv[2].x = sx0;
+    cmd->tv[2].z = 0;
+    cmd->tv[2].y = sy1;
+    cmd->tv[3].x = sx1;
+    cmd->tv[3].z = 0;
+    cmd->tv[3].y = sy1;
+}
+#else
 INCLUDE_ASM(drawCmdCreateRectScalePct);
+#endif
+
 INCLUDE_ASM(drawCmdCreatePolyG3);
 INCLUDE_ASM(drawCmdCreatePolyG4);
 INCLUDE_ASM(drawCmdAllocLayer);
@@ -1950,7 +2671,47 @@ INCLUDE_ASM(drawFreeAllPictures);
 INCLUDE_ASM(drawFreeScenePictures);
 INCLUDE_ASM(drawLoadPicture);
 INCLUDE_ASM(drawLoadPictureFile);
+
+#ifdef NON_MATCHING
+/* 38 of 66 words differ: 38 words: reg alloc of constants (1024/2/0x20000) differs; draft casts pad_8 (header_gaps: word member at 0x8) */
+void sndInitStreams(void)
+{
+    sndStream_t *s;
+    s32 i;
+    s32 dataSize;
+
+    s = sndStreamWork;
+    i = 0;
+    sndInitStreamsUnreadB = 0;
+    sndInitStreamsUnread[0] = 0;
+    do {
+        memset(s, 0, sizeof(sndStream_t));
+        s->channel = i;
+        s->thread = -1;
+        s->nextIndex = -1;
+        s->index = -1;
+        *(u32 *)s->pad_8 = 1024;
+        s->bufSize = 0x8000;
+        s->volume = 0x8000;
+        s->readState = 0;
+        s->stateByte = NULL;
+        if (i) {
+            dataSize = 0x20000;
+            s->dataSize = 0x20000;
+        } else {
+            sndStreamWork[0].dataSize = 0x40000;
+            dataSize = s->dataSize;
+        }
+        s->data = sysMemZalloc(dataSize + 4);
+        i++;
+        s->buf2 = sysMemZalloc(0x8004);
+        s++;
+    } while (i != 2);
+}
+#else
 INCLUDE_ASM(sndInitStreams);
+#endif
+
 INCLUDE_ASM(sndStreamDeleteThreads);
 INCLUDE_ASM(sndStreamSetStateByte);
 
@@ -1959,9 +2720,21 @@ s32 sndStreamGetStateByte(s32 index)
     return (s32)sndStreamWork[index].stateByte;
 }
 
-INCLUDE_ASM(sndStreamGetIndex);
-INCLUDE_ASM(sndStreamGetNextIndex);
-INCLUDE_ASM(sndStreamCheckActive);
+s32 sndStreamGetIndex(s32 ch)
+{
+    return sndStreamWork[ch].index;
+}
+
+s32 sndStreamGetNextIndex(s32 ch)
+{
+    return sndStreamWork[ch].nextIndex;
+}
+
+s32 sndStreamCheckActive(s32 index)
+{
+    return sndStreamWork[index].active;
+}
+
 INCLUDE_ASM(sndStreamReset);
 INCLUDE_ASM(cmpConfigUpdateInputSet);
 INCLUDE_ASM(sndStreamFadeVolumeSet);
@@ -1993,7 +2766,25 @@ INCLUDE_ASM(sndAtracPrintDecodePos);
 INCLUDE_ASM(sndResetBgmAtrac);
 INCLUDE_ASM(sndPollStreamFlags);
 INCLUDE_ASM(sndStreamStopFade);
+
+#ifdef NON_MATCHING
+/* 14 of 25 words differ: target copies &work[ch] into s0 (a2 stays for ifs); ours merges to one reg; tried s2=s copy, re-index */
+s32 sndStreamStop(s32 ch)
+{
+    sndStream_t *s = &sndStreamWork[ch];
+
+    if (s->active) {
+        s->nextIndex = -1;
+        s->busy = 1;
+        sceKernelSetEventFlag(s->eventFlag, 2);
+    }
+    sndStreamWork[ch].index = -1;
+    return -1;
+}
+#else
 INCLUDE_ASM(sndStreamStop);
+#endif
+
 INCLUDE_ASM(sndStreamRequest);
 
 #ifdef NON_MATCHING

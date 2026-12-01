@@ -81,11 +81,31 @@ INCLUDE_ASM(evtPoolFree);
 
 INCLUDE_ASM(dbgEditCollectHitsCalc);
 INCLUDE_ASM(evtInitObjPoolCalc);
-INCLUDE_ASM(evtInitObjPoolCalcB);
+
+s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3)
+{
+    s32 v[2];
+    s32 i;
+
+    v[0] = a2;
+    v[1] = a3;
+    for (i = 0; i < 2; i++) {
+        if (v[i] > a1) {
+            a1 = v[i];
+        }
+    }
+    return a1;
+}
+
 INCLUDE_ASM(evtInitObjPool);
 INCLUDE_ASM(evtDrawInit);
 INCLUDE_ASM(evtFindPoolObj);
-INCLUDE_ASM(fldCmdNGPGtGet);
+
+s32 fldCmdNGPGtGet(void)
+{
+    return (s32)(evtInitObjPoolPtr + 1);
+}
+
 INCLUDE_ASM(evtFindPoolObjDraw);
 INCLUDE_ASM(evtModelListInitProc);
 INCLUDE_ASM(evtModelListInitProcB);

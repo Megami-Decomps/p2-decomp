@@ -343,7 +343,22 @@ u32 mapMakeRgba_0(u8 r, u8 g, u8 b, s32 a)
     return r | (g << 8) | (b << 16) | (a << 24);
 }
 
+#ifdef NON_MATCHING
+/* 24 of 29 words differ: mostly literal pool relocs (.rodata.cst4 vs lit_ symbols, order); store order tried 2 ways */
+void mapResetDrawParams(void)
+{
+    mapProjW = 100.0f;
+    mapDepthScale = 0.25f;
+    mapResetDrawParamsUnreadB = 0.01f;
+    mapResetDrawParamsUnread = 1.0f;
+    mapDepthOfsScale = 400;
+    mapResetDrawParamsUnreadC = 25.0f;
+    mapPolyAlpha = 0x80000000;
+    mapVertexScale = 1.0f;
+}
+#else
 INCLUDE_ASM(mapResetDrawParams);
+#endif
 
 #ifdef NON_MATCHING
 /* 83 of 149 words differ: if/else with one return fixed the block order; left: f2/f3 swap in the view/proj sums (60 reg-only) and float literal relocs (lit_F*_08c12838..48). Untried: ScePspFVector4 locals for e/p (tmp variant) */

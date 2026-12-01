@@ -5,14 +5,53 @@
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fldAllocMapWork);
-INCLUDE_ASM(fldFreeMapWork);
+
+void fldFreeMapWork(void)
+{
+    s32 timeout;
+
+    if (fldMapHdrMode == 1 && fldMapHdr) {
+        sysMemFree(fldMapHdr);
+    }
+    if (fldMapWork) {
+        sysMemFree(fldMapWork);
+    }
+    fldMapHdr = NULL;
+    fldMapWork = NULL;
+    if (fldMemBuf) {
+        sysMemFree(fldMemBuf);
+        fldMemBuf = NULL;
+    }
+    if (fldMapWorkPtr) {
+        sysMemFree(fldMapWorkPtr);
+        fldMapWorkPtr = NULL;
+    }
+    fldQuestMapData = 0;
+    if (fldMapHdrBuf) {
+        sysMemFree(fldMapHdrBuf);
+    }
+    fldMapHdrBuf = NULL;
+    if (fldFloorData) {
+        sysMemFree(fldFloorData);
+    }
+    fldFloorData = NULL;
+    timeout = 60;
+    do {
+        sysWaitFrame(0);
+        timeout--;
+    } while ((sndCheckSe(32, 0) || sndCheckSe(32, 1) || sndCheckSe(32, 2)) && timeout);
+    sndFreeBank(32, 1);
+    cmbFreeEffectTex();
+}
 
 fldMapHdr_t *fldGetMapHdr(void)
 {
@@ -27,7 +66,27 @@ fldMapWork_t *fldGetMapWork(void)
 INCLUDE_ASM(fldSetupTempMapBuf);
 INCLUDE_ASM(fldGetCellRoom);
 INCLUDE_ASM(fldGetFloorRooms);
+
+#ifdef NON_MATCHING
+/* 10 of 16 words differ: end bound cmbSlideResume addr loaded first, table loaded via +1dc reloc; tried end local, decl order */
+void fldClearTexPages(void)
+{
+    u32 *t = fldTextureTable;
+    u32 *p = fldTexPageTable;
+
+    do {
+        p[0] = 0;
+        p[3] = 0;
+        p[6] = 0;
+        p[9] = 0;
+        p += 12;
+        *t++ = 0;
+    } while (p != (u32 *)&cmbSlideResume[0]);
+}
+#else
 INCLUDE_ASM(fldClearTexPages);
+#endif
+
 INCLUDE_ASM(fldSaveTexPages);
 INCLUDE_ASM(fldRestoreTexPages);
 
@@ -364,7 +423,28 @@ INCLUDE_ASM(fldChangeFloor);
 INCLUDE_ASM(cmbLoadExitRoomFloor);
 INCLUDE_ASM(fldLoadTexPage);
 INCLUDE_ASM(fldMapViewInit);
+
+#ifdef NON_MATCHING
+/* 1 of 37 words differ: only tail call target name differs (func_08996C44 vs cmbClearEffectTex) */
+void fldAllocMapWorkLarge(void)
+{
+    fldMapHdrMode = 1;
+    fldMapWorkMode = 1;
+    fldMapHdr = (fldMapHdr_t *)sysMemZalloc(0x109378);
+    fldMapWork = (fldMapWork_t *)sysMemZalloc(0x145C30);
+    fldMapWorkSize = 0x145C30;
+    fldMemBuf = NULL;
+    fldMapWorkPtr = NULL;
+    fldQuestMapData = 0;
+    fldMapHdrBuf = NULL;
+    fldFloorData = NULL;
+    cmbCharaEventCount = 0;
+    cmbClearEffectTex();
+}
+#else
 INCLUDE_ASM(fldAllocMapWorkLarge);
+#endif
+
 INCLUDE_ASM(fldAllocMapWorkSmall);
 INCLUDE_ASM(fldWaitFrames);
 INCLUDE_ASM(fldLoadMap);

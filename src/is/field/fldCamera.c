@@ -1,5 +1,6 @@
 #include "common.h"
 #include "field/fldCamera.h"
+#include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(fldCameraInit);
@@ -19,7 +20,17 @@ INCLUDE_ASM(fldCameraStartRotate);
 INCLUDE_ASM(fldCameraStepRotate);
 INCLUDE_ASM(fldCameraStepMove);
 INCLUDE_ASM(fldCameraSetOffset);
-INCLUDE_ASM(fldGetDirFromVector);
+
+s32 fldGetDirFromVector(s32 a1, s32 a2)
+{
+    s32 v = ratan2(a1 << 12, a2 << 12);
+
+    if (v < 0) {
+        v += 0x1000;
+    }
+    return ((v + 128) / 512 + 4) % 8;
+}
+
 INCLUDE_ASM(dbgRotVecY);
 
 void dbgClearCameraModeSet()

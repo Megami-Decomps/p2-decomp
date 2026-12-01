@@ -1,12 +1,18 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "field/fldAutoMap.h"
+#include "field/fldChara.h"
 #include "gte/gteMatrix.h"
+#include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fldDrawEncounterBars);
@@ -95,7 +101,14 @@ void fldTexAnimStep(void)
 INCLUDE_ASM(fldTexAnimStep);
 #endif
 
-INCLUDE_ASM(fldInitProjectionSteps);
+void fldInitProjectionSteps(void)
+{
+    cmbProjectionStep[0] = rand() % 4 + 4;
+    cmbProjectionStep[1] = rand() % 4 + 4;
+    cmbProjectionStep[2] = rand() % 4 + 4;
+    fldInitProjectionStepsValueB = -(rand() % 8) - 8;
+}
+
 INCLUDE_ASM(cmbDrawMapUpdate);
 INCLUDE_ASM(cmbSetProjection);
 INCLUDE_ASM(func_0898DED8);
@@ -116,7 +129,19 @@ INCLUDE_ASM(fldTexAnimInit);
 INCLUDE_ASM(fldTexAnimApply);
 INCLUDE_ASM(fldUpdateWarpFade);
 INCLUDE_ASM(fldDngEfctInit);
+
+#ifdef NON_MATCHING
+/* 10 of 11 words differ: ValueB[1] likely separate global dword_8E9A14C (hdr placeholder); lui/addiu base differs */
+void cmbResetRoom(void)
+{
+    cmbResetRoomValueB[1] = 4;
+    cmbRoomIndex = 255;
+    cmbTextWork = NULL;
+    cmbResetRoomValueB[0] = 4;
+}
+#else
 INCLUDE_ASM(cmbResetRoom);
+#endif
 
 void cmbResetRoomNop(void)
 {
@@ -160,7 +185,34 @@ void cmbRegenPartySp(void)
 INCLUDE_ASM(cmbDamageParty);
 INCLUDE_ASM(cmbDrainPartySp);
 INCLUDE_ASM(cmbInflictPoison);
-INCLUDE_ASM(cmbUpdatePoison);
+
+void cmbUpdatePoison(void)
+{
+    sysGameRec_t *p;
+    s32 poisoned = 0;
+    s32 hp;
+
+    for (p = sysGameWork.member; p != &sysGameWork.member[6]; p++) {
+        if ((p->flags & 0x11) != 0x11) {
+            continue;
+        }
+        if (p->cmdMaskTableIndex != 7) {
+            continue;
+        }
+        hp = p->hp - p->hpMax / 16;
+        poisoned = 1;
+        if (hp <= 0) {
+            p->hp = 1;
+        } else {
+            p->hp = hp;
+        }
+    }
+    if (poisoned) {
+        cmbStartPoisonSpr();
+        sndPlaySe(0, 264);
+    }
+}
+
 INCLUDE_ASM(cmbRunMemberScript);
 
 #ifdef NON_MATCHING
@@ -231,13 +283,59 @@ INCLUDE_ASM(cmbRunWarpSelect);
 INCLUDE_ASM(fldObjCalcMatrix);
 INCLUDE_ASM(cmbSetRoomName);
 INCLUDE_ASM(fldInitMes);
-INCLUDE_ASM(cmbInitScript);
+
+void cmbInitScript(void *ctx)
+{
+    cmbScriptCtx = ctx;
+    cmbScriptFirstRun = 1;
+    cmbScriptId = -1;
+    cmbScriptRegMask = 0;
+    cmbScriptState = 0;
+    cmbSlideResume[0] = 0;
+    cmbRunMemberScriptFlagB[0] = 0;
+    cmbScriptSpecial = 0;
+    cmbMesArgSaved = 0;
+}
+
 INCLUDE_ASM(cmbSaveMesArg);
 INCLUDE_ASM(cmbLoadScript);
 INCLUDE_ASM(cmbSetScript);
-INCLUDE_ASM(cmbWaitFade);
+
+s32 cmbWaitFade(void)
+{
+    s32 i;
+    s32 result;
+
+    i = 60;
+    while (i != 0) {
+        sysWaitFrame(0);
+        i--;
+        if (!fldGetDebugWarpFlag()) {
+            break;
+        }
+    }
+    menuPlaceNameSetMode(4);
+    i = 0;
+    result = 0;
+    while (i != 60) {
+        i++;
+        sysWaitFrame(0);
+        result = fldGetDebugWarpFlag();
+        if (!result) {
+            break;
+        }
+    }
+    return result;
+}
+
 INCLUDE_ASM(cmbWaitScript);
-INCLUDE_ASM(cmbUpdateMes);
+
+void cmbUpdateMes(void)
+{
+    evtMesUpdateTexts();
+    evtMesWinUpdate(0);
+}
+
 INCLUDE_ASM(cmbUpdateScript);
 INCLUDE_ASM(cmbStartScriptProc);
 INCLUDE_ASM(cmbStartScript);
@@ -270,7 +368,12 @@ void cmbFadeOutSound(s32 a1, s32 a2)
 INCLUDE_ASM(cmbStopSound);
 INCLUDE_ASM(cmbStopSoundResult3);
 INCLUDE_ASM(cmbStartFree);
-INCLUDE_ASM(cmbStopFree);
+
+void cmbStopFree(void)
+{
+    cmbPlayerBusy[0] = 1;
+    cmbPlayerIdleCount[0] = 0;
+}
 
 void cmbRequestEvent(void)
 {
@@ -384,7 +487,25 @@ s32 cmbGetMapFileFlag(void)
     return cmbMapFileFlag;
 }
 
-INCLUDE_ASM(cmbLoadMapFiles);
+void cmbLoadMapFiles(void)
+{
+    cmbMapFile_t *file;
+
+    if (fldLocation.map == 20 || fldLocation.map == 31) {
+        cmbMapAltFiles = 1;
+    } else {
+        cmbMapAltFiles = 0;
+    }
+    sysFlushStart();
+    sndLoadFieldBank(fldLocation.map);
+    file = &cmbMapFileTable[fldLocation.map];
+    cmbMapFileFlag = file->flag;
+    if (cmbMapFileFlag == 0) {
+        fileBnpStartLoad(file->pack, file->entries, cmbLoadMapDataCb);
+    } else {
+        fileBnpStartLoad(file->pack, file->entries, cmbLoadMapEntry);
+    }
+}
 
 void cmbLoadMapFilesNop(void)
 {
@@ -408,7 +529,14 @@ void func_08996C44(void)
     cmbEffectTex = 0;
 }
 
-INCLUDE_ASM(cmbFreeEffectTex);
+void cmbFreeEffectTex(void)
+{
+    if (cmbEffectTex) {
+        drawFreePicture(cmbEffectTex);
+        cmbEffectTex = 0;
+    }
+}
+
 INCLUDE_ASM(cmbLoadMapTexCb);
 
 s32 cmbLoadMapTexCbRet0(void)
@@ -423,7 +551,14 @@ INCLUDE_ASM(cmbTurnCurrentChara);
 INCLUDE_ASM(cmbGetPlayerScreenPos);
 INCLUDE_ASM(cmbGetPlayerCell);
 INCLUDE_ASM(cmbGetPlayerPos);
-INCLUDE_ASM(cmbDrawSprites);
+
+void cmbDrawSprites(s32 arg)
+{
+    sprPoolUpdateObjs();
+    cmbDrawSprObjs();
+    fldPrimPtr = btlClearEncounterProc(fldPrimPtr, arg);
+}
+
 INCLUDE_ASM(cmbCreateAilmentSpr);
 INCLUDE_ASM(cmbUpdateBankLoad);
 INCLUDE_ASM(cmbCellToPos);
@@ -439,7 +574,15 @@ INCLUDE_ASM(cmbLoadBankCb);
 INCLUDE_ASM(cmbLoadBankExCb);
 INCLUDE_ASM(cmbStartSpinEffect);
 INCLUDE_ASM(cmbStartAilmentSpr);
-INCLUDE_ASM(cmbFreeAilmentSpr);
+
+void cmbFreeAilmentSpr(void)
+{
+    if (cmbAilmentSprAnim.active) {
+        cmbAilmentSprAnim.active = 0;
+        sprObjFree(cmbAilmentSprAnim.sprIndex);
+    }
+}
+
 INCLUDE_ASM(cmbCreateMapEffect);
 INCLUDE_ASM(cmbDrawCharas);
 INCLUDE_ASM(cmbStartFallEffect);
@@ -521,7 +664,52 @@ INCLUDE_ASM(cmbTurnCharaToChara);
 INCLUDE_ASM(cmbTurnCharaToPlayer);
 INCLUDE_ASM(cmbFreePlayerChara);
 INCLUDE_ASM(cmbCreateChara);
+
+#ifdef NON_MATCHING
+/* 173 of 133 words differ: correct C per pseudocode; retail addresses sndEventSoundOn off the fldLocation base (one lui), ours separate global: 173 vs 133 words, likely header gap (sndEventSoundOn member of fldLocation_t) */
+void cmbSetMapChara(u8 index, s8 x, s8 z)
+{
+    cmbMapCharaSlot_t *slot = &cmbMapCharaSlots[index];
+    s32 anim = slot->anim;
+    s32 rec;
+    cmbChara_t *chara;
+    s32 bank;
+
+    if (sndEventSoundOn) {
+        rec = slot->rec;
+        chara = &cmbCharas[rec];
+        if (!chara->flag) {
+            cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)fldMapEvents->hdr[index].dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+            slot = &cmbMapCharaSlots[index];
+            slot->timer = 90;
+            if (!sndEventSoundOn) {
+                return;
+            }
+            goto check;
+        }
+        cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), chara->dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+    } else {
+        cmbSetChara(slot->rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)fldMapEvents->hdr[index].dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+    }
+    slot = &cmbMapCharaSlots[index];
+    slot->timer = 90;
+    if (!sndEventSoundOn) {
+        return;
+    }
+check:
+    if (cmbCheckCharaIdRangeB(slot->bank) || slot->bank == 36) {
+        bank = slot->bank;
+        if (bank == 442 || bank == 417 || bank == 423 || bank == 429 || bank == 432 || bank == 435 || bank == 445 || bank == 444) {
+            cmbMapCharaSlots[index].timer = 11;
+        } else {
+            slot->timer = 1;
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmbSetMapChara);
+#endif
+
 INCLUDE_ASM(cmbUpdateMapChara);
 INCLUDE_ASM(cmbAddPrim);
 INCLUDE_ASM(cmbDrawObjPolyFT4);

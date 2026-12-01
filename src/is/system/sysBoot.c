@@ -1,4 +1,6 @@
 #include "common.h"
+#include "lib/libc/libc.h"
+#include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -88,7 +90,30 @@ INCLUDE_ASM(fileBnpUpdateLoad_0);
 INCLUDE_ASM(fileBnpUpdateLoad_1);
 INCLUDE_ASM(sysCheckMusicFlag);
 INCLUDE_ASM(sysSetMusicFlag);
-INCLUDE_ASM(sysReopenPack);
+
+void sysReopenPack(void)
+{
+    s32 failed;
+
+    failed = cpkReopenPack();
+    if (!sysGameWork.installed) {
+        if (!failed) {
+            fileClearPackErrorReq();
+        }
+    }
+    if ((!sysGameWork.installed && failed) || fileGetPackErrorReq()) {
+        saveRequestMsgDialog(0xFF01);
+        do {
+            sysWaitFrame(0);
+        } while (saveMsgDialogActive);
+        sysGameWork.installed = 1;
+        fileClearPackErrorReq();
+        sysReopenPackSet();
+    }
+    if (sysGameWork.installed == 1) {
+        cpkOpenPackProc();
+    }
+}
 
 s32 sysReopenPackRet0(void)
 {
@@ -224,12 +249,69 @@ void sysSetDifficulty(s32 a1)
     sysDifficulty = a1;
 }
 
-INCLUDE_ASM(sysScaleMovieSize);
+void sysScaleMovieSize(u32 *a1, u32 *a2)
+{
+    if (*a1 == 320 && *a2 == 240) {
+        if (sysGameWork.menuState == 1) {
+            *a1 = 352;
+            *a2 = 272;
+        } else if (sysGameWork.menuState == 2) {
+            *a1 = 480;
+            *a2 = 360;
+        }
+    }
+}
+
 INCLUDE_ASM(sysScaleByDifficulty);
 INCLUDE_ASM(sysModeNewGame);
 INCLUDE_ASM(sysGameResetState);
 INCLUDE_ASM(sysGameMainLoop);
+
+#ifdef NON_MATCHING
+/* 29 of 102 words differ: 29 words: casts of sysTaskBootTextTable/MesAutoSave (header u8/char arrays, see header_gaps) change lui/addiu scheduling and li s0,30 slot; sysFlags[2] is byte_8E592CA */
+s32 sysTaskBoot(void)
+{
+    s32 main;
+    s32 i;
+    s32 n;
+
+    do {
+        sysWaitFrame(0);
+        main = saveAutoLoadMain(SAVE_KIND_SYSI, 0);
+    } while (!main);
+    sysBootSaveText = (u16 *)sysTaskBootMesAutoSave;
+    sysBootSaveTextX = 48;
+    sysBootSaveTextY = 101;
+    sysCallbackAdd(sysBootDrawSaveText, 0);
+    for (i = 0; i < 150; i++) {
+        sysWaitFrame(0);
+    }
+    sysCallbackRemove(sysBootDrawSaveText);
+    if (main != 1) {
+        memset(sysFlags, 0, 0x408);
+        sysFlags[0] |= 1;
+        sysFlags[2] |= 8;
+    }
+    sysWaitFrame(0);
+    drawFadeInBlack(16);
+    drawFadeWait();
+    n = 30;
+    if (main == 1) {
+        do {
+            sysWaitFrame(0);
+            n--;
+            saveDrawText((const u16 *)sysTaskBootTextTable, 128, 128);
+        } while (n);
+    }
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    sysWaitFrame(0);
+    sysModeTitleFlagD[0] = 0;
+    sysTaskSetMain(sysGameMainLoop);
+}
+#else
 INCLUDE_ASM(sysTaskBoot);
+#endif
 
 void sysTaskBootNop(void)
 {

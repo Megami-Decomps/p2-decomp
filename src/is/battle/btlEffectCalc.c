@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlText.h"
+#include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(btlSetCmdWindowCursorRun);
@@ -11,7 +12,24 @@ void btlCmdWindowClose(void)
 }
 
 INCLUDE_ASM(btlCmdRunChecks);
+
+#ifdef NON_MATCHING
+/* 5 of 14 words differ: retest */
+void btlResultInitWork(void)
+{
+    btlResultDrawTimePtrB_t *p = (btlResultDrawTimePtrB_t *)btlResultTimerWork;
+
+    p->valueL = 2;
+    btlResultDrawTimePtrB = p;
+    p->kind = 1;
+    p->valueJ = 0;
+    p->valueG = 0;
+    p->valueF = 0;
+}
+#else
 INCLUDE_ASM(btlResultInitWork);
+#endif
+
 INCLUDE_ASM(btlResultInitWorkProc);
 INCLUDE_ASM(btlSetCmdWindowCursorNopDraw);
 

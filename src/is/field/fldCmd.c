@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "field/fldBg.h"
@@ -239,10 +240,27 @@ void fldCmd_SCR(s32 *p0, fldCameraSetCenterWork_t *p1)
 }
 
 INCLUDE_ASM(fldCmd_HIKI);
-INCLUDE_ASM(fldCmd_FOCUS);
+
+void fldCmd_FOCUS(fldCmdFOCUSWork_t *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *obj;
+
+    obj = fldFindCharaObj(a1->id);
+    fldCameraFocus(obj->pos.buf, obj->pos.count, obj->pos.value, a1->offset, a1->frames, a2);
+}
+
 INCLUDE_ASM(fldCmd_SETVIEW);
 INCLUDE_ASM(fldCmd_CHARACAMERA);
-INCLUDE_ASM(fldCmd_BANKSET);
+
+void fldCmd_BANKSET(s32 *a1, u8 *a2)
+{
+    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(*a1);
+
+    if (obj) {
+        fldLoadCharaBank(obj, a1[1]);
+        *a2 = 3;
+    }
+}
 
 void fldCmd_BANKPARG(s32 *a1, u8 *a2)
 {
@@ -290,7 +308,17 @@ INCLUDE_ASM(fldCmd_ALLMUKI);
 INCLUDE_ASM(fldCmd_CHARAWAIT);
 INCLUDE_ASM(fldCmd_MUKI2CHAR);
 INCLUDE_ASM(fldCmd_MUKI4CHAR);
-INCLUDE_ASM(fldCmd_SETFREE);
+
+void fldCmd_SETFREE(s16 *a1, u8 *a2)
+{
+    s16 v3;
+
+    v3 = *a1;
+    fldCameraOffsetPtr = NULL;
+    fldSetFreeInit(v3);
+    mapDrawBgObjCalc(0);
+    *a2 = 3;
+}
 
 void fldCmd_UNFREE(s32 a1, u8 *a2)
 {

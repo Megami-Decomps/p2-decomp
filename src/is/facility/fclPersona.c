@@ -1,6 +1,7 @@
 #include "common.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/sceStub_text.h"
 #include "shop/shopMain.h"
@@ -360,7 +361,18 @@ void shopFacilityUpdateNopId27(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 5 of 16 words differ: stores [1],[0],msRemoved; ours schedules msRemoved store before [0] */
+void qstInitSaveHeaders(void)
+{
+    memset(qstSaveHeaders, 0, 0xC800);
+    qstSaveCount[0] = qstSaveCount[1] = 0;
+    qstMsRemoved = 0;
+}
+#else
 INCLUDE_ASM(qstInitSaveHeaders);
+#endif
+
 INCLUDE_ASM(qstClearSaveHeaders);
 INCLUDE_ASM(qstGetSaveHeader);
 INCLUDE_ASM(qstLoadSave);

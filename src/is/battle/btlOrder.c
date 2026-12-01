@@ -1045,7 +1045,16 @@ s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
 INCLUDE_ASM(sprObjFuncTableSetId1);
 #endif
 
-INCLUDE_ASM(sprObjFuncTableSetId2);
+s32 sprObjFuncTableSetId2(sprObjFuncTableWorkE_t *a1)
+{
+    sprObjFuncTablePtrE_t *obj = a1->obj;
+    u32 flags = obj->flags;
+
+    obj->flagsUnused[2] = 0;
+    obj->flags = flags | 4;
+    return obj->flags;
+}
+
 INCLUDE_ASM(sprObjFuncTableSetId4);
 INCLUDE_ASM(sprObjFuncTableProcId9);
 
@@ -1207,7 +1216,12 @@ void fldObjShadowsInit(fldObjShadowTable_t *table, s32 count, s32 buf0, s32 buf1
 INCLUDE_ASM(fldObjShadowAdd);
 INCLUDE_ASM(fldObjShadowSetFlags);
 INCLUDE_ASM(fldObjShadowClearFlags);
-INCLUDE_ASM(fldObjShadowReset);
+
+void fldObjShadowReset(s16 index)
+{
+    fldObjShadows->rec[index].flags = 0;
+}
+
 INCLUDE_ASM(fldObjShadowSetParam);
 INCLUDE_ASM(cmbUpdateSpritesSet);
 INCLUDE_ASM(fldObjShadowSetPosSet);

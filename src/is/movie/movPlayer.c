@@ -1,9 +1,11 @@
 #include "common.h"
+#include "debug/dbgMenu.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 void movSetRingbufferBlocks(s32 a1, s32 a2)
@@ -134,7 +136,52 @@ s32 movVblankFreeRet0(void)
 INCLUDE_ASM(movVblankFreeGetField4);
 INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
+
+#ifdef NON_MATCHING
+/* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholders movPreparePlayValueD[0], movPlaying[0] */
+void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
+{
+    sndStopStream(0);
+    sndWaitStream(0);
+    sndStopStream(1);
+    sndWaitStream(1);
+    sceKernelPowerTick(0);
+    movPlayTimer = a1;
+    movWidth = a6;
+    movPreparePlayValueC = a3;
+    movPosX = a4;
+    movHeight = a7;
+    movPlayActive = 1;
+    movPosY = a5;
+    movEndFrame = 0xFFFF;
+    movPreparePlayValueD[0] = a2;
+    movPreparePlayFlagD = 0;
+    movPreparePlayFlagC = 0;
+    movPlayState = 0;
+    movPrepareMode = 0;
+    movAbortReq = 0;
+    movPrepareCount = 0;
+    movPlaying[0] = 0;
+    memset(sysFrameTexBuf, 0, 0x110000);
+    movPreparePlayCountB = 7;
+    movFrameIndex = 0;
+    movPreparePlayPtrB = NULL;
+    movMemWork = NULL;
+    movSoundWork = NULL;
+    movThreadArg = NULL;
+    movIDBuf = NULL;
+    movStreamWork = NULL;
+    movAvcEsBuf = NULL;
+    movRingbufferMem = NULL;
+    movMpegMem = NULL;
+    movAtracEsBuf = NULL;
+    movThreadDisplayId = 0;
+    movThreadReadId = 0;
+    movThreadSoundId = 0;
+}
+#else
 INCLUDE_ASM(movPreparePlay);
+#endif
 
 #ifdef NON_MATCHING
 /* 1 of 8 words differ: 1 word: the lui for movAbortReq has no LO16 in retail (ours pairs lo +014). Reloc pairing, not code; check with prx check-prx or leave for the link tier */
@@ -262,7 +309,55 @@ INCLUDE_ASM(movOpenFile);
 INCLUDE_ASM(movOpenPathAny);
 INCLUDE_ASM(movOpenPathAnyCalc);
 INCLUDE_ASM(movReadStreamSet);
+
+#ifdef NON_MATCHING
+/* 76 of 84 words differ: loop layout: target enters at the drive check and the read/signal body sits first (loop rotated); movFromMemory path last (done). regs s0/s2 swapped */
+size_t DvdUmdRetryReadCB(SceUID a1, void *a2, SceSize a3)
+{
+    SceInt64 res;
+    s32 ret;
+    s32 waitRet;
+    size_t size;
+
+    if (!movFromMemory) {
+        while (1) {
+            if ((sceUmdGetDriveStat() & 0x20) == 0) {
+                ret = sceUmdWaitDriveStatCB(0x20, 0);
+                if (ret < 0) {
+                    break;
+                }
+            }
+            ret = sceKernelWaitSemaCB(movIoSema, 1, NULL);
+            if (ret < 0) {
+                break;
+            }
+            ret = sceIoReadAsync(a1, a2, a3);
+            if (ret >= 0) {
+                waitRet = sceIoWaitAsyncCB(a1, &res);
+                ret = (s32)res;
+                if (waitRet) {
+                    ret = waitRet;
+                }
+            }
+            sceKernelSignalSema(movIoSema, 1);
+            if (ret >= 0) {
+                break;
+            }
+        }
+        return ret;
+    }
+    size = a3;
+    if (movFileDataSize < movReadPos + a3) {
+        size = movFileDataSize - movReadPos;
+    }
+    memcpy(a2, movFileData, size);
+    movReadPos += size;
+    return size;
+}
+#else
 INCLUDE_ASM(DvdUmdRetryReadCB);
+#endif
+
 INCLUDE_ASM(movReadStream);
 INCLUDE_ASM(movReadStreamProc);
 
@@ -291,7 +386,33 @@ SceUInt movQueryStreamProcB(movQueryStreamWorkC_t *a1)
 INCLUDE_ASM(movQueryStreamProcC);
 INCLUDE_ASM(movQueryStreamProcD);
 INCLUDE_ASM(movQueryStreamProcE);
-INCLUDE_ASM(movQueryStream);
+
+s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 *a4)
+{
+    u32 buf[512];
+
+    if (movFromMemory) {
+        movReadPos = 0;
+    } else if (sceIoLseek(a2->anim, 0, 0) < 0) {
+        return -1;
+    }
+    if ((s32)movReadStream(a2, buf, 0x800) < 2048) {
+        return -1;
+    }
+    if (sceMpegQueryStreamOffset(a1, buf, a4)) {
+        return -1;
+    }
+    if (sceMpegQueryStreamSize(buf, a3)) {
+        return -1;
+    }
+    if (movFromMemory) {
+        movReadPos = 0;
+    } else if (sceIoLseek(a2->anim, 0, 0) < 0) {
+        return -1;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(movInitIo);
 INCLUDE_ASM(movThreadRead);
 INCLUDE_ASM(movCheckRingbufferFull);
@@ -320,7 +441,49 @@ s32 movTermIo(void)
   return 0;
 }
 
+#ifdef NON_MATCHING
+/* 76 of 74 words differ: correct C; retail layout differs (shared exit blocks, ext then beql on ==1 with s3=1); 76 words off */
+s32 movCheckPlayEnd(movThreadArgs_t *a1, movPlayLoopWork_t *a2, SceUID *a3)
+{
+    SceKernelEventFlagInfo info;
+
+    if (movPreparePlayValueD[0] == 1) {
+        if (a1->display->capacity != a1->display->threadDisplayCount) {
+            goto refer;
+        }
+        if (a1->sound->capacity != a1->sound->count) {
+            goto refer;
+        }
+    } else {
+        if (a1->display->capacity != a1->display->threadDisplayCount) {
+            goto refer;
+        }
+    }
+    info.size = 52;
+    sceKernelReferEventFlagStatus(a2->id->anim, &info);
+    info.size = 52;
+    sceKernelReferEventFlagStatus(a2->id->anim, &info);
+    if (((info.currentPattern >> 2) & 1) == 1) {
+        sceKernelSetEventFlag(*a3, 1);
+        return 0;
+    }
+    if (!sceMpegRingbufferAvailableSize(a2->sceMpegRingbuffer)) {
+        sceKernelSetEventFlag(*a3, 1);
+        return 0;
+    }
+refer:
+    info.size = 52;
+    sceKernelReferEventFlagStatus(*a3, &info);
+    if (info.currentPattern & 8) {
+        sceKernelSetEventFlag(*a3, 1);
+        return 0;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(movCheckPlayEnd);
+#endif
+
 INCLUDE_ASM(movPlayLoop);
 INCLUDE_ASM(movPlay);
 INCLUDE_ASM(movPlayIndex);
@@ -367,14 +530,21 @@ s32 saveProcEndSub(void)
 
 INCLUDE_ASM(saveProcInit);
 INCLUDE_ASM(saveProcExec);
-INCLUDE_ASM(saveProcSet);
+
+void saveProcSet(saveProc_t *proc, s32 idx, saveProcFunc fn)
+{
+    proc->slot[idx] = fn;
+}
 
 saveProcFunc saveProcGet(saveProc_t *proc, s32 idx)
 {
     return proc->slot[idx];
 }
 
-INCLUDE_ASM(saveProcClear);
+void saveProcClear(saveProc_t *proc, s32 idx)
+{
+    proc->slot[idx] = NULL;
+}
 
 void saveProcSetMain(saveProc_t *proc, saveProcFunc fn)
 {
@@ -636,7 +806,28 @@ s32 saveProcAutoLoadBroken(void)
     return saveProcLoadErrorRetry();
 }
 
+#ifdef NON_MATCHING
+/* 62 of 61 words differ: 62 words: retail addresses saveUtilitySavedataWork+0x928/0x99C/0x9B4 each via own lui/offset (no shared base), ours keeps base in s0; saveProc.clear called with 4 args in retail (set used with extra a3=&saveProcB) */
+s32 saveProcAutoLoadNoData(void)
+{
+    u32 freeSpace[4];
+
+    if (saveUtilitySavedataWork.autoFlag) {
+        return saveProcLoadErrorRetry();
+    }
+    if (sceIoDevctl("fatms0:", 0x2425823, NULL, 0, freeSpace, 4) < 0 || freeSpace[0] == 1) {
+        saveUtilitySavedataWork.saveProc.set(&saveUtilitySavedataWork.saveProc, 0, saveProcEndMain);
+        saveUtilitySavedataWork.saveProc.set(&saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
+        return 1;
+    }
+    saveStatus = 2;
+    saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadRetry);
+    return 0;
+}
+#else
 INCLUDE_ASM(saveProcAutoLoadNoData);
+#endif
+
 INCLUDE_ASM(saveProcAutoLoadRetry);
 INCLUDE_ASM(saveProcDeleteAutoLoad);
 INCLUDE_ASM(saveInitListSave);

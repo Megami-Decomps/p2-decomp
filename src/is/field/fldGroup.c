@@ -329,9 +329,63 @@ INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
 INCLUDE_ASM(sysRequestClearProc);
+
+#ifdef NON_MATCHING
+/* 62 of 92 words differ: retest */
+evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(dbgEditorMoveCharaWorkD_t *a1, u8 a2, s32 a3, s32 a4)
+{
+    evtInitFadeWorkF_t *node;
+    evtInitFadeWork_t *p;
+    evtStartScriptsWorkB_t *scr;
+    evtFadeWork_t *work;
+    s32 count;
+    s32 dz;
+    s32 dx;
+    s32 dist;
+
+    for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
+        p = node->p0;
+        if (p->d0[0].h[1] < a1->y || a1->y < p->d0[0].h[1] - 170)
+            continue;
+        dz = a1->z - p->d0[1].h[0];
+        dx = a1->x - p->d0[0].h[0];
+        dist = SquareRoot0(dz * dz + dx * dx);
+        if (node->d4.w >= dist)
+            break;
+    }
+    if (node == NULL)
+        return NULL;
+    node->dc.b[2] = a4;
+    scr = &node->d8;
+    work = evtFadeWork;
+    count = work->buf[work->workBufIndex];
+    if (scr != NULL && ((scr->b[1] >> a2) & 1) && scr->b[2] && scr->b[0] != 255
+        && scr->b[0] < scrSetProcFlagGet() && count != 3) {
+        work->buf[work->workBufIndex] = count + 1;
+        work->scriptsPtr[work->workBufIndex][count] = (evtStartScriptsWork_t *)scr;
+        work->scriptsBuf[work->workBufIndex][count] = (s32)node;
+    }
+    return node;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaProcB);
+#endif
+
 INCLUDE_ASM(dbgEditorMoveCharaProcC);
+
+#ifdef NON_MATCHING
+/* 2 of 7 words differ: store order only; args,subKind,exitDisabled,kind gives 2 off; target order subKind,kind,exitDisabled,args */
+void sysRequestClear(void)
+{
+    sysRequestKind.args = 0;
+    sysRequestKind.subKind = 0;
+    sysRequestKind.exitDisabled = 0;
+    sysRequestKind.kind = 0;
+}
+#else
 INCLUDE_ASM(sysRequestClear);
+#endif
+
 INCLUDE_ASM(sysRequestField);
 INCLUDE_ASM(sysRequestMode3);
 

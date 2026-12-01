@@ -325,7 +325,17 @@ INCLUDE_ASM(menuDrawStatusNumber);
 INCLUDE_ASM(menuDrawBattlePartyStatus);
 INCLUDE_ASM(menuDrawGauge);
 INCLUDE_ASM(menuDrawPartyHpSp);
+
+#ifdef NON_MATCHING
+/* 16 of 5 words differ: retest */
+void cmpSkillClearMove(void)
+{
+    memset(&cmpSkillMove, 0, sizeof(cmpSkillMove));
+}
+#else
 INCLUDE_ASM(cmpSkillClearMove);
+#endif
+
 INCLUDE_ASM(cmpSkillInitMemberCursor);
 
 void cmpSkillClearDrawFlag(void)
