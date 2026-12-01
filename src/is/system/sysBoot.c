@@ -1,4 +1,5 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
 #include "lib/libc/libc.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
@@ -78,7 +79,16 @@ void fileBnpLoadWait(void)
 }
 
 INCLUDE_ASM(fileBnpWaitUnpackLoad);
-INCLUDE_ASM(fileBnpUpdateLoad);
+
+void fileBnpUpdateLoad(void)
+{
+    if (fileGetBnpBusy() && fileBnpLoading &&
+        fileUpdateLoadByIdAlloc(fileBnpFileId, (void **)&fileBnpUnpackIdBuf, &fileBnpLoadBuf, fileBnpHeadSize, fileBnpRestSize) == 1) {
+        fileSetBnpBusy(0);
+        fileBnpUnpack();
+    }
+}
+
 INCLUDE_ASM(fileBnpUpdateLoadCheck);
 INCLUDE_ASM(fileBnpLoadWait_0);
 INCLUDE_ASM(fileBnpUpdateLoad_0);

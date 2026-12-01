@@ -5,7 +5,7 @@
 #include "common.h"
 
 drawCmd_t *menuDrawLineDstAlpha(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7);
-s32 menuDrawLineDstAlphaDraw(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, s32 a7, s32 a8, s32 a9);
+void menuDrawLineDstAlphaDraw(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, s32 a7, s32 a8, s32 a9);
 s32 menuPlayPressAnim(menuWin_t *);
 s32 menuCheckCancel(menuWin_t *a1, s32 a2, s32 a3);
 s32 menuCheckSquare(s32 a1, s32 a2);

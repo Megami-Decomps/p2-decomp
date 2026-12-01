@@ -1,4 +1,5 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
@@ -123,7 +124,11 @@ void fldCmd_TkEffectLoadId220Set0(s32 *a1, u8 *a2)
     evtTkEffectLoad(*a1, a2);
 }
 
-INCLUDE_ASM(fldCmd_TK_EFECT);
+s32 fldCmd_TK_EFECT(fldCmdTKEFECTWork_t *a1, u8 *a2)
+{
+    return evtTkEffectStart(a1->id, a1->dstX, a1->dstZ, a1->mode, a1->speed, a2);
+}
+
 INCLUDE_ASM(fldCmdTableProcId222);
 
 void fldCmd_StopTkEffect(s16 *a1, u8 *a2)

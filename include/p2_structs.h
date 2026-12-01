@@ -7726,14 +7726,8 @@ typedef struct fldObjCalcMatrixWork_tag {
     s32 param;  /* 2 */
     s32 super;  /* 2 */
     s32 sub;  /* 2 */
-    s32 projectionPos;  /* 6 */
-    s32 scaleY;  /* 4 */
-    s32 scaleZ;  /* 4 */
-    s32 mapValue;  /* 4 */
-    u16 rotate;  /* 2 */
-    u16 mapValueB;  /* 2 */
-    u16 mapValueC;  /* 2 */
-    u8 pad_66[0x2];
+    VECTOR scale;  /* 0x50 ScaleMatrix(&m, &a1->scale) */
+    SVECTOR rot;  /* 0x60 gteLoadRotMatrix(&a1->rot, ...) */
     s32 trans;  /* 2 */
     s32 mapValueE;  /* 2 */
     s32 playerCoord;  /* 2 */
@@ -11431,7 +11425,7 @@ typedef struct dbgModelEdit_tag {
 typedef struct evtBgWork_tag {
     u8 pad_0[0x20];
     evtCModelEdit_t * head;  /* 4 */
-    dbgModelEdit_t * tail;  /* 15 */
+    struct evtBgWork_tag *tail;  /* 15 */
     void * pool;  /* 6 */
     s32 count;  /* 6 */
 } evtBgWork_t;  /* 0x30 */
@@ -37779,7 +37773,7 @@ typedef struct evtPoolObj_tag {
     s16 y;
     s16 z;
     u8 pad_e[0x202];
-    s32 next;
+    struct evtPoolObj_tag *next;
 } evtPoolObj_t;  /* 0x214 */
 #ifndef P2_EP
 #endif
@@ -42441,7 +42435,7 @@ typedef struct evtModelListAddWorkB_tag {
 #endif
 typedef struct fldCmdWaitTkEffectWork_tag {
     u8 pad_0[0x10];
-    void * ptr;
+    u8 *ptr;
 } fldCmdWaitTkEffectWork_t;
 #ifndef P2_EP
 #endif
@@ -42964,9 +42958,9 @@ typedef struct evtInitObj_tag {  /* evtDrawInit pool node */
 } evtInitObj_t;  /* 0x214 */
 typedef struct evtInitObjPool_tag {  /* list holder; doubles as the first prev node (next at 0x210) */
     u8 pad_0[0x210];
-    evtInitObj_t *head;
-    evtInitObj_t *tail;
-    evtInitObj_t *free;
+    struct evtPoolObj_tag *head;
+    struct evtPoolObj_tag *tail;
+    struct evtPoolObj_tag *free;
 } evtInitObjPool_t;  /* 0x21c */
 typedef struct fldSpriteList_tag {  /* list holder; doubles as the first prev node (next at 0x1c) */
     u8 pad_0[0x1c];
@@ -43117,8 +43111,8 @@ typedef struct evtSelectPool_tag {  /* IS evtSelectWork, set up by evtSelectInit
     evtSelectNode_t *head;  /* 0xc */
     evtSelectNode_t *tail;  /* 0x10 starts as the pool itself, so tail->next is head */
     evtSelectNode_t *freeList;  /* 0x14 from evtPoolInit, taken by evtPoolAlloc */
-    s32 field_18;  /* 0x18 evtSelectInitWork a1 */
-    s32 field_1c;  /* 0x1c a1 + a2 * 4 */
+    s32 *items;  /* 0x18 evtSelectInitWork a1 */
+    s32 *itemsEnd;  /* 0x1c a1 + a2 * 4 */
     u8 pad_20[0x2];
     s8 pressed;  /* 0x22 */
     s8 initDone;  /* 0x23 */

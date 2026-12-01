@@ -1,4 +1,5 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
 #include "field/fldMain.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
@@ -816,7 +817,31 @@ void mapInitPolyGT4(mapPrimCtx_t *ctx)
 INCLUDE_ASM(mapInitPolyGT4);
 #endif
 
+#ifdef NON_MATCHING
+/* 33 of 56 words differ: nonmatch 33: most words are relocs (float literals named lit_F* in retail, eflwEventId own symbol, header_gaps). Swapping the two 1.0f stores (mapVertexScale first in source) puts Unread and VertexScale where retail has them; mapPolyAlpha still 6 words early (moving it first or last in source is worse) */
+void mapInitDrawParams(void)
+{
+    mapProjW = 100.0f;
+    mapVertexScale = 1.0f;
+    mapResetDrawParamsUnreadB = 0.01f;
+    mapPolyAlpha = 0x80000000;
+    mapDepthScale = 0.25f;
+    mapDepthOfsScale = 400;
+    mapResetDrawParamsUnreadC = 25.0f;
+    mapResetDrawParamsUnread = 1.0f;
+    if (fldLocation.eflwEventId == 30) {
+        mapDepthOfsScale = 800;
+        mapDepthScale = 0.5f;
+        mapResetDrawParamsUnreadC = 50.0f;
+    } else if ((u16)(fldLocation.eflwEventId - 80) < 2) {
+        mapDepthOfsScale = 800;
+        mapDepthScale = 0.5f;
+        mapResetDrawParamsUnreadC = 50.0f;
+    }
+}
+#else
 INCLUDE_ASM(mapInitDrawParams);
+#endif
 
 #ifdef NON_MATCHING
 /* 208 of 198 words differ: redraft vs current header: 188/198 off; reg alloc (s3/s5 hold &x1/&x2 early, gteFlag lui hoisted), size 214 vs 198; ternary max */

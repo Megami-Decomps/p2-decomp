@@ -6,6 +6,7 @@
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -309,7 +310,10 @@ void cmpConfigDrawNopB(void)
 {
 }
 
-INCLUDE_ASM(cmpSaveInit);
+void cmpSaveInit(menuWin_t *menuWin)
+{
+    saveSetGameDetail(0);
+}
 
 void cmpSaveDraw(menuWin_t *menuWin)
 {

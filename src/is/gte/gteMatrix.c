@@ -229,7 +229,10 @@ s16 *ScaleMatrixL(s16 *a1, s32 *a2)
 INCLUDE_ASM(ScaleMatrixL);
 #endif
 
-INCLUDE_ASM(SetRotMatrix);
+void SetRotMatrix(MATRIX *m)
+{
+    gteRotMatrix = *m;
+}
 
 #ifdef NON_MATCHING
 /* 20 of 19 words differ: gap closed; 20/19: retail loads+stores word 7 first, v0=base (no move); tried Hex-Rays locals, MATRIX struct copy probe, local dst ptr; likely needs a typed 0x20 struct proto */
@@ -316,7 +319,11 @@ void PopMatrix(void)
     gteTrans = gteTransSave;
 }
 
-INCLUDE_ASM(ReadRotMatrix);
+void ReadRotMatrix(MATRIX *m)
+{
+    *m = gteRotMatrix;
+}
+
 INCLUDE_ASM(gteReadTrans);
 
 #ifdef NON_MATCHING
@@ -699,7 +706,16 @@ void gte_stsxy0(s16 *sxy)
 
 INCLUDE_ASM(gte_stsxy1);
 INCLUDE_ASM(gte_stsxy2);
-INCLUDE_ASM(gte_stsxy3_f3);
+
+void gte_stsxy3_f3(POLY_F3 *p)
+{
+    p->x0 = gteSxy0[0];
+    p->y0 = gteSxy0[1];
+    p->x1 = gteSxy1[0];
+    p->y1 = gteSxy1[1];
+    p->x2 = gteSxy2[0];
+    p->y2 = gteSxy2[1];
+}
 
 void gte_stsxy3_g3(POLY_G3 *p)
 {
@@ -930,7 +946,11 @@ void gteRtpsGum(void)
     }
 }
 
-INCLUDE_ASM(gteRtpsGumQuad);
+void gteRtpsGumQuad(void)
+{
+    gteFlag = 0;
+    gteTransPersGum(gteSxy2, gteSz3, gteV0.vx, gteV0.vy, gteV0.vz);
+}
 
 #ifdef NON_MATCHING
 /* 116 of 152 words differ: same as mapTransPers: FPU reg allocation (f2/f3, f6/f7/f8) in view/proj sums; lit_F240/2048/1808 relocs (header_gaps) */

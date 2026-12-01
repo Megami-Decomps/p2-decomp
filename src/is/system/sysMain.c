@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlBg.h"
 #include "battle/btlPersona.h"
+#include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
@@ -1095,7 +1096,28 @@ u32 sysPadCheckRepeat(u32 mask)
 INCLUDE_ASM(sysPadCheckRepeat);
 #endif
 
+#ifdef NON_MATCHING
+/* 2 of 17 words differ: nonmatch 2: symbol issue, not a header gap: loop end &sysPadTrigger[12] is the address of the next global sysPadUpdateTriggerCountB (same address, byte-equal after link; idiom lui/addiu [next symbol], as emtClearTaskPool) */
+s32 sysPadCheckTriggerBits(s32 a1)
+{
+    u8 *trigger;
+    u32 *table;
+    s32 bits;
+
+    trigger = sysPadTrigger;
+    table = sysPadTable;
+    bits = 0;
+    do {
+        if (*trigger++)
+            bits |= *table;
+        table++;
+    } while (trigger != &sysPadTrigger[12]);
+    return (bits & a1) != 0;
+}
+#else
 INCLUDE_ASM(sysPadCheckTriggerBits);
+#endif
+
 INCLUDE_ASM(sysPadCheckRepeatDir);
 
 void sysSetFrameInterval(s32 a1)
@@ -1653,7 +1675,16 @@ void fileFreeBuf(void *a1)
 }
 
 INCLUDE_ASM(fileOpen);
-INCLUDE_ASM(fileOpenAsync);
+
+s32 fileOpenAsync(const char *path, s32 flags, SceMode mode)
+{
+    char **p;
+
+    for (p = fileLbnTable; strcmp(*p, path) != 0; p += 2) {
+    }
+    return sceIoOpenAsync(p[1], flags, mode);
+}
+
 INCLUDE_ASM(fileOpenWait);
 INCLUDE_ASM(fileGetStat);
 
@@ -3058,7 +3089,10 @@ drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, fl
 INCLUDE_ASM(drawCmdCreateSpriteRot);
 #endif
 
-INCLUDE_ASM(drawCmdCreateSpriteRotAt);
+drawCmd_t *drawCmdCreateSpriteRotAt(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10)
+{
+    return drawCmdCreateSpriteRot(p0, p1, p2, p7, p8, p5, p6, p3, p4, p9, p10, 0.0f);
+}
 
 #ifdef NON_MATCHING
 /* 188 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */

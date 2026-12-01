@@ -652,7 +652,7 @@ void criCs_Destroy(s32 *a1);
 void criCs_Enter(s32 *a1);
 s32 (*criCs_Leave(s32 *a1))(u32, u32, u32, u32, u32);
 const char *criErr_GetMessage(const char *a1);
-void criErr_Printf(const char *a1, void *a2, void *a3, s32 a4, s32 a5, void *a6, s32 a7, s32 a8, s32 a9, s32 a10);
+void criErr_Printf(const char *fmt, ...);
 void criErr_SetCallbackCalc(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
 void criErr_SetCallback(void (*a1)(const char *, void *, void *, char *, s32, s32, s32, s32, s32, s32));
 s32 criErr_GetCountSet(s32);

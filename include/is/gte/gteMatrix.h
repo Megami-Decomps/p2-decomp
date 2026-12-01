@@ -58,7 +58,7 @@ s32 *SetColorMatrix(s32 *a1);
 void SetTransMatrix(MATRIX *m);
 void PushMatrix(void);
 void PopMatrix(void);
-void ReadRotMatrix(s32 *a1);
+void ReadRotMatrix(MATRIX *m);
 s32 gteReadTrans(u32 *a1);
 MATRIX *ReadColorMatrix(MATRIX *m);
 void gteReadTransNop(void);

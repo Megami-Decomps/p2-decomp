@@ -302,7 +302,12 @@ void fldCmd_BANKPARG(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_CHARADEL);
-INCLUDE_ASM(fldCmd_CHARAPAL);
+
+void fldCmd_CHARAPAL(s32 *a1, u8 *a2)
+{
+    fldObjSetPalette(fldFindCharaObj(a1[0]), a1[1]);
+    *a2 = 3;
+}
 
 void fldCmd_MOVE(fldCmdMOVEWork_t *a1, u8 *a2)
 {

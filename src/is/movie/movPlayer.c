@@ -1,5 +1,7 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "debug/dbgMenu.h"
+#include "dungeon/cmbMap.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "movie/movPlayer.h"
@@ -789,7 +791,12 @@ void saveStoreGameNop(void)
 INCLUDE_ASM(saveRestoreSys);
 INCLUDE_ASM(saveGetLoadResult);
 INCLUDE_ASM(saveStoreSys);
-INCLUDE_ASM(saveDrawText);
+
+void saveDrawText(const u16 *str, s32 x, s32 y)
+{
+    fontDrawStr((char *)str, x, y, 15, 16, 0, 0xFFFFFFFF, -1, 128);
+}
+
 INCLUDE_ASM(saveRequestConfirmDialogText);
 INCLUDE_ASM(saveRestoreGame);
 
