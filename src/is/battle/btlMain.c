@@ -430,7 +430,7 @@ INCLUDE_ASM(btlFusionRemoveQueue);
 /* 6 of 6 words differ: retest */
 void btlFusionSetUsed(void)
 {
-    btlFusionFlagMode |= 1;
+    btlFusionFlagWork.btlFusionFlagMode |= 1;
 }
 #else
 INCLUDE_ASM(btlFusionSetUsed);
@@ -440,7 +440,7 @@ INCLUDE_ASM(btlCheckIdAlias);
 
 s32 btlFusionGetListCount(void)
 {
-    return btlFusionListCount;
+    return btlFusionFlagWork.btlFusionListCount;
 }
 
 INCLUDE_ASM(btlFusionGetListEntry);

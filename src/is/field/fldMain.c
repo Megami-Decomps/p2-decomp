@@ -7,6 +7,7 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/libm/libm.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
@@ -64,7 +65,19 @@ fldMapWork_t *fldGetMapWork(void)
 }
 
 INCLUDE_ASM(fldSetupTempMapBuf);
+
+#ifdef NON_MATCHING
+/* 18 of 20 words differ: 2D cell[layer][...] folds the -1 into the lhu offset; flat u16 cell with u32 layer local matches (header gap row, tmp/fldGetCellRoom.flat.c) */
+s32 fldGetCellRoom(s32 floor, s32 x, s32 y)
+{
+    u32 layer = fldCurMapHdr->layerCount - floor - 1;
+
+    return fldFloorData->cell[layer][y * 96 + x] & 0x1F;
+}
+#else
 INCLUDE_ASM(fldGetCellRoom);
+#endif
+
 INCLUDE_ASM(fldGetFloorRooms);
 
 #ifdef NON_MATCHING
@@ -156,7 +169,7 @@ INCLUDE_ASM(fldSaveLocation);
 
 s32 fldGetLocationArg()
 {
-  return fldPlayerDir;
+  return cmbPlayerSprPos.fldPlayerDir;
 }
 
 INCLUDE_ASM(fldUpdatePlayerTurn);
@@ -333,7 +346,17 @@ INCLUDE_ASM(evtGetCurPlaceLongName);
 INCLUDE_ASM(mapGetFloorName);
 INCLUDE_ASM(evtGetCurPlaceName);
 INCLUDE_ASM(fldGetRoomMapName);
+
+#ifdef NON_MATCHING
+/* 7 of 7 words differ: retest */
+s32 qstGetMapName(u16 index)
+{
+    return qstMapNames[index];
+}
+#else
 INCLUDE_ASM(qstGetMapName);
+#endif
+
 INCLUDE_ASM(fldGetMapBgmId);
 INCLUDE_ASM(func_08981340);
 INCLUDE_ASM(func_089813AC);
@@ -584,7 +607,20 @@ void cmbRestoreMapWork(void)
 }
 
 INCLUDE_ASM(fldClearFloorVisited);
-INCLUDE_ASM(menuDrawAreaMapCalc);
+
+s32 menuDrawAreaMapCalc(u16 a1)
+{
+    u32 indexD;
+    u16 id;
+
+    indexD = cmbMapWork.rec->indexD;
+    if (indexD <= 0x8000000) {
+        indexD += (u32)fldFloorEntryTable;
+    }
+    id = *(u16 *)(16 * (a1 & 0x3FF) + indexD);
+    return (sysGameWork.flags[id >> 5] & (1 << id)) == 0;
+}
+
 INCLUDE_ASM(fldGetFloorInfo);
 INCLUDE_ASM(fldUpdateFloorVisited);
 INCLUDE_ASM(fldFindFloorEntry);

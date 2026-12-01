@@ -23745,17 +23745,43 @@ typedef struct fldPlayerMove_tag {
 } fldPlayerMove_t;  /* 0x8 */
 #endif
 /* player mark sprite (IS cmbPlayerSprPos 08e9232c): world position, depth, screen position */
-typedef struct cmbPlayerSpr_tag {
-    s16 x;
-    s16 y;
-    s16 z;
+typedef struct cmbPlayerSpr_tag {  /* IS cmbPlayerSprPos 08e9232c: player sprite work */
+    s16 x;  /* 0x0 lh6 lhu8 sh8 */
+    s16 y;  /* 0x2 lhu8 sh9 */
+    s16 z;  /* 0x4 lh4 lhu6 sh8 */
     u8 pad_6[0x2];
-    s32 depth;
-    s32 otz;
-    s32 otzBias;
-    s16 screenX;
-    s16 screenY;
-} cmbPlayerSpr_t;  /* 0x18 */
+    s32 depth;  /* 0x8 lw16 sw2 */
+    s32 otz;  /* 0xc lw2 */
+    s32 otzBias;  /* 0x10 lw4 sw2 */
+    s16 screenX;  /* 0x14 lh2 lhu10 sh4 */
+    s16 screenY;  /* 0x16 lh2 lhu14 sh4 */
+    s16 cmbPlayerSprPosArg;  /* 0x18 sh2 */
+    s16 animFlag;  /* 0x1a sh2 */
+    s16 cmbPlayerSprAttr;  /* 0x1c sh2 */
+    s16 field_1e;  /* 0x1e sh2 */
+    s16 field_20;  /* 0x20 sh2 */
+    u8 pad_22[0x2];
+    u32 cmbPlayerSprScreen;  /* 0x24  */
+    u8 field_28;  /* 0x28 lbu8 sb4 */
+    u8 field_29;  /* 0x29 lbu6 sb4 */
+    u8 field_2a;  /* 0x2a lbu6 sb4 */
+    u8 pad_2b[0x1];
+    s16 *animTable;  /* 0x2c lw6 sw2 */
+    void *animData;  /* 0x30 lw6 sw2 */
+    s32 animId;  /* 0x34 lw6 sw2 */
+    s32 cmbPlayerSprDir;  /* 0x38 lw6 sw15 */
+    s32 fldPlayerDir;  /* 0x3c lw40 sw70 */
+    s32 field_40;  /* 0x40 sw4 */
+    s32 cmbPlayerSprFlags;  /* 0x44 lw64 sw42 */
+    s32 field_48;  /* 0x48 lw4 sw4 */
+    s16 sprIndex;  /* 0x4c lh62 sh4 */
+    s16 field_4e;  /* 0x4e lh9 sh6 */
+    u8 pad_50[0x4];
+    u8 field_54;  /* 0x54 lbu10 sb6 */
+    u8 pad_55[0x1];
+    s16 cmbPlayerIdleCount;  /* 0x56 sh26 */
+    s32 runState;  /* 0x58 sw4 */
+} cmbPlayerSpr_t;  /* 0x5c */
 /* field fade state (IS fldFadeActive 08e9243c) */
 typedef struct fldFadeWork_tag {
     s32 active;
@@ -42873,6 +42899,95 @@ typedef struct sysRequest_tag {  /* sysRequestKind block */
     s32 saveArg;
 } sysRequest_t;  /* 0x14 */
 typedef struct drawSpriteRect_tag { s32 sprite; s16 x; s16 y; s16 w; s16 h; } drawSpriteRect_t;  /* 12-byte sprite table entry copied to the stack (EP fclPersonaDeleteDraw, cmpPersonaDrawCardInfo); same shape as btlFusionCutInSprite_t */
+/* menuBgOn 08e63f58 (proposed block name menuBgWork): menuDrawMoney reads +0x4
+   and +0x8, menuDrawBattlePartyStatus +0x10, all off one menuBgOn base. Globals
+   after +0x14 (menuBattlePartyFlag, cmp*WinShown, ...) are only addressed by
+   their own %lo, so the block stops at 0x14. */
+typedef struct menuBgWork_tag {
+    s32 menuBgOn;  /* 0x0 lw6 sw2 */
+    s32 menuMoneyShown;  /* 0x4 lw6 sw2 */
+    s32 menuSubPanelOn;  /* 0x8 lw16 sw4 */
+    s32 menuWinMode;  /* 0xc lw6 sw14 */
+    s32 menuPartyStatusShown;  /* 0x10 lw10 sw7 */
+} menuBgWork_t;  /* 0x14 */
+
+/* btlFusionFlags 08cf4e78 (proposed block name btlFusionFlagWork): btlFusionCheckKnown and 9
+   other functions read lw 0x70 (and btlFusionMakeList 0x74) off the
+   btlFusionFlags base. */
+typedef struct btlFusionFlagWork_tag {
+    u8 btlFusionFlags[112];  /* 0x0 */
+    u32 btlFusionFlagMode;  /* 0x70 lw24 sw8 */
+    s32 btlFusionListCount;  /* 0x74 lw4 sw2 */
+} btlFusionFlagWork_t;  /* 0x78 */
+
+/* comCmdTargetBuf 08e921b8 (proposed block name comCmdWork): comClearCmdWork clears
+   +0x4/+0x8/+0xc/+0x10/+0x11/+0x1c/+0x1d/+0x28 and a halfword loop up to
+   comClearCmdWorkEndB (+0x32) off the comCmdTargetBuf base; comCmd_ *read
+   comCmdFlags at +0x8 the same way. comUnitLists (+0x34) and later are
+   addressed by their own %lo, so they stay separate. */
+typedef struct comCmdWork_tag {
+    s32 comCmdTargetBuf;  /* 0x0 lw6 sw14 */
+    s32 field_4;  /* 0x4 lh2 lw2 sw8 */
+    s32 comCmdFlags;  /* 0x8 lw12 sw14 */
+    s32 comResetLabel;  /* 0xc lh2 sw6 */
+    s8 comCmdRandFlag;  /* 0x10 lb30 sb14 */
+    s8 comCmdPartyCase;  /* 0x11 lb12 sb16 */
+    u8 pad_12[0x2];
+    u8 comCmdIdFlag[8];  /* 0x14 */
+    u8 comCmdConfigFlag;  /* 0x1c lb14 sb14 */
+    s8 comCmdCardLabel;  /* 0x1d lb2 sb4 */
+    u8 pad_1e[0x2];
+    u8 comCmdRecFlag[8];  /* 0x20 */
+    s16 field_28;  /* 0x28 lh10 lhu2 sh4 */
+    u8 pad_2a[0x2];
+    u16 field_2c;  /* 0x2c lhu6 */
+    u8 comCheckTargetListedBuf[4];  /* 0x2e */
+    u8 comClearCmdWorkEndB[2];  /* 0x32 */
+} comCmdWork_t;  /* 0x34 */
+
+/* mmpAnalyzeListMove 08cec134 (proposed block name mmpAnalyzeBlock; mmpAnalyzeWork is taken): mmpAnalyzeDraw,
+   mmpAnalyzeInit and mmpAnalyzeMain address all mmpAnalyze *globals off one
+   base (lw 0x204 = mmpAnalyzeListKind, lw 0x404 = mmpAnalyzePictureDirty).
+   The 0xa0..0xa6 byte gaps before each Top/Cursor pair are list storage no
+   asm addresses with a constant offset. mmpMember* (+0x410) is separate. */
+typedef struct mmpAnalyzeBlock_tag {
+    menuMove_t mmpAnalyzeListMove;  /* 0x0 */
+    menuMove_t mmpAnalyzeModelBoxMove;  /* 0x34 */
+    menuMove_t mmpAnalyzeContractMove;  /* 0x68 */
+    menuMove_t mmpAnalyzeCardMove;  /* 0x9c */
+    menuMove_t mmpAnalyzeParamMove;  /* 0xd0 */
+    menuMove_t mmpAnalyzePersonalityMove;  /* 0x104 */
+    menuMove_t mmpAnalyzeSkillListMove;  /* 0x138 */
+    menuMove_t mmpAnalyzeModelMove;  /* 0x16c */
+    menuMove_t mmpAnalyzePictureMove;  /* 0x1a0 */
+    s32 mmpAnalyzePicture;  /* 0x1d4 lw6 sw4 */
+    s32 mmpAnalyzePictureId;  /* 0x1d8 lw2 sw4 */
+    s32 mmpAnalyzeMode;  /* 0x1dc lbu2 lw18 sw2 */
+    s32 mmpAnalyzeReturnMode;  /* 0x1e0 lw2 */
+    s32 field_1e4;  /* 0x1e4 sw4 */
+    s32 mmpAnalyzeWin;  /* 0x1e8 sw2 */
+    s32 mmpAnalyzeArcanaFlashFrame;  /* 0x1ec lw2 */
+    stsDrawSkillHelpWork_t mmpAnalyzeArcanaCursorAnim;  /* 0x1f0 */
+    menuRunFlashSyncWork_t mmpAnalyzeEntryCursorAnim;  /* 0x1f4 */
+    menuRunFlashSyncWork_t mmpAnalyzeContractCursorAnim;  /* 0x1f8 */
+    u8 pad_1fc[0x4];
+    s32 mmpAnalyzeArcanaFocus;  /* 0x200 lw20 sw6 */
+    s32 mmpAnalyzeListKind;  /* 0x204 lw4 sw4 */
+    u8 pad_208[0xa0];
+    s16 mmpAnalyzeArcanaTop;  /* 0x2a8 lh14 sh4 */
+    s16 mmpAnalyzeArcanaCursor;  /* 0x2aa lh6 sh4 */
+    u8 pad_2ac[0xa4];
+    s16 mmpAnalyzeEntryTop;  /* 0x350 lh6 sh5 */
+    s16 mmpAnalyzeEntryCursor;  /* 0x352 lh7 sh6 */
+    u8 pad_354[0xa6];
+    s16 mmpAnalyzeContractCursor;  /* 0x3fa lh2 */
+    u8 pad_3fc[0x4];
+    s32 mmpAnalyzeCursorWrap;  /* 0x400 sw2 */
+    s32 mmpAnalyzePictureDirty;  /* 0x404 lw2 sw4 */
+    s32 mmpAnalyzeArrowLeftNudge;  /* 0x408 sw2 */
+    s32 mmpAnalyzeArrowRightNudge;  /* 0x40c sw2 */
+} mmpAnalyzeBlock_t;  /* 0x410 */
+
 #ifdef P2_EP
 typedef struct shopMemberSlots_tag {  /* 8d95e78: per-member shop rows, count at 0x70 */
     s32 state[7];

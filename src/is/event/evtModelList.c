@@ -1,5 +1,7 @@
 #include "common.h"
 #include "event/evtModelList.h"
+#include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
 
 void evtPoolAllocPreNop(void)
@@ -98,7 +100,34 @@ s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3)
 }
 
 INCLUDE_ASM(evtInitObjPool);
-INCLUDE_ASM(evtDrawInit);
+
+void evtDrawInit(void)
+{
+    evtInitObjPool_t *pool = evtInitObjPoolPtr;
+    s32 flag = evtDrawInitBuf[3];
+    evtInitObj_t *prev = (evtInitObj_t *)pool;
+    evtInitObj_t *cur;
+
+    for (cur = pool->head; cur != NULL; prev = cur, cur = cur->next) {
+        switch (cur->state) {
+        case 1:
+            flag = 0;
+            cur->state = 0;
+            break;
+        case 2:
+            cur->state = 0;
+            break;
+        case 3:
+            cur->state = 0;
+            break;
+        case 4:
+            evtPoolFree(&cur, &pool->tail, &pool->free, prev, sizeof(evtInitObj_t));
+            break;
+        }
+    }
+    evtDrawInitBuf[3] = flag;
+}
+
 INCLUDE_ASM(evtFindPoolObj);
 
 s32 fldCmdNGPGtGet(void)
@@ -140,4 +169,21 @@ INCLUDE_ASM(evtModelListFind);
 INCLUDE_ASM(evtModelListAdd);
 INCLUDE_ASM(evtModelListSetPos);
 INCLUDE_ASM(evtModelListDrawEntry);
-INCLUDE_ASM(evtModelListDraw);
+
+void evtModelListDraw(void)
+{
+    evtModelListSetPosWork_t *p;
+
+    for (p = evtModelList->head; p != NULL; p = p->next) {
+        switch (p->state) {
+        case 1:
+            evtModelListDrawEntry(p, mapPrimWork->flags);
+            p->state = 2;
+            break;
+        case 2:
+            evtModelListDrawEntry(p, mapPrimWork->flags);
+            p->state = 0;
+            break;
+        }
+    }
+}

@@ -1,4 +1,6 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
@@ -12,6 +14,7 @@
 #include "quest/qstScreen.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
@@ -162,7 +165,7 @@ INCLUDE_ASM(menuPanelMoveInit);
 
 s32 menuGetSubPanelOn(void)
 {
-    return menuSubPanelOn;
+    return menuBgWork.menuSubPanelOn;
 }
 
 INCLUDE_ASM(menuGetSubPanelOnUpdate);
@@ -170,7 +173,7 @@ INCLUDE_ASM(menuGetMoneyShownSet);
 
 s32 menuGetMoneyShown(void)
 {
-    return menuMoneyShown;
+    return menuBgWork.menuMoneyShown;
 }
 
 s32 menuGetMoneyWinWork()
@@ -198,10 +201,10 @@ INCLUDE_ASM(menuCountMoneyDelta);
 /* 7 of 7 words differ: retest */
 s32 *menuSetSubPanelOn(s32 a1)
 {
-    if (menuSubPanelOn != a1) {
-        menuSubPanelOn = a1;
+    if (menuBgWork.menuSubPanelOn != a1) {
+        menuBgWork.menuSubPanelOn = a1;
     }
-    return &menuBgOn;
+    return &menuBgWork.menuBgOn;
 }
 #else
 INCLUDE_ASM(menuSetSubPanelOn);
@@ -216,10 +219,10 @@ void menuSetBgOn(s32 on)
     menuSetBgOnWork_t *end;
     s32 col;
 
-    if (menuBgOn == on) {
+    if (menuBgWork.menuBgOn == on) {
         return;
     }
-    menuBgOn = on;
+    menuBgWork.menuBgOn = on;
     if (on) {
         row = menuBgCells;
         cell = row;
@@ -247,7 +250,7 @@ INCLUDE_ASM(menuSetBgOn);
 
 s32 menuGetBgOn()
 {
-  return menuBgOn;
+  return menuBgWork.menuBgOn;
 }
 
 void menuClearBarMoves(void)
@@ -336,7 +339,32 @@ u32 menuUpdateCursorBlink(s32 *a1)
 INCLUDE_ASM(menuUpdateCursorBlink);
 #endif
 
+#ifdef NON_MATCHING
+/* 15 of 16 words differ: retest */
+s32 menuAddMesBandCount(s32 delta)
+{
+    s32 n;
+    s32 result;
+
+    n = menuMesBandWork[3] + delta;
+    result = n < 100;
+    menuMesBandWork[3] = n;
+    if (delta < 0) {
+        if (n <= 0) {
+            menuMesBandWork[3] = 0;
+        }
+    } else {
+        s32 below = result != 0;
+        result = 100;
+        if (!below) {
+            menuMesBandWork[3] = 100;
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(menuAddMesBandCount);
+#endif
 
 s32 menuMesBandGetAlpha(void)
 {
@@ -808,7 +836,7 @@ void menuDrawBackground(void)
     s32 row;
     menuSetBgOnWork_t *cell;
 
-    if (!menuBgOn) {
+    if (!menuBgWork.menuBgOn) {
         return;
     }
     vtx[0].color = 0xFF080565;
@@ -914,14 +942,57 @@ void menuDrawBackground(void)
 INCLUDE_ASM(menuDrawBackground);
 #endif
 
+#ifdef NON_MATCHING
+/* 29 of 96 words differ: retest */
+s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff)
+{
+    s32 ofsX[4] = {1, 1, 0, 0};
+    s32 ofsY[4] = {0, 1, 1, 0};
+    GuVertexCV16 v[4];
+    u32 frame = (sysTaskFrameCount >> 3) & 3;
+    s32 i;
+    s16 px;
+    s16 py;
+    u32 color;
+
+    for (i = 0; i < 4; i++) {
+        px = 4 * ofsX[i] + x;
+        py = 4 * ofsY[i] + y;
+        color = colorOn;
+        if (frame != i) {
+            color = colorOff;
+        }
+        v[0].color = color;
+        v[1].color = color;
+        v[2].color = color;
+        v[3].color = color;
+        v[0].x = px;
+        v[0].y = py + 3;
+        v[0].z = 0;
+        v[1].x = px;
+        v[1].y = py;
+        v[1].z = 0;
+        v[2].x = px + 3;
+        v[2].y = py + 3;
+        v[2].z = 0;
+        v[3].x = px + 3;
+        v[3].y = py;
+        v[3].z = 0;
+        drawCmdCreatePolyG4(layer, v);
+    }
+    return sysTaskFrameCount;
+}
+#else
 INCLUDE_ASM(menuDrawWaitIcon);
+#endif
+
 INCLUDE_ASM(menuDrawSegmentGauge);
 INCLUDE_ASM(menuDialogDrawMessage);
 INCLUDE_ASM(menuWinCheckDecide);
 INCLUDE_ASM(menuWinCheckDecideFlash);
 
 #ifdef NON_MATCHING
-/* 145 of 146 words differ: 145 off: shape right (4 lines, a7 tested per call, tail call); retail frame 0x40 keeps x, x16, y, w, x+w in s-regs incl s8 and spills bottom to sp+0, redundant sehs (s16 locals from s32 args?); ours 0x30 */
+/* 146 of 146 words differ: 145 off: shape right (4 lines, a7 tested per call, tail call); retail frame 0x40 keeps x, x16, y, w, x+w in s-regs incl s8 and spills bottom to sp+0, redundant sehs (s16 locals from s32 args?); ours 0x30 */
 drawCmd_t *menuDrawFrameLines(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
 {
     s16 bottom = a3 + a5;
@@ -1026,9 +1097,84 @@ INCLUDE_ASM(ttlDrawLogoArg1);
 INCLUDE_ASM(ttlDrawLogoArg0);
 INCLUDE_ASM(btlCmdMenuDrawItemPanel);
 INCLUDE_ASM(btlDrawChoicePanel);
+
+#ifdef NON_MATCHING
+/* 173 of 178 words differ: retest */
+s32 menuDrawHelpBar(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32 a7, u32 a8)
+{
+    s16 x0;
+    s16 x1;
+    s16 x2;
+    s32 xBase;
+    s32 yBase;
+    s32 y;
+    s32 i;
+    s32 result;
+    s32 u;
+    s32 v;
+    u32 c1;
+    u32 c2;
+
+    xBase = (s16)(menuBarMoves[0].x >> 16) + a2;
+    x0 = xBase;
+    x1 = x0 + 272;
+    x2 = x0 + 480;
+    yBase = (s16)(menuBarMoves[0].y >> 16) + a3;
+    y = (u16)yBase;
+    for (i = 0; i < 24; i++) {
+        if (i & 1) {
+            c1 = -16250251;
+            c2 = -16579537;
+        } else {
+            c1 = -15000192;
+            c2 = -16053197;
+        }
+        menuLineRec[0].color = c1;
+        menuLineRec[1].color = c1;
+        menuLineRec[0].x = x0;
+        menuLineRec[0].y = y;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].x = x1;
+        menuLineRec[1].y = y;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a8, menuLineRec);
+        menuLineRec[0].color = c1;
+        menuLineRec[1].y = y;
+        menuLineRec[1].color = c2;
+        menuLineRec[0].x = x1;
+        menuLineRec[0].y = y;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].x = x2;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a8, menuLineRec);
+        result = y + 1;
+        y = (u16)(y + 1);
+    }
+    u = 0;
+    v = 0;
+    if (a1) {
+        result = (s32)drawCmdCreateSprite(a1[0], a8, -1, a1[1], a1[2], a1[3], a1[4],
+                                          xBase + a1[5] + (s16)(menuBarMoves[1].x >> 16),
+                                          yBase + a1[6] + (s16)(menuBarMoves[1].y >> 16));
+        u = a1[7];
+        v = a1[8];
+    }
+    if (a4) {
+        return fontDrawStr(a4, xBase + u + a5, yBase + v + a6 + 1, 14, 14, a8 - 1, 0xFFE6E6E6, -1, 255);
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(menuDrawHelpBar);
+#endif
+
 INCLUDE_ASM(mmpAnalyzeDrawBattleHelpDraw);
-INCLUDE_ASM(menuDrawHelpBarArg24);
+
+void menuDrawHelpBarArg24(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32 a7)
+{
+    menuDrawHelpBar(a1, a2, a3, a4, a5, a6, a7, 0x18);
+}
+
 INCLUDE_ASM(menuDrawHelpBarPlain);
 INCLUDE_ASM(menuDrawStripedBox);
 
@@ -1159,8 +1305,119 @@ INCLUDE_ASM(menuDialogDrawBoxBg);
 #endif
 
 INCLUDE_ASM(menuDrawBoxBg);
+
+#ifdef NON_MATCHING
+/* 21 of 8 words differ: retest */
+u32 menuDrawPanelBg(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 index2)
+{
+    if (a6 < 0) {
+        return menuDrawBoxBg(index, a2, a3, a4, a5, 100, index2);
+    }
+    return menuDialogDrawBoxBg(index, a2, a3, a4, a5, 100, a6, index2);
+}
+#else
 INCLUDE_ASM(menuDrawPanelBg);
+#endif
+
+#ifdef NON_MATCHING
+/* 180 of 214 words differ: nonmatch: structured C, 180 words off; retail has shared labels (func_08875BD4 tail return, goto LABEL_5 shape), pass 2 try goto-ish layout */
+drawCmd_t *menuDialogDraw(u32 a1)
+{
+    GuVertexCV16 vtx[4];
+    u32 color;
+    s32 anim;
+    s32 old;
+    s32 step;
+    s32 busy;
+    s16 y;
+
+    if (menuDialogState == 0) {
+        return (drawCmd_t *)(&btlScratchBuf + 5064);
+    }
+    color = ((menuDialogTimer << 6) / 10) << 24;
+    if (menuDialogState != 1) {
+        if (menuDialogState != 2) {
+            menuDialogNoDim = 0;
+        } else {
+            menuDialogDrawBox(a1, menuDialogTimer, 10, menuDialogText, menuDialogText2, 0, 0, 1, 0, 1, 14, 14, 1);
+            y = menuDialogSelect ? 154 : 135;
+            if (menuDialogPressAnim >= 0) {
+                menuDialogDrawBoxBg(a1 - 1, 210, y, 60, 19, 100, menuDialogPressAnim, 2);
+            } else {
+                menuDrawBoxBg(a1 - 1, 210, y, 60, 19, 100, 2);
+            }
+            if (menuDialogPressCount) {
+                if (menuDialogPressCount >= 5) {
+                    busy = 1;
+                    if (menuDialogPressCount >= 10) {
+                        busy = 0;
+                        if (menuDialogPressCount < 15) {
+                            menuDialogPressAnim = (u16)menuDialogPressAnim | ((-10 * menuDialogPressCount + 140) << 16);
+                            busy = 1;
+                        }
+                    }
+                } else {
+                    busy = 1;
+                    menuDialogPressAnim = (u16)menuDialogPressAnim | ((10 * menuDialogPressCount + 10) << 16);
+                }
+                menuDialogPressCount++;
+                if (!busy) {
+                    menuDialogPressAnim = 0;
+                    menuDialogPressCount = 0;
+                }
+            } else {
+                old = (u16)menuDialogPressAnim;
+                if (((menuDialogPressAnim >> 16) & 0xFF) == 0) {
+                    step = 2;
+                    if (sysGetFrameInterval() == 0) {
+                        step = 1;
+                    }
+                    anim = old + 4 * step;
+                    if (old >= 80) {
+                        anim = 0;
+                        if (old < 160) {
+                            anim = old + 2 * step;
+                        }
+                    }
+                    menuDialogPressAnim = anim | (menuDialogPressAnim & 0xFFFF0000);
+                }
+            }
+        }
+    } else {
+        menuDialogDrawBox(a1, menuDialogTimer, 10, menuDialogText, menuDialogText2, 0, 0, 1, 0, 1, 14, 14, 1);
+    }
+    if (menuDialogNoDim) {
+        return (drawCmd_t *)(&btlScratchBuf + 5064);
+    }
+    vtx[0].color = color;
+    vtx[1].color = color;
+    vtx[2].color = color;
+    vtx[3].color = color;
+    if (menuDialogDimFull) {
+        y = 272;
+        vtx[1].y = 0;
+        vtx[3].y = 0;
+    } else {
+        y = 298;
+        vtx[1].y = 26;
+        vtx[3].y = 26;
+    }
+    vtx[0].x = 0;
+    vtx[0].y = y;
+    vtx[0].z = 0;
+    vtx[1].x = 0;
+    vtx[1].z = 0;
+    vtx[2].x = 480;
+    vtx[2].y = y;
+    vtx[2].z = 0;
+    vtx[3].x = 480;
+    vtx[3].z = 0;
+    return drawCmdCreatePolyG4(a1 + 2, vtx);
+}
+#else
 INCLUDE_ASM(menuDialogDraw);
+#endif
+
 INCLUDE_ASM(menuDrawFadeBox);
 INCLUDE_ASM(qstPhaseListDrawBar);
 INCLUDE_ASM(evtSelectDrawBox);
@@ -1281,18 +1538,18 @@ void menuDrawMoney(void)
     s32 shade;
     s32 color;
 
-    if (menuMoneyShown == 0) {
+    if (menuBgWork.menuMoneyShown == 0) {
         return;
     }
     alpha = D_08E63F96[22];
     y = D_08E63F96[2];
     x = D_08E63F96[0];
     shade = (alpha * 204 / 100) << 24;
-    if (menuSubPanelOn == 0) {
+    if (menuBgWork.menuSubPanelOn == 0) {
         y -= 17;
     }
     color = shade | 0x1010D8;
-    top = menuSubPanelOn ? y + 1 : y;
+    top = menuBgWork.menuSubPanelOn ? y + 1 : y;
     quad[0].color = shade;
     quad[0].x = x;
     quad[0].y = y + 17;
@@ -1310,7 +1567,7 @@ void menuDrawMoney(void)
     quad[3].y = top;
     quad[3].z = 0;
     drawCmdCreatePolyG4(0x1B, quad);
-    if (menuSubPanelOn == 0) {
+    if (menuBgWork.menuSubPanelOn == 0) {
         menuLineRec[0].color = color;
         menuLineRec[0].x = x;
         menuLineRec[0].y = y;
@@ -1357,7 +1614,7 @@ void menuDrawPlayTime(void)
     s16 dx;
     f32 dy;
 
-    if (menuSubPanelOn == 0) {
+    if (menuBgWork.menuSubPanelOn == 0) {
         return;
     }
     alpha = D_08E63F96[48];

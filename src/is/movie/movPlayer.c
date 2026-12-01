@@ -96,7 +96,12 @@ INCLUDE_ASM(movSoundInitSetField24);
 INCLUDE_ASM(movSoundWrite);
 INCLUDE_ASM(movSeekFileLoad);
 INCLUDE_ASM(movSeekFile);
-INCLUDE_ASM(movVblankCallback);
+
+s32 movVblankCallback(s32 a1, movVblankCallbackWork_t *a2)
+{
+    return sceKernelSetEventFlag(a2->distSq, 3);
+}
+
 INCLUDE_ASM(control_delete);
 INCLUDE_ASM(movVblankFree);
 INCLUDE_ASM(movVblankFreeProc);

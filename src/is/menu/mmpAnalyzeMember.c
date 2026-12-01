@@ -12,24 +12,24 @@ INCLUDE_ASM(mmpAnalyzeStartMoves);
 
 s32 mmpAnalyzeCheckArcanaFocus(void)
 {
-    return mmpAnalyzeArcanaFocus;
+    return mmpAnalyzeBlock.mmpAnalyzeArcanaFocus;
 }
 
 INCLUDE_ASM(mmpAnalyzeSetMode);
 
 s32 mmpAnalyzeUpdateContractMove(s32 unused)
 {
-    return menuMoveUpdate(unused, &mmpAnalyzeContractMove);
+    return menuMoveUpdate(unused, &mmpAnalyzeBlock.mmpAnalyzeContractMove);
 }
 
 s32 mmpAnalyzeUpdateListMove(s32 unused)
 {
-    return menuMoveUpdate(unused, &mmpAnalyzeListMove);
+    return menuMoveUpdate(unused, &mmpAnalyzeBlock.mmpAnalyzeListMove);
 }
 
 s32 mmpAnalyzeSetListMoveStill(void)
 {
-    return menuMoveStart(&mmpAnalyzeListMove, 55, 26, 55, 26, 1, 0, 4);
+    return menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeListMove, 55, 26, 55, 26, 1, 0, 4);
 }
 
 void mmpAnalyzeSetDrawOn(s32 on)
@@ -39,22 +39,22 @@ void mmpAnalyzeSetDrawOn(s32 on)
 
 void mmpAnalyzeSetWin(s32 win)
 {
-    mmpAnalyzeWin = win;
+    mmpAnalyzeBlock.mmpAnalyzeWin = win;
 }
 
 s32 mmpAnalyzeGetReturnMode(s32 unused)
 {
-  return mmpAnalyzeReturnMode;
+  return mmpAnalyzeBlock.mmpAnalyzeReturnMode;
 }
 
 s32 mmpAnalyzeGetArcanaFocus(s32 unused)
 {
-    return mmpAnalyzeArcanaFocus;
+    return mmpAnalyzeBlock.mmpAnalyzeArcanaFocus;
 }
 
 s32 mmpAnalyzeGetMode(void)
 {
-    return mmpAnalyzeMode;
+    return mmpAnalyzeBlock.mmpAnalyzeMode;
 }
 
 INCLUDE_ASM(mmpAnalyzeDrawList);
@@ -65,7 +65,7 @@ INCLUDE_ASM(mmpAnalyzeDrawPersonaFrames);
 
 s32 mmpAnalyzeUpdateModelBoxMove(s32 unused)
 {
-    return menuMoveUpdate(unused, &mmpAnalyzeModelBoxMove);
+    return menuMoveUpdate(unused, &mmpAnalyzeBlock.mmpAnalyzeModelBoxMove);
 }
 
 INCLUDE_ASM(mmpAnalyzeUpdateStatusMoves);
@@ -87,7 +87,7 @@ void mmpAnalyzeDraw(void)
     if (mmpAnalyzeDrawOn == 0) {
         return;
     }
-    switch (mmpAnalyzeMode) {
+    switch (mmpAnalyzeBlock.mmpAnalyzeMode) {
     case 0:
         mmpAnalyzeDrawList(0);
         mmpAnalyzeDrawArcanaList();
@@ -97,33 +97,33 @@ void mmpAnalyzeDraw(void)
         mmpAnalyzeDrawList(1);
         mmpAnalyzeDrawArcanaList();
         mmpAnalyzeDrawEntryList(1);
-        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
-            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        if (mmpAnalyzeBlock.mmpAnalyzePicture != 0 && mmpAnalyzeBlock.mmpAnalyzePictureDirty == 0 && (mmpAnalyzeBlock.mmpAnalyzeMode == 0 || mmpAnalyzeBlock.mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzeBlock.mmpAnalyzePicture, (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.y >> 16), -1);
         }
         break;
     case 2:
         mmpAnalyzeDrawPersonaFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 1);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 1);
-        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
-            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 1);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 1);
+        if (mmpAnalyzeBlock.mmpAnalyzePicture != 0 && mmpAnalyzeBlock.mmpAnalyzePictureDirty == 0 && (mmpAnalyzeBlock.mmpAnalyzeMode == 0 || mmpAnalyzeBlock.mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzeBlock.mmpAnalyzePicture, (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.y >> 16), -1);
         }
         if (mmpAnalyzeArrowsOn != 0) {
-            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeArrowLeftNudge);
-            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeArrowRightNudge);
-            mmpAnalyzeArrowRightNudge = 0;
-            mmpAnalyzeArrowLeftNudge = 0;
+            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge);
+            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge);
+            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
+            mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 0;
         }
         break;
     case 3:
         mmpAnalyzeDrawPersonaFrames();
         stsDrawSkillHelp(9, 54, 119, -1, 0);
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 1);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 1);
-        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
-            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 1);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 1);
+        if (mmpAnalyzeBlock.mmpAnalyzePicture != 0 && mmpAnalyzeBlock.mmpAnalyzePictureDirty == 0 && (mmpAnalyzeBlock.mmpAnalyzeMode == 0 || mmpAnalyzeBlock.mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzeBlock.mmpAnalyzePicture, (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.y >> 16), -1);
         }
         break;
     case 4:
@@ -137,34 +137,34 @@ void mmpAnalyzeDraw(void)
         break;
     case 6:
         mmpAnalyzeDrawDemonFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
         if (mmpAnalyzeArrowsOn != 0) {
-            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeArrowLeftNudge);
-            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeArrowRightNudge);
-            mmpAnalyzeArrowRightNudge = 0;
-            mmpAnalyzeArrowLeftNudge = 0;
+            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge);
+            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge);
+            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
+            mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 0;
         }
         break;
     case 7:
         mmpAnalyzeDrawDemonFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
         stsDrawSkillHelp(9, 54, 119, -1, 0);
         break;
     case 8:
         mmpAnalyzeDrawBattleFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
         break;
     case 9:
         mmpAnalyzeDrawBattleFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
         stsDrawSkillHelp(9, 54, 119, -1, 0);
         break;
     }

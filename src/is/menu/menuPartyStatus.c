@@ -77,7 +77,7 @@ s32 menuGetPartyStatusValue(u32 index)
 
 s32 menuGetPartyStatusShown(void)
 {
-    return menuPartyStatusShown;
+    return menuBgWork.menuPartyStatusShown;
 }
 
 void menuClearBattlePartyFlag(void)

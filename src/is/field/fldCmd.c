@@ -10,6 +10,7 @@
 #include "field/fldMain.h"
 #include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(fldCmd_WaitBgm);
 INCLUDE_ASM(fldCmd_SetMemberPersona);
@@ -310,7 +311,15 @@ void fldCmd_KAO(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_ALLMUKI);
-INCLUDE_ASM(fldCmd_CHARAWAIT);
+
+void fldCmd_CHARAWAIT(s32 *a1, u8 *a2)
+{
+    *a2 = fldCmdCHARAWAITCalc(fldFindCharaObj(*a1));
+    if (scrGetProcFlag() == 1 && sysPadCheckTrigger(0x2000)) {
+        *a2 = 3;
+    }
+}
+
 INCLUDE_ASM(fldCmd_MUKI2CHAR);
 INCLUDE_ASM(fldCmd_MUKI4CHAR);
 

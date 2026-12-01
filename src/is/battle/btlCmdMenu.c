@@ -13,6 +13,7 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fontDrawStrChars);
@@ -29,7 +30,94 @@ s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8
     return fontDrawStrChars(a1, a2, a3, a4, a5, a6, a7, a8, a9, 0, 0);
 }
 
+#ifdef NON_MATCHING
+/* 287 of 288 words differ: nonmatch 287/288 first draft (237 vs 288 words); return value unclear (draft returns last x / color result), loop shape like fontGetStrWidth; a4 unused */
+s32 fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
+{
+    s32 result = fontGetStrWidth(a1, a8, a9);
+    s16 startX = a2 - result / 2;
+    s16 x = startX;
+    s16 y = a3;
+    s32 count;
+    s16 c;
+    drawCmdCreateSpriteRecWork_t rec;
+
+    if (a9 <= 0) {
+        return result;
+    }
+    c = (a1[0] << 8) + (u8)a1[1];
+    if (a8 == c) {
+        return result;
+    }
+    count = 0;
+    for (;;) {
+        if (c == -1048) {
+            c = 1191;
+        }
+        if (c == -253) {
+            y = y + a5;
+            x = startX;
+            count++;
+        } else if (c == -252) {
+            y = y + a5 / 2;
+            x = startX;
+            count++;
+        } else if ((u16)(c + 192) < 0x22) {
+            fontDrawIconChar(c, a6, x, y, a7, 0);
+            x = x + 17;
+            count++;
+        } else if ((u16)(c + 224) < 0x17) {
+            result = fontSetColorCode(c, &a7);
+            count++;
+        } else if ((u16)(c + 240) < 0xD) {
+            u16 *name = sysGameWork.heroLastName;
+            s16 n = (s16)((name[0] << 8) | (name[0] >> 8));
+
+            fontDrawStrCharsUnread[0] = 1;
+            while (n != -1) {
+                if (n != -253 && n != -252) {
+                    if (n != -32448) {
+                        rec.picture = (n / 256) + 13;
+                        rec.u = (f32)(16 * (n & 0xF) + 1);
+                        rec.v = (f32)(n & 0xF0);
+                        rec.w = 14.0f;
+                        rec.h = 16.0f;
+                        rec.clut = a6;
+                        drawCmdCreateSpriteRec(&rec, a7, (f32)x, (f32)y);
+                    }
+                    x = x + 14;
+                }
+                name++;
+                n = (s16)((name[0] << 8) | (name[0] >> 8));
+            }
+            count++;
+        } else {
+            if (c != -32448) {
+                rec.picture = (c / 256) + 13;
+                rec.u = (f32)(16 * (c & 0xF) + 1);
+                rec.v = (f32)(c & 0xF0);
+                rec.w = 14.0f;
+                rec.h = 16.0f;
+                rec.clut = a6;
+                drawCmdCreateSpriteRec(&rec, a7, (f32)x, (f32)y);
+            }
+            result = x + 14;
+            x = x + 14;
+            count++;
+        }
+        if (count == a9) {
+            return result;
+        }
+        a1 += 2;
+        c = (a1[0] << 8) + (u8)a1[1];
+        if (a8 == c) {
+            return result;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fontDrawStrCenter);
+#endif
 
 #ifdef NON_MATCHING
 /* 279 of 281 words differ: first draft 233 vs 281 words, far off; prologue frame 112 vs 128; if/else chain rebuilt from Hex-Rays gotos, likely different control layout (shared tail with count++ / loop-end check) */
@@ -138,7 +226,88 @@ s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s
 INCLUDE_ASM(fontDrawStrRight);
 #endif
 
+#ifdef NON_MATCHING
+/* 307 of 312 words differ: nonmatch 307/312 first draft (251 vs 312 words); prologue 112 vs 128 frame; same char loop as fontDrawStrCenter, return count */
+s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
+{
+    s16 x = a2;
+    s16 y = a3;
+    s32 count;
+    s16 c;
+    drawCmdCreateSpriteRecWork_t rec;
+
+    if (a9 <= 0) {
+        return 0;
+    }
+    c = (a1[0] << 8) + (u8)a1[1];
+    if (a8 == c) {
+        return 0;
+    }
+    count = 0;
+    for (;;) {
+        if (c == -1048) {
+            c = 1191;
+        }
+        if (c == -253) {
+            y = y + a5;
+            x = a2;
+        } else if (c == -252) {
+            x = a2;
+            y = y + a5 / 2;
+        } else if (c == -254 || c == -3 || c == -2) {
+        } else if (c == -32448) {
+            x = x + a4;
+        } else if ((u16)(c + 192) < 0x22) {
+            fontDrawIconChar(c, a6, x, y, a7, 0);
+            x = x + 17;
+        } else if ((u16)(c + 224) < 0x17) {
+            fontSetColorCode(c, &a7);
+        } else if ((u16)(c + 240) < 0xD) {
+            u16 *name = sysGameWork.heroLastName;
+            s16 n = (s16)((name[0] << 8) | (name[0] >> 8));
+
+            fontDrawStrCharsUnread[0] = 1;
+            while (n != -1) {
+                if (n != -253 && n != -252) {
+                    if (n != -32448) {
+                        rec.picture = (n / 256) + 13;
+                        rec.u = (f32)(16 * (n & 0xF) + 1);
+                        rec.v = (f32)(n & 0xF0);
+                        rec.w = 14.0f;
+                        rec.h = 16.0f;
+                        rec.clut = a6;
+                        drawCmdCreateSpriteRec(&rec, a7, (f32)x, (f32)y);
+                    }
+                    x = x + 14;
+                }
+                name++;
+                n = (s16)((name[0] << 8) | (name[0] >> 8));
+            }
+        } else {
+            rec.picture = (c / 256) + 13;
+            rec.w = 14.0f;
+            rec.u = (f32)(16 * (c & 0xF) + 1);
+            rec.v = (f32)(c & 0xF0);
+            rec.h = 16.0f;
+            rec.clut = a6;
+            drawCmdCreateSpriteRec(&rec, a7, (f32)(a4 / 2 + x - 8), (f32)y);
+            x = x + a4;
+        }
+        count++;
+        if (count == a9) {
+            break;
+        }
+        a1 += 2;
+        c = (a1[0] << 8) + (u8)a1[1];
+        if (a8 == c) {
+            break;
+        }
+    }
+    return count;
+}
+#else
 INCLUDE_ASM(fontDrawMesStr);
+#endif
 
 #ifdef NON_MATCHING
 /* 88 of 111 words differ: loop shape close; retail spills a5 (line height) and keeps a6 (clut) in s8, ours the reverse; retail returns literal 0 on early exits (separate epilogue); s16 table read gave 91; float lits as .rodata.cst4 */

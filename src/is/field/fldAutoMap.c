@@ -5,20 +5,21 @@
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(menuResetWinModes);
 
 s32 menuGetWinMode(void)
 {
-    if (menuWinMode)
+    if (menuBgWork.menuWinMode)
         return menuWinModes[0][0];
     return 0;
 }
 
 void menuSetWinMode(s32 a1, s32 a2)
 {
-    menuWinMode = a1;
+    menuBgWork.menuWinMode = a1;
     menuWinModes[0][0] = a2;
     if (a1 == 2 && a2 == 1) {
         menuWinModes[0][1] = 0;

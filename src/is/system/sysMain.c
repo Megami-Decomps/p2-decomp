@@ -792,7 +792,24 @@ s32 sysPadGetPressedBits(void)
 INCLUDE_ASM(sysPadGetTriggerBits);
 INCLUDE_ASM(dbgPadCheckHeld);
 INCLUDE_ASM(sysPadCheckPressed);
+
+#ifdef NON_MATCHING
+/* 2 of 16 words differ: retest */
+s32 sysPadGetRepeatBits(s32 mask)
+{
+    s32 i;
+    s32 bits = 0;
+
+    for (i = 0; i < 12; i++) {
+        if (sysPadRepeatTimers[i]) {
+            bits |= sysPadTable[i];
+        }
+    }
+    return bits & mask;
+}
+#else
 INCLUDE_ASM(sysPadGetRepeatBits);
+#endif
 
 s32 sysPadGetAnalogX(void)
 {
@@ -1033,7 +1050,10 @@ void sysGuSetFov(f32 f1)
     sysGuFovDeg = f1;
 }
 
-INCLUDE_ASM(sysGuGetFovDeg);
+float sysGuGetFovDeg(void)
+{
+    return sysGuFovDeg;
+}
 
 void j_sceGuTerm(s32 a1)
 {

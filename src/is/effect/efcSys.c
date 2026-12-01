@@ -1,5 +1,13 @@
 #include "common.h"
+#include "battle/btlEffectCalc.h"
+#include "battle/btlProject.h"
 #include "effect/efcSys.h"
+#include "event/evtModelList.h"
+#include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
+#include "section/bss_0001.h"
+#include "system/sysBoot.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(efcField39InitTrail);
 INCLUDE_ASM(efcField39UpdateTrail);
@@ -207,4 +215,65 @@ INCLUDE_ASM(efcFieldPoolInitRun);
 INCLUDE_ASM(efcFieldUpdateNodesProcB);
 INCLUDE_ASM(efcField47UpdateNodes);
 INCLUDE_ASM(efcField47Draw);
+
+#ifdef NON_MATCHING
+/* 117 of 142 words differ: nonmatch 117 first draft; prologue/reg alloc differ (flags kept in s5), index->buf is s32 but asm sb byte (header gap?), sys vs efcFieldSys reload shapes untried */
+void efcUpdateFieldSys(s32 flags)
+{
+    efcFieldPool_t *pool = efcFieldPool;
+    efcSys_t *sys = efcFieldSys;
+    efcFieldPool_t *prev = pool;
+    efcFieldPool_t *cur = pool->summonAtexData;
+    s32 mat[11];
+    s32 count;
+    s32 i;
+    efcSlot_t *slot;
+    char *buf;
+
+    mapLoadTexPagesNopC();
+    while (cur != NULL) {
+        if (cur->efcSlot->flags == 0 && !efcCheckPoolBusy()) {
+            cur->index->buf = 3;
+            evtPoolFree(&cur, &pool->next, &pool->table, prev, 16);
+        }
+        prev = cur;
+        cur = cur->summonAtexData;
+    }
+    if (pool->summonAtexData == NULL) {
+        return;
+    }
+    PushMatrix();
+    btlSetProjMode(2);
+    slot = sys->slotList;
+    if (sys->pool & 2) {
+        count = 0;
+        for (i = 0; i < efcFieldSys->slotCount; i++, slot++) {
+            if (!(slot->flags & 1)) {
+                continue;
+            }
+            efcFieldSys->slotCur = slot;
+            if (slot->valueD(efcFieldSys) == 1) {
+                count++;
+                slot->frame = slot->frame + 1;
+                if (slot->frame >= 30001) {
+                    slot->frame = 1;
+                }
+            } else {
+                slot->flags = 0;
+            }
+        }
+        ReadRotMatrix(mat);
+        efcRecPoolInitInit(flags, (s32)mat);
+        btlInitEffectPoolsDraw(flags, (s32)mat);
+        if (count == 0) {
+            efcFieldSys->heapCur = efcFieldSys->heapTop;
+        }
+    }
+    buf = sysMemZalloc(0x4000);
+    efcField47Draw((s32)sys->ptrG[flags], 10, (s32)buf, 2);
+    sysMemFree(buf);
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(efcUpdateFieldSys);
+#endif

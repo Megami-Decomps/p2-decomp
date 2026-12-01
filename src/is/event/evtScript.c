@@ -22,6 +22,7 @@
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -41,7 +42,50 @@ INCLUDE_ASM(evtQuakeGetCamera);
 
 INCLUDE_ASM(evtQuakeSetTarget);
 INCLUDE_ASM(evtQuakeSetLevel);
+
+#ifdef NON_MATCHING
+/* 83 of 96 words differ: header gaps: evtQuakeData_t MATRIX at 0x4 (x/y/z are mat.t[]), timers s8; move loaded before the level test */
+void evtQuakeUpdate(void)
+{
+    evtQuakeWork_t *work = evtQuakeWork;
+    evtQuakeMove_t *move = evtQuakeMove;
+    evtQuakeData_t *data;
+    s32 level;
+    s32 range;
+    s32 r;
+    s32 target;
+
+    if (work->level == 0) {
+        return;
+    }
+    move->offsetX += move->velX;
+    move->count += move->speed;
+    move->offsetZ += move->velZ;
+    data = work->data;
+    data->x = move->baseX + (move->offsetX >> 16);
+    data->y = move->baseY + (s16)(move->count >> 16);
+    data->z = move->baseZ + (s16)(move->offsetZ >> 16);
+    data->value = 0;
+    if (--move->targetTimer == 0) {
+        evtQuakeSetTarget(work->level);
+    }
+    if (--move->bounceTimer == 0) {
+        level = work->level;
+        move = evtQuakeMove;
+        range = level * 8;
+        r = sysRand() % (range + 1);
+        move->bounceTimer = 3;
+        target = (range + (r - level * 4)) << 14;
+        if (move->count > 0) {
+            target = -target;
+        }
+        move->speed = (target - move->count) / 3;
+    }
+}
+#else
 INCLUDE_ASM(evtQuakeUpdate);
+#endif
+
 INCLUDE_ASM(evtAtexStop);
 INCLUDE_ASM(evtAtexStart);
 INCLUDE_ASM(evtAtexUpdate);
@@ -303,7 +347,28 @@ INCLUDE_ASM(eflwInitFlags);
 INCLUDE_ASM(eflwRestoreEventId);
 INCLUDE_ASM(evtPicInit);
 INCLUDE_ASM(evtPicRequestLoad);
-INCLUDE_ASM(evtPicUpdateLoad);
+
+void evtPicUpdateLoad(void)
+{
+    evtPicWork_t *work = evtPicWork;
+    evtPicRequestLoadWork_t *prev = (evtPicRequestLoadWork_t *)work->pad_8;
+    evtPicRequestLoadWork_t *cur;
+
+    for (cur = work->loadHead; cur != NULL; prev = cur, cur = cur->next) {
+        switch (cur->state) {
+        case 0:
+            evtLoadPic((s16)cur->id, cur->index);
+            cur->state = 4;
+            cur->pad_3[0] = 3;
+            *cur->status = 3;
+            break;
+        case 5:
+            evtPoolFree((s32 *)&cur, &work->loadTail, (s32 *)&work->loadPool, (efcFieldPool_t *)prev, 20);
+            break;
+        }
+    }
+}
+
 INCLUDE_ASM(func_088D541C);
 INCLUDE_ASM(evtPicCreate);
 INCLUDE_ASM(func_088D5804);
@@ -1069,7 +1134,19 @@ void fldCmdTableSetId92(s32 a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmdTableUpdateId93);
+void fldCmdTableUpdateId93(s32 *a1, u8 *a2)
+{
+    fldCmdJumpIfTrueWork_t *current = scrWork->current;
+
+    current->cmdTableCount += scrWork->cmdTableCount;
+    *a2 = 2;
+    if (current->cmdTableCount >= *a1) {
+        *a2 = 3;
+    }
+    if (scrGetProcFlag() == 1 && sysPadCheckTrigger(0x2000)) {
+        *a2 = 3;
+    }
+}
 
 void fldCmd_SetFlag(s32 *a1, u8 *a2)
 {

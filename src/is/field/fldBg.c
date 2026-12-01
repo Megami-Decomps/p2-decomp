@@ -1,4 +1,5 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
 #include "field/fldBg.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
@@ -23,7 +24,14 @@ INCLUDE_ASM(fldStartRasterSet);
 INCLUDE_ASM(fldStartRasterProcC);
 INCLUDE_ASM(fldStartRasterProcD);
 INCLUDE_ASM(evtWorkInitInit);
-INCLUDE_ASM(evtDrawProc);
+
+void evtDrawProc(void)
+{
+    if (fldRasterOn[0]) {
+        cmbDrawMapUpdate(&mapProjection);
+    }
+}
+
 INCLUDE_ASM(fldStartRaster);
 
 #ifdef NON_MATCHING

@@ -10,6 +10,7 @@
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "sound/sndControl.h"
+#include "system/sysMain.h"
 
 void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
 {
@@ -72,7 +73,59 @@ INCLUDE_ASM(fldFadeSetParams);
 INCLUDE_ASM(fldFadeCheckBusy);
 INCLUDE_ASM(fldFadeSetTargetProc);
 INCLUDE_ASM(fldFadeSetTarget);
+
+#ifdef NON_MATCHING
+/* 38 of 94 words differ: retest */
+void evtRunFade(s32 a1)
+{
+    fldFadeSetParamsPtrD_t *params = fldFadeSetParamsPtrD;
+    fldFadeSetTargetWork_t *target = params->target;
+    evtRunFadeWork_t *fade;
+
+    if (target == NULL) {
+        evtFadeState = -1;
+        return;
+    }
+    fade = target->fade;
+    if ((target->flags & 4) && fade == NULL && target->outsideFade == NULL) {
+        target->flags = 0;
+        params->target = NULL;
+        return;
+    }
+    if (fade != NULL) {
+        target->r = fade->colorR;
+        target->g = fade->colorG;
+        target->b = fade->colorB;
+        *fade->fadeStatus = 3;
+        if (fade->hold) {
+            target->flags |= 4;
+        }
+        target->fade = NULL;
+    }
+    fade = target->outsideFade;
+    if (fade != NULL) {
+        target->outsideR = fade->colorR;
+        target->outsideG = fade->colorG;
+        target->outsideB = fade->colorB;
+        *fade->fadeStatus = 3;
+        if (fade->hold) {
+            target->flags |= 4;
+        }
+        target->outsideFade = NULL;
+    }
+    if (evtFadeState == 1) {
+        drawFadeInBlackFrames(evtFadeFrames);
+        drawFadeWait();
+    } else if (evtFadeState == 0) {
+        drawFadeOutBlackFrames(evtFadeFrames);
+        drawFadeWait();
+    }
+    evtFadeState = -1;
+}
+#else
 INCLUDE_ASM(evtRunFade);
+#endif
+
 INCLUDE_ASM(fldInitGroupWork);
 INCLUDE_ASM(fldGroupFind);
 INCLUDE_ASM(fldGroupLoad);

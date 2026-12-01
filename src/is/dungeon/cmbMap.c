@@ -380,7 +380,7 @@ INCLUDE_ASM(cmbStartFree);
 void cmbStopFree(void)
 {
     cmbPlayerBusy[0] = 1;
-    cmbPlayerIdleCount[0] = 0;
+    cmbPlayerSprPos.cmbPlayerIdleCount = 0;
 }
 
 void cmbRequestEvent(void)

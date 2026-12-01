@@ -1,8 +1,15 @@
 #include "common.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "dungeon/cmbMap.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
+#include "field/fldGroup.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -119,7 +126,54 @@ INCLUDE_ASM(fldDrawObjsProcG);
 INCLUDE_ASM(fldDrawObjsProcH);
 INCLUDE_ASM(fldDrawObjsProcI);
 INCLUDE_ASM(fldDrawObjsProcJ);
+
+#ifdef NON_MATCHING
+/* 24 of 123 words differ: body right up to the shadow loop (otz + 255 in a local fixed the s1 save); left: lit_F24 literal (header gap) and the flag-clear loop: retail keeps i and a byte offset apart with slt and lh flags (s16), rec[i]/pointer forms give one IV with bne */
+void fldDrawObjs(s32 a1)
+{
+    dbgEditorMoveCharaWork_t *chara;
+    sprObj_t *obj;
+    s32 otz;
+    f32 x;
+    f32 y;
+    s32 alpha;
+    s32 prio;
+    s32 count;
+    fldObjShadow_t *rec;
+    s32 i;
+
+    PushMatrix();
+    sprPoolUpdateObjs();
+    PopMatrix();
+    PushMatrix();
+    btlClearEncounterProc(fldDrawObjsBufB, 0);
+    cmbDrawSprObjs();
+    if (evtClearStartScriptsFlag() && (chara = unkWork7->ptrB) != NULL) {
+        obj = &fldCharaSprPool->obj[(s16)chara->index];
+        if (obj != NULL) {
+            gteRtpsMapClip(chara->x, (s16)(chara->height - 320), chara->y);
+            gte_stszotz(&otz);
+            x = obj->x - 12;
+            y = obj->y - 80;
+            prio = otz + 255;
+            alpha = 255 - (sysTaskFrameCount & 0x3F) * 4;
+            drawCmdCreateSprite(0xC3, prio, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+            drawCmdCreateSprite(0xC4, prio, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+        }
+    }
+    PopMatrix();
+    count = fldObjShadows->count;
+    for (i = 0; i < count; i++) {
+        rec = &fldObjShadows->rec[i];
+        if (rec->flags & 1) {
+            rec->flags &= ~2;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldDrawObjs);
+#endif
+
 INCLUDE_ASM(fldFindCharaObjSet);
 INCLUDE_ASM(fldFindCharaObjCalc);
 
@@ -503,7 +557,12 @@ INCLUDE_ASM(evtMainProc);
 INCLUDE_ASM(dbgEditorMoveCharaProcD);
 INCLUDE_ASM(dbgEditorMoveCharaProcE);
 INCLUDE_ASM(dbgEditorMoveCharaLoad);
-INCLUDE_ASM(evtDrawDraw);
+
+void evtDrawDraw(s32 a1)
+{
+    dbgEditorMoveCharaLoad(a1, 1);
+    fldDrawObjs(0);
+}
 
 void evtMainProcB(s32 a1)
 {

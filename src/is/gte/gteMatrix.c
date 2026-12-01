@@ -80,7 +80,19 @@ INCLUDE_ASM(itemFindFreePersona);
 INCLUDE_ASM(itemAddPersona);
 INCLUDE_ASM(MulMatrix);
 INCLUDE_ASM(ApplyMatrix);
+
+#ifdef NON_MATCHING
+/* 35 of 34 words differ: retest */
+VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1)
+{
+    v1->vx = (m->m[0][0] * v0->vx + m->m[1][0] * v0->vy + m->m[2][0] * v0->vz) >> 12;
+    v1->vy = (m->m[0][1] * v0->vx + m->m[1][1] * v0->vy + m->m[2][1] * v0->vz) >> 12;
+    v1->vz = (m->m[0][2] * v0->vx + m->m[1][2] * v0->vy + m->m[2][2] * v0->vz) >> 12;
+    return v1;
+}
+#else
 INCLUDE_ASM(ApplyMatrixLV);
+#endif
 
 #ifdef NON_MATCHING
 /* 44 of 36 words differ: 44 vs 36 words: mult/madd chain scheduling differs (retail starts each chain with mult, mtlo for the carried sum); proto fix MATRIX/SVECTOR */
@@ -844,7 +856,15 @@ s32 gteRtptGum(void)
     return ret;
 }
 
-INCLUDE_ASM(gteRtpsGum);
+void gteRtpsGum(void)
+{
+    gteFlag = 0;
+    if (gteTransPersGum(gteSxy2, gteSz3, gteV0.vx, gteV0.vy, gteV0.vz) != 0) {
+        gteSz0 = gteSz3[0];
+        gteOtz[0] = gteSz3[0];
+    }
+}
+
 INCLUDE_ASM(gteRtpsGumQuad);
 
 #ifdef NON_MATCHING
@@ -1269,7 +1289,10 @@ s32 fldSetPrimPtrRet0E(void)
     return 0;
 }
 
-INCLUDE_ASM(fldSetPrimPtrRetESet);
+void fldSetPrimPtrRetESet(fldDrawObjPrimsWork_t *a1, fldMapObj_t *a2, s32 a3)
+{
+    a2->prims = &a1[a3];
+}
 
 void fldSetPrimPtrNopAR(void)
 {
