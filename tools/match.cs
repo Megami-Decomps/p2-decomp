@@ -128,13 +128,20 @@ static class Commands
         {
             string draft = File.ReadAllText(opt.Draft);
             string spliced = Splicer.Splice(File.ReadAllText(opt.Src), opt.Func, draft, null, Headers.GetGame(opt.Unit));
-            src = $"build/match/{opt.Unit}.{opt.Func}.c";    // one file per function: drafts can be checked in parallel
+            src = $"build/match/{opt.Unit}.{opt.Func}.{Environment.ProcessId}.c";    // per process: two drafts of one function can be checked at once
             Directory.CreateDirectory(Path.GetDirectoryName(src)!);
             File.WriteAllText(src, spliced);
+            File.WriteAllText($"build/match/{opt.Unit}.{opt.Func}.c", spliced);    // last checked, to read
             include = Headers.WriteOverride(opt.Unit, opt.Func, Splicer.GetPrototype(draft, opt.Func));
         }
         var target = Build.LoadTarget(opt.Unit);
-        var ours = Build.Compile(opt.Unit, src, opt.Defines, opt.Func, include);
+        var ours = Build.Compile(opt.Unit, src, opt.Defines, opt.Func, include, Splicer.GetLineRange(File.ReadAllText(src), opt.Func));
+        if (opt.Draft != "")
+        {
+            File.Delete(src);
+            if (include != "")
+                Directory.Delete(include, true);
+        }
         if (ours is null)
             return 2;
         if (!target.Funcs.ContainsKey(opt.Func))
@@ -258,32 +265,50 @@ static class Build
     }
 
     /// Compiles SRC with the unit's cc command from build.ninja into build/match/<unit>.o; null on an error.
-    public static ObjectFile? Compile(string unit, string src, List<string> defines, string? func, string include = "")
+    public static ObjectFile? Compile(string unit, string src, List<string> defines, string? func, string include = "", (int First, int Last)? lines = null)
     {
         var (command, cflags, includes) = ReadCcCommand(unit);
         if (include != "")
             includes = $"-I{include} {includes}";
-        string obj = func is null ? $"build/match/{unit}.{Environment.ProcessId}.o" : $"build/match/{unit}.{func}.o";
+        string obj = $"build/match/{unit}.{func}.{Environment.ProcessId}.o";
         Directory.CreateDirectory(Path.GetDirectoryName(obj)!);
         File.Delete(obj);
-        if (func is not null)
-            cflags += " -Werror-implicit-function-declaration";    // gcc 4.0 has no -Werror=NAME
         string flags = cflags + string.Concat(defines.Select(d => $" -D{d}"));
         string line = command.Replace("$cflags", flags).Replace("$includes", includes)
                              .Replace("$out", obj).Replace("$in", ShellQuote(src));
         var (code, output) = Run("/bin/sh", ["-c", line], quiet: true);
-        bool badConversion = func is not null && Regex.IsMatch(output, "makes (pointer from integer|integer from pointer)");
-        if (code != 0 || !File.Exists(obj) || badConversion)
+        var bad = func is null ? [] : GetBadWarnings(output, src, lines);
+        if (code != 0 || !File.Exists(obj) || bad.Count > 0)
         {
-            foreach (var l in output.Split('\n').Where(l => l != "").Take(func is null ? 400 : 30))
+            foreach (var l in (code != 0 || !File.Exists(obj) ? output.Split('\n').Where(l => l != "") : bad).Take(func is null ? 400 : 30))
                 Console.WriteLine(l);
             return null;
         }
         var result = new ObjectFile(obj);
-        if (func is null)
-            File.Delete(obj);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => File.Delete(obj);    // the disassembler reads it until exit
         File.Delete(obj + ".d");
         return result;
+    }
+
+    /// Warnings that change the object (int/pointer conversions, implicit declarations) on a line of the
+    /// function; the rest of the unit may have its own.
+    static List<string> GetBadWarnings(string output, string src, (int First, int Last)? lines)
+    {
+        var bad = new List<string>();
+        if (lines is null)
+            return bad;
+        var at = new Regex(@"^(.*?):(\d+): warning: (.*)$");
+        foreach (var l in output.Split('\n'))
+        {
+            var m = at.Match(l);
+            if (!m.Success || Path.GetFullPath(m.Groups[1].Value) != Path.GetFullPath(src))
+                continue;
+            int line = int.Parse(m.Groups[2].Value);
+            if (line >= lines.Value.First && line <= lines.Value.Last &&
+                Regex.IsMatch(m.Groups[3].Value, "makes (pointer from integer|integer from pointer)|implicit declaration of function"))
+                bad.Add(l);
+        }
+        return bad;
     }
 
     static string ShellQuote(string s) => "'" + s.Replace("'", "'\\''") + "'";
@@ -656,6 +681,16 @@ static class Splicer
         return Headers.SetIncludes(unit[..at].TrimEnd('\n') + (afterDecl ? "\n" : "\n\n") + text + "\n\n" + unit[at..], game);
     }
 
+    /// The first and last line of FUNC's C definition in the unit; null when it is INCLUDE_ASM.
+    public static (int First, int Last)? GetLineRange(string unit, string func)
+    {
+        var def = Parse(unit).FirstOrDefault(i => i.Kind == ItemKind.Func && i.Name == func);
+        if (def is null)
+            return null;
+        int Line(int offset) => unit.AsSpan(0, offset).Count('\n') + 1;
+        return (Line(def.Start), Line(Math.Max(def.Start, def.End - 1)));
+    }
+
     public static string SpliceAsm(string unit, string func)
     {
         var (start, end) = FindSlot(unit, Parse(unit), func);
@@ -866,7 +901,7 @@ static class Headers
             return "";
         if (GetTypes(entry.Decl) != GetTypes(prototype))
             Console.WriteLine($"{func}: prototype differs from include/{game}/{entry.Header}: {entry.Decl}");
-        string dir = $"build/match/inc/{unit}.{func}";
+        string dir = $"build/match/inc/{unit}.{func}.{Environment.ProcessId}";
         string path = $"{dir}/{entry.Header}";
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var lines = File.ReadAllLines($"include/{game}/{entry.Header}").Select(l => l == entry.Decl ? prototype : l);
