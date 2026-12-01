@@ -1387,7 +1387,8 @@ typedef struct sprVramPos_tag {
 typedef struct fldDrawObjsWorkC_tag { s16 id; u8 used; u8 pad; u16 anim[0x1500]; } fldDrawObjsWorkC_t;
 typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 common; sprAnimEntry_t entries[0x400]; } fldDrawObjsWorkD_t;
 typedef struct unkSlotEP_tag { s16 id; u8 used; u8 pad; void *data; } unkSlotEP_t;  /* EP form of both */
-typedef struct fldDrawObjsWorkE_tag { s16 id; u8 used; u8 pad; sprVramPos_t pos; u32 field_8; } fldDrawObjsWorkE_t;
+/* index: drawFindFreePictureSlot result (fldObjLoadBankTask), picture index in fldInvertVramPalettes */
+typedef struct fldDrawObjsWorkE_tag { s16 id; u8 used; u8 pad; sprVramPos_t pos; s32 index; } fldDrawObjsWorkE_t;
 typedef struct fldVram8_tag { s16 id; u8 used; u8 pad; sprVramPos_t pos; } fldVram8_t;
 
 typedef struct fldObjCreateSpriteWork_tag {
@@ -1457,6 +1458,64 @@ typedef struct fldSetFreeInitWorkC_tag {  /* common head of fldDrawObjsWorkC_t, 
     s32 buf;
 } fldSetFreeInitWorkC_t;  /* 0x8 */
 #ifndef P2_EP
+typedef struct fldObjStartMoveWork_tag {
+    u8 used;
+    u8 kind;
+    u8 bankLoaded;
+    u8 mode;
+    s16 frames;  /* 2 */
+    u8 animSync;
+    u8 pad_7;
+    s32 w;  /* 3 */
+    s32 count;  /* 1 */
+    s32 dstZ;  /* 2 */
+    s32 curX;  /* 8 */
+    s32 curY;  /* 2 */
+    s32 curZ;  /* 6 */
+    s32 stepX;  /* 3 */
+    s32 stepY;  /* 1 */
+    s32 stepZ;  /* 3 */
+    s32 speed;  /* 4 */
+    s32 remain;  /* 10 */
+    u8 *status;  /* 1 */
+} fldObjStartMoveWork_t;  /* 0x38 */
+
+typedef struct evtMainWorkB_tag {
+    u8 used;
+    u8 kind;
+    u8 bankLoaded;
+    u8 land;
+    s16 originX;  /* 1 */
+    s16 originY;  /* 1 */
+    s16 originZ;  /* 1 */
+    s16 frames;  /* 3 */
+    s16 angle;  /* 2 */
+    s16 frame;  /* 7 */
+    s32 speed;  /* 1 */
+    s32 velY;  /* 1 */
+    s32 gravity;  /* 1 */
+    u8 *moveStatus;  /* 3 */
+} evtMainWorkB_t;  /* 0x20 */
+
+typedef struct evtMainWorkC_tag {
+    u8 value;  /* 1 */
+    u8 valueB;  /* 1 */
+    u8 pad_2[0x2];
+    u8 dstR;  /* 1 */
+    u8 dstG;  /* 1 */
+    u8 dstB;  /* 1 */
+    u8 pad_7[0x1];
+    s32 tintR;  /* 2 */
+    s32 tintG;  /* 2 */
+    s32 tintB;  /* 2 */
+    s32 stepR;  /* 1 */
+    s32 stepG;  /* 1 */
+    s32 stepB;  /* 1 */
+    s32 rate;  /* 1 */
+    s32 count;  /* 2 */
+    u8 *fadeStatus;  /* 1 */
+} evtMainWorkC_t;  /* 0x2c */
+
 typedef struct fldCmdANIMEWorkB_tag {
     u8 used;  /* 1 */
     u8 pad_1;
@@ -1501,9 +1560,9 @@ typedef struct fldWork_tag {
     fldDrawObjsWorkD_t slotB[32]; /* 0x5be5c */
     fldDrawObjsWorkE_t vram[32];    /* 0x7bedc x = 320 + 64 * i */
     fldVram8_t vram8[32];  /* 0x7c05c x = 320 + 256 * (i / 8), y = 248 + i % 8 */
-    u8 movePool[32][56];      /* 0x7c15c byte 0 cleared on init */
-    u8 jumpPool[8][32];
-    u8 tintFadePool[32][44];
+    fldObjStartMoveWork_t movePool[32];  /* 0x7c15c obj->move */
+    evtMainWorkB_t jumpPool[8];          /* 0x7c85c obj->jump */
+    evtMainWorkC_t tintFadePool[32];     /* 0x7c95c obj->tintFade */
     fldCmdANIMEWorkB_t animeCmdPool[65];
 } fldWork_t;                /* 0x7d1e8 */
 #endif
@@ -6891,65 +6950,6 @@ typedef struct fldLoadCharaBankWork_tag {
     fldCmdANIMEWorkB_t *subSpr;  /* 4 */
     s32 animeValue;  /* 2 */
 } fldLoadCharaBankWork_t;  /* 0x6c, merged 3 */
-#else
-typedef struct fldObjStartMoveWork_tag {
-    u8 used;
-    u8 kind;
-    u8 bankLoaded;
-    u8 mode;
-    s16 frames;  /* 2 */
-    u8 animSync;
-    u8 pad_7;
-    s32 w;  /* 3 */
-    s32 count;  /* 1 */
-    s32 dstZ;  /* 2 */
-    s32 curX;  /* 8 */
-    s32 curY;  /* 2 */
-    s32 curZ;  /* 6 */
-    s32 stepX;  /* 3 */
-    s32 stepY;  /* 1 */
-    s32 stepZ;  /* 3 */
-    s32 speed;  /* 4 */
-    s32 remain;  /* 10 */
-    u8 *status;  /* 1 */
-} fldObjStartMoveWork_t;  /* 0x38 */
-
-typedef struct evtMainWorkB_tag {
-    u8 used;
-    u8 kind;
-    u8 bankLoaded;
-    u8 land;
-    s16 originX;  /* 1 */
-    s16 originY;  /* 1 */
-    s16 originZ;  /* 1 */
-    s16 frames;  /* 3 */
-    s16 angle;  /* 2 */
-    s16 frame;  /* 7 */
-    s32 speed;  /* 1 */
-    s32 velY;  /* 1 */
-    s32 gravity;  /* 1 */
-    u8 *moveStatus;  /* 3 */
-} evtMainWorkB_t;  /* 0x20 */
-
-typedef struct evtMainWorkC_tag {
-    u8 value;  /* 1 */
-    u8 valueB;  /* 1 */
-    u8 pad_2[0x2];
-    u8 dstR;  /* 1 */
-    u8 dstG;  /* 1 */
-    u8 dstB;  /* 1 */
-    u8 pad_7[0x1];
-    s32 tintR;  /* 2 */
-    s32 tintG;  /* 2 */
-    s32 tintB;  /* 2 */
-    s32 stepR;  /* 1 */
-    s32 stepG;  /* 1 */
-    s32 stepB;  /* 1 */
-    s32 rate;  /* 1 */
-    s32 count;  /* 2 */
-    u8 *fadeStatus;  /* 1 */
-} evtMainWorkC_t;  /* 0x2c */
-
 #endif
 
 typedef struct evtMesCtrlSelectWorkB_tag {
@@ -13901,43 +13901,6 @@ typedef struct fldObjLinkWork_tag {
     u16 localZ;  /* 4 */
     u8 valueGUnused[0x6];
 } fldObjLinkWork_t;  /* 0x44 */
-
-typedef struct fldCmdCHARADELWorkB_tag {
-    u8 flag;  /* 1 */
-    u8 mode;  /* 1 */
-    u8 pad_2[0x2];
-    u8 dstR;  /* 2 */
-    u8 dstG;  /* 1 */
-    u8 dstB;  /* 1 */
-    u8 pad_7[0x1];
-    s32 curR;  /* 1 */
-    u8 pad_c[0x1c];
-    u8 * status;  /* 1 */
-} fldCmdCHARADELWorkB_t;  /* 0x2c */
-
-typedef struct fldLoadBankTask_tag {
-    u8 active;  /* 1 */
-    u8 activeUnused[0x7];
-    s32 tintFade;  /* 1 */
-    u8 pad_c[0x1c];
-    u8 * doneFlag;  /* 1 */
-} fldLoadBankTask_t;  /* 0x2c */
-
-typedef struct fldCmdCHARADELWork_tag {
-    u8 pad_0[0x10];
-    s16 objIndex;  /* 1 */
-    s16 index;  /* 1 */
-    u8 indexUnused[0x4];
-    u8 tintR;  /* 1 */
-    u8 tintG;  /* 1 */
-    u8 tintB;  /* 1 */
-    u8 blendMode;
-    u8 valueDUnused[0x6];
-    s16 floorY;  /* 1 */
-    u8 valueFUnused[0x38];
-    fldCmdCHARADELWorkB_t * tintFade;  /* 5 */
-    fldLoadBankTask_t * ptrUnused;  /* 5 */
-} fldCmdCHARADELWork_t;  /* 0x64 */
 
 typedef struct efcDiamondDustInitShardWork_tag {
     utlPoolElem_t hdr;

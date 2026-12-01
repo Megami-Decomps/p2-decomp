@@ -133,15 +133,15 @@ fldVram8_t *fldDrawObjsProcE()
   return NULL;
 }
 
-u8 *fldDrawObjsProcF(void)
+fldObjStartMoveWork_t *fldDrawObjsProcF(void)
 {
-    u8 *p;
+    fldObjStartMoveWork_t *p;
     s32 i;
 
-    p = unkWork7Copy->movePool[0];
-    for (i = 32; i != 0; i--, p += 56) {
-        if (*p == 0) {
-            *p = 1;
+    p = unkWork7Copy->movePool;
+    for (i = 32; i != 0; i--, p++) {
+        if (!p->used) {
+            p->used = 1;
             return p;
         }
     }
@@ -820,7 +820,7 @@ loaded:
     spr->tintG = obj->tintG;
     spr->tintB = obj->tintB;
     if (obj->texSlot != NULL) {
-        spr->slot = obj->texSlot->field_8;
+        spr->slot = obj->texSlot->index;
         spr->pictureAttr = obj->pictureAttr;
     }
     if (sndEventSoundOn) {
