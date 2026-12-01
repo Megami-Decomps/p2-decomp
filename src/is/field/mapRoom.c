@@ -156,7 +156,15 @@ void mapInitView(void)
 INCLUDE_ASM(mapInitView);
 #endif
 
-INCLUDE_ASM(casHelpUpdateNopDCalc);
+u8 *casHelpUpdateNopDCalc(s32 index)
+{
+    u8 *v2[3];
+
+    v2[0] = &mapPrimWork->pad_64[20];
+    v2[1] = &mapPrimWork->pad_64[52];
+    v2[2] = &mapPrimWork->pad_64[8244];
+    return v2[index];
+}
 
 void casHelpUpdateNopD(void)
 {

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "camp/cmpTop.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
@@ -8,6 +9,7 @@
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
+#include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(mmpAnalyzeStartMoves);
@@ -400,7 +402,38 @@ s32 mmpRunBranchEvent(void)
     return result;
 }
 
+#ifdef NON_MATCHING
+/* 45 of 68 words differ: stores at the start schedule in a different order than retail (115a, 1156, money, delta, 1155, 1157, 1158); loops and ins ops match; tried Hex-Rays, reverse and split orders */
+void mmpInitInventory(s32 keepOpts)
+{
+    s32 i;
+
+    sysGameWork.delta = 0;
+    sysGameWork.money = 5000;
+    fldLocation.field_1158 = 0;
+    fldLocation.field_1157 = 0;
+    fldLocation.field_1155 = -1;
+    fldLocation.field_1156 = -1;
+    fldLocation.field_115a = -1;
+    for (i = 0; i < 0x384; i++) {
+        sysGameWork.itemCount[i] = 0;
+    }
+    sysAddItemCount(1, 3);
+    for (i = 0; i < 140; i++) {
+        sysGameWork.cardCount[i] = 0;
+    }
+    if (!keepOpts) {
+        sysGameWork.inventoryFlags = sysGameWork.inventoryFlags & 0xFFFFFFF9 | 6;
+    }
+    sysGameWork.inventoryInitInventoryValue = 13;
+    sysGameWork.inventoryFlags = sysGameWork.inventoryFlags & 0x80000187 | 0x82000;
+    sysGameWork.inventoryValue = 8;
+    fldLocation.cmpSystemWin = NULL;
+}
+#else
 INCLUDE_ASM(mmpInitInventory);
+#endif
+
 INCLUDE_ASM(mmpRestoreLocation);
 INCLUDE_ASM(mmpLoadDungeon);
 INCLUDE_ASM(mmpInitSpotsProc);

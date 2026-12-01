@@ -1160,7 +1160,19 @@ void menuDrawPersonalityFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
     menuDrawPersonalityFrame(a1, a2, a3, a4, 100);
 }
 
-INCLUDE_ASM(menuDrawLine);
+drawCmd_t *menuDrawLine(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
+{
+    menuLineRec[0].x = a2;
+    menuLineRec[0].color = a6;
+    menuLineRec[0].y = a3;
+    menuLineRec[1].color = a7;
+    menuLineRec[1].x = a4;
+    menuLineRec[1].y = a5;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].z = 0;
+    return drawCmdCreateLineG2(a1, menuLineRec);
+}
+
 INCLUDE_ASM(menuWinResetCursorRepeatProc);
 INCLUDE_ASM(menuWinResetCursorRepeat);
 INCLUDE_ASM(menuWinResetCursorRepeatProcB);
@@ -1691,7 +1703,68 @@ s32 evtSelectDrawBox(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32
 INCLUDE_ASM(evtSelectDrawBox);
 #endif
 
+#ifdef NON_MATCHING
+/* 134 of 153 words differ: retail reads the rows through separate symbols D_08E58D50 (= evtSelectBuf+0x80, s16 high halves of x/y/alpha) and evtSelectTexts, so the symbols differ from fldLocation+off; layout h picked with movn in retail, spilled with movz in ours; first draft, no tuning */
+s32 evtSelectDrawList(s32 a1)
+{
+    s16 h = 346;
+    s32 result;
+    s32 i;
+    s16 x;
+    s16 y;
+    s32 alpha;
+    s32 sprite;
+    s32 step;
+    u32 color;
+
+    if (fldLocation.evtSelectLayout != 1) {
+        h = 192;
+    }
+    result = 1;
+    if (fldLocation.evtSelectActive == 1) {
+        result = fldLocation.evtSelectOn;
+        if (fldLocation.evtSelectOn == fldLocation.evtSelectActive) {
+            result = fldLocation.evtSelectCount;
+            if (fldLocation.evtSelectCount > 0) {
+                for (i = 0; ; i++) {
+                    alpha = (s16)(fldLocation.evtSelectBuf.alpha[i] >> 16);
+                    x = fldLocation.evtSelectBuf.x[i] >> 16;
+                    y = fldLocation.evtSelectBuf.y[i] >> 16;
+                    if (i == fldLocation.evtSelectCursor) {
+                        color = ((alpha * 255 / 100) << 24) | 0x27E072;
+                        sprite = (u16)fldLocation.evtSelectCursorSprite;
+                        if (!((fldLocation.evtSelectCursorSprite >> 16) & 0xFF)) {
+                            step = 2;
+                            if (!sysGetFrameInterval()) {
+                                step = 1;
+                            }
+                            if (sprite < 80) {
+                                fldLocation.evtSelectCursorSprite = (sprite + 4 * step) | (fldLocation.evtSelectCursorSprite & 0xFFFF0000);
+                            } else if (sprite < 160) {
+                                fldLocation.evtSelectCursorSprite = (sprite + 2 * step) | (fldLocation.evtSelectCursorSprite & 0xFFFF0000);
+                            } else {
+                                fldLocation.evtSelectCursorSprite = fldLocation.evtSelectCursorSprite & 0xFFFF0000;
+                            }
+                        }
+                        evtSelectDrawBox(a1 - 1, x, y, h, 16, alpha, fldLocation.evtSelectCursorSprite, 2);
+                    } else {
+                        color = ((alpha * 255 / 100) << 24) | 0xFFFFFF;
+                        evtSelectDrawBox(a1 - 1, x, y, h, 16, alpha, 0, 1);
+                    }
+                    fontDrawMesStr((char *)fldLocation.evtSelectTexts[i], x + 8, y, 14, 14, a1 - 4, color, -1, 255);
+                    result = i + 1 < fldLocation.evtSelectCount;
+                    if (i + 1 >= fldLocation.evtSelectCount) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(evtSelectDrawList);
+#endif
 
 #ifdef NON_MATCHING
 /* 186 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
