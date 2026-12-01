@@ -75,8 +75,8 @@ static partial class Configure
     const string CompilerLibexec = "psp-gcc-4.0.4a/libexec/gcc/psp/4.0.4";
     static readonly Download[] CompilerDownloads =
     [
-        new("https://github.com/tge-was-taken/psp-gcc-4.0.4a/releases/download/v4.0.4a/psp-gcc-4.0.4a.tar.xz",
-            "187c20412668076bc3c1463e2362b8bce731ef3b22a963153fc871b5727f8008",
+        new("https://github.com/tge-was-taken/psp-gcc-4.0.4a/releases/download/v4.0.4b/psp-gcc-4.0.4a.tar.xz",
+            "6603e3240ec2bdc1c613543b63a70c8cd17bb7c4bcce81850b13a3f5cda56520",
             [("psp-gcc-4.0.4a/bin/psp-gcc", "psp-gcc-4.0.4a/bin/psp-gcc"), ($"{CompilerLibexec}/cc1", $"{CompilerLibexec}/cc1")]),
         // Sony binutils 2.14 assembler, run by the driver through AsWrapper
         new("https://github.com/decompme/compilers/releases/download/compilers/psp-gcc-1.3.1.tar.gz",

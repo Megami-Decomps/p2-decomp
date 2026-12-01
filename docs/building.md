@@ -72,7 +72,8 @@ tools/bin/objdiff-cli report generate -p . -o build/report.json
 ## Compiler
 
 C files need [psp-gcc 4.0.4a](https://github.com/tge-was-taken/psp-gcc-4.0.4a) (source and build recipe
-there) with the Sony 2.14 assembler from decomp.me's psp-gcc-1.3.1 (32-bit; install `libc6-i386`).
+there) at release v4.0.4b, which sets the Allegrex multiply cost to Sony's `COSTS_N_INSNS (5)`, with the Sony 2.14
+assembler from decomp.me's psp-gcc-1.3.1 (32-bit; install `libc6-i386`).
 `configure.cs` downloads both into `tools/psp-gcc-4.0.4a/`. Set `$P2_TOOLCHAIN` to use a local build instead
 (`$P2_TOOLCHAIN/gcc404c-inv/psp-gcc-4.0.4a`).
 The asm build does not need the compiler.
