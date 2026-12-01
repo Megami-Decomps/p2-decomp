@@ -22,7 +22,23 @@ s32 efcLightSmasherUpdateModel(efcHamaModel_t *a1)
 INCLUDE_ASM(efcLightSmasherInitHit);
 INCLUDE_ASM(efcSkillLightSmasher);
 INCLUDE_ASM(efcLightSmasherUpdateHit);
-INCLUDE_ASM(efc4ShuraSlashInitModel);
+
+s32 efc4ShuraSlashInitModel(efcObj_t *obj)
+{
+    efcSlot_t *slot;
+    s16 index;
+    s32 tpage;
+    s16 clut;
+
+    slot = efc4ShuraSlashSlot;
+    tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0;
+    clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
+    obj->slot = slot;
+    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage, clut, efc4ShuraSlashBurst, 0);
+    obj->sprObjB = index;
+    btlCheckEffectSlotUsedSet(index);
+    return 0;
+}
 
 s32 efc4ShuraSlashUpdateModel(efc4ShuraSlashModel_t *a1)
 {

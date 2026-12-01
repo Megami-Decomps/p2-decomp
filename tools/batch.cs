@@ -25,7 +25,8 @@
 //                                                matches the asm members of exact clusters from a matched member's
 //                                                C (names, callees, data and constants substituted); new T batches
 //     batch pool --tier T ID... [--max N]        one new R batch of the rows of IDs that do not match
-//     batch retest ID|--all                      checks the drafts of rows that did not match and records the matches;
+//     batch retest ID|--all [--skip ID,ID]       checks the drafts of rows that did not match, records matches, and error rows
+//                                                that compile now as nonmatch N; skips batches changed in the last 5 min;
 //                                                prechecks `blocked header` rows again and sets the clean ones to todo
 //     batch check-nonmatching [--out FILE]       compiles the units holding NON_MATCHING bodies with -DNON_MATCHING;
 //                                                lists the errors by unit and function, exit 1 when one fails
@@ -60,8 +61,9 @@ try
         "feedback" when rest.Length == 1 => Feedback.Run(cfg, rest[0]),
         "propagate" when rest.Length >= 1 => Propagator.Run(cfg, rest),
         "pool" when rest.Length >= 3 => Pooler.Run(cfg, rest),
-        "retest" when rest.Length == 1 => Drafts.Retest(cfg, rest[0]),
+        "retest" when rest.Length >= 1 => Drafts.Retest(cfg, rest[0], rest[1..]),
         "next" when rest.Length is 1 or 3 => Next.Run(cfg, rest[0], rest[1..]),
+        "decl-test" => DeclTest(rest[0]),
         "check-nonmatching" => NonMatchingCheck.Run(cfg, rest),
         _ => Usage(),
     };
@@ -81,7 +83,7 @@ static int Usage()
                             "       batch test D [--tier T] NAME... [-n N] | batch test D NAME --side [N]\n" +
                             "       batch land ID [--revert] [--export] | batch feedback ID|--all\n" +
                             "       batch propagate CLUSTER...|--all [--take BATCH]... [--size N] [--land] | batch pool --tier T ID... [--max N]\n" +
-                            "       batch retest ID|--all | batch check-nonmatching [--out FILE]");
+                            "       batch retest ID|--all [--skip ID,ID] | batch check-nonmatching [--out FILE]");
     return 2;
 }
 
@@ -868,11 +870,21 @@ static class Feedback
         return added;
     }
 
-    /// True when TEXT looks like one C declaration ending in `;`, not prose.
-    static bool IsDeclaration(string text) =>
-        text.EndsWith(';') && !text.Contains('\n') && !text.AsSpan().ContainsAny("`:\"") &&
-        (text.Contains('{') || text.Count(ch => ch == ';') == 1) &&
-        !Regex.IsMatch(Regex.Replace(text, @"\([^)]*\)", ""), @"\b(is|are|the|but|should|because|which|not|has|with|need|needs|must)\b");
+    /// True when TEXT looks like one C declaration ending in `;` (array, pointer, function pointer, prototype,
+    /// bitfield, qualifiers), not prose.
+    public static bool TestDecl(string t) => IsDeclaration(t);
+    static bool IsDeclaration(string text)
+    {
+        if (!text.EndsWith(';') || text.Contains('\n') || text.AsSpan().ContainsAny("`\""))
+            return false;
+        if (!text.Contains('{') && text.Count(ch => ch == ';') != 1)
+            return false;
+        if (Regex.IsMatch(text, @"\b[A-Za-z]+ [a-z]+ (is|are|should|because|which|needs?|must)\b|[.!?]\s+[A-Z]"))
+            return false;
+        // a type word followed by a declarator: name, (*name), or *name, then ; [ , ( : = or {
+        return Regex.IsMatch(text, @"^[\w \t*]*[\w\*\)]\s*(\(\s*\*+\s*\w+\s*\)|\w+)\s*([\[\(,:=;{]|$)") &&
+               Regex.IsMatch(text, @"^\s*(?:(?:const|volatile|unsigned|signed|struct|union|enum|static|extern)\s+)*[A-Za-z_]\w*[\s*]");
+    }
 
     /// Moves a prose decl in a row of WORK/header_gaps.tsv to its note.
     public static void CleanGaps(Config cfg, Action<string> say)
@@ -998,14 +1010,31 @@ static class Drafts
         return (code, output);
     }
 
-    /// Checks the draft of every nonmatch or error row (after a header or tool change) and records the ones that
-    /// match now, tier `retest`.
-    public static int Retest(Config cfg, string arg)
+    /// Checks the draft of every nonmatch or error row (after a header or tool change). Matches are recorded with
+    /// tier `retest`; an error row that compiles now becomes `nonmatch N` with the note `retest`. Batches in
+    /// --skip, or with a results.tsv changed in the last 5 minutes, are left alone.
+    public static int Retest(Config cfg, string arg, string[] opts)
     {
+        var skip = new HashSet<string>();
+        for (int i = 0; i + 1 < opts.Length; i++)
+            if (opts[i] == "--skip")
+                skip.UnionWith(opts[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries));
         var dirs = arg == "--all"
             ? Directory.GetDirectories(Path.Combine(cfg.Work, "batches")).Order().ToList()
             : [cfg.GetBatchDir(arg)];
-        int tried = 0, matched = 0;
+        dirs = dirs.Where(dir =>
+        {
+            string results = Path.Combine(dir, "results.tsv");
+            string id = Path.GetFileName(dir);
+            if (skip.Contains(id))
+                Console.WriteLine($"{id}: skipped (--skip)");
+            else if (File.Exists(results) && DateTime.UtcNow - File.GetLastWriteTimeUtc(results) < TimeSpan.FromMinutes(5))
+                Console.WriteLine($"{id}: skipped, results.tsv changed in the last 5 minutes");
+            else
+                return true;
+            return false;
+        }).ToList();
+        int tried = 0, matched = 0, compiled = 0;
         foreach (var dir in dirs)
             foreach (var r in Tsv.Read(Path.Combine(dir, "results.tsv")))
             {
@@ -1015,13 +1044,22 @@ static class Drafts
                 tried++;
                 var (unit, draft) = ($"{cfg.Game}/{r["unit"]}", Path.Combine(dir, r["name"] + ".c"));
                 var (code, output) = Proc.Run(cfg.MatchTool, ["check", unit, r["name"], "--draft", draft, "-n", "0"]);
-                if (code == 2 || Result.Match(output) is not { Success: true } m || !m.Groups[1].Success)
+                if (code == 2 || Result.Match(output) is not { Success: true } m)
                     continue;
-                Console.Write($"{Path.GetFileName(dir)}\t");
-                Record(cfg, dir, r["name"], "retest", $"match on retest (was {r["result"]}): {r["note"]}", (code, output));
-                matched++;
+                if (m.Groups[1].Success)
+                {
+                    Console.Write($"{Path.GetFileName(dir)}\t");
+                    Record(cfg, dir, r["name"], "retest", $"match on retest (was {r["result"]}): {r["note"]}", (code, output));
+                    matched++;
+                }
+                else if (r["result"] == "error")
+                {
+                    Console.Write($"{Path.GetFileName(dir)}\t");
+                    Record(cfg, dir, r["name"], "retest", "retest", (code, output), keepTier: true);
+                    compiled++;
+                }
             }
-        Console.WriteLine($"{matched} of {tried} rows match now");
+        Console.WriteLine($"{matched} of {tried} rows match now, {compiled} error rows compile now");
         foreach (var dir in dirs)
             if (Precheck.Run(cfg, dir, true) is var (b, u) && b + u > 0)
                 Console.WriteLine($"{Path.GetFileName(dir)}: {u} rows unblocked, {b} still blocked by a header gap");
@@ -1042,10 +1080,10 @@ static class Drafts
     /// draft does not compile), tier, rewrites and checks since the last record, minutes. UNCHECKED (`skip` for a row
     /// left to a later tier, `error` for a header gap) is recorded as the result without a draft or check.
     public static int Record(Config cfg, string dirArg, string name, string tier, string note, (int Code, string Output)? check = null,
-                             string? unchecked_ = null)
+                             string? unchecked_ = null, bool keepTier = false)
     {
         string dir = cfg.GetBatchDir(dirArg);
-        if (Budget.ContainsKey(tier))
+        if (!keepTier && Budget.ContainsKey(tier))
             SetTier(dir, tier);
         string results = Path.Combine(dir, "results.tsv");
         var rows = Tsv.Read(results);
@@ -1074,7 +1112,7 @@ static class Drafts
         int checks = log.Count, attempts = log.Select(c => c[2]).Distinct().Count();
         double minutes = log.Count == 0 ? 0 : (now - long.Parse(log[0][0])) / 60.0;
         row["result"] = result;
-        row["tier"] = row["tier"] == "" ? tier : $"{row["tier"]},{tier}";
+        row["tier"] = keepTier ? row["tier"] : row["tier"] == "" ? tier : $"{row["tier"]},{tier}";
         row["attempts"] = (int.Parse(row["attempts"]) + attempts).ToString();
         row["checks"] = (int.Parse(row["checks"]) + checks).ToString();
         row["minutes"] = (double.Parse(row["minutes"], CultureInfo.InvariantCulture) + minutes).ToString("0.0", CultureInfo.InvariantCulture);

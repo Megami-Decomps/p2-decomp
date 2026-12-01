@@ -149,7 +149,23 @@ s32 efcGigaCycloneInitHit(efcObj_t *a1)
 INCLUDE_ASM(efcGigaCycloneUpdateUnit);
 INCLUDE_ASM(efcGigaCycloneHitMain);
 INCLUDE_ASM(efcGigaCycloneInitShard);
-INCLUDE_ASM(efcHellishDesertInitModel);
+
+s32 efcHellishDesertInitModel(efcObj_t *obj)
+{
+    efcSlot_t *slot;
+    s16 index;
+    s32 tpage;
+    s16 clut;
+
+    slot = efcHellishDesertSlot;
+    tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0;
+    clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
+    obj->slot = slot;
+    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage, clut, &efcHellishDesertWork, 0);
+    obj->sprObjB = index;
+    btlCheckEffectSlotUsedSet(index);
+    return 0;
+}
 
 s32 efcHellishDesertUpdateModel(efcHellishDesertModel_t *a1)
 {

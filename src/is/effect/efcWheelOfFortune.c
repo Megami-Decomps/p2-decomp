@@ -183,7 +183,23 @@ s32 efcAtomicBufulaUpdateCore_371(efcAtomicBufulaUpdateCore371Work_t *a1)
 }
 
 INCLUDE_ASM(efcAtomicBufulaInitShard_371);
-INCLUDE_ASM(efcAtomicBufulaUpdateShard_371);
+
+s32 efcAtomicBufulaUpdateShard_371(efcObj_t *obj)
+{
+    s16 idx;
+    sprObj_t *p;
+
+    idx = obj->index;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    p->scale = obj->sprObjB;
+    efcAtomicBufulaSys_371->checkRunningNop(p, efcAtomicBufulaBlast_371, &obj->sprObj);
+    return 0;
+}
+
 INCLUDE_ASM(efcAtomicBufulaInitBlast_371);
 INCLUDE_ASM(efcAtomicBufulaUpdateBlast_371);
 INCLUDE_ASM(efcSkillAtomicBufula_371);

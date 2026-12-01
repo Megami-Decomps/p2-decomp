@@ -989,7 +989,22 @@ void btlSeqAddSetFusionSpell(s16 queue)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 4);
 }
 
-INCLUDE_ASM(btlSeqAddHalveMoney);
+void btlSeqAddHalveMoney(s32 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 53;
+  p->seqValue = 1;
+  p->index = a1;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+}
 
 #ifdef NON_MATCHING
 /* 23 of 24 words differ: char args: ours seb at entry, retail seb only on store path; try u8 (needs header change) */
@@ -1325,7 +1340,7 @@ INCLUDE_ASM(btlSeqCmd_WaitUnitAnimEnd);
 INCLUDE_ASM(btlSeqCmd_AddPersonaRankExp);
 
 #ifdef NON_MATCHING
-/* 2 of 47 words differ: 2 off, header types: frmUnit_t.unitsFlags read lhu (u16, as btlCheckEnemyUnit); frmStartSpChange arg 1 passed lb (s8), header u8 gives lbu (callee itself does andi) */
+/* 1 of 47 words differ: 2 off, header types: frmUnit_t.unitsFlags read lhu (u16, as btlCheckEnemyUnit); frmStartSpChange arg 1 passed lb (s8), header u8 gives lbu (callee itself does andi) */
 s32 btlSeqCmd_StartSpChange(void)
 {
     btlActRecoverHpSpWork_t *p;

@@ -88,7 +88,17 @@ INCLUDE_ASM(cmpTopUpdate);
 INCLUDE_ASM(cmpTopDraw);
 INCLUDE_ASM(cmpSkillWaitOpen);
 INCLUDE_ASM(cmpItemInit);
-INCLUDE_ASM(cmpItemWaitOpen);
+
+void cmpItemWaitOpen(u32 *a1)
+{
+    s32 busy;
+
+    busy = menuWinUpdateOpen(a1);
+    if (!(busy | menuUpdateBarMoves())) {
+        menuWinSetUpdate(a1[1], cmpItemUpdate);
+    }
+}
+
 INCLUDE_ASM(cmpItemDraw);
 INCLUDE_ASM(cmpConsumableInit);
 

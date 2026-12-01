@@ -7,7 +7,19 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
-INCLUDE_ASM(fclPersonaMutateEffectGetParam);
+s32 fclPersonaMutateEffectGetParam(fclMutateEffectGetParamWorkB_t *a1, fclMutateEffectGetParamWork_t *a2)
+{
+    switch (a1->entryId) {
+    case 1:
+        a2->distSq = (fclPersonaMutateEffectMainValueB[1] << 16) | (u16)fclPersonaMutateEffectMainValueB[0];
+        break;
+    case 2:
+        a2->distSq = (fclPersonaMutateEffectMainFlagB[1] << 16) | (u16)fclPersonaMutateEffectMainFlagB[0];
+        break;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(fclPersonaMutateEffectDrawPoints);
 INCLUDE_ASM(fclPersonaMutateEffectDrawModel);
 INCLUDE_ASM(fclPersonaMutateEffectLoadMesWin);

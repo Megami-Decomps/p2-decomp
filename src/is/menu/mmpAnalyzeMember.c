@@ -216,7 +216,12 @@ INCLUDE_ASM(mmpModeInit);
 INCLUDE_ASM(mmpModeLoadDistrict);
 INCLUDE_ASM(mmpInitWork);
 INCLUDE_ASM(mmpEnterDebug);
-INCLUDE_ASM(mmpEnter);
+
+void mmpEnter(void)
+{
+    mmpInitWork(0);
+}
+
 INCLUDE_ASM(mmpModeWinInitProcB);
 INCLUDE_ASM(mmpGetSpotIconUvSet);
 INCLUDE_ASM(mmpGetSpotIconUv);
