@@ -1,11 +1,11 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "debug/dbgMenu.h"
-#include "dungeon/cmbMap.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceWave/sceWave.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "sound/sndControl.h"
@@ -63,7 +63,29 @@ s32 movConvertFrameSetField20(movDisplayFrameWork_t *a1, s32 a2)
     return 0;
 }
 
-INCLUDE_ASM(movPlayInit);
+s32 movPlayInit(movDisplayFrameWork_t *display)
+{
+    s32 i;
+
+    sceKernelDeleteSema(display->semaid);
+    sceKernelDeleteEventFlag(display->event);
+    if (display->frames) {
+        for (i = 0; i < display->capacity; i++) {
+            if (display->frames[i]) {
+                sysMemFree_1(display->frames[i]);
+                display->frames[i] = NULL;
+            }
+        }
+        sysMemFree_1(display->frames);
+        display->frames = NULL;
+    }
+    if (display->framePts) {
+        sysMemFree_1(display->framePts);
+        display->framePts = NULL;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(movFrameQueuePop);
 INCLUDE_ASM(movFrameQueuePush);
 INCLUDE_ASM(movFrameQueuePushGetField20);
@@ -93,9 +115,110 @@ s32 movFreeIoSema(void)
   return 0;
 }
 
+#ifdef NON_MATCHING
+/* 20 of 147 words differ: nonmatch 20: only symbols (lit_SSoundLockSema string, movPlayEndResult end pointer), addu operand order in &buffers[i] (2 reg-only) and the sema call arg order; proto fix sysMemZalloc3/sysMemAlign return void* */
+s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags_t *eventFlag)
+{
+    s32 ret;
+    s32 i;
+
+    sound->eventFlag = eventFlag;
+    sound->buffers = NULL;
+    sound->bufferPts = NULL;
+    sound->bufferSize = bufferSize;
+    sound->capacity = count;
+    movPcmBufs[1] = NULL;
+    movPcmBufs[0] = NULL;
+    ret = -1;
+    if (sceWaveAudioSetSample(0, 2048) == 0) {
+        sound->semaid = sceKernelCreateSema("sound_lockSema", 0, 1, 1, NULL);
+        sound->buffers = sysMemZalloc3(4 * count);
+        if (sound->buffers) {
+            for (i = 0; i < count; i++) {
+                sound->buffers[i] = NULL;
+            }
+            for (i = 0; i < count; i++) {
+                sound->buffers[i] = sysMemAlign(0x40, bufferSize);
+                if (!sound->buffers[i]) {
+                    goto cleanup;
+                }
+            }
+            sound->bufferPts = sysMemZalloc3(4 * count);
+            if (sound->bufferPts) {
+                for (i = 0; i < 2; i++) {
+                    movPcmBufs[i] = sysMemZalloc3(bufferSize);
+                    if (!movPcmBufs[i]) {
+                        ret = 0;
+                        goto cleanup;
+                    }
+                }
+                movAudioPtsOffset = 4179;
+                return 0;
+            }
+        }
+    }
+cleanup:
+    if (sound->buffers) {
+        for (i = 0; i < sound->capacity; i++) {
+            if (sound->buffers[i]) {
+                sysMemFree_1(sound->buffers[i]);
+                sound->buffers[i] = NULL;
+            }
+        }
+        sysMemFree_1(sound->buffers);
+        sound->buffers = NULL;
+    }
+    if (sound->bufferPts) {
+        sysMemFree_1(sound->bufferPts);
+        sound->bufferPts = NULL;
+    }
+    for (i = 0; i < 2; i++) {
+        if (movPcmBufs[i]) {
+            sysMemFree_1(movPcmBufs[i]);
+            movPcmBufs[i] = NULL;
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(movSoundInit);
+#endif
+
 INCLUDE_ASM(movResetSoundCount);
+
+#ifdef NON_MATCHING
+/* 2 of 58 words differ: nonmatch: 2 words differ, end pointer &movPcmBufs[2] is named movPlayEndResult in retail (same address, symbol only); index loop for i<2 gives the rest */
+s32 movPlayInitB(movQueueB_t *sound)
+{
+    s32 i;
+
+    sceKernelDeleteSema(sound->semaid);
+    if (sound->buffers) {
+        for (i = 0; i < sound->capacity; i++) {
+            if (sound->buffers[i]) {
+                sysMemFree_1(sound->buffers[i]);
+                sound->buffers[i] = NULL;
+            }
+        }
+        sysMemFree_1(sound->buffers);
+        sound->buffers = NULL;
+    }
+    if (sound->bufferPts) {
+        sysMemFree_1(sound->bufferPts);
+        sound->bufferPts = NULL;
+    }
+    for (i = 0; i < 2; i++) {
+        if (movPcmBufs[i]) {
+            sysMemFree_1(movPcmBufs[i]);
+            movPcmBufs[i] = NULL;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(movPlayInitB);
+#endif
+
 INCLUDE_ASM(movSoundInitSetField24);
 INCLUDE_ASM(movSoundWrite);
 INCLUDE_ASM(movSeekFileLoad);
@@ -420,7 +543,40 @@ size_t DvdUmdRetryReadCB(SceUID a1, void *a2, SceSize a3)
 INCLUDE_ASM(DvdUmdRetryReadCB);
 #endif
 
+#ifdef NON_MATCHING
+/* 39 of 69 words differ: nonmatch 39 (14 reg-only): retail keeps work in s0, dst in s1 and has one shared epilogue returning a common ret; ours swaps s0/s1. Single-return if/else chain gave 43 (77 words). movReadStreamWork_t.device used, no gap */
+size_t movReadStream(movReadStreamWork_t *work, void *dst, SceSize size)
+{
+    s32 ret;
+    SceUID fd;
+    SceInt64 res;
+
+    if (movFromMemory) {
+        ret = size;
+        if (movFileDataSize < (s32)(movReadPos + size)) {
+            ret = movFileDataSize - movReadPos;
+        }
+        memcpy(dst, (char *)movFileData + movReadPos, ret);
+        movReadPos += ret;
+        return ret;
+    }
+    if (strcmp(work->device, lit_SDisc0_08c1422c)) {
+        fd = work->fd;
+        ret = sceIoReadAsync(fd, dst, size);
+        if (ret >= 0) {
+            ret = sceIoWaitAsyncCB(fd, &res);
+            if (!ret) {
+                return res;
+            }
+        }
+        return ret;
+    }
+    return DvdUmdRetryReadCB(work->fd, dst, size);
+}
+#else
 INCLUDE_ASM(movReadStream);
+#endif
+
 INCLUDE_ASM(movReadStreamProc);
 
 SceUInt movQueryStreamProc(movQueryStreamWorkB_t *a1)
@@ -475,8 +631,94 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* 14 of 98 words differ: nonmatch 14: instruction stream matches, only string literal symbols differ (lit_SHost0/SDisc0/SMs0/SUMDSAMPLEIOSEMA vs .rodata.str1.4); strcpy of literals inlines as lwl/lwr */
+s32 movInitIo(movReadStreamWork_t *file, u8 *path)
+{
+    SceUID sema;
+
+    if (movFromMemory) {
+        return 1;
+    }
+    if (memcmp(path, "host0:", 6) == 0) {
+        strcpy(file->device, "host0:");
+        return 1;
+    }
+    if (memcmp(path, "disc0:", 6) == 0) {
+        strcpy(file->device, "disc0:");
+        if (sceUmdActivate(1, "disc0:") >= 0) {
+            if (movIoSema >= 0) {
+                return 1;
+            }
+            sema = sceKernelCreateSema("UMD_SAMPLE_IO_SEMA", 0, 1, 1, NULL);
+            if (sema >= 0) {
+                movIoSema = sema;
+            }
+            return 1;
+        }
+    } else if (memcmp(path, "ms0:", 4) == 0) {
+        strcpy(file->device, "ms0:");
+        return 1;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(movInitIo);
+#endif
+
+#ifdef NON_MATCHING
+/* 47 of 84 words differ: nonmatch ~47 of 84 (83 words): prologue, loop test and calls match; retail lays the state==1 put block out of line and the total==streamSize join inline, ours inline put block. num = 32; if (avail<32) num = min(streamSize-total, avail) matches the min. while loop gives retail's entry; do-while 88 words; state local from pseudocode gave 58 */
+s32 movThreadRead(SceSize args, movThreadReadWork_t **argp)
+{
+    movThreadReadWork_t *work;
+    SceKernelEventFlagInfo info;
+    s32 total;
+    s32 avail;
+    s32 num;
+    s32 put;
+
+    work = *argp;
+    total = 0;
+    while (!movTermFlag) {
+        info.size = 52;
+        sceKernelReferEventFlagStatus(work->eventFlag->control, &info);
+        if ((u8)info.currentPattern == 255) {
+            work->state = 3;
+        }
+        if (work->state == 3) {
+            break;
+        }
+        avail = sceMpegRingbufferAvailableSize(work->ringbuffer);
+        if (work->state == 1) {
+            num = 32;
+            if (avail < 32) {
+                num = work->streamSize - total;
+                if (avail < num) {
+                    num = avail;
+                }
+            }
+            put = sceMpegRingbufferPut(work->ringbuffer, num, avail);
+            if (put < 0) {
+                work->state = 2;
+                sceKernelSetEventFlag(work->eventFlag->control, 0xC00);
+            } else {
+                total += put << 11;
+            }
+        }
+        if (total == work->streamSize && work->state == 1) {
+            work->state = 3;
+            sceKernelSetEventFlag(work->eventFlag->control, 4);
+            break;
+        }
+        sceKernelDelayThread(100);
+    }
+    sceKernelExitThread(0);
+    return 0;
+}
+#else
 INCLUDE_ASM(movThreadRead);
+#endif
+
 INCLUDE_ASM(movCheckRingbufferFull);
 
 #ifdef NON_MATCHING
@@ -513,8 +755,126 @@ s32 movDisplayFrame(movDisplayFrameWork_t *a1)
 INCLUDE_ASM(movDisplayFrame);
 #endif
 
+#ifdef NON_MATCHING
+/* 144 of 164 words differ: nonmatch ~144 of 164: Hex-Rays gotos written as structured C (do-while, break out for count==0). Retail lays the term-flag exit tail (SetEventFlag 0x10, ExitThread) right after the entry test (beqz into loop) and duplicates it; ours puts it after the loop. while(!term), if/else both tried */
+s32 movThreadDisplay(SceSize args, movThreadArgs_t **argp)
+{
+    movThreadArgs_t *thread;
+    movDisplayFrameWork_t *display;
+    movQueueB_t *sound;
+    movEventFlags_t *eventFlag;
+    SceKernelEventFlagInfo info;
+    s32 count;
+    s32 mode;
+    s32 diff;
+
+    thread = *argp;
+    display = thread->display;
+    sceKernelWaitEventFlag(display->eventFlag->control, 1, 0, NULL, NULL);
+    if (movTermFlag) {
+        eventFlag = display->eventFlag;
+    } else {
+        eventFlag = display->eventFlag;
+        do {
+            info.size = 52;
+            sceKernelReferEventFlagStatus(eventFlag->control, &info);
+            if (info.currentPattern & 8) {
+                count = display->threadDisplayCount;
+                display->syncMode = 255;
+                if (!count) {
+                    sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
+                    eventFlag = display->eventFlag;
+                    break;
+                }
+            }
+            info.size = 52;
+            sceKernelReferEventFlagStatus(display->event, &info);
+            if (info.currentPattern == 1) {
+                sceKernelDelayThread(1000000);
+                sceKernelClearEventFlag(display->event, 0);
+            }
+            mode = 1;
+            sound = thread->sound;
+            if (sound && sound->count && thread->display->threadDisplayCount) {
+                diff = sound->bufferPts[sound->index]
+                     - thread->display->framePts[thread->display->threadDisplayPtrIndex];
+                if (diff < -2 * movFramePtsStep) {
+                    mode = 4;
+                    if (2 * movFramePtsStep < diff) {
+                        mode = 2;
+                    }
+                } else {
+                    mode = 2;
+                    if (2 * movFramePtsStep >= diff) {
+                        mode = 1;
+                    }
+                }
+            }
+            display->syncMode = mode;
+            if (display->threadDisplayCount <= 0) {
+                movFrameCount++;
+            } else if (mode != 4) {
+                movDisplayFrame(display);
+                sceKernelWaitSema(display->semaid, 1, NULL);
+                display->threadDisplayCount--;
+                sceKernelSignalSema(display->semaid, 1);
+                movFrame++;
+            }
+            sceKernelSetEventFlag(display->eventFlag->control, 2);
+            sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
+            eventFlag = display->eventFlag;
+        } while (!movTermFlag);
+    }
+    sceKernelSetEventFlag(eventFlag->control, 0x10);
+    sceKernelExitThread(0);
+    return 0;
+}
+#else
 INCLUDE_ASM(movThreadDisplay);
+#endif
+
+#ifdef NON_MATCHING
+/* 61 of 84 words differ: nonmatch 61: retail puts the shared epilogue right after the capacity test (bne into body, early exits jump back, 84 words); nested ifs and flat early returns both put it at the end (92 words). movStreamPair_t/movThreadArgs_t proto fix recorded */
+SceInt32 _nsMpegAudioDecode(SceMpeg *mpeg, movStreamPair_t *streams, movThreadArgs_t *args, SceInt32 init)
+{
+    SceInt32 ret;
+    movQueueB_t *sound;
+    void *buf;
+    u32 pts;
+    s32 unk;
+
+    ret = 1;
+    if (args->sound->capacity != args->sound->count) {
+        ret = sceMpegGetAtracAu(mpeg, streams->atrac, streams->atracAu, &unk);
+        if (ret == 0) {
+            sound = args->sound;
+            buf = NULL;
+            if (sound->capacity - sound->count > 0) {
+                buf = sound->buffers[sound->nsMpegAudioDecodePtrIndex];
+            }
+            ret = sceMpegAtracDecode(mpeg, streams->atracAu, buf, init);
+            if (ret == 0) {
+                pts = streams->atracAu->iPts;
+                sound = args->sound;
+                if (pts == -1) {
+                    pts = sound->iPts + movAudioPtsOffset;
+                }
+                sound->iPts = pts;
+                sound->bufferPts[sound->nsMpegAudioDecodePtrIndex] = pts;
+                if (init == 0) {
+                    sceKernelWaitSema(sound->semaid, 1, NULL);
+                    sound->count++;
+                    sceKernelSignalSema(sound->semaid, 1);
+                    sound->nsMpegAudioDecodePtrIndex = (sound->nsMpegAudioDecodePtrIndex + 1) % sound->capacity;
+                }
+            }
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(_nsMpegAudioDecode);
+#endif
 
 #ifdef NON_MATCHING
 /* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
@@ -619,7 +979,39 @@ INCLUDE_ASM(movDecodeVideo);
 #endif
 
 INCLUDE_ASM(movStopDecodeVideo);
+
+#ifdef NON_MATCHING
+/* 5 of 76 words differ: nonmatch 5 (1 reg-only): same code, scheduling only: retail puts sra 11 after the rem subu (v1) and in the bgez delay slot, ours sra into a0 before it; rem local computed before the sign test, branch order strcmp==0 -> movReadData first. Tried packets local before/after rem, inline shift */
+SceInt32 movReadRingbuffer(u32 *pData, SceInt32 iNumPackets, movReadStreamWork_t *file)
+{
+    SceInt32 size;
+    s32 rem;
+
+    size = iNumPackets << 11;
+    if (movFromMemory) {
+        if (movFileDataSize < size + movReadPos) {
+            size = movFileDataSize - movReadPos;
+        }
+        memcpy(pData, (char *)movFileData + movReadPos, size);
+        movReadPos += size;
+    } else if (strcmp(file->device, lit_SDisc0_08c1422c) == 0) {
+        size = movReadData(file->fd, pData, size);
+    } else {
+        size = sceIoRead(file->fd, pData, size);
+    }
+    rem = size % 2048;
+    if (size < 0) {
+        return size;
+    }
+    if (rem == 0) {
+        return size >> 11;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(movReadRingbuffer);
+#endif
+
 INCLUDE_ASM(movTermThreads);
 INCLUDE_ASM(movActivateUmd);
 
@@ -794,7 +1186,52 @@ INCLUDE_ASM(movPlayLoop);
 #endif
 
 INCLUDE_ASM(movPlay);
+
+#ifdef NON_MATCHING
+/* 5 of 164 words differ: nonmatch: 5 words differ, only lit_F64_08c11554 float literal symbol (C gives .rodata.cst4); format string via lit_SDisc0_08c1422c + 0x30 (pool gap) */
+s32 movPlayIndex(s32 index, float f1, float f2, float f3, float f4)
+{
+    char name[64];
+    s32 ret;
+    s32 i;
+    float scale;
+
+    ret = 0;
+    sceKernelPowerTick(0);
+    if (movPlaying) {
+        return ret;
+    }
+    sprintf(name, lit_SDisc0_08c1422c + 0x30, index);
+    movFromMemory = 0;
+    ret = movPlay((u8 *)name);
+    if (movPlayActive) {
+        return ret;
+    }
+    if (movPreparePlayCountB) {
+        movPreparePlayCountB--;
+        if (movPreparePlayCountB != 0) {
+            return ret;
+        }
+    }
+    scale = (f3 * 64.0f) / (float)(s32)movWidth;
+    for (i = 0; i < (s32)movWidth / 64; i++) {
+        drawCmdCreateRectScalePct(movPreparePlayValueC, 0xFFFFFFFF,
+                                  f1 + scale * (float)i, f2,
+                                  f1 + scale * (float)(i + 1), f2 + f4,
+                                  (float)i * 64.0f, 0.0f, 64.0f, (float)(s32)movHeight);
+    }
+    if (movWidth & 0x3F) {
+        drawCmdCreateRectScalePct(movPreparePlayValueC, 0xFFFFFFFF,
+                                  f1 + scale * (float)i, f2,
+                                  f1 + scale * (float)(i + 1), f2 + f4,
+                                  (float)i * 64.0f, 0.0f, 64.0f, (float)(s32)movHeight);
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(movPlayIndex);
+#endif
+
 INCLUDE_ASM(movPlayName);
 INCLUDE_ASM(movPlayDiscFileSprite);
 INCLUDE_ASM(movPlayDiscFile);
@@ -1024,9 +1461,151 @@ INCLUDE_ASM(saveProcAutoSaveError);
 INCLUDE_ASM(saveProcExecAll);
 INCLUDE_ASM(saveInit);
 INCLUDE_ASM(saveConvUtf8ToStr);
+
+#ifdef NON_MATCHING
+/* 87 of 84 words differ: nonmatch 87: correct C against saveProc_t slots; retail uses a separate lui/addiu per saveUtilitySavedataWork+0x9xx access (no shared base), so the header struct is a header gap (split globals); index and pointer loops both give a shared base */
+s32 saveUpdate(s16 mode, s16 *status)
+{
+    saveProcFunc *slot;
+    s32 ret;
+
+    saveUtilitySavedataWork.mode = mode;
+    for (slot = saveUtilitySavedataWork.saveProcC.slot; slot != &saveUtilitySavedataWork.saveProcC.slot[2]; slot++) {
+        if (*slot && (*slot)()) {
+            *slot = NULL;
+        }
+    }
+    for (slot = saveUtilitySavedataWork.saveProcB.slot; slot != &saveUtilitySavedataWork.saveProcB.slot[2]; slot++) {
+        if (*slot && (*slot)()) {
+            *slot = NULL;
+        }
+    }
+    for (slot = saveUtilitySavedataWork.saveProc.slot; slot != &saveUtilitySavedataWork.saveProc.slot[2]; slot++) {
+        if (*slot && (*slot)()) {
+            *slot = NULL;
+        }
+    }
+    *status = saveStatus;
+    if (saveUtilitySavedataWork.saveProc.get(&saveUtilitySavedataWork.saveProcB, 0)) {
+        return 0;
+    }
+    ret = 0;
+    if (!saveUtilitySavedataWork.saveProc.get(&saveUtilitySavedataWork.saveProcC, 0)) {
+        ret = 1;
+        if (saveUtilitySavedataWork.saveProc.get(&saveUtilitySavedataWork.saveProcC, 0)) {
+            return 0;
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(saveUpdate);
+#endif
+
 INCLUDE_ASM(saveGetDataSize);
+
+#ifdef NON_MATCHING
+/* 188 of 175 words differ: nonmatch 188 of 175: correct C from pseudocode (Hex-Rays gotos folded: saveProcB.setMain(&saveProcB, cb) per result kind, devctl info u32[5]); retail uses a lui/addiu per saveUtilitySavedataWork+0x924/0x9B4/0x9E4/0xA04 access so the struct is split globals (see header_gaps saveUtilitySavedataWork), frame also differs (0x30 vs 0x20) */
+s32 saveProcAutoLoad(void)
+{
+    s32 status;
+    s32 kind;
+    s32 result;
+    u32 *infoPtr;
+    u32 info[5];
+
+    status = sceUtilitySavedataGetStatus();
+    if (status == 2) {
+        sceUtilitySavedataUpdate(2);
+        saveUtilitySavedataWork.loadResult = 0;
+        return 0;
+    }
+    if (status == 3) {
+        sceUtilitySavedataShutdownStart();
+        saveUtilitySavedataWork.loadResult = 0;
+        return 0;
+    }
+    kind = 0;
+    if (status) {
+        saveUtilitySavedataWork.loadResult = kind;
+        return 0;
+    }
+    result = saveUtilitySavedataWork.params.base.result;
+    if (result == (s32)0x80110306) {
+        kind = 7;
+    } else if (result > (s32)0x80110306) {
+        if (result == 0) {
+            saveUtilitySavedataWork.loadOk = 1;
+            saveStatus = 5;
+            saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcWaitOk);
+            saveUtilitySavedataWork.loadResult = 1;
+            return 0;
+        }
+        if (result <= 0) {
+            if (result == (s32)0x80110307) {
+                kind = 6;
+            } else {
+                kind = 8;
+            }
+        } else {
+            kind = 2;
+            if (result >= 3) {
+                kind = 8;
+            }
+        }
+    } else {
+        kind = 4;
+        switch (result) {
+        case (s32)0x80110302:
+            saveStatus = 6;
+            saveErrorState = 0;
+            saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadRetry);
+            saveUtilitySavedataWork.loadResult = kind;
+            return 0;
+        case (s32)0x80110305:
+            kind = 5;
+            break;
+        case (s32)0x80110301:
+            kind = 3;
+            saveStatus = 6;
+            saveErrorState = 0;
+            saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadRetry);
+            saveUtilitySavedataWork.loadResult = kind;
+            return 0;
+        default:
+            kind = 8;
+            break;
+        }
+    }
+    if (kind == 6) {
+        saveErrorState = 0;
+        infoPtr = info;
+        if (sceIoDevctl("ms0:", 0x2425818, &infoPtr, 4, NULL, 0) >= 0 && (info[3] * info[4] * info[1]) >> 10 >= 0x100) {
+            saveStatus = 7;
+            saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadNoData);
+        } else {
+            saveStatus = 8;
+            saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadNoSpace);
+        }
+        saveUtilitySavedataWork.loadResult = kind;
+        return 0;
+    }
+    if (kind == 7) {
+        saveStatus = 13;
+        saveErrorState = 0;
+        saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcAutoLoadBroken);
+        saveUtilitySavedataWork.loadResult = kind;
+        return 0;
+    }
+    saveStatus = 4;
+    saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcWaitError);
+    saveUtilitySavedataWork.loadResult = kind;
+    return 0;
+}
+#else
 INCLUDE_ASM(saveProcAutoLoad);
+#endif
+
 INCLUDE_ASM(saveProcListLoad);
 INCLUDE_ASM(saveProcListSave);
 INCLUDE_ASM(saveProcAutoSave);
@@ -1110,7 +1689,40 @@ void saveInitListDelete(void)
 INCLUDE_ASM(saveInitListDelete);
 #endif
 
+#ifdef NON_MATCHING
+/* 82 of 105 words differ: nonmatch 82 of 105 (74 words vs 105): 0x9CC is saveProcC.set now typed; retail takes a fresh lui per saveUtilitySavedataWork+0x9E8/0x9CC/0x9B4/0x99C (split globals gap) and orders the work and size selection as two separate if chains with duplicated saveInitParam call tails */
+void saveInitAutoLoad(void)
+{
+    void *work;
+    SceSize size;
+
+    if ((u32)(saveKind - 3) < 3) {
+        work = saveGetDataWork(saveKind);
+    } else if (saveKind == 2) {
+        work = &saveSysData;
+    } else {
+        work = &saveGameData;
+    }
+    if ((u32)(saveKind - 4) < 2) {
+        size = saveGetBlockSize(saveKind);
+    } else if (saveKind == 2) {
+        size = 1032;
+    } else if ((u32)(saveKind - 3) < 3) {
+        size = saveGetBlockSize(saveKind);
+    } else {
+        size = 21340;
+    }
+    saveInitParam(PSP_UTILITY_SAVEDATA_AUTOLOAD, work, size);
+    sceUtilitySavedataInitStart(&saveUtilitySavedataWork.params);
+    saveUtilitySavedataWork.saveProcC.set(&saveUtilitySavedataWork.saveProcC, 0, saveProcWaitAutoLoad);
+    saveUtilitySavedataWork.saveProcB.set(&saveUtilitySavedataWork.saveProcB, 0, saveProcAutoLoad);
+    saveStatus = 3;
+    saveUtilitySavedataWork.saveProc.set(&saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
+}
+#else
 INCLUDE_ASM(saveInitAutoLoad);
+#endif
+
 INCLUDE_ASM(saveAutoLoadMain);
 INCLUDE_ASM(saveProcLoadErrorRetry);
 
