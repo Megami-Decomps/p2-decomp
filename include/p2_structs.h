@@ -1365,11 +1365,30 @@ typedef struct sysGameWork_tag {
    EP 08abbf40 (7D1E8 / 9394 bytes). Slot tables carry VRAM-style coordinates (x 320..2368 step 64,
    y 248..255). IS stores the slot data inline; EP stores a pointer per slot. Shared fields keep
    their IS name; EP has no second pool (IS 0x74..0x8f). */
-typedef struct fldDrawObjsWorkC_tag { s16 id; u8 used; u8 pad; u8 data[0x2a00]; } fldDrawObjsWorkC_t;
-typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 common; u8 data[0x1000]; } fldDrawObjsWorkD_t;
+typedef struct mapArea_tag {
+    s32 pad_0[2];
+    s32 dirMask;  /* 0x8 */
+    s32 pad_c[4];
+    s16 rect[4];  /* 0x1c mapCheckInArea */
+    s32 pad_24[6];
+} mapArea_t;  /* 0x3c */
+typedef struct mapAreaData_tag {
+    s32 count;
+    mapArea_t entries[1];
+} mapAreaData_t;  /* mapGetAreaData */
+typedef struct sprAnimEntry_tag {
+    s16 frameCount;
+    s16 frameOffset;  /* byte offset of the frame data */
+} sprAnimEntry_t;
+/* VRAM x/y pair, 2-aligned, copied as one word (lw/sw, lwl/lwr when only 2-aligned) */
+typedef struct sprVramPos_tag {
+    u16 xy[2];
+} sprVramPos_t;
+typedef struct fldDrawObjsWorkC_tag { s16 id; u8 used; u8 pad; u16 anim[0x1500]; } fldDrawObjsWorkC_t;
+typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 common; sprAnimEntry_t entries[0x400]; } fldDrawObjsWorkD_t;
 typedef struct unkSlotEP_tag { s16 id; u8 used; u8 pad; void *data; } unkSlotEP_t;  /* EP form of both */
-typedef struct fldDrawObjsWorkE_tag { s16 id; u8 used; u8 pad; u16 x; u16 field_6; u32 field_8; } fldDrawObjsWorkE_t;
-typedef struct fldVram8_tag { s16 id; u8 used; u8 pad; u16 x; u16 y; } fldVram8_t;
+typedef struct fldDrawObjsWorkE_tag { s16 id; u8 used; u8 pad; sprVramPos_t pos; u32 field_8; } fldDrawObjsWorkE_t;
+typedef struct fldVram8_tag { s16 id; u8 used; u8 pad; sprVramPos_t pos; } fldVram8_t;
 
 typedef struct fldObjCreateSpriteWork_tag {
     s16 index;
@@ -1445,7 +1464,7 @@ typedef struct fldCmdANIMEWorkB_tag {
     s8 repeat;
     s16 holdTimer;  /* 5 */
     s16 hold;  /* 1 */
-    u8 *status;  /* 2 */
+    s8 *status;  /* 0x8 &fldDrawObjsWork_t.idleState */
 } fldCmdANIMEWorkB_t;  /* 0xc */
 typedef struct fldWork_tag {
     u8 pad_0[0x68];
@@ -1459,7 +1478,7 @@ typedef struct fldWork_tag {
     void *ptr;              /* 0x90 = &data_is_08e65c60 */
     fldObjTurnDirWorkB_t *objTurnDirPtr;              /* 0x94 = &data_is_08e65d64 */
     u8 walkSe;                 /* 0x98 -1 on init (EP 25) */
-    u8 editorValue;
+    s8 editorValue;
     u8 objFlags;                 /* 0x9a 10fn */
     u8 flags;
     struct dbgEditorMoveCharaWork_tag * ptrB;                /* 0x9c 10fn */
@@ -1467,7 +1486,7 @@ typedef struct fldWork_tag {
     fldDrawObjsWorkD_t *playerBankSlot[2];
     fldDrawObjsWorkE_t *playerTexSlot[2];
     fldVram8_t *playerClutSlot[2];
-    u8 value, objValue;
+    s8 value, objValue;
     s8 editorValueB; /* 0xc2 -1 on init */
     u8 pad_c3;
     s32 *spritesObjBuf[2];  /* 0xc4, [1] = fldObjInitSpritesBuf + 4096 */
@@ -1994,10 +2013,6 @@ typedef struct efcSwiftStrikePools_tag {
     s16 lastIndex;
 } efcSwiftStrikePools_t;  /* 0x1480 */
 
-typedef struct sprAnimEntry_tag {
-    s16 frameCount;
-    s16 frameOffset;  /* byte offset of the frame data */
-} sprAnimEntry_t;
 
 typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     s32 flags;  /* 79 */
@@ -2029,9 +2044,14 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     u8 sprAnimEntryIndex;  /* 10 */
     u16 *anim;  /* 6 */
     sprAnimEntry_t *sprAnimEntry;  /* 14 */
-    s32 *texX;  /* 2 */
-    s16 pal;  /* 4 */
-    s16 clutY;  /* 3 */
+    sprVramPos_t tex;  /* 0x38 */
+    union {
+        sprVramPos_t clut;  /* 0x3c copied whole from fldVram8_t.pos */
+        struct {
+            s16 pal;
+            s16 clutY;
+        };
+    };
     s16 slot;  /* 108 */
     s16 pictureAttr;  /* 2 */
     struct btlDrawSprObjWorkB_tag * sprDefaultAnim;  /* 6 */
@@ -7903,7 +7923,8 @@ typedef struct fldDrawObjsWork_tag {  /* node of the unkWork7.charaList list, IS
     s8 tintG;
     s8 tintB;
     u8 blend;
-    u8 pad_1c[0x2];
+    s8 viewDir;  /* 0x1c dbgEditorMoveChara lb/sb */
+    s8 viewDirPrev;  /* 0x1d */
     s8 dir;
     s8 shownDir;
     s8 shadowSize;
@@ -10737,7 +10758,7 @@ typedef struct fldObjShadow_tag {
     u16 valueC;
     SVECTOR pos;
     u16 bufC;
-    u16 valueF;
+    s16 valueF;
     u16 valueG;
     u8 pad_16[0xfa];
     s32 *param[2];

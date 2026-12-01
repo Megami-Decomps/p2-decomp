@@ -783,7 +783,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     if (bank != NULL) {
         bank->used = 1;
         if (!bank->common) {
-            data = bank->data;
+            data = bank->entries;
             obj->bank = NULL;
             goto loaded;
         }
@@ -808,7 +808,7 @@ loaded:
     else
         idleAnime = -1;
     obj->idleAnime = idleAnime;
-    sprIndex = cmbCreateSprObj(&obj->texSlot->x, &obj->clutSlot->x, obj->animSlot->data, data);
+    sprIndex = cmbCreateSprObj(&obj->texSlot->pos, &obj->clutSlot->pos, obj->animSlot->anim, data);
     spr = &fldCharaSprPool->obj[sprIndex];
     obj->objIndex = sprIndex;
     spr->tintR = obj->tintR;

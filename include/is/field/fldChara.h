@@ -113,10 +113,11 @@ extern s16 dbgEditorMoveOffsets[5][3][2];
 extern u8 dbgEditorMoveDirIdx[8];
 extern u16 dbgEditorMoveCharaLoadBuf[10];
 extern s32 cmbCharaMoveSpeeds[5];
+extern s32 dbgEditorFlag;
 extern s32 fldObjBankPictureId;
 extern fldWork_t *unkWork7Copy;
 extern fldWork_t *unkWork7;
-extern dbgEditorMoveCharaWork_t *dbgEditorWork;
+extern fldDrawObjsWork_t *dbgEditorWork;
 extern u32 dbgEditorInitWorkValueB;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -130,7 +131,6 @@ extern u8 fldObjCreateSpriteBufD[1176];
 extern u8 fldObjCreateSpriteBufE[580];
 extern u8 fldCharaBankIdList[24];
 extern u8 fldObjMoveAnimeIds[8];
-extern u8 dbgEditorFlag[4];
 extern s32 dbgEditorExitId;
 extern s32 dbgEditorMoveCharaValueB[4];
 extern s32 fldObjBankId;
