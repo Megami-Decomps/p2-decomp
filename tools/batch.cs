@@ -1362,7 +1362,10 @@ static class Lander
         bool decide = false;
         // Rows recorded as not matching are wrapped first: a differing draft can spoil a neighbor (a HI16 that
         // pairs with the neighbor's LO16), so the rest are measured again without them.
-        var unmatched = rows.Where(r => r["result"] != "match" && plain[r["unit"]].TryGetValue(r["name"], out var m) && (m.Differ > 0 || forced.Contains(r))).ToList();
+        var unmatched = rows.Where(r => r["result"] != "match" && plain[r["unit"]].TryGetValue(r["name"], out var m) && m.Differ > 0).ToList();
+        // a nonmatch row whose C now matches in the unit (a header fix) stays C
+        foreach (var r in forced.Where(r => !unmatched.Contains(r)))
+            Say($"{r["name"]}: recorded {r["result"]} but matches in the unit; kept C");
         foreach (var r in unmatched)
         {
             if (restored.Contains(r["unit"]))
