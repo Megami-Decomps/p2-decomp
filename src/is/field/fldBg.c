@@ -8,10 +8,34 @@
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
+#ifdef NON_MATCHING
+/* 6 of 19 words differ: retest */
+void evtInitBgWork(evtBgWork_t *a1)
+{
+    evtBgWork = a1;
+    evtInitBgWorkUnread = a1;
+    a1->pool = evtPoolInit(a1 + 1, 0x120, 36);
+    a1->tail = a1;
+    a1->head = NULL;
+}
+#else
 INCLUDE_ASM(evtInitBgWork);
+#endif
+
 INCLUDE_ASM(dbgModelEditUpdateInit);
 INCLUDE_ASM(dbgModelEditUpdateProc);
-INCLUDE_ASM(mapDrawBgObjCalc);
+
+void mapDrawBgObjCalc(u8 a1)
+{
+    evtCModelEdit_t *head;
+
+    head = evtBgWork->head;
+    while (head) {
+        head->flags = a1;
+        head = head->next;
+    }
+}
+
 INCLUDE_ASM(dbgEditSaveEmkProc);
 INCLUDE_ASM(mapDrawBgObj);
 INCLUDE_ASM(evtDrawBgObjs);

@@ -394,7 +394,35 @@ void sysCallbackRemoveGroup(u8 a1)
 INCLUDE_ASM(sysCallbackRemoveGroup);
 #endif
 
+#ifdef NON_MATCHING
+/* 2 of 62 words differ: retest */
+void sysCallbackRunPost(void)
+{
+    crtCallback_t *cb;
+    s16 count;
+
+    cb = sysCallbackTable;
+    do {
+        if (cb->phase == 2) {
+            sysCallbackArg = cb->args[0];
+            sysCallbackRunPostUnreadC = cb->args[1];
+            sysCallbackRunPostUnreadD = cb->args[2];
+            sysCallbackRunPostUnread = cb->args[3];
+            sysCallbackRunPostUnreadB = cb;
+            cb->func();
+            if (cb->count != 0xFFFF) {
+                count = cb->count - 1;
+                cb->count = count;
+                if (count == 0)
+                    cb->phase = 0;
+            }
+        }
+        cb++;
+    } while (cb != &sysCallbackTable[16]);
+}
+#else
 INCLUDE_ASM(sysCallbackRunPost);
+#endif
 
 #ifdef NON_MATCHING
 /* 32 of 28 words differ: a2 is u16 (andi 0xffff) not s16 header; loop shapes (two cursors, single cursor, for) all 27+ words off, gcc unrolls/hoists table end differently */
@@ -1728,7 +1756,34 @@ void fileClearCriErrFlag(void)
     fileCriErrFlag = 0;
 }
 
+#ifdef NON_MATCHING
+/* 13 of 23 words differ: retest */
+void fileCriErrCallback(const char *a1, void *a2, void *a3, char *a4)
+{
+    const char *p;
+    const s8 *q;
+    s32 c;
+
+    fileCriErrFlag = 0;
+    if (D_08C1A268 == 0) {
+        fileCriErrFlag = 1;
+    } else if (*a1 == D_08C1A268) {
+        q = fileCriErrCallbackBuf;
+        p = a1;
+        do {
+            c = *q++;
+            if (c == 0) {
+                fileCriErrFlag = 1;
+                break;
+            }
+        } while (*++p == c);
+    }
+    criErr_Printf(a1, a2, a3, a4);
+}
+#else
 INCLUDE_ASM(fileCriErrCallback);
+#endif
+
 INCLUDE_ASM(fileIoctlSetKey);
 
 char *sysMemZallocCallback(s32 a1, size_t a2)

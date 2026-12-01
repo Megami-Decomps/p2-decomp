@@ -1,7 +1,9 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "dungeon/cmbMap.h"
+#include "event/evtModelList.h"
 #include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
@@ -9,6 +11,7 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -639,7 +642,204 @@ INCLUDE_ASM(fldObjCreateSprite);
 INCLUDE_ASM(fldObjInitSprites);
 INCLUDE_ASM(fldObjSetAllDir);
 INCLUDE_ASM(fldCmdBANKPARGProc);
+
+#ifdef NON_MATCHING
+/* 449 of 464 words differ: retest */
+fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, s16 a6, s16 a7)
+{
+    fldWork_t *w = unkWork7;
+    fldWork_t *slots;
+    fldDrawObjsWork_t *obj;
+    fldObjSprites_t *parent;
+    fldDrawObjsWorkE_t *tex;
+    fldVram8_t *clut;
+    fldDrawObjsWorkC_t *anim;
+    fldDrawObjsWorkD_t *bank;
+    sprObj_t *spr;
+    fldObjShadow_t *shadow;
+    void *data;
+    s16 rot;
+    s16 pictureId;
+    s16 dx;
+    s16 dz;
+    s8 idleAnime;
+    s32 i;
+    s32 s;
+    s32 c;
+    s32 sprIndex;
+    s32 shadowIndex;
+    s32 attr;
+    s32 floorY;
+    s32 dirBase;
+    s32 dir;
+
+    for (obj = w->charaList; obj != NULL; obj = obj->next) {
+        if (obj->id != a1)
+            continue;
+        dirBase = a6 * 2 + 1;
+        rot = fldCameraRotY;
+        if (obj->parent != NULL)
+            rot -= obj->parent->flags;
+        obj->shownDir = -1;
+        obj->pos.vx = a3;
+        obj->pos.vy = a4;
+        obj->cmdCHARADELFlags |= a7 * 4;
+        obj->pos.vz = a5;
+        dir = (dirBase + (rot + 128) / 512 % 8) % 8;
+        obj->dir = dir;
+        obj->floorY = sysRequestClearProc(&obj->pos.vx, dir, 1);
+        if (!(obj->cmdCHARADELFlags & 4))
+            obj->pos.vy += obj->floorY;
+        parent = obj->parent;
+        if (parent == NULL) {
+            obj->localPos = obj->pos;
+            return obj;
+        }
+        s = rsin(parent->flags);
+        c = rcos(parent->flags);
+        dz = obj->pos.vz - parent->valueC;
+        dx = obj->pos.vx - parent->value;
+        obj->localPos.vz = (c * dz >> 12) + (s * dx >> 12);
+        obj->localPos.vy = obj->pos.vy - parent->valueB;
+        obj->localPos.vx = (c * dx >> 12) - (s * dz >> 12);
+        return obj;
+    }
+
+    w->self->next = evtPoolAlloc(1, &w->pool, sizeof(fldDrawObjsWork_t));
+    w->self = w->self->next;
+    w->self->next = NULL;
+    obj = w->self;
+    obj->id = a1;
+    obj->hidden = 0;
+    obj->pictureId = index;
+    obj->anime = 0;
+    obj->animEntryIndex = 0;
+    obj->idleTimer = -3600;
+    dirBase = a6 * 2 + 1;
+    obj->dir = obj->baseDir = (dirBase + (fldCameraRotY + 128) / 512 % 8) % 8;
+    obj->idleState = 3;
+    obj->shownDir = -1;
+    obj->animeDirLock = -1;
+    obj->animeSet = -1;
+    obj->hitRadius = 32;
+    obj->depthBias = 0;
+    obj->bank = NULL;
+    obj->subSpr = NULL;
+    obj->pictureAttr = 0;
+    obj->tintB = 0x80;
+    obj->walkSe = w->walkSe;
+    obj->shadowSize = 44;
+    obj->fixedDir = -1;
+    obj->tintR = 0x80;
+    obj->tintG = 0x80;
+    obj->blend = 0;
+    obj->parent = NULL;
+    fldCreateCharaObjSet(&obj->charaSet);
+    obj->charaSet.valueT = 6;
+    obj->cmdCHARADELFlags = a7 * 4 | 2;
+    obj->pos.vz = a5;
+    obj->pos.vx = a3;
+    obj->pos.vy = a4;
+    obj->charaSet.valueU = 0;
+    floorY = sysRequestClearProc(&obj->pos.vx, obj->dir, 1);
+    if (!(obj->cmdCHARADELFlags & 4))
+        obj->pos.vy += floorY;
+    obj->floorY = floorY;
+    slots = unkWork7Copy;
+    obj->localPos = obj->pos;
+    obj->parent = NULL;
+
+    for (i = 0, tex = slots->vram; i < 32; i++, tex++)
+        if (tex->id == index)
+            break;
+    if (i == 32)
+        tex = NULL;
+    obj->texSlot = tex;
+    tex->used = 1;
+
+    for (i = 32, clut = slots->vram8; i != 0; i--, clut++)
+        if (clut->id == index)
+            break;
+    if (i == 0)
+        clut = NULL;
+    obj->clutSlot = clut;
+    clut->used = 1;
+
+    for (i = 32, anim = slots->slotA; i != 0; i--, anim++)
+        if (anim->id == index)
+            break;
+    if (i == 0)
+        anim = NULL;
+    obj->animSlot = anim;
+    anim->used = 1;
+
+    for (i = 32, bank = slots->slotB; i != 0; i--, bank++)
+        if (bank->id == index)
+            break;
+    if (i == 0)
+        bank = NULL;
+    obj->bankSlot = bank;
+
+    if (bank != NULL) {
+        bank->used = 1;
+        if (!bank->common) {
+            data = bank->data;
+            obj->bank = NULL;
+            goto loaded;
+        }
+    }
+    pictureId = obj->pictureId;
+    for (i = 0; i < 24; i++) {
+        if (fldCharaBankIdList[i] == pictureId) {
+            data = fldCharaBank_0;
+            obj->bank = fldCharaBank_0;
+            goto loaded;
+        }
+    }
+    data = fldCharaBank_1;
+    obj->bank = fldCharaBank_1;
+loaded:
+    obj->move = NULL;
+    obj->jump = NULL;
+    obj->tintFade = NULL;
+    obj->animeCmd = NULL;
+    if (obj->bankSlot == NULL || obj->bankSlot->common == 1)
+        idleAnime = dbgEditorInitWorkProc(index, 0);
+    else
+        idleAnime = -1;
+    obj->idleAnime = idleAnime;
+    sprIndex = cmbCreateSprObj(&obj->texSlot->x, &obj->clutSlot->x, obj->animSlot->data, data);
+    spr = &fldCharaSprPool->obj[sprIndex];
+    obj->objIndex = sprIndex;
+    spr->tintR = obj->tintR;
+    spr->tintG = obj->tintG;
+    spr->tintB = obj->tintB;
+    if (obj->texSlot != NULL) {
+        spr->slot = obj->texSlot->field_8;
+        spr->pictureAttr = obj->pictureAttr;
+    }
+    if (sndEventSoundOn) {
+        if ((index >= 450 && index < 453) || index == 108) {
+            attr = qstGetPictureAttr(index);
+            spr->pictureAttr = attr;
+            obj->pictureAttr = attr;
+        }
+        spr->sprObjCreateFlag = 0;
+        if (index == 449)
+            spr->sprObjCreateFlag = 1;
+    }
+    fldObjSetAnime(obj, 0, 1);
+    shadowIndex = fldObjShadowAdd(16, obj->shadowSize);
+    obj->shadowIndex = shadowIndex;
+    shadow = &fldObjShadows->rec[shadowIndex];
+    shadow->flags |= 8;
+    shadow->shade = ((obj->tintR + obj->tintG + obj->tintB) / 3 * (128 - obj->floorY) * 32 >> 12) * 3510 >> 12;
+    return obj;
+}
+#else
 INCLUDE_ASM(fldCreateCharaObj);
+#endif
+
 INCLUDE_ASM(fldCmdMOVEXYZProcB);
 INCLUDE_ASM(fldSetFreeInit);
 INCLUDE_ASM(dbgEditorMoveChara);

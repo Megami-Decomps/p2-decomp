@@ -177,7 +177,41 @@ s32 fldApplyTexPageFT4(drawCmd_t *a1, s32 a2)
 INCLUDE_ASM(fldApplyTexPageFT4);
 #endif
 
+#ifdef NON_MATCHING
+/* 42 of 47 words differ: retest */
+s32 fldApplyTexPageGT4(GuVertexTCV16 *vtx, s32 page)
+{
+    GuVertexTCV16 *v1;
+    GuVertexTCV16 *v2;
+    GuVertexTCV16 *v3;
+    fldTexPageEnt_t *ent;
+    s32 quad;
+    s16 du;
+    s16 dv;
+
+    quad = (vtx->u >> 6 & 1) + (vtx->v >> 7) * 2;
+    v1 = &vtx[1];
+    v2 = &vtx[2];
+    v3 = &vtx[3];
+    ent = &fldTexPageTable[page].ent[quad];
+    if (quad) {
+        du = ent->x;
+        vtx->u += du;
+        v1->u += du;
+        v2->u += du;
+        v3->u += du;
+        dv = ent->y;
+        vtx->v += dv;
+        v1->v += dv;
+        v2->v += dv;
+        v3->v += dv;
+    }
+    return ent->mem;
+}
+#else
 INCLUDE_ASM(fldApplyTexPageGT4);
+#endif
+
 INCLUDE_ASM(fldApplyTexPageFT3);
 INCLUDE_ASM(fldApplyTexPageGT3);
 

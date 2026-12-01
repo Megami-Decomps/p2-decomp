@@ -12,6 +12,7 @@
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(fldCmd_NGPG_t0);
 INCLUDE_ASM(fldCmd_TAIKIOFF);
@@ -137,7 +138,17 @@ void fldCmd_StopTkEffect(s16 *a1, u8 *a2)
   *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_WaitTkEffect);
+void fldCmd_WaitTkEffect(s16 *a1, u8 *a2)
+{
+    fldCmdWaitTkEffectWork_t *effect;
+
+    effect = evtTkEffectFind(*a1);
+    if (effect != NULL) {
+        *a2 = *effect->ptr;
+    } else {
+        *a2 = 3;
+    }
+}
 
 void fldCmd_YK_EFC_PLD(s32 a1, u8 *a2)
 {
@@ -243,7 +254,52 @@ void fldCmd_BANKLOAD(s32 *a1, u8 *a2)
     }
 }
 
+#ifdef NON_MATCHING
+/* 104 of 144 words differ: retest */
+s32 fldCmd_CHARASET(fldCmdCHARASETWork_t *a1, u8 *a2)
+{
+    s32 id;
+    fldDrawObjsWork_t *obj;
+    sprObj_t *spr;
+
+    id = a1->id;
+    if (fldLocation.sndEventSoundOn == 1) {
+        if (!id) {
+            *a2 = 3;
+            return 3;
+        }
+    }
+    obj = fldCreateCharaObj(id, a1->charaId, scrGetArgValue((s32)a1->index), scrGetArgValue((s32)a1->y), scrGetArgValue((s32)a1->z), a1->dir, 0);
+    if (a1->appearMode == 1) {
+        spr = &fldCharaSprPool->obj[obj->objIndex];
+        spr->tintB = 0;
+        spr->tintR = 0;
+        spr->tintG = 0;
+        fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, a2);
+        *a2 = 3;
+        return 3;
+    }
+    if (a1->appearMode == 2) {
+        spr = &fldCharaSprPool->obj[obj->objIndex];
+        spr->flags = (spr->flags & 0xFFFFFC7F) | 0x180;
+        obj->blend = 2;
+        spr->tintB = 0;
+        spr->tintR = 0;
+        spr->tintG = 0;
+        fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, a2);
+        *a2 = 3;
+        return 3;
+    }
+    if (a1->appearMode == 0) {
+        *a2 = 3;
+        return 3;
+    }
+    return 2;
+}
+#else
 INCLUDE_ASM(fldCmd_CHARASET);
+#endif
+
 INCLUDE_ASM(fldCmd_EVENTON);
 INCLUDE_ASM(fldCmd_DUNG_t3);
 

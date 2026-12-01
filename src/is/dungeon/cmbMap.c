@@ -360,7 +360,46 @@ INCLUDE_ASM(fldEndEncAvoid);
 INCLUDE_ASM(fldEndEncRate);
 INCLUDE_ASM(cmbGetMemberTimerLeft);
 INCLUDE_ASM(cmbRunWarpSelect);
+
+#ifdef NON_MATCHING
+/* 27 of 65 words differ: retest */
+void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, fldObjCalcMatrixWork_t *a2, VECTOR *a3, SVECTOR *a4)
+{
+    MATRIX m;
+    s32 x;
+    s32 y;
+    s32 z;
+
+    fldSetPrimPtrRetDProc(a2, a1);
+    x = a3->vx;
+    y = a3->vy;
+    z = a3->vz;
+    a1->scale.vz = 4096;
+    a1->trans = x;
+    a1->mapValueE = y;
+    a1->playerCoord = z;
+    a1->coord.t[0] = x;
+    a1->coord.t[1] = y;
+    a1->coord.t[2] = z;
+    a1->scale.vx = 4096;
+    a1->scale.vy = 4096;
+    a1->rot.vy = a4->vy;
+    a1->rot.vx = a4->vx;
+    a1->rot.vz = a4->vz;
+    m.t[0] = x;
+    m.t[1] = y;
+    m.t[2] = z;
+    gteLoadRotMatrix(&a1->rot, &m);
+    if (&a1->scale != NULL) {
+        ScaleMatrix(&m, &a1->scale);
+    }
+    a1->coord = m;
+    a1->flg = 0;
+}
+#else
 INCLUDE_ASM(fldObjCalcMatrix);
+#endif
+
 INCLUDE_ASM(cmbSetRoomName);
 
 void fldInitMes(fldInitMesWork_t *a1)
