@@ -65,7 +65,7 @@ extern btlWork_t *btlWork;
 extern u16 *btlChoiceStrs[11];
 extern u32 dbgMenuValue;
 extern s32 sysRandSeededState;
-extern u8 fileBnpUnpackFunc[72];
+extern fileBnpLoad_t fileBnpUnpackFunc;
 extern void *fileZallocBuf;
 extern u32 evtTkEffectBuf[200][4];
 extern fldLocation_t fldLocation;

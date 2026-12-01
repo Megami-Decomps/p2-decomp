@@ -14,17 +14,17 @@ INCLUDE_ASM(menuResetWinModes);
 s32 menuGetWinMode(void)
 {
     if (menuBgWork.menuWinMode)
-        return menuWinModes[0][0];
+        return menuWinModes.mode;
     return 0;
 }
 
 void menuSetWinMode(s32 a1, s32 a2)
 {
     menuBgWork.menuWinMode = a1;
-    menuWinModes[0][0] = a2;
+    menuWinModes.mode = a2;
     if (a1 == 2 && a2 == 1) {
-        menuWinModes[0][1] = 0;
-        menuWinModes[0][2] = 0;
+        menuWinModes.offsetX = 0;
+        menuWinModes.offsetY = 0;
     }
 }
 
@@ -32,7 +32,7 @@ INCLUDE_ASM(fldSelectFloorStepProc);
 INCLUDE_ASM(menuDrawAreaFloor);
 
 #ifdef NON_MATCHING
-/* 62 of 122 words differ: retail has the mark sprite call twice (122 words: after the 160 sprite and on the other paths, f20/f21 converted per path); one shared call gives 94 words, explicit duplicate calls give 107-136 with f22 or tails CSE'd. menuWinModes[1][2] is the flag word at +0x18 (placeholder array) */
+/* 62 of 122 words differ: retail has the mark sprite call twice (122 words: after the 160 sprite and on the other paths, f20/f21 converted per path); one shared call gives 94 words, explicit duplicate calls give 107-136 with f22 or tails CSE'd. menuWinModes.markShown is the flag word at +0x18 (placeholder array) */
 void menuDrawAreaMark(s32 index, s32 x, s32 y, s32 tex)
 {
     u32 rectTex = tex - 1;
@@ -40,9 +40,9 @@ void menuDrawAreaMark(s32 index, s32 x, s32 y, s32 tex)
     s32 top = y - 1;
     s32 *pos;
 
-    if (menuWinModes[1][2]) {
+    if (menuWinModes.markShown) {
         menuDrawRect(rectTex, x, y, 14, 14, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
-        if (menuWinModes[1][2] && index != 3 && index != 9 && index != 15)
+        if (menuWinModes.markShown && index != 3 && index != 9 && index != 15)
             drawCmdCreateSprite(160, rectTex, -1, 0.0f, 0.0f, 16.0f, 16.0f, left, top);
     }
     pos = &menuAreaMarkPos[index * 3];
@@ -214,9 +214,9 @@ void menuShowPlaceName(void)
     if (menuPlaceNameShown.shown == 0) {
         D_08E63F64[0] = 2;
         menuPlaceNameShown.shown = 1;
-        menuWinModes[0][0] = 1;
-        menuWinModes[0][1] = 0;
-        menuWinModes[0][2] = 0;
+        menuWinModes.mode = 1;
+        menuWinModes.offsetX = 0;
+        menuWinModes.offsetY = 0;
         menuPlaceNameShown.value = 0;
         menuPlaceNameShown.valueB = 0;
         if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {
@@ -226,9 +226,9 @@ void menuShowPlaceName(void)
     } else if (menuPlaceNameShown.x < 0) {
         D_08E63F64[0] = 2;
         menuPlaceNameShown.shown = 1;
-        menuWinModes[0][0] = 1;
-        menuWinModes[0][1] = 0;
-        menuWinModes[0][2] = 0;
+        menuWinModes.mode = 1;
+        menuWinModes.offsetX = 0;
+        menuWinModes.offsetY = 0;
         menuPlaceNameShown.value = 0;
         menuPlaceNameShown.valueB = 0;
         if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {

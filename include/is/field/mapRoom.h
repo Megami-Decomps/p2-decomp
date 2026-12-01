@@ -60,9 +60,9 @@ void mapModelStartMove(mapModelStartMoveWork_t *a1, s32 a2, s32 a3, s32 a4, s32 
 void fldMdlStopMove(fldMdlStopRotWork_t *a1);
 void mapModelStartRot(mapModelStartRotWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, u8 *a7);
 void fldMdlStopRot(fldMdlStopRotWork_t *a1);
-mapGetModelRecWork_t *mapGetModelRec(s32);
+evtDrawWork_t *mapGetModelRec(s32);
 s32 fldMdlGetWaitState(mapGetModelRecWork_t *a1);
-void fldMdlGetWaitStateUpdate(evtDrawWorkC_t *a1, s32 a2, s32 a3, s32 a4, s32 a5);
+void fldMdlGetWaitStateUpdate(evtDrawWork_t *a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void fldMdlGetWaitStateProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
 s32 mapGetBgGridSizeProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
 s32 mapGetBgGridSizeCalc(cmbExit_t *);

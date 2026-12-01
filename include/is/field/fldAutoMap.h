@@ -115,8 +115,7 @@ extern s32 (*fldLeaveMapFunc)(void);
 extern s32 qstPosCount;
 extern menuPlaceName_t menuPlaceNameShown;
 extern s32 menuPlaceNameX;
-extern s32 menuWinModes[3][4];
-extern menuAreaMarker_t menuAreaMarkers[7];
+extern menuAreaMapWork_t menuWinModes;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 menuDrawAreaInfoValueB[10];

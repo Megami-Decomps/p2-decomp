@@ -16,7 +16,7 @@ void *evtInitObjPool(u32 *a1);
 void evtDrawInit(void);
 u8 *evtFindPoolObj(s16 a1);
 s32 fldCmdNGPGtGet(void);
-s32 evtFindPoolObjDraw(u8 a1, s16 a2, s16 a3, s16 a4, s16 a5);
+evtPoolObj_t *evtFindPoolObjDraw(u8 a1, s16 a2, s16 a3, s16 a4, s16 a5);
 s32 evtModelListInitProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s32 evtModelListInitProcB(s16 a1, u8 a2);
 void evtModelListInit(u32 *a1);

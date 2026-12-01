@@ -6007,6 +6007,24 @@ typedef struct menuAreaMarker_tag {
     float u;
 } menuAreaMarker_t;  /* 0x10 */
 
+/* Area map window (menuWinModes). menuResetWinModes memsets 0xa0, then clears markers[0..6]. */
+typedef struct menuAreaMapWork_tag {
+    s32 mode;        /* 0x00 menuGetWinMode/menuSetWinMode, 1 or 2 in menuDrawAreaInfo */
+    s32 offsetX;     /* 0x04 added to menuPlaceNameX; menuSetWinMode clears */
+    s32 offsetY;     /* 0x08 + 171 / + 170 in menuDrawAreaInfo; menuSetWinMode clears */
+    s8 open;         /* 0x0c lb, -1/0/1/2 in menuWinUpdateMap */
+    u8 pad_d[0x3];
+    s32 field_10;    /* 0x10 reset only */
+    s32 slide;       /* 0x14 0x92 on reset, counts down in menuWinUpdateMap; y + 165 */
+    s32 markShown;   /* 0x18 menuDrawAreaInfo sets 1; menuDrawAreaMap/menuDrawAreaMark test it */
+    u8 pad_1c[0x4];
+    s32 cursorX;     /* 0x20 debug warp / edit cell (fldEnterMap, fldDebugWarp, 14 functions) */
+    s32 cursorY;     /* 0x24 */
+    s32 markX;       /* 0x28 last player cell; menuDrawAreaInfo compares with the floor state x/y */
+    s32 markY;       /* 0x2c and copies both into the new marker */
+    menuAreaMarker_t markers[7];  /* 0x30 alpha 153 on spawn, -25 per frame; u = dir * -0.785 */
+} menuAreaMapWork_t;  /* 0xa0, dbgEditorFlag follows at 08d03ea8 */
+
 /* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
 typedef struct fldFloorState_tag {
     union {
@@ -6955,12 +6973,33 @@ typedef struct evtMesCtrlSelectWork_tag {
     u8 pad_35[0x3];
 } evtMesCtrlSelectWork_t;  /* 0x38 */
 
-/* PsyQ prim chosen by code: 0x20 F3, 0x28 F4, 0x24 FT3, 0x2C FT4 */
+/* The setlen/setcode stores of every cmbDraw*Poly* land one byte later than in POLY_*: sb len +4 (4 for F3, 5 for F4)
+   and sb code +8 (0x20/0x28/0x24/0x2c), both overwritten later by gte_strgb (+4) and the gte_stsxy* writes (+8).
+   FT functions store r/g/b at +4..+6 and copy the uv/clut/tpage words of their record to +0xc/+0x14/+0x1c/+0x24. */
+typedef struct cmbPrim_tag {
+    u32 tag;          /* 0x00 */
+    union {
+        u8 len;       /* 0x04 */
+        CVECTOR rgb;  /* 0x04 */
+    };
+    u8 code;          /* 0x08 */
+    u8 pad_9[0x3];
+    u32 uv0;          /* 0x0c */
+    s16 xy1[2];       /* 0x10 */
+    u32 uv1;          /* 0x14 */
+    s16 xy2[2];       /* 0x18 */
+    u32 uv2;          /* 0x1c */
+    s16 xy3[2];       /* 0x20 */
+    u32 uv3;          /* 0x24 */
+} cmbPrim_t;  /* 0x28 */
+
+/* PsyQ prim chosen by code: 0x20 F3, 0x28 F4, 0x24 FT3, 0x2C FT4; prim is the view the cmb draw functions write */
 typedef union cmbAddPrimWork_tag {
     POLY_F3 f3;
     POLY_F4 f4;
     POLY_FT3 ft3;
     POLY_FT4 ft4;
+    cmbPrim_t prim;  /* new */
 } cmbAddPrimWork_t;  /* 0x28 */
 
 #ifdef P2_EP
@@ -9074,18 +9113,28 @@ typedef struct cmbDrawObjPolyFT3Work_tag {
     u16 vert2;  /* 2 */
 } cmbDrawObjPolyFT3Work_t;  /* 0x18 */
 
+/* fldDrawObjPrims steps F3 records by 0x10 and F4 by 0x14; RotPolyF3/F4 read lbu +2, lhu +0xa.., pass +4 to gte_ldrgb */
+typedef struct cmbDrawRotPolyF3Work_tag {
+    u8 pad_0[0x2];
+    u8 flags;       /* 0x2 & 0x18 selects the blend */
+    u8 objFlags;    /* 0x3 prim kind, read by fldDrawObjPrims */
+    CVECTOR color;  /* 0x4 */
+    u8 pad_8[0x2];
+    u16 vert[3];    /* 0xa */
+} cmbDrawRotPolyF3Work_t;  /* 0x10 */
+
 typedef struct cmbDrawRotPolyF4Work_tag {
     u8 pad_0[0x2];
-    u8 flags;  /* 2 */
-    u8 objFlags;  /* 4 */
-    s32 color;  /* 2 */
+    u8 flags;       /* 0x2 */
+    u8 objFlags;    /* 0x3 */
+    CVECTOR color;  /* 0x4 was s32; only its address is used */
     u8 pad_8[0x2];
-    u16 vert0;  /* 6 */
-    u16 vert1;  /* 6 */
-    u16 vert2;  /* 6 */
-    u16 vert3;  /* 6 */
+    u16 vert0;      /* 0xa */
+    u16 vert1;      /* 0xc */
+    u16 vert2;      /* 0xe */
+    u16 vert3;      /* 0x10 */
     u8 pad_12[0x2];
-} cmbDrawRotPolyF4Work_t;  /* 0x14, merged 2 */
+} cmbDrawRotPolyF4Work_t;  /* 0x14 */
 
 typedef struct cmbDrawMatPolyFT4WorkB_tag {
     u8 pad_0[0x2];
@@ -10599,7 +10648,7 @@ typedef struct fldWork8D00474P0_tag {  /* fldMapWork_t.pad_0 */
 typedef struct fldDrawObjPrimsWork_tag {  /* fldMapObj_t.field_8 */
     SVECTOR *verts;
     s32 frame;  /* 2 */
-    s32 objValue;  /* 1 */
+    SVECTOR *objValue;  /* a3 of the four draw calls; ObjPolyFT3/FT4 index it by 8 (gte_ldv0 normal) */
     u8 pad_c[0x4];
     u8 *polys;  /* prim records of 16 (F3), 20 (F4), 24 (FT3), 32 (FT4) bytes, kind in byte 3 */
     s32 timer;  /* 1 */
@@ -17121,34 +17170,16 @@ typedef struct btlUnitStatus_tag {
 #endif
 
 /* ---- overlays of the 088ec1b8 shared buffer (structs11/ov1b8.py) ---- */
-typedef struct btlBufBCmbDrawRotPolyF4BufD_tag {  /* btlScratchBufB_t.pad_30 */
-    u8 unused[0xc];
-} btlBufBCmbDrawRotPolyF4BufD_t;  /* 0xc */
-
+/* btlGetScratchBuf(0) in cmbDrawRotPolyF3/F4, cmbDrawMovePolyF3/F4/FT3/FT4, cmbDrawObjPolyFT3: vertices at +0..+0x18
+   for gte_ldv3/gte_ldv0, fldMapObj_t.matrix.t at +0x24, gte_stsz3c/gte_stsz4c output at +0x30. */
 typedef struct btlScratchBufB_tag {
-    s16 vx;  /* 30 */
-    s16 vy;  /* 38 */
-    s16 vz;  /* 38 */
-    u8 pad_6[0x2];
-    s16 vx1;  /* 6 */
-    s16 vy1;  /* 38 */
-    s16 vz1;  /* 38 */
-    u8 pad_e[0x2];
-    s16 vx2;  /* 8 */
-    s16 vy2;  /* 38 */
-    s16 vz2;  /* 38 */
-    u8 pad_16[0x2];
-    s16 vx3;  /* 4 */
-    s16 vy3;  /* 18 */
-    s16 vz3;  /* 18 */
-    u8 pad_1e[0x6];
-    s32 rotPolyFBuf;  /* 16 */
-    s32 rotPolyFBufB;  /* 20 */
-    s32 rotPolyFBufC;  /* 16 */
-    btlBufBCmbDrawRotPolyF4BufD_t *sz;  /* 80 */
-    s32 rotPolyFTValue;  /* 16 */
-    s32 polyF4Value;  /* 4 */
-} btlScratchBufB_t;  /* 0x3c */
+    SVECTOR v[4];   /* 0x00 */
+    u8 pad_20[0x4];
+    s32 transX;     /* 0x24 */
+    s32 transY;     /* 0x28 */
+    s32 transZ;     /* 0x2c */
+    s32 sz[4];      /* 0x30 */
+} btlScratchBufB_t;  /* 0x40 */
 typedef struct efcField47DrawWorkB_tag {  /* element of btlScratchBufC_t.field_1c */
     s32 value;  /* 6 */
     u8 r;  /* 2 */
@@ -30484,6 +30515,7 @@ typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order 
     btlSavePartyStatsWork_t f89031d8;
     btlScratchBufD_t f890f55c;
     btlScratchBufC_t f89cfc34;
+    btlScratchBufB_t cmbPoly;
 } btlScratchBuf_t;  /* 0x2000 */
 
 #endif
@@ -31262,6 +31294,7 @@ typedef union btlScratchBuf_tag {  /* EP 8d7e8bc data_is_08ceec38; member order 
     btlSavePartyStatsWork_t f89031d8;
     btlScratchBufD_t f890f55c;
     btlScratchBufC_t f89cfc34;
+    btlScratchBufB_t cmbPoly;
 } btlScratchBuf_t;  /* 0x2000 */
 
 #endif
@@ -38261,11 +38294,39 @@ typedef struct sndAltUnitSlotTableRec_tag {
 } sndAltUnitSlotTableRec_t;  /* 0x6 */
 #ifndef P2_EP
 #endif
+/* BNP entry header walked by fileBnpUnpack: kind, comp (0 copy, 1 RLE, 2 LZ), id, size */
 typedef struct fileBnpUnpackWork_tag {
-    u8 kind;
-    u8 pad_1[0x3];
-    s32 size;
+    s8 kind;   /* 0x0 */
+    u8 comp;   /* 0x1 */
+    s16 id;    /* 0x2 */
+    s32 size;  /* 0x4 */
 } fileBnpUnpackWork_t;  /* 0x8 */
+
+/* BNP load request (fileBnpUnpackFunc, memset 0x48 by the five starters) and the message fileBnpUnpack passes
+   to its callback per entry. */
+struct fileBnpLoad_tag;
+
+typedef struct fileBnpMsg_tag {
+    s8 kind;     /* 0x0 lb in cmbLoadScriptCb/MapDataCb/MapEntry, compared with 1 */
+    u8 pad_1;    /* 0x1 sb 0 */
+    s16 id;      /* 0x2 entry id (fileBnpUnpackWork_t.id) */
+    void *data;  /* 0x4 0 from fileBnpUnpack; callbacks may store a buffer pointer */
+} fileBnpMsg_t;  /* 0x8 */
+
+/* return value not read by fileBnpUnpack */
+typedef s32 (*fileBnpCallback_t)(struct fileBnpLoad_tag *req, fileBnpMsg_t *msg);
+
+typedef struct fileBnpLoad_tag {
+    u8 pad_0[0x4];
+    fileBnpCallback_t callback;  /* 0x04 */
+    s16 index;                   /* 0x08 entries delivered so far; callbacks read lh */
+    s16 count;                   /* 0x0a entries requested */
+    u8 pad_c[0x4];
+    void *entry;                 /* 0x10 frmLoadModelEntry stores fileBnpGetEntry(index - 1) */
+    u8 pad_14[0x8];
+    s32 field_1c;                /* 0x1c set to 0 by every starter */
+    u8 pad_20[0x28];
+} fileBnpLoad_t;  /* 0x48 */
 #ifndef P2_EP
 #endif
 typedef struct menuStripStates_tag {

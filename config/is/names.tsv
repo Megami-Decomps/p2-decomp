@@ -28171,7 +28171,6 @@ data	08d03de8	menuPlaceNameShown	reader	refs=menuPlaceNameSetMode
 data	08d03df0	fldDebugWarpFlag	accessor	accessor=fldDebugWarp;role=flag
 data	08d03df4	menuPlaceNameX	reader	refs=menuResetWork,fldDrawPlaceName
 data	08d03e08	menuWinModes	reader	refs=menuSetWinMode,fldEnterMap
-data	08d03e40	menuResetWinModesFlagF	accessor	accessor=menuResetWinModes;role=flag
 data	08d03ea8	dbgEditorFlag	accessor	accessor=dbgEditorUpdate;role=flag
 data	08d03eac	dbgEditorExitId	accessor	accessor=dbgEditorRequestExit
 data	08d03eb0	dbgEditorMoveCharaValueB	accessor	accessor=dbgEditorMoveChara;role=value
