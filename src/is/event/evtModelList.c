@@ -1,4 +1,6 @@
 #include "common.h"
+#include "battle/btlOrder.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
@@ -147,7 +149,37 @@ s32 *fldCmdNGPGtGet(void)
     return &evtInitObjPoolPtr->inverted;
 }
 
+#ifdef NON_MATCHING
+/* 76 of 79 words differ: compiles with proto fix (returns evtPoolObj_t *). Retail hoists &pool->tail into s6 and moves the alloc block out of line (func_088D0798), loop compare id in v1 vs s2 store copy; for-loop and while-loop forms both 77 words vs 79 */
+evtPoolObj_t *evtFindPoolObjDraw(u8 a1, s16 a2, s16 a3, s16 a4, s16 a5)
+{
+    evtInitObjPool_t *pool = evtInitObjPoolPtr;
+    evtPoolObj_t *obj;
+    u8 buf[16];
+
+    for (obj = pool->head; obj != NULL; obj = obj->next) {
+        if (obj->id == a1) {
+            break;
+        }
+    }
+    if (obj == NULL) {
+        obj = evtPoolAlloc(1, &pool->free, 0x214);
+        obj->next = NULL;
+        pool->tail->next = obj;
+        pool->tail = obj;
+    }
+    DrawSync(buf, a2, a3, a4, a5);
+    obj->id = a1;
+    obj->valueC = a4;
+    obj->valueD = a2;
+    obj->valueE = a3;
+    obj->valueB = 0;
+    return obj;
+}
+#else
 INCLUDE_ASM(evtFindPoolObjDraw);
+#endif
+
 INCLUDE_ASM(evtModelListInitProc);
 INCLUDE_ASM(evtModelListInitProcB);
 

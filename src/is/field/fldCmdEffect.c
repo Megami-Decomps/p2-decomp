@@ -3,18 +3,31 @@
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
+#include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
 #include "field/fldChara.h"
 #include "field/fldCityMap.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 
-INCLUDE_ASM(fldCmd_NGPG_t0);
+s32 fldCmd_NGPG_t0(s32 a1, u8 *a2)
+{
+    s32 *flag;
+    s32 result;
+
+    flag = fldCmdNGPGtGet();
+    *flag = *flag == 0;
+    fldInvertTexPages(*flag);
+    result = fldInvertVramPalettes(*flag);
+    *a2 = 3;
+    return result;
+}
 
 void fldCmd_TAIKIOFF(s32 *a1, u8 *a2)
 {

@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
@@ -205,9 +206,242 @@ void fldDngEfctStartPreNop(void)
 }
 
 INCLUDE_ASM(fldDngEfctStart);
+
+#ifdef NON_MATCHING
+/* 341 of 348 words differ: nonmatch 341 (shifted layout, 16 reg-only): compiles on current headers, no new header gap beyond fldTexAnim_t.mode u8 (lbu, andi 0x40, seb; header_gaps.tsv). Retail walks 6 parallel pointers (InitBufB, InitBuf, StepBufB..E) and does not peel the first slot; the indexed for(;;i++) form peels it (first id check reused) and uses sll/addu. Next: pointer walk form or while(1) with the counter in a local stored after the body */
+void fldTexAnimInit(s32 a1)
+{
+    s32 i;
+    s32 first;
+    s32 id;
+    s32 row;
+    s32 col;
+    s32 y;
+    s32 x;
+    s32 page;
+    GsIMAGE image;
+    fldMapHdr_t *hdr;
+    fldTexAnim_t *anim;
+    u8 *out;
+    u8 *pixels;
+    u8 *palette;
+    u8 *src;
+    u8 *rowSrc;
+
+    first = fldTexAnimLists[fldLocation.map][0];
+    fldLastMapId = fldLocation.map;
+    if (first < 0) {
+        return;
+    }
+    out = fldGetMapHdr()->texAnimPixels;
+    for (i = 0; ; i++) {
+        id = fldTexAnimLists[fldLastMapId][i];
+        if (id < 0) {
+            return;
+        }
+        fldTexAnimInitBufB[i] = out;
+        hdr = fldGetMapHdr();
+        anim = &fldTexAnimTable[id];
+        fldSetPrimPtrNopWProc((u32 *)((char *)&hdr->texPageOffsets[1] + fldGetMapHdr()->texPageOffsets[anim->mode & 0x1F]), &image);
+        fldTexAnimInitBuf[i] = image;
+        page = 16 * (image.py / 256) + image.px / 64 - 23;
+        if (anim->mode < 0) {
+            palette = drawGetPicturePalette(fldGetTexPagePicture(page, image.px, image.py));
+            src = &palette[64 * ((u16)anim->srcY - (u16)anim->baseY) + (u16)anim->srcX - (u16)anim->flags];
+            for (row = 0; row < anim->h + 1; row++) {
+                for (col = 0; col < anim->w + 1; col++) {
+                    rowSrc = &src[64 * row * anim->count + col * anim->columnBytes];
+                    for (y = 0; y < anim->count; y++) {
+                        for (x = 0; x < anim->columnBytes; x++) {
+                            *out++ = rowSrc[x];
+                        }
+                        rowSrc += 64;
+                    }
+                }
+            }
+        } else {
+            if ((anim->mode & 0x40) != 0) {
+                pixels = drawGetPicturePixels(fldGetTexPagePicture(page, (u16)anim->flags, anim->baseY));
+                x = 2 * ((u16)anim->srcX - (u16)anim->flags);
+                src = &pixels[512 * ((u8)anim->srcY >> 3) + 128 * (x >> 4) + 16 * (anim->srcY & 7) + (x & 0xF)];
+            } else {
+                pixels = drawGetPicturePixels(fldGetTexPagePicture(page, (u16)anim->flags, anim->baseY));
+                x = 2 * ((u16)anim->srcX - (u16)anim->flags);
+                y = (u16)anim->srcY - (u16)anim->baseY;
+                src = &pixels[512 * (y >> 3) + 128 * (x >> 4) + 16 * (y & 7) + (x & 0xF)];
+            }
+            for (row = 0; row < anim->h + 1; row++) {
+                for (col = 0; col < anim->w + 1; col++) {
+                    for (y = 0; y < anim->count; y++) {
+                        for (x = 0; x < anim->columnBytes; x++) {
+                            s32 u = row * anim->count + y;
+                            s32 v = col * anim->columnBytes + x;
+                            *out++ = src[512 * (u >> 3) + 128 * (v >> 4) + 16 * (u & 7) + (v & 0xF)];
+                        }
+                    }
+                }
+            }
+        }
+        fldTexAnimStepBufE[i] = 0;
+        fldTexAnimStepBufB[i] = 1;
+        fldTexAnimStepBufC[i] = 1;
+        fldTexAnimStepBufD[i] = 0;
+        if (i == 9) {
+            return;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldTexAnimInit);
+#endif
+
+#ifdef NON_MATCHING
+/* 201 of 317 words differ: nonmatch 201 words (34 reg-only): compiles on current headers. Gaps: fldTexAnimStepBufD u8 (lbu+seb), fldTexAnim_t.mode u8 (lbu, andi 0x60/0x40, seb), flags/baseY u16 (lhu): see header_gaps.tsv, no proposal. u16 srcX/srcY locals gave lhu (332 to 201 words). Rest: retail spills 3 pointer IVs to sp+0..8; index form matches that */
+void fldTexAnimApply(void)
+{
+    s32 i;
+    s32 r;
+    s32 c;
+    s32 id;
+    s32 page;
+    s32 cols;
+    s32 rows;
+    s32 unit;
+    s32 dx;
+    s32 dy;
+    s32 x;
+    s32 y;
+    u8 *pixels;
+    u8 *palette;
+    u8 *src;
+    u16 srcX;
+    u16 srcY;
+    fldTexAnim_t *anim;
+
+    if (fldTexAnimLists[fldLastMapId][0] < 0 || fldLastMapId != fldLocation.map) {
+        return;
+    }
+    for (i = 0; i < 10; i++) {
+        id = fldTexAnimLists[fldLastMapId][i];
+        if (id < 0) {
+            return;
+        }
+        anim = &fldTexAnimTable[id];
+        srcY = anim->srcY;
+        srcX = anim->srcX;
+        page = 16 * (srcY >> 8) + (srcX >> 6) - 23;
+        if ((anim->mode & 0x60) != 0) {
+            unit = fldTexAnimStepBufD[i];
+            if (anim->count != unit) {
+                x = (s16)srcX;
+                y = (s16)srcY;
+                rows = anim->count - unit;
+                cols = anim->columnBytes;
+                pixels = drawGetPicturePixels(fldGetTexPagePicture(page, x, y));
+                if (pixels == NULL) {
+                    continue;
+                }
+                src = fldTexAnimInitBufB[i] + fldTexAnimStepBufD[i] * cols;
+                dx = (s16)(x - anim->flags);
+                dy = (s16)(y - anim->baseY);
+                for (r = 0; r < rows; r++) {
+                    for (c = 0; c < cols; c++) {
+                        pixels[512 * ((dy + r) >> 3) + 128 * ((dx + c) >> 4) + 16 * ((dy + r) & 7) + ((dx + c) & 0xF)] = *src++;
+                    }
+                }
+                unit = fldTexAnimStepBufD[i];
+            }
+            if (unit != 0) {
+                x = (s16)anim->srcX;
+                y = (s16)(anim->srcY + anim->count - unit);
+                cols = anim->columnBytes;
+                pixels = drawGetPicturePixels(fldGetTexPagePicture(page, x, y));
+                src = fldTexAnimInitBufB[i];
+                dx = (s16)(x - anim->flags);
+                dy = (s16)(y - anim->baseY);
+                for (r = 0; r < unit; r++) {
+                    for (c = 0; c < cols; c++) {
+                        pixels[512 * ((dy + r) >> 3) + 128 * ((dx + c) >> 4) + 16 * ((dy + r) & 7) + ((dx + c) & 0xF)] = *src++;
+                    }
+                }
+            }
+        } else if (fldTexAnimStepBufE[i] == 0) {
+            x = (s16)srcX;
+            y = (s16)srcY;
+            cols = anim->columnBytes;
+            rows = anim->count;
+            if (anim->mode < 0) {
+                palette = drawGetPicturePalette(fldGetTexPagePicture(16 * (fldTexAnimInitBuf[i].py / 256) + fldTexAnimInitBuf[i].px / 64 - 23, fldTexAnimInitBuf[i].px, fldTexAnimInitBuf[i].py));
+                src = fldTexAnimInitBufB[i] + fldTexAnimStepBufC[i] * cols;
+                for (r = 0; r < rows; r++) {
+                    for (c = 0; c < cols; c++) {
+                        palette[c] = *src++;
+                    }
+                    palette += 64;
+                }
+            } else if ((anim->mode & 0x40) == 0) {
+                pixels = drawGetPicturePixels(fldGetTexPagePicture(page, x, y));
+                src = fldTexAnimInitBufB[i] + fldTexAnimStepBufC[i] * (cols * rows);
+                dx = 2 * (x - (u16)anim->flags);
+                dy = y - (u16)anim->baseY;
+                for (r = 0; r < rows; r++) {
+                    for (c = 0; c < cols; c++) {
+                        pixels[512 * ((dy + r) >> 3) + 128 * ((dx + c) >> 4) + 16 * ((dy + r) & 7) + ((dx + c) & 0xF)] = *src++;
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldTexAnimApply);
+#endif
+
+#ifdef NON_MATCHING
+/* 48 of 56 words differ: retest */
+void fldUpdateWarpFade(s32 a1)
+{
+    s32 active;
+    s32 v;
+
+    if (fldFadeActive.inside.active == 1) {
+        fldFadeActive.inside.active = 0;
+    }
+    if (fldFadeActive.outside.active == 1) {
+        if (fldFadeMode[0] == 1) {
+            drawFadeInBlackFrames(fldFadeFrames);
+            drawFadeWait();
+            fldFadeActive.outside.active = 0;
+        } else {
+            if (fldFadeMode[0] == 0) {
+                drawFadeOutBlackFrames(fldFadeFrames);
+                drawFadeWait();
+            }
+            fldFadeActive.outside.active = 0;
+        }
+    }
+    active = fldFadeActive.active;
+    if (active == 1) {
+        active = 0;
+    }
+    fldFadeActive.active = active;
+    if (fldFadeActive.inside.active == 0) {
+        v = fldFadeActive.active;
+        if (fldFadeActive.outside.active == 0) {
+            if (fldFadeActive.inside.mode == 1) {
+                v = 0;
+            }
+            if (fldFadeActive.outside.mode == 1) {
+                v = 0;
+            }
+            fldFadeActive.active = v;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldUpdateWarpFade);
+#endif
+
 INCLUDE_ASM(fldDngEfctInit);
 
 #ifdef NON_MATCHING
@@ -249,7 +483,20 @@ void cmbSelectDrawPrompt(void)
 }
 
 INCLUDE_ASM(cmbDrawMapSet);
-INCLUDE_ASM(cmbSelectDrawPromptProc);
+
+void cmbSelectDrawPromptProc(SVECTOR *rot, VECTOR *scale, fldObjCalcMatrixWork_t *work)
+{
+    MATRIX m;
+
+    m.t[0] = work->coord.t[0];
+    m.t[1] = work->coord.t[1];
+    m.t[2] = work->coord.t[2];
+    gteLoadRotMatrix(rot, &m);
+    if (scale)
+        ScaleMatrix(&m, scale);
+    work->coord = m;
+    work->flg = 0;
+}
 
 void cmbRegenPartySp(void)
 {
@@ -589,7 +836,47 @@ INCLUDE_ASM(cmbUpdateScript);
 #endif
 
 INCLUDE_ASM(cmbStartScriptProc);
+
+#ifdef NON_MATCHING
+/* 45 of 106 words differ: retest */
+s32 cmbStartScript(btlEcmWorkScrBuf_t *a1, s32 a2)
+{
+    s32 i;
+
+    if (cmbScriptState == 4) {
+        while (1) {
+        }
+    }
+    while (cmbScriptState == 2) {
+        cmbUpdateScript(0);
+        VSync(0);
+        if (cmbScriptState != 2) {
+            break;
+        }
+        cmbUpdateScript(0);
+        VSync(0);
+    }
+    cmbScriptMode = a2;
+    evtInitScriptWork(fldGetMapHdr()->startScriptBuf, cmbScriptCtx->state, 4, a1, 2, cmbScriptFirstRun, 960, 0, 0, 506, 2, 1);
+    if (cmbScriptFirstRun == 1) {
+        cmbScriptFirstRun = 0;
+    }
+    if (cmbScriptRegMask != 0) {
+        for (i = 0; i < 10; i++) {
+            if ((1 << i) & cmbScriptRegMask) {
+                scrSetWorkReg(i, cmbScriptRegs[i]);
+            }
+        }
+        cmbScriptRegMask = 0;
+    }
+    scrStartProcByName("START", cmbScriptProcStatus);
+    cmbScriptState = 4;
+    return cmbWaitFade();
+}
+#else
 INCLUDE_ASM(cmbStartScript);
+#endif
+
 INCLUDE_ASM(cmbTurnCamera);
 INCLUDE_ASM(cmbMoveCenter);
 INCLUDE_ASM(cmbFocusChara);
@@ -685,7 +972,29 @@ s32 cmbGetZoom(void)
 }
 
 INCLUDE_ASM(cmbRequestBattle);
+
+#ifdef NON_MATCHING
+/* 12 of 42 words differ: nonmatch 12 words: retail loads fldLocation.cmbScriptBuf twice before the call (store to msg->data void* does not alias btlEcmWorkScrBuf_t * so gcc CSEs/hoists the base to s0); cmbScriptBuf is likely void * in retail (header gap, no proposal covers fldLocation.cmbScriptBuf type; 01-fldLocation.h not checked). Tried: kind==1 early-return form for layout, load order swaps */
+s32 cmbLoadScriptCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
+{
+    s32 index = req->index - 1;
+    btlEcmWorkScrBuf_t *buf;
+    void *entry;
+
+    if (msg->kind == 1) {
+        msg->data = fldLocation.cmbScriptBuf;
+        entry = fileBnpGetEntry(index);
+        buf = fldLocation.cmbScriptBuf;
+        memcpy(buf, entry, fileBnpGetEntrySize(index));
+        fileBnpFreeEntry(index);
+        return 0;
+    }
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbLoadScriptCb);
+#endif
 
 s32 cmbGetScriptSpecial(void)
 {
@@ -772,7 +1081,195 @@ INCLUDE_ASM(cmbCheckMapHit);
 INCLUDE_ASM(cmbMovePlayerHit);
 INCLUDE_ASM(cmbRunExit);
 INCLUDE_ASM(cmbRunExitEntry);
+
+#ifdef NON_MATCHING
+/* 331 of 344 words differ: nonmatch 331 (15 reg-only): compiles on current headers but fldPlayerMove writes use a separate base: header gap proposal 31 (fldInitPlayerValueB members); cmbHitWork.w/h/areaA hold flags/area words (proposal 21 renames). Retail tests corner[3] with blez (<= 0), keeps dir as s8 plus an s32 index, and the kind 0x800 branch calls cmbGetMapWork twice; layout of the first dir decision differs (retail beqz vz with li s0,2 in the delay slot, ours bnez) */
+void cmbCheckWallExit(s32 arg)
+{
+    s8 dir;
+    s32 idx;
+    s32 i;
+    s32 any;
+    s32 best;
+    s32 bestArea;
+    s32 area;
+    s32 j;
+    u16 flags;
+    s32 kind;
+    s32 px;
+    s32 py;
+    u8 *corner;
+    cmbGetMapWork_t *map;
+
+    if (cmbHitWork.pos3.vx) {
+        dir = 2;
+        if (cmbHitWork.pos3.vz) {
+            dir = 1;
+            if (cmbHitWork.pos3.vz <= 0) {
+                dir = 3;
+                if (cmbHitWork.pos3.vx <= 0) {
+                    dir = 5;
+                }
+            } else if (cmbHitWork.pos3.vx <= 0) {
+                dir = 7;
+            }
+        } else if (cmbHitWork.pos3.vx <= 0) {
+            dir = 6;
+        }
+    } else {
+        dir = 0;
+        if (cmbHitWork.pos3.vz <= 0) {
+            dir = 4;
+        }
+    }
+    idx = dir;
+    corner = cmbDirHitCorners[idx];
+    if (corner[3] <= 0) {
+        return;
+    }
+    any = 0;
+    for (i = 0; i != corner[3]; i++) {
+        any |= cmbHitWork.w[corner[i]];
+    }
+    if (!any) {
+        return;
+    }
+    best = 0;
+    bestArea = 0;
+    for (j = 0; j != corner[3]; j++) {
+        area = cmbHitWork.h[corner[j]] * cmbHitWork.areaA[corner[j]];
+        if (bestArea >= area) {
+            continue;
+        }
+        if ((cmbHitWork.w[corner[j]] & 0x6000) != 0x6000) {
+            if ((cmbHitWork.w[corner[j]] & 0x7FFF) == 0) {
+                continue;
+            }
+            bestArea = area;
+            best = corner[j];
+        }
+    }
+    flags = cmbHitWork.w[best];
+    kind = flags & 0x1C00;
+    if ((flags & 0x6000) != 0x2000) {
+        return;
+    }
+    if (kind == 0x400) {
+        map = cmbGetMapWork();
+        py = fldLocation.y;
+        px = fldLocation.x;
+        switch (dir) {
+        case 0:
+            py = (s16)(fldLocation.y - 1);
+            break;
+        case 1:
+            px = (s16)(fldLocation.x + 1);
+            py = (s16)(fldLocation.y - 1);
+            break;
+        case 2:
+            px = (s16)(fldLocation.x + 1);
+            break;
+        case 3:
+            px = (s16)(fldLocation.x + 1);
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 4:
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 5:
+            px = (s16)(fldLocation.x - 1);
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 6:
+            px = (s16)(fldLocation.x - 1);
+            break;
+        case 7:
+            px = (s16)(fldLocation.x - 1);
+            py = (s16)(fldLocation.y - 1);
+            break;
+        }
+        if (px < 0) {
+            px = 0;
+        }
+        if (py < 0) {
+            py = 0;
+        }
+        if (px >= map->width) {
+            px = (s16)(px - 1);
+        }
+        if (py >= map->height) {
+            py = (s16)(py - 1);
+        }
+        if (map->cellBits[px + map->width * py] != 0x8000) {
+            fldMapBits[(s16)(px / 8) + fldMapBitsStride[0] * py] |= cmbMapBitMask[px % 8];
+        }
+        cmbExitByWall[0] = 1;
+        cmbRunExitEntry(&fldMapEvents->cmbExit[flags & 0x3FF], 2);
+        fldPlayerMove.z = 0;
+        fldPlayerMove.pos = 0;
+        fldPlayerMove.count = 0;
+    }
+    if (kind == 0x800) {
+        cmbGetMapWork();
+        map = cmbGetMapWork();
+        py = fldLocation.y;
+        px = fldLocation.x;
+        switch (dir) {
+        case 0:
+            py = (s16)(fldLocation.y - 1);
+            break;
+        case 1:
+            px = (s16)(fldLocation.x + 1);
+            py = (s16)(fldLocation.y - 1);
+            break;
+        case 2:
+            px = (s16)(fldLocation.x + 1);
+            break;
+        case 3:
+            px = (s16)(fldLocation.x + 1);
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 4:
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 5:
+            px = (s16)(fldLocation.x - 1);
+            py = (s16)(fldLocation.y + 1);
+            break;
+        case 6:
+            px = (s16)(fldLocation.x - 1);
+            break;
+        case 7:
+            px = (s16)(fldLocation.x - 1);
+            py = (s16)(fldLocation.y - 1);
+            break;
+        }
+        if (px < 0) {
+            px = 0;
+        }
+        if (py < 0) {
+            py = 0;
+        }
+        if (px >= map->width) {
+            px = (s16)(px - 1);
+        }
+        if (py >= map->height) {
+            py = (s16)(py - 1);
+        }
+        if (map->cellBits[px + map->width * py] != 0x8000) {
+            fldMapBits[(s16)(px / 8) + fldMapBitsStride[0] * py] |= cmbMapBitMask[px % 8];
+        }
+        cmbExitByWall[0] = 1;
+        cmbRunExitEntry(&fldMapEvents->cmbExit[flags & 0x3FF], 0);
+        fldPlayerMove.z = 0;
+        fldPlayerMove.pos = 0;
+        fldPlayerMove.count = 0;
+    }
+}
+#else
 INCLUDE_ASM(cmbCheckWallExit);
+#endif
+
 INCLUDE_ASM(cmbCheckFloorEvent);
 INCLUDE_ASM(cmbCheckFrontEvent);
 
@@ -811,7 +1308,77 @@ s32 cmbLoadMapFilesRet0(void)
 }
 
 INCLUDE_ASM(cmbLoadFloorFiles);
+
+#ifdef NON_MATCHING
+/* 41 of 100 words differ: nonmatch 41 words (4 reg-only, 2 jump table hi/lo): retail lays the case blocks out in the order 4/7, 5/8, 2, 1, 0, 6 with the null check and memcpy tail after the first block; gcc sorts them 0,1,2,4.. whatever the source order. kind switch with case 2 and 3 free+return, u8 slot local reproduce the head. No header gap */
+s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
+{
+    s32 index = req->index - 1;
+    s16 id;
+    u8 slot;
+    void *dst;
+    void *entry;
+
+    switch (msg->kind) {
+    case 2:
+        fileBnpFreeEntry(index);
+        return 0;
+    case 3:
+        fileBnpFreeEntry(index);
+        return 0;
+    case 1:
+        break;
+    default:
+        fileBnpFreeEntry(index);
+        return 0;
+    }
+    id = msg->id;
+    slot = id;
+    if (cmbMapAltFiles == 1) {
+        if ((u32)(slot - 3) < 3) {
+            fileBnpFreeEntry(index);
+            return 1;
+        }
+    } else if ((u32)(slot - 6) < 3) {
+        fileBnpFreeEntry(index);
+        return 1;
+    }
+    fldLocation.field_28[slot] = (id >> 8) & 0xFF;
+    switch (slot) {
+    case 4:
+    case 7:
+        dst = fldGetMapHdr()->data107A78;
+        break;
+    case 5:
+    case 8:
+        dst = fldGetMapHdr()->data108A78;
+        break;
+    case 2:
+        dst = fldGetMapHdr()->texPageOffsets;
+        break;
+    case 1:
+        dst = fldGetMapHdr()->objData;
+        break;
+    case 0:
+        dst = fldGetMapHdr();
+        break;
+    case 6:
+        dst = fldGetMapHdr()->dataE3658;
+        break;
+    default:
+        fileBnpFreeEntry(index);
+        return 0;
+    }
+    if (dst != NULL) {
+        entry = fileBnpGetEntry(index);
+        memcpy(dst, entry, fileBnpGetEntrySize(index));
+    }
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbLoadMapDataCb);
+#endif
 
 s32 cmbGetEffectTex(void)
 {
@@ -831,14 +1398,152 @@ void cmbFreeEffectTex(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* 86 of 117 words differ: nonmatch (see result): retail checks cmbMapAltFiles with bnez to an out of line v2<6 test and the raw index (addiu -7) for the non-alt test; retail lays out the free+return 0 block before the free+return 1 block and the case blocks in order 5/8, 6/9, 10, 1-4, 7 (gcc sorts them); ?: and goto forms for the head were worse (107, 109 words). No header gap: fldMapHdr_t data107A78/data108A78 exist now */
+s32 cmbLoadMapTexCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
+{
+    s32 raw = req->index;
+    s32 index = raw - 1;
+    s32 slot;
+    void *dst;
+    void *entry;
+
+    if (cmbMapAltFiles != 0) {
+        if ((u32)index < 6) {
+            fileBnpFreeEntry(index);
+            return 1;
+        }
+    } else if ((u32)(raw - 7) < 3) {
+        fileBnpFreeEntry(index);
+        return 1;
+    }
+    switch (index) {
+    case 4:
+    case 7:
+        dst = fldGetMapHdr()->data107A78;
+        if (dst != NULL) {
+            entry = fileBnpGetEntry(index);
+            memcpy(dst, entry, fileBnpGetEntrySize(index));
+        }
+        break;
+    case 5:
+    case 8:
+        dst = fldGetMapHdr()->data108A78;
+        if (dst != NULL) {
+            entry = fileBnpGetEntry(index);
+            memcpy(dst, entry, fileBnpGetEntrySize(index));
+        }
+        break;
+    case 9:
+        slot = drawFindFreePictureSlot();
+        entry = fileBnpGetEntry(9);
+        drawLoadPicture(slot, entry, fileBnpGetEntrySize(9));
+        cmbEffectTex = slot;
+        break;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        slot = drawFindFreePictureSlot();
+        entry = fileBnpGetEntry(index);
+        drawLoadPicture(slot, entry, fileBnpGetEntrySize(index));
+        fldSetTexture(index + 5, slot);
+        break;
+    case 6:
+        slot = drawFindFreePictureSlot();
+        entry = fileBnpGetEntry(6);
+        drawLoadPicture(slot, entry, fileBnpGetEntrySize(6));
+        fldSetTexture(5, slot);
+        break;
+    }
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbLoadMapTexCb);
+#endif
 
 s32 cmbLoadMapTexCbRet0(void)
 {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 79 words differ: retest */
+s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
+{
+    s32 index = req->index - 1;
+    s32 id;
+    void *dst = NULL;
+
+    switch (msg->kind) {
+    case 2:
+        fileBnpFreeEntry(index);
+        return 0;
+    case 3:
+        fileBnpFreeEntry(index);
+        return 0;
+    case 1:
+    {
+        id = (u8)msg->id;
+        fldLocation.field_28[id] = (msg->id >> 8) & 0xFF;
+        switch (id) {
+        case 0:
+            dst = fldGetMapHdr();
+            break;
+        case 1:
+            dst = fldGetMapHdr()->objData;
+            fldClearTexPages();
+            break;
+        case 2:
+            fldFloorData = fileBnpGetEntry(index);
+            return 0;
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+        case 21:
+        case 22:
+        case 23:
+        case 24:
+        case 25:
+        case 26:
+        case 27:
+        case 28:
+        case 29:
+        case 30:
+        case 31:
+            fldSetTexPage(fileBnpGetEntry(index), id - 3, 0, 256);
+            fldLocation.field_28[2] = id - 2;
+            return 0;
+        }
+        if (dst != NULL) {
+            void *entry = fileBnpGetEntry(index);
+            memcpy(dst, entry, fileBnpGetEntrySize(index));
+        }
+    }
+    }
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbLoadMapEntry);
+#endif
+
 INCLUDE_ASM(cmbLoadFloorDataCb);
 INCLUDE_ASM(func_08997054);
 INCLUDE_ASM(cmbTurnCurrentChara);
@@ -864,7 +1569,50 @@ s32 cmbGetEventStatus(s32 index)
 }
 
 INCLUDE_ASM(cmbSetCharaEventScript);
+
+#ifdef NON_MATCHING
+/* 17 of 121 words differ: retest */
+s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
+{
+    s32 index = req->index - 1;
+    u8 *dst;
+    void *entry;
+    s32 slot;
+    s32 page;
+    s32 tex;
+
+    switch (index) {
+    case 1:
+        entry = fileBnpGetEntry(1);
+        tex = cmbBankTex;
+        drawSetPictureClut(tex, sysConvertRgb555To8888(entry, 16, 16), 16, 16);
+        break;
+    case 2:
+        dst = fldGetMapWork()->bankEx[fldLocation.cmbBankLoadIndex[0]];
+        entry = fileBnpGetEntry(2);
+        memcpy(dst, entry, fileBnpGetEntrySize(2));
+        break;
+    case 0:
+        page = (fldLocation.cmbBankLoadIndex[2] >> 8) * 16 + (fldLocation.cmbBankLoadIndex[1] >> 6);
+        slot = drawFindFreePictureSlot();
+        entry = fileBnpGetEntry(0);
+        drawLoadPicture(slot, entry, fileBnpGetEntrySize(0));
+        fldSetTexture(page, slot);
+        cmbBankTex = slot;
+        break;
+    case 3:
+        dst = fldGetMapWork()->banks[fldLocation.cmbBankLoadIndex[0]];
+        entry = fileBnpGetEntry(3);
+        memcpy(dst, entry, fileBnpGetEntrySize(3));
+        break;
+    }
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbLoadBankCb);
+#endif
+
 INCLUDE_ASM(cmbLoadBankExCb);
 INCLUDE_ASM(cmbStartSpinEffect);
 INCLUDE_ASM(cmbStartAilmentSpr);
@@ -1399,7 +2147,112 @@ INCLUDE_ASM(cmbDrawRotPolyFT4);
 INCLUDE_ASM(cmbDrawRotPolyFT3);
 INCLUDE_ASM(cmbDrawPolyF4);
 INCLUDE_ASM(cmbDrawPolyF3);
+
+#ifdef NON_MATCHING
+/* 78 of 254 words differ: error: header gap, proposal 30 (btlScratchBufB_t v[4]/transX..Z/sz[4] as cmbPoly, cmbAddPrimWork_t.prim): draft renamed to proposal 30 names (transX/Y/Z), not checkable on current headers; polygon functions all blocked on proposal 30 */
+cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s16 (*a2)[4], SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyFT4WorkB_t *a8)
+{
+    btlScratchBufB_t *buf;
+    CVECTOR *c;
+    SVECTOR *v1;
+    SVECTOR *v2;
+    SVECTOR *v3;
+    s16 *v;
+    s32 *tx;
+    s32 *ty;
+    s32 *tz;
+    s32 *sz;
+    s32 otz;
+    s32 opz;
+    s32 kind;
+    s32 i;
+    s32 a;
+    s32 b;
+
+    buf = &btlGetScratchBuf(0)->cmbPoly;
+    c = &a4->prim.rgb;
+    a4->prim.code = 44;
+    a4->prim.rgb.b = 0x80;
+    a4->prim.rgb.r = 0x80;
+    a4->prim.rgb.g = 0x80;
+    tx = &buf->transX;
+    ty = &buf->transY;
+    v1 = &buf->v[1];
+    v2 = &buf->v[2];
+    v3 = &buf->v[3];
+    gte_ldrgb(c);
+    tz = &buf->transZ;
+    sz = buf->sz;
+    *tx = a8->value;
+    *ty = a8->valueB;
+    *tz = a8->valueC;
+    for (i = 0; i < a5; i++, a1++) {
+        v = a2[a1->vert0];
+        buf->v[0].vx = *tx + v[0];
+        buf->v[0].vy = *ty + v[1];
+        buf->v[0].vz = *tz + v[2];
+        v = a2[a1->vert1];
+        v1->vx = *tx + v[0];
+        v1->vy = *ty + v[1];
+        v1->vz = *tz + v[2];
+        v = a2[a1->vert2];
+        v2->vx = *tx + v[0];
+        v2->vy = *ty + v[1];
+        v2->vz = *tz + v[2];
+        v = a2[a1->vert3];
+        v3->vx = *tx + v[0];
+        v3->vy = *ty + v[1];
+        v3->vz = *tz + v[2];
+        gte_ldv3(&buf->v[0], v1, v2);
+        gteRtptGum();
+        a4->prim.uv0 = a1->uv0;
+        a4->prim.uv1 = a1->uv1;
+        if (gteFlag < 0)
+            continue;
+        gteOpz[0] = gteSxy1[0] * gteSxy2[1] + gteSxy0[0] * gteSxy1[1] + gteSxy2[0] * gteSxy0[1]
+                  - gteSxy0[0] * gteSxy2[1] - gteSxy1[0] * gteSxy0[1] - gteSxy1[1] * gteSxy2[0];
+        a4->prim.uv2 = a1->uv2;
+        gte_stopz(&opz);
+        if (opz <= 0)
+            continue;
+        gte_stsxy3_ft4(&a4->ft4);
+        gte_ldv0(v3);
+        gteRtpsGumQuad();
+        a4->prim.uv3 = a1->uv3;
+        if (gteFlag < 0)
+            continue;
+        gte_stsxy(&a4->ft4.x3);
+        kind = (a8->valueD - 1) << 3;
+        if (a8->valueD == 0)
+            kind = a1->flags & 0x18;
+        switch (kind) {
+        case 8:
+            gte_avsz4();
+            gte_stotz(&otz);
+            break;
+        case 16:
+            gte_stsz4c(sz);
+            a = sz[3] < sz[2] ? sz[3] : sz[2];
+            b = sz[1] < sz[0] ? sz[1] : sz[0];
+            otz = (a < b ? a : b) / 4;
+            break;
+        case 0:
+            gte_stsz4c(sz);
+            a = sz[3] > sz[2] ? sz[3] : sz[2];
+            b = sz[1] > sz[0] ? sz[1] : sz[0];
+            otz = (a > b ? a : b) / 4;
+            break;
+        }
+        gte_ldv0(&a3[a1->normal]);
+        cmbAddPrim(44, otz, a4, a1->flags2);
+        gte_strgb(c);
+    }
+    return a4;
+}
+#else
 INCLUDE_ASM(cmbDrawMovePolyFT4);
+#endif
+
 INCLUDE_ASM(cmbDrawMovePolyFT3);
 INCLUDE_ASM(cmbDrawMovePolyF4);
 INCLUDE_ASM(cmbDrawMovePolyF3);

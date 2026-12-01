@@ -1,9 +1,13 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "event/evtTkEffect.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
+#include "system/sysMain.h"
 
 #ifdef NON_MATCHING
 /* 9 of 32 words differ: header ok now; only constant register choice/store scheduling differs (li -1 / 320 in v1/v0); tried J-first, D-first */
@@ -70,11 +74,87 @@ INCLUDE_ASM(evtDrawTkEffects);
 #endif
 
 INCLUDE_ASM(evtTkEffectFind);
+
+#ifdef NON_MATCHING
+/* 106 of 108 words differ: retest */
+s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_t *a2)
+{
+    evtTkEffectPool_t *pool;
+    u16 *clut;
+    void *tex;
+    char *gim;
+    size_t size[4];
+
+    pool = evtTkEffectPool;
+    switch (a1->state) {
+    case 1:
+        a2->state = (s32)pool->valueI;
+        memcpy(pool->valueI, fileBnpGetEntry(0), fileBnpGetEntrySize(0));
+        fileBnpFreeEntry(0);
+        break;
+    case 2:
+        a2->state = (s32)pool->valueH;
+        memcpy(pool->valueH, fileBnpGetEntry(1), fileBnpGetEntrySize(1));
+        fileBnpFreeEntry(1);
+        break;
+    case 3:
+        fileBnpFreeEntry(2);
+        break;
+    case 4:
+        fileBnpFreeEntry(3);
+        break;
+    case 5:
+        a2->state = (pool->valueE << 16) | (u16)pool->valueD;
+        break;
+    case 6:
+        a2->state = (pool->valueG << 16) | pool->valueF;
+        tex = fileBnpGetEntry(4);
+        clut = fileBnpGetEntry(5);
+        gim = sysCreateGimAlloc(tex, 0x100, 0x100, clut, 256, 1, size);
+        drawLoadPicture(16 * (pool->valueE / 256) + pool->valueD / 64 + 242, gim, size[0]);
+        sysMemFree(gim);
+        fileBnpFreeEntry(4);
+        fileBnpFreeEntry(5);
+        break;
+    default:
+        return 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(evtTkEffectLoadFile);
+#endif
+
 INCLUDE_ASM(evtTkEffectStartLoad);
 INCLUDE_ASM(evtTkEffectStart);
 INCLUDE_ASM(evtTkEffectStop);
-INCLUDE_ASM(evtTkEffectLoad);
+
+void evtTkEffectLoad(s32 index, u8 *a2)
+{
+    u32 v2;
+    s32 v3;
+    s32 v4;
+    s32 v5;
+    s16 *v7;
+
+    v2 = evtTkEffectBuf[index][1];
+    v3 = evtTkEffectFileOffsetTable[2 * index];
+    v4 = v2 + 2047;
+    v5 = v2 + 4094;
+    if (v4 < 0) {
+        v4 = v5;
+    }
+    evtTkEffectPool->valueJ = index;
+    evtTkEffectLoadFlagB[3] = 6;
+    evtTkEffectLoadFlagB[2] = v4 >> 11;
+    evtTkEffectLoadFlagB[1] = 0;
+    evtTkEffectLoadFlagB[0] = 0;
+    v7 = evtTkEffectBnpTable[index];
+    fileBnpStartLoadAt(18, v7, evtTkEffectLoadFile, v3 / 2048);
+    fileBnpLoadWait();
+    *a2 = 3;
+}
+
 INCLUDE_ASM(evtTkEffectCreate);
 
 #ifdef NON_MATCHING

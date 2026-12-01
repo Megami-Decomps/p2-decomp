@@ -212,8 +212,87 @@ s32 fldApplyTexPageGT4(GuVertexTCV16 *vtx, s32 page)
 INCLUDE_ASM(fldApplyTexPageGT4);
 #endif
 
+#ifdef NON_MATCHING
+/* 30 of 40 words differ: uses fldTexPageEnt_t ent x/y, no gap now; 30 words (14 reg-only): retail ext v0,t2,7,9 for v>>7 where ours gives srl; ent address/loads schedule differs; tried local temps in Hex-Rays order, plain += */
+s32 fldApplyTexPageFT3(drawCmd_t *a1, s32 a2)
+{
+    u16 v;
+    u32 u;
+    s32 q;
+    GuVertexTV16 *v6;
+    GuVertexTV16 *v7;
+    fldTexPageEnt_t *ent;
+    s16 x;
+    u16 tu1;
+    u16 tu2;
+    s16 y;
+    u16 tv1;
+
+    v = a1->tv[0].v;
+    u = a1->tv[0].u;
+    q = ((u >> 6) & 1) + 2 * (v >> 7);
+    v6 = &a1->tv[1];
+    v7 = &a1->tv[2];
+    ent = &fldTexPageTable[a2].ent[q];
+    if (q != 0) {
+        x = ent->x;
+        tu1 = a1->tv[1].u;
+        tu2 = a1->tv[2].u;
+        a1->tv[0].u = x + u;
+        y = ent->y;
+        a1->tv[2].u = x + tu2;
+        a1->tv[0].v = y + v;
+        tv1 = v6->v;
+        a1->tv[1].u = x + tu1;
+        v6->v = y + tv1;
+        v7->v += y;
+    }
+    return ent->mem;
+}
+#else
 INCLUDE_ASM(fldApplyTexPageFT3);
+#endif
+
+#ifdef NON_MATCHING
+/* 37 of 40 words differ: same shape as FT3 on u16 *uv; same ext vs srl and schedule diff */
+s32 fldApplyTexPageGT3(u16 *uv, s32 page)
+{
+    u16 v;
+    u32 u;
+    s32 q;
+    u16 *v6;
+    u16 *v7;
+    fldTexPageEnt_t *ent;
+    s16 x;
+    u16 u1;
+    u16 u2;
+    s16 y;
+    u16 v1;
+
+    v = uv[1];
+    u = uv[0];
+    q = ((u >> 6) & 1) + 2 * (v >> 7);
+    v6 = uv + 8;
+    v7 = uv + 16;
+    ent = &fldTexPageTable[page].ent[q];
+    if (q != 0) {
+        x = ent->x;
+        u1 = uv[8];
+        u2 = uv[16];
+        uv[0] = x + u;
+        y = ent->y;
+        uv[16] = x + u2;
+        uv[1] = y + v;
+        v1 = v6[1];
+        uv[8] = x + u1;
+        v6[1] = y + v1;
+        v7[1] += y;
+    }
+    return ent->mem;
+}
+#else
 INCLUDE_ASM(fldApplyTexPageGT3);
+#endif
 
 s32 fldGetTexture(u16 index)
 {
@@ -313,7 +392,26 @@ s32 fldGetAnalogMax(void)
     return 176;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 24 words differ: if chain on fldLocation.map (header now has it, no gap); 2 words: retail duplicates the jr/move v0,a1 epilogue at the end, ours ends with j to the shared one; switch, early return, else-if shapes all same */
+s32 fldCheckDrawMapIcon(void)
+{
+    s32 ret = 0;
+    u8 map = fldLocation.map;
+
+    if (map == 3 || map == 20 || map == 31) {
+    } else if (map == 5) {
+        if (!(sysGameWork.flags[8] & 0x40000000)) {
+            ret = 1;
+        }
+    } else {
+        ret = 1;
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(fldCheckDrawMapIcon);
+#endif
 
 #ifdef NON_MATCHING
 /* 5 of 85 words differ: 5 words: sysGetConfig(7) branch sense inverted (gcc puts the swapped pair first); tried defaults+if and if/else; void per proto_fixes */
@@ -391,7 +489,61 @@ INCLUDE_ASM(fldRotateByPlayerDir);
 INCLUDE_ASM(fldSetCameraFromPlayer);
 INCLUDE_ASM(fldInitCoords);
 INCLUDE_ASM(fldSetObjFrame);
+
+#ifdef NON_MATCHING
+/* 28 of 117 words differ: 28 words (13 reg-only): retail loads timer/verts/objValue/polys in source order and keeps timer in s7, mat/mode in s6/s5; ours s5, s7/s6 and polys load earlier; tried decl reorder, merged FT3 condition (53). Header gap: polys u8 * needs per-kind casts (header_gaps.tsv) */
+void fldDrawObjPrims(fldMapObj_t *obj, void *mat, s32 mode, s32 a4, s32 a5)
+{
+    fldDrawObjPrimsWork_t *prims;
+    SVECTOR *verts;
+    SVECTOR *objValue;
+    u8 *poly;
+    s32 n;
+    s32 skip;
+    s32 count;
+
+    prims = obj->prims;
+    count = prims->timer;
+    verts = prims->verts;
+    objValue = prims->objValue;
+    poly = prims->polys;
+    if (count == 0)
+        return;
+    n = prims->timer;
+    skip = a4 == 3 && a5 == 0x14;
+    while (n != 0) {
+        switch (poly[3] & 0xFD) {
+        case 0x2C:
+            cmbDrawObjPolyFT4((cmbDrawObjPolyFT4Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            n--;
+            poly += 32;
+            break;
+        case 0x24:
+            if (fldLocation.mapFloor != 13)
+                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            else if (!skip)
+                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            else if (count - 1 != n && count - 2 != n && count - 3 != n)
+                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            n--;
+            poly += 24;
+            break;
+        case 0x28:
+            cmbDrawRotPolyF4((cmbDrawRotPolyF3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            n--;
+            poly += 20;
+            break;
+        case 0x20:
+            cmbDrawRotPolyF3((cmbDrawRotPolyF3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+            n--;
+            poly += 16;
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldDrawObjPrims);
+#endif
 
 void fldDrawObjPrimsNop(void)
 {
@@ -655,7 +807,25 @@ void fldMarkPlayerCell(void)
 }
 
 INCLUDE_ASM(cmbDrawMap);
+
+#ifdef NON_MATCHING
+/* 10 of 92 words differ: 10 words off (2 reg): retail mtlo base, madd idx*0xBB80, then addu 0xCA0B0 (offset added last); ours adds the member offset to base first; local idx makes it worse (82). proto_fixes for fldSwapPrimBufProc, fldSetPrimPtrNopV, fldSetPrimPtr; header_gaps primBufs [1] should be [2] */
+void fldSwapPrimBuf(void)
+{
+    fldSwapPrimBufProc(&fldPlayerCoord.scale);
+    fldWarpFadeIndex = fldSetPrimPtrRet0B();
+    fldSetPrimPtr(&fldMapWork->primBufs[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 0, &fldWarpFadePrims0[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(200, 7, &cmbPrimsWork[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 5, &fldWarpFadeParams[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 3, &fldMapNameBuf[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 1, &fldWarpFadeRecs[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 1, &fldWarpMesBuf[fldWarpFadeIndex]);
+    fldSetPrimPtrNopV(0, 1, &fldWarpFadePrims1[fldWarpFadeIndex]);
+}
+#else
 INCLUDE_ASM(fldSwapPrimBuf);
+#endif
 
 void fldMapViewDraw(void)
 {
@@ -769,7 +939,58 @@ void fldUpdateScene(void)
 INCLUDE_ASM(fldUpdateScene);
 #endif
 
+#ifdef NON_MATCHING
+/* 210 of 220 words differ: 210 of 220 words: loop shape differs (retail rotated loops, reads &fldLocation and &fldBitMaskTable from .rodata words lit_InitFuncIs089837e4_08c12b88/8c, so lui/addiu never appears); sceneCount array is at 0x4000 (draft uses +44 on the 0x3FA8 member): header gap */
+void fldUpdateSceneUpdate(void)
+{
+    s32 by;
+    s32 bx;
+    s32 dy;
+    s32 dx;
+    s32 x;
+    s32 y;
+    u16 cell;
+    s32 row;
+    s32 col;
+
+    for (by = 0; by < fldLocation.field_6; by++) {
+        for (bx = 0; bx < fldLocation.field_5; bx++) {
+            for (dy = 0; dy < 2; dy++) {
+                y = by * 2 + dy;
+                for (dx = 0; dx < 2; dx++) {
+                    x = bx * 2 + dx;
+                    cell = fldMapWork->cells[x + fldLocation.cellWidth * y];
+                    if (cell & 0x6000) {
+                        continue;
+                    }
+                    if ((cell & 0x1000) && (fldMapBits[(x / 8) + (s8)y * fldMapBitsStride[0]] & fldBitMaskTable[x % 8])) {
+                        fldMapWork->sceneCount[by * fldLocation.field_5 + bx + 44]++;
+                        goto next_block;
+                    }
+                }
+            }
+next_block:;
+        }
+    }
+    for (row = 0; row < fldLocation.cellHeight; row++) {
+        for (col = 0; col < fldLocation.cellWidth; col++) {
+            cell = fldMapWork->cells[col + row * fldLocation.cellWidth];
+            if (!(cell & 0x6000)) {
+                if ((cell & 0xFFF) == 5 && (fldLocation.map == 42 || fldLocation.map == 44)) {
+                    fldMapWork->sceneCount[(row / 2) * fldLocation.field_5 + col / 2 + 44] = 16435;
+                }
+            } else if ((cell & 0x6000) == 0x2000) {
+                if ((cell & 0x1C00) == 0x1000 && (sysGameWork.chestOpened[(cell >> 3) & 0x7F] & cmbFlagBitMask[cell & 7])) {
+                    fldMapWork->sceneCount[(row / 2) * fldLocation.field_5 + col / 2 + 44]++;
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldUpdateSceneUpdate);
+#endif
+
 INCLUDE_ASM(fldUpdatePlayerPos);
 INCLUDE_ASM(fldUpdatePlayerTile);
 INCLUDE_ASM(fldInitPlayer);

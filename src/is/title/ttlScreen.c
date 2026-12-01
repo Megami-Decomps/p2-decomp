@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
@@ -266,7 +267,170 @@ void ttlDrawParticles(void)
 INCLUDE_ASM(ttlDrawParticles);
 #endif
 
+#ifdef NON_MATCHING
+/* 472 of 570 words differ: nonmatch 472 of 570 words (4 reg-only), size 531 vs 570, frame 64 vs retail 112 (more float call args live); compiles against current headers with fldLocation.sysModeTitleFlagD; switch (i) over layerFlags needs a jump table (data unit); not tuned (over 150 words, more than 30% off) */
+void ttlDraw(void)
+{
+    s32 i;
+
+    if (ttlLoading) {
+        return;
+    }
+    if (menuGetBgOn()) {
+        return;
+    }
+    if (!fldLocation.sysModeTitleFlagD) {
+        ttlDrawUnread = 1;
+        drawCmdCreateSprite(ttlWork->valueJ, 16, ((s32)ttlWork->bootAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
+                            272.0f, 0.0f, 0.0f);
+        return;
+    }
+    if (ttlState == 1) {
+        drawCmdCreateSprite(ttlWork->valueH, 16, ((s32)ttlWork->firstAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 288.0f,
+                            80.0f, 96.0f, 96.0f);
+        return;
+    }
+    if (ttlState == 2) {
+        drawCmdCreateSprite(ttlWork->valueI, 16, ((s32)ttlWork->secondAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
+                            272.0f, 0.0f, 0.0f);
+        return;
+    }
+    if (ttlCursor == 7) {
+        drawCmdCreateSprite(ttlWork->valueG, 16, ((s32)ttlWork->extraAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
+                            272.0f, 0.0f, 0.0f);
+        return;
+    }
+    if (ttlMenuHidden) {
+        return;
+    }
+    if (ttlCursor == 6) {
+        for (i = 0; i < 3; i++) {
+            drawCmdCreateSprite(ttlWork->valueD, 32, -1, ttlDrawBufB[i][0], ttlDrawBufB[i][1], ttlDrawBufB[i][2],
+                                ttlDrawBufB[i][3], (s16)(ttlWork->movesB[i].x >> 16), (s16)(ttlWork->movesB[i].y >> 16));
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        if (!ttlWork->layerFlags[i]) {
+            continue;
+        }
+        switch (i) {
+        case 2:
+            ttlDrawParticles();
+            break;
+        case 3: {
+            s32 layer = 32;
+            s32 iconLayer = 25;
+
+            if (ttlWork->fadeInFlag) {
+                layer = 40;
+                iconLayer = 33;
+            }
+            drawCmdCreateSprite(ttlWork->pictures, layer, -1, 0.0f, 0.0f, 264.0f, 37.0f, (s16)(ttlWork->move.x >> 16),
+                                (s16)(ttlWork->move.y >> 16));
+            drawCmdCreateSprite(ttlWork->valueB, 35, -1, 0.0f, 0.0f, 264.0f, 10.0f, (s16)(ttlWork->move.x >> 16),
+                                ((s16)(ttlWork->move.y >> 16)) + 37);
+            drawCmdCreateSprite(ttlWork->value, iconLayer, ((255 * ((s16)(ttlWork->moveB.alpha >> 16)) / 100) << 24) | 0xFFFFFF,
+                                0.0f, 0.0f, 60.0f, 60.0f, (s16)(ttlWork->moveB.x >> 16), (s16)(ttlWork->moveB.y >> 16));
+            break;
+        }
+        case 4: {
+            s32 color = (255 * ttlWork->fadeAlpha / 100) << 24;
+            f32 x;
+            s32 alpha;
+
+            menuDrawRect(34, 0, 0, 480, 272, color, color, color, color);
+            drawCmdCreateSprite(ttlWork->valueC, 38, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
+            drawCmdCreateSprite(ttlWork->valueE, 37, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
+            x = ttlWork->savedEmitterX;
+            if (x > 56.0f) {
+                alpha = 0;
+                if (x <= 224.0f) {
+                    alpha = (168.0f - (x - 56.0f)) * 0.3f;
+                }
+            } else {
+                alpha = 50;
+            }
+            drawCmdCreateSpriteDstAlpha(ttlWork->valueF, 36, ((255 * alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f,
+                                        224.0f, 272.0f, 0.0f, 0.0f);
+            break;
+        }
+        case 5: {
+            s32 j;
+
+            for (j = 0; j < 6; j++) {
+                drawCmdCreateSprite(ttlWork->valueD, 32, -1, ttlDrawBuf[j][0], ttlDrawBuf[j][1], ttlDrawBuf[j][2],
+                                    ttlDrawBuf[j][3], (s16)(ttlWork->itemMoves[j].x >> 16), (s16)(ttlWork->itemMoves[j].y >> 16));
+            }
+            break;
+        }
+        case 6:
+            if (ttlWork->flag) {
+                drawCmdCreateSpriteScaledProc(ttlWork->flashPicture, 39, -1, 0.0f, 0.0f, 32.0f, 32.0f,
+                                              ttlWork->flashX, ttlWork->flashY, 400.0f);
+            }
+            break;
+        case 7:
+            if (ttlWork->itemMovesFlag) {
+                menuDrawLine(32, (s16)(ttlWork->moveC.x >> 16), (s16)(ttlWork->moveC.y >> 16), 480, (s16)(ttlWork->moveC.y >> 16),
+                             0xFF000000, 0xFF000000);
+            }
+            break;
+        }
+    }
+    if (ttlMenuReady) {
+        s32 help;
+
+        switch (ttlCursor) {
+        case 0:
+            help = 0;
+            break;
+        case 1:
+            help = 1;
+            break;
+        case 2:
+            help = 2;
+            if (sysCheckMusicFlag()) {
+                help = 8;
+            }
+            break;
+        case 3:
+            help = 4;
+            if (!sysCheckMusicFlag()) {
+                help = 3;
+            }
+            break;
+        case 4:
+            help = 5;
+            break;
+        case 5:
+            help = 6;
+            break;
+        case 6:
+            help = 7;
+            break;
+        default:
+            goto noHelp;
+        }
+        fontDrawStrRight(ttlHelpTextTable[help], 470, 256, 14, 14, 32, 0xFF000000, -1, 30);
+    noHelp:;
+    }
+    if (ttlWork->menuReady) {
+        if (ttlCursor == 6) {
+            menuDrawRect(31, 463, ttlSubCursor * 15 + 204, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            menuDrawRect(31, 464, ttlSubCursor * 15 + 205, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+        } else {
+            menuDrawRect(31, 463, ttlCursor * 15 + 159, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            menuDrawRect(31, 464, ttlCursor * 15 + 160, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+        }
+    }
+    if (ttlCursor == 5) {
+        menuDialogDraw(16);
+    }
+}
+#else
 INCLUDE_ASM(ttlDraw);
+#endif
+
 INCLUDE_ASM(ttlInitConfigWin);
 INCLUDE_ASM(ttlUpdateConfigWin);
 INCLUDE_ASM(ttlDrawConfigWin);

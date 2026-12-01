@@ -733,7 +733,69 @@ void sysCallbackRunPre(void)
 INCLUDE_ASM(sysCallbackRunPre);
 #endif
 
+#ifdef NON_MATCHING
+/* 117 of 119 words differ: nonmatch 117 (16 reg-only): current sysTim_t/sysTimBlock_t suffice (no gap now). Unified tail (clut=NULL,w=h=0 default, one sysCreateGim call) and p_block=&tim->block gave 118->117. Retail frame 64 spills size (sw a1,0(sp); lw t2,0(sp)), keeps tim in s0 through the clut loop and takes image = (tim + p_block->size) + 8 via tim not p_block; ours reuses p_block as base so s0 dies. Untried: a distinct pseudo for p_block so CSE cannot fold &tim->block */
+char *sysCreateGimFromTex(sysTim_t *tim, size_t *size, s32 a3)
+{
+  s32 shift;
+  sysTimBlock_t *image;
+  sysTimBlock_t *p_block;
+  u16 *pal;
+  u32 *clut;
+  s32 w;
+  s32 h;
+  s32 i;
+  s32 r;
+  s32 g;
+  s32 b;
+  u32 col;
+  s32 width;
+  s32 height;
+  char *pixels;
+
+  shift = tim->flags & 7;
+  clut = NULL;
+  w = 0;
+  h = 0;
+  if (tim->flags & 8)
+  {
+    p_block = &tim->block;
+    w = p_block->w;
+    h = p_block->h;
+    pal = (u16 *)(tim + 1);
+    clut = (u32 *)sysMemZalloc(4 * w * h);
+    for (i = 0; i != w * h; i++)
+    {
+      col = pal[i];
+      if (col)
+      {
+        r = col & 0x1F;
+        g = (col >> 5) & 0x1F;
+        b = (col >> 10) & 0x1F;
+        if (r)
+          r = 8 * r + 7;
+        if (g)
+          g = 8 * g + 7;
+        if (b)
+          b = 8 * b + 7;
+        clut[i] = r | 0xFF000000 | (g << 8) | (b << 16);
+      }
+      else
+        clut[i] = 0;
+    }
+    image = (sysTimBlock_t *)((u8 *)&tim->block + p_block->size);
+  }
+  else
+    image = &tim->block;
+  width = image->w << shift;
+  height = image->h;
+  pixels = sysConvertRgbToInit((u8 *)(image + 1), width, height, a3);
+  return sysCreateGim(pixels, width, height, clut, w, h, size);
+}
+#else
 INCLUDE_ASM(sysCreateGimFromTex);
+#endif
+
 INCLUDE_ASM(sysCreateGimAlloc);
 INCLUDE_ASM(sysCreateGimAllocInit);
 
@@ -1542,7 +1604,34 @@ char *sysMemZalloc2(size_t a1, s32 a2)
   return v3;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 33 words differ: nonmatch 1 word (bne operand order v0,s0 vs s0,v0); tried goto/while, for index, do-while, local for load, swapped compare operands; same word every time */
+void sysMemFree_0(void *a1)
+{
+  void **p;
+  void *cur;
+  s32 i;
+
+  if (a1)
+  {
+    p = sysMemAllocPtrs;
+    i = 0;
+    do
+    {
+      cur = *p++;
+      if (cur == a1)
+      {
+        memset(a1, 221, sysMemAllocSizes[i]);
+        break;
+      }
+    } while (++i != 2048);
+    free(a1);
+  }
+}
+#else
 INCLUDE_ASM(sysMemFree_0);
+#endif
+
 INCLUDE_ASM(sysMemPrintStats);
 
 char *sysMemZalloc(size_t size)
@@ -1702,7 +1791,14 @@ void fileFreeBuf(void *a1)
     }
 }
 
-INCLUDE_ASM(fileOpen);
+SceUID fileOpen(const char *a1, s32 a2, SceMode a3)
+{
+  char **i;
+
+  for (i = fileLbnTable; strcmp(*i, a1); i += 2)
+    ;
+  return sceIoOpen(i[1], a2, a3);
+}
 
 s32 fileOpenAsync(const char *path, s32 flags, SceMode mode)
 {
@@ -1866,7 +1962,23 @@ void cpkOpenPack(s32 a1)
 INCLUDE_ASM(cpkOpenPack);
 #endif
 
+#ifdef NON_MATCHING
+/* 24 of 37 words differ: nonmatch 24 words: stores reversed (Req then Shown) fixed the first 4; left: retail reloads filePowerCallbackId (lw after sw, lw a1 after blezl) where gcc keeps v0 (no volatile in project, cause unknown), lit_SDAT_08c14128 string symbol (2 words); criErr_SetCallback proto mismatch (proposal 54, not exported) */
+void fileInitCri(void)
+{
+  filePackErrorReq = 0;
+  filePackErrorShown = 0;
+  criErr_SetCallback(fileCriErrCallback);
+  filePowerCallbackId = crifsioutil_GetPowerCallbackId();
+  if (filePowerCallbackId > 0)
+    filePowerCallbackSlot = scePowerRegisterCallback(-1, filePowerCallbackId);
+  crifsioutil_SetDnasExt(fileIoctlSetKey, ".DAT");
+  criFsBinder_SetUserHeap(sysMemZallocCallback, sysMemFreeCallback, 0);
+  cpkOpenPack(0);
+}
+#else
 INCLUDE_ASM(fileInitCri);
+#endif
 
 #ifdef NON_MATCHING
 /* 11 of 47 words differ: header protos now fit; remaining: store scheduling of cfg[] vs fileBnpBusy and the string literal reloc (lit_SDisc0_08c14130 vs .rodata) */
@@ -3810,7 +3922,29 @@ INCLUDE_ASM(sndAddAtracStreamDataAsync);
 INCLUDE_ASM(sndAtracPrintDecodePos);
 INCLUDE_ASM(sndResetBgmAtrac);
 INCLUDE_ASM(sndPollStreamFlags);
+
+#ifdef NON_MATCHING
+/* 16 of 27 words differ: nonmatch 16 words: retail keeps &sndStreamWork[ch] in a2 and copies it to s0 (two pointer locals); gcc merges them; tried v1/v2 copy and sndStreamWork[ch].index */
+s32 sndStreamStopFade(s32 ch)
+{
+  sndStream_t *v1;
+  SceUID eventFlag;
+
+  v1 = &sndStreamWork[ch];
+  if (v1->active)
+  {
+    eventFlag = v1->atrac.eventFlag;
+    v1->fadeStep = 256;
+    v1->nextIndex = -1;
+    v1->busy = 1;
+    sceKernelSetEventFlag(eventFlag, 2u);
+  }
+  sndStreamWork[ch].index = -1;
+  return -1;
+}
+#else
 INCLUDE_ASM(sndStreamStopFade);
+#endif
 
 #ifdef NON_MATCHING
 /* 14 of 25 words differ: target copies &work[ch] into s0 (a2 stays for ifs); ours merges to one reg; tried s2=s copy, re-index */
@@ -3869,8 +4003,498 @@ INCLUDE_ASM(sndStreamRequestWait);
 
 INCLUDE_ASM(sndStreamOpen);
 INCLUDE_ASM(sndStreamPlay);
+
+#ifdef NON_MATCHING
+/* 371 of 384 words differ: nonmatch 371 (17 reg-only), 367 vs 384 words: draft compiles against exported sndStream_t/sndAtrac_t (atrac.atracId/fd/offset/eventFlag/streamNo/totalSamples, volumeStep at 0x54). Retail keeps three IVs (i, sd, and an atrac offset v0=32 +0x70 giving separate &sndStreamWork[i].atrac) and loads data/dataSize/buf2 into locals (stack 0x120/0x124, fp) before sprintf; tried at=&sd->atrac and the locals, 381 to 371 */
+void sndStreamUpdate(void)
+{
+    sndStream_t *sd;
+    sndAtrac_t *at;
+    void *data;
+    u32 dataSize;
+    u8 *buf2;
+    s32 i;
+    s32 st;
+    s32 ret;
+    s32 loopStart;
+    s32 loopEnd;
+    u32 position;
+    u32 dataByte;
+    u32 size;
+    u32 table;
+    SceInt64 res;
+    char path[264];
+
+    for (i = 0; i < 2; i++) {
+        sd = &sndStreamWork[i];
+        if (!sd->active && sd->nextIndex >= 0) {
+            if (!sd->scale) {
+                sndStreamPlay(sd->nextIndex, i);
+                sd->nextIndex = -1;
+            } else {
+                at = &sd->atrac;
+                data = sd->data;
+                dataSize = sd->dataSize;
+                buf2 = sd->buf2;
+                size = 0;
+                if (i) {
+                    sprintf(path, "disc0:/PSP_GAME/USRDIR/sdata/%s", "VOICEALL.BIN");
+                    table = sndStreamTable[sd->nextIndex];
+                } else {
+                    sprintf(path, "disc0:/PSP_GAME/USRDIR/sdata/%s", "BGMALL.BIN");
+                    table = sndStreamFuncTable[sd->nextIndex];
+                }
+                st = sd->scale;
+                if (st == 0x8000) {
+                    if (at->atracId >= 0) {
+                        sceAtracReleaseAtracID(at->atracId);
+                    }
+                    if (at->fd > 0) {
+                        sceIoClose(at->fd);
+                    }
+                    if (at->eventFlag >= 0) {
+                        sceKernelDeleteEventFlag(at->eventFlag);
+                    }
+                    st = 0x1000;
+                    sd->scale = 0x1000;
+                    goto after;
+                }
+                if (st == 0x1000) {
+                    at->offset = table;
+                    at->eventFlag = -1;
+                    at->atracId = -1;
+                    at->fd = -1;
+                    at->streamNo = i;
+                    fileWaitUmdReady();
+                    st = 0x2000;
+                    sd->scale = 0x2000;
+                }
+                if (st == 0x2000) {
+                    at->fd = fileOpenAsync(path, 1, 0);
+                    if (at->fd < 0) {
+                        goto fail;
+                    }
+                    st = 0x2001;
+                    sd->scale = 0x2001;
+                }
+                if (st == 0x2001) {
+                    ret = sceIoPollAsync(at->fd, &res);
+                    if (ret) {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        if (res < 0) {
+                            goto fail;
+                        }
+                        st = 0x3000;
+                        sd->scale = 0x3000;
+                    }
+                }
+                if (st == 0x3000) {
+                    if (at->offset) {
+                        if (sceIoLseekAsync(at->fd, at->offset, 0) < 0) {
+                            goto fail;
+                        }
+                        st = 0x3001;
+                        sd->scale = 0x3001;
+                    } else {
+                        st = 0x3500;
+                        sd->scale = 0x3500;
+                    }
+                }
+                if (st == 0x3001) {
+                    ret = sceIoPollAsync(at->fd, &res);
+                    if (ret) {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        if (res < 0) {
+                            goto fail;
+                        }
+                        st = 0x3500;
+                        sd->scale = 0x3500;
+                    }
+                }
+                if (st == 0x3500) {
+                    if (sceIoReadAsync(at->fd, data, dataSize)) {
+                        goto fail;
+                    }
+                    st = 0x3501;
+                    sd->scale = 0x3501;
+                }
+                if (st == 0x3501) {
+                    ret = sceIoPollAsync(at->fd, &res);
+                    if (ret) {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        if (res < 0) {
+                            goto fail;
+                        }
+                        st = 0x4000;
+                        size = res;
+                        sd->scale = 0x4000;
+                    }
+                }
+                if (st == 0x4000) {
+                    at->atracId = sceAtracSetDataAndGetID(data, size);
+                    if (at->atracId < 0) {
+                        goto fail;
+                    }
+                    st = 0x5000;
+                    sd->scale = 0x5000;
+                }
+                if (st == 0x5000) {
+                    ret = sceAtracGetSecondBufferInfo(at->atracId, &position, &dataByte);
+                    if (ret == -2140995550) {
+                        st = 0x7000;
+                        sd->scale = 0x7000;
+                    } else {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = 0x6000;
+                        sd->scale = 0x6000;
+                    }
+                }
+                if (st == 0x6000) {
+                    if (sceIoLseekAsync(at->fd, position + at->offset, 0) < 0) {
+                        goto fail;
+                    }
+                    st = 0x6001;
+                    sd->scale = 0x6001;
+                }
+                if (st == 0x6001) {
+                    ret = sceIoPollAsync(at->fd, &res);
+                    if (ret) {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        if (res < 0) {
+                            goto fail;
+                        }
+                        st = 0x6500;
+                        sd->scale = 0x6500;
+                    }
+                }
+                if (st == 0x6500) {
+                    if (sceIoReadAsync(at->fd, buf2, 0x8000)) {
+                        goto fail;
+                    }
+                    st = 0x6501;
+                    sd->scale = 0x6501;
+                }
+                if (st == 0x6501) {
+                    ret = sceIoPollAsync(at->fd, &res);
+                    if (ret) {
+                        if (ret < 0) {
+                            goto fail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        if (res < 0) {
+                            goto fail;
+                        }
+                        if (sceAtracSetSecondBuffer(at->atracId, buf2, res) < 0) {
+                            goto fail;
+                        }
+                        st = 0x7000;
+                        sd->scale = 0x7000;
+                    }
+                }
+                if (st == 0x7000) {
+                    at->eventFlag = sceKernelCreateEventFlag("statusflag", 0, 0, NULL);
+                    if (at->eventFlag < 0) {
+                        goto fail;
+                    }
+                    if (sceAtracGetSoundSample(at->atracId, &at->totalSamples, &loopStart, &loopEnd) < 0) {
+                        goto fail;
+                    }
+                    sceAtracSetLoopNum(at->atracId, -1);
+                    st = 0xFFFF;
+                    sd->scale = 0xFFFF;
+                }
+                goto after;
+fail:
+                st = 0x8000;
+                sd->scale = 0x8000;
+after:
+                if (st == 0xFFFF) {
+                    sd->scale = 0;
+                    sd->thread = sceKernelCreateThread("thread BGM", sndThreadBgm, 16, 0x10000, 0, NULL);
+                    if (sd->thread < 0 || sceKernelStartThread(sd->thread, 0x70, sd)) {
+                        if (sceWaveExit()) {
+                            st = 0x8000;
+                            sd->scale = 0x8000;
+                            goto tail;
+                        }
+                        st = sd->scale;
+                    } else {
+                        st = sd->scale;
+                        sd->active = 1;
+                    }
+                }
+                if (!st) {
+                    sd->index = sd->nextIndex;
+                    sd->nextIndex = -1;
+                    sd->volumeStep = 0;
+                }
+            }
+        }
+tail:
+        if (sd->stateByte) {
+            u8 *stateByte = sd->stateByte;
+
+            if (*stateByte == 1) {
+                if (sd->active) {
+                    *stateByte = 2;
+                }
+            } else if (*stateByte == 2) {
+                if (!sd->active) {
+                    sd->stateByte = NULL;
+                    *stateByte = 3;
+                }
+            }
+        }
+    }
+    sndUpdateSeFades();
+}
+#else
 INCLUDE_ASM(sndStreamUpdate);
+#endif
+
+#ifdef NON_MATCHING
+/* 669 of 642 words differ: nonmatch 669 of 642 words (29 reg-only), size 671 vs 642, frame 0x8034 vs retail 0x8050: compiles against exported sndStream_t/sndAtrac_t (waveCh = atrac.streamNo @0x14, dataOffset = atrac.offset); 28 bytes more stack in retail (more locals live); not tuned (over 150 words, more than 30% off) */
+s32 sndThreadBgm(SceSize args, s32 *argp)
+{
+    s32 remain;
+    s32 end;
+    s32 n;
+    u32 info;
+    SceInt64 res;
+    u16 raw[0x4002];
+    u16 *buf;
+    sndAtrac_t *atrac;
+    sndStream_t *stream;
+    s32 level;
+    s32 pos;
+    s32 written;
+    s32 state;
+    s32 minFrames;
+    s32 changed;
+    s32 avail;
+    s32 cnt;
+    s32 i;
+    s32 k;
+    s32 r;
+    u16 *src;
+    f32 step;
+    f32 gain;
+
+    buf = (u16 *)((u32)raw & ~0x3F);
+    if (*argp != 0) {
+        level = sysGetConfig(4) * 25;
+    } else {
+        level = sysGetConfig(2) * 6;
+    }
+    level *= sndStreamWork[*argp].volume;
+    if (level != 0) {
+        level /= 100;
+    }
+    sndStreamWork[*argp].readState = 0;
+    atrac = &sndStreamWork[*argp].atrac;
+    written = 0;
+    sceAtracGetRemainFrame(atrac->atracId, &remain);
+    pos = 0;
+    minFrames = remain / 2;
+    if (minFrames < 1) {
+        minFrames = 1;
+    }
+    state = 0;
+    sndStreamWork[*argp].paused = 0;
+    sndStreamWork[*argp].flag = 0;
+    while (1) {
+        stream = &sndStreamWork[*argp];
+        changed = 0;
+        if (stream->threadBgmFlag) {
+            stream->threadBgmFlag = 0;
+            changed = 1;
+        }
+        if (stream->volumeStep != 0) {
+            stream->volume += stream->volumeStep;
+            if (stream->volumeStep > 0) {
+                if (stream->volume >= stream->volumeTarget) {
+                    stream->volume = stream->volumeTarget;
+                    stream->volumeStep = 0;
+                }
+            } else if (stream->volume <= stream->volumeTarget) {
+                stream->volume = stream->volumeTarget;
+                stream->volumeStep = 0;
+            }
+            changed = 1;
+        }
+        if (changed) {
+            if (*argp != 0) {
+                level = sysGetConfig(4) * 25;
+            } else {
+                level = sysGetConfig(2) * 6;
+            }
+            level *= sndStreamWork[*argp].volume;
+            if (level != 0) {
+                level /= 100;
+            }
+        }
+        while (sndStreamWork[*argp].paused) {
+            if (sndStreamWork[*argp].flag) {
+                goto stop;
+            }
+            sceKernelDelayThreadCB(100);
+        }
+        if (sndStreamWork[*argp].flag) {
+            goto stop;
+        }
+        sceAtracGetNextDecodePosition(atrac->atracId, &info);
+        sprintf(sndAtracBuf, "Decoding Position  %10d/%10d\n", info, atrac->totalSamples);
+        if (sceAtracDecodeData(atrac->atracId, &buf[pos * 2], &n, &end, &remain) < 0) {
+            sceAtracGetInternalErrorInfo(atrac->atracId, &r);
+            goto flush;
+        }
+        pos += n;
+        avail = pos - written;
+        if (avail >= 0x800) {
+            src = &buf[written * 2];
+            cnt = avail & ~0x3F;
+            if (state == 1) {
+                step = 1.0f / cnt;
+                for (i = 0, k = cnt - 1; i < cnt; i++, k--) {
+                    gain = step * k;
+                    src[i * 2] = gain * (s16)src[i * 2];
+                    src[i * 2 + 1] = gain * (s16)src[i * 2 + 1];
+                }
+                for (; i < avail; i++) {
+                    src[i * 2] = 0;
+                    src[i * 2 + 1] = 0;
+                }
+            }
+            written += cnt;
+            sceWaveAudioSetSample(atrac->streamNo, cnt);
+            sceWaveAudioWriteBlocking(atrac->streamNo, level, level, src);
+            if (state == 1) {
+                sndResetBgmAtrac(atrac);
+                state = 0;
+            }
+        }
+        if (pos >= 0x1800) {
+            pos -= written;
+            memcpy(buf, &buf[written * 2], pos * 4);
+            written = 0;
+        }
+        if (remain <= minFrames && remain != -1 && sndStreamWork[*argp].readState == 0) {
+            sceAtracGetStreamDataInfo(atrac->atracId, &sndAtracWritePtr, &sndAtracWritableBytes, &info);
+            sceIoLseekAsync(atrac->fd, atrac->offset + info, 0);
+            sndStreamWork[*argp].readState = 1;
+        }
+        stream = &sndStreamWork[*argp];
+        if (stream->readState == 1) {
+            if (sceIoPollAsync(atrac->fd, &res) == 0) {
+                if (sceIoReadAsync(atrac->fd, sndAtracWritePtr, sndAtracWritableBytes) == 0) {
+                    stream->readState = 2;
+                } else {
+                    stream->readState = 0;
+                }
+            }
+        } else if (stream->readState != 0) {
+            r = sceIoPollAsync(atrac->fd, &res);
+            if (r == 0) {
+                sceAtracAddStreamData(atrac->atracId, res);
+                sndStreamWork[*argp].readState = 0;
+            } else if (r < 0) {
+                sndStreamWork[*argp].readState = 0;
+            }
+        }
+        if (state != 2) {
+            if (sceKernelPollEventFlag(atrac->eventFlag, 1, 0x21, NULL) == 0) {
+                state = 1;
+            }
+            if (sceKernelPollEventFlag(atrac->eventFlag, 2, 0x21, NULL) == 0) {
+                state = 2;
+            }
+        }
+        if (state == 2) {
+            level -= sndStreamWork[*argp].fadeStep;
+            if (level < 0) {
+                sndStreamWork[*argp].fadeStep = 1024;
+                level = 0;
+                end = 1;
+            }
+        }
+        if (end) {
+            goto flush;
+        }
+    }
+stop:
+    end = 1;
+    level = 0;
+    sndStreamWork[*argp].flag = 0;
+    goto close;
+flush:
+    if (level != 0 && written < pos) {
+        memset(&buf[pos * 2], 0, (2048 - (pos - written)) * 4);
+        sceWaveAudioSetSample(atrac->streamNo, 2048);
+        sceWaveAudioWriteBlocking(atrac->streamNo, level, level, &buf[written * 2]);
+    }
+close:
+    sceWaveAudioWriteBlocking(atrac->streamNo, level, level, NULL);
+    if (sndStreamWork[*argp].readState != 0) {
+        while (1) {
+            stream = &sndStreamWork[*argp];
+            if (stream->readState == 1) {
+                if (sceIoPollAsync(atrac->fd, &res) == 0) {
+                    if (sceIoReadAsync(atrac->fd, sndAtracWritePtr, sndAtracWritableBytes) != 0) {
+                        stream->readState = 0;
+                        break;
+                    }
+                    stream->readState = 2;
+                }
+            } else {
+                r = sceIoPollAsync(atrac->fd, &res);
+                if (r == 0) {
+                    sceAtracAddStreamData(atrac->atracId, res);
+                    break;
+                }
+                if (r < 0) {
+                    break;
+                }
+            }
+            sceKernelDelayThreadCB(10000);
+        }
+        sndStreamWork[*argp].readState = 0;
+    }
+    if (atrac->atracId >= 0) {
+        sceAtracReleaseAtracID(atrac->atracId);
+    }
+    if (atrac->fd > 0) {
+        sceIoClose(atrac->fd);
+    }
+    if (atrac->eventFlag >= 0) {
+        sceKernelDeleteEventFlag(atrac->eventFlag);
+    }
+    sndStreamWork[*argp].active = 0;
+    sceKernelExitDeleteThread(1);
+    sndStreamWork[*argp].thread = -1;
+    return 0;
+}
+#else
 INCLUDE_ASM(sndThreadBgm);
+#endif
 
 void dbgClearCharViewMode(void)
 {
