@@ -34,12 +34,17 @@
 
 INCLUDE_ASM(evtQuakeInit);
 
+#ifdef NON_MATCHING
+/* 0 of 9 words differ: only lh vs lw at 0(evtQuakeWork): retail tests the 32-bit first word, header has s16 level (header_gaps row) */
 evtMainWork_t **evtQuakeGetCamera(void)
 {
     if (evtQuakeWork->level)
         return &evtQuakeWork->data->main;
     return NULL;
 }
+#else
+INCLUDE_ASM(evtQuakeGetCamera);
+#endif
 
 INCLUDE_ASM(evtQuakeSetTarget);
 INCLUDE_ASM(evtQuakeSetLevel);

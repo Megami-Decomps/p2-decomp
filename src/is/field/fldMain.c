@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
 #include "field/fldAutoMap.h"
@@ -519,7 +520,19 @@ void fldMapMarkCell(s32 x, s32 y)
 INCLUDE_ASM(fldMapMarkCell);
 #endif
 
-INCLUDE_ASM(fldMarkPlayerCell);
+void fldMarkPlayerCell(void)
+{
+    fldSaveFloorState();
+    fldCalcMarkedCell();
+    if (fldLocation.sndEventSoundOn && fldLocation.x == 0 && fldLocation.y == 0)
+        return;
+    if (fldLocation.x >= 0 && fldLocation.x < fldLocation.cellWidth && fldLocation.y >= 0
+        && fldLocation.y < fldLocation.cellHeight) {
+        fldMapMarkCell(fldLocation.x, fldLocation.y);
+        fldMapMarkCell(fldGetMarkedCellX(), fldGetMarkedCellY());
+    }
+}
+
 INCLUDE_ASM(cmbDrawMap);
 INCLUDE_ASM(fldSwapPrimBuf);
 
@@ -529,14 +542,112 @@ void fldMapViewDraw(void)
     cmbDrawMap(1);
 }
 
+#ifdef NON_MATCHING
+/* 149 of 158 words differ: no gap now; size 157 vs 158, early-return/branch order differs (first draft, not tuned); fldTexAnimApply is returned by Hex-Rays (result tail) */
+s32 fldDraw(void)
+{
+    ScePspFMatrix4 saved;
+    GuVertexCV16 v[3];
+    s32 result;
+
+    result = menuGetBgOn();
+    if (result)
+        return result;
+    result = menuGetWinMode();
+    if (result == 2)
+        return result;
+    saved = sysGuProjMatrix;
+    if (fldLocation.map == 12 || fldLocation.map == 40 || fldLocation.map == 42 || fldLocation.map == 43
+        || fldLocation.map == 44)
+        cmbSetProjection();
+    fldSwapPrimBuf();
+    cmbDrawMap(0);
+    cmbDrawPlayerMark(0);
+    cmbDrawCharas();
+    sysGuProjMatrix = saved;
+    cmbDrawSprites(0);
+    if (fldLocation.sndEventSoundOn && (fldLocation.map == 39 || fldLocation.map == 41 || fldLocation.map == 0)
+        && (fldLocation.x | fldLocation.y) == 0) {
+        v[0].color = 0xFF000000;
+        v[0].x = 0;
+        v[0].y = 0;
+        v[0].z = 0;
+        v[1].color = 0xFF000000;
+        v[1].x = 480;
+        v[1].y = 0;
+        v[1].z = 0;
+        v[2].color = 0xFF000000;
+        v[2].x = 0;
+        v[2].y = 272;
+        v[2].z = 0;
+        drawCmdCreatePolyG4(0x98, v);
+    }
+    if (fldLoadMapValueF[0])
+        fldDngEfctDraw((s32)&fldWarpFadeParams[fldWarpFadeIndex]);
+    result = cmbRunMemberScriptFlagB[0];
+    if (!result) {
+        if (!(fldLoadMapValueE && cmbPlayerBusy[0]))
+            fldTexAnimStep();
+        result = fldLoadMapValueE;
+        if (!fldLoadMapValueE || !cmbPlayerBusy[0])
+            fldTexAnimApply();
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(fldDraw);
+#endif
+
 INCLUDE_ASM(fldDebugPosSelectCalc);
 INCLUDE_ASM(fldLoadMapTextureCalc);
 INCLUDE_ASM(fldLoadMapTextureCalcB);
 INCLUDE_ASM(fldLoadMapTexture);
 INCLUDE_ASM(fldPlayMapBgm);
 INCLUDE_ASM(fldUpdateSceneInit);
+
+#ifdef NON_MATCHING
+/* 139 of 144 words differ: no gap now; function epilogue/early-exit placement differs (target puts the bg-on return epilogue first with a nop); nested and early-return forms tried */
+void fldUpdateScene(void)
+{
+    s32 cell;
+    s32 sel;
+
+    if (!menuGetBgOn() && menuGetWinMode() != 2) {
+        cmbUpdateMes();
+        cmbUpdateScript(fldWarpFadeIndex);
+        if (!fldSetupFloorFlagB) {
+            cmbUpdateSprites(fldWarpFadeIndex);
+            if (!fldLoadMapValueE) {
+                if (cmbPlayerSprPos.cmbPlayerSprFlags & 0x100) {
+                    if (fldWarpCount[0] >= 8) {
+                        cell = fldLocation.x / 2 + fldLocation.y / 2 * fldLocation.field_5;
+                        sel = (fldMapWork->sceneCount[44 + cell] >> 8) & 3;
+                        if (sel != fldUpdateSceneValueB[0])
+                            fldUpdateSceneValueB[0] = sel;
+                        sndPlaySe(0, fldMapSeTable[4 * fldLocation.map + fldUpdateSceneValueB[0]] + 266);
+                        fldWarpCount[0] = 1;
+                    } else if (fldWarpCount[0] == 0 && (cmbPlayerSprPos.cmbPlayerSprFlags & 0x200)) {
+                        cell = fldLocation.x / 2 + fldLocation.y / 2 * fldLocation.field_5;
+                        sel = (fldMapWork->sceneCount[44 + cell] >> 8) & 3;
+                        if (sel != fldUpdateSceneValueB[0])
+                            fldUpdateSceneValueB[0] = sel;
+                        sndPlaySe(0, fldMapSeTable[4 * fldLocation.map + fldUpdateSceneValueB[0]] + 266);
+                        fldWarpCount[0]++;
+                    } else {
+                        fldWarpCount[0]++;
+                    }
+                } else {
+                    fldWarpCount[0] = 0;
+                }
+            }
+            cmbSetRoomName((s32)&fldMapNameBuf[fldWarpFadeIndex]);
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldUpdateScene);
+#endif
+
 INCLUDE_ASM(fldUpdateSceneUpdate);
 INCLUDE_ASM(fldUpdatePlayerPos);
 INCLUDE_ASM(fldUpdatePlayerTile);
@@ -594,7 +705,28 @@ void sysModeField(s32 a1)
 
 INCLUDE_ASM(fldUpdateTurnInput);
 INCLUDE_ASM(fldBuildMapTiles);
+
+#ifdef NON_MATCHING
+/* 26 of 31 words differ: register allocation/load order differs; fldPlayerDir is its own symbol at 08e90368 (= cmbPlayerSprPos+0x3c), draft uses cmbPlayerSprPos.fldPlayerDir */
+void fldSaveFloorState(void)
+{
+    sysModeFieldIndex.layerKind = fldCurMapHdr->layerKind;
+    sysModeFieldIndex.map = fldLocation.map;
+    sysModeFieldIndex.floor = fldLocation.floor;
+    sysModeFieldIndex.x = fldLocation.x;
+    sysModeFieldIndex.y = fldLocation.y;
+    sysModeFieldIndex.pos[0] = fldLocation.field_1050;
+    sysModeFieldIndex.pos[1] = fldLocation.field_1054;
+    sysModeFieldIndex.pos[2] = fldLocation.field_1058;
+    sysModeFieldIndex.pos[3] = fldLocation.field_105c;
+    sysModeFieldIndex.exitRoomValueH = fldLocation.field_a;
+    sysModeFieldIndex.dir = cmbPlayerSprPos.fldPlayerDir;
+    sysModeFieldIndex.floorEntryTable = fldCurMapHdr;
+}
+#else
 INCLUDE_ASM(fldSaveFloorState);
+#endif
+
 INCLUDE_ASM(fldInitFloorState);
 INCLUDE_ASM(fldUpdateMapVisitProc);
 INCLUDE_ASM(fldCalcMarkedCell);

@@ -484,7 +484,71 @@ void cmbUpdateMes(void)
     evtMesWinUpdate(0);
 }
 
+#ifdef NON_MATCHING
+/* 141 of 154 words differ: no gap now (cmbScriptBuf, evtMesArg are fldLocation members; fldFadeActive struct ok); 147 vs 154 words, state dispatch layout differs, not tuned */
+void cmbUpdateScript(s32 a1)
+{
+    if (cmbScriptState) {
+        if (cmbScriptState == 2) {
+            fileBnpUpdateLoad();
+            if (!fileGetBnpBusy())
+                cmbScriptState = 0;
+        } else if (cmbScriptState >= 3) {
+            if (cmbScriptState == 3) {
+                if (!fldPlayerTurnReq[0]) {
+                    cmbMoveActive[0] = 0;
+                    cmbBankLoadActive[0] = 0;
+                    fldFadeActive.valueB = 0;
+                    fldFadeActive.value = 0;
+                    cmbTurnActive[0] = 0;
+                    cmbUpdateScriptUnread = 0;
+                    fldFadeActive.active = 0;
+                    cmbFreeAilmentSpr();
+                    cmbStartScript(fldLocation.cmbScriptBuf, cmbScriptMode);
+                }
+            } else if (cmbScriptState == 4) {
+                if (cmbBankLoadActive[0])
+                    cmbUpdateBankLoad();
+                scrRunThreads();
+                evtPicUpdateLoad();
+                evtPicDraw(a1);
+                evtSelectUpdate();
+                if (cmbScriptSpecial) {
+                    sysRunRequest();
+                    fldRequestShopProc();
+                }
+                if (cmbScriptProcStatus[0] == 3) {
+                    cmbScriptSpecial = 0;
+                    cmbScriptState = 0;
+                    cmbFreePlayerChara();
+                    fldPlayerTurnStep = 85;
+                    if (cmbMesArgSaved) {
+                        cmbMesArgSaved = 0;
+                        fldLocation.evtMesArg = cmbMesArgSave;
+                    }
+                    if (cmbScriptMode == 1) {
+                        fldSetupFloorFlagB = 1;
+                    } else if (cmbScriptMode == 2) {
+                        cmbRunObjChain(&cmbSavedObj);
+                        fldSetupFloorFlagB = 1;
+                    }
+                    if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
+                        cmbSlideResume[0] = 1;
+                        cmbSlideDirSaved = scrWork->vars[0];
+                    }
+                }
+            }
+        } else if (cmbScriptState == 1) {
+            fileBnpUpdateLoad();
+            if (!fileGetBnpBusy())
+                cmbScriptState = 3;
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmbUpdateScript);
+#endif
+
 INCLUDE_ASM(cmbStartScriptProc);
 INCLUDE_ASM(cmbStartScript);
 INCLUDE_ASM(cmbTurnCamera);
@@ -866,7 +930,45 @@ INCLUDE_ASM(cmbFreeMapCharas);
 #endif
 
 INCLUDE_ASM(cmbResetPlayerSpr);
+
+#ifdef NON_MATCHING
+/* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */
+void cmbDrawPlayerMark(s32 arg)
+{
+    SVECTOR a;
+    SVECTOR b;
+    s32 otz;
+    f32 x;
+    f32 y;
+    s32 layer;
+    s32 alpha;
+
+    if (cmbPlayerMarkOn) {
+        a.vx = cmbPlayerSprPos.x;
+        a.vy = cmbPlayerSprPos.y - 528;
+        a.vz = cmbPlayerSprPos.z;
+        gte_ldv0(&a);
+        gteRtpsGum();
+        b.vx = a.vx;
+        b.vy = a.vy - 256;
+        b.vz = a.vz;
+        gte_ldv0(&b);
+        gteRtpsGum();
+        gte_stszotz(&otz);
+        x = cmbPlayerSprPos.screenX - 12;
+        y = cmbPlayerSprPos.screenY - 80;
+        otz += cmbPlayerSprPos.otzBias;
+        layer = otz / 4;
+        alpha = 255 - 4 * (sysTaskFrameCount & 0x3F);
+        drawCmdCreateSprite(195, layer + 255, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+        drawCmdCreateSprite(196, layer + 254, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+    }
+    cmbPlayerMarkOn = 0;
+}
+#else
 INCLUDE_ASM(cmbDrawPlayerMark);
+#endif
+
 INCLUDE_ASM(cmbUpdatePlayerSpr);
 INCLUDE_ASM(cmbUpdateSprites);
 INCLUDE_ASM(cmbLoadMapBanks);

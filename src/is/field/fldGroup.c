@@ -1,16 +1,20 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
+#include "field/fldCamera.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
@@ -135,7 +139,109 @@ INCLUDE_ASM(fldGroupSetProc);
 INCLUDE_ASM(fldGroupSet);
 INCLUDE_ASM(fldGroupDelete);
 INCLUDE_ASM(fldGroupBlit);
+
+#ifdef NON_MATCHING
+/* 308 of 306 words differ: nonmatch: target keeps cur in s0 plus a stack mirror, hoists 240/136 into s5/s6 and loads &fldLocation from a literal; ptr/cur split tried (310 vs 306 words) */
+void fldGroupDrawPictures(s32 a1)
+{
+    efcFieldPool_t *pool = fldGroupWork;
+    fldGroupDeleteWork_t *ptr = pool->ptr;
+    fldGroupDeleteWork_t *cur = ptr;
+    void *prev = pool;
+    fldGroupBlitWork_t *fade;
+    drawCmd_t *cmd;
+    s32 zoom;
+    s32 color;
+    s32 alpha;
+    s32 w;
+    s32 h;
+
+    while (ptr != NULL) {
+        if (ptr->tkEffectState == 255) {
+            continue;
+        }
+        if ((ptr->flags & 0x10) != 0) {
+            if (ptr->pictures != NULL) {
+                ptr->pictures->value = 0;
+                if (fldLocation.sndEventSoundOn == 1) {
+                    drawFreePicture(ptr->pictures->index);
+                }
+                ptr->pictures = NULL;
+            }
+            if (ptr->ptrB != NULL) {
+                ptr->ptrB[2] = 0;
+                ptr->ptrB = NULL;
+            }
+            if (ptr->fade != NULL) {
+                ptr->fade->flags = 0;
+                *ptr->fade->status = 3;
+                ptr->fade = NULL;
+            }
+            cur->index = -1;
+            evtPoolFree(&cur, &pool->animData[0].scale, &pool->animData[0].flags, prev, 28);
+            prev = cur;
+            cur = cur->next;
+            ptr = cur;
+            continue;
+        }
+        fade = ptr->fade;
+        if (fade != NULL) {
+            fade->curR += fade->stepR;
+            fade->remain -= fade->speed;
+            ptr->red = fade->curR / 4096;
+            fade->curG += fade->stepG;
+            ptr->green = fade->curG / 4096;
+            fade->curB += fade->stepB;
+            ptr->blue = fade->curB / 4096;
+            if (fade->remain < 0) {
+                ptr->red = fade->dstR;
+                ptr->green = fade->dstG;
+                ptr->blue = fade->dstB;
+                *fade->status = 3;
+                if ((fade->flags & 2) != 0) {
+                    ptr->flags |= 0x10;
+                }
+                fade->flags = 0;
+                ptr->fade = NULL;
+            }
+        }
+        alpha = cur->red * 2 < 256 ? (u8)(cur->red * 2) : 255;
+        color = cur->red | (cur->green << 8) | (cur->blue << 16) | (alpha << 24);
+        w = drawGetPictureWidth(cur->pictures->index);
+        h = drawGetPictureHeight(cur->pictures->index);
+        if (cur->tkEffectState == 1) {
+            cmd = drawCmdCreateSpriteDstAlpha(cur->pictures->index, 0x97, color, 0.0f, 0.0f, (float)w, (float)h,
+                                              (float)(240 - w / 2), (float)(136 - h / 2));
+        } else {
+            if (fldLocation.sndEventSoundOn != 0) {
+                if (fldLocation.sysModeRequest == 0) {
+                    zoom = cmbGetZoom();
+                } else if (fldLocation.sysModeRequest == 1) {
+                    zoom = fldCameraGetZoom();
+                }
+            }
+            if (fldLocation.sndEventSoundOn == 0 || zoom == 0) {
+                cmd = drawCmdCreateSprite(cur->pictures->index, 0x97, color, 0.0f, 0.0f, (float)w, (float)h,
+                                          (float)(240 - w / 2), (float)(136 - h / 2));
+            } else {
+                cmd = drawCmdCreateSpriteRotAt(cur->pictures->index, 0x97, color, 0.0f, 0.0f, (float)w, (float)h,
+                                               -36.0f, -20.0f, 552.0f, 312.0f);
+            }
+        }
+        cmd->blend_src = 6;
+        if (cur->tkEffectState == 1) {
+            cmd->blend_dstfix = -1;
+            cmd->blend_dst = 10;
+            cmd->blend_src = 10;
+            cmd->blend_op = 0;
+            cmd->blend_srcfix = -1;
+        }
+        cur = cur->next;
+    }
+}
+#else
 INCLUDE_ASM(fldGroupDrawPictures);
+#endif
 
 void fldSpriteInitWork(fldSpriteList_t *list)
 {

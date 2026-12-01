@@ -203,7 +203,24 @@ u32 *TransMatrix(u32 *a1, u32 *a2)
     return a1;
 }
 
+#ifdef NON_MATCHING
+/* 49 of 50 words differ: header proto fine; scheduling differs (same store order, hoisted loads differ); not tuned */
+MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v)
+{
+    m->m[2][0] = (v->vx * m->m[2][0]) >> 12;
+    m->m[2][1] = (v->vy * m->m[2][1]) >> 12;
+    m->m[2][2] = (v->vz * m->m[2][2]) >> 12;
+    m->m[0][0] = (m->m[0][0] * v->vx) >> 12;
+    m->m[1][0] = (v->vx * m->m[1][0]) >> 12;
+    m->m[0][1] = (m->m[0][1] * v->vy) >> 12;
+    m->m[1][1] = (v->vy * m->m[1][1]) >> 12;
+    m->m[0][2] = (m->m[0][2] * v->vz) >> 12;
+    m->m[1][2] = (v->vz * m->m[1][2]) >> 12;
+    return m;
+}
+#else
 INCLUDE_ASM(ScaleMatrix);
+#endif
 
 #ifdef NON_MATCHING
 /* 49 of 50 words differ: 49/50 off; sequential a1[i]=(a2[k]*a1[i])>>12 in asm store order 2,5,8,0,3,6,1,4,7 schedules loads differently; hex-rays temp form also off */
@@ -303,7 +320,14 @@ void PushMatrix(void)
 INCLUDE_ASM(PushMatrix);
 #endif
 
-INCLUDE_ASM(PopMatrix);
+void PopMatrix(void)
+{
+    gteRotMatrix = gteRotMatrixSave;
+    gteLightMatrix = gteLightMatrixSave;
+    gteColorMatrix = gteColorMatrixSave;
+    gteTrans = gteTransSave;
+}
+
 INCLUDE_ASM(ReadRotMatrix);
 INCLUDE_ASM(gteReadTrans);
 
@@ -633,7 +657,28 @@ void gte_ldsxy2(s16 *sxy)
 
 INCLUDE_ASM(gte_ldsxy3);
 INCLUDE_ASM(gte_rtpt);
+
+#ifdef NON_MATCHING
+/* 70 of 70 words differ: nonmatch: retail copies gteRotMatrix words 0..4 (20 bytes) into a stack local first and reads m from it (mult/madd chain with mtlo); C reads the global directly, 60 vs 70 words */
+void gte_rt(void)
+{
+    s32 v0;
+    s32 v1;
+    s32 v2;
+
+    v0 = gteV0.vy * gteRotMatrix.m[1][1] + gteV0.vx * gteRotMatrix.m[1][0] + gteV0.vz * gteRotMatrix.m[1][2];
+    gteIr[1] = gteTrans.vy + (v0 >> 12);
+    gteMac[1] = gteTrans.vy + (v0 >> 12);
+    v1 = gteV0.vy * gteRotMatrix.m[2][1] + gteV0.vx * gteRotMatrix.m[2][0] + gteV0.vz * gteRotMatrix.m[2][2];
+    gteIr[2] = gteTrans.vz + (v1 >> 12);
+    v2 = gteRotMatrix.m[0][1] * gteV0.vy + gteRotMatrix.m[0][0] * gteV0.vx + gteRotMatrix.m[0][2] * gteV0.vz;
+    gteMac[2] = gteTrans.vz + (v1 >> 12);
+    gteIr[0] = (v2 >> 12) + gteTrans.vx;
+    gteMac[0] = (v2 >> 12) + gteTrans.vx;
+}
+#else
 INCLUDE_ASM(gte_rt);
+#endif
 
 void rsinRawNop(void)
 {
