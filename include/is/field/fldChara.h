@@ -87,7 +87,7 @@ void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1);
 fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, s16 a6, s16 a7);
 void fldCmdMOVEXYZProcB(s32 a1, s32 a2);
 void fldSetFreeInit(s16 a1);
-s32 dbgEditorMoveChara(dbgEditorMoveCharaWork_t *);
+s32 dbgEditorMoveChara(fldDrawObjsWork_t *a1);
 void evtMainProc(void);
 void dbgEditorMoveCharaProcD(void);
 void dbgEditorMoveCharaProcE(void);
