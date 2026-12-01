@@ -685,7 +685,12 @@ void sysClockReset(void)
     sceRtcGetTick(&sysClockDateTime, &sysClockStartTick);
 }
 
-INCLUDE_ASM(sysAddPlayTime);
+void sysAddPlayTime(s32 a1)
+{
+    if (sysPlayTime != -1)
+        sysPlayTime += a1;
+}
+
 INCLUDE_ASM(sysClockGetElapsedSec);
 INCLUDE_ASM(sysClockGetElapsedFrames);
 
@@ -1075,7 +1080,15 @@ void sysSetGuStateNop(void)
 }
 
 INCLUDE_ASM(dbgSetOverlayText);
-INCLUDE_ASM(sysUpdateVcount);
+
+s32 sysUpdateVcount(void)
+{
+    u32 vcount = sceDisplayGetVcount();
+    s32 prev = sysFrameVcount;
+
+    sysFrameVcount = vcount;
+    return sysFrameVblanks = vcount - prev;
+}
 
 s32 sysGetFrameVblanks(void)
 {
@@ -1127,7 +1140,7 @@ void sysReadFrameVcountNop(s32 a1)
 
 #ifdef NON_MATCHING
 /* 37 of 64 words differ: mapGetViewEye/Center return ScePspFVector3 by value (proto_fixes): retail copies 16-aligned return temps; float literals and up vector need lit_ names (sysMain not data unit) */
-void sysGuSetView(s32 a1)
+void sysGuSetView(void)
 {
     ScePspFVector3 eye;
     ScePspFVector3 center;
@@ -1156,7 +1169,65 @@ void sysGuSetView(s32 a1)
 INCLUDE_ASM(sysGuSetView);
 #endif
 
+#ifdef NON_MATCHING
+/* 138 of 186 words differ: retest */
+void sysGuBeginFrame(void)
+{
+    s32 psm = GU_PSM_8888;
+    u32 fbp = 0;
+
+    if (sysGuBeginFrameValueB)
+        psm = GU_PSM_5551;
+    if (sysFrameCount & 1)
+        fbp = 0x88000;
+    sceGuStart(GU_DIRECT, sysGuBuf, 0x100000);
+    sceGuClear(7);
+    sceGuDrawBuffer(psm, (void *)fbp, 512);
+    sceGuDepthBuffer((void *)0x110000, 512);
+    sceGuOffset(2048 - 480 / 2, 2048 - 272 / 2);
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuDepthRange(0xFFFF, 4096);
+    sceGuEnable(GU_SCISSOR_TEST);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuClearColor(0);
+    sceGuClearDepth(0);
+    sceGuClearStencil(0);
+    sceGuClear(7);
+    sysGuSetView();
+    sceGuDisable(GU_FOG);
+    sceGuFog(0.0f, 65536.0f, 0xFF000000);
+    sceGuDisable(GU_LIGHTING);
+    sceGuAmbient(0xFF404040);
+    sceGuMaterial(1, 0xFFFFFFFF);
+    sceGuEnable(GU_BLEND);
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuEnable(GU_CLIP_PLANES);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    sceGuTexWrap(1, 1);
+    switch (sysGuState) {
+    case 1: sceGuTexFilter(0, 0); break;
+    case 2: sceGuTexFilter(0, 1); break;
+    case 3: sceGuTexFilter(1, 0); break;
+    case 4: sceGuTexFilter(1, 1); break;
+    case 5: sceGuTexFilter(4, 0); break;
+    case 6: sceGuTexFilter(4, 1); break;
+    case 7: sceGuTexFilter(5, 0); break;
+    case 8: sceGuTexFilter(5, 1); break;
+    case 9: sceGuTexFilter(6, 0); break;
+    case 10: sceGuTexFilter(6, 1); break;
+    case 11: sceGuTexFilter(7, 0); break;
+    case 12: sceGuTexFilter(7, 1); break;
+    }
+    sceGuPatchDivide(sysGuPatchDivide, sysGuPatchDivide);
+    sceGumMatrixMode(GU_MODEL);
+    sceGumLoadIdentity();
+    if (!sysGuFlag)
+        sceGuDisplay(1);
+}
+#else
 INCLUDE_ASM(sysGuBeginFrame);
+#endif
 
 #ifdef NON_MATCHING
 /* 12 of 147 words differ: only 12 words: float literal relocs lit_F* vs .rodata.cst4 (as other float rows); code matches */
@@ -3108,7 +3179,40 @@ drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v)
 INCLUDE_ASM(drawCmdCreatePolyG4);
 #endif
 
+#ifdef NON_MATCHING
+/* 122 of 95 words differ: retest */
+void drawCmdAllocLayer(u32 index, GuVertexCV16 *v)
+{
+    drawCmd_t *cmd = &drawCmdDummy;
+
+    if (index < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[index] == NULL)
+            drawCmdLayerHead[index] = cmd;
+        else
+            drawCmdLayerTail[index]->next = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        drawCmdLayerTail[index] = cmd;
+        cmd->blend_op = 0;
+    }
+    cmd->layer = index;
+    cmd->type = -128;
+    cmd->vtx.cv[0] = v[0];
+    cmd->vtx.cv[1] = v[1];
+    cmd->vtx.cv[2] = v[2];
+    cmd->vtx.cv[3] = v[3];
+    cmd->blend_op = 0;
+    cmd->blend_src = 2;
+    cmd->blend_dst = 5;
+}
+#else
 INCLUDE_ASM(drawCmdAllocLayer);
+#endif
+
 INCLUDE_ASM(drawCmdCreateQuadVerts);
 
 u32 drawCmdCreateQuadVertsArg1(u32 index, u32 *a2)
@@ -3152,7 +3256,7 @@ INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
 #endif
 
 #ifdef NON_MATCHING
-/* 167 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
+/* 166 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
 drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8)
 {
     drawCmd_t *cmd;
