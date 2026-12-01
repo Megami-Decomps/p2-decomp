@@ -174,7 +174,7 @@ void drawSetScreenScale(float f1, float f2);
 void drawScaleScreenPos(float *a1, float *a2);
 void drawCmdClearLayers(void);
 void drawFreePicture(s32 slot);
-u8 *drawSetPictureClut(s32 index, s32 a2, s16 a3, s16 a4);
+u8 *drawSetPictureClut(s32 index, void *clut, s16 a3, s16 a4);
 s32 drawGetPictureClut(s32 index);
 s32 drawGetPictureTintFlag(s32 index);
 s32 drawGetPictureSizeByte(s32 a1);

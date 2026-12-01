@@ -93,7 +93,7 @@ void eflwDisableExitMap(void);
 void eflwRequestExitMap(void);
 s32 eflwGetBranchEntry(u32 *, u32 *, u32 *);
 s32 sysRunRequest(void);
-void evtInitScriptWork(s32 a1, s32 a2, s32 a3, btlEcmWorkScrBuf_t *unkWork8E65DF8, s32 a5, s32 a6, s16 a7, s16 a8, s16 a9, s16 a10, s16 a11, s16 a12);
+void evtInitScriptWork(void *script, s32 a2, s32 a3, btlEcmWorkScrBuf_t *a4, s32 a5, s32 a6, s16 a7, s16 a8, s16 a9, s16 a10, s16 a11, s16 a12);
 extern u16 sndEventBankList[][2];
 extern s32 fldFadeSetParamsValueB;
 extern s32 evtFadeFrames;

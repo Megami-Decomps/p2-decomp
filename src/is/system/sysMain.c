@@ -2261,10 +2261,10 @@ void drawFreePicture(s32 slot)
 
 #ifdef NON_MATCHING
 /* 14 of 17 words differ: store order and a3*a4 operand order tried; target mult a3,a4 then lui order differs */
-u8 *drawSetPictureClut(s32 index, s32 a2, s16 a3, s16 a4)
+u8 *drawSetPictureClut(s32 index, void *clut, s16 a3, s16 a4)
 {
     drawPictureSizes[index] = a3 * a4;
-    drawPictureClutBuf[index] = (void *)a2;
+    drawPictureClutBuf[index] = clut;
     drawPictureTintFlags[index] = 0;
     return drawPictureTintFlags;
 }

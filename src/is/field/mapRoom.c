@@ -205,7 +205,7 @@ void mapLoadTexPages(mapLoadTexPagesWork_t *a1)
         slot = drawFindFreePictureSlot();
         page = 16 * (tex[1] / 256) + tex[0] / 64;
         drawLoadPicture(slot, gim, size[0]);
-        fldSetTexPage(slot, page, tex[0], tex[1]);
+        fldSetTexPage((void *)slot, page, tex[0], tex[1]);
         entry += 2;
         sysMemFree(gim);
     }

@@ -111,20 +111,20 @@ s32 fldGetTexPagePicture(u16 page, u32 flags, u16 v)
 
 #ifdef NON_MATCHING
 /* 45 of 50 words differ: redraft vs fldTexPage_t ent[4]: 45/50 off, sched/reg alloc differs (target computes ent offset via sll before fldTexPageTable lui) */
-void fldSetTexPage(s32 picture, s32 page, u32 flags, s32 v)
+void fldSetTexPage(void *picture, s32 page, u32 flags, s32 v)
 {
     u32 slot = ((flags >> 5) & 1) + 2 * ((u32)(v - 256) >> 7);
     fldTexPage_t *tex = &fldTexPageTable[page];
 
-    tex->ent[slot].mem = picture;
+    tex->ent[slot].mem = (s32)picture;
     if (slot == 0) {
-        tex->ent[2].mem = picture;
+        tex->ent[2].mem = (s32)picture;
         tex->ent[2].y = 0;
         tex->ent[0].x = 0;
         tex->ent[0].y = 0;
         tex->ent[2].x = 0;
     } else if (slot == 1) {
-        tex->ent[3].mem = picture;
+        tex->ent[3].mem = (s32)picture;
         tex->ent[3].x = -64;
         tex->ent[3].y = 0;
         tex->ent[1].x = -64;

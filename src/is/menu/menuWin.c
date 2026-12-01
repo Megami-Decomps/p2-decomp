@@ -259,7 +259,7 @@ u8 *drawLoadPictureRangeByIdDraw(s32 index)
             dst[256] = (*src++ & 0xFF000000) | 0xFFFFFF;
             dst++;
         } while (n);
-        return drawSetPictureClut(index, (s32)clut, 256, 2);
+        return drawSetPictureClut(index, clut, 256, 2);
     }
     return NULL;
 }

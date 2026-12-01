@@ -15,7 +15,7 @@ void fldClearTexPages(void);
 void fldSaveTexPages(void);
 void fldRestoreTexPages(void);
 s32 fldGetTexPagePicture(u16 page, u32 flags, u16 v);
-void fldSetTexPage(s32 picture, s32 page, u32 flags, s32 v);
+void fldSetTexPage(void *picture, s32 page, u32 flags, s32 v);
 s32 fldApplyTexPageFT4(drawCmd_t *, s32);
 s32 fldApplyTexPageGT4(GuVertexTCV16 *vtx, s32 page);
 s32 fldApplyTexPageFT3(drawCmd_t *, s32);
