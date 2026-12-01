@@ -17,7 +17,7 @@ void btlEcmCmdPcomeProc(btlVoiceLoadFuncsWork_t *a1);
 void btlFusionUnitInitProc(char *a1);
 s32 btlPlayDefeatSound(btlPlayDefeatSoundWork_t *);
 void btlSeqCmdKillUnitProc(btlVoiceLoadFuncsWork_t *a1);
-void btlSeqCmdKillUnitProcB(void **a1);
+void btlSeqCmdKillUnitProcB(btlVoiceLoadFuncsWork_t *a1);
 void btlUpdateUnitDefeat(btlResClearFieldCDrawWork_t *btlWork8917DA4);
 void j_btlUpdateUnitDefeat(btlResClearFieldCDrawWork_t *btlWork8917DA4);
 void btlEcmPatackTaskProc(btlVoiceLoadFuncsWork_t *btlWork8916F30);

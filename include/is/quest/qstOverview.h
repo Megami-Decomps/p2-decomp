@@ -8,7 +8,7 @@ s32 qstLoadInit(void);
 utlState_t *qstLoadRunState(void);
 s32 qstLoadRunWidgets(void);
 s32 qstLoadDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork2182, s32 a8);
-s32 menuSetCursorRepeatArg1(void);
+void menuSetCursorRepeatArg1(void);
 void qstLoadStateTableProcId2(void);
 void qstLoadStateTableProcId0(void);
 s32 qstScreenClearWork(void);

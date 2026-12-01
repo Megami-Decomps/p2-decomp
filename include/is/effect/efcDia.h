@@ -27,7 +27,7 @@ s32 efcSkillKotoludi(efcSys_t *);
 s32 efcPatraInitSprite(efcPatraSprite_t *a1);
 s32 efcPatraUpdateSprite(efcObj_t *);
 s32 efcSkillPatra(efcSys_t *);
-s32 efcMePatraInitSprite(efcMePatraSprite_t *);
+s32 efcMePatraInitSprite(efcMePatraSprite_t *a1);
 s32 efcMePatraUpdateSprite(efcObj_t *);
 s32 efcMePatraHitMain(efcSys_t *);
 s32 efcSkillMePatra(efcSys_t *);

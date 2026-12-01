@@ -6,7 +6,7 @@
 
 s32 efcSkillDarkVerdict(efcSys_t *);
 s32 efcDarkVerdictInitSprite(efcDarkVerdictSprite_t *a1);
-s32 efcDarkVerdictInitHit(efcDarkVerdictHit_t *);
+s32 efcDarkVerdictInitHit(efcDarkVerdictHit_t *a1);
 s32 efcDarkVerdictUpdateHit(efcObj_t *);
 s32 efcDarkVerdictHitMain(efcSys_t *);
 s32 efcDarkVerdictUpdateSprite(efcObj_t *);

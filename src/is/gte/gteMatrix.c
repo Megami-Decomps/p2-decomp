@@ -317,7 +317,26 @@ u16 rcosRaw(s16 angle)
 INCLUDE_ASM(rsinRaw);
 INCLUDE_ASM(csqrt);
 INCLUDE_ASM(ratan2);
+
+#ifdef NON_MATCHING
+/* 6 of 9 words differ: nonmatch 6: loads and stores in the target order but gcc gives vz the a3 register and orders vx, vy stores as sh 0 then 2; local declaration order does not change it. Sonnet: try the stores with the vz store last or a SVECTOR copy */
+void gte_ldv1(SVECTOR *v)
+{
+    u16 vy;
+    u16 vx;
+    u16 vz;
+
+    vz = v->vz;
+    vx = v->vx;
+    vy = v->vy;
+    gteV1.vz = vz;
+    gteV1.vx = vx;
+    gteV1.vy = vy;
+}
+#else
 INCLUDE_ASM(gte_ldv1);
+#endif
+
 INCLUDE_ASM(gte_ldv2);
 INCLUDE_ASM(gte_ldv3);
 INCLUDE_ASM(gte_ldv3c);
@@ -373,7 +392,16 @@ void gteInitDepthScalePreNop(void)
 INCLUDE_ASM(gte_nclip);
 INCLUDE_ASM(gte_avsz3);
 INCLUDE_ASM(gte_avsz4);
-INCLUDE_ASM(gte_stsxy0);
+
+void gte_stsxy0(s16 *sxy)
+{
+    u16 v1;
+
+    v1 = gteSxy0[0];
+    sxy[1] = gteSxy0[1];
+    *sxy = v1;
+}
+
 INCLUDE_ASM(gte_stsxy1);
 INCLUDE_ASM(gte_stsxy2);
 INCLUDE_ASM(gte_stsxy3_f3);
@@ -521,7 +549,14 @@ s32 rsin(s16 flags)
 }
 
 INCLUDE_ASM(rcos);
-INCLUDE_ASM(gte_SetTransMatrix);
+
+void gte_SetTransMatrix(u32 *a1)
+{
+    gteTrans.vx = a1[5];
+    gteTrans.vy = a1[6];
+    gteTrans.vz = a1[7];
+}
+
 INCLUDE_ASM(gte_SetRotMatrix);
 INCLUDE_ASM(drawCmdSetSemiTransProc);
 INCLUDE_ASM(gteSetPrimBlendProc);

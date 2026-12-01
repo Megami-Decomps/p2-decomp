@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAttack.h"
 #include "battle/btlMenu.h"
 
 void btlMenuSetEnd(void)
@@ -31,9 +32,21 @@ INCLUDE_ASM(btlMenuCmdMoveCursor);
 INCLUDE_ASM(btlMenuCmdInit);
 INCLUDE_ASM(btlMenuCmdEnd);
 INCLUDE_ASM(btlMenuOrderRestore);
-INCLUDE_ASM(btlMenuOrderClear);
+
+void btlMenuOrderClear(void)
+{
+    btlMenuOrderCursor[2] = 0;
+    btlMenuOrderCursor[1] = 0;
+    btlMenuOrderCursor[0] = 0;
+}
+
 INCLUDE_ASM(btlMenuOrderInit);
-INCLUDE_ASM(btlMenuOrderStoreCursor);
+
+void btlMenuOrderStoreCursor(void)
+{
+    btlStoreCursorSlot(2, btlMenuOrderCursor[0]);
+}
+
 INCLUDE_ASM(btlMenuOrderCancelSwap);
 INCLUDE_ASM(btlMenuOrderCheckEnd);
 INCLUDE_ASM(btlMenuOrderRestoreDraw);

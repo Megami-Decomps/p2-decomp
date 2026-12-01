@@ -34,7 +34,7 @@ s32 btlBgInitWorkCalc(void);
 void btlBgInitWork(btlBgWork_t *unkWork8E915AC, s32 a2);
 s32 btlLoadBgEntrySet(s32);
 void btlLoadBgEntrySetB(s32 a1);
-s32 btlLoadBgEntryGet(s32);
+s32 btlLoadBgEntryGet(s32 a1);
 s32 btlLoadBgEntry(btlLoadBgEntryWorkC_t *a1, btlLoadBgEntryWork_t *a2);
 s32 btlBgFreeEffectGet(s32 a1);
 s32 btlBgFreeEffectInit(s32 a1);

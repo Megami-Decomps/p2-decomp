@@ -164,7 +164,14 @@ s32 btlGetWorkMemNopFSet(btlGetWorkMemWork_t *a1)
 INCLUDE_ASM(btlGetWorkMemNopFSet);
 #endif
 
-INCLUDE_ASM(btlDrawEffectNodesSet);
+void btlDrawEffectNodesSet(btlDrawEffectNodesWorkH_t *a1)
+{
+    if (a1) {
+        a1->value = 7;
+        a1->valueB = 36;
+    }
+}
+
 INCLUDE_ASM(btlGetWorkMemNopFSetB);
 INCLUDE_ASM(btlGetWorkMemNopFSetC);
 INCLUDE_ASM(btlGetScratchBufSet);

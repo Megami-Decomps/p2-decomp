@@ -40,7 +40,7 @@ s32 efcFrenzyHitMain(efcSys_t *);
 s32 efcFrenzyUpdateDust(efcObj_t *obj);
 s32 efcBinalStrikeInitModel(efcObj_t *obj);
 s32 efcBinalStrikeUpdateModel(efcObj_t *obj);
-s32 efcBinalStrikeInitSprite(efcObj_t *obj);
+s32 efcBinalStrikeInitSprite(efcMagnadyneHit_t *a1);
 s32 efcBinalStrikeUpdateSprite(efcObj_t *obj);
 s32 efcBinalStrikeInitFade(efcObj_t *obj);
 s32 efcBinalStrikeUpdateFade(efcObj_t *);

@@ -41,7 +41,7 @@ void efcField47EmitParticle(s16 a1, s16 flags1, s16 a3, s16 flags2, s16 a5, s16 
 s32 efcField47Update(efcField47UpdateWork_t *);
 s32 efcFieldInitWork(fclSummonEffectMdlTable_t *a1, s32 a2, s32 a3);
 btlInitEffectTableWork_t *efcFieldFindEntryGet(s16 index);
-s32 efcFieldFindEntrySet(s32, s32);
+void efcFieldFindEntrySet(s32 a1, s32 a2);
 u16 * efcFieldFindEntrySetB(s16, u16);
 s32 efcFieldFindEntry(s16, s16);
 s32 efcFieldCheckActiveSet(s16);

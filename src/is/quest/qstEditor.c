@@ -390,7 +390,13 @@ void qstNpcEditExitUpdate(void)
     qstNextScreen = 9;
 }
 
-INCLUDE_ASM(qstNpcPlaceReset);
+void qstNpcPlaceReset(void)
+{
+    qstNpcPlaceResetUnread = -1;
+    qstNpcPlaceSlotBase = 0;
+    qstNpcPlaceFreeSlot = 0;
+}
+
 INCLUDE_ASM(qstNpcPlaceInit);
 INCLUDE_ASM(qstNpcPlaceUpdate);
 INCLUDE_ASM(qstNpcPlaceRunWidgets);

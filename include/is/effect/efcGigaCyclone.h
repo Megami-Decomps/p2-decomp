@@ -7,7 +7,7 @@
 s32 efcThunderCrushInitModel(efcThunderCrushModel_t *a1);
 s32 efcThunderCrushUpdateModel(efcThunderCrushModel_t *a1);
 s32 efcSkillThunderCrush(efcSys_t *);
-s32 efcThunderCrushInitHit(efcThunderCrushHit_t *);
+s32 efcThunderCrushInitHit(efcThunderCrushHit_t *a1);
 s32 efcThunderCrushUpdateHit(efcObj_t *);
 s32 efcThunderCrushHitMain(efcSys_t *);
 s32 efcMeltdownInitModel(efcMeltdownModel_t *a1);

@@ -37,7 +37,12 @@ s32 cmpGetSkillMode(void)
     return cmpSkillMode[0];
 }
 
-INCLUDE_ASM(cmpSkillGetCounts);
+void cmpSkillGetCounts(u32 *a1, u32 *a2)
+{
+    *a1 = cmpSkillCount;
+    *a2 = cmpSkillDrawListValueB;
+}
+
 INCLUDE_ASM(cmpSkillClearCastFlag);
 
 s32 cmpSkillCheckCastMode(void)

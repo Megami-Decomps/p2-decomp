@@ -45,7 +45,7 @@ void fldCmd_MUKI4CHAR_t2(s32 *a1, u8 *a2);
 s32 fldCmd_SETFREE_t2(s32 *a1, u8 *a2);
 void fldCmd_UNFREE_t2(s32 *a1, u8 *a2);
 void fldCmd_FREESTP_t2(s32 *a1, u8 *a2);
-s32 fldCmd_FREESTA_t2(void);
+void fldCmd_FREESTA_t2(void);
 void fldCmd_SetCharaEventScript(s32 *a1, u8 *a2);
 void fldCmd_MUKIDIR_t2(s32 a1, u8 *a2);
 void fldCmd_EVENT_t2(s32 *a1, u8 *a2);

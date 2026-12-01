@@ -39,7 +39,7 @@ s32 efcSkillMagnadyne(efcSys_t *);
 s32 efcMagnadyneUpdateHit(efcObj_t *);
 void efcMamagnaRotateVec(s32 len, s32 height, s16 *rot, s16 *out);
 s32 efcSkillMamagna(efcSys_t *);
-s32 efcMamagnaInitHit(efcMamagnaHit_t *);
+s32 efcMamagnaInitHit(efcMamagnaHit_t *a1);
 s32 efcMamagnaInitShard(efcMamagnaInitShardWork_t *);
 s32 efcMamagnaUpdateShard(efcMamagnaUpdateShardWork_t *);
 s32 efcMamagnaHitMain(efcSys_t *);

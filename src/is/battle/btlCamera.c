@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlCamera.h"
+#include "section/bss_0001.h"
 
 btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void)
 {
@@ -12,7 +13,12 @@ INCLUDE_ASM(btlCameraUpdate);
 INCLUDE_ASM(btlCameraCheckBusy);
 INCLUDE_ASM(btlEcmCheckCameraTurnGet);
 INCLUDE_ASM(btlCameraStartRotate);
-INCLUDE_ASM(btlEcmCmdCameraGet);
+
+s32 btlEcmCmdCameraGet(void)
+{
+    return btlCameraWork->angle;
+}
+
 INCLUDE_ASM(btlCameraCalcOffset);
 INCLUDE_ASM(btlCameraMoveTo);
 INCLUDE_ASM(btlCameraMoveToProc);

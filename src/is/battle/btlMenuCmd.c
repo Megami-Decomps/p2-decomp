@@ -4,9 +4,23 @@
 #include "battle/btlMenuCmd.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 
+#ifdef NON_MATCHING
+/* 6 of 5 words differ: nonmatch: retail computes &X[0] into v0 and stores +4 before the X[0] store in the jr delay slot; both orders here keep the sw 0 before the return (extra move). Sonnet: try return in the delay slot via a plain store after the return value is fixed */
+s32 *btlMenuAttackResetTarget(void)
+{
+    s32 *p = &btlMenuAttackTargetValue[0];
+
+    p[1] = 0;
+    btlMenuAttackTargetValue[0] = 0;
+    return p;
+}
+#else
 INCLUDE_ASM(btlMenuAttackResetTarget);
+#endif
+
 INCLUDE_ASM(btlMenuAttackInitTarget);
 INCLUDE_ASM(btlMenuAttackTargetEnd);
 INCLUDE_ASM(btlMenuAttackUpdateTarget);

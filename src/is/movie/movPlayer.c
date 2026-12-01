@@ -5,7 +5,12 @@
 #include "section/sceStub_text.h"
 #include "system/sysMain.h"
 
-INCLUDE_ASM(movSetRingbufferBlocks);
+void movSetRingbufferBlocks(s32 a1, s32 a2)
+{
+    movRingbufferBlockCount = a1;
+    movRingbufferBlockPackets = a2;
+}
+
 INCLUDE_ASM(movResetRingbufferBlocks);
 INCLUDE_ASM(movInitFrameQueue);
 INCLUDE_ASM(movTimeQueuePushSet);

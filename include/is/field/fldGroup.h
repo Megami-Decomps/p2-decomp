@@ -87,7 +87,7 @@ void shopSetEventFileFlag2c(s32 a1);
 s32 shopLoadForEvent(u8 *a1);
 s32 fldRequestShop(s16 a1, u8 *a2);
 void fldRequestShopProc(void);
-s32 sysRequestCasino(void);
+void sysRequestCasino(void);
 s32 sysRequestCasinoSet(s16 index);
 void eflwDisableExitMap(void);
 void eflwRequestExitMap(void);

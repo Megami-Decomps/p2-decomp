@@ -47,7 +47,7 @@ s32 cmpTacticsDraw(menuWin_t *win);
 s32 cmpOrderInit(void);
 s32 cmpOrderWaitOpen(menuWin_t *win);
 s32 cmpOrderDraw(menuWin_t *win);
-s32 cmpCondInit(void);
+void cmpCondInit(void);
 void cmpCondWaitOpen(btlCmdMenuPersona_t *a1);
 s32 cmpCondDraw(menuWin_t *win);
 void cmpSystemWaitOpen(menuWin_t *win);

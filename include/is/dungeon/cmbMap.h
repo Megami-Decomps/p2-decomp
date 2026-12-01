@@ -73,7 +73,7 @@ void cmbPlayEventSound(s32 id);
 void cmbFadeSound(s32 a1, s32 a2, s32 a3);
 void cmbFadeOutSound(s32 a1, s32 a2);
 s32 cmbStopSound(void);
-s32 cmbStopSoundResult3(s32 a1, u8 *a2);
+void cmbStopSoundResult3(s32 a1, u8 *a2);
 void cmbStartFree(void);
 void cmbStopFree(void);
 void cmbRequestEvent(void);

@@ -43,7 +43,7 @@ s32 fldCmdTableProcId222(u32 *, u8 *);
 void fldCmd_StopTkEffect(s16 *a1, u8 *a2);
 void fldCmd_WaitTkEffect(s16 *a1, u8 *a2);
 void fldCmd_YK_EFC_PLD(s32 a1, u8 *a2);
-void fldCmd_EfcFieldLoad(s16 *, u8 *);
+void fldCmd_EfcFieldLoad(s16 *a1, u8 *a2);
 void fldCmd_YK_EFECT(s32 *a1, u8 *a2);
 void fldCmd_YK_CEFECT(s32 *a1, u8 *a2);
 void fldCmd_YK_EFECT_WT(s32 *a1, u8 *a2);

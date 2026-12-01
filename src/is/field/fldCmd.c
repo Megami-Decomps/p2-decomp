@@ -61,10 +61,20 @@ u32 fldCmd_CAMERA_t2(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_CENTER_t2);
-INCLUDE_ASM(fldCmd_StartZoom);
+
+void fldCmd_StartZoom(s32 *a1, u8 *a2)
+{
+    cmbStartZoom(a1[0], a1[1], a2);
+}
+
 INCLUDE_ASM(fldCmd_FOCUS_t2);
 INCLUDE_ASM(fldCmd_SETVIEW_t2);
-INCLUDE_ASM(fldCmd_BANKSET_t2);
+
+void fldCmd_BANKSET_t2(s32 *a1, u8 *a2)
+{
+    cmbSetCharaBank(a1[0], a1[1]);
+}
+
 INCLUDE_ASM(fldCmd_BANKPARG_t2);
 
 s32 fldCmd_BANKLOAD_t2(s32 *a1, u8 *status)

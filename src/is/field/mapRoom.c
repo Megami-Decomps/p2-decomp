@@ -1,5 +1,6 @@
 #include "common.h"
 #include "field/mapRoom.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 
 INCLUDE_ASM(casSlotDrawNumber);
 INCLUDE_ASM(casDrawCoinPanels);
@@ -175,7 +176,19 @@ INCLUDE_ASM(mapMakeRotMatrix);
 INCLUDE_ASM(mapModelStartMove);
 INCLUDE_ASM(fldMdlStopMove);
 INCLUDE_ASM(mapModelStartRot);
-INCLUDE_ASM(fldMdlStopRot);
+
+void fldMdlStopRot(fldMdlStopRotWork_t *a1)
+{
+    mapModelStartRotWorkB_t *ptrB;
+
+    ptrB = a1->ptrB;
+    if (ptrB) {
+        *ptrB->status = 3;
+        ptrB->inUse = 0;
+        a1->ptrB = 0;
+    }
+}
+
 INCLUDE_ASM(mapGetModelRec);
 INCLUDE_ASM(fldMdlGetWaitState);
 INCLUDE_ASM(fldMdlGetWaitStateUpdate);
@@ -185,7 +198,16 @@ INCLUDE_ASM(mapGetBgGridSizeCalc);
 INCLUDE_ASM(qstGetRoomNameGet);
 INCLUDE_ASM(mapGetBgGridSizeGet);
 INCLUDE_ASM(mapGetBgGridSize);
-INCLUDE_ASM(mapGetBgSize);
+
+void mapGetBgSize(s32 bgId, s32 *width, s32 *depth)
+{
+    s32 *v3;
+
+    v3 = (s32 *)&mapBgSizeTable[8 * bgId];
+    *width = *v3;
+    *depth = v3[1];
+}
+
 INCLUDE_ASM(mapGetRoomMapType);
 INCLUDE_ASM(mapInit);
 INCLUDE_ASM(mapFreeFiles);

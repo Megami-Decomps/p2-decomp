@@ -251,7 +251,18 @@ void fldCreateCharaObjSetField8(fldCreateCharaObjSetField8Work_t *a1, char a2)
 }
 
 INCLUDE_ASM(fldCreateCharaObjSetFieldSet);
+
+#ifdef NON_MATCHING
+/* 2 of 4 words differ: nonmatch: 3 sw to a1[4..6] in every source order gives 2 words off; target order 0x14,0x18,0x10 (a4,a2,a3). Try a sonnet permutation or a u32 local */
+void fldCreateCharaObjGetFieldSet(u32 *a1, s32 a2, s32 a3, s32 a4)
+{
+    a1[6] = a2;
+    a1[5] = a4;
+    a1[4] = a3;
+}
+#else
 INCLUDE_ASM(fldCreateCharaObjGetFieldSet);
+#endif
 
 s32 fldCreateCharaObjGetField8(fldCreateCharaObjGetField8Work_t *a1)
 {

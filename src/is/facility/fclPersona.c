@@ -197,7 +197,13 @@ INCLUDE_ASM(stsSetupPersona_1);
 INCLUDE_ASM(fclPersonaDeleteClearWork);
 INCLUDE_ASM(fclPersonaDeleteInit);
 INCLUDE_ASM(fclPersonaDeleteMain);
-INCLUDE_ASM(fclPersonaDeleteOpenInit);
+
+char *fclPersonaDeleteOpenInit(void)
+{
+    fclPersonaDeleteListBuilt[87] = 0;
+    fclPersonaDeleteListBuilt[0] = 0;
+    return (char *)sysCallbackAdd(fclPersonaDeleteDraw, 0);
+}
 
 s32 fclPersonaDeleteEndInit(void)
 {

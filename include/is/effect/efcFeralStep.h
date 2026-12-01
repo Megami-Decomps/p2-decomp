@@ -12,7 +12,7 @@ s32 efcDustCloudInitShard(efcDustCloudInitShardWork_t *);
 s32 efcDustCloudUpdateShard(efcDustCloudUpdateShardWork_t *p0);
 s32 efcSkillDustCloud(efcSys_t *);
 s32 efcSkillMirage(efcSys_t *);
-s32 efcMirageInitHit(efcMirageHit_t *);
+s32 efcMirageInitHit(efcMirageHit_t *a1);
 s32 efcMirageUpdateHit(efcObj_t *);
 s32 efcMirageHitMain(efcSys_t *);
 extern efcFeralStepWork_t *efcFeralStepWork;

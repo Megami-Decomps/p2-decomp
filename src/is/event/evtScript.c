@@ -177,7 +177,26 @@ INCLUDE_ASM(evtPoolPop);
 #endif
 
 INCLUDE_ASM(evtPoolPush);
+
+#ifdef NON_MATCHING
+/* 9 of 8 words differ: nonmatch 9: retail keeps the count in v0 and stores the free pointer in the jr delay slot; gcc moves result to v0 before the store and uses v1 for the free pointer. Sonnet: try count and free order with result as the return value of a separate store */
+s32 evtPoolPopNode(u32 *a1, evtPoolPopNodeWork_t *a2)
+{
+    s32 *free;
+    s32 *v3;
+    s32 result;
+
+    free = a2->free;
+    *a1 = a2->free;
+    v3 = (s32 *)*free;
+    result = a2->count - 1;
+    a2->free = v3;
+    a2->count = result;
+    return result;
+}
+#else
 INCLUDE_ASM(evtPoolPopNode);
+#endif
 
 void evtMesSetGlyphSpacing(s32 spacing)
 {
@@ -387,7 +406,12 @@ void fldCmd_CHARAPAL_t1(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_MOVE_t1);
-INCLUDE_ASM(fldCmd_FindUnitByChar);
+
+s32 fldCmd_FindUnitByChar(s32 *a1, s32 a2)
+{
+    return btlEcmFindUnitByChar(a1[0], a1[1], a1[2], a2);
+}
+
 INCLUDE_ASM(fldCmd_ANIME_t1);
 
 s32 fldCmd_PANIME_t1(s32 *a1)

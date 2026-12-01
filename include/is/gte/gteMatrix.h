@@ -6,7 +6,7 @@
 
 void shopBuildCardList(void);
 void sysGetCardCountPreNop(void);
-void *sysGetCardCountPreNopInit(void);
+void sysGetCardCountPreNopInit(void);
 s16 *cmpGetItemListBuf(void);
 s32 sysGetCardCount(s16);
 void cmpConsumableToggleMode(void);

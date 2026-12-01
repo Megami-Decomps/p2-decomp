@@ -26,7 +26,7 @@ s32 efcMegatonInitModel(efcMegatonModel_t *);
 s32 efcMegatonUpdateModel(efcMegatonModel_t *a1);
 s32 efcMegatonInitSprite(efcMegatonSprite_t *);
 s32 efcMegatonUpdateSprite(efcObj_t *);
-s32 efcMegatonInitHit(efcMegatonHit_t *);
+s32 efcMegatonInitHit(efcMegatonHit_t *a1);
 s32 efcMegatonUpdateHit(efcObj_t *);
 s32 efcMegatonInitFade(efcObj_t *obj);
 s32 efcMegatonUpdateFade(efcObj_t *obj);

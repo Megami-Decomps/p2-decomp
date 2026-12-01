@@ -40,7 +40,13 @@ s32 efcNovaKaiserUpdateModel(efcNovaKaiserModel_t *a1)
 }
 
 INCLUDE_ASM(efcNovaKaiserInitHit);
-INCLUDE_ASM(efcNovaKaiserInitFade);
+
+s32 efcNovaKaiserInitFade(efcNovaKaiserFade_t *a1)
+{
+    a1->slotCur = (s32)efcNovaKaiserSlot;
+    return 0;
+}
+
 INCLUDE_ASM(efcNovaKaiserUpdateFade);
 INCLUDE_ASM(efcNovaKaiserInitTarget);
 INCLUDE_ASM(efcNovaKaiserInitBurst);

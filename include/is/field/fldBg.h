@@ -41,7 +41,7 @@ s32 drawCmdDrawBankTexGet(s32);
 void frmLoadModelEntryProc(s32 a1);
 s32 drawCmdDrawBankTex(drawCmd_t *, s32);
 s32 drawCmdDrawBankTexFlat(drawCmd_t *a1);
-s32 drawCmdDrawBankTexGouraud(drawCmd_t *);
+s32 drawCmdDrawBankTexGouraud(drawCmd_t *a1);
 s32 drawCmdDrawPictureTex(drawCmd_t *);
 s32 btlFreeBnpEntryCalc(s32);
 extern evtBgWork_t *evtBgWork;

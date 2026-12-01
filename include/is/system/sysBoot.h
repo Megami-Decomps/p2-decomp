@@ -10,7 +10,7 @@ s32 fileGetBnpUnpackFlag(void);
 void *fileBnpGetEntry(s32 index);
 void fileBnpFreeEntry(s32 index);
 s32 fileBnpGetEntrySize(s32 index);
-s32 fileGetBnpUnpackPtr(s32);
+s32 fileGetBnpUnpackPtr(s32 a1);
 s32 fileBnpStartLoadPacked(s32 a1, u32 *a2, s32 (*a3)(u32, u32), void *a4);
 void fileBnpFreeAllEntries(void);
 s32 fileBnpStartLoadWithFunc(s32, fileBnpStartLoadWithFuncWork_t *, s32, s32 (*)(u32, u32));

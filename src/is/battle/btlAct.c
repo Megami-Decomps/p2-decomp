@@ -1381,7 +1381,19 @@ u32 *btlAilmentApplyTableSetId16(btlAilmentApplyTableWork_t *a1)
 INCLUDE_ASM(btlAilmentApplyTableSetId16);
 #endif
 
+#ifdef NON_MATCHING
+/* 7 of 6 words differ: nonmatch 3 words: retail keeps the result in v0 (tetrakarn pointer, returned) and schedules the sw in the jr delay slot; the local result variable gets its own register and or/lui order differs */
+u32 *btlAilmentApplyTableSetId17(btlAilmentApplyTableWork_t *a1)
+{
+    u32 *result;
+
+    result = &a1->tetrakarn->flags;
+    *result |= 0x20000u;
+    return result;
+}
+#else
 INCLUDE_ASM(btlAilmentApplyTableSetId17);
+#endif
 
 void btlAilmentApply_NopId18(s32 a1)
 {

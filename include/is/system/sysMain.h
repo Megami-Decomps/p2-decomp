@@ -179,7 +179,7 @@ s32 drawGetPictureClut(s32 index);
 s32 drawGetPictureTintFlag(s32 index);
 s32 drawGetPictureSizeByte(s32 a1);
 s32 drawGetPictureEntry(s32 index);
-s32 drawGetInvertClut(s32);
+s32 drawGetInvertClut(s32 a1);
 void drawFreeInvertClut(s32 index);
 s32 drawFindFreePictureSlotCalc(void);
 s32 drawFindFreePictureSlot(void);

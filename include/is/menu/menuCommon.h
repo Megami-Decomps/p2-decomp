@@ -69,7 +69,7 @@ void btlResultDrawExpBar(s32 index, s32 a2, s32 a3, u32 a4, s32 a5, u16 a6, u16 
 u32 menuUpdateCursorBlink(u32 *);
 s32 menuAddMesBandCount(s32 delta);
 s32 menuMesBandGetAlpha(void);
-s32 menuMesBandCheckActive(void);
+void menuMesBandCheckActive(void);
 void menuMesBandOpen(void);
 s32 menuMesBandCloseGet(void);
 s32 menuMesBandCloseGetB(void);
@@ -79,7 +79,7 @@ void qstSetNpcFlag(s32 a1);
 void menuMoneyWinSetSelfFade(void);
 s32 menuMoneyWinGetTextDone(void);
 void menuMoneyWinGetTextDoneNop(void);
-s32 menuMoneyWinCheckActive(void);
+void menuMoneyWinCheckActive(void);
 void menuMoneyWinSetText(char *text);
 char *menuMoneyWinGetText(void);
 s32 menuMoneyWinGetTextProc(s32 flags);

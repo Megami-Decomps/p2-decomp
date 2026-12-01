@@ -107,7 +107,7 @@ extern s16 btlEffectLoadNextBufC[4];
 extern s16 btlEffectLoadNextBufD[4];
 extern efcWorkPool_t *efcWorkPool;
 extern efcRecPool_t *efcRecPool;
-extern btlEffectPool_t *btlEffectPool;
+extern efcSys_t *btlEffectPool;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcResetEmittersUnread;

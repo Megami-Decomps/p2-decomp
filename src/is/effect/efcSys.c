@@ -102,7 +102,24 @@ INCLUDE_ASM(efcInitPools);
 INCLUDE_ASM(efcInitPoolsSet);
 INCLUDE_ASM(efcInitPoolsProcB);
 INCLUDE_ASM(efcUpdateSlots);
+
+#ifdef NON_MATCHING
+/* 8 of 9 words differ: nonmatch 8: retail keeps efcFieldSys in v1 (heapCur and slotCur loaded off it) and returns the result in v0 with the heapCur store last; gcc uses a1 and copies the result. Sonnet: try the result in a local returned after the stores */
+s32 efcCheckRunningSet(s32 flags)
+{
+    efcSlot_t *slotCur;
+    s32 result;
+
+    result = efcFieldSys->heapCur - (flags & 0xFFFFFFFC);
+    slotCur = efcFieldSys->slotCur;
+    efcFieldSys->heapCur = result;
+    slotCur->pool = (void *)result;
+    return result;
+}
+#else
 INCLUDE_ASM(efcCheckRunningSet);
+#endif
+
 INCLUDE_ASM(efcCheckRunning);
 
 void efcCheckRunningNop(void)

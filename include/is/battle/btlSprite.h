@@ -17,7 +17,7 @@ s32 btlAddSpriteEffect(u16 *a1, s16 a2);
 s32 btlAddSpriteEffectSet(btlAddSpriteEffectWorkD_t *a1);
 s32 btlFusionCreateUnitsTaskRun(s16 a1);
 s32 btlAddSpriteEffectSetB(btlAddSpriteEffectWorkB_t *a1);
-void btlAddSpriteEffectRun(s16 a1);
+s32 btlAddSpriteEffectRun(s16 a1);
 s32 btlAddSpriteEffectDrawB(btlAddSpriteEffectWork_t *a1);
 btlAddEffectFuncWork_t *btlRayEffectDrawProc(s16 *, s32);
 s32 btlRayEffectDrawDraw(fldPlayerMove_t *unkWork8991C84A1);

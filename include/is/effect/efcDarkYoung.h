@@ -39,7 +39,7 @@ s32 efcDarkYoungLegendUpdateHit(efcObj_t *);
 s32 efcDarkYoungLegendUpdateSprite2(efcYoungLegendSprite2_t *);
 void efcDarkMamagnaRotateVec(s32 a1, s32 a2, s16 *a3, s16 *a4);
 s32 efcSkillDarkMamagna(efcSys_t *);
-s32 efcDarkMamagnaInitHit(efcDarkMamagnaHit_t *);
+s32 efcDarkMamagnaInitHit(efcDarkMamagnaHit_t *a1);
 s32 efcDarkMamagnaInitShard(efcDarkMamagnaInitShardWork_t *);
 s32 efcDarkMamagnaUpdateShard(efcDarkMamagnaUpdateShardWork_t *);
 s32 efcDarkMamagnaHitMain(efcSys_t *);

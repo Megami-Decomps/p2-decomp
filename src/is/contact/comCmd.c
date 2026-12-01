@@ -803,7 +803,22 @@ s32 comEselWinFuncIdSet(s16 a1)
     btlWork->personality = (sysGameWork.demonAnalyzed[a1 & 0x7FFF] >> 4) & 1;
 }
 
+#ifdef NON_MATCHING
+/* 10 of 9 words differ: nonmatch 10: retail loads &comSelWinState first (a0), then &comSelWinBuf, and stores cur before the three field stores; gcc loads comSelWinBuf first and keeps the return in v1. Sonnet: try a comSelWinState local pointer */
+void *comResetSelWin_0(void)
+{
+    u8 *buf = comSelWinBuf;
+
+    comSelWinState.cur = (comCurSelWin_t *)buf;
+    comSelWinState.resetFlag = 0;
+    comSelWinState.result = 0;
+    comSelWinState.entryResult = 0;
+    return buf;
+}
+#else
 INCLUDE_ASM(comResetSelWin_0);
+#endif
+
 INCLUDE_ASM(comOpenSelWin);
 
 #ifdef NON_MATCHING

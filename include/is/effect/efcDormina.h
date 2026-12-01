@@ -13,7 +13,7 @@ s32 efcSkillPulinpa(efcSys_t *);
 s32 efcMarinKarinUpdateShard(efcMarinKarinUpdateShardWork_t *);
 s32 efcSkillMarinKarin(efcSys_t *);
 s32 efcMarinKarinInitShard(efcMarinKarinInitShardWork_t *);
-s32 efcPoismaInitSprite(efcPoismaSprite_t *);
+s32 efcPoismaInitSprite(efcPoismaSprite_t *a1);
 s32 efcPoismaUpdateSprite(efcObj_t *);
 s32 efcSkillPoisma(efcSys_t *);
 extern struct efcSlot_tag *efcDorminaSlotCur;

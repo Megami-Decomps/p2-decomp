@@ -4,7 +4,22 @@
 #include "effect/efcDarkYoung.h"
 
 INCLUDE_ASM(efcSkillHulaOfMisfortune);
+
+#ifdef NON_MATCHING
+/* 4 of 7 words differ: nonmatch 4: retail stores scale (sh 0xC) before value (sw 0x8) and returns 0 between them; gcc puts the sw first in both source orders. Sonnet: try a pointer local for the store order */
+s32 efcHulaOfMisfortuneInitHit(efcHulaOfMisfortuneHit_t *a1)
+{
+    efcSlot_t *v1;
+
+    a1->scale = 4096;
+    v1 = efcHulaOfMisfortuneSlot;
+    a1->value = (s32)v1;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcHulaOfMisfortuneInitHit);
+#endif
+
 INCLUDE_ASM(efcHulaOfMisfortuneHitMain);
 INCLUDE_ASM(efcHulaOfMisfortuneUpdateHit);
 INCLUDE_ASM(efcProphecyInitModel);

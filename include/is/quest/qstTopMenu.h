@@ -16,7 +16,7 @@ void qstClearNextScreen(void);
 s32 qstTopMenuSaveUpdate(void);
 void qstTopMenuSaveInit(void);
 s32 qstTopMenuMoveUpdate(void);
-s32 qstTopMenuStateTableProcId3(void);
+void qstTopMenuStateTableProcId3(void);
 s32 qstSaveQuestFile(void);
 s32 qstTopMenuScreenInit(void);
 s32 qstTopMenuUpdate(void);

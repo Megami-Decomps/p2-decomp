@@ -1777,6 +1777,7 @@ typedef struct efcSlot_tag {
     s32 valueD;  /* 2 */
 } efcSlot_t;  /* 0x28, merged 17 */
 #else
+struct efcSys_tag;
 typedef struct efcSlot_tag {
     s16 flags;
     s16 frame;
@@ -1799,7 +1800,7 @@ typedef struct efcSlot_tag {
         };
     };
     void *pool;
-    s32 valueD;  /* 2 */
+    s32 (*valueD)(struct efcSys_tag *sys);
 } efcSlot_t;  /* 0x28, merged 37 */
 #endif
 typedef struct efcRec44P4_tag {  /* efcRec44_t.pad_4 */
@@ -1833,6 +1834,7 @@ typedef struct efcRec44_tag {
     s32 serialB;  /* 290 */
     efcRec44S24_t efcRec44S24;  /* 402 */
 } efcRec44_t;  /* 0x44 */
+struct sprObj_tag;
 typedef struct efcSys_tag {
     s32 pool;
     s16 slotCount;
@@ -1840,16 +1842,16 @@ typedef struct efcSys_tag {
     efcRec44_t rec[51];  /* 3 x 16 + 3 terminators (field_2 byte 0xff) */
     efcSlot_t *slotCur;
     efcSlot_t *slotList;  /* = slot */
-    s32 (*alloc)();
-    s32 (*initPoolsProcB)();
-    s32 (*checkRunningNop)();
-    s32 (*checkRunningNopB)();
-    s32 (*checkRunningNopC)();
-    s32 (*checkRunningNopD)();
-    s32 (*checkRunningNopCB)();
-    s32 (*playSe)();
-    s32 (*checkRunningNopBB)();
-    s32 (*ret0)();
+    s32 (*alloc)(s32 size);
+    s32 (*initPoolsProcB)(s32 unused, s32 (*update)(struct efcSys_tag *sys));
+    void (*checkRunningNop)(struct sprObj_tag *obj, void *rec, void *arg);
+    void (*checkRunningNopB)(struct sprObj_tag *obj, void *rec, void *arg);
+    void (*checkRunningNopC)(struct sprObj_tag *obj, void *rec, void *arg);
+    void (*checkRunningNopD)(struct sprObj_tag *obj, void *rec, void *arg);
+    void (*checkRunningNopCB)(s32 group, s32 index);
+    void (*playSe)(void *arg);
+    void (*checkRunningNopBB)(s32 arg);
+    s32 (*ret0)(s32 a0, s32 a1, s32 a2, s32 a3, void *a4, void *rec, s32 a6);
     s32 heapTop;
     s32 heapCur;
     void *ptr;
@@ -1863,10 +1865,7 @@ typedef struct efcSys_tag {
     s16 valueD;
     s16 valueE;
     u8 pad_df2[0x2];
-    s16 targetX;  /* 5 */
-    s16 targetY;  /* 5 */
-    s16 targetZ;  /* 5 */
-    u8 pad_dfa[0x2];
+    SVECTOR target;
 #ifdef P2_EP
     s32 field_dfc;
     s32 field_e00;

@@ -16,7 +16,7 @@ void cmpEquipDrawArrows(void);
 void cmpEquipDrawScreen(void);
 s32 cmpUpdateEquipTopMove(s32 unused);
 void cmpUpdateEquipLeftMove(s32 unused);
-s32 cmpEquipMoveUpdate(s32);
+s32 cmpEquipMoveUpdate(s32 a1);
 s32 cmpEquipInitCursor(void);
 void cmpEquipResetWork(void);
 s32 cmpEquipUpdateList(void);

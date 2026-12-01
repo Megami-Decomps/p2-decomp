@@ -65,7 +65,7 @@ s32 cdsPlayExitInit(void);
 s32 cdsPlayExitUpdate(void);
 void cdsPlayStateInitNopId2(void);
 s32 cdsPlayGenreUpdate(void);
-s32 cdsPlayListInit(void);
+void cdsPlayListInit(void);
 s32 cdsPlayListUpdate(void);
 s32 cdsPlayStartCdInit(void);
 s32 cdsPlayStartCdUpdate(void);

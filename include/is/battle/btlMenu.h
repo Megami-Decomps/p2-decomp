@@ -6,7 +6,7 @@
 
 void btlMenuSetEnd(void);
 s32 *btlMenuTopResetValue(void);
-btlMenuToggleWork_t *btlMenuToggleSetCursor(void);
+void btlMenuToggleSetCursor(void);
 void btlMenuToggleInit(void);
 void btlMenuToggleEnd(u8 flags);
 void btlMenuTopResetCursor();
