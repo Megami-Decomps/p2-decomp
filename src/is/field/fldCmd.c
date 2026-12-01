@@ -306,9 +306,27 @@ void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
 INCLUDE_ASM(fldCmd_ANIME);
 #endif
 
+#ifdef NON_MATCHING
+/* 2 of 24 words differ: retest */
+void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
+{
+    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+
+    fldObjSetAnime(obj, a1->anime, 1);
+    fldStartCharaAnime(obj, 0, a1->loops, a2);
+}
+#else
 INCLUDE_ASM(fldCmd_PANIME);
+#endif
+
 INCLUDE_ASM(fldCmd_ANIMEOFF);
-INCLUDE_ASM(fldCmd_MUKI);
+
+void fldCmd_MUKI(fldCmdMUKIWork_t *a1, u8 *a2)
+{
+    fldObjTurnDir(fldFindCharaObj(a1->value), 2 * a1->valueB + 1);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_MUKI8);
 
 void fldCmd_KAO(s32 *a1, u8 *a2)
@@ -331,7 +349,15 @@ void fldCmd_CHARAWAIT(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_MUKI2CHAR);
-INCLUDE_ASM(fldCmd_MUKI4CHAR);
+
+void fldCmd_MUKI4CHAR(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *from;
+
+    from = fldFindCharaObj(*a1);
+    fldObjFaceObj(from, fldFindCharaObj(a1[1]));
+    *a2 = 3;
+}
 
 void fldCmd_SETFREE(s16 *a1, u8 *a2)
 {
@@ -352,11 +378,55 @@ void fldCmd_UNFREE(s32 a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_FREESTP);
+
+#ifdef NON_MATCHING
+/* 1 of 33 words differ: retest */
+void fldCmd_FREESTA(s32 a1, u8 *a2)
+{
+    fldCmdJumpIfTrueWork_t *current;
+    dbgEditorMoveCharaWork_t *chara;
+
+    current = scrWork->current;
+    fldObjSetFlags(3);
+    chara = fldObjSetFlagsGet();
+    if (chara) {
+        fldCameraSetOffset(&chara->x);
+        if (current->cmdFREESTAValue == 6) {
+            fldCmdFREESTAProc();
+        }
+        mapDrawBgObjCalc(0);
+        *a2 = 3;
+    }
+}
+#else
 INCLUDE_ASM(fldCmd_FREESTA);
+#endif
+
 INCLUDE_ASM(fldCmd_FREE2CHRSET);
 INCLUDE_ASM(fldCmd_EVENTOFF);
 INCLUDE_ASM(fldCmd_MUKIRESET);
+
+#ifdef NON_MATCHING
+/* 3 of 33 words differ: retest */
+void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
+{
+    s32 node = a1->node;
+    fldDrawObjsWork_t *obj;
+
+    if (fldLocation.sndEventSoundOn != 1 || node) {
+        obj = fldFindCharaObj(node);
+        if (obj) {
+            obj->dir = 2 * a1->kind;
+        }
+        *a2 = 3;
+    } else {
+        *a2 = 3;
+    }
+}
+#else
 INCLUDE_ASM(fldCmd_MUKIDIR);
+#endif
+
 INCLUDE_ASM(fldCmd_MUKIDIR8);
 
 void fldCmdTableProcId75(s32 *a1, u8 *a2)

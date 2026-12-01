@@ -1374,7 +1374,28 @@ void fldCmdTableProcId33(u32 *a1, u8 *a2)
     }
 }
 
+#ifdef NON_MATCHING
+/* 5 of 35 words differ: retest */
+void fldCmd_InvertPicturePalette(u32 *a1, u8 *a2)
+{
+    btlEcmWorkScrBuf_t *pack;
+    scrPackPRCRecP_t *rec;
+    s32 index;
+
+    if (shopGetAltPicMode()) {
+        *a2 = 3;
+        return;
+    }
+    pack = scrPack;
+    rec = *(scrPackPRCRecP_t **)((char *)&pack->buf[3] + pack->cmdTable[*a1].cmdPicValue);
+    index = rec->cmdInvertPictureIndex;
+    rec->invert = a1[1];
+    drawInvertPicturePalette(index);
+    *a2 = 3;
+}
+#else
 INCLUDE_ASM(fldCmd_InvertPicturePalette);
+#endif
 
 void fldCmd_OpenMesBox(void)
 {

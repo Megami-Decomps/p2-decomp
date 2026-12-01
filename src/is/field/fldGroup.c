@@ -407,7 +407,123 @@ s32 evtGetFadeWorkProcB(SVECTOR **seg, SVECTOR *pos)
 INCLUDE_ASM(evtGetFadeWorkProcB);
 #endif
 
+#ifdef NON_MATCHING
+/* 408 of 398 words differ: full C, goto flow untangled to corner3/corner4/segment checks; frame 96 vs 112, retail keeps more saved regs, all words shifted */
+s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a6)
+{
+    s32 ang;
+    s32 sn;
+    s32 cs;
+    s32 sn2;
+    s32 cs2;
+    s32 y;
+    s16 va1;
+    s16 ua1;
+    s16 va2;
+    s16 ua2;
+    s16 len;
+    s32 dx1;
+    s32 dz1;
+    s32 dx2;
+    s32 dz2;
+    s32 r;
+    s32 t;
+    s32 diff;
+    s32 side;
+
+    ang = ratan2(a4[0] - a3[0], a4[2] - a3[2]) - 1024;
+    sn = rsin(ang);
+    cs = rcos(ang);
+    sn2 = rsin(-ang);
+    cs2 = rcos(-ang);
+    y = a1[1];
+    va2 = ((cs * (a2[2] - a3[2])) >> 12) + ((sn * (a2[0] - a3[0])) >> 12);
+    len = ((cs * (a4[0] - a3[0])) >> 12) - ((sn * (a4[2] - a3[2])) >> 12);
+    va1 = ((cs * (a1[2] - a3[2])) >> 12) + ((sn * (a1[0] - a3[0])) >> 12);
+    ua1 = ((cs * (a1[0] - a3[0])) >> 12) - ((sn * (a1[2] - a3[2])) >> 12);
+    ua2 = ((cs * (a2[0] - a3[0])) >> 12) - ((sn * (a2[2] - a3[2])) >> 12);
+
+    if (a6 == 0 || (a6 == 1 && va1 < 0)) {
+        if (ua1 <= 0) {
+            dz1 = a3[2] - a1[2];
+            dx1 = a3[0] - a1[0];
+            dx2 = a3[0] - a2[0];
+            dz2 = a3[2] - a2[2];
+            if (SquareRoot0(dz1 * dz1 + dx1 * dx1) < 31 || SquareRoot0(dz2 * dz2 + dx2 * dx2) < 31) {
+                r = (ratan2(dx2, dz2) + 1024) % 4096;
+                t = r - (ratan2(dx1, dz1) + 1024) % 4096;
+                if (t >= -54 && t <= 54) {
+                    if (t > 0) {
+                        r += 55;
+                    } else {
+                        r -= 55;
+                    }
+                }
+                a5[0] = ((34 * rcos(-r)) >> 12) + a3[0];
+                a5[1] = a1[1];
+                a5[2] = ((34 * rsin(-r)) >> 12) + a3[2];
+                return 1;
+            }
+        }
+        if (ua2 >= len) {
+            dz1 = a4[2] - a1[2];
+            dx1 = a4[0] - a1[0];
+            dz2 = a4[2] - a2[2];
+            dx2 = a4[0] - a2[0];
+            if (SquareRoot0(dz1 * dz1 + dx1 * dx1) < 31 || SquareRoot0(dz2 * dz2 + dx2 * dx2) < 31) {
+                t = ratan2(dx2, dz2);
+                diff = t - ratan2(dx1, dz1);
+                r = t + 1024;
+                if (diff >= -54 && diff <= 54) {
+                    if (diff > 0) {
+                        r = t + 1079;
+                    } else {
+                        r = t + 969;
+                    }
+                }
+                a5[0] = ((34 * rcos(-r)) >> 12) + a4[0];
+                a5[1] = a1[1];
+                a5[2] = ((34 * rsin(-r)) >> 12) + a4[2];
+                return 1;
+            }
+        }
+    }
+
+    if ((va1 >= -32 && va1 <= 32 && ua1 >= 0 && len >= ua1)
+        || (va2 >= -32 && va2 <= 32 && ua2 >= 0 && len >= ua2)) {
+        side = (va1 < 0) ? -36 : 36;
+        diff = va2 - va1;
+        if (diff != 0) {
+            t = ((side - va1) << 12) / diff;
+            if (t <= 4096) {
+                if (a6 == 1 && va1 >= 0) {
+                    side = -side;
+                }
+                if (t == 0 && sysPadCheckHeld(0x4000)) {
+                    if (len / 2 >= ua2) {
+                        ua2 -= 4;
+                    } else {
+                        ua2 += 4;
+                    }
+                }
+                goto out;
+            }
+        }
+        if (a6 == 1 && va1 >= 0) {
+            side = -side;
+        }
+    out:
+        a5[1] = y;
+        a5[2] = ((side * cs2) >> 12) + ((sn2 * ua2) >> 12) + a3[2];
+        a5[0] = ((cs2 * ua2) >> 12) - ((side * sn2) >> 12) + a3[0];
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(fldObjCheckHitInRangeProc);
+#endif
+
 INCLUDE_ASM(fldObjCheckHitInRangeProcB);
 INCLUDE_ASM(fldObjCheckHitInRange);
 
@@ -532,7 +648,170 @@ INCLUDE_ASM(dbgEditorMoveCharaProc);
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
+
+#ifdef NON_MATCHING
+/* 454 of 454 words differ: draft from pseudocode, whole function off by size (398 vs 454 words); no tuning */
+s32 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
+{
+    evtFadeWork_t *work;
+    evtInitFadeWorkE_t *next;
+    evtInitFadeWorkE_t *obj;
+    evtStartScriptsWorkB_t *best;
+    evtStartScriptsWorkB_t *p_d10;
+    s16 *pa;
+    s16 *pb;
+    u32 pos;
+    u32 quad[4];
+    u32 tri[4];
+    s32 sub[4];
+    s32 sub2[4];
+    s32 normal[4];
+    s32 list;
+    s32 count;
+    s32 total;
+    s32 idx;
+    s32 i;
+    s32 h;
+    s32 bestH;
+    s32 diff;
+    s32 bx;
+    s32 by;
+    s32 bz;
+    s32 slot;
+    s32 buf;
+    s32 ok;
+    s32 edgeA[3] = { 3, 0, 2 };
+    s32 edgeB[3] = { 2, 3, 0 };
+
+    work = evtFadeWork;
+    work->count = 0;
+    total = 0;
+    pos = (a1[2] << 16) | (u16)a1[0];
+    for (list = 0; list < 2; list++) {
+        next = work->head4[list].next;
+        count = work->count;
+        while (next != NULL && count < 8) {
+            for (i = 0; i < 4; i++) {
+                quad[i] = (next->p[i]->d0[1].h[0] << 16) | (u16)next->p[i]->d0[0].h[0];
+            }
+            ok = 1;
+            for (i = 1; i <= 4; i++) {
+                if (NormalClip(quad[i % 4], quad[i - 1], pos) < 0) {
+                    ok = 0;
+                    break;
+                }
+            }
+            if (!ok) {
+                ok = 1;
+                for (i = 1; i <= 4; i++) {
+                    if (NormalClip(quad[i % 4], pos, quad[i - 1]) < 0) {
+                        ok = 0;
+                        break;
+                    }
+                }
+            }
+            if (ok) {
+                work->charaObjPtr[count++] = next;
+            }
+            next = next->next;
+        }
+        work->count = count;
+        total += count;
+    }
+    if (total == 0) {
+        return (s16)-a1[1];
+    }
+
+    obj = NULL;
+    p_d10 = NULL;
+    bestH = -1;
+    for (idx = 0; idx < work->count; idx++) {
+        obj = work->charaObjPtr[idx];
+        for (i = 0; i < 4; i++) {
+            tri[i] = (obj->p[i]->d0[1].h[0] << 16) | (u16)obj->p[i]->d0[0].h[0];
+        }
+        bx = obj->p[0]->d0[0].h[0];
+        by = obj->p[0]->d0[0].h[1];
+        bz = obj->p[0]->d0[1].h[0];
+        pa = (s16 *)obj->p[1];
+        pb = (s16 *)obj->p[2];
+        ok = 1;
+        for (i = 1; i <= 3; i++) {
+            if (NormalClip(tri[i % 3], tri[i - 1], pos) < 0) {
+                ok = 0;
+                break;
+            }
+        }
+        if (!ok) {
+            ok = 1;
+            for (i = 1; i <= 3; i++) {
+                if (NormalClip(tri[i % 3], pos, tri[i - 1]) < 0) {
+                    ok = 0;
+                    break;
+                }
+            }
+            if (ok) {
+                pa = (s16 *)obj->p[2];
+                pb = (s16 *)obj->p[1];
+            } else {
+                ok = 1;
+                for (i = 1; i <= 3; i++) {
+                    if (NormalClip(tri[edgeA[i - 1]], tri[edgeB[i - 1]], pos) < 0) {
+                        ok = 0;
+                        break;
+                    }
+                }
+                if (ok) {
+                    pa = (s16 *)obj->p[3];
+                    pb = (s16 *)obj->p[2];
+                } else {
+                    ok = 1;
+                    for (i = 1; i <= 3; i++) {
+                        if (NormalClip(tri[edgeA[i - 1]], pos, tri[edgeB[i - 1]]) < 0) {
+                            ok = 0;
+                            break;
+                        }
+                    }
+                    if (ok) {
+                        pa = (s16 *)obj->p[2];
+                        pb = (s16 *)obj->p[3];
+                    }
+                }
+            }
+        }
+        sub[0] = pa[0] - bx;
+        sub[1] = pa[1] - by;
+        sub[2] = pa[2] - bz;
+        sub2[0] = pb[0] - bx;
+        sub2[1] = pb[1] - by;
+        sub2[2] = pb[2] - bz;
+        OuterProduct0(sub, sub2, normal);
+        if (normal[1] != 0) {
+            h = (by * normal[1] + bx * normal[0] + bz * normal[2] - normal[0] * a1[0] - normal[2] * a1[2]) / normal[1];
+        }
+        diff = a1[1] - h;
+        if (diff < 0) {
+            diff = -diff;
+        }
+        if (diff < 170 && h < bestH) {
+            p_d10 = &obj->d10;
+            bestH = h;
+        }
+    }
+    if (a3 != 0 && p_d10 != NULL) {
+        slot = work->workBufIndex;
+        buf = work->buf[slot];
+        if (((p_d10->b[1] >> a2) & 1) && p_d10->b[2] != 0 && p_d10->b[0] != 255 && p_d10->b[0] < scrSetProcFlagGet() && buf != 3) {
+            work->buf[slot] = buf + 1;
+            work->scriptsBuf[slot][buf] = obj;
+            work->scriptsPtr[slot][buf] = p_d10;
+        }
+    }
+    return (s16)(bestH - a1[1]);
+}
+#else
 INCLUDE_ASM(sysRequestClearProc);
+#endif
 
 #ifdef NON_MATCHING
 /* 62 of 92 words differ: retest */

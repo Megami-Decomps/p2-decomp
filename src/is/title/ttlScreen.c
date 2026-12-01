@@ -1,7 +1,9 @@
 #include "common.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
+#include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -105,7 +107,49 @@ INCLUDE_ASM(ttlInitConfigWin);
 INCLUDE_ASM(ttlUpdateConfigWin);
 INCLUDE_ASM(ttlDrawConfigWin);
 INCLUDE_ASM(ttlDrawInstall);
+
+#ifdef NON_MATCHING
+/* 160 of 139 words differ: retest */
+void ttlPlayMovie(s32 index)
+{
+    ttlMovieEntry_t *entry;
+    u32 w;
+    u32 h;
+    f32 x;
+    f32 y;
+
+    sysSetImageFlag(index);
+    entry = &ttlMovieTable[index];
+    w = entry->width;
+    h = entry->height;
+    sysScaleMovieSize(&w, &h);
+    movSetRingbufferBlocks(16, 90);
+    x = 240 - w / 2;
+    movPreparePlay(entry->arg1, entry->arg2, 14, entry->arg3, entry->arg4, entry->width, entry->height);
+    y = 136 - h / 2;
+    drawFadeInBlack(16);
+    drawFadeWait();
+    do {
+        sysWaitFrame(0);
+        if (!movPlayIndex(entry->index, x, y, w, h)) {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            return;
+        }
+    } while (!sysPadCheckTrigger(0x10) && !sysPadCheckTrigger(0x40) && !sysPadCheckTrigger(0x80)
+             && !sysPadCheckTrigger(0x20) && !sysPadCheckTrigger(0x2000) && !sysPadCheckTrigger(0x4000)
+             && !sysPadCheckTrigger(0x8000) && !sysPadCheckTrigger(0x1000) && !sysPadCheckTrigger(8)
+             && !sysPadCheckTrigger(1) && !sysPadCheckTrigger(0x200) && !sysPadCheckTrigger(0x100));
+    movClearAbortReq();
+    drawFadeOutBlack(16);
+    do {
+        sysWaitFrame(0);
+    } while (movPlayIndex(entry->index, x, y, w, h));
+    drawFadeWait();
+}
+#else
 INCLUDE_ASM(ttlPlayMovie);
+#endif
 
 void ttlSetReturnFlag(void)
 {

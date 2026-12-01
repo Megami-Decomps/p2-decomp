@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "dungeon/cmbMap.h"
+#include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
@@ -451,7 +452,62 @@ INCLUDE_ASM(fldObjStoreReturnPos);
 INCLUDE_ASM(qstCheckCellOccupiedProc);
 INCLUDE_ASM(fldCmdWAVFADSETtProc);
 INCLUDE_ASM(fldObjSetShadowSize);
+
+#ifdef NON_MATCHING
+/* 101 of 83 words differ: retest */
+s32 fldObjLoadBank(s32 a1, u8 *a2)
+{
+    fldDrawObjsWorkE_t *vram = NULL;
+    fldVram8_t *vram8 = NULL;
+    fldDrawObjsWorkC_t *slotA = NULL;
+    fldDrawObjsWorkD_t *slotB = NULL;
+    s32 i;
+
+    for (i = 0; i < 32; i++) {
+        if (a1 == unkWork7Copy->vram[i].id) {
+            vram = &unkWork7Copy->vram[i];
+            break;
+        }
+    }
+    for (i = 0; i < 32; i++) {
+        if (a1 == unkWork7Copy->vram8[i].id) {
+            vram8 = &unkWork7Copy->vram8[i];
+            break;
+        }
+    }
+    for (i = 0; i < 32; i++) {
+        if (a1 == unkWork7Copy->slotA[i].id) {
+            slotA = &unkWork7Copy->slotA[i];
+            break;
+        }
+    }
+    for (i = 0; i < 32; i++) {
+        if (a1 == unkWork7Copy->slotB[i].id) {
+            slotB = &unkWork7Copy->slotB[i];
+            break;
+        }
+    }
+    if (vram) {
+        vram->used = 1;
+        vram8->used = 1;
+        if (slotA) {
+            slotA->used = 1;
+        }
+        if (slotB) {
+            slotB->used = 1;
+        }
+    } else {
+        fldObjBankId = a1;
+        fileBnpStartLoad(7000, sysFileTable[a1], (s32 (*)(u32, u32))fldObjLoadBankTask);
+        fileBnpLoadWait();
+    }
+    *a2 = 3;
+    return 3;
+}
+#else
 INCLUDE_ASM(fldObjLoadBank);
+#endif
+
 INCLUDE_ASM(fldCmdTAIKIOFFALLProc);
 
 #ifdef NON_MATCHING

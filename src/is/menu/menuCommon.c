@@ -404,7 +404,7 @@ s32 menuMesBandCloseGetB(void)
 }
 
 #ifdef NON_MATCHING
-/* 5 of 33 words differ: return type is void in retail (proto_fixes); store order [3] hoisted, 5 words */
+/* 5 of 33 words differ: retest */
 s32 *menuMesBandClose(s32 a1)
 {
     if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {

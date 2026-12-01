@@ -6,6 +6,7 @@
 #include "lib/sceSs/sceSs.h"
 #include "lib/sceSs/sceSsKeyOffByID.h"
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
+#include "lib/sceWave/sceWave.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "sound/sndControl.h"
@@ -14,7 +15,42 @@
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(sndThreadSndp);
+
+#ifdef NON_MATCHING
+/* 71 of 81 words differ: retest */
+void sndInit(void)
+{
+    SceUID sema;
+    u32 i;
+    s32 thread;
+
+    sema = sceKernelCreateSema("PSN1_SND_SEMA", 0, 1, 1, NULL);
+    if (sema >= 0) {
+        sndSema = sema;
+        sndThreadRun[0] = 1;
+        sndInitUnreadB = -1;
+        sndLastBgmId = -1;
+        sndInitUnread = 0;
+        if (!sceWaveInit()) {
+            for (i = 0; i < 8; i++) {
+                sceWaveSetVolume(i, 0x7F, 0x7F);
+            }
+            sceWaveAudioSetVolume(0, 0x7FFF, 0x7FFF);
+            sceWaveAudioSetVolume(1, 0x7FFF, 0x7FFF);
+            sceWaveAudioSetVolume(2, 0x7FFF, 0x7FFF);
+            if (!sceSsInit(32)) {
+                thread = sceKernelCreateThread("sndp thread", sndThreadSndp, 16, 4096, 0, NULL);
+                sndThreadId = thread;
+                if (thread >= 0 && !sceKernelStartThread(thread, 0, NULL)) {
+                    sceWaveStart(18);
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(sndInit);
+#endif
 
 s32 sndInitRet0(void)
 {

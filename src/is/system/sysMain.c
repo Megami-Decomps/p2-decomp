@@ -1624,10 +1624,27 @@ void sysMemFreeCallbackNop(void)
 {
 }
 
-INCLUDE_ASM(cpkGetFileSize);
+s32 cpkGetFileSize(u16 a1)
+{
+    u32 size[4];
+
+    criFsBinder_GetFileSizeById(cpkBinderHn, a1, size);
+    return size[0];
+}
+
 INCLUDE_ASM(cpkGetBinderSize);
 INCLUDE_ASM(cpkGetBinderSizeProc);
-INCLUDE_ASM(cpkOpenPackProc);
+
+s32 cpkOpenPackProc(void)
+{
+    u32 size = 0;
+
+    mfci_get_adr_size(cpkBinderId, &size);
+    if (size) {
+        criFsBinder_ExecuteCpkBindProc(cpkBinderId, 0);
+    }
+    return 0;
+}
 
 #ifdef NON_MATCHING
 /* 184 of 186 words differ: a1 stored to stack and tested after bind, two identical wait loops in target (a1!=0 and a1==0); ours single loop, 184/186 off */
