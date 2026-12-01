@@ -4,9 +4,10 @@
 //     batch plan [--mode similarity|unit] [--count K] [--size N] [--min-words W] [--max-words W]
 //                                                appends K batches of up to N functions to WORK/batches.tsv;
 //                                                --names FILE: P batches of FILE's functions (name, or cluster, name, reason)
-//     batch init ID                              WORK/batches/ID/: pseudocode, asm, declarations and struct cuts,
+//     batch init ID [--refresh-pc]               WORK/batches/ID/: pseudocode, asm, declarations and struct cuts,
 //                                                results.tsv and notes.md; the precheck marks rows a header gap
-//                                                stops `blocked header` (D/header_gaps.tsv)
+//                                                stops `blocked header` (D/header_gaps.tsv); --refresh-pc: rewrite
+//                                                only pc/ of an existing batch (results, drafts, notes stay)
 //     batch next D [--tier T]                    the next open cluster at the tier: rows, the seed's pc files, capped
 //     batch test D [--tier T] NAME... [match options]
 //                                                tools/bin/match check of D/NAME.c, logged to D/log.tsv; with a
@@ -50,7 +51,8 @@ try
     {
         "clusters" => Clusters.Run(cfg, rest),
         "plan" => Planner.Run(cfg, rest),
-        "init" when rest.Length == 1 => Scaffold.Run(cfg, rest[0]),
+        "init" when rest.Length == 1 => Scaffold.Run(cfg, rest[0], false),
+        "init" when rest.Length == 2 && rest[1] == "--refresh-pc" => Scaffold.Run(cfg, rest[0], true),
         "test" when rest.Length >= 2 => Drafts.TestAll(cfg, rest[0], rest[1..]),
         "rec" when rest.Length is 3 or 4 => Drafts.Record(cfg, rest[0], rest[1], rest[2], rest.Length == 4 ? rest[3] : ""),
         "rec" when rest.Length == 5 && rest[3] is "skip" or "error" => Drafts.Record(cfg, rest[0], rest[1], rest[2], rest[4], unchecked_: rest[3]),
@@ -75,7 +77,7 @@ static int Usage()
     Console.Error.WriteLine("usage: batch [--work DIR] COMMAND (default work dir .agent/match)\n" +
                             "       batch clusters [--near D] [--near-max W]\n" +
                             "       batch plan [--mode similarity|unit] [--count K] [--size N] [--per-cluster P] [--min-words W] [--max-words W] [--names FILE]\n" +
-                            "       batch init ID | batch next D [--tier T] | batch rec D NAME TIER [NOTE] | batch rec D NAME TIER skip|error NOTE\n" +
+                            "       batch init ID [--refresh-pc] | batch next D [--tier T] | batch rec D NAME TIER [NOTE] | batch rec D NAME TIER skip|error NOTE\n" +
                             "       batch test D [--tier T] NAME... [-n N] | batch test D NAME --side [N]\n" +
                             "       batch land ID [--revert] [--export] | batch feedback ID|--all\n" +
                             "       batch propagate CLUSTER...|--all [--take BATCH]... [--size N] [--land] | batch pool --tier T ID... [--max N]\n" +
@@ -668,14 +670,17 @@ static class Scaffold
     public static readonly string[] ResultsHead = ["name", "words", "unit", "result", "tier", "attempts", "checks",
                                                    "minutes", "note"];
 
-    public static int Run(Config cfg, string id)
+    public static int Run(Config cfg, string id, bool refreshPc)
     {
         var rows = Tsv.Read(cfg.BatchesTsv).Where(r => r["batch"] == id).ToList();
         if (rows.Count == 0)
             throw new KeyNotFoundException($"no batch {id} in {cfg.BatchesTsv}");
         string dir = Path.Combine(cfg.Work, "batches", id);
-        if (File.Exists(Path.Combine(dir, "results.tsv")))
-            throw new ArgumentException($"{dir} exists; delete it to scaffold again");
+        bool exists = File.Exists(Path.Combine(dir, "results.tsv"));
+        if (exists && !refreshPc)
+            throw new ArgumentException($"{dir} exists; delete it to scaffold again, or use --refresh-pc");
+        if (!exists && refreshPc)
+            throw new ArgumentException($"{dir} has no results.tsv; run init without --refresh-pc");
         Directory.CreateDirectory(Path.Combine(dir, "pc"));
         var clusters = Tsv.Read(cfg.ClustersTsv).ToDictionary(r => r["name"]);
         var protos = Snapshot.ReadPrototypes(cfg);
@@ -699,14 +704,24 @@ static class Scaffold
             string head = $"// {cfg.Game}/{unit} {name} 0x{r["addr"]}, {r["words"]} words, cluster {c["exact"]} " +
                           $"({c["exact_n"]}), near {c["near"]} ({c["near_n"]}){(c["ep"] != "" ? $", EP {c["ep"]} {c["ep_kind"]}" : "")}\n" +
                           $"// prototype: {(headers.TryGetValue(name, out var h) ? $"{h.Decl} ({h.Path}:{h.Line})" : protos.TryGetValue(name, out var p) ? Snapshot.Declare(name, p) + " (IDB; no header line)" : "unknown")}\n";
-            File.WriteAllText(Path.Combine(dir, "pc", name + ".c"), head + (pseudo.TryGetValue(name, out var pc) ? Snapshot.SetProjectTypes(pc) : "// no pseudocode\n"));
+            string pcPath = Path.Combine(dir, "pc", name + ".c");
+            // the precheck's hint lines survive a refresh
+            if (refreshPc && File.Exists(pcPath))
+                head += string.Concat(File.ReadLines(pcPath).Where(l => l.StartsWith("// hint") || l.StartsWith("// not declared")).Select(l => l + "\n"));
+            File.WriteAllText(pcPath, head + (pseudo.TryGetValue(name, out var pc) ? Snapshot.SetProjectTypes(pc) : "// no pseudocode\n"));
             File.WriteAllText(Path.Combine(dir, "pc", name + ".h"), GetDeclarations(f, headers));
             // propagate's last draft of a cluster member it could not match is the first draft
             string propagated = Path.Combine(cfg.Work, "propagate", c["exact"], name + ".c");
-            if (File.Exists(propagated))
+            if (!refreshPc && File.Exists(propagated))
                 File.Copy(propagated, Path.Combine(dir, name + ".c"), true);
             notes.Append($"| {name} | {r["words"]} | {unit} | {c["exact"]} ({c["exact_n"]}) | {c["near"]} ({c["near_n"]}) | " +
                          $"{c["leaf"]} | {c["lits"]} | {c["ep_kind"]} |\n");
+        }
+        if (refreshPc)
+        {
+            StructCut.Write(cfg, dir, rows.Select(r => r["name"]).ToList());
+            Console.WriteLine($"{dir}: pc/ rewritten for {rows.Count} functions");
+            return 0;
         }
         notes.Append("\nClusters: same `cluster` = same masked opcode shape (one C template, other constants and symbols).\n\n" +
                      "## Findings\n\n");
@@ -2284,7 +2299,7 @@ static class Precheck
 static class StructCut
 {
     const int MaxLines = 40, MaxTypes = 4;
-    record Block(string Name, int Start, string[] Lines);
+    record Block(string Name, int Start, int End, string[] Lines);
     static readonly Regex Ident = new(@"\b[A-Za-z_]\w*\b");
     static readonly Regex MemberName = new(@"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?::\s*\d+\s*)?[,;]");
     static readonly Regex CountComment = new(@"\s*/\*\s*\d+\s*\*/\s*$");
@@ -2339,7 +2354,7 @@ static class StructCut
             if (keep.Count > MaxLines)
                 keep = [.. keep.Take(MaxLines - 1), n - 1];
         }
-        var sb = new StringBuilder($"/* include/p2_structs.h:{b.Start}-{b.Start + n - 1}{(cut ? $", cut at 0x{max:X}" : "")} */\n");
+        var sb = new StringBuilder($"/* include/p2_structs.h:{b.Start}-{b.End}{(cut ? $", cut at 0x{max:X}" : "")} */\n");
         for (int k = 0; k < keep.Count; k++)
         {
             int i = keep[k];
@@ -2356,7 +2371,7 @@ static class StructCut
     /// Typedef and tag name -> definition block.
     static Dictionary<string, Block> ReadBlocks(string path)
     {
-        var lines = File.ReadAllLines(path);
+        var (lines, numbers) = GetActiveLines(File.ReadAllLines(path));
         var blocks = new Dictionary<string, Block>();
         for (int i = 0; i < lines.Length; i++)
         {
@@ -2374,7 +2389,7 @@ static class StructCut
                 break;
             string? typedef = m.Groups[1].Success && Regex.Match(lines[j], @"\}\s*(\w+)\s*;") is { Success: true } t ? t.Groups[1].Value : null;
             string? tag = m.Groups[3].Success ? m.Groups[3].Value : null;
-            var block = new Block(typedef ?? $"{m.Groups[2].Value} {tag}", i + 1, lines[i..(j + 1)]);
+            var block = new Block(typedef ?? $"{m.Groups[2].Value} {tag}", numbers[i], numbers[j], lines[i..(j + 1)]);
             if (typedef is not null)
                 blocks.TryAdd(typedef, block);
             if (tag is not null)
@@ -2382,6 +2397,63 @@ static class StructCut
             i = j;
         }
         return blocks;
+    }
+
+    /// The lines the IS build sees (P2_EP undefined) with their line numbers; preprocessor lines are dropped.
+    /// Conditions other than P2_EP keep the first arm.
+    static (string[] Lines, int[] Numbers) GetActiveLines(string[] all)
+    {
+        var lines = new List<string>();
+        var numbers = new List<int>();
+        var stack = new List<(bool Parent, bool Taken, bool Active)>();
+        bool active = true;
+        for (int i = 0; i < all.Length; i++)
+        {
+            var d = Regex.Match(all[i], @"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$");
+            if (!d.Success)
+            {
+                if (active)
+                {
+                    lines.Add(all[i]);
+                    numbers.Add(i + 1);
+                }
+                continue;
+            }
+            string kind = d.Groups[1].Value, cond = d.Groups[2].Value;
+            if (kind is "if" or "ifdef" or "ifndef")
+            {
+                bool value = EvalCondition(kind, cond);
+                stack.Add((active, value, active && value));
+                active = active && value;
+            }
+            else if (stack.Count > 0)
+            {
+                var (parent, taken, _) = stack[^1];
+                if (kind == "endif")
+                {
+                    stack.RemoveAt(stack.Count - 1);
+                    active = parent;
+                    continue;
+                }
+                bool value = kind == "else" || EvalCondition("if", cond);
+                bool now = parent && !taken && value;
+                stack[^1] = (parent, taken || value, now);
+                active = now;
+            }
+        }
+        return (lines.ToArray(), numbers.ToArray());
+    }
+
+    static bool EvalCondition(string kind, string cond)
+    {
+        string c = Regex.Replace(cond, @"/\*.*?\*/|//.*", "").Trim();
+        if (kind == "ifdef")
+            return !Regex.IsMatch(c, @"^P2_EP\b");
+        if (kind == "ifndef")
+            return true;
+        if (Regex.IsMatch(c, @"^(defined\s*\(\s*P2_EP\s*\)|defined\s+P2_EP|P2_EP)$"))
+            return false;
+        return true;
     }
 
     /// Top-level members of B: (first line, last line, name); a nested struct or union spans its lines.
