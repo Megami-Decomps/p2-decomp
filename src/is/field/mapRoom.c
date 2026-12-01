@@ -369,7 +369,7 @@ void fldMdlStopMove(fldMdlStopRotWork_t *a1)
     ptr = a1->ptr;
     if (ptr)
     {
-        *(u8 *)ptr->status = 3;
+        *ptr->status = 3;
         ptr->flag = 0;
         a1->ptr = NULL;
     }

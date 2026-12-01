@@ -479,12 +479,12 @@ void (*sysCallbackRemove(void (*a1)()))()
 INCLUDE_ASM(sysCallbackRemove);
 #endif
 
-s32 sysCallbackCheck(s32 a1)
+s32 sysCallbackCheck(void (*func)(void))
 {
     crtCallback_t *p = sysCallbackTable;
 
     do {
-        if (p->phase != 0 && (s32)p->func == a1) {
+        if (p->phase != 0 && p->func == func) {
             return 1;
         }
         p++;
@@ -769,7 +769,7 @@ void sysRunPostFrame(void)
     sysTaskFrameCount++;
 }
 
-s32 sysTaskGetMain(void)
+sysTaskFunc_t sysTaskGetMain(void)
 {
     return sysMainTask;
 }

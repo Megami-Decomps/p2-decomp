@@ -183,12 +183,12 @@ INCLUDE_ASM(SetRotMatrixX);
 INCLUDE_ASM(SetRotMatrixY);
 INCLUDE_ASM(SetRotMatrixZ);
 
-u32 *TransMatrix(u32 *a1, u32 *a2)
+MATRIX *TransMatrix(MATRIX *m, VECTOR *v)
 {
-    a1[5] = a2[0];
-    a1[6] = a2[1];
-    a1[7] = a2[2];
-    return a1;
+    m->t[0] = v->vx;
+    m->t[1] = v->vy;
+    m->t[2] = v->vz;
+    return m;
 }
 
 #ifdef NON_MATCHING
@@ -1038,11 +1038,11 @@ s32 rcos(s32 angle)
   return v1;
 }
 
-void gte_SetTransMatrix(u32 *a1)
+void gte_SetTransMatrix(MATRIX *m)
 {
-    gteTrans.vx = a1[5];
-    gteTrans.vy = a1[6];
-    gteTrans.vz = a1[7];
+    gteTrans.vx = m->t[0];
+    gteTrans.vy = m->t[1];
+    gteTrans.vz = m->t[2];
 }
 
 #ifdef NON_MATCHING
@@ -1253,7 +1253,7 @@ void gteSetProjectionNopC(void)
 {
 }
 
-void fldSetPrimPtr(s32 a1)
+void fldSetPrimPtr(cmbAddPrimWork_t *a1)
 {
     fldPrimPtr = a1;
 }
@@ -1568,7 +1568,7 @@ void gteSetRotTransMatrixNopD(void)
 {
 }
 
-s32 fldGetPrimPtr(void)
+cmbAddPrimWork_t *fldGetPrimPtr(void)
 {
     return fldPrimPtr;
 }

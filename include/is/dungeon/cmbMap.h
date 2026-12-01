@@ -180,10 +180,10 @@ void cmbDrawMovePolyFT3(cmbDrawMapWork_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *
 void cmbDrawMovePolyF4(cmbDrawMapWork_t *a1, SVECTOR *a2, s32 a3, POLY_F4 *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyF4Work_t *a8);
 void cmbDrawMovePolyF3(cmbDrawMapWork_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyF3Work_t *a8);
 u16 *cmbTransformObjVertex(SVECTOR *a1, u16 a2, fldMapObj_t *a3);
-void cmbTransformPolyFT4(u16 *prims, s32 verts, s32 count, void *obj);
-void cmbTransformPolyFT3(u16 *prims, s32 verts, s32 count, void *obj);
-void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj);
-void cmbTransformPolyF3(u16 *prims, s32 verts, s32 count, void *obj);
+void cmbTransformPolyFT4(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj);
+void cmbTransformPolyFT3(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj);
+void cmbTransformPolyF4(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj);
+void cmbTransformPolyF3(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj);
 void cmbDrawMatPolyFT4(cmbDrawMatPolyFT4WorkB_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, fldMapObj_t *a8);
 void cmbDrawMatPolyFT3(cmbDrawPolyF4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, s32 a8);
 s32 cmbReloadMap(void);

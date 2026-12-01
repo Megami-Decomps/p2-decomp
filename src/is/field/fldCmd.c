@@ -24,7 +24,7 @@ void fldCmdTableProcId218(s32 *a1, u8 *a2)
 {
     s32 *v3;
 
-    v3 = &scrWork->vars[*a1];
+    v3 = &scrWork->bank.vars[*a1];
     *v3 = itemGetPersonaMax(a1[1]);
     *a2 = 3;
 }

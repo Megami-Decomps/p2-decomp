@@ -411,7 +411,7 @@ void menuMesBandCheckActive(void)
 /* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
 void menuMesBandOpen(void)
 {
-    if (!sysCallbackCheck((s32)menuMesBandUpdate)) {
+    if (!sysCallbackCheck(menuMesBandUpdate)) {
         menuMesBandWork[0] = 1;
         menuMesBandWork[2] = 272;
         menuMesBandWork[3] = 0;
@@ -438,7 +438,7 @@ s32 menuMesBandCloseGetB(void)
 /* 5 of 33 words differ: retest */
 s32 *menuMesBandClose(s32 a1)
 {
-    if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {
+    if (sysCallbackCheck(menuMesBandUpdate) && !a1) {
         menuMesBandWork[0] = 3;
     } else {
         sysCallbackRemove((void (*)())menuMesBandUpdate);

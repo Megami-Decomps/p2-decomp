@@ -21,19 +21,14 @@ typedef struct {
     s16 field_2f1a;
 } sysGameWorkHalves_t;
 
-typedef struct {
-    u8 pad_0[0x80];
-    s32 *regs;
-} scrWorkRegs_t;
-
 void fldCmd_KSHO_CHK(s32 *args, u8 *state) {
-    scrWorkRegs_t *work = (scrWorkRegs_t *)((u8 *)scrWork + 0x3AC);
+    scrVarBank_t *bank = &scrWork->bank;
 
     if ((sysGameWork.flags[27] & 0x10000) || (sysGameWork.flags[27] & 0x20000) ||
         (sysGameWork.flags[27] & 0x40000)) {
-        work->regs[args[0]] = 1;
+        bank->vars[args[0]] = 1;
     } else {
-        work->regs[args[0]] = 0;
+        bank->vars[args[0]] = 0;
     }
     *state = 3;
 }
@@ -46,6 +41,6 @@ void fldCmdTableSetId137(s32 *args, u8 *state) {
 }
 
 void fldCmd_GETACT(s32 *args, u8 *state) {
-    scrWork->vars[args[0]] = fldCheckActRoll();
+    scrWork->bank.vars[args[0]] = fldCheckActRoll();
     *state = 3;
 }

@@ -12,14 +12,14 @@ void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size);
 s32 dbgEditCollectHitsCalc(dbgEditCollectHitsWorkB_t *a1, s32 a2);
 s32 evtInitObjPoolCalc(evtInitObjPoolWork_t *a1, s32 a2);
 s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3);
-void *evtInitObjPool(u32 *a1);
+void *evtInitObjPool(evtInitObjPool_t *a1);
 void evtDrawInit(void);
 u8 *evtFindPoolObj(s16 a1);
-s32 fldCmdNGPGtGet(void);
+s32 *fldCmdNGPGtGet(void);
 evtPoolObj_t *evtFindPoolObjDraw(u8 a1, s16 a2, s16 a3, s16 a4, s16 a5);
 s32 evtModelListInitProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s32 evtModelListInitProcB(s16 a1, u8 a2);
-void evtModelListInit(u32 *a1);
+void evtModelListInit(evtModelList_t *a1);
 s16 *evtModelListFind(s16 a1);
 void evtModelListAdd(s16 a1);
 void evtModelListSetPos(s16 a1, s16 a2, s16 a3, s16 a4);
@@ -27,6 +27,8 @@ s16 *evtModelListDrawEntry(evtModelListSetPosWork_t *a1, s32 a2);
 void evtModelListDraw(void);
 extern u8 evtMesAsciiKernIndex[96];
 extern evtInitObjPool_t *evtInitObjPoolPtr;
+extern evtInitObjPool_t *evtInitObjPoolUnread;
+extern evtModelList_t *evtModelListInitUnread;
 extern evtModelList_t *evtModelList;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -39,7 +41,5 @@ extern s32 evtMesSpaceStr;
 extern u8 evtMesGlyphTable[76];
 extern u8 evtMesAsciiKern[20];
 extern u8 evtMesEventCharMap[44];
-extern s32 evtInitObjPoolUnread;
-extern s32 evtModelListInitUnread;
 
 #endif

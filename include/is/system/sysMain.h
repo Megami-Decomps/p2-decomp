@@ -37,7 +37,7 @@ void sysCallbackRunPost(void);
 char *sysCallbackAddPreCount(s32 a1, u16 a2);
 void sysCallbackRemoveSet(u32 *a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void (*sysCallbackRemove(void (*a1)()))();
-s32 sysCallbackCheck(s32 a1);
+s32 sysCallbackCheck(void (*func)(void));
 char *sysSplitDigits(u32);
 s32 j_rand(void);
 s32 sysSortPairsDesc(s32 a1, s32 a2);
@@ -59,7 +59,7 @@ char *sysCreateGimAllocInit(s32 a1, u32 a2, u32 a3, u16 *a4, s32 a5, s32 a6, siz
 void sysTaskSetMain(s32 (*a1)());
 void sysTaskRunFrame(s32 a1);
 void sysRunPostFrame(void);
-s32 sysTaskGetMain(void);
+sysTaskFunc_t sysTaskGetMain(void);
 void sysTaskGetMainProc(void);
 void sysClockReset(void);
 void sysAddPlayTime(s32 a1);

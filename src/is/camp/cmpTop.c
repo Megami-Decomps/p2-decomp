@@ -33,15 +33,15 @@ INCLUDE_ASM(cmpInitSubMenuListArgProcB);
 
 #ifdef NON_MATCHING
 /* 19 of 23 words differ: nonmatch: stack layout 24 vs 16, register order */
-s32 *cmpTopWaitOpen(u32 *a1)
+s32 *cmpTopWaitOpen(menuWin_t *a1)
 {
   s32 updated;
   s32 *result;
 
-  updated = menuWinUpdateOpen((menuWin_t *)a1);
+  updated = menuWinUpdateOpen(a1);
   result = (s32 *)menuMesPicUpdateUpdate();
   if ( !(updated | (u32)result) )
-    menuWinSetUpdate(a1[1], (void (*)(menuWin_t *))cmpTopUpdate);
+    menuWinSetUpdate(a1->index, (void (*)(menuWin_t *))cmpTopUpdate);
   return result;
 }
 #else
@@ -50,19 +50,19 @@ INCLUDE_ASM(cmpTopWaitOpen);
 
 #ifdef NON_MATCHING
 /* 20 of 37 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 *cmpTopWaitOpenBarsDrop(u32 *a1)
+s32 *cmpTopWaitOpenBarsDrop(menuWin_t *a1)
 {
     s32 updated;
     s32 v3;
     s32 *result;
 
-    updated = menuWinUpdateOpen((menuWin_t *)a1);
+    updated = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
     v3 = updated | menuMesPicUpdateUpdate();
     result = (s32 *)(menuUpdateBarMoves() | v3);
     if (!result)
-        menuWinSetUpdate(a1[1], cmpTopUpdate);
+        menuWinSetUpdate(a1->index, cmpTopUpdate);
     return result;
 }
 #else
@@ -71,17 +71,17 @@ INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
 
 #ifdef NON_MATCHING
 /* 2 of 37 words differ: drafted void; retail ORs into v0 and keeps it at the non-zero exit, so it probably returns result in that path; also spurious symbol func_0887C4CC in target */
-void cmpTopWaitOpenBarsIn(u32 *a1)
+void cmpTopWaitOpenBarsIn(menuWin_t *a1)
 {
     s32 busy;
 
-    busy = menuWinUpdateOpen((menuWin_t *)a1);
+    busy = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState()) {
         menuSetPartyMoveStatusMode(1);
     }
     busy |= menuMesPicUpdateUpdate();
     if (!(busy | menuUpdateBarMoves())) {
-        menuWinSetUpdate(a1[1], cmpTopUpdate);
+        menuWinSetUpdate(a1->index, cmpTopUpdate);
     }
 }
 #else
@@ -93,13 +93,13 @@ INCLUDE_ASM(cmpTopDraw);
 INCLUDE_ASM(cmpSkillWaitOpen);
 INCLUDE_ASM(cmpItemInit);
 
-void cmpItemWaitOpen(u32 *a1)
+void cmpItemWaitOpen(menuWin_t *a1)
 {
     s32 busy;
 
     busy = menuWinUpdateOpen(a1);
     if (!(busy | menuUpdateBarMoves())) {
-        menuWinSetUpdate(a1[1], cmpItemUpdate);
+        menuWinSetUpdate(a1->index, cmpItemUpdate);
     }
 }
 
@@ -130,7 +130,7 @@ INCLUDE_ASM(cmpValuableInit);
 INCLUDE_ASM(cmpValuableWaitOpen);
 INCLUDE_ASM(cmpValuableDraw);
 
-void cmpCardWaitOpen(u32 *a1)
+void cmpCardWaitOpen(menuWin_t *a1)
 {
     s32 bars;
     s32 win;
@@ -140,39 +140,39 @@ void cmpCardWaitOpen(u32 *a1)
     win = menuWinUpdateOpen(a1);
     item = cmpItemMoveUpdate(5);
     if (!(bars | (cmpCardMoveUpdate(5) | (win | item)))) {
-        menuWinSetUpdate(a1[1], cmpCardUpdate);
+        menuWinSetUpdate(a1->index, cmpCardUpdate);
     }
 }
 
 INCLUDE_ASM(cmpCardDraw);
 
-void cmpEquipWaitOpen(u32 *a1)
+void cmpEquipWaitOpen(menuWin_t *a1)
 {
     s32 bars;
     s32 win;
     s32 item;
 
     bars = menuUpdateBarMoves();
-    win = menuWinUpdateOpen((menuWin_t *)a1);
+    win = menuWinUpdateOpen(a1);
     item = cmpUpdateEquipTopMove(5);
     if (!(bars | (cmpEquipMoveUpdate(5) | (win | item)))) {
-        menuWinSetUpdate(a1[1], cmpEquipUpdate);
+        menuWinSetUpdate(a1->index, cmpEquipUpdate);
     }
 }
 
 INCLUDE_ASM(cmpPersonaWaitOpen);
 
-void cmpStatusWaitOpen(u32 *a1)
+void cmpStatusWaitOpen(menuWin_t *a1)
 {
     s32 bars;
     s32 win;
     s32 item;
 
     bars = menuUpdateBarMoves();
-    win = menuWinUpdateOpen((menuWin_t *)a1);
+    win = menuWinUpdateOpen(a1);
     item = mmpMemberUpdatePortraitMove(5);
     if (!(bars | (mmpMemberUpdateProfileMove(5) | (win | item)))) {
-        menuWinSetUpdate(a1[1], cmpStatusUpdate);
+        menuWinSetUpdate(a1->index, cmpStatusUpdate);
     }
 }
 
@@ -236,17 +236,17 @@ INCLUDE_ASM(cmpTacticsInit);
 
 #ifdef NON_MATCHING
 /* 30 of 30 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 cmpTacticsWaitOpen(u32 *a1)
+s32 cmpTacticsWaitOpen(menuWin_t *a1)
 {
     s32 updated;
     s32 result;
     s32 v4;
 
     updated = menuUpdateBarMoves();
-    v4 = menuWinUpdateOpen((menuWin_t *)a1);
+    v4 = menuWinUpdateOpen(a1);
     result = menuUpdateBarMoves();
     if (!(updated | v4 | result))
-        menuWinSetUpdate(a1[1], cmpTacticsUpdate);
+        menuWinSetUpdate(a1->index, cmpTacticsUpdate);
     return result;
 }
 #else

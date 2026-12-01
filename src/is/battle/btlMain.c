@@ -291,13 +291,9 @@ void btlSprSetCopyHook(void)
     fldCharaSprPool->nop = btlSprCopyPrims;
 }
 
-void *btlSprSetCopyHookSet(s8 index)
+void btlSprSetCopyHookSet(s8 index)
 {
-    sprPool_t *result;
-
-    result = (sprPool_t *)((char *)fldCharaSprPool + 92 * index);
-    result->obj[0].funcIndex = 0;
-    return result;
+    fldCharaSprPool->obj[index].funcIndex = 0;
 }
 
 INCLUDE_ASM(btlSprCopyPrims);

@@ -1808,6 +1808,7 @@ typedef struct qstSceneItemWork_tag {
 /* sceUtility wrapper unit (savedata, dialogs, install) */
 #define SAVE_DATA_MAGIC 0x12345678
 
+typedef s32 (*sysTaskFunc_t)(void);  /* main task, sysTaskGetMain */
 typedef s32 (*saveProcFunc)(void);
 
 typedef struct {
@@ -3260,7 +3261,7 @@ typedef struct fldCmdTableWorkL_tag {  /* target of unkWork8E65DFC.field_20 / ta
 } fldCmdTableWorkL_t;  /* 0x1c, merged 2 */
 typedef struct fldCmdJumpIfTrueWork_tag {  /* target of unkWork8E65DFC.field_28 / target of unkWork8E65DFC.field_28 */
     u8 pad_0[0x4];
-    s32 pc;  /* 14 */
+    struct fldCmdTable_tag *pc;  /* 14 */
     u8 *status;
     s16 cmdTableCount;  /* 6 */
     s16 cmdTableValue;  /* 2 */
@@ -3279,6 +3280,11 @@ typedef struct fldCmdEntry_tag {
     s32 (*func)(struct btlEcmWorkScrBuf_tag *hdr, u16 *args);
 } fldCmdEntry_t;  /* 0x8 */
 
+typedef struct scrVarBank_tag {
+    s32 varBuf[32];
+    s32 *vars;  /* script registers, = varBuf */
+} scrVarBank_t;  /* 0x84 */
+
 typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     fldCmdEntry_t *fldCmdEntry;  /* 6 */
     u8 pad_4[0x18];
@@ -3287,8 +3293,7 @@ typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     scrThread_t *free;  /* thread pool free list */
     fldCmdJumpIfTrueWork_t *current;  /* 24 */
     scrThread_t threadPool[32];
-    s32 varBuf[32];
-    s32 *vars;  /* script registers, = varBuf */
+    scrVarBank_t bank;
     u8 cmdPUSHPtrUnused[0x4];
 #ifndef P2_EP
     u32 bits[2];  /* local flag bits */
@@ -7734,11 +7739,20 @@ typedef struct cmbTextWork_tag {
     u8 pad_40[0x8];
 } cmbTextWork_t;  /* 0x48 */
 
+typedef struct comReqReg_tag {  /* kind 4 request view */
+    u32 flags;
+    u8 pad_4[0xc];
+    s32 reg;
+    u8 pad_14[0x10];
+} comReqReg_t;  /* 0x24 */
+
 typedef struct comReqText_tag {
     s32 flags;  /* 38 */
     u8 pad_4[0x4];
     s8 n;  /* 2 */
-    u8 pad_9[0xb];
+    u8 pad_9[0x3];
+    s32 valueC;  /* cleared by comReqTextCreateSetB */
+    u8 pad_10[0x4];
     s32 str;  /* 8 */
     cmbTextWork_t * text;  /* 22 */
     void * ptr;  /* 12 */
@@ -12678,9 +12692,11 @@ typedef struct evtModelList_tag {
     evtModelListSetPosWork_t * head;  /* 11 */
     void * tail;  /* 4 */
     void * pool;  /* 8 */
-    evtModelListAdd_t * add;  /* 4 */
-    s32 count;  /* 2 */
-} evtModelList_t;  /* 0x2c */
+    s32 *add;  /* next free word of buf */
+    s32 count;  /* bytes left in buf */
+    evtModelListSetPosWork_t nodes[32];
+    s32 buf[0x8eb];
+} evtModelList_t;  /* 0x2758 */
 
 #ifdef P2_EP
 typedef struct efcNirvanaWork_tag {
@@ -15516,7 +15532,7 @@ typedef struct mapModelAnimSlot_tag {
     s32 speedZ;  /* 2 */
     s32 step;  /* 2 */
     s32 remain;  /* 2 */
-    s32 status;
+    u8 *status;  /* fldMdlStopMove stores 3 */
 } mapModelAnimSlot_t;  /* 0x34 */
 
 typedef struct mapModelStartMoveWork_tag {
@@ -22833,7 +22849,9 @@ typedef struct fldCmdFADESETWork_tag {
     s16 valueB;  /* 4 */
     u8 pad_6[0x2];
     s32 color;  /* 2 */
-} fldCmdFADESETWork_t;  /* 0xc */
+    s32 valueC;
+    s32 valueD;
+} fldCmdFADESETWork_t;  /* 0x14 */
 
 typedef struct fldCmdTableWorkE_tag {
     s32 color;  /* 2 */
@@ -42912,7 +42930,9 @@ typedef struct evtInitObjPool_tag {  /* list holder; doubles as the first prev n
     struct evtPoolObj_tag *head;
     struct evtPoolObj_tag *tail;
     struct evtPoolObj_tag *free;
-} evtInitObjPool_t;  /* 0x21c */
+    s32 inverted;  /* fldCmd_NGPG_t0 toggles it and inverts the texture pages and palettes */
+    struct evtPoolObj_tag nodes[21];
+} evtInitObjPool_t;  /* 0x2dc4 */
 typedef struct fldSpriteList_tag {  /* list holder; doubles as the first prev node (next at 0x1c) */
     u8 pad_0[0x1c];
     fldSpriteAllLocal_t *head;

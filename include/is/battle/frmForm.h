@@ -134,7 +134,7 @@ void frmInitEnableMap(s32 a1, u32 *a2, s32 a3, s16 a4);
 u8 *frmInitEnableMapProc(void);
 s32 frmEnableList(void);
 s32 frmEnableListSet(void);
-s32 frmEnableListRun(btlResClearFieldCDrawWork_t *);
+frmInitEnableMapWork_t *frmEnableListRun(btlResClearFieldCDrawWork_t *a1);
 frmInitEnableMapWork_t *frmFindUnitTask(btlResClearFieldCDrawWork_t *a1);
 void frmFindUnitTaskNop(void);
 void btlSetEscapeFlag(s32 a1, s32 a2, s32 a3);

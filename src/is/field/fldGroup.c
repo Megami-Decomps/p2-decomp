@@ -339,7 +339,7 @@ INCLUDE_ASM(fldGroupDrawPictures);
 
 void fldSpriteInitWork(fldSpriteList_t *list)
 {
-    fldSpriteWorkPtr = (s32)list;
+    fldSpriteWorkPtr = list;
     fldSpriteWork = list;
     list->free = evtPoolInit(list + 1, 0x100u, 32);
     list->head = NULL;

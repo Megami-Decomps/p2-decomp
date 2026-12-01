@@ -132,14 +132,14 @@ s32 scrSetRegPreRet1(void)
 INCLUDE_ASM(scrSetRegPreRetSet);
 INCLUDE_ASM(scrSetRegPreRetSetB);
 
-s32 scrSetRegPreRetSetC(u32 *a1)
+s32 scrSetRegPreRetSetC(comReqReg_t *a1)
 {
     s32 v1 = -1;
 
-    if ((*a1 & 0x1000) != 0) {
-        *a1 &= ~0x1000u;
+    if ((a1->flags & 0x1000) != 0) {
+        a1->flags &= ~0x1000u;
         v1 = 0;
-        a1[4] = 0;
+        a1->reg = 0;
     }
     return v1;
 }
@@ -152,14 +152,14 @@ s32 comReqTextCreateSet(u32 *a1)
   return 0;
 }
 
-s32 comReqTextCreateSetB(u32 *a1)
+s32 comReqTextCreateSetB(comReqText_t *a1)
 {
     s32 v1 = -1;
 
-    if ((*a1 & 0x1000) != 0) {
-        *a1 &= ~0x1000u;
+    if ((a1->flags & 0x1000) != 0) {
+        a1->flags &= ~0x1000u;
         v1 = 0;
-        a1[3] = 0;
+        a1->valueC = 0;
     }
     return v1;
 }
@@ -170,19 +170,19 @@ INCLUDE_ASM(comReqOpenMesWin);
 INCLUDE_ASM(comReqOpenMesWinProcB);
 INCLUDE_ASM(comReqOpenMesWinLoad);
 
-s32 comAddRequestRetProc(u32 *a1)
+s32 comAddRequestRetProc(comReqObjectMoveUpdateWork_t *a1)
 {
   s32 v1;
-  u32 v3;
+  s32 v3;
 
   v1 = -1;
-  if ( (*a1 & 0x1000) != 0 )
+  if ( (a1->flags & 0x1000) != 0 )
   {
-    comResetSpriteMove(a1[7]);
-    v3 = *a1;
-    a1[7] = 0;
+    comResetSpriteMove(a1->pictureWait);
+    v3 = a1->flags;
+    a1->pictureWait = 0;
     v1 = 0;
-    *a1 = v3 & 0xFFFFEFFF;
+    a1->flags = v3 & 0xFFFFEFFF;
   }
   return v1;
 }
@@ -237,16 +237,15 @@ INCLUDE_ASM(comCmd_RNDJMP4);
 INCLUDE_ASM(comCmd_MENUJMP);
 INCLUDE_ASM(comCmd_REACTJMP);
 
-s32 comCmd_BITJMP(void)
+void comCmd_BITJMP(void)
 {
-    s32 result;
+    u8 *result;
     struct emtTask_tag *emtTask;
 
     scrSetCurrentBank(2);
     emtTask = comCmdScriptWork->emtTask;
     result = scrGetLabelPtr(-1, comCmdWork.comCmdCardLabel);
-    emtTask->script = (u8 *)result;
-    return result;
+    emtTask->script = result;
 }
 
 INCLUDE_ASM(comCmd_BITONJMP);
@@ -272,10 +271,10 @@ void comCmd_ANGJMP(void)
         if (label == emtGetEmotionMax()) {
             task = comCmdScriptWork->emtTask;
             btlWork->countC[1]++;
-            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+            task->script = scrGetLabelPtr(-1, comCmdScriptWork->x);
         } else {
             task = comCmdScriptWork->emtTask;
-            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+            task->script = scrGetLabelPtr(-1, comCmdScriptWork->x);
         }
     }
 }
@@ -296,9 +295,9 @@ void comCmd_FEARJMP(void)
         work = comCmdScriptWork;
         if (label == max) {
             btlWork->countC[2]++;
-            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
+            work->emtTask->script = scrGetLabelPtr(-1, work->x);
         } else {
-            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
+            work->emtTask->script = scrGetLabelPtr(-1, work->x);
         }
     }
 }
@@ -399,7 +398,7 @@ void comCmd_EQUIPJMP(void)
 
     if (comCmdWork.comCmdPartyCase == (s16)comCmdScriptWork->cardLabel) {
         emtTask = comCmdScriptWork->emtTask;
-        emtTask->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
+        emtTask->script = scrGetLabelPtr(-1, comCmdScriptWork->x);
     }
 }
 
@@ -523,58 +522,54 @@ u32 comCmd_REACTEND(void)
 INCLUDE_ASM(comCmd_REACTEND);
 #endif
 
-s32 comCmd_TALKEND(void)
+void comCmd_TALKEND(void)
 {
-    s32 result;
+    u8 *result;
     struct emtTask_tag *emtTask;
 
     scrSetCurrentBank(0);
     emtTask = comCmdScriptWork->emtTask;
     result = scrGetLabelPtr(-1, 8);
-    emtTask->script = (u8 *)result;
-    return result;
+    emtTask->script = result;
 }
 
-s32 comCmd_DVLESC(void)
+void comCmd_DVLESC(void)
 {
-  s32 result;
+  u8 *result;
   emtTask_t *emtTask;
 
   scrSetCurrentBank(0);
   emtTask = comCmdScriptWork->emtTask;
   result = scrGetLabelPtr(-1, 9);
-  emtTask->script = (u8 *)result;
-  return result;
+  emtTask->script = result;
 }
 
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_BYE);
 INCLUDE_ASM(comCmd_PLRTURN);
 
-s32 comCmd_EMYTURN(void)
+void comCmd_EMYTURN(void)
 {
-    s32 result;
+    u8 *result;
     struct emtTask_tag *emtTask;
 
     scrSetCurrentBank(0);
     emtTask = comCmdScriptWork->emtTask;
     result = scrGetLabelPtr(-1, 11);
-    emtTask->script = (u8 *)result;
-    return result;
+    emtTask->script = result;
 }
 
 INCLUDE_ASM(comCmd_BTLEND);
 
-s32 comCmd_NAMESET(void)
+void comCmd_NAMESET(void)
 {
-    s32 result;
+    u8 *result;
     struct emtTask_tag *emtTask;
 
     scrSetCurrentBank(0);
     emtTask = comCmdScriptWork->emtTask;
     result = scrGetLabelPtr(-1, 13);
-    emtTask->script = (u8 *)result;
-    return result;
+    emtTask->script = result;
 }
 
 INCLUDE_ASM(comCmd_ESELDST);

@@ -573,7 +573,7 @@ void cmbUpdateScript(s32 a1)
                     }
                     if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
                         cmbSlideResume[0] = 1;
-                        cmbSlideDirSaved = scrWork->vars[0];
+                        cmbSlideDirSaved = scrWork->bank.vars[0];
                     }
                 }
             }
@@ -1440,7 +1440,7 @@ INCLUDE_ASM(cmbTransformObjVertex);
 
 #ifdef NON_MATCHING
 /* 43 of 49 words differ: 43 words; retail entry is bgtz with s-reg saves s0-s4, not a blez skip; loop shape differs */
-void cmbTransformPolyFT4(u16 *prims, s32 verts, s32 count, void *obj)
+void cmbTransformPolyFT4(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj)
 {
     u16 *v7 = prims;
     s32 v8;
@@ -1450,13 +1450,13 @@ void cmbTransformPolyFT4(u16 *prims, s32 verts, s32 count, void *obj)
     if (count > 0) {
         v8 = 0;
         for (i = prims[11];; i = v7[11]) {
-            cmbTransformObjVertex((SVECTOR *)verts, i, (fldMapObj_t *)obj);
-            cmbTransformObjVertex((SVECTOR *)verts, v7[12], (fldMapObj_t *)obj);
-            cmbTransformObjVertex((SVECTOR *)verts, v7[13], (fldMapObj_t *)obj);
+            cmbTransformObjVertex(verts, i, obj);
+            cmbTransformObjVertex(verts, v7[12], obj);
+            cmbTransformObjVertex(verts, v7[13], obj);
             v10 = v7[14];
             ++v8;
             v7 += 16;
-            cmbTransformObjVertex((SVECTOR *)verts, v10, (fldMapObj_t *)obj);
+            cmbTransformObjVertex(verts, v10, obj);
             if (count == v8)
                 break;
         }
@@ -1466,7 +1466,7 @@ void cmbTransformPolyFT4(u16 *prims, s32 verts, s32 count, void *obj)
 INCLUDE_ASM(cmbTransformPolyFT4);
 #endif
 
-void cmbTransformPolyFT3(u16 *prims, s32 verts, s32 count, void *obj)
+void cmbTransformPolyFT3(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj)
 {
     s32 i;
 
@@ -1479,7 +1479,7 @@ void cmbTransformPolyFT3(u16 *prims, s32 verts, s32 count, void *obj)
 
 #ifdef NON_MATCHING
 /* 43 of 49 words differ: 45 words, target 49: retail saves s3-s5 (count kept in s5) and loads prims[5] before the count test (lhu at +0x30); the do-while form made it 48 off */
-void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj)
+void cmbTransformPolyF4(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj)
 {
     u16 *v7;
     s32 v8;
@@ -1490,13 +1490,13 @@ void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj)
     if (count > 0) {
         v8 = 0;
         for (i = prims[5]; ; i = v7[5]) {
-            cmbTransformObjVertex((SVECTOR *)verts, i, (fldMapObj_t *)obj);
-            cmbTransformObjVertex((SVECTOR *)verts, v7[6], (fldMapObj_t *)obj);
-            cmbTransformObjVertex((SVECTOR *)verts, v7[7], (fldMapObj_t *)obj);
+            cmbTransformObjVertex(verts, i, obj);
+            cmbTransformObjVertex(verts, v7[6], obj);
+            cmbTransformObjVertex(verts, v7[7], obj);
             v10 = v7[8];
             ++v8;
             v7 += 10;
-            cmbTransformObjVertex((SVECTOR *)verts, v10, (fldMapObj_t *)obj);
+            cmbTransformObjVertex(verts, v10, obj);
             if (count == v8)
                 break;
         }
@@ -1506,14 +1506,14 @@ void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj)
 INCLUDE_ASM(cmbTransformPolyF4);
 #endif
 
-void cmbTransformPolyF3(u16 *prims, s32 verts, s32 count, void *obj)
+void cmbTransformPolyF3(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj)
 {
     s32 i;
 
     for (i = 0; i < count; i++, prims += 8) {
-        cmbTransformObjVertex((SVECTOR *)verts, prims[5], (fldMapObj_t *)obj);
-        cmbTransformObjVertex((SVECTOR *)verts, prims[6], (fldMapObj_t *)obj);
-        cmbTransformObjVertex((SVECTOR *)verts, prims[7], (fldMapObj_t *)obj);
+        cmbTransformObjVertex(verts, prims[5], obj);
+        cmbTransformObjVertex(verts, prims[6], obj);
+        cmbTransformObjVertex(verts, prims[7], obj);
     }
 }
 

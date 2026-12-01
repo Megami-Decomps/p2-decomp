@@ -99,17 +99,17 @@ s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3)
     return a1;
 }
 
-void *evtInitObjPool(u32 *a1)
+void *evtInitObjPool(evtInitObjPool_t *a1)
 {
     void *pool;
 
-    evtInitObjPoolUnread = (s32)a1;
-    evtInitObjPoolPtr = (evtInitObjPool_t *)a1;
-    pool = evtPoolInit(a1 + 136, 0x2BA4, 532);
-    a1[135] = 0;
-    a1[132] = 0;
-    a1[133] = (u32)a1;
-    a1[134] = (u32)pool;
+    evtInitObjPoolUnread = a1;
+    evtInitObjPoolPtr = a1;
+    pool = evtPoolInit(a1->nodes, 0x2BA4, 532);
+    a1->inverted = 0;
+    a1->head = NULL;
+    a1->tail = (evtPoolObj_t *)a1;
+    a1->free = pool;
     return pool;
 }
 
@@ -142,24 +142,24 @@ void evtDrawInit(void)
 
 INCLUDE_ASM(evtFindPoolObj);
 
-s32 fldCmdNGPGtGet(void)
+s32 *fldCmdNGPGtGet(void)
 {
-    return (s32)(evtInitObjPoolPtr + 1);
+    return &evtInitObjPoolPtr->inverted;
 }
 
 INCLUDE_ASM(evtFindPoolObjDraw);
 INCLUDE_ASM(evtModelListInitProc);
 INCLUDE_ASM(evtModelListInitProcB);
 
-void evtModelListInit(u32 *a1)
+void evtModelListInit(evtModelList_t *a1)
 {
-    a1[9] = (u32)(a1 + 235);
-    a1[10] = 9132;
-    evtModelListInitUnread = (s32)a1;
-    evtModelList = (evtModelList_t *)a1;
-    a1[8] = (u32)evtPoolInit(a1 + 11, 0x380, 28);
-    a1[6] = 0;
-    a1[7] = (u32)a1;
+    a1->add = a1->buf;
+    a1->count = 9132;
+    evtModelListInitUnread = a1;
+    evtModelList = a1;
+    a1->pool = evtPoolInit(a1->nodes, 0x380, 28);
+    a1->head = NULL;
+    a1->tail = a1;
 }
 
 #ifdef NON_MATCHING

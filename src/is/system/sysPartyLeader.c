@@ -15,7 +15,7 @@ frmInitEnableMapWork_t *sysCheckPartyLeaderProcF(btlResClearFieldCDrawWork_t *a1
   a1->unitTaskNop = sysCheckPartyLeaderDraw;
   result = frmFindUnitTask(a1);
   if (result)
-    return (frmInitEnableMapWork_t *)frmEnableListRun(a1);
+    return frmEnableListRun(a1);
   return result;
 }
 
@@ -27,7 +27,7 @@ frmInitEnableMapWork_t *sysCheckPartyLeaderProcH(btlResClearFieldCDrawWork_t *bt
   btlWork8917DA4->unitTaskNop = btlFusionUnitUpdateDraw;
   result = frmFindUnitTask(btlWork8917DA4);
   if (result)
-    return (frmInitEnableMapWork_t *)frmEnableListRun(btlWork8917DA4);
+    return frmEnableListRun(btlWork8917DA4);
   return result;
 }
 

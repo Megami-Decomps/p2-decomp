@@ -877,10 +877,10 @@ s32 evtMesTextCheckDone(cmbTextWork_t *text)
 INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
 
-void evtMesPoolFree(void *block)
+void evtMesPoolFree(evtMesBlock_t *block)
 {
-    ((evtMesBlock_t *)block)->next = evtMesPool.next;
-    evtMesPool.next = block;
+    block->next = evtMesPool.next;
+    evtMesPool.next = EVTMES_LINK_FROM_BLOCK(block);
     evtMesPool.count++;
 }
 
@@ -1241,7 +1241,7 @@ INCLUDE_ASM(scrRunThreads);
 u32 scrGetArgValue(s32 index)
 {
     if (index < 0) {
-        return scrWork->vars[index];
+        return scrWork->bank.vars[index];
     }
     return (index & 0x7FFFFFFF) | ((index * 2) & 0x80000000);
 }
@@ -1575,7 +1575,7 @@ void fldCmd_JumpIfTrue(s32 *a1, u8 *a2)
 
     target = &scrPack->cmdTable[a1[1] - 1];
     if (scrGetArgValue(*a1)) {
-        scrWork->current->pc = (s32)target;
+        scrWork->current->pc = target;
     }
     *a2 = 3;
 }
@@ -1606,7 +1606,7 @@ void fldCmd_SetReg(u32 *a1, u8 *a2)
 {
     s32 *v3;
 
-    v3 = &scrWork->vars[*a1];
+    v3 = &scrWork->bank.vars[*a1];
     *v3 = scrGetArgValue(a1[1]);
     *a2 = 3;
 }
@@ -1788,9 +1788,9 @@ void fldCmd_GETBIT(s32 *a1, u8 *a2)
 
     bit = a1[1];
     if (sysGameWork.flags[bit / 32] & (1 << bit)) {
-        scrWork->vars[*a1] = 1;
+        scrWork->bank.vars[*a1] = 1;
     } else {
-        scrWork->vars[*a1] = 0;
+        scrWork->bank.vars[*a1] = 0;
     }
     *a2 = 3;
 }

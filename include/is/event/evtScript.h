@@ -104,7 +104,7 @@ s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src);
 s32 evtMesTextCheckDone(cmbTextWork_t *text);
 s32 evtMesTextShowGlyph(void *text);
 void evtMesFormatNumber(u16 *buf, s32 n);
-void evtMesPoolFree(void *block);
+void evtMesPoolFree(evtMesBlock_t *block);
 void evtMesTextAdd(cmbTextWork_t *text);
 void evtMesSetColor(u8 color);
 u16 *evtMesGetEntry(evtMesGetEntryWork_t *file, s32 index);

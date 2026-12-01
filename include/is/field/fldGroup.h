@@ -102,6 +102,7 @@ extern fldFadeSetParamsPtrD_t *fldFadeSetParamsPtrD;
 extern fldGroupWork_t *fldGroupData;
 extern fldGroupWork_t *fldGroupWork;
 extern fldSpriteList_t *fldSpriteWork;
+extern fldSpriteList_t *fldSpriteWorkPtr;
 extern evtFadeWork_t *evtFadeWork;
 extern sysRequest_t sysRequestKind;
 
@@ -114,7 +115,6 @@ extern u16 sndCommonBankList[2];
 extern u8 sndCommonEventBanksTable[8];
 extern u8 sndEventBanksTable[5392];
 extern s32 evtFadeState;
-extern s32 fldSpriteWorkPtr;
 extern s32 evtStartScriptsFlagB;
 extern s32 fldSpriteFlag;
 extern s32 shopEventFileFlag2c;
