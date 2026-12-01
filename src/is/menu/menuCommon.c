@@ -437,7 +437,37 @@ INCLUDE_ASM(menuMoneyWinStartMoveProc);
 INCLUDE_ASM(menuMoneyWinStartMove);
 INCLUDE_ASM(menuStartBarMoveIn);
 INCLUDE_ASM(menuStartBarMoveOut);
+
+#ifdef NON_MATCHING
+/* 54 of 57 words differ: 54: body is menuMoveStart (menuCommon) inlined: second base copy (move s0,s1) and 0x320000/frames not folded per path. Needs menuMoveStart as an inline C function in the unit; flat C folds the constants */
+void menuStartSideBarMoveOut(void)
+{
+    menuMove_t *m = &menuBarMoves[1];
+    s32 frames;
+
+    m->toX = -0x5E0000;
+    m->state = 1;
+    m->x = 0;
+    m->y = 0;
+    m->toY = 0;
+    m->wait = 0;
+    frames = 4;
+    if (sysGetFrameInterval()) {
+        frames = 2;
+        m->wait /= 2;
+    }
+    m->value = 80;
+    m->alphaTarget = 50;
+    m->frames = frames;
+    m->alpha = 0;
+    m->alphaStep = 0x320000 / frames;
+    m->stepX = (m->toX - m->x) / frames;
+    m->stepY = (m->toY - m->y) / frames;
+}
+#else
 INCLUDE_ASM(menuStartSideBarMoveOut);
+#endif
+
 INCLUDE_ASM(menuStartSideBarMoveIn);
 INCLUDE_ASM(cmpTopStartBarsIn);
 INCLUDE_ASM(menuMesPicStart);

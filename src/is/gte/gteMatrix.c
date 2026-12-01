@@ -520,7 +520,21 @@ void gteSetDepthScale(f32 scale)
 }
 
 INCLUDE_ASM(gteTransPersGum);
-INCLUDE_ASM(gteRtptGum);
+
+s32 gteRtptGum(void)
+{
+    s32 ret;
+
+    gteFlag = 0;
+    ret = gteTransPersGum(gteSxy0, &gteSz0, gteV0.vx, gteV0.vy, gteV0.vz);
+    if (ret) {
+        ret = gteTransPersGum(gteSxy1, &gteSz1, gteV1.vx, gteV1.vy, gteV1.vz);
+        if (ret)
+            return gteTransPersGum(gteSxy2, &gteSz2, gteV2.vx, gteV2.vy, gteV2.vz);
+    }
+    return ret;
+}
+
 INCLUDE_ASM(gteRtpsGum);
 INCLUDE_ASM(gteRtpsGumQuad);
 INCLUDE_ASM(gteTransPersMap);

@@ -365,7 +365,35 @@ void cmbTransformPolyFT3(u16 *prims, s32 verts, s32 count, void *obj)
     }
 }
 
+#ifdef NON_MATCHING
+/* 43 of 49 words differ: 45 words, target 49: retail saves s3-s5 (count kept in s5) and loads prims[5] before the count test (lhu at +0x30); the do-while form made it 48 off */
+void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj)
+{
+    u16 *v7;
+    s32 v8;
+    u16 i;
+    u16 v10;
+
+    v7 = prims;
+    if (count > 0) {
+        v8 = 0;
+        for (i = prims[5]; ; i = v7[5]) {
+            cmbTransformObjVertex((SVECTOR *)verts, i, (fldMapObj_t *)obj);
+            cmbTransformObjVertex((SVECTOR *)verts, v7[6], (fldMapObj_t *)obj);
+            cmbTransformObjVertex((SVECTOR *)verts, v7[7], (fldMapObj_t *)obj);
+            v10 = v7[8];
+            ++v8;
+            v7 += 10;
+            cmbTransformObjVertex((SVECTOR *)verts, v10, (fldMapObj_t *)obj);
+            if (count == v8)
+                break;
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmbTransformPolyF4);
+#endif
+
 INCLUDE_ASM(cmbTransformPolyF3);
 INCLUDE_ASM(cmbDrawMatPolyFT4);
 INCLUDE_ASM(cmbDrawMatPolyFT3);

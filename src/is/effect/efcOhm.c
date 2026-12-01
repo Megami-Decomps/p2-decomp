@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "effect/efcFadeEntry.h"
 #include "effect/efcOhm.h"
 
 INCLUDE_ASM(efcSkillMeteorCrushRun);
@@ -87,7 +88,17 @@ s32 efcOhmUpdateTrailRet0(void *elem)
     return 0;
 }
 
-INCLUDE_ASM(efcOhmUpdateFade);
+s32 efcOhmUpdateFade(efcOhmFade_t *a1)
+{
+    if ((s16)a1->cancelIndex == efcOhmFrames[3])
+        efcSetFadeEntry(0, 1, 1, -1, 255, 256);
+    if ((s16)a1->cancelIndex == efcOhmFrames[4])
+        efcSetFadeEntry(0, 1, 0, -1, 0, 128);
+    if ((s16)a1->cancelIndex == efcOhmFrames[5])
+        return -1;
+    return 0;
+}
+
 INCLUDE_ASM(efcSkillOhmSet);
 INCLUDE_ASM(efcSkillOhm);
 INCLUDE_ASM(efcOhmCalcHitStepProc);

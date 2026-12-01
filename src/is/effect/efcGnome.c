@@ -2,6 +2,8 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcGnome.h"
+#include "section/bss_0001.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcArmageddonInitModel);
 
@@ -195,7 +197,25 @@ s32 efcKingFrostUpdateModel(efcObj_t *obj)
 }
 
 INCLUDE_ASM(efcKingFrostInitCaster);
-INCLUDE_ASM(efcKingFrostInitShard);
+
+s32 efcKingFrostInitShard(efcKingFrostShard_t *a1)
+{
+    efcSlot_t *slot = efcKingFrostSlot;
+    s16 rot[3];
+    s16 id;
+
+    a1->slot = (s32)slot;
+    id = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    a1->sprObj = id;
+    sprObjSetAnim(id, 2, 0);
+    a1->scale = sysRand() % 2048 + 6144;
+    rot[0] = 0;
+    rot[1] = ((s16)(a1->hdr.serial << 10) + sysRand() % 1024 - 512) & 0xFFF;
+    rot[2] = 0;
+    efcKingFrostRotateVec(48, 16, rot, &a1->offset);
+    return 0;
+}
+
 INCLUDE_ASM(efcKingFrostUpdateShard);
 INCLUDE_ASM(efcSkillKingFrost);
 
@@ -214,4 +234,33 @@ s32 efcKingFrostInitHit(efcKingFrostHit_t *a1)
 }
 
 INCLUDE_ASM(efcKingFrostUpdateHit);
+
+#ifdef NON_MATCHING
+/* 27 of 56 words differ: 27, as efcHeartfeltPrayerHitMain: cur variable form gives the move v0,v1 shape; ours hoists lui SlotCopy to the top (v1), pushing slot/frame/sys/cur to a1/a2/a3/t0; store order reversed and SysCopy-before-load tried, no change */
+s32 efcKingFrostHitMain(efcSys_t *sys)
+{
+    efcSlot_t *slot = sys->slotCur;
+    s16 frame;
+    efcSlot_t *cur;
+
+    efcKingFrostSysCopy = sys;
+    frame = slot->frame;
+    efcKingFrostSlotCopy = slot;
+    cur = slot;
+    efcKingFrostSlot = slot;
+    efcKingFrostSys = sys;
+    if (frame == 0) {
+        sys->alloc(32);
+        efcKingFrostHitPool = efcKingFrostSlot->pool;
+        utlPoolInit(efcKingFrostHitPool, 1, 16, efcKingFrostInitHit, efcKingFrostUpdateHit);
+        utlPoolAlloc(efcKingFrostHitPool);
+        efcKingFrostSys->checkRunningNopCB(efcKingFrostSlot->group, efcKingFrostSlot->index);
+        cur = efcKingFrostSlot;
+    }
+    efcKingFrostHitPool = cur->pool;
+    utlPoolUpdate(efcKingFrostHitPool);
+    return utlPoolCount(efcKingFrostHitPool) != 0;
+}
+#else
 INCLUDE_ASM(efcKingFrostHitMain);
+#endif

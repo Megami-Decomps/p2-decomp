@@ -9,7 +9,36 @@ INCLUDE_ASM(efcSkillMakarakarn);
 INCLUDE_ASM(efcMakarakarnHitMain);
 INCLUDE_ASM(efcDiaDrawTarget);
 INCLUDE_ASM(efcDiaInitTarget);
+
+#ifdef NON_MATCHING
+/* 18 of 49 words differ: 18 of 49 off (14 register-only): retail stores efcDiaSysB before loading the frame and keeps v2 in v0, reloads efcDiaSlotCur in v0 after the if; header return is s32, not BOOL */
+s32 efcSkillDia(efcSys_t *a1)
+{
+    efcSlot_t *slotCur;
+    efcSlot_t *v2;
+    s32 frame;
+
+    slotCur = a1->slotCur;
+    efcDiaSysB = a1;
+    v2 = slotCur;
+    frame = slotCur->frame;
+    efcDiaSlot = slotCur;
+    efcDiaSlotCur = slotCur;
+    efcDiaSys = a1;
+    if (!frame) {
+        a1->alloc(40);
+        utlPoolInit(efcDiaSlotCur->pool, 1, 24, efcDiaInitTarget, efcDiaUpdateTarget);
+        utlPoolAlloc(efcDiaSlotCur->pool);
+        efcDiaSys->playSe(0);
+        v2 = efcDiaSlotCur;
+    }
+    utlPoolUpdate(v2->pool);
+    return utlPoolCount(efcDiaSlotCur->pool) != 0;
+}
+#else
 INCLUDE_ASM(efcSkillDia);
+#endif
+
 INCLUDE_ASM(efcDiaUpdateTarget);
 INCLUDE_ASM(efcSkillMedia);
 INCLUDE_ASM(efcMediaDrawTarget);

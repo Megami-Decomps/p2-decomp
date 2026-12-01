@@ -2,8 +2,27 @@
 #include "menu/menuCommon.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
+#include "system/sysMain.h"
 
+#ifdef NON_MATCHING
+/* 6 of 51 words differ: 6 words: retail duplicates the update tail and the inner copy reuses the ==7 load (move v0,v1), ours reloads; Hex-Rays early-return form, local cur, cur set in both arms all worse (42-50) */
+s32 shopFeeRunState(void)
+{
+    if (shopFeeCurState != shopFeeState) {
+        s32 (*init)(void) = shopFeeStateTable[shopFeeState].init;
+
+        shopFeeCurState = shopFeeState;
+        init();
+        if (shopFeeCurState == 7) {
+            shopReturnToMenu();
+            return (s32)sysCallbackRemove((void (*)())shopFeeRunDraw);
+        }
+    }
+    return shopFeeStateTable[shopFeeCurState].update(0);
+}
+#else
 INCLUDE_ASM(shopFeeRunState);
+#endif
 
 void shopFeeStateInitNopId0(void)
 {

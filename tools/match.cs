@@ -461,8 +461,16 @@ static class Compare
             long distance = (long)((word & 0x03FFFFFF) << 2) - funcStart;
             return ($"{rel.Type}:.text{distance:+0;-0}", word & 0xFC000000);
         }
+        if (rel.Type == R26 && !rel.Sym.IsSection && rel.Sym.Shndx == obj.TextIndex && IsInFunc(obj, rel.Sym.Value, funcStart))
+        {
+            long distance = rel.Sym.Value + (long)((word & 0x03FFFFFF) << 2) - funcStart;    // a label inside the function
+            return ($"{rel.Type}:.text{distance:+0;-0}", word & 0xFC000000);
+        }
         return ($"{rel.Type}:{rel.Sym.Name}", word);
     }
+
+    static bool IsInFunc(ObjectFile obj, uint address, uint funcStart) =>
+        obj.Funcs.Values.Any(f => f.Value == funcStart && address >= funcStart && address < funcStart + f.Size);
 
     /// GAS puts each HI16 entry before a LO16 with the same symbol and addend, and the PRX writer takes the HI16's
     /// target from that LO16. A HI16 whose LO16 has another target reorders the PRX relocations; which of several

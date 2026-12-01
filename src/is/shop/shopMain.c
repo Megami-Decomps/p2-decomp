@@ -5,6 +5,7 @@
 #include "menu/menuPartyStatus.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(shopCheckInputTable);
 INCLUDE_ASM(menuSetMoneyDeltaFromReg);
@@ -145,7 +146,27 @@ INCLUDE_ASM(shopTalkUpdate);
 INCLUDE_ASM(shopNoItemUpdate);
 INCLUDE_ASM(shopSetsumeiUpdate);
 INCLUDE_ASM(shopDrawOneTimeList);
+
+#ifdef NON_MATCHING
+/* 6 of 51 words differ: 6 words, same as shopFeeRunState/fclPersonaStockRunState: retail inner update tail reuses the ==7 load (move v0,v1), ours reloads */
+s32 shopBuyOneRunState(void)
+{
+    if (shopBuyOneCurState != shopBuyOneState) {
+        s32 (*init)(void) = shopBuyOneStateTable[shopBuyOneState].init;
+
+        shopBuyOneCurState = shopBuyOneState;
+        init();
+        if (shopBuyOneCurState == 7) {
+            sysCallbackRemove(shopDrawOneTimeList);
+            return shopReturnToMenu();
+        }
+    }
+    return shopBuyOneStateTable[shopBuyOneCurState].update(0);
+}
+#else
 INCLUDE_ASM(shopBuyOneRunState);
+#endif
+
 INCLUDE_ASM(shopBuyOneStartInit);
 
 void shopBuyOneStartUpdate(void)

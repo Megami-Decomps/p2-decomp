@@ -25,7 +25,43 @@ INCLUDE_ASM(fldSaveTexPages);
 INCLUDE_ASM(fldRestoreTexPages);
 INCLUDE_ASM(fldGetTexPagePicture);
 INCLUDE_ASM(fldSetTexPage);
+
+#ifdef NON_MATCHING
+/* 40 of 47 words differ: tv fields u16 loads ok; retail ext $x,7,9 for v>>7 (srl emitted); 12*a2 scheduling differs; 38 words */
+s32 fldApplyTexPageFT4(drawCmd_t *a1, s32 a2)
+{
+    u16 v = a1->tv[0].v;
+    u32 u = (u16)a1->tv[0].u;
+    s32 v5 = ((u >> 6) & 1) + 2 * ((v >> 7) & 0x1FF);
+    GuVertexTV16 *v6 = &a1->tv[1];
+    GuVertexTV16 *v7 = &a1->tv[2];
+    GuVertexTV16 *v8 = &a1->tv[3];
+    fldTexPageTableRec_t *v9 = (fldTexPageTableRec_t *)&fldTexPageTable[12 * a2 + 3 * v5];
+    if (v5) {
+        s16 value = v9->value;
+        u16 v11 = a1->tv[1].u;
+        u16 v12 = a1->tv[2].u;
+        a1->tv[0].u = value + u;
+        s16 v13 = value + v12;
+        s16 speed = v9->speed;
+        u16 v15 = a1->tv[3].u;
+        a1->tv[1].u = value + v11;
+        s16 v16 = value + v15;
+        a1->tv[0].v = speed + v;
+        u16 v17 = v6->v;
+        a1->tv[3].u = v16;
+        v6->v = speed + v17;
+        u16 v18 = v7->v;
+        a1->tv[2].u = v13;
+        v7->v = speed + v18;
+        v8->v += speed;
+    }
+    return v9->mem;
+}
+#else
 INCLUDE_ASM(fldApplyTexPageFT4);
+#endif
+
 INCLUDE_ASM(fldApplyTexPageGT4);
 INCLUDE_ASM(fldApplyTexPageFT3);
 INCLUDE_ASM(fldApplyTexPageGT3);
