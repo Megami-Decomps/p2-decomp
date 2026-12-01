@@ -477,8 +477,131 @@ void dbgClearEditorExitId(void)
 }
 
 INCLUDE_ASM(dbgEditorRequestExit);
+
+#ifdef NON_MATCHING
+/* 236 of 257 words differ: nonmatch 236: first draft is 92% off (structured rewrite of Hex-Rays gotos: box test as (a1x||a2x)&&(a1z||a2z), per-object size 32/64/128); a1,a2,a3 are s16 xyz triples (proto_fixes row, now indexed s16[0..2]) */
+s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
+{
+    fldDrawObjsWork_t *obj;
+    s32 size;
+    s32 radius;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 x1;
+    s32 x2;
+    s32 z1;
+    s32 z2;
+    s32 lx;
+    s32 hx;
+    s32 lz;
+    s32 hz;
+    s32 reach;
+    s32 dx;
+    s32 dz;
+    s32 ang;
+    s32 s;
+    s32 c;
+    s16 px;
+    s32 pz;
+    s32 sq1;
+    s32 sq2;
+
+    dbgEditorPictureHit = 0;
+    for (obj = unkWork7->charaList; obj != NULL; obj = obj->next) {
+        if (obj->hidden == 1 || obj->pictureId == -1 || obj->editorFlag) {
+            continue;
+        }
+        size = 32;
+        if (fldLocation.sndEventSoundOn && qstGetPictureHitType(obj->pictureId)) {
+            size = 128;
+            if (!qstCheckPictureLarge(obj->pictureId)) {
+                size = 64;
+            }
+            dbgEditorPictureHit = 1;
+        }
+        radius = (s8)obj->hitRadius;
+        vx = obj->pos.vx;
+        vz = obj->pos.vz;
+        vy = obj->pos.vy;
+        x1 = (s16)(vx - radius - size);
+        x2 = (s16)(vx + radius + size);
+        z1 = (s16)(vz - radius - size);
+        z2 = (s16)(radius + vz + size);
+        if (x2 >= x1) {
+            lx = (s16)(x1 - size);
+            hx = (s16)(x2 + size);
+        } else {
+            lx = (s16)(x2 - size);
+            hx = (s16)(x1 + size);
+        }
+        if (z2 >= z1) {
+            lz = (s16)(z1 - 2 * size);
+            hz = (s16)(z2 + 2 * size);
+        } else {
+            lz = (s16)(z2 - 2 * size);
+            hz = (s16)(z1 + 2 * size);
+        }
+        if (!((a1[0] >= lx && a1[0] <= hx) || (a2[0] >= lx && a2[0] <= hx))) {
+            continue;
+        }
+        if (!((a1[2] >= lz && a1[2] <= hz) || (a2[2] >= lz && a2[2] <= hz))) {
+            continue;
+        }
+        if (vy < a2[1] - 50 || a2[1] < vy - 170) {
+            continue;
+        }
+        reach = size + radius;
+        dx = vx - a2[0];
+        dz = vz - a2[2];
+        sq1 = SquareRoot0((vz - a1[2]) * (vz - a1[2]) + (vx - a1[0]) * (vx - a1[0]));
+        if (sq1 >= reach - 1) {
+            sq2 = SquareRoot0(dz * dz + dx * dx);
+            if (sq2 >= reach - 1) {
+                continue;
+            }
+        }
+        ang = -(ratan2(dx, dz) + 1024);
+        s = rsin(ang);
+        c = rcos(ang);
+        px = obj->pos.vx;
+        pz = (u16)obj->pos.vz + ((reach * s) >> 12);
+        a3[1] = a1[1];
+        a3[0] = px + ((reach * c) >> 12);
+        a3[2] = pz;
+        dbgEditorCheckPictureHitProc(&obj->charaSet.script, a4, 0);
+        if (!fldLocation.sndEventSoundOn || !qstGetPictureHitType(obj->pictureId)) {
+            unkWork7->hitChara = obj;
+            obj->editorFlag = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(dbgEditorCheckPictureHit);
+#endif
+
+#ifdef NON_MATCHING
+/* 19 of 29 words differ: nonmatch 19: header now has index; gcc counts i down (bnez) where retail counts up with s2=32 compare; do/while with i++ first 26 off, Hex-Rays nested form 49 off */
+s32 fldInvertVramPalettes(s32 a1)
+{
+    s32 i;
+    fldDrawObjsWorkE_t *vram;
+    s32 result;
+
+    vram = unkWork7Copy->vram;
+    for (i = 0; i < 32; i++, vram++) {
+        result = vram->used;
+        if (result) {
+            drawInvertPicturePalette(vram->index);
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(fldInvertVramPalettes);
+#endif
 
 void fldFreeWorkCopy(void)
 {
@@ -550,7 +673,40 @@ s32 fldObjLoadBank(s32 a1, u8 *a2)
 INCLUDE_ASM(fldObjLoadBank);
 #endif
 
-INCLUDE_ASM(fldCmdTAIKIOFFALLProc);
+void fldCmdTAIKIOFFALLProc(s32 a1)
+{
+    fldDrawObjsWork_t *obj;
+    s32 r;
+
+    obj = unkWork7->charaList;
+    while (obj != NULL) {
+        if (fldLocation.sndEventSoundOn && (u32)(obj->pictureId - 379) < 29) {
+            r = sysRand();
+            obj->idleState = 3;
+            obj->idleTimer = 180 * (r / 180) - r;
+            obj = obj->next;
+            continue;
+        }
+        if (obj->bankSlot == NULL || obj->bankSlot->common == 1) {
+            if (obj->id == -2) {
+                obj = obj->next;
+                continue;
+            }
+            if (a1) {
+                r = sysRand();
+                obj->idleState = 3;
+                obj->idleTimer = 180 * (r / 180) - r;
+            } else {
+                obj->idleTimer = -3600;
+                obj->idleState = 3;
+                if (obj->animeCmd) {
+                    obj->animeCmd->hold = 0;
+                }
+            }
+        }
+        obj = obj->next;
+    }
+}
 
 #ifdef NON_MATCHING
 /* 18 of 15 words differ: retail j into loop middle (rotated while); do-while/while/for all give strength-reduced or inverted loops */
@@ -646,7 +802,92 @@ INCLUDE_ASM(fldLoadCharaBank);
 INCLUDE_ASM(fldObjCreateSprite);
 INCLUDE_ASM(fldObjInitSprites);
 INCLUDE_ASM(fldObjSetAllDir);
+
+#ifdef NON_MATCHING
+/* 30 of 99 words differ: nonmatch 30: scheduling of the slot loads around the list-walk entry (retail lw charaList before sb bank store, lw a3 in the delay slot of the empty-list branch); locals declared clut,tex,bank,anim fixed the registers, Hex-Rays while/else shape kept */
+void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
+{
+    fldWork_t *work;
+    fldDrawObjsWork_t *obj;
+    fldVram8_t *clutSlot;
+    fldDrawObjsWorkE_t *texSlot;
+    fldDrawObjsWorkD_t *bankSlot;
+    fldDrawObjsWorkC_t *animSlot;
+
+    work = unkWork7;
+    a1->pictureId = -1;
+    obj = work->charaList;
+    a1->bank = NULL;
+    bankSlot = a1->bankSlot;
+    animSlot = a1->animSlot;
+    texSlot = a1->texSlot;
+    clutSlot = a1->clutSlot;
+    while (obj != NULL) {
+        if (obj == a1) {
+            obj = a1->next;
+        } else {
+            if (animSlot && animSlot == obj->animSlot) {
+                animSlot = NULL;
+            }
+            if (bankSlot && obj->bankSlot == bankSlot) {
+                bankSlot = NULL;
+            }
+            if (texSlot && obj->texSlot == texSlot) {
+                texSlot = NULL;
+            }
+            if (clutSlot) {
+                if (obj->clutSlot == clutSlot) {
+                    clutSlot = NULL;
+                }
+                obj = obj->next;
+            } else {
+                obj = obj->next;
+            }
+        }
+    }
+    if (animSlot) {
+        animSlot->used = 0;
+    }
+    if (bankSlot) {
+        bankSlot->used = 0;
+    }
+    if (texSlot) {
+        texSlot->used = 0;
+    }
+    if (clutSlot) {
+        clutSlot->used = 0;
+    }
+    a1->animSlot = NULL;
+    a1->bankSlot = NULL;
+    a1->texSlot = NULL;
+    a1->clutSlot = NULL;
+    if (a1->move) {
+        a1->move->used = 0;
+        *a1->move->status = 3;
+        a1->move = NULL;
+    }
+    if (a1->tintFade) {
+        a1->tintFade->value = 0;
+        *a1->tintFade->fadeStatus = 3;
+        a1->tintFade = NULL;
+    }
+    if (a1->animeCmd) {
+        a1->animeCmd->used = 0;
+        *a1->animeCmd->status = 3;
+        a1->animeCmd = NULL;
+    }
+    sprObjFree(a1->objIndex);
+    fldObjShadowReset(a1->shadowIndex);
+    a1->idleAnime = -1;
+    if (a1->subSpr) {
+        sprObjFree(*a1->subSpr);
+        evtPoolFree(&a1->subSpr, &work->procObjBuf, &work->pool2, work->cmdBANKPARGValue, 20);
+        a1->subSpr = NULL;
+    }
+}
+#else
 INCLUDE_ASM(fldCmdBANKPARGProc);
+#endif
 
 #ifdef NON_MATCHING
 /* 449 of 464 words differ: retest */

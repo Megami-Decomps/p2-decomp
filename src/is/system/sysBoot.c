@@ -5,6 +5,7 @@
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(fileBnpUnpack);
 
@@ -54,8 +55,64 @@ INCLUDE_ASM(fileBnpStartLoadPacked);
 INCLUDE_ASM(fileBnpFreeAllEntries);
 INCLUDE_ASM(fileBnpStartLoadWithFunc);
 INCLUDE_ASM(fileBnpStartLoadAlloc);
+
+#ifdef NON_MATCHING
+/* 43 of 64 words differ: retest */
+void fileBnpStartLoad(s32 a1, s16 *a2, fileBnpCallback_t a3)
+{
+    s32 index = a2[0];
+    s32 rest = a2[2];
+    s32 head = (u16)a2[1];
+
+    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpCurList = NULL;
+    j_memset(&fileBnpUnpackFunc, 0, 0x48);
+    fileBnpStartLoadPackedValueD = 1;
+    fileBnpUnpackFunc.count = 1;
+    fileBnpUnpackIndex = index;
+    fileBnpLoading = 1;
+    fileBnpUnpackFunc.callback = a3;
+    fileBnpFileId = a1;
+    fileBnpUnpackFunc.field_1c = 0;
+    fileBnpUnpackFlag = 0;
+    fileBnpHeadSize = head << 11;
+    fileBnpRestSize = rest << 11;
+    fileBnpUnpackIdBuf = NULL;
+    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileSetBnpBusy(1);
+}
+#else
 INCLUDE_ASM(fileBnpStartLoad);
+#endif
+
+#ifdef NON_MATCHING
+/* 51 of 65 words differ: retest */
+void fileBnpStartLoadAt(s32 a1, s16 *a2, fileBnpCallback_t a3, s32 a4)
+{
+    s32 head = (u16)a2[1] + a4;
+    s32 index = a2[0];
+    s32 rest = a2[2];
+
+    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpCurList = NULL;
+    j_memset(&fileBnpUnpackFunc, 0, 0x48);
+    fileBnpStartLoadPackedValueD = 1;
+    fileBnpUnpackFunc.count = 1;
+    fileBnpUnpackIndex = index;
+    fileBnpLoading = 1;
+    fileBnpUnpackFunc.callback = a3;
+    fileBnpFileId = a1;
+    fileBnpUnpackFunc.field_1c = 0;
+    fileBnpUnpackFlag = 0;
+    fileBnpHeadSize = head << 11;
+    fileBnpRestSize = rest << 11;
+    fileBnpUnpackIdBuf = NULL;
+    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileSetBnpBusy(1);
+}
+#else
 INCLUDE_ASM(fileBnpStartLoadAt);
+#endif
 
 void fileBnpLoadWait(void)
 {

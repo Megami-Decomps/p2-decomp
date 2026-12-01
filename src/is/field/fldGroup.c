@@ -964,7 +964,93 @@ INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 #endif
 
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
+
+#ifdef NON_MATCHING
+/* 203 of 216 words differ: retest */
+s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
+{
+    evtInitFadeWorkD_t *rect;
+    evtFadeWork_t *work;
+    s16 pts[8][4];
+    s16 (*e)[4];
+    s16 x0;
+    s16 x1;
+    s32 y;
+    s32 z0;
+    s32 z1;
+    s32 minX;
+    s32 maxX;
+    s32 minZ;
+    s32 maxZ;
+    s32 ay;
+    s32 n;
+    s32 id;
+    evtStartScriptsWorkB_t *script;
+
+    for (rect = evtFadeWork->head3[a5].next; rect != NULL; rect = rect->next) {
+        if (rect->flag) {
+            continue;
+        }
+        x0 = rect->p0->d0[0].h[0];
+        z0 = rect->p0->d0[1].h[0];
+        y = rect->p0->d0[0].h[1];
+        x1 = x0 + rect->d4.h[0];
+        z1 = (s16)(z0 + rect->d4.h[1]);
+        if (x0 <= x1) {
+            minX = (s16)(x0 - 32);
+            maxX = (s16)(x1 + 32);
+        } else {
+            minX = (s16)(x1 - 32);
+            maxX = (s16)(x0 + 32);
+        }
+        if (z0 <= z1) {
+            minZ = (s16)(z0 - 64);
+            maxZ = (s16)(z1 + 64);
+        } else {
+            minZ = (s16)(z1 - 64);
+            maxZ = (s16)(z0 + 64);
+        }
+        if (!(((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
+            && !(a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)
+            && !(a2[0] >= minX && a2[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+            continue;
+        }
+        ay = a2[1];
+        if (y < ay || ay < y - 170) {
+            continue;
+        }
+        pts[0][0] = x0; pts[0][1] = y; pts[0][2] = z0;
+        pts[1][0] = x1; pts[1][1] = y; pts[1][2] = z0;
+        pts[2][0] = x1; pts[2][1] = y; pts[2][2] = z0;
+        pts[3][0] = x1; pts[3][1] = y; pts[3][2] = z1;
+        pts[4][0] = x1; pts[4][1] = y; pts[4][2] = z1;
+        pts[5][0] = x0; pts[5][1] = y; pts[5][2] = z1;
+        pts[6][0] = x0; pts[6][1] = y; pts[6][2] = z1;
+        pts[7][0] = x0; pts[7][1] = y; pts[7][2] = z0;
+        for (e = pts; e != &pts[8]; e += 2) {
+            if (!fldObjCheckHitInRangeProc(a1, a2, e[0], e[1], a3, 1)) {
+                continue;
+            }
+            work = evtFadeWork;
+            n = work->buf[work->workBufIndex];
+            script = &rect->d8;
+            if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
+                id = script->b[0];
+                if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
+                    work->buf[work->workBufIndex] = n + 1;
+                    work->scriptsPtr[work->workBufIndex][n] = script;
+                    work->scriptsBuf[work->workBufIndex][n] = rect;
+                }
+            }
+            rect->flag = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
+#endif
 
 #ifdef NON_MATCHING
 /* 454 of 454 words differ: draft from pseudocode, whole function off by size (398 vs 454 words); no tuning */

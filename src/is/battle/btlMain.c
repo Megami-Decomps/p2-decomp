@@ -4,6 +4,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "dungeon/cmbMap.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "section/bss_0001.h"
@@ -17,7 +18,12 @@ INCLUDE_ASM(datCalcMemberCombatStats);
 INCLUDE_ASM(datCalcPersonaCombatStats);
 INCLUDE_ASM(datGetResistId);
 INCLUDE_ASM(datSetupUnitStatsFrom);
-INCLUDE_ASM(datSetupUnitStats);
+
+void datSetupUnitStats(s16 a1, sysGameRec_t *a2, u8 a3)
+{
+    datSetupUnitStatsFrom(a1, a2, fldLocation.btlMemberRecTable, fldLocation.btlGameRecs, a3);
+}
+
 INCLUDE_ASM(datSetupPersonaItem);
 
 void datSetupPersona(s16 id, sysGameRec_t *persona, u8 keep)

@@ -1,5 +1,7 @@
 #include "common.h"
 #include "debug/dbgMenu.h"
+#include "lib/sceGiq/sceGiq.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(btlCmdMenuTopSlideUpdate);
@@ -25,7 +27,15 @@ s32 btlLoadPictureFile(u32 *a1, s32 index, s32 a3)
     return drawLoadPictureFile(a1, index, a3);
 }
 
-INCLUDE_ASM(drawGetPictureSize);
+void drawGetPictureSize(s32 *w, s32 *h, s32 index)
+{
+    sceGiqImage_t *image;
+
+    image = sceGiqPictureGetImage(drawGetPictureEntry(index));
+    *w = sceGiqImageGetWidth(image, 0);
+    *h = sceGiqImageGetHeight(image, 0);
+}
+
 INCLUDE_ASM(dbgDrawStr);
 INCLUDE_ASM(dbgGetDungeonEntry);
 INCLUDE_ASM(dbgCharViewLoadEntry);

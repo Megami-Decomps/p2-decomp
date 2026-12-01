@@ -2,6 +2,7 @@
 #include "battle/btlPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -9,7 +10,31 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+#ifdef NON_MATCHING
+/* 10 of 34 words differ: nonmatch 10: retail walks an s32 *alpha pointer (start markers[0].alpha, end &dbgEditorMoveCharaValueB, x/y at -8/-4, first alpha stored before the loop); array index loop gives IV at markers+0x30 end markers+0xA0; pointer-walk draft was 24 off */
+void menuResetWinModes(void)
+{
+    s32 i;
+
+    memset(&menuWinModes, 0, sizeof(menuWinModes));
+    menuWinModes.slide = 146;
+    menuWinModes.markShown = 0;
+    menuResetWinModesCountB = 0;
+    menuWinModes.open = 0;
+    menuWinModes.field_10 = 0;
+    i = 0;
+    do {
+        menuWinModes.markers[i].x = 0;
+        menuWinModes.markers[i].y = 0;
+        menuWinModes.markers[i].alpha = 0;
+        i++;
+    } while (i != 7);
+    menuResetWinModesFlagE = 0;
+    menuResetWinModesFlagD = 0;
+}
+#else
 INCLUDE_ASM(menuResetWinModes);
+#endif
 
 s32 menuGetWinMode(void)
 {

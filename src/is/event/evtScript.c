@@ -674,7 +674,7 @@ s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3)
 {
     evtMesCmd_t *cmd;
     evtMesBlock_t *tail;
-    evtMesLink_t next;
+    evtMesBlock_t *next;
     s32 wait;
 
     if (sysGameWork.mesMode == 2) {
@@ -692,7 +692,7 @@ s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3)
     win->tail = (evtMesBlock_t *)cmd;
     cmd->next = next;
     cmd->kind = 5;
-    tail->next = EVTMES_LINK_FROM_BLOCK(cmd);
+    tail->next = (evtMesBlock_t *)cmd;
 }
 #else
 INCLUDE_ASM(evtMesCtrl_Wait);
@@ -869,14 +869,18 @@ s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src)
 INCLUDE_ASM(evtMesTextAppend);
 #endif
 
-INCLUDE_ASM(evtMesTextCheckDone);
+s32 evtMesTextCheckDone(cmbTextWork_t *text)
+{
+    return text->count == text->shown;
+}
+
 INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
 
 void evtMesPoolFree(void *block)
 {
     ((evtMesBlock_t *)block)->next = evtMesPool.next;
-    evtMesPool.next = EVTMES_LINK_FROM_BLOCK(block);
+    evtMesPool.next = block;
     evtMesPool.count++;
 }
 
@@ -905,7 +909,7 @@ INCLUDE_ASM(evtMesGetEntry);
 /* 13 of 13 words differ: nonmatch: retail has a 16-byte frame and sw result,0(sp) with no reload (an addressed local, not volatile); source of it unknown, rest is head/count pop */
 void *evtMesPoolAlloc(void)
 {
-    evtMesBlock_t *block = EVTMES_BLOCK_FROM_LINK(evtMesPool.next);
+    evtMesBlock_t *block = evtMesPool.next;
 
     evtMesPool.count--;
     evtMesPool.next = block->next;
@@ -1005,8 +1009,87 @@ void evtMesWinSetPos(s32 index, s32 x, s32 y)
 INCLUDE_ASM(evtMesWinSetPos);
 #endif
 
+#ifdef NON_MATCHING
+/* 89 of 89 words differ: retest */
+s32 evtMesWinCreate(u16 *str, s16 x, s16 y)
+{
+    evtMesWin_t *win;
+    s32 i;
+    s32 id;
+
+    win = evtMesPoolAlloc();
+    win->ot = evtMesWinMem[0];
+    win->kind = -1;
+    win->otB = evtMesWinMem[1];
+    win->lineHeight = 18;
+    win->b = 0x80;
+    win->flag35 = 1;
+    win->color = 1;
+    win->r = 0x80;
+    win->g = 0x80;
+    win->attr = 1;
+    win->originX = x;
+    win->originY = y;
+    win->speed = evtMesWinCount;
+    evtMesWinCreateValueB = 0;
+    win->next = -1;
+    win->code = str;
+    win->tail = win;
+    win->flags = 0;
+    win->setFlags = 0;
+    win->x = x;
+    win->y = y;
+    fldLocation.field_1618 = 0;
+    for (i = 0; i < 200; i++) {
+        if (str[i] == 0x1208) {
+            fldLocation.field_1618 = 1;
+        } else if (str[i] == 0x1103) {
+            break;
+        }
+    }
+    for (id = 0; id < 10; id++) {
+        if (evtMesWinIdList[id] == 0) {
+            break;
+        }
+    }
+    evtMesWinIdList[id] = 1;
+    evtMesWinTable[id] = win;
+    return id;
+}
+#else
 INCLUDE_ASM(evtMesWinCreate);
+#endif
+
+#ifdef NON_MATCHING
+/* 38 of 40 words differ: retest */
+void evtMesWinClose(s32 index)
+{
+    evtMesWin_t *win;
+    evtMesBlock_t *tail;
+    s32 i;
+
+    if (evtMesWinIdList[index] != 1) {
+        return;
+    }
+    evtMesWinIdList[index] = 0;
+    win = evtMesWinTable[index];
+    tail = win->tail;
+    if (win != (evtMesWin_t *)tail) {
+        for (i = 0; i < 10; i++) {
+            if (evtMesWinIdList[i] == 0) {
+                break;
+            }
+        }
+        evtMesWinBuf[i] = 1;
+        evtMesWinSaveTable[i] = win->next;
+        win->tail = win;
+        win->next = tail->next;
+    }
+    evtMesPoolFree(evtMesWinTable[index]);
+}
+#else
 INCLUDE_ASM(evtMesWinClose);
+#endif
 
 #ifdef NON_MATCHING
 /* 18 of 16 words differ: nonmatch by addressing: retail reads the active byte at evtMesWinTable+0x28 (same symbol base), draft uses evtMesWinIdList (separate symbol, +0x28 from table): evtMesWinTable and evtMesWinIdList must be one object in the header */
