@@ -21202,44 +21202,19 @@ typedef struct tmWork890A640P30_tag {  /* efcDekajaInitTargetWork_t.field_30 */
     u8 unused[0x20];
 } tmWork890A640P30_t;  /* 0x20 */
 
+/* cmbFloorHit, cmbFrontHit, cmbHitWork: filled by cmbCheckMapHit; arrays read lhu by index in cmbCheckFloorEvent,
+   cmbCheckFrontEvent and cmbCheckWallExit; pos3 is an 8 byte copy (swl/swr); cmbMovePlayerHit stores hitFlag. */
 typedef struct cmbCheckMapHitWork_tag {
-    s16 pos;
-    s16 value;
-    s16 valueB;
-    s16 valueC;
-    s16 corners;
-    s16 valueE;
-    s16 valueF;
-    u8 pad_e[0x2];
-    s16 valueG;
-    s16 valueH;
-    s16 valueI;
-    u8 pad_16[0x2];
-    s16 valueJ;
-    s16 valueK;
-    s16 valueL;
-    u8 pad_1e[0x2];
-    s16 valueM;
-    s16 valueN;
-    s16 valueO;
-    u8 pad_26[0x2];
-    s32 cellX;
-    s16 valueQ;
-    s16 valueR;
-    s16 cellZ;
-    s16 valueS;
-    s16 valueT;
-    s16 valueU;
-    s16 flags[4];
-    s16 valueV;
-    s16 valueW;
-    s16 valueXB;
-    s16 valueYB;
-    s16 valueZ;
-    s16 valueX;
-    s16 valueY;
-    s16 high;
-} cmbCheckMapHitWork_t;  /* 0x50 */
+    SVECTOR pos;  /* 0x00 */
+    SVECTOR corners[4];  /* 0x08 */
+    u16 cellX[4];  /* 0x28 */
+    u16 cellZ[4];  /* 0x30 */
+    u16 w[4];  /* 0x38 */
+    u16 h[4];  /* 0x40 */
+    u16 areaA[4];  /* 0x48 */
+    SVECTOR pos3;  /* 0x50 */
+    u8 hitFlag;  /* 0x58 */
+} cmbCheckMapHitWork_t;  /* 0x5a */
 
 typedef struct cmbLoadFloorDataCbWork_tag {
     u8 state;  /* 2 */
@@ -31442,17 +31417,6 @@ typedef struct cmbFloorHit_tag {  /* EP 8f34f78 data_is_08e92240, modules fw_cmb
 
 #endif
 
-#ifndef P2_EP
-
-typedef struct cmbCheckFloorEventWork_tag {  /* cmbFloorHit_t.field_0[] */
-    u8 pad_0[0x1];
-} cmbCheckFloorEventWork_t;  /* 0x1 */
-
-typedef struct cmbFloorHit_tag {  /* IS 8e92240 data_is_08e92240, modules fw_cmbi */
-    cmbCheckFloorEventWork_t buf[56];
-} cmbFloorHit_t;  /* 0x38 */
-
-#endif
 
 #ifdef P2_EP
 
@@ -39034,20 +38998,17 @@ typedef struct fldDngEfctInitBuf_tag {
 } fldDngEfctInitBuf_t;  /* 0x1f */
 #ifndef P2_EP
 #endif
+/* cmbPlayerHitTable: cmbMovePlayerHit copies move into a stack fldPlayerMove_t and reads mulPos/mulZ as u16.
+   They stay s32: with s16 + pad the record is 2 aligned and the move copy becomes lwl/lwr. */
+typedef struct cmbPlayerHitTry_tag {
+    fldPlayerMove_t move;  /* 0x0 */
+    s32 mulPos;  /* 0x8 */
+    s32 mulZ;  /* 0xc */
+} cmbPlayerHitTry_t;  /* 0x10 */
+
 typedef struct cmbPlayerHit_tag {
-    s32 value;
-    s32 valueB;
-    s16 valueC;
-    u8 pad_a[0x2];
-    s16 valueD;
-    u8 pad_e[0x2];
-    s32 valueE;
-    s32 valueF;
-    s16 valueG;
-    u8 pad_1a[0x2];
-    s16 valueH;
-    u8 pad_1e[0x2];
-} cmbPlayerHit_t;  /* 0x10 */
+    cmbPlayerHitTry_t try[2];
+} cmbPlayerHit_t;  /* 0x20 */
 #ifndef P2_EP
 typedef struct cmbWork8C9D3F4Rec2_tag {
     u8 unused[0x1e];

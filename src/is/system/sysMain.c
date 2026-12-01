@@ -2287,7 +2287,7 @@ s32 drawGetPictureSizeByte(s32 a1)
     return (u8)drawPictureSizes[a1];
 }
 
-s32 drawGetPictureEntry(s32 index)
+sceGiqPicture_t *drawGetPictureEntry(s32 index)
 {
     return drawPictureTable[index];
 }

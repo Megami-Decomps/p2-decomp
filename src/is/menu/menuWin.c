@@ -237,20 +237,20 @@ INCLUDE_ASM(drawLoadPictureRangeById);
 /* 49 of 54 words differ: retail has null-result exit as trailing block (beqz in delay with lw ra); ours emits exit inline; if(result)/return NULL tried */
 u8 *drawLoadPictureRangeByIdDraw(s32 index)
 {
-    u8 *result;
+    sceGiqPicture_t *result;
     sceGiqImage_t *palette;
     char *clut;
     u32 *dst;
     u32 *src;
     s32 n;
 
-    result = (u8 *)drawGetPictureEntry(index);
+    result = drawGetPictureEntry(index);
     if (result != NULL) {
-        palette = sceGiqPictureGetPalette((sceGiqPicture_t *)result);
+        palette = sceGiqPictureGetPalette(result);
         sceGiqImageGetWidth(palette, 0);
         sceGiqImageGetHeight(palette, 0);
         clut = sysMemZalloc(0x800);
-        src = (u32 *)sceGiqPictureGetPalettePixels((sceGiqPicture_t *)drawGetPictureEntry(index), 0, 0);
+        src = (u32 *)sceGiqPictureGetPalettePixels(drawGetPictureEntry(index), 0, 0);
         dst = (u32 *)clut;
         n = 256;
         do {

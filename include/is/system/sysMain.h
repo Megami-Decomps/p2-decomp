@@ -178,7 +178,7 @@ u8 *drawSetPictureClut(s32 index, s32 a2, s16 a3, s16 a4);
 s32 drawGetPictureClut(s32 index);
 s32 drawGetPictureTintFlag(s32 index);
 s32 drawGetPictureSizeByte(s32 a1);
-s32 drawGetPictureEntry(s32 index);
+sceGiqPicture_t *drawGetPictureEntry(s32 index);
 s32 drawGetInvertClut(s32 a1);
 void drawFreeInvertClut(s32 index);
 s32 drawFindFreePictureSlotCalc(void);
