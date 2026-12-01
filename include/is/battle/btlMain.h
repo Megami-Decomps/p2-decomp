@@ -13,7 +13,7 @@ void datCalcPersonaCombatStats(sysGameRec_t *unit);
 s32 datGetResistId(s16 id);
 s32 datSetupUnitStatsFrom(s16 flags, sysGameRec_t *a2, sysGameRec_t *a3, s32 a4, u8 a5);
 s32 datSetupUnitStats(s16, sysGameRec_t *, u8);
-s32 datSetupPersonaItem(s16 flags, sysGameRec_t *a2, s16 a3, char a4);
+s32 datSetupPersonaItem(s16 flags, sysGameRec_t *a2, s16 a3, u8 a4);
 void datSetupPersona(s16 id, sysGameRec_t *persona, u8 keep);
 u8 *datGetDemonMesName(s16 id);
 char *datGetEnemyName(s16 id);

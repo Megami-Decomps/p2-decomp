@@ -132,7 +132,7 @@ void saveStoreGameNop(void);
 void saveRestoreSys(void);
 s32 saveGetLoadResult(void);
 void saveStoreSys(void);
-void saveDrawText(const u16 *str, s16 x, s16 y);
+void saveDrawText(const u16 *str, s32 x, s32 y);
 void saveRequestConfirmDialogText(const char *text);
 void saveRestoreGame(void);
 void saveRestoreGameNop(void);

@@ -29,6 +29,9 @@ void frmLoadModelCbProcC(u32 a1, s32 a2);
 s32 btlPreloadEntry(btlPreloadEntryWork_t *, unkWorkEp89A7EC4A1_t *);
 void sysUpdatePartyList(void);
 void btlUpdatePreload(void);
+extern u8 sysGameResetUnitsBuf[20];
+extern sysGameRec_t sysGameResetUnitsBufB[6];
+extern s16 sysGameResetUnitsValueB[];
 extern u32 datSkillMesNames[1850];
 extern u32 datPersonaMesNames[677];
 extern u32 datDemonMesNames[737];
@@ -46,10 +49,7 @@ extern itemRec_t datItemRecs[1226];
 extern btlAreaPackWork_t *btlAreaPackWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 sysGameResetUnitsBuf[16];
-extern u8 sysGameResetUnitsBufB[514];
 extern u8 sysSetupPartyStatsBuf[6];
-extern u16 sysGameResetUnitsValueB[1];
 extern u8 sysGameResetUnitsValueBEnd[454];
 extern u8 D_08C61A37[69];
 extern u8 itemFindArcanaByIndexBuf[2];

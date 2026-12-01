@@ -351,7 +351,7 @@ s32 utlPoolAlloc(utlPool_t *);
 s32 utlPoolUpdate(utlPool_t *);
 s32 utlPoolCount(utlPool_t *);
 void fldObjShadowsInit(fldObjShadowTable_t *table, s32 count, s32 buf0, s32 buf1);
-s32 fldObjShadowAdd(s32, s16);
+s32 fldObjShadowAdd(s32 a1, s32 a2);
 void fldObjShadowSetFlags(s16 index, s16 flags);
 void fldObjShadowClearFlags(s16 a1, s16 a2);
 void fldObjShadowReset(s16 index);

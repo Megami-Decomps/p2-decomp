@@ -859,8 +859,7 @@ typedef struct qstDeletePhaseWork_t {
     s32 cur_rec;  /* 0x308 index into rec, read by 218 functions */
     qstPhaseBackup_t rec[64];  /* 0x30c */
     qstPhaseBackup_t editRec;  /* 0x13ba0c edit copy of one rec, committed by 08a32148 */
-    u32 msgValue;  /* 10fn rw also +1:1,+2:1,+3:1 */
-    u8 msgValueUnused[0xf4];
+    union { u8 qstGetSpeakerBufBuf[0x20]; u32 field_1408e8w[8]; }; u8 unused[0xd8];  /* as IS arm */
     u16 sceneEditMsgValue[2];  /* 2fn w */
     u32 sceneEditMsgValueUnused;  /* 2fn w */
     u8 textBufBuf[4];  /* 4fn rw also +1:1,+2:1,+3:1 */
@@ -1550,18 +1549,18 @@ typedef struct ttlWork_tag {
     u32 installDrawInstallValue; /* 1fn r EP 0x40 (1/1 votes) */
     u8 pad_40[0x44];
     u32 fadeAlpha; /* 3fn rw EP 0x8c (1/1 votes) */
-    u32 savedEmitterX; /* 6fn rw EP 0xb8 (1/2 votes) */
-    u32 emitterY; /* 5fn rw EP 0xbc (1/2 votes) */
-    u32 emitterAngle; /* 2fn rw EP 0x90 (1/1 votes) */
-    u32 emitterAlpha; /* 3fn rw EP 0xb4 (1/2 votes) */
+    f32 savedEmitterX; /* 6fn rw EP 0xb8 (1/2 votes) */
+    f32 emitterY; /* 5fn rw EP 0xbc (1/2 votes) */
+    f32 emitterAngle; /* 2fn rw EP 0x90 (1/1 votes) */
+    f32 emitterAlpha; /* 3fn rw EP 0xb4 (1/2 votes) */
     u8 flags; /* 5fn rw EP 0xc4 (1/2 votes) */
     u8 pad_99[0x3];
     u32 animTimer; /* 4fn rw EP 0xc0 (1/2 votes) */
     u32 modeTitleFlagC; /* 1fn rw */
     u32 modeTitleCount; /* 1fn rw */
-    u32 flashX; /* 2fn w EP 0xb0 (1/1 votes) */
-    u32 flashY; /* 2fn w EP 0xc8 (1/1 votes) */
-    u32 flashAngle; /* 2fn rw EP 0xd0 (1/1 votes) */
+    f32 flashX; /* 2fn w EP 0xb0 (1/1 votes) */
+    f32 flashY; /* 2fn w EP 0xc8 (1/1 votes) */
+    f32 flashAngle; /* 2fn rw EP 0xd0 (1/1 votes) */
     u32 flag; /* 3fn rw EP 0xd8 (1/1 votes) */
     u32 valueS; /* 1fn w EP 0xac (1/1 votes) */
     u8 pad_bc[0x6];
@@ -2475,14 +2474,7 @@ typedef struct btlWork_tag {  /* EP ptr 8edf550, alloc [536] */
     s32 selWinState;  /* 10 */
     struct menuWin_tag *menuWin;  /* 3 */
     s32 str;  /* 1 */
-    s32 slot;  /* 2 */
-    u8 pad_130[0x14];
-    s32 picturesValue;  /* 1 */
-    u8 pad_148[0x14];
-    s32 buf;  /* 3 */
-    u8 pad_160[0x8];
-    s32 emotionsValue;  /* 2 */
-    u8 pad_16c[0xc];
+    s32 slot[6]; s32 picturesValue[6]; s32 buf[3]; s32 emotionsValue[4];  /* IS count[6] picId[6] picUsed[3] countB[4] */
     s32 count;  /* 1 */
     s32 angerCount;  /* 1 */
     s32 fearCount;  /* 1 */
@@ -6481,7 +6473,7 @@ typedef struct criFsLoaderResolveFileWork_tag {
     void * deviceId;  /* 6 */
     s32 io;  /* 4 */
     s32 priority;  /* 4 */
-    u8 pad_ac[0x8];
+    s32 apiLock; u8 pad_b0[0x4];  /* criAtomic_Swap lock, as IS criFsLoaderDestroyWork_t.apiLock */
     u8 flag;  /* 6 */
     s8 valueD;  /* 4 */
     u8 valueE;  /* 2 */
@@ -39155,10 +39147,17 @@ typedef struct fldSetupQuestPackBuildInit_tag {
 } fldSetupQuestPackBuildInit_t;  /* 0xc */
 #ifndef P2_EP
 #endif
+#ifdef P2_EP
+typedef struct fldSetupQuestPackWork_tag {
+    u8 pad_0[0x294];  /* EP quest record has 4 more bytes before value */
+    s32 value;
+} fldSetupQuestPackWork_t;  /* 0x298 */
+#else
 typedef struct fldSetupQuestPackWork_tag {
     u8 pad_0[0x290];
     s32 value;
 } fldSetupQuestPackWork_t;  /* 0x294 */
+#endif
 #ifndef P2_EP
 #endif
 typedef struct fldSetupQuestPackWorkB_tag {
@@ -39402,15 +39401,15 @@ typedef struct dbgTimWorkPR10804CRecP_tag {
 } dbgTimWorkPR10804CRecP_t;  /* 0x4 */
 #endif
 typedef struct ttlUpdateParticlesWork_tag {
-    s32 alpha;
+    f32 alpha;
     s32 scale;
     s32 scaleStep;
-    s32 x;
-    s32 y;
-    s32 speedX;
-    s32 speedY;
-    s32 accelY;
-    s32 fade;
+    f32 x;
+    f32 y;
+    f32 speedX;
+    f32 speedY;
+    f32 accelY;
+    f32 fade;
 } ttlUpdateParticlesWork_t;  /* 0x24 */
 #ifndef P2_EP
 #endif
@@ -42683,6 +42682,7 @@ typedef struct sysRequest_tag {  /* sysRequestKind block */
     u8 *shopMode;
     s32 saveArg;
 } sysRequest_t;  /* 0x14 */
+typedef struct drawSpriteRect_tag { s32 sprite; s16 x; s16 y; s16 w; s16 h; } drawSpriteRect_t;  /* 12-byte sprite table entry copied to the stack (EP fclPersonaDeleteDraw, cmpPersonaDrawCardInfo); same shape as btlFusionCutInSprite_t */
 #ifdef P2_EP
 typedef struct shopMemberSlots_tag {  /* 8d95e78: per-member shop rows, count at 0x70 */
     s32 state[7];

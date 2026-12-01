@@ -5,14 +5,14 @@
 #include "common.h"
 
 void ttlInitWork(void);
-s32 ttlSetStepFlag(void);
-s32 ttlAddParticle(s32 a1, s32 a2);
+void ttlSetStepFlag(void);
+void ttlAddParticle(s32 a1, s32 a2);
 u32 ttlUpdateParticles(void);
-u32 ttlUpdateLogoMoves(void);
-s32 ttlUpdateFadeIn(void);
-ttlWork_t *ttlUpdateItemMoves(void);
-ttlWork_t *ttlUpdateFlash(void);
-u32 ttlUpdateCursorMove(void);
+void ttlUpdateLogoMoves();
+void ttlUpdateFadeIn();
+void ttlUpdateItemMoves(void);
+void ttlUpdateFlash(void);
+void ttlUpdateCursorMove();
 void ttlDrawParticles(void);
 s32 ttlDraw(void);
 s32 ttlInitConfigWin(menuWin_t *win);

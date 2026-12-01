@@ -18,7 +18,7 @@ s32 dbgGetMenuShowFlag(void);
 void *fileLoadPackRetry(const char *path, s32 size, s32 sig);
 s32 btlLoadPictureFile(u32 *a1, s32 index, s32 a3);
 void drawGetPictureSize(s32 *w, s32 *h, s32 index);
-s32 dbgDrawStr(u8 *a1, float a2, float a3);
+s32 dbgDrawStr(const char *str, float x, float y);
 u32 *dbgGetDungeonEntry(s32);
 s32 dbgCharViewLoadEntry(dbgCharViewLoadEntryWork_t *, dbgCharViewLoadEntryWorkB_t *);
 void dbgMenuUpdateLoad(void);
