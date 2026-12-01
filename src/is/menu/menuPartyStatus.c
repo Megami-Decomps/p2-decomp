@@ -101,9 +101,9 @@ INCLUDE_ASM(menuGetBattlePartyStatusSetValueDraw);
 INCLUDE_ASM(menuDrawPartyStatusSlot);
 INCLUDE_ASM(menuGetPartyMoveStatusCalc);
 
-s32 *menuGetPartyMoveStatus(s32 index)
+menuPartyMove_t *menuGetPartyMoveStatus(s32 index)
 {
-    return &menuResetPartyMoveStatusBufB[34 * index];
+    return &menuResetPartyMoveStatusBufB[index];
 }
 
 s32 evtGetPartyMoveState(void)

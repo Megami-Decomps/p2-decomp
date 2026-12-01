@@ -51,7 +51,7 @@ INCLUDE_ASM(evtQuakeSetLevel);
 /* 83 of 96 words differ: header gaps: evtQuakeData_t MATRIX at 0x4 (x/y/z are mat.t[]), timers s8; move loaded before the level test */
 void evtQuakeUpdate(void)
 {
-    evtQuakeWork_t *work = evtQuakeWork;
+    evtQuakeMove_t *work = evtQuakeWork;
     evtQuakeMove_t *move = evtQuakeMove;
     evtQuakeData_t *data;
     s32 level;

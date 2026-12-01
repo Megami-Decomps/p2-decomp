@@ -1578,6 +1578,26 @@ typedef struct menuMove_tag {
     s32 alphaStep;
 } menuMove_t;  /* 0x34 */
 
+typedef struct menuPartyMove_tag {  /* menuResetPartyMoveStatusBufB[5]: party panel slide */
+    u8 pad_0[0x4];  /* only cleared */
+    s32 x;  /* 16.16 */
+    s32 y;  /* 16.16 */
+    u8 pad_c[0x8];
+    s32 state;  /* 1 moving */
+    s32 scale;  /* 0xc0000 on start */
+    u8 pad_1c[0x4];
+    s32 value20;  /* -1 on start */
+    u8 pad_24[0x18];
+    s32 destX;
+    s32 destY;
+    s32 delay;
+    u8 pad_48[0xc];
+    s32 frames;
+    s32 dx;
+    s32 dy;
+    u8 pad_60[0x28];
+} menuPartyMove_t;  /* 0x88 */
+
 
 typedef struct ttlAddParticleWork_tag {  /* element of menuStaffCreditWork_t at 0xb0 */
     float percent;  /* 5 */
@@ -4678,7 +4698,7 @@ typedef struct evtInitFadeWorkB_tag {
 } evtInitFadeWorkB_t;  /* 0x18 */
 typedef struct evtInitFadeWorkC_tag {
     evtInitFadeWork_t *p0;
-    evtInitFadeWork_t *p1;
+    s32 radius;  /* hit box half size */
     evtStartScriptsWorkB_t d8;
     evtStartScriptsWorkB_t dc;
     u8 flag;
@@ -5431,10 +5451,12 @@ typedef struct sndStream_tag {
     s32 index;                  /* current track */
     s32 active;                 /* 1 after the thread started */
     s32 thread;                 /* SceUID of "thread BGM" */
-    s32 file;                   /* +0x20 passed to sndStreamOpen as its out arg */
-    u8 pad_24[0xc];
+    s32 file;                   /* +0x20 passed to sndStreamOpen as its out arg; sceAtracReleaseAtracID */
+    s32 fd;                     /* SceUID: sceIoClose, sceIoReadAsync, sceIoPollAsync */
+    s64 res;                    /* sceIoPollAsync result, lseek offset */
     s32 eventFlag;              /* sceKernelSetEventFlag(.., 2) */
-    u8 pad_34[0xc];
+    s32 streamNo;
+    u8 pad_38[0x8];
     s32 flag;
     s32 paused;
     s32 threadBgmFlag;                 /* set 1 */
@@ -11069,8 +11091,9 @@ typedef struct bjPlayer_tag {
 } bjPlayer_t;  /* 0x278, merged 2 */
 #endif
 
-typedef struct evtQuakeMove_tag {
-    u8 pad_0[0x8];
+typedef struct evtQuakeMove_tag {  /* one 0x3C block: evtQuakeInit stores a0 to evtQuakeWork and evtQuakeMove */
+    s32 level;
+    struct evtQuakeData_tag *data;
     u8 targetTimer;  /* 6 */
     u8 bounceTimer;  /* 12 */
     u8 pad_a[0x2];
@@ -11085,7 +11108,8 @@ typedef struct evtQuakeMove_tag {
     s32 baseX;  /* 4 */
     s32 baseY;  /* 4 */
     s32 baseZ;  /* 4 */
-} evtQuakeMove_t;  /* 0x38 */
+    u8 pad_38[0x4];
+} evtQuakeMove_t;  /* 0x3c */
 
 #ifdef P2_EP
 typedef struct btlFusionParticle_tag {
@@ -22517,7 +22541,7 @@ typedef struct unkWork88D846CP14_tag {
 #endif
 
 typedef struct evtMesPoolInitWork_tag {  /* IS evtMesPool 08cede5c: message block pool head */
-    evtMesBlock_t *next;  /* 0x0 lw/sw: Init, Alloc, Free */
+    u32 next;  /* 0x0 lw/sw: Init, Alloc, Free; free block address, -1 ends */
     s32 count;  /* 0x4 lw/sw: free blocks */
     u32 blockSize;  /* 0x8 sw: Init */
 } evtMesPoolInitWork_t;  /* 0xc */
@@ -27339,7 +27363,7 @@ typedef struct sprObjFuncTablePtrE_tag {
 } sprObjFuncTablePtrE_t;  /* 0xc0 */
 
 typedef struct sprObjFuncTableWorkE_tag {
-    sprObjFuncTablePtrE_t * obj;  /* 6 */
+    sprObj_t *obj;  /* 6 */
     void * frameEntry;  /* 2 */
 } sprObjFuncTableWorkE_t;  /* 0x8, merged 5 */
 
@@ -33812,7 +33836,8 @@ typedef struct movQueryStreamWork_tag {
 
 typedef struct movReadRingbufferWork_tag {
     s32 anim;  /* 4 */
-} movReadRingbufferWork_t;  /* 0x4 */
+    char name[0x44];  /* strcmp with "disc0:" */
+} movReadRingbufferWork_t;  /* 0x48 */
 
 typedef struct btlMenuAttackTargetWaitOpenWork_tag {
     s32 value;  /* 8 */
@@ -42030,9 +42055,11 @@ typedef struct movThreadArgs_tag {
 
 #ifndef P2_EP
 typedef struct fldGroupPictures_tag {
-    u8 pad_0[0x2];
+    s16 id;
     u8 value;
-    u8 pad_3[0x5];
+    u8 pad_3;
+    s16 x;
+    s16 y;
     s32 index;
 } fldGroupPictures_t;
 #endif

@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void evtQuakeInit(evtQuakeWork_t *a1);
+void evtQuakeInit(evtQuakeMove_t *a1);
 evtMainWork_t **evtQuakeGetCamera(void);
 void evtQuakeSetTarget(s32 level);
 void evtQuakeSetLevel(s32 level);
@@ -90,7 +90,7 @@ s32 evtMesCtrl_Glyph(evtMesWin_t *win, s32 a2, u32 *a3);
 void evtDbufInit(s32 *buf, s32 base, s32 size);
 s32 evtDbufSwap(s32 *buf);
 s32 evtDbufAlloc(u32 *a1, evtDbufAllocWork_t *a2, s32 a3);
-void evtMesPoolInit(evtMesPoolInitWork_t *pool, evtMesBlock_t *mem, u32 size, u32 blockSize);
+void evtMesPoolInit(evtMesPoolInitWork_t *pool, u32 *mem, u32 size, u32 blockSize);
 s32 evtPoolPop(u32 *a1, evtPoolPopWork_t *a2);
 void evtPoolPush(evtPoolPushWork_t *pool, evtBlock_t *block);
 s32 evtPoolPopNode(u32 *a1, evtPoolPopNodeWork_t *a2);
@@ -300,7 +300,7 @@ extern fldCmdEntry_t fldCmdTable3[264];
 extern fldCmdEntry_t fldCmdTable1[264];
 extern fldCmdEntry_t fldCmdTable2[264];
 extern s16 fldGroupBnpTable[43][4];
-extern evtQuakeWork_t *evtQuakeWork;
+extern evtQuakeMove_t *evtQuakeWork;
 extern evtQuakeMove_t *evtQuakeMove;
 extern evtAtexPool_t *evtAtexWork;
 extern evtAtexPool_t *evtAtexBuf;

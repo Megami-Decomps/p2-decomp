@@ -27385,9 +27385,6 @@ data	08ceb280	menuPartyStatusCursorBlink	reader	refs=menuUpdateCursorBlink,menuD
 data	08ceb284	menuBattlePartyStatusBuf	reader	refs=menuResetBattlePartyStatus
 data	08ceb404	menuFacilityPartyStatusBuf	unrecorded	
 data	08ceb6ac	menuResetPartyMoveStatusBufB	accessor	accessor=menuResetPartyMoveStatus;role=buf
-data	08ceb6b0	menuSetPartyMoveStatusModeBuf	accessor	accessor=menuSetPartyMoveStatusMode;role=buf
-data	08ceb6c0	evtPartyMoveBuf	reader	refs=evtSelectWaitPartyMoves
-data	08ceb6e8	menuSetPartyMoveStatusModeBufB	accessor	accessor=menuSetPartyMoveStatusMode;role=buf
 data	08ceb954	menuBattlePartyStatus	reader	refs=menuResetBattlePartyStatus,memset
 data	08ceb958	menuPartyPanels	reader	refs=menuDrawBattlePartyStatus,menuInitOrderPartyPanels
 data	08ceb968	menuSetPartyStatusShownBuf	accessor	accessor=menuSetPartyStatusShown;role=buf

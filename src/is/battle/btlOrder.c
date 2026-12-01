@@ -1049,12 +1049,12 @@ INCLUDE_ASM(sprObjFree);
 /* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */
 s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
 {
-    sprObjFuncTablePtrE_t *result;
+    sprObj_t *result;
     u32 flags;
 
     result = a1->obj;
     flags = result->flags;
-    result->flagsUnused[2] = 3;
+    result->sprObjCreateState = 3;
     result->flags = flags | 4;
     return (s32 *)result;
 }
@@ -1064,10 +1064,10 @@ INCLUDE_ASM(sprObjFuncTableSetId1);
 
 s32 sprObjFuncTableSetId2(sprObjFuncTableWorkE_t *a1)
 {
-    sprObjFuncTablePtrE_t *obj = a1->obj;
+    sprObj_t *obj = a1->obj;
     u32 flags = obj->flags;
 
-    obj->flagsUnused[2] = 0;
+    obj->sprObjCreateState = 0;
     obj->flags = flags | 4;
     return obj->flags;
 }
@@ -1181,7 +1181,7 @@ INCLUDE_ASM(sprPoolUpdateObjs);
 /* 38 of 63 words differ: register allocation of frame address chain; sprObj_t *o = &pool->obj[id] tried */
 s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
 {
-    sprObjFuncTablePtrE_t *obj = a1->obj;
+    sprObj_t *obj = a1->obj;
     sprPool_t *pool;
     sprAnimEntry_t *anim;
     u8 *frame;
@@ -1192,13 +1192,13 @@ s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
     sprObj_t *o;
 
     n = 1;
-    obj->flagsUnused[42]++;
+    obj->frame++;
     pool = fldCharaSprPool;
     obj->flags &= ~0x10;
     obj = a1->obj;
-    id = *(s16 *)obj->flagsUnused;
+    id = obj->id;
     anim = obj->sprAnimEntry;
-    frame = (u8 *)anim + anim[obj->flagsUnused[43]].frameOffset + obj->flagsUnused[42] * 8;
+    frame = (u8 *)anim + anim[obj->sprAnimEntryIndex].frameOffset + obj->frame * 8;
     a1->frameEntry = frame;
     dur = frame[2];
     o = &pool->obj[id];
@@ -1215,8 +1215,8 @@ s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
         }
         n = dur / speed;
     }
-    obj->flagsUnused[40] = n;
-    a1->obj->flagsUnused[2] = 1;
+    obj->counter = n;
+    a1->obj->sprObjCreateState = 1;
     return 1;
 }
 #else

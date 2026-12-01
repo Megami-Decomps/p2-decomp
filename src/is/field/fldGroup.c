@@ -707,7 +707,7 @@ s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
         }
         dz = a1->z - p0->d0[1].h[0];
         dx = a1->x - p0->d0[0].h[0];
-        if (SquareRoot0(dz * dz + dx * dx) < (s32)&next->p1[2].next) {
+        if (SquareRoot0(dz * dz + dx * dx) < next->radius + 32) {
             break;
         }
     }
