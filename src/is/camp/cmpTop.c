@@ -66,12 +66,12 @@ INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
 #endif
 
 #ifdef NON_MATCHING
-/* 3 of 37 words differ: drafted void; retail ORs into v0 and keeps it at the non-zero exit, so it probably returns result in that path; also spurious symbol func_0887C4CC in target */
+/* 2 of 37 words differ: drafted void; retail ORs into v0 and keeps it at the non-zero exit, so it probably returns result in that path; also spurious symbol func_0887C4CC in target */
 void cmpTopWaitOpenBarsIn(u32 *a1)
 {
     s32 busy;
 
-    busy = menuWinUpdateOpen(a1);
+    busy = menuWinUpdateOpen((menuWin_t *)a1);
     if (!evtGetPartyMoveState()) {
         menuSetPartyMoveStatusMode(1);
     }

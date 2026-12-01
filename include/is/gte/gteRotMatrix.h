@@ -5,7 +5,7 @@
 #include "common.h"
 
 void gteSinCos(s32 axis, s32 angle, MATRIX *m);
-s32 gteRotMatrixOrder(s32 p0, s16 *p1, u16 *p2);
+void gteRotMatrixOrder(s32 p0, s16 *p1, MATRIX *out);
 u16 *RotMatrixZYX(s16 *p0, u16 *p1);
 u16 *RotMatrixZXY(s16 *p0, u16 *p1);
 u16 *RotMatrixYZX(s16 *p0, u16 *p1);

@@ -245,7 +245,7 @@ extern btlEffectPoolWork_t sysModeBattleBufB;
 extern s32 btlQuoteVoiceId;
 extern s16 btlQuoteVoiceChar;
 extern u8 btlFusionFlags[112];
-extern s32 btlFusionFlagMode;
+extern u32 btlFusionFlagMode;
 extern s32 btlFusionListCount;
 extern btlFusion_t btlFusionQueue[6];
 extern btlFusion_t btlFusionList[6];

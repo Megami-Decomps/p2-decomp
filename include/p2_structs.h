@@ -1710,7 +1710,7 @@ typedef enum {
 #ifdef P2_EP
     SAVE_KIND_IS,
 #endif
-} saveKind;
+} saveKind_t;
 
 /* ---- third pass (handoffs/struct-recovery-3.md): global pointer roots and effect system ---- */
 /* utlPool: utlPoolInit(pool, count, size, init, update) (IS 088fe6cc, EP 089177a0); elements follow the header,
@@ -23786,6 +23786,61 @@ typedef struct fldPlayerMove_tag {
     u8 pad_6[0x2];
 } fldPlayerMove_t;  /* 0x8 */
 #endif
+/* player mark sprite (IS cmbPlayerSprPos 08e9232c): world position, depth, screen position */
+typedef struct cmbPlayerSpr_tag {
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 pad_6[0x2];
+    s32 depth;
+    s32 otz;
+    s32 otzBias;
+    s16 screenX;
+    s16 screenY;
+} cmbPlayerSpr_t;  /* 0x18 */
+/* field fade state (IS fldFadeActive 08e9243c) */
+typedef struct fldFadeWork_tag {
+    s32 active;
+    s32 value;
+    u8 pad_8[0x10];
+    s32 valueB;
+} fldFadeWork_t;  /* 0x1c */
+/* player rotation, camera offset, move and coordinate block (IS fldInitPlayerValueB 08e93d38) */
+typedef struct fldPlayerCoord_tag {
+    s32 initValue[4];
+    s16 rot[3];
+    u8 pad_16[0x2];
+    s32 camOffset[3];
+    u8 pad_24[0x4];
+    fldPlayerMove_t move;
+    u8 pad_30[0x4];
+    fldObjCalcMatrixWork_t coord;
+} fldPlayerCoord_t;  /* 0xa8 */
+/* place name banner (IS menuPlaceNameShown 08d03de8) */
+typedef struct menuPlaceName_tag {
+    s32 shown;
+    s32 value;
+    s8 debugWarpFlag;
+    u8 pad_9[0x3];
+    s32 x;
+    u8 pad_10[0xc];
+    s32 valueB;
+} menuPlaceName_t;  /* 0x20 */
+typedef struct sndSeFade_tag {
+    s32 step;
+    s32 vol;
+    s32 target;
+    s32 bank;
+    s32 note;
+} sndSeFade_t;  /* 0x14 */
+/* prim list header passed to fldSetPrimPtrNopV, two per list (indexed by fldWarpFadeIndex) */
+typedef struct fldPrimList_tag {
+    s32 value;
+    s32 buf;
+    s32 valueB;
+    s32 valueC;
+    s32 valueD;
+} fldPrimList_t;  /* 0x14 */
 
 typedef struct cmbLoadMapEntryWork_tag {
     u8 value;  /* 2 */

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
@@ -163,7 +164,26 @@ void movSetFrameCount(s32 a1)
 }
 
 INCLUDE_ASM(movCheckBeforeEnd);
+
+#ifdef NON_MATCHING
+/* 2 of 15 words differ: retest */
+s32 movCheckBeforeEndSet(movQueue_t *a1, u32 *a2)
+{
+  s32 last;
+  s32 size;
+  last = a1->last;
+  size = a1->size;
+  if (last - size > 0)
+  {
+    *a2 = a1->pts[a1->tail];
+    return last - size;
+  }
+  return 0;
+}
+#else
 INCLUDE_ASM(movCheckBeforeEndSet);
+#endif
+
 INCLUDE_ASM(movResetPlayState);
 
 s32 movResetPlayStateSet(movQueueB_t *a1, u32 *a2)
@@ -276,7 +296,22 @@ INCLUDE_ASM(saveUtilityDeleteUpdate);
 INCLUDE_ASM(saveGetMsFreeSize);
 INCLUDE_ASM(saveRequestMsgDialog);
 INCLUDE_ASM(saveRequestConfirmDialog);
+
+#ifdef NON_MATCHING
+/* 32 of 29 words differ: retest */
+s32 saveProcWaitAutoLoad(void)
+{
+    if (saveUtilitySavedataWork.saveProcB.get(&saveUtilitySavedataWork.saveProcB, 0))
+        return 0;
+    saveStatus = 26;
+    ((void (*)(saveProc_t *, s32, s32 (*)()))saveUtilitySavedataWork.saveProc.clear)(
+        &saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
+    return 1;
+}
+#else
 INCLUDE_ASM(saveProcWaitAutoLoad);
+#endif
+
 INCLUDE_ASM(saveProcWaitOk);
 INCLUDE_ASM(saveProcWaitSave);
 INCLUDE_ASM(saveProcWaitError);
@@ -346,7 +381,85 @@ s32 saveCheckSavePending(void)
 }
 
 INCLUDE_ASM(saveCheckDir);
+
+#ifdef NON_MATCHING
+/* 345 of 346 words differ: full C; 512-byte msg copies written as memcpy (retail inlines word copy with align check, likely struct assign of 512 byte type); params cast needs gap msgDialogParams */
+void saveMsgDialogUpdate(s32 draw)
+{
+    s32 status;
+
+    if (!saveMsgDialogActive) {
+        return;
+    }
+    if (draw) {
+        sceGuSync(0, 0);
+    }
+    if (saveMsgDialogState == 2) {
+        status = sceUtilityMsgDialogGetStatus();
+        if (status == 2) {
+            sceUtilityMsgDialogUpdate(1);
+        } else if (status == 3) {
+            sceUtilityMsgDialogShutdownStart();
+            saveMsgDialogState++;
+        }
+    } else if (saveMsgDialogState == 3) {
+        if (!sceUtilityMsgDialogGetStatus()) {
+            saveMsgDialogDone = 1;
+            saveMsgDialogState = 0;
+            saveMsgDialogActive = 0;
+        }
+    } else if (saveMsgDialogState == 1) {
+        if (sceUtilityMsgDialogGetStatus() == 2) {
+            saveMsgDialogState++;
+        }
+    } else {
+        memset(&saveUtilitySavedataWork.msgDialogParams, 0, 0x2C4);
+        saveUtilitySavedataWork.msgDialogParams = 708;
+        saveUtilitySavedataWork.msgDialogUpdateValueB = 17;
+        saveUtilitySavedataWork.msgDialogUpdateValueC = 19;
+        saveUtilitySavedataWork.msgDialogUpdateValueD = 18;
+        saveUtilitySavedataWork.msgDialogUpdateValueE = 16;
+        saveUtilitySavedataWork.msgDialogValue = 0;
+        saveUtilitySavedataWork.msgDialogUpdateValue = 0;
+        switch (saveMsgDialogCode) {
+        case -2146368637:
+            sprintf((char *)saveUtilitySavedataWork.src, saveMesSaveNoSpace, 256);
+            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveUtilitySavedataWork.src, 512);
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            break;
+        case -2146363134:
+            sprintf((char *)saveUtilitySavedataWork.src, saveMesInstallNoSpace,
+                    &saveUtilitySavedataWork.installStartInstallValueUnused[1176]);
+            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveUtilitySavedataWork.src, 512);
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            break;
+        case 65280:
+            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesParentalLock, 512);
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            break;
+        case 65281:
+            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesInstallLoadFailed, 512);
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            break;
+        case 2:
+            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesSaveSleepFailed, 512);
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            break;
+        default:
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].eventFlag = saveMsgDialogCode;
+            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 0;
+            break;
+        }
+        saveUtilitySavedataWork.msgDialogUpdateValueF = 0;
+        if (!sceUtilityMsgDialogInitStart((pspUtilityMsgDialogParams *)&saveUtilitySavedataWork.msgDialogParams)) {
+            saveMsgDialogState++;
+        }
+    }
+}
+#else
 INCLUDE_ASM(saveMsgDialogUpdate);
+#endif
+
 INCLUDE_ASM(saveInstallMsgUpdate);
 
 s32 saveCheckInstallStarted(void)
@@ -461,7 +574,20 @@ INCLUDE_ASM(saveLoadMain);
 INCLUDE_ASM(saveProcListLoadRetry);
 INCLUDE_ASM(saveAutoDeleteMain);
 INCLUDE_ASM(saveDeleteSuspendWait);
+
+#ifdef NON_MATCHING
+/* 12 of 21 words differ: retest */
+void saveInitListDelete(void)
+{
+    saveInitParam(PSP_UTILITY_SAVEDATA_LISTDELETE, NULL, 0);
+    sceUtilitySavedataInitStart((SceUtilitySavedataParam *)&saveUtilitySavedataWork.params);
+    saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcListDelete);
+    saveStatus = 26;
+}
+#else
 INCLUDE_ASM(saveInitListDelete);
+#endif
+
 INCLUDE_ASM(saveInitAutoLoad);
 INCLUDE_ASM(saveAutoLoadMain);
 INCLUDE_ASM(saveProcLoadErrorRetry);
@@ -481,7 +607,7 @@ INCLUDE_ASM(saveProcConfirmListSave);
 INCLUDE_ASM(saveInitAutoSave);
 INCLUDE_ASM(saveAutoSaveWait);
 
-s32 saveAutoSave(saveKind kind)
+s32 saveAutoSave(saveKind_t kind)
 {
     return saveAutoSaveWait(kind, 0);
 }

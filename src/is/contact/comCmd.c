@@ -438,7 +438,16 @@ INCLUDE_ASM(comCmd_GETFOOL);
 INCLUDE_ASM(comCmd_GETFREE);
 INCLUDE_ASM(comCmd_DLGNGON);
 INCLUDE_ASM(comCmd_DLGNGOFF);
+
+#ifdef NON_MATCHING
+/* 6 of 6 words differ: retest */
+u32 comCmd_REACTEND(void)
+{
+    return comCmdFlags &= ~2;
+}
+#else
 INCLUDE_ASM(comCmd_REACTEND);
+#endif
 
 s32 comCmd_TALKEND(void)
 {

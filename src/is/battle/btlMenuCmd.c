@@ -25,8 +25,6 @@ INCLUDE_ASM(btlMenuAttackInitTarget);
 INCLUDE_ASM(btlMenuAttackTargetEnd);
 INCLUDE_ASM(btlMenuAttackUpdateTarget);
 
-#ifdef NON_MATCHING
-/* 1 of 34 words differ: code matches; only diff is j to spurious symbol func_0892D1C8 (=btlGetSkillErrorMes+0x20) in the target, remove that symbol */
 s32 btlGetSkillErrorMes(datSkill skillId)
 {
     s16 id = skillId;
@@ -39,9 +37,6 @@ s32 btlGetSkillErrorMes(datSkill skillId)
     }
     return 16;
 }
-#else
-INCLUDE_ASM(btlGetSkillErrorMes);
-#endif
 
 INCLUDE_ASM(btlCmdListCheck_Skill);
 

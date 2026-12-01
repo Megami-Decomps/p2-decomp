@@ -399,7 +399,17 @@ INCLUDE_ASM(btlFusionEnableFlagCopy);
 INCLUDE_ASM(btlFusionAddQueue);
 INCLUDE_ASM(btlFusionRemoveQueueBySpell);
 INCLUDE_ASM(btlFusionRemoveQueue);
+
+#ifdef NON_MATCHING
+/* 6 of 6 words differ: retest */
+void btlFusionSetUsed(void)
+{
+    btlFusionFlagMode |= 1;
+}
+#else
 INCLUDE_ASM(btlFusionSetUsed);
+#endif
+
 INCLUDE_ASM(btlCheckIdAlias);
 
 s32 btlFusionGetListCount(void)

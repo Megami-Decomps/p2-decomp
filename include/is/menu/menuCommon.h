@@ -283,7 +283,6 @@ extern u8 evtSelectDrawBoxBufB[24];
 extern u8 ttlLogoStepTable[24];
 extern u8 ttlLogoFadeColorTable[24];
 extern u8 ttlLogoPosTable[32];
-extern u8 drawButtonPromptTable[48];
 extern u8 menuMoneyWinLayout[2064];
 extern u8 ttlStepTable[32];
 extern s32 menuMesPicAltMode;

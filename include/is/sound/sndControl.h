@@ -84,6 +84,7 @@ extern s32 sndEventBgmTable[369];
 extern u16 sndUnitSlotTable[12][3];
 extern s16 sndUnitBankTable[480];
 extern s16 sndUnitIdList[];
+extern sndSeFade_t sndSeFadeList[16];
 extern s32 sndNoteKey;
 extern SceUID sndThreadId;
 extern sceSsBindSoundDataWork_t sndBankSsData;

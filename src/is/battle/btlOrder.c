@@ -898,7 +898,7 @@ void btlClearCmdMenuPersonaWork(void)
 
 INCLUDE_ASM(btlOrderMenuDraw);
 
-s32 func_088F66B4(saveKind kind)
+s32 func_088F66B4(saveKind_t kind)
 {
     return btlOrderMenuDraw(kind, 0);
 }

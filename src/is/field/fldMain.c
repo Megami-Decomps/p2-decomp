@@ -5,6 +5,8 @@
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(fldAllocMapWork);
 INCLUDE_ASM(fldFreeMapWork);
@@ -34,7 +36,7 @@ s32 fldGetTexPagePicture(u16 page, u32 flags, u16 v)
 INCLUDE_ASM(fldSetTexPage);
 
 #ifdef NON_MATCHING
-/* 40 of 47 words differ: tv fields u16 loads ok; retail ext $x,7,9 for v>>7 (srl emitted); 12*a2 scheduling differs; 38 words */
+/* 38 of 47 words differ: tv fields u16 loads ok; retail ext $x,7,9 for v>>7 (srl emitted); 12*a2 scheduling differs; 38 words */
 s32 fldApplyTexPageFT4(drawCmd_t *a1, s32 a2)
 {
     u16 v = a1->tv[0].v;
@@ -105,7 +107,47 @@ s32 fldGetAnalogMax(void)
 }
 
 INCLUDE_ASM(fldCheckDrawMapIcon);
+
+#ifdef NON_MATCHING
+/* 5 of 85 words differ: 5 words: sysGetConfig(7) branch sense inverted (gcc puts the swapped pair first); tried defaults+if and if/else; void per proto_fixes */
+void fldCheckTurnInput(void)
+{
+    s32 left;
+    s32 right;
+
+    if (sysGetConfig(7)) {
+        right = -1;
+        left = 1;
+    } else {
+        left = -1;
+        right = 1;
+    }
+    if (fldPlayerTurnReq[0] == 2 || fldPlayerTurnReq[0] == -2) {
+        return;
+    }
+    if (fldPlayerTurnHold[0]) {
+        if (!sysPadCheckHeld(256) && !sysPadCheckHeld(512)) {
+            fldPlayerTurnHold[0] = 0;
+        }
+    } else if (sysPadCheckHeld(256) && sysPadCheckHeld(512)) {
+        if (D_08E93D4A[0] < 2048) {
+            fldPlayerTurnReq[0] = -2;
+        } else {
+            fldPlayerTurnReq[0] = 2;
+        }
+        fldPlayerTurnCount[0] = 0;
+    } else if (sysPadCheckHeld(256) && fldPlayerTurnReq[0] != right) {
+        fldPlayerTurnReq[0] = right;
+        fldPlayerTurnCount[0] = 6 - fldPlayerTurnCount[0];
+    } else if (sysPadCheckHeld(512) && fldPlayerTurnReq[0] != left) {
+        fldPlayerTurnReq[0] = left;
+        fldPlayerTurnCount[0] = 6 - fldPlayerTurnCount[0];
+    }
+}
+#else
 INCLUDE_ASM(fldCheckTurnInput);
+#endif
+
 INCLUDE_ASM(fldCheckMapBit);
 INCLUDE_ASM(fldUpdateTurnAngle);
 INCLUDE_ASM(fldPlayWarpSe);
@@ -232,7 +274,44 @@ void fldTimerUpdateMove(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* 174 of 174 words differ: all words shift: retail reads fldTimerRunning/fldTimerFrames off one fldLocation base (header gap, extra saved reg s7); body logic follows the asm */
+void fldTimerDraw(void)
+{
+    s32 alpha;
+    s32 x;
+    s32 y;
+    s32 frame;
+    s32 color;
+    u32 sec;
+    s16 sx;
+    s16 sy;
+
+    if (!fldTimerRunning || !fldTimerMode) {
+        return;
+    }
+    alpha = (s16)(fldTimerMove.alpha >> 16);
+    x = (s16)(fldTimerMove.x >> 16);
+    y = (s16)(fldTimerMove.y >> 16);
+    sx = x;
+    sy = y;
+    frame = ((204 * alpha / 100) << 24) | 0x1010D8;
+    menuDrawRect(27, sx, sy, 129, 17, (204 * alpha / 100) << 24, (204 * alpha / 100) << 24, frame, frame);
+    color = ((255 * alpha / 100) << 24) | 0xFFFFFF;
+    drawCmdCreateSprite(50, 27, color, 0.0f, 0.0f, 64.0f, 16.0f, x + 3, y + 1);
+    sec = (u32)fldTimerFrames % 60;
+    menuDrawDigitChars((u8 *)sysSplitDigits((u32)fldTimerFrames / 60) + 2, 27, sx + 70, sy + 3, 3, 0, 1, color);
+    if ((u32)sysTaskFrameCount % 60 >= 31) {
+        menuDrawDigit(11, 27, sx + 97, sy + 2, color);
+    }
+    menuDrawDigitChars((u8 *)sysSplitDigits(sec) + 1, 27, sx + 107, sy + 3, 2, 1, 1, color);
+    menuDrawLine(27, sx, sy, sx + 129, sy, frame, frame);
+    menuDrawLine(27, sx, sy + 17, sx + 129, sy + 17, frame, frame);
+}
+#else
 INCLUDE_ASM(fldTimerDraw);
+#endif
+
 INCLUDE_ASM(encGetStepRate);
 INCLUDE_ASM(fldInitPlayerPos);
 INCLUDE_ASM(fldMapMarkCell);

@@ -201,5 +201,12 @@ s32 efcAtomicBufulaUpdateShard_371(efcObj_t *obj)
 }
 
 INCLUDE_ASM(efcAtomicBufulaInitBlast_371);
+
+#ifdef NON_MATCHING
+/* 48 of 48 words differ: retest */
+s32 efcAtomicBufulaUpdateBlast_371(efcObj_t *obj) { return 0; }
+#else
 INCLUDE_ASM(efcAtomicBufulaUpdateBlast_371);
+#endif
+
 INCLUDE_ASM(efcSkillAtomicBufula_371);

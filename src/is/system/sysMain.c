@@ -757,8 +757,6 @@ void drawFreeInvertClut(s32 index)
   }
 }
 
-#ifdef NON_MATCHING
-/* 1 of 15 words differ: 1 word: retail tail-jumps to func_0880ACB8 (loop head of the same loop), ours loops in place */
 s32 drawFindFreePictureSlotCalc(void)
 {
   u32 *v0;
@@ -772,9 +770,6 @@ s32 drawFindFreePictureSlotCalc(void)
   }
   return v1;
 }
-#else
-INCLUDE_ASM(drawFindFreePictureSlotCalc);
-#endif
 
 INCLUDE_ASM(drawFindFreePictureSlot);
 INCLUDE_ASM(drawFindFreePicture);
@@ -1136,7 +1131,88 @@ drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float
 INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
 INCLUDE_ASM(drawCmdCreateSpriteRot);
 INCLUDE_ASM(drawCmdCreateSpriteRotAt);
+
+#ifdef NON_MATCHING
+/* 193 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
+drawCmd_t *drawCmdCreateSpriteRotAtInit(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
+{
+    drawCmd_t *cmd;
+    s16 u0;
+    s16 v0;
+    s16 u1;
+    s16 v1;
+    float hh;
+    float hw;
+    float sh;
+    float sw;
+    s16 x0;
+    s16 x1;
+    u16 y0;
+    u16 y1;
+
+    if (p1 < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[p1] == NULL) {
+            drawCmdLayerHead[p1] = cmd;
+        } else {
+            drawCmdLayerTail[p1]->next = cmd;
+        }
+        drawCmdLayerTail[p1] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = p1;
+    cmd->type = p0;
+    cmd->color = p2;
+    u0 = (u32)p3;
+    cmd->tv[0].u = u0;
+    v0 = (u32)p4;
+    cmd->tv[0].v = v0;
+    u1 = (u32)(p3 + p5);
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = (u32)(p4 + p6);
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        p5 = p5 * drawScreenScale.x;
+        p6 = p6 * drawScreenScale.y;
+        p7 = 240.0f - (240.0f - p7) * drawScreenScale.x;
+        p8 = 136.0f - (136.0f - p8) * drawScreenScale.y;
+    }
+    hh = p6 * (p9 * 0.5f);
+    hw = p5 * (p9 * 0.5f);
+    cmd->tv[0].z = 0;
+    sh = p6 * (p9 / 100.0f) * 0.5f;
+    sw = p5 * (p9 / 100.0f) * 0.5f;
+    y1 = (s32)(sh + (p8 + hh / 100.0f));
+    y0 = (s32)((p8 + hh / -100.0f) - sh);
+    x1 = (s32)(sw + (p7 + hw / 100.0f));
+    x0 = (s32)((p7 + hw / -100.0f) - sw);
+    cmd->tv[0].x = x0;
+    cmd->tv[0].y = y0;
+    cmd->tv[1].y = y0;
+    cmd->tv[1].z = 0;
+    cmd->tv[1].x = x1;
+    cmd->tv[2].x = x0;
+    cmd->tv[2].y = y1;
+    cmd->tv[2].z = 0;
+    cmd->tv[3].x = x1;
+    cmd->tv[3].y = y1;
+    cmd->tv[3].z = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteRotAtInit);
+#endif
 
 drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
 {

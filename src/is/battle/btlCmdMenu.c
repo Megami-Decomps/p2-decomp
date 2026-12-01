@@ -90,7 +90,32 @@ INCLUDE_ASM(btlCmdMenuOpenNextProc);
 INCLUDE_ASM(btlOrderMenuDrawListWait);
 INCLUDE_ASM(btlCmdMenuOpenNext);
 INCLUDE_ASM(btlCmdMenuMemberDraw);
+
+#ifdef NON_MATCHING
+/* 32 of 38 words differ: retest */
+void btlCmdMenuAttackTargetWaitOpenWait(btlMenuAttackTargetWaitOpenWork_t *a1)
+{
+    s32 i;
+    s32 j;
+    s32 v;
+
+    for (i = 0; i != 50;) {
+        sysWaitFrame(0);
+        i += 10;
+        a1->value = (a1->value & 0xFFFF) | (i << 16);
+    }
+    sysWaitFrame(5);
+    v = 50;
+    for (j = 0; j < 5; j++) {
+        sysWaitFrame(0);
+        v -= 10;
+        a1->value = (a1->value & 0xFFFF) | (v << 16);
+    }
+}
+#else
 INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpenWait);
+#endif
+
 INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpen);
 INCLUDE_ASM(btlCmdMenuAttackTargetWaitOpenProc);
 INCLUDE_ASM(btlCmdMenuSkillDraw);

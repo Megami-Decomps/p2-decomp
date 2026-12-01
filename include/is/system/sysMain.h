@@ -107,7 +107,7 @@ void sysReadFrameVcount(void);
 void sysReadFrameVcountProc(u32 *a1);
 s32 sysInvertFrameBuf(s32 *a1);
 void sysReadFrameVcountNop(s32 a1);
-void sysGuSetView(s32 a1);
+void sysGuSetView(void);
 void sysGuBeginFrame(void);
 void sysGuInit(void);
 void sysGuSwapBuffers(void);
@@ -225,7 +225,7 @@ drawCmd_t *drawGetCmdDummySetB(drawCmd_t *);
 s32 drawCreateInvertClutSet(drawCmd_t *);
 void drawCreateInvertClut(s32 pic);
 void drawInvertPicturePalette(s32 index);
-u32 *drawSetPictureTexClut(drawCmd_t *, s32);
+void drawSetPictureTexClut(drawCmd_t *cmd, s32 index);
 u32 *drawSetPictureTexInvert(drawCmd_t *, s32);
 s32 drawFadeWait(void);
 s32 drawTintPicturePalette(s32 a1, s32 index, s32 a3, s32 a4, s32 a5);
@@ -352,6 +352,7 @@ extern SceUID *movSoundWork;
 extern movPlayLoopWork_t *movMemWork;
 extern SceUID *movPreparePlayPtrB;
 extern criFsBinderBindDirectoryWork_t *saveConfirmText;
+extern s32 saveKind;
 extern u32 *savePackData;
 
 /* no IDA type: inferred from the load and store widths in the asm */

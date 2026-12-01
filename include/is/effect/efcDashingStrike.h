@@ -13,7 +13,6 @@ s32 efcDashingStrikeInitModel(efcDashingStrikeModel_t *);
 s32 efcDashingStrikeUpdateModel(efcHamaModel_t *a1);
 s32 efcDashingStrikeInitShard(efcDashingStrikeInitShardWork_t *);
 s32 efcDashingStrikeInitBurst(s32 *elem);
-s32 efcDashingStrikeUpdateBurst(char *elem);
 s32 efcDashingStrikeInitHideUnit(efcSwiftStrikeHideUnit_t *a1);
 s32 efcDashingStrikeUpdateHideUnit(u16 *elem);
 s32 efcSkillDashingStrike(efcSys_t *);

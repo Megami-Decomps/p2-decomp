@@ -1922,7 +1922,7 @@ s32 btlActStart_DarkGrandCross(u8 *a1, s8 a2, s8 a3)
 }
 
 #ifdef NON_MATCHING
-/* 4 of 27 words differ: 4 reg-only: ptr for decrement lands in v0 not v1; count is read lb (field should be s8); tried local ptr, assign-in-if */
+/* 5 of 27 words differ: 4 reg-only: ptr for decrement lands in v0 not v1; count is read lb (field should be s8); tried local ptr, assign-in-if */
 u8 *btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1)
 {
     btlAilmentTurnNornsBlinkWork_t *ptr;

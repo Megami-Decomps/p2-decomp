@@ -110,6 +110,7 @@ extern s32 skipPlace;
 extern s32 skipMob;
 extern s32 (*fldLeaveMapFunc)(void);
 extern s32 qstPosCount;
+extern menuPlaceName_t menuPlaceNameShown;
 extern s32 menuPlaceNameX;
 extern s32 menuWinModes[][4];
 

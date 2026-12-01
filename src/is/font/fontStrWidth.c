@@ -3,10 +3,67 @@
 #include "lib/crt/crt0.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "movie/movPlayer.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(fontSetColorCode);
 INCLUDE_ASM(fontSetColorCodeCalc);
+
+#ifdef NON_MATCHING
+/* 117 of 134 words differ: 107 of 134 words: block layout differs (retail duplicates the loop head and the 14/17 width tail); tried for and while(c != a2) loops */
+s32 fontGetStrWidth(char *a1, s16 a2, s32 a3)
+{
+    s32 max = -1;
+    s32 width;
+    s32 i;
+    s16 c;
+
+    if (a3 <= 0) {
+        return max;
+    }
+    width = 0;
+    i = 0;
+    while ((c = (a1[0] << 8) + (u8)a1[1]) != a2) {
+        if ((u16)(c + 0xC0) < 0x22) {
+            a1 += 2;
+            width += 17;
+        } else if ((u16)(c + 0xF0) < 3) {
+            if (c == -239) {
+                width += fontGetStrWidth((char *)sysGameWork.heroFirstName, -1, 255);
+            } else if (c == -238) {
+                width += fontGetStrWidth((char *)sysGameWork.heroLastName, -1, 255);
+            } else if (c == -240) {
+                width += fontGetStrWidth((char *)sysGameWork.heroNickname, -1, 255);
+            }
+            a1 += 2;
+        } else if ((u16)(c + 0xFD) < 2) {
+            if (max < width) {
+                max = width;
+            }
+            a1 += 2;
+            width = 0;
+        } else {
+            if ((u16)(c + 0xE0) < 0x17) {
+                a1 += 2;
+            }
+            a1 += 2;
+            if (c == -0x7EC0 || (u16)(c + 0xC0) >= 0x22) {
+                width += 14;
+            } else {
+                width += 17;
+            }
+        }
+        if (++i == a3) {
+            return max;
+        }
+    }
+    if (max < width) {
+        max = width;
+    }
+    return max;
+}
+#else
 INCLUDE_ASM(fontGetStrWidth);
+#endif
 
 #ifdef NON_MATCHING
 /* 33 of 35 words differ: loop rotation: retail counter starts 1 and keeps saveCodeMapTable lui inside loop; tried for/index, for/ptr, while, Hex-Rays do-while; best while form */

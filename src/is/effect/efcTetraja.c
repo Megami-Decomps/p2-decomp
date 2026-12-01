@@ -4,7 +4,29 @@
 #include "effect/efcTetraja.h"
 
 INCLUDE_ASM(efcSkillTetraja);
+
+#ifdef NON_MATCHING
+/* 31 of 48 words differ: retest */
+s32 efcTetrajaInitModel(efcTetrajaModel_t *a1)
+{
+    s32 valueB = efcTetrajaModelSlotCur->valueB;
+    u32 *ptrC = (u32 *)efcTetrajaModelSlotCur->ptrC;
+    s32 v4 = ((efcTetrajaModelSlotCur->tpageY & 0x100) >> 4)
+           | ((u16)efcTetrajaModelSlotCur->tpageX >> 6) & 0xF
+           | (4 * (efcTetrajaModelSlotCur->tpageY & 0x200));
+    s16 v5 = (efcTetrajaModelSlotCur->clutY << 6) | ((u32)efcTetrajaModelSlotCur->clutX >> 4) & 0x3F;
+    s32 *v6 = &efcTetrajaSys->pool + 272 * efcTetrajaModelSlotCur->group + 17 * efcTetrajaModelSlotCur->index;
+    s16 v7;
+
+    a1->modelSlotCur = (s32)efcTetrajaModelSlotCur;
+    v7 = btlDebugFuncTableProcId0(valueB, ptrC, v4 | 0xC0, v5, v6 + 3, 0);
+    a1->index = v7;
+    btlCheckEffectSlotUsedSet(v7);
+    return 0;
+}
+#else
 INCLUDE_ASM(efcTetrajaInitModel);
+#endif
 
 s32 efcTetrajaUpdateModel(efcTetrajaModel_t *a1)
 {

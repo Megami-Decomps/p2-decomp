@@ -28,13 +28,11 @@ extern u32 encRateTable[8];
 extern btlLoadDispWork_t *btlLoadDispWork;
 extern s32 efcPegasusStrikeEmitter;
 u8 fldBattleFieldId;
-extern char encAreaSetWork[];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 btlEcmFormationTable[460];
 extern u8 D_08C8312C[48];
 extern u8 encFormationTable[768];
-extern u8 encAreaTable[1824];
 extern u8 efcMuscleDrinkEmitter[4];
 extern u8 efcHyperZiongaEmitter[4];
 extern u8 efcGreatMagnusEmitter[4];

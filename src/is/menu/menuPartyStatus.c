@@ -108,7 +108,65 @@ s32 evtGetPartyMoveState(void)
 }
 
 INCLUDE_ASM(evtGetPartyMoveStateDraw);
+
+#ifdef NON_MATCHING
+/* 178 of 227 words differ: code shape right, 178 off: stack slots swapped (over sp+16 vs retail 24, color 24 vs 16), alpha/barEnd s3/s2 swapped; local decl order no effect; 225 vs 227 words */
+void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7)
+{
+    s32 alpha;
+    s32 color;
+    s32 barTop;
+    s32 barEnd;
+    s32 low;
+    s32 len;
+    s16 end;
+    s32 over;
+    s32 any;
+
+    any = a2 != 0;
+    len = 40 * a2 / a3;
+    if (any && len == 0) {
+        len = 1;
+    }
+    over = 0;
+    if (a2 > a3) {
+        over = 1;
+        len = 40 * a3 / a2;
+    }
+    alpha = a7 << 24;
+    if (a6 != 0) {
+        color = alpha | 0xFFFFFF;
+        barEnd = color;
+        low = 0;
+        barTop = alpha | 0x51C484;
+        if (100 * a2 / a3 < 25) {
+            barEnd = alpha | 0x2900F5;
+            low = 1;
+            barTop = alpha | 0x2900F5;
+        }
+    } else {
+        barEnd = alpha | 0xFFFFFF;
+        low = 0;
+        color = barEnd;
+        barTop = alpha | 0xD19174;
+    }
+    evtGetPartyMoveStateDraw(a2, a4, a5, a6, low, a1, a7);
+    menuDrawRect(a1, a4 + 15, a5, 40, 5, alpha | 0x4F4F4F, alpha | 0x4F4F4F, alpha | 0x4F4F4F, alpha | 0x4F4F4F);
+    menuDrawRect(a1, a4 + 55, a5 + 2, 1, 1, alpha | 0x4F4F4F, alpha | 0x4F4F4F, alpha | 0x4F4F4F, alpha | 0x4F4F4F);
+    if (any) {
+        menuDrawRect(a1, a4 + 15, a5, len, 5, barTop, barTop, barEnd, barEnd);
+        end = a4 + len + 15;
+        menuDrawRect(a1, end, a5 + 2, 1, 1, barEnd, barEnd, barEnd, barEnd);
+        if (over) {
+            menuDrawRect(0x1A, end, a5, 40 - len, 5, alpha | 0x7EAD06, alpha | 0x7EAD06, alpha | 0x7EAD06, alpha | 0x7EAD06);
+            menuDrawRect(0x1A, a4 + 55, a5 + 2, 1, 1, alpha | 0x7EAD06, alpha | 0x7EAD06, alpha | 0x7EAD06, alpha | 0x7EAD06);
+        }
+    }
+    drawCmdCreateSprite(61, a1, color, 0.0f, 0.0f, 48.0f, 8.0f, a4 + 14, a5);
+}
+#else
 INCLUDE_ASM(menuDrawPartyMoveStatusDraw);
+#endif
 
 s32 *menuGetFacilityPartyStatus(s32 index)
 {
@@ -192,7 +250,35 @@ void cmpSetSkillWinShown(s32 a1)
     cmpSkillWinShown = a1;
 }
 
+#ifdef NON_MATCHING
+/* 39 of 223 words differ: float literals only: lit_F* symbols vs .rodata.cst4 (39 words, all lwc1/lui of the pool); code otherwise identical */
+void cmpSkillDrawWin(void)
+{
+    s32 x;
+    s32 y;
+
+    if (cmpSkillWinShown == 0) {
+        return;
+    }
+    x = (s16)(cmpSkillMove.x >> 16);
+    y = (s16)(cmpSkillMove.y >> 16);
+    drawCmdCreateSprite(124, 0x1B, 0xE6FFFFFF, 0.0f, 0.0f, 201.0f, 18.0f, x, y);
+    drawCmdCreateSprite(118, 0x18, -1, 0.0f, 16.0f, 48.0f, 16.0f, x + 1, y + 1);
+    drawCmdCreateSprite(124, 0x1B, 0xE6FFFFFF, 0.0f, 19.0f, 85.0f, 18.0f, x + 202, y);
+    drawCmdCreateSprite(118, 0x18, -1, 176.0f, 0.0f, 40.0f, 16.0f, x + 208, y + 1);
+    drawCmdCreateSprite(124, 0x1B, 0xE6FFFFFF, 177.0f, 38.0f, 82.0f, 18.0f, x + 288, y);
+    drawCmdCreateSprite(118, 0x18, -1, 0.0f, 48.0f, 32.0f, 16.0f, x + 298, y + 1);
+    menuDrawFilledFrame(0x1B, x, y + 22, 369, 17, 0xFF1E1AB9, 0xE63C38D7);
+    drawCmdCreateSprite(118, 0x18, -1, 56.0f, 32.0f, 40.0f, 16.0f, x + 164, y + 23);
+    menuDrawRect(0x1B, x, y + 41, 369, 76, 0xE6000000, 0xE6000000, 0xE6000000, 0xE6000000);
+    menuDrawRect(0x1A, x + 367, y + 41, 2, 76, 0xFF322DE9, 0xFF322DE9, 0xFF322DE9, 0xFF322DE9);
+    menuDrawFrame(0x19, x + 366, y + 41, 3, 76, 0xFF1E1AB9);
+    menuDrawFrame(0x19, x, y + 41, 369, 76, 0xFF1E1AB9);
+    menuDrawFilledFrame(0x1B, x, y + 119, 369, 37, 0xE607084F, 0xE63C38D7);
+}
+#else
 INCLUDE_ASM(cmpSkillDrawWin);
+#endif
 
 s32 cmpSkillMoveUpdate(s32 unused)
 {
