@@ -1330,7 +1330,18 @@ void fldObjShadowReset(s16 index)
     fldObjShadows->rec[index].flags = 0;
 }
 
-INCLUDE_ASM(fldObjShadowSetParam);
+void fldObjShadowSetParam(s16 index, s32 value, s32 slot)
+{
+    fldObjShadow_t *rec = &fldObjShadows->rec[index];
+
+    rec->param[slot] = value;
+    rec->flags |= 4;
+}
+
 INCLUDE_ASM(cmbUpdateSpritesSet);
 INCLUDE_ASM(fldObjShadowSetPosSet);
-INCLUDE_ASM(fldObjShadowSetPos);
+
+void fldObjShadowSetPos(s16 a1, SVECTOR *a2)
+{
+    fldObjShadows->rec[a1].pos = *a2;
+}

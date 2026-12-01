@@ -1,6 +1,8 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
+#include "camp/cmpSkill.h"
+#include "camp/cmpTop.h"
 #include "debug/dbgMenu.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
@@ -8,11 +10,14 @@
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
+#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
 #include "field/fldParty.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
@@ -22,6 +27,7 @@
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
@@ -268,7 +274,121 @@ void evtMesBoxClose(void)
 
 INCLUDE_ASM(evtMesCancelFadeOut);
 INCLUDE_ASM(evtMesDrawChars);
+
+#ifdef NON_MATCHING
+/* 279 of 282 words differ: nonmatch ~270: names now fldLocation members; first fldObjClearFlagsGet result kept in s0 (extra save s2) so everything shifts; second call uses v1 movz idiom; branch layout of first if/else unresolved */
+s32 evtMain(void)
+{
+    s32 *p;
+    s32 v0;
+    s32 v1;
+
+    scrRunThreads();
+    if (fldObjClearFlagsGet() != 1) {
+        if (evtGetPartyMoveState()) {
+            for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeOut; p++) {
+                *p = -1;
+            }
+            evtPlaceNameStartOut();
+            menuSetPartyMoveStatusMode(3);
+            evtSelectWaitPartyMovesProc();
+        }
+    } else {
+        if (!evtGetPartyMoveState()) {
+            if (evtWork->moveStatusDelay <= 0) {
+                evtWork->moveStatusDelay++;
+            } else {
+                menuSetPartyMoveStatusMode(1);
+                evtWork->moveStatusDelay = 0;
+            }
+        }
+        fldLocation.evtMesFadeOutAlpha = 0;
+        fldLocation.evtMesFadeOut = 0;
+        fldLocation.evtMesFadeOutCount = 0;
+    }
+    evtMainProcB(0);
+    if (!evtMenuLock) {
+        evtMenuLock = evtStartScripts();
+    }
+    evtPicUpdateLoad();
+    evtSelectUpdate();
+    evtRunFade(0);
+    fldRequestShopProc();
+    if (!shopGetAltPicMode() && fldLocation.evtMesFadeOut) {
+        if (fldLocation.evtMesFadeOutCount < 5) {
+            fldLocation.evtMesFadeOutCount++;
+        } else {
+            menuAddMesBandCount(-20);
+            fldLocation.evtMesFadeOutAlpha += 51;
+        }
+    }
+    evtMesUpdateTexts();
+    evtMesWinUpdate(0);
+    if (sysRunRequest()) {
+        dbgDrawStr("FLOW END push SELECT key DNG ", 0.0f, 8.0f);
+        fldLocation.evtMesBandActive = 0;
+        menuMesBandClose(0);
+        sysWaitFrame(0);
+        if (!drawGetFadeBusy()) {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+        }
+        sysGuSetFov(30.0);
+        return 0;
+    }
+    if (cmpExitCode == 3) {
+        fldFreeStartEvent();
+        cmpExitCode = 0;
+        return 0;
+    }
+    v0 = fldObjClearFlagsGet();
+    v1 = evtMenuLock;
+    if (v0 == 1) {
+        v1 = 0;
+    }
+    evtMenuLock = v1;
+    if (sysPadCheckTrigger(0x1000) && !sysPadCheckHeld(0x8000) && !sysPadCheckHeld(0x2000)
+        && !sysPadCheckHeld(0x4000) && !evtMenuLock && fldObjClearFlagsGet()
+        && !fldFadeCheckBusy(0) && !fldFadeCheckBusy(1)) {
+        evtMenuLock = 1;
+        evtMainProc();
+        evtMainProcB(0);
+        evtPlaceNameSetMode(2);
+        cmpStart();
+        for (;;) {
+            menuWinUpdateAll();
+            if (!menuCheckFirstWinActive()) {
+                break;
+            }
+            sysWaitFrame(0);
+        }
+        menuCheckFirstWinActiveProc();
+        if (cmpExitCode == 1) {
+            fldLocation.sysModeRequest = -4;
+            cmpExitCode = 0;
+            return 0;
+        }
+        if (cmpExitCode == 2) {
+            fldLocation.sysModeRequest = 4;
+            fldFreeStartEventProc();
+            cmpExitCode = 0;
+            return 0;
+        }
+        evtMainSet();
+    } else if (sysPadCheckTrigger(0x8000) && !sysPadCheckHeld(0x1000) && !sysPadCheckHeld(0x2000)
+               && !sysPadCheckHeld(0x4000) && !evtMenuLock && fldObjClearFlagsGet()
+               && !fldFadeCheckBusy(0) && !fldFadeCheckBusy(1)) {
+        evtMenuLock = 1;
+        eflwRequestExitMap();
+    }
+    sysWaitFrame(0);
+    fldDrawObjPrimsNop();
+    return 1;
+}
+#else
 INCLUDE_ASM(evtMain);
+#endif
+
 INCLUDE_ASM(evtWorkInit);
 INCLUDE_ASM(sysModeEvent);
 INCLUDE_ASM(dbgEventSelect);
@@ -682,7 +802,104 @@ void evtSelectUpdateSet(void)
     evtSelectInitWorkFlagB = 1;
 }
 
+#ifdef NON_MATCHING
+/* 266 of 272 words differ: nonmatch 266: compiles against evtSelectPool_t, fldLocation.field_233c is evtSelectMode; 233 vs 272 words, goto-rebuilt structure far off */
+void evtSelectUpdate(void)
+{
+    evtSelectPool_t *pool = evtSelectWork;
+    evtSelectNode_t *prev = (evtSelectNode_t *)pool;
+    evtSelectNode_t *n;
+    s32 done = 0;
+
+    for (n = pool->head; n != NULL; prev = n, n = n->next) {
+        s32 isMenu;
+        s32 finish;
+
+        if (evtMesWinCheckFlag(n->win, 4) || n->closing == 1) {
+            evtMesWinClose(n->win);
+            *n->owner = 3;
+            evtPoolFree(&n, &pool->tail, &pool->freeList, prev, 16);
+            continue;
+        }
+        if (evtMesWinCheckFlag(n->win, 7) && !pool->initDone) {
+            evtMesWinSetFlags(n->win, 0x80);
+            pool->initDone = 1;
+        }
+        if (!evtMesWinCheckFlag(n->win, 6)) {
+            if (pool->pressed) {
+                if (sysPadCheckHeld(0x2000)) {
+                    pool->pressed--;
+                }
+            } else if (sysPadCheckHeld(0x2000)) {
+                evtMesWinSetFlags(n->win, 0x20);
+            }
+            continue;
+        }
+        if (evtSelectInitWorkFlagB == 1) {
+            evtSelectInitWorkFlagB = 0;
+            cmpPlayFlashWipe(1);
+        }
+        isMenu = evtMesWinCheckFlag(n->win, 8);
+        if (isMenu) {
+            if (sysPadCheckRepeat(0x10)) {
+                evtMesWinSetFlags(n->win, 1);
+            } else if (sysPadCheckRepeat(0x40)) {
+                evtMesWinSetFlags(n->win, 2);
+            } else if (sysPadCheckRepeat(0x80)) {
+                evtMesWinSetFlags(n->win, 4);
+            } else if (sysPadCheckRepeat(0x20)) {
+                evtMesWinSetFlags(n->win, 8);
+            }
+        } else if (!n->npcSet) {
+            qstSetNpcFlag(1);
+            n->npcSet = 1;
+        }
+        finish = 0;
+        if (sysPadCheckTrigger(0x2000) || (!isMenu && sysPadCheckTrigger(0x4000))) {
+            s32 se = -1;
+
+            if (!(fldLocation.field_233c == 1 && isMenu && shopGetReturnMode())) {
+                if (menuGetMoneyDelta()) {
+                    if (!isMenu) {
+                        se = 3;
+                    }
+                } else {
+                    se = isMenu ? 0 : 3;
+                }
+            }
+            if (se == -1) {
+                if (fldLocation.evtSelectCursor) {
+                    se = 0;
+                } else {
+                    se = menuCheckCanPay(0) ? 261 : 0;
+                }
+            }
+            sndPlaySe(0, se);
+            done = 1;
+            evtSelectResult = -1;
+            finish = 1;
+        } else if (evtSelectResult != -1 && sysPadCheckTrigger(0x4000)) {
+            sndPlaySe(0, 1);
+            fldLocation.evtSelectCancelled = 1;
+            done = 1;
+            finish = 1;
+        } else if (done) {
+            finish = 1;
+        }
+        if (finish) {
+            evtMesWinSetFlags(n->win, 0x10);
+            pool->pressed = 1;
+            if (n->npcSet) {
+                qstSetNpcFlag(0);
+                n->npcSet = 0;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(evtSelectUpdate);
+#endif
+
 INCLUDE_ASM(evtSelectClearFlag);
 INCLUDE_ASM(scrInitWork);
 

@@ -41,8 +41,6 @@ s32 sndGetSeVolume(void)
     return sndSeVolume;
 }
 
-#ifdef NON_MATCHING
-/* 0 of 59 words differ: 64 words off: retail has one epilogue after SignalSema with the bank-empty beqz jumping into it and the slot=1 fixup block placed last; ours duplicates the epilogue; tried switch-less if chain and Hex-Rays nested kind */
 u32 sndCheckSe(s32 slot, s32 note)
 {
     u32 voice;
@@ -78,9 +76,6 @@ u32 sndCheckSe(s32 slot, s32 note)
     }
     return voice;
 }
-#else
-INCLUDE_ASM(sndCheckSe);
-#endif
 
 INCLUDE_ASM(sndBindBankData);
 
@@ -291,7 +286,115 @@ s32 sndChangeBgmDefault(u32 track, s32 ch)
     return sndChangeBgm(track, ch, 0x8000);
 }
 
+#ifdef NON_MATCHING
+/* 202 of 197 words differ: nonmatch 202: compiles; playSeWork +4 word gap noted earlier; structure off by ~13 words */
+s32 sndPlaySe(s32 a1, s32 a2)
+{
+    s32 key;
+    s32 bank;
+    s32 result;
+    s32 voices;
+    s32 vol;
+    s32 voice;
+    s32 left;
+    s32 level;
+    s32 rightvol;
+    s32 r[3];
+    char prog;
+
+    key = a2;
+    bank = a1;
+    if (!a1 && a2 >= 256) {
+        key = a2 - 256;
+        bank = 1;
+    }
+    result = 0;
+    if (sndBankBuf[bank]) {
+        playSeWork[2] = 127;
+        playSeWork[3] = 64;
+        playSeWork[4] = 0;
+        playSeWork[5] = 0;
+        playSeWork[6] = 0;
+        playSeWork[7] = 0;
+        playSeWork[1] = 64;
+        sndNoteKey = key + (bank << 8);
+        playSeWork[0] = 127;
+        sceKernelWaitSemaCB(sndSema, 1, NULL);
+        if (bank) {
+            prog = 1;
+            if (bank != 2) {
+                prog = 2;
+                if (bank != 3) {
+                    prog = 3;
+                    if ((u32)(bank - 4) >= 0xC) {
+                        prog = 4;
+                        if ((u32)(bank - 16) >= 0x10) {
+                            prog = 0;
+                        }
+                    }
+                }
+            }
+        } else {
+            prog = 0;
+        }
+        voices = sceSsNoteOn(sndBankSsId[bank], prog, key, 0x40, 0, playSeWork, sndNoteKey);
+        sceKernelSignalSema(sndSema, 1);
+        level = sndSeVolume;
+        vol = 0;
+        if (sysGetConfig(3) && level) {
+            vol = level * sysGetConfig(3) / 4;
+        }
+        voice = 0;
+        while (1) {
+            while (!(voices & (1 << voice))) {
+                voice++;
+                result = 1;
+                if (voice == 32) {
+                    return result;
+                }
+            }
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            sceSsVoiceGetSendLevel(voice, &rightvol, &r[0]);
+            left = rightvol;
+            if (sysGetConfig(3)) {
+                if (left) {
+                    rightvol = left * sysGetConfig(3) / 4;
+                } else {
+                    rightvol = 0;
+                }
+            } else {
+                rightvol = 0;
+            }
+            left = r[0];
+            if (sysGetConfig(3) && left) {
+                r[0] = left * sysGetConfig(3) / 4;
+            } else {
+                r[0] = 0;
+            }
+            if (sndSeVolume != 3200) {
+                if (rightvol) {
+                    rightvol = rightvol * sndSeVolume / 3200;
+                }
+                if (r[0]) {
+                    r[0] = sndSeVolume * r[0] / 3200;
+                }
+            }
+            sceKernelSignalSema(sndSema, 1);
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            sceSasSetVolume(voice++, vol, vol, rightvol, r[0]);
+            sceKernelSignalSema(sndSema, 1);
+            result = 1;
+            if (voice == 32) {
+                return result;
+            }
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(sndPlaySe);
+#endif
+
 INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
 

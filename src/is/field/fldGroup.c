@@ -9,6 +9,7 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -145,7 +146,51 @@ void fldSpriteInitWork(fldSpriteList_t *list)
     list->tail = (fldSpriteAllLocal_t *)list;
 }
 
+#ifdef NON_MATCHING
+/* 69 of 115 words differ: nonmatch 69: &list->free for pool; alpha*229 is li/mult in retail vs our shifts (known const-multiply cost idiom); s0/s1 swap */
+void fldSpriteDrawAll(void)
+{
+    fldSpriteAllLocal_t *prev;
+    fldSpriteList_t *list;
+    fldSpriteAllLocal_t *cur;
+    s32 x;
+    s32 y;
+    s32 alpha;
+
+    list = fldSpriteWork;
+    prev = (fldSpriteAllLocal_t *)list;
+    for (cur = list->head; cur != NULL; prev = cur, cur = cur->local) {
+        if (cur->flags & 1) {
+            x = cur->x;
+            y = cur->y;
+            if (cur->flags & 8) {
+                cur->alpha += cur->alphaStep;
+                if (cur->alpha <= 0 || cur->alpha >= 0x1000) {
+                    cur->alphaStep = -cur->alphaStep;
+                }
+                if (cur->alpha <= 0 && (cur->flags & 2)) {
+                    cur->flags |= 4;
+                }
+            }
+            alpha = cur->alpha * 100 / 4096;
+            if (alpha > 100) {
+                alpha = 22900;
+            } else if (alpha < 0) {
+                alpha = 0;
+            } else {
+                alpha *= 229;
+            }
+            drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 18.0f, 18.0f, x, y);
+        }
+        if (cur->flags & 4) {
+            evtPoolFree(&cur, &list->tail, &list->free, prev, sizeof(fldSpriteAllLocal_t));
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldSpriteDrawAll);
+#endif
+
 INCLUDE_ASM(fldSpriteFind);
 INCLUDE_ASM(fldSpriteSet);
 INCLUDE_ASM(fldSpriteStartBlink);
@@ -486,7 +531,20 @@ void shopSetEventFileFlag2c(s32 a1)
 
 INCLUDE_ASM(shopLoadForEvent);
 INCLUDE_ASM(fldRequestShop);
-INCLUDE_ASM(fldRequestShopProc);
+
+void fldRequestShopProc(void)
+{
+    if (sysRequestKind.subKind == 14) {
+        if (!sysRequestKind.shopDone && shopFacilityMain(0) == 2) {
+            sysRequestKind.shopDone = 1;
+            if (!shopGetReturnModeCalc()) {
+                sysRequestKind.subKind = 0;
+                *sysRequestKind.shopMode = 3;
+            }
+        }
+    }
+}
+
 INCLUDE_ASM(sysRequestCasino);
 INCLUDE_ASM(sysRequestCasinoSet);
 

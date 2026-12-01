@@ -1420,7 +1420,205 @@ INCLUDE_ASM(menuDialogDraw);
 
 INCLUDE_ASM(menuDrawFadeBox);
 INCLUDE_ASM(qstPhaseListDrawBar);
+
+#ifdef NON_MATCHING
+/* 456 of 458 words differ: nonmatch 456: compiles against current header; 422 vs 458 words, structure far off */
+s32 evtSelectDrawBox(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+{
+    GuVertexCV16 poly[4];
+    u32 phase;
+    s32 alpha;
+    s32 right;
+    s32 bottom;
+    s32 lineAlpha;
+    s32 i;
+    s32 y;
+    s32 base;
+    u32 scale;
+    u32 hi;
+    u32 lo;
+    s32 mid;
+    s32 hiColor;
+    s32 loColor;
+    s32 boxAlpha;
+    s32 shade;
+    s32 extra;
+
+    phase = (u16)a7;
+    extra = (a7 >> 16) & 0xFF;
+    if (a8 == 2) {
+        alpha = 255 * a6 / 100;
+        poly[0].color = alpha << 24;
+        poly[1].color = alpha << 24;
+        poly[2].color = alpha << 24;
+        poly[3].color = alpha << 24;
+        poly[0].x = a2;
+        poly[0].y = a3 + a5;
+        poly[0].z = 0;
+        poly[1].x = a2;
+        poly[1].y = a3;
+        poly[1].z = 0;
+        poly[2].x = a2 + a4;
+        poly[2].y = a3 + a5;
+        poly[2].z = 0;
+        poly[3].x = a2 + a4;
+        poly[3].y = a3;
+        poly[3].z = 0;
+        drawCmdCreatePolyG4(a1, poly);
+        right = (s16)(a2 + a4);
+        lineAlpha = (229 * a6 / 100) << 24;
+        y = a3;
+        for (i = 0; i < a5; i++) {
+            if (i & 1) {
+                base = ttlLogoStepTable[2][1];
+            } else {
+                base = ttlLogoStepTable[2][0];
+            }
+            if (a6 < 100) {
+                shade = phase;
+                if (phase >= 101) {
+                    shade = 200 - phase;
+                }
+            } else {
+                shade = phase;
+                if (phase >= 81) {
+                    shade = 160 - phase;
+                }
+                shade += 20;
+            }
+            menuLineRec[1].color = lineAlpha | ((base & 0xFF) * shade / 100) |
+                                   ((((base >> 8) & 0xFF) * shade / 100) << 8) |
+                                   ((((base >> 16) & 0xFF) * shade / 100) << 16);
+            menuLineRec[0].color = menuLineRec[1].color;
+            menuLineRec[0].x = a2;
+            menuLineRec[0].y = y;
+            menuLineRec[0].z = 0;
+            menuLineRec[1].x = right;
+            menuLineRec[1].y = y;
+            menuLineRec[1].z = 0;
+            drawCmdCreateLineG2(a1 - 1, menuLineRec);
+            y++;
+        }
+        hiColor = (alpha << 24) | ttlLogoColorTable[2][0];
+        loColor = (alpha << 24) | ttlLogoColorTable[2][1];
+        menuLineRec[0].color = hiColor;
+        menuLineRec[0].x = a2;
+        menuLineRec[0].y = a3 - 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = loColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = a3 - 1;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a1 - 2, menuLineRec);
+        menuLineRec[0].color = hiColor;
+        menuLineRec[0].x = a2;
+        menuLineRec[0].y = a3 + a5;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = loColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = a3 + a5;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a1 - 2, menuLineRec);
+        menuLineRec[0].color = hiColor;
+        menuLineRec[0].x = a2;
+        menuLineRec[0].y = a3 - 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = hiColor;
+        menuLineRec[1].x = a2;
+        menuLineRec[1].y = a3 + a5 + 1;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a1 - 2, menuLineRec);
+        menuLineRec[0].color = loColor;
+        menuLineRec[0].x = right - 1;
+        menuLineRec[0].y = a3 - 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = loColor;
+        menuLineRec[1].x = right - 1;
+        menuLineRec[1].y = a3 + a5 + 1;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a1 - 2, menuLineRec);
+        if (extra) {
+            poly[0].color = ((255 * extra / 100) << 24) | 0x27E072;
+            poly[1].color = poly[0].color;
+            poly[2].color = poly[0].color;
+            poly[3].color = poly[0].color;
+            poly[0].x = a2;
+            poly[0].y = a3 + a5;
+            poly[0].z = 0;
+            poly[1].x = a2;
+            poly[1].y = a3;
+            poly[1].z = 0;
+            poly[2].x = a2 + a4;
+            poly[2].y = a3 + a5;
+            poly[2].z = 0;
+            poly[3].x = a2 + a4;
+            poly[3].y = a3;
+            poly[3].z = 0;
+            drawCmdAllocLayer(a1 - 2, poly);
+        }
+        return menuDialogDrawBoxBgValueB[0];
+    }
+    if (a8 != 1) {
+        return menuDialogDrawBoxBgValueB[0];
+    }
+    right = (s16)(a2 + a4);
+    boxAlpha = (229 * a6 / 100) << 24;
+    for (i = 0; i < a5; i++) {
+        menuLineRec[0].color = boxAlpha | ((i & 1) ? 0xF0FCB : 0xD0DAA);
+        menuLineRec[0].x = a2;
+        menuLineRec[0].y = a3 + i;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = boxAlpha | 1;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = a3 + i;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(a1 - 1, menuLineRec);
+    }
+    alpha = (((a6 << 8) - a6) / 100) << 24;
+    loColor = alpha | evtSelectDrawBoxBufB[3];
+    hiColor = alpha | evtSelectDrawBoxBufB[2];
+    menuLineRec[0].color = hiColor;
+    menuLineRec[0].x = a2;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = loColor;
+    menuLineRec[1].x = right;
+    menuLineRec[1].y = a3 - 1;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(a1 - 1, menuLineRec);
+    menuLineRec[0].color = hiColor;
+    menuLineRec[0].x = a2;
+    menuLineRec[0].y = a3 + a5;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = loColor;
+    menuLineRec[1].x = right;
+    menuLineRec[1].y = a3 + a5;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(a1 - 1, menuLineRec);
+    menuLineRec[0].color = hiColor;
+    menuLineRec[0].x = a2;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = hiColor;
+    menuLineRec[1].x = a2;
+    menuLineRec[1].y = a3 + a5 + 1;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(a1 - 1, menuLineRec);
+    menuLineRec[0].color = loColor;
+    menuLineRec[0].x = right - 1;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = loColor;
+    menuLineRec[1].x = right - 1;
+    menuLineRec[1].y = a3 + a5 + 1;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(a1 - 1, menuLineRec);
+    return menuDialogDrawBoxBgValueB[0];
+}
+#else
 INCLUDE_ASM(evtSelectDrawBox);
+#endif
+
 INCLUDE_ASM(evtSelectDrawList);
 
 #ifdef NON_MATCHING

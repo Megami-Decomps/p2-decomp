@@ -1,5 +1,6 @@
 #include "common.h"
 #include "lib/libc/libc.h"
+#include "lib/libm/libm.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
@@ -59,7 +60,35 @@ INCLUDE_ASM(ttlUpdateFadeIn);
 #endif
 
 INCLUDE_ASM(ttlUpdateItemMoves);
+
+#ifdef NON_MATCHING
+/* 43 of 57 words differ: nonmatch 43: two ifs (<= 0 sets flag, > 0 updates) matches the asm shape; angle kept in a local; f0/f1 and f20 register choice differs */
+void ttlUpdateFlash(void)
+{
+    f32 step;
+    f32 angle;
+    f32 rad;
+    f32 cur = ttlWork->flashAngle;
+
+    if (cur <= 0.0f) {
+        ttlWork->flag = 0;
+    }
+    if (cur > 0.0f) {
+        if (sysGetFrameInterval()) {
+            step = 2.0f;
+        } else {
+            step = 1.0f;
+        }
+        angle = cur + step * -11.25f;
+        rad = angle * 0.017453199f;
+        ttlWork->flashAngle = angle;
+        ttlWork->flashX = cosf(rad) * 128.0f + 289.0f;
+        ttlWork->flashY = sinf(rad) * -128.0f + 135.0f;
+    }
+}
+#else
 INCLUDE_ASM(ttlUpdateFlash);
+#endif
 
 void ttlUpdateCursorMove()
 {
