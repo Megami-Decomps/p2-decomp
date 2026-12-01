@@ -259,11 +259,14 @@ static class Build
         string obj = func is null ? $"build/match/{unit}.{Environment.ProcessId}.o" : $"build/match/{unit}.{func}.o";
         Directory.CreateDirectory(Path.GetDirectoryName(obj)!);
         File.Delete(obj);
+        if (func is not null)
+            cflags += " -Werror-implicit-function-declaration";    // gcc 4.0 has no -Werror=NAME
         string flags = cflags + string.Concat(defines.Select(d => $" -D{d}"));
         string line = command.Replace("$cflags", flags).Replace("$includes", includes)
                              .Replace("$out", obj).Replace("$in", ShellQuote(src));
         var (code, output) = Run("/bin/sh", ["-c", line], quiet: true);
-        if (code != 0 || !File.Exists(obj))
+        bool badConversion = func is not null && Regex.IsMatch(output, "makes (pointer from integer|integer from pointer)");
+        if (code != 0 || !File.Exists(obj) || badConversion)
         {
             foreach (var l in output.Split('\n').Where(l => l != "").Take(func is null ? 400 : 30))
                 Console.WriteLine(l);

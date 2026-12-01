@@ -854,12 +854,40 @@ static class Feedback
                 var c = line.Split('\t');
                 string name = c[0].Trim();
                 string decl = declCol >= 0 && declCol < c.Length ? GetDeclaration(name, c[declCol].Trim(), isProto) : "";
+                string raw = declCol >= 0 && declCol < c.Length ? c[declCol].Trim() : "";
+                if (!isProto && raw != "" && (decl == "" || !IsDeclaration(decl)))
+                {
+                    say($"header_gaps.tsv: {id}: {name}: decl is not one C declaration, moved to the note: {raw}");
+                    decl = "";
+                }
                 string note = string.Join("; ", c.Skip(1).Where((_, i) => i + 1 != declCol || decl == "").Select(x => x.Trim()).Where(x => x != ""));
                 rows.Add(new() { ["name"] = name, ["decl"] = decl, ["batch"] = id, ["note"] = note });
             }
             added += Add(target, rows, say);
         }
         return added;
+    }
+
+    /// True when TEXT looks like one C declaration ending in `;`, not prose.
+    static bool IsDeclaration(string text) =>
+        text.EndsWith(';') && !text.Contains('\n') && !text.AsSpan().ContainsAny("`:\"") &&
+        (text.Contains('{') || text.Count(ch => ch == ';') == 1) &&
+        !Regex.IsMatch(Regex.Replace(text, @"\([^)]*\)", ""), @"\b(is|are|the|but|should|because|which|not|has|with|need|needs|must)\b");
+
+    /// Moves a prose decl in a row of WORK/header_gaps.tsv to its note.
+    public static void CleanGaps(Config cfg, Action<string> say)
+    {
+        var all = Tsv.Read(cfg.HeaderGapsTsv);
+        bool changed = false;
+        foreach (var r in all.Where(r => r["decl"] != "" && !IsDeclaration(r["decl"])))
+        {
+            say($"header_gaps.tsv: {r["batch"]}: {r["name"]}: decl is not one C declaration, moved to the note: {r["decl"]}");
+            r["note"] = r["note"] == "" ? r["decl"] : r["decl"] + "; " + r["note"];
+            r["decl"] = "";
+            changed = true;
+        }
+        if (changed)
+            Tsv.Write(cfg.HeaderGapsTsv, Head, all);
     }
 
     /// TEXT as a declaration of NAME: "void(s32 a)" and "void name(s32 a)" both give "void name(s32 a);". "" when
@@ -1150,6 +1178,7 @@ static class Lander
         }
 
         // Prototypes: the batch's fixes, and each definition whose types differ from its header line.
+        Feedback.CleanGaps(cfg, Say);
         Feedback.Collect(cfg, dir, Say);
         var fixes = new List<Dictionary<string, string>>();
         bool refused = false;
