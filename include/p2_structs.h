@@ -42,6 +42,27 @@ typedef struct POLY_GT3_tag {
     u32 tag; u8 r0, g0, b0, code; s16 x0, y0; u8 u0, v0; u16 clut; u8 r1, g1, b1, p1; s16 x1, y1; u8 u1, v1; u16 tpage;
     u8 r2, g2, b2, p2; s16 x2, y2; u8 u2, v2; u16 pad2;
 } POLY_GT3;  /* 0x28 */
+/* libgs TIM image info: pmode is the TIM flags word (bits 0..2 pixel mode, 8 = has CLUT) */
+typedef struct GsIMAGE_tag {
+    u32 pmode;
+    s16 px, py;
+    u16 pw, ph;
+    u32 *pixel;
+    s16 cx, cy;
+    u16 cw, ch;
+    u32 *clut;
+} GsIMAGE;  /* 0x1c */
+/* TIM file: a CLUT block if flags & 8, then the image block; each block's data follows its header */
+typedef struct sysTimBlock_tag {
+    u32 size;  /* bytes of this block, header included */
+    s16 x, y;
+    u16 w, h;  /* w in 16 bit units */
+} sysTimBlock_t;  /* 0xc */
+typedef struct sysTim_tag {
+    u32 id;  /* 0x10 */
+    u32 flags;
+    sysTimBlock_t block;
+} sysTim_t;  /* 0x14 */
 /* field prim buffer state: a matrix and one word, copied as a 0x24 block */
 typedef struct fldPrimBufState_tag { MATRIX mat; s32 value; } fldPrimBufState_t;  /* 0x24 */
 /* Battle floor tile file in battle work memory (offset from the pack table): cell size, then POLY_FT4 prims. */
@@ -33809,13 +33830,6 @@ typedef struct btlMenuAttackTargetWaitOpenWork_tag {
     s32 value;  /* 8 */
 } btlMenuAttackTargetWaitOpenWork_t;  /* 0x4 */
 
-typedef struct fldLoadTexPageWork_tag {
-    s32 x;  /* 4 */
-    s32 y;  /* 2 */
-    s32 z;  /* 4 */
-    s32 w;  /* 4 */
-} fldLoadTexPageWork_t;  /* 0x10 */
-
 typedef struct mmpDrawNameFrameWork_tag {
     s32 anim;  /* 8 */
 } mmpDrawNameFrameWork_t;  /* 0x4 */
@@ -38016,7 +38030,7 @@ typedef struct fldBuildMapTilesWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct fldTexAnim_tag {
-    u8 mode;
+    s8 mode;
     u8 pad_1[0x1];
     s16 flags;
     s16 baseY;
@@ -38024,10 +38038,10 @@ typedef struct fldTexAnim_tag {
     s16 srcY;
     u8 w;
     u8 h;
-    u8 pad_c[0x1];
+    u8 columnBytes;  /* bytes per pixel column, the inner copy count */
     u8 count;
     u16 timing;
-} fldTexAnim_t;  /* 0xa */
+} fldTexAnim_t;  /* 0x10 */
 #ifndef P2_EP
 #endif
 typedef struct shopFeeInputFunc_tag {

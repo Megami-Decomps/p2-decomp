@@ -2356,7 +2356,7 @@ s32 drawGetPictureHeight(s32 index)
 INCLUDE_ASM(drawDuplicatePicture);
 INCLUDE_ASM(drawDuplicatePictureProc);
 
-s32 drawGetPicturePalette(s32 index)
+u8 *drawGetPicturePalette(s32 index)
 {
   sceGiqPicture_t *v1;
   v1 = (sceGiqPicture_t *)drawPictureTable[index];
@@ -2365,7 +2365,7 @@ s32 drawGetPicturePalette(s32 index)
   return 0;
 }
 
-void *drawGetPicturePixels(s32 index)
+u8 *drawGetPicturePixels(s32 index)
 {
   sceGiqPicture_t *v1;
 

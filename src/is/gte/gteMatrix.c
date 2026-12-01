@@ -1365,26 +1365,32 @@ void fldSetPrimPtrNopW(void)
 }
 
 #ifdef NON_MATCHING
-/* 26 of 31 words differ: correct C: p=&a1->y advanced by y&~3, tail stores shared; scheduling and regs differ; local x, load order tried */
-void fldSetPrimPtrNopWProc(fldLoadTexPageWork_t *a1, u32 *a2)
+/* retail copies each s16 pair with one lw/sw; field stores give lh/sh pairs */
+void fldSetPrimPtrNopWProc(u32 *tim, GsIMAGE *image)
 {
-    s32 x = a1->x;
-    s32 *p = &a1->y;
+    u32 flags = *tim;
+    sysTimBlock_t *block = (sysTimBlock_t *)(tim + 1);
 
-    *a2 = x;
-    if (x & 8) {
-        a2[6] = (u32)(a1 + 1);
-        a2[4] = a1->z;
-        a2[5] = a1->w;
-        p = (s32 *)((char *)p + (a1->y & ~3));
+    image->pmode = flags;
+    if (flags & 8) {
+        image->clut = (u32 *)(block + 1);
+        image->cx = block->x;
+        image->cy = block->y;
+        image->cw = block->w;
+        image->ch = block->h;
+        block = (sysTimBlock_t *)((u8 *)block + (block->size & ~3));
     } else {
-        a2[4] = 0;
-        a2[5] = 0;
-        a2[6] = 0;
+        image->cx = 0;
+        image->cy = 0;
+        image->cw = 0;
+        image->ch = 0;
+        image->clut = NULL;
     }
-    a2[3] = (u32)(p + 3);
-    a2[1] = p[1];
-    a2[2] = p[2];
+    image->pixel = (u32 *)(block + 1);
+    image->px = block->x;
+    image->py = block->y;
+    image->pw = block->w;
+    image->ph = block->h;
 }
 #else
 INCLUDE_ASM(fldSetPrimPtrNopWProc);

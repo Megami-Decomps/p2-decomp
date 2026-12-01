@@ -184,7 +184,7 @@ void fldSetPrimPtrNopV(s32 a1, s32 a2, mapPrimWork_t *a3);
 s32 fldSetPrimPtrRet0(void);
 s32 gteSetRotTransMatrixPreRet0(void);
 void fldSetPrimPtrNopW(void);
-void fldSetPrimPtrNopWProc(fldLoadTexPageWork_t *a1, u32 *a2);
+void fldSetPrimPtrNopWProc(u32 *tim, GsIMAGE *image);
 void fldSetPrimPtrNopX(void);
 s32 fldSetPrimPtrRet0B(void);
 void fldSetPrimPtrNopY(void);
