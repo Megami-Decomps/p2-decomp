@@ -613,7 +613,37 @@ INCLUDE_ASM(evtMesCtrl_NewLine);
 
 INCLUDE_ASM(evtMesCtrl_NewPage);
 INCLUDE_ASM(evtMesCtrl_End);
+
+#ifdef NON_MATCHING
+/* 24 of 33 words differ: nonmatch: body order matches (evtMesCmd_t node, pseudocode store order); return regs differ: retail keeps 2/1 in v0 and no ret in alloc path, ours puts ret in v1 + move. Tried else, ret var, return (s32)cmd (worse) */
+s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3)
+{
+    evtMesCmd_t *cmd;
+    evtMesBlock_t *tail;
+    evtMesBlock_t *next;
+    s32 wait;
+
+    if (sysGameWork.mesMode == 2) {
+        return 2;
+    }
+    wait = win->code->regsIndex;
+    if (wait == 0) {
+        return 1;
+    }
+    *a3 = 1;
+    cmd = evtMesPoolAlloc();
+    tail = win->tail;
+    cmd->value = wait;
+    next = tail->next;
+    win->tail = (evtMesBlock_t *)cmd;
+    cmd->next = next;
+    cmd->kind = 5;
+    tail->next = (evtMesBlock_t *)cmd;
+}
+#else
 INCLUDE_ASM(evtMesCtrl_Wait);
+#endif
+
 INCLUDE_ASM(evtMesCtrl_KeyWait);
 INCLUDE_ASM(evtMesCtrl_Select);
 INCLUDE_ASM(evtMesCtrl_RegStr);
@@ -734,11 +764,72 @@ void evtMesTextSetDelay(cmbTextWork_t *text, s16 n)
     text->delay = n;
 }
 
+#ifdef NON_MATCHING
+/* 99 of 110 words differ: nonmatch: logic written (append, 4-list free via heads/tails stack arrays, block free, src free); first loop reloads dst/src->tail after the link store in retail: integer link types (header_gaps, same as evtMesPoolFree), rest follows */
+s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src)
+{
+    evtMesBlock_t **heads[4];
+    evtMesBlock_t **tails[4];
+    evtMesBlock_t *node;
+    evtMesBlock_t *block;
+    s32 i;
+
+    dst->count += src->count;
+    for (i = 0; i < 2; i++) {
+        *src->tail[i] = *dst->tail[i];
+        *dst->tail[i] = src->head[i];
+        dst->tail[i] = src->tail[i];
+        src->head[i] = (evtMesBlock_t *)-1;
+        src->tail[i] = &src->head[i];
+    }
+    for (i = 0; i < 2; i++) {
+        heads[i] = &src->head[i];
+        heads[i + 2] = &src->glyphHead[i];
+        tails[i] = src->tail[i];
+        tails[i + 2] = src->glyphTail[i];
+    }
+    for (i = 0; i < 4; i++) {
+        if (*heads[i] != (evtMesBlock_t *)-1) {
+            do {
+                node = *heads[i];
+                *heads[i] = node->next;
+                node->next = evtMesPool.next;
+                evtMesPool.next = node;
+                evtMesPool.count++;
+            } while (&node->next != tails[i]);
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        block = src->block[i];
+        if (block != (evtMesBlock_t *)-1) {
+            block->next = evtMesPool.next;
+            evtMesPool.next = src->block[i];
+            evtMesPool.count++;
+        }
+    }
+    src->next = (cmbTextWork_t *)evtMesPool.next;
+    evtMesPool.next = (evtMesBlock_t *)src;
+    return ++evtMesPool.count;
+}
+#else
 INCLUDE_ASM(evtMesTextAppend);
+#endif
+
 INCLUDE_ASM(evtMesTextCheckDone);
 INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
+
+#ifdef NON_MATCHING
+/* 7 of 9 words differ: nonmatch: TBAA, link and head next must be u32 (header_gaps; s32 store diag matched 9/9, c824c84 made them pointers); local-pointer form same 7 words */
+void evtMesPoolFree(void *block)
+{
+    ((evtMesBlock_t *)block)->next = evtMesPool.next;
+    evtMesPool.next = block;
+    evtMesPool.count++;
+}
+#else
 INCLUDE_ASM(evtMesPoolFree);
+#endif
 
 #ifdef NON_MATCHING
 /* 3 of 9 words differ: 6 words: retail stores flag before the global store; header gap, evtMesTextList is s32 in retail (pointer type lets gcc hoist the store) */
@@ -760,7 +851,21 @@ void evtMesSetColor(u8 color)
 }
 
 INCLUDE_ASM(evtMesGetEntry);
+
+#ifdef NON_MATCHING
+/* 13 of 13 words differ: nonmatch: retail has a 16-byte frame and sw result,0(sp) with no reload (an addressed local, not volatile); source of it unknown, rest is head/count pop */
+void *evtMesPoolAlloc(void)
+{
+    evtMesBlock_t *block = evtMesPool.next;
+
+    evtMesPool.count--;
+    evtMesPool.next = block->next;
+    return block;
+}
+#else
 INCLUDE_ASM(evtMesPoolAlloc);
+#endif
+
 INCLUDE_ASM(evtMesTextCreateAscii);
 
 #ifdef NON_MATCHING

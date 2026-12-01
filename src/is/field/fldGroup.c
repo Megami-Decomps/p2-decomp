@@ -173,7 +173,59 @@ void evtRunFade(s32 a1)
 INCLUDE_ASM(evtRunFade);
 #endif
 
+#ifdef NON_MATCHING
+/* 74 of 83 words differ: compiles, loops do-while match; retail has double seh on x,y (seh r,a; seh r,r) and different s0-s3 allocation/prologue order; not tuned */
+void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y)
+{
+    fldGroupPictures_t *pic;
+    fldGroupClut_t *clut;
+    fldGroupBlitWork_t *fade;
+    fldGroupWork_t *data;
+    s32 i;
+    u16 picX;
+
+    fldGroupData = work;
+    fldGroupWork = work;
+    work->free = evtPoolInit(work->nodes, 0x38, 0x1C);
+    data = fldGroupData;
+    work->head = NULL;
+    work->tail = (fldGroupDeleteWork_t *)work;
+    picX = x;
+    pic = data->pictures;
+    i = 2;
+    do {
+        i--;
+        pic->x = picX;
+        picX += 160;
+        pic->id = -1;
+        pic->value = 0;
+        pic->y = y;
+        pic++;
+    } while (i);
+    clut = data->cluts;
+    i = 0;
+    do {
+        clut->x = x + ((i / 8) << 8);
+        clut->y = y + i % 8 + 240;
+        clut->id = -1;
+        clut->state = 0;
+        clut++;
+        i++;
+    } while (i != 2);
+    fade = data->fades;
+    i = 2;
+    do {
+        i--;
+        fade->flags = 0;
+        fade++;
+    } while (i);
+    work->otEnd = &ot[depth];
+    work->ot = ot;
+}
+#else
 INCLUDE_ASM(fldInitGroupWork);
+#endif
+
 INCLUDE_ASM(fldGroupFind);
 INCLUDE_ASM(fldGroupLoad);
 INCLUDE_ASM(fldGroupLoadLoad);
@@ -642,7 +694,20 @@ s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
 }
 
 INCLUDE_ASM(dbgEditorCheckPictureHitProc);
+
+#ifdef NON_MATCHING
+/* 3 of 8 words differ: store order only (target 4,1,2 ours 2,4,1); tried source orders and chained assignment */
+void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1)
+{
+    a1->script = -1;
+    a1->flagA = 3;
+    a1->flagB = 0;
+    a1->triggerMask = 0;
+    a1->active = 0;
+}
+#else
 INCLUDE_ASM(fldCreateCharaObjSet);
+#endif
 
 #ifdef NON_MATCHING
 /* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
@@ -682,7 +747,74 @@ s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);
 #endif
 
+#ifdef NON_MATCHING
+/* 65 of 182 words differ: box min/max as if (p0 <= p1) matches; remaining: local script=&seg->d8 null test, (mask>>a4)&1 is srav/xori/andi in retail, a4 re-andi'd, evtFadeWork load before s-reg saves */
+s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
+{
+    evtInitFadeWorkB_t *seg;
+    evtFadeWork_t *work;
+    s16 *p0;
+    s16 *p1;
+    s32 minX;
+    s32 maxX;
+    s32 minZ;
+    s32 maxZ;
+    s32 y;
+    s32 n;
+    s32 id;
+    evtStartScriptsWorkB_t *script;
+
+    for (seg = evtFadeWork->head1[a5].next; seg != NULL; seg = seg->next) {
+        if (seg->flag) {
+            continue;
+        }
+        p0 = seg->p0->d0[0].h;
+        p1 = seg->p1->d0[0].h;
+        if (p0[0] <= p1[0]) {
+            minX = (s16)(p0[0] - 32);
+            maxX = (s16)(p1[0] + 32);
+        } else {
+            minX = (s16)(p1[0] - 32);
+            maxX = (s16)(p0[0] + 32);
+        }
+        if (p0[2] <= p1[2]) {
+            minZ = (s16)(p0[2] - 64);
+            maxZ = (s16)(p1[2] + 64);
+        } else {
+            minZ = (s16)(p1[2] - 64);
+            maxZ = (s16)(p0[2] + 64);
+        }
+        if (!(((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
+            && !(a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)
+            && !(a2[0] >= minX && a2[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+            continue;
+        }
+        y = a2[1];
+        if (p0[1] < y || y < p0[1] - 170 || p1[1] < y || y < p1[1] - 170) {
+            continue;
+        }
+        if (!fldObjCheckHitInRangeProc(a1, a2, p0, p1, a3, 0)) {
+            continue;
+        }
+        work = evtFadeWork;
+        n = work->buf[work->workBufIndex];
+        script = &seg->d8;
+        if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
+            id = script->b[0];
+            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
+                work->buf[work->workBufIndex] = n + 1;
+                work->scriptsPtr[work->workBufIndex][n] = script;
+                work->scriptsBuf[work->workBufIndex][n] = seg;
+            }
+        }
+        seg->flag = 1;
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);
+#endif
 
 #ifdef NON_MATCHING
 /* 92 of 99 words differ: same tail as fldObjCheckHitInRangeProcC; 92 off, retail computes head2[a3] offset before loading evtFadeWork, loop shape untried (do-while) */
@@ -734,7 +866,103 @@ s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
 INCLUDE_ASM(dbgEditorMoveCharaProc);
 #endif
 
+#ifdef NON_MATCHING
+/* 229 of 249 words differ: compiles from pseudocode (circle test); register allocation and stack layout differ everywhere, not tuned; proto a4 u8 matches header */
+s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
+{
+    evtInitFadeWorkC_t *seg;
+    evtFadeWork_t *work;
+    evtStartScriptsWorkB_t *script;
+    evtInitFadeWork_t *p0;
+    s32 radius;
+    s32 x;
+    s32 z;
+    s32 y;
+    s32 minX;
+    s32 maxX;
+    s32 minZ;
+    s32 maxZ;
+    s32 dx0;
+    s32 dz0;
+    s32 dx1;
+    s32 dz1;
+    s32 ang;
+    s32 diff;
+    s32 rot;
+    s32 n;
+    s32 id;
+
+    for (seg = evtFadeWork->head2[a5].next; seg != NULL; seg = seg->next) {
+        if (seg->flag) {
+            continue;
+        }
+        p0 = seg->p0;
+        radius = seg->radius;
+        x = p0->d0[0].h[0];
+        z = p0->d0[1].h[0];
+        y = p0->d0[0].h[1];
+        minX = (s16)(x + radius);
+        maxX = (s16)(x - radius);
+        if ((s16)(minX + 32) >= (s16)(maxX - 32)) {
+            minX = (s16)(maxX - 64);
+            maxX = (s16)(x + radius + 64);
+        }
+        if ((s16)(radius + z + 32) < (s16)(z - radius - 32)) {
+            minZ = (s16)(radius + z - 32);
+            maxZ = (s16)(z - radius + 32);
+        } else {
+            minZ = (s16)(z - radius - 96);
+            maxZ = (s16)(radius + z + 96);
+        }
+        if (!(((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
+            && !(a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)
+            && !(a2[0] >= minX && a2[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+            continue;
+        }
+        if (y < a2[1] || a2[1] < y - 170) {
+            continue;
+        }
+        dz0 = z - a1[2];
+        dx0 = x - a1[0];
+        dx1 = x - a2[0];
+        dz1 = z - a2[2];
+        if (SquareRoot0(dz0 * dz0 + dx0 * dx0) >= radius + 31 && SquareRoot0(dz1 * dz1 + dx1 * dx1) >= radius + 31) {
+            continue;
+        }
+        ang = ratan2(dx1, dz1);
+        diff = ang - ratan2(dx0, dz0);
+        if ((u32)(diff + 11) < 0x17) {
+            rot = ang + 1012;
+            if (diff > 0) {
+                rot = ang + 1036;
+            }
+            rot = -rot;
+        } else {
+            rot = -(ang + 1024);
+        }
+        a3[2] = ((rsin(rot) * (radius + 33)) >> 12) + z;
+        a3[0] = ((rcos(rot) * (radius + 33)) >> 12) + x;
+        a3[1] = a1[1];
+        work = evtFadeWork;
+        n = work->buf[work->workBufIndex];
+        script = &seg->d8;
+        if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
+            id = script->b[0];
+            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
+                work->buf[work->workBufIndex] = n + 1;
+                work->scriptsPtr[work->workBufIndex][n] = script;
+                work->scriptsBuf[work->workBufIndex][n] = seg;
+            }
+        }
+        seg->flag = 1;
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
+#endif
+
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
 

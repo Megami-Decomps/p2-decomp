@@ -301,7 +301,29 @@ void fldCmd_BANKPARG(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_CHARADEL);
+void fldCmd_CHARADEL(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *obj;
+    sprObj_t *spr;
+
+    obj = fldFindCharaObj(*a1);
+    switch (a1[1]) {
+    case 2:
+        spr = &fldCharaSprPool->obj[obj->objIndex];
+        spr->flags = (spr->flags & ~0x300) | 0x180;
+        obj->blend = 2;
+        /* fallthrough */
+    case 1:
+        fldObjLoadBankTaskProcB(obj, 0, 1, 32, a2);
+        break;
+    case 0:
+        if (obj) {
+            obj->cmdCHARADELFlags = 1;
+        }
+        *a2 = 3;
+        break;
+    }
+}
 
 void fldCmd_CHARAPAL(s32 *a1, u8 *a2)
 {
@@ -348,7 +370,16 @@ void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
 INCLUDE_ASM(fldCmd_PANIME);
 #endif
 
-INCLUDE_ASM(fldCmd_ANIMEOFF);
+void fldCmd_ANIMEOFF(s32 *a1, u8 *a2)
+{
+    fldCmdANIMEWorkB_t *animeCmd;
+
+    animeCmd = fldFindCharaObj(*a1)->animeCmd;
+    if (animeCmd) {
+        animeCmd->hold = 0;
+    }
+    *a2 = 3;
+}
 
 void fldCmd_MUKI(fldCmdMUKIWork_t *a1, u8 *a2)
 {

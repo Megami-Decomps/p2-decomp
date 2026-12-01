@@ -15,7 +15,24 @@
 #include "system/sysBoot.h"
 
 INCLUDE_ASM(fldCmd_NGPG_t0);
-INCLUDE_ASM(fldCmd_TAIKIOFF);
+
+void fldCmd_TAIKIOFF(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *obj;
+    fldCmdANIMEWorkB_t *animeCmd;
+
+    obj = fldFindCharaObj(*a1);
+    if (obj) {
+        animeCmd = obj->animeCmd;
+        obj->idleState = 3;
+        obj->idleTimer = -3600;
+        if (animeCmd) {
+            animeCmd->hold = 0;
+        }
+    }
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_TAIKION);
 INCLUDE_ASM(fldCmd_TAIKIOFFALL);
 

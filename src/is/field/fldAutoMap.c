@@ -3,6 +3,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
@@ -205,7 +206,45 @@ INCLUDE_ASM(fldCheckCellBlocked);
 INCLUDE_ASM(qstTriggerMapUpdateProc);
 INCLUDE_ASM(qstPictureWaitConfirm);
 INCLUDE_ASM(qstWaitWarp);
+
+#ifdef NON_MATCHING
+/* 2 of 60 words differ: nonmatch 2: init block written twice (shown==0 / else x<0) gives retail's duplicated block; 2nd copy swaps sw [0][2] and sw shown. Tried ||, goto, reordered stores (worse) */
+void menuShowPlaceName(void)
+{
+    if (menuPlaceNameShown.shown == 0) {
+        D_08E63F64[0] = 2;
+        menuPlaceNameShown.shown = 1;
+        menuWinModes[0][0] = 1;
+        menuWinModes[0][1] = 0;
+        menuWinModes[0][2] = 0;
+        menuPlaceNameShown.value = 0;
+        menuPlaceNameShown.valueB = 0;
+        if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {
+            menuPlaceNameShown.debugWarpFlag = 1;
+        }
+        fldTimerStartMove(3);
+    } else if (menuPlaceNameShown.x < 0) {
+        D_08E63F64[0] = 2;
+        menuPlaceNameShown.shown = 1;
+        menuWinModes[0][0] = 1;
+        menuWinModes[0][1] = 0;
+        menuWinModes[0][2] = 0;
+        menuPlaceNameShown.value = 0;
+        menuPlaceNameShown.valueB = 0;
+        if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {
+            menuPlaceNameShown.debugWarpFlag = 1;
+        }
+        fldTimerStartMove(3);
+    }
+    if (evtGetPartyMoveState() == 0) {
+        menuSetPartyMoveStatusMode(2);
+    }
+    fldTimerTick();
+}
+#else
 INCLUDE_ASM(menuShowPlaceName);
+#endif
+
 INCLUDE_ASM(menuWinMapRestore);
 INCLUDE_ASM(menuWinUpdateMap);
 INCLUDE_ASM(fldStartEditPos);
