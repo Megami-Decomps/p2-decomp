@@ -244,8 +244,8 @@ extern u16 saveCodeMapTable[210];
 extern u16 *saveInstallMsg;
 extern saveUtilitySavedataWork_t saveUtilitySavedataWork;
 extern u32 saveWriteBuf[4578];
-extern saveSysDataB_t saveSysData;
-extern saveGameDataB_t saveGameData;
+extern saveSysData_t saveSysData;
+extern saveGameData_t saveGameData;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 saveAutoSaveFuncTable;
@@ -303,6 +303,5 @@ extern s32 saveInstallMsgResult;
 extern s32 saveInstallMsgState;
 extern s32 saveInstallParam[7];
 extern s32 saveInstallBuf[6];
-extern s32 D_08CDE120;
 
 #endif

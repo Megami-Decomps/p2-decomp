@@ -127,7 +127,7 @@ s32 sysReopenPackRet0(void)
 
 void sysSetImageFlag(s32 id)
 {
-  sysFlags[id / 8] |= 1 << (id % 8);
+  sysFlags.data[id / 8] |= 1 << (id % 8);
 }
 
 INCLUDE_ASM(sysGameInitWorkDefaultsInit);
@@ -147,37 +147,37 @@ void sysBootHideSaveText(void)
 
 s32 sysCheckImageFlag(s32 id)
 {
-  return (u8)sysFlags[id / 8] & (1 << (id % 8));
+  return sysFlags.data[id / 8] & (1 << (id % 8));
 }
 
 s32 sysCheckSysFlag1(s32 id)
 {
-  return (u8)sysFlags[0x80 + id / 8] & (1 << (id % 8));
+  return sysFlags.data[0x80 + id / 8] & (1 << (id % 8));
 }
 
 void sysSetSysFlag1(s32 id)
 {
-  sysFlags[id / 8 + 128] |= 1 << (id % 8);
+  sysFlags.data[id / 8 + 128] |= 1 << (id % 8);
 }
 
 void sysClearImageFlag(s32 id)
 {
-  sysFlags[id / 8] &= ~(1 << (id % 8));
+  sysFlags.data[id / 8] &= ~(1 << (id % 8));
 }
 
 void sysClearSysFlag1(s32 id)
 {
-  sysFlags[id / 8 + 128] &= ~(1 << (id % 8));
+  sysFlags.data[id / 8 + 128] &= ~(1 << (id % 8));
 }
 
 INCLUDE_ASM(sysCheckSysFlag2);
 INCLUDE_ASM(sysCheckSysFlag3);
 
 #ifdef NON_MATCHING
-/* 15 of 18 words differ: sysFlags[0x100 + id/8] |= and = forms tried; 19 words vs 18, lui scheduled after the sra. Sibling sysCheckSysFlag1 matches with offset 0x80 */
+/* 15 of 18 words differ: sysFlags.data[0x100 + id/8] |= and = forms tried; 19 words vs 18, lui scheduled after the sra. Sibling sysCheckSysFlag1 matches with offset 0x80 */
 void sysSetSysFlag2(s32 id)
 {
-  sysFlags[0x100 + id / 8] = sysFlags[0x100 + id / 8] | (1 << (id % 8));
+  sysFlags.data[0x100 + id / 8] = sysFlags.data[0x100 + id / 8] | (1 << (id % 8));
 }
 #else
 INCLUDE_ASM(sysSetSysFlag2);
@@ -187,7 +187,7 @@ INCLUDE_ASM(sysSetSysFlag2);
 /* 3 of 19 words differ: 3 words differ: asm adds 0x80 to the index then loads at +0x100; folded constant 0x180 gives addiu 384 (not 128), pointer and local forms tried */
 void sysSetSysFlag3(s32 id)
 {
-  sysFlags[0x180 + id / 8] |= 1 << (id % 8);
+  sysFlags.data[0x180 + id / 8] |= 1 << (id % 8);
 }
 #else
 INCLUDE_ASM(sysSetSysFlag3);
@@ -197,7 +197,7 @@ INCLUDE_ASM(sysSetSysFlag3);
 /* 17 of 19 words differ: 17 words differ: the compiler schedules the sign and shift code (sra, movz) before the lui; the read-modify-write forms (&=, = a & b) gave the same order. Check forms match (sysCheckSysFlag1 at 0x80) so the store path is the cause */
 void sysClearSysFlag2(s32 id)
 {
-  sysFlags[0x100 + id / 8] = sysFlags[0x100 + id / 8] & ~(1 << (id % 8));
+  sysFlags.data[0x100 + id / 8] = sysFlags.data[0x100 + id / 8] & ~(1 << (id % 8));
 }
 #else
 INCLUDE_ASM(sysClearSysFlag2);
@@ -207,7 +207,7 @@ INCLUDE_ASM(sysClearSysFlag2);
 /* 3 of 20 words differ: 3 words differ: asm is index id/8+0x80 with the load at +0x100; 0x180 folds to addiu 384. Same as sysSetSysFlag3 */
 void sysClearSysFlag3(s32 id)
 {
-  sysFlags[0x180 + id / 8] &= ~(1 << (id % 8));
+  sysFlags.data[0x180 + id / 8] &= ~(1 << (id % 8));
 }
 #else
 INCLUDE_ASM(sysClearSysFlag3);
@@ -278,7 +278,7 @@ INCLUDE_ASM(sysGameResetState);
 INCLUDE_ASM(sysGameMainLoop);
 
 #ifdef NON_MATCHING
-/* 29 of 102 words differ: 29 words: casts of sysTaskBootTextTable/MesAutoSave (header u8/char arrays, see header_gaps) change lui/addiu scheduling and li s0,30 slot; sysFlags[2] is byte_8E592CA */
+/* 29 of 102 words differ: 29 words: casts of sysTaskBootTextTable/MesAutoSave (header u8/char arrays, see header_gaps) change lui/addiu scheduling and li s0,30 slot; sysFlags.data[2] is byte_8E592CA */
 s32 sysTaskBoot(void)
 {
     s32 main;
@@ -298,9 +298,9 @@ s32 sysTaskBoot(void)
     }
     sysCallbackRemove(sysBootDrawSaveText);
     if (main != 1) {
-        memset(sysFlags, 0, 0x408);
-        sysFlags[0] |= 1;
-        sysFlags[2] |= 8;
+        memset(&sysFlags, 0, 0x408);
+        sysFlags.data[0] |= 1;
+        sysFlags.data[2] |= 8;
     }
     sysWaitFrame(0);
     drawFadeInBlack(16);

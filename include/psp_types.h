@@ -82,9 +82,6 @@ typedef enum { PSP_SAS_EFFECT_TYPE_OFF = -1, PSP_SAS_EFFECT_TYPE_ROOM = 0, PSP_S
 typedef enum { PSP_SAS_ADSR_CURVE_MODE_LINEAR_INCREASE = 0, PSP_SAS_ADSR_CURVE_MODE_LINEAR_DECREASE = 1, PSP_SAS_ADSR_CURVE_MODE_LINEAR_BENT = 2, PSP_SAS_ADSR_CURVE_MODE_EXPONENT_REV = 3, PSP_SAS_ADSR_CURVE_MODE_EXPONENT = 4, PSP_SAS_ADSR_CURVE_MODE_DIRECT = 5, } PspSasADSRCurveModes;
 typedef struct { u8 pad[3616]; } SceSasCore;
 typedef struct SceKernelTimeval { uint32_t tv_sec; uint32_t tv_usec; } SceKernelTimeval;
-typedef enum { PSP_UTILITY_MSGDIALOG_MODE_ERROR = 0, PSP_UTILITY_MSGDIALOG_MODE_TEXT } pspUtilityMsgDialogMode;
-typedef enum { PSP_UTILITY_MSGDIALOG_RESULT_UNKNOWN1 = 0, PSP_UTILITY_MSGDIALOG_RESULT_YES, PSP_UTILITY_MSGDIALOG_RESULT_NO, PSP_UTILITY_MSGDIALOG_RESULT_BACK } pspUtilityMsgDialogPressed;
-typedef struct _pspUtilityMsgDialogParams { pspUtilityDialogCommon base; int unknown; pspUtilityMsgDialogMode mode; unsigned int errorValue; char message[512]; int options; pspUtilityMsgDialogPressed buttonPressed; } pspUtilityMsgDialogParams;
 struct pspUtilityNetconfAdhoc { unsigned char name[8]; unsigned int timeout; };
 typedef struct _pspUtilityNetconfData { pspUtilityDialogCommon base; int action; struct pspUtilityNetconfAdhoc *adhocparam; int hotspot; int hotspot_connected; int wifisp; } pspUtilityNetconfData;
 typedef struct _SceUtilityOskData { int unk_00; int unk_04; int language; int unk_12; int inputtype; int lines; int unk_24; unsigned short* desc; unsigned short* intext; int outtextlength; unsigned short* outtext; int result; int outtextlimit; } SceUtilityOskData;

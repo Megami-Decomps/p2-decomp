@@ -1740,7 +1740,7 @@ typedef struct {
 #ifndef P2_EP
 
 typedef struct {
-    u8 gameWork[0x5354];
+    sysGameWork_t gameWork;
     u32 playTime;
     u32 magic;
 } saveGameData_t;  /* 0x535c */
@@ -1768,6 +1768,11 @@ typedef struct {
     u32 magic;
 } saveSysData_t;  /* 0x510 */
 #endif
+
+typedef union {  /* saveAutoBuf: backup of the save image */
+    saveGameData_t game;
+    saveSysData_t sys;
+} saveData_t;
 
 
 typedef enum {
@@ -5441,29 +5446,35 @@ typedef struct itemRec_tag {
     u8 pad_1a[2];
 } itemRec_t;                    /* 0x1c */
 
+/* ATRAC state of a BGM stream, sndThreadBgm passes &stream->atrac to sndResetBgmAtrac. */
+typedef struct sndAtrac_tag {
+    s32 atracId;  /* sceAtrac* first arg; sndStreamOpen out arg */
+    s32 fd;  /* SceUID: sceIoClose, sceIoReadAsync, sceIoPollAsync */
+    s64 offset;  /* SceOff: data start in the file; sceIoPollAsync result */
+    s32 eventFlag;  /* sceKernelSetEventFlag(.., 2) */
+    s32 streamNo;  /* loop index 0/1 */
+    s32 totalSamples;  /* sceAtracGetSoundSample first out */
+    u8 pad_1c[4];
+} sndAtrac_t;  /* 0x20 */
+
 /* BGM stream channels, static IS 08e54b30 / EP 08edeeb0 (sndStreamWork) [2]. */
 typedef struct sndStream_tag {
     s32 channel;
     s32 busy;                   /* set 1 on a track change request, cleared by the thread */
-    u8 pad_8[4];
+    s32 fadeStep;               /* 0x400, 0x100 in sndStreamStopFade */
     s32 nextIndex;              /* -1 when none */
     s32 scale;                 /* polled until 0 */
     s32 index;                  /* current track */
     s32 active;                 /* 1 after the thread started */
     s32 thread;                 /* SceUID of "thread BGM" */
-    s32 file;                   /* +0x20 passed to sndStreamOpen as its out arg; sceAtracReleaseAtracID */
-    s32 fd;                     /* SceUID: sceIoClose, sceIoReadAsync, sceIoPollAsync */
-    s64 res;                    /* sceIoPollAsync result, lseek offset */
-    s32 eventFlag;              /* sceKernelSetEventFlag(.., 2) */
-    s32 streamNo;
-    u8 pad_38[0x8];
+    sndAtrac_t atrac;           /* 0x20 */
     s32 flag;
     s32 paused;
     s32 threadBgmFlag;                 /* set 1 */
     s32 bufSize;                /* 0x8000 */
     s32 volume;                 /* 0x8000, multiplied into the level */
-    struct sndStream_tag * sndStream;
-    u8 pad_58[4];
+    s32 volumeStep;             /* signed, added to volume each frame */
+    s32 volumeTarget;           /* volumeStep cleared when volume reaches it */
     s32 readState;
     s32 dataSize;               /* sndStreamOpen arg */
     void *data;                  /* sndStreamOpen arg */
@@ -11171,9 +11182,21 @@ typedef struct evtInitAtexListWorkB_tag {
     u16 id;
     u16 flag;
     evtAtexFile_t *block;
-    s32 work8E9D59;
-    s16 *data;  /* script position */
+    s32 size;  /* block bytes: memcpy length, heapLeft -= size */
+    s16 *data;  /* script position: frame header {s16 step (words), s16 count, pad}, records from +8 */
 } evtInitAtexListWorkB_t;  /* 0x10 */
+
+typedef union evtAtexArg_tag {  /* record arguments, read as words or halfwords */
+    s32 w[6];
+    s16 h[12];
+} evtAtexArg_t;
+
+typedef struct evtAtexRecord_tag {  /* evtAtexStopByIdUpdate: one script record, size words long */
+    s16 model;  /* mapGetModelRec(model - 1) */
+    u8 flags;  /* low 4 bits kind, high 4 bits options */
+    u8 size;
+    evtAtexArg_t arg;
+} evtAtexRecord_t;
 #endif
 
 #ifdef P2_EP
@@ -29439,6 +29462,9 @@ typedef struct SceUtilitySavedataUsedDataInfo { int usedClusters; int usedSpaceK
 typedef struct SceUtilitySavedataMsDataInfo { char gameName[13]; char pad[3]; char saveName[20]; SceUtilitySavedataUsedDataInfo info; } SceUtilitySavedataMsDataInfo;
 typedef struct PspUtilitySavedataListSaveNewData { PspUtilitySavedataFileData icon0; char *title; } PspUtilitySavedataListSaveNewData;
 typedef struct SceUtilitySavedataParam { pspUtilityDialogCommon base; PspUtilitySavedataMode mode; int bind; int overwrite; char gameName[13]; char reserved[3]; char saveName[20]; char (*saveNameList)[20]; char fileName[13]; char reserved1[3]; void *dataBuf; SceSize dataBufSize; SceSize dataSize; PspUtilitySavedataSFOParam sfoParam; PspUtilitySavedataFileData icon0FileData; PspUtilitySavedataFileData icon1FileData; PspUtilitySavedataFileData pic1FileData; PspUtilitySavedataFileData snd0FileData; PspUtilitySavedataListSaveNewData *newData; PspUtilitySavedataFocus focus; int abortStatus; SceUtilitySavedataMsFreeInfo *msFree; SceUtilitySavedataMsDataInfo *msData; SceUtilitySavedataUsedDataInfo *utilityData; char key[16]; uint32_t secureVersion; int multiStatus; SceUtilitySavedataIdListInfo *idList; SceUtilitySavedataFileListInfo *fileList; PspUtilitySavedataSizeInfo *sizeInfo; } SceUtilitySavedataParam;
+typedef enum { PSP_UTILITY_MSGDIALOG_MODE_ERROR = 0, PSP_UTILITY_MSGDIALOG_MODE_TEXT } pspUtilityMsgDialogMode;
+typedef enum { PSP_UTILITY_MSGDIALOG_RESULT_UNKNOWN1 = 0, PSP_UTILITY_MSGDIALOG_RESULT_YES, PSP_UTILITY_MSGDIALOG_RESULT_NO, PSP_UTILITY_MSGDIALOG_RESULT_BACK } pspUtilityMsgDialogPressed;
+typedef struct _pspUtilityMsgDialogParams { pspUtilityDialogCommon base; int unknown; pspUtilityMsgDialogMode mode; unsigned int errorValue; char message[512]; int options; pspUtilityMsgDialogPressed buttonPressed; char enterButtonString[64]; char cancelButtonString[64]; } pspUtilityMsgDialogParams;
 
 /* sixteenth pass: IS 08cc8874 / EP 08d54414 map statics, split from mapInitModelWork_t (shared with IS 08d34db8) */
 #ifdef P2_EP
@@ -29521,20 +29547,10 @@ typedef struct saveUtilitySavedataWork_tag {  /* IS 08cc8874 */
     u8 pad_28[0x78];
     s32 installStartInstallValue;  /* 2 */
     u8 installStartInstallValueUnused[0x4b8];
-    s32 msgDialogParams;  /* 1 */
-    s32 msgDialogValue;  /* 1 */
-    s32 msgDialogUpdateValue;  /* 2 */
-    s32 msgDialogUpdateValueB;  /* 2 */
-    s32 msgDialogUpdateValueC;  /* 2 */
-    s32 msgDialogUpdateValueD;  /* 2 */
-    s32 msgDialogUpdateValueE;  /* 2 */
-    u8 msgDialogUpdateValueEUnused[0x10];
-    saveMsgDialog_t msgDialogUpdateBuf[2];
-    u8 pad_5a8[0x1f0];
-    s32 msgDialogUpdateValueF;  /* 1 */
-    u8 msgDialogUpdateValueFUnused[0x184];
+    pspUtilityMsgDialogParams msgDialog;  /* 0x55c: memset 0x2C4, base.size 708 */
+    u8 pad_820[0x100];
     s32 autoSaveFlag;  /* 3 */
-    u8 pad_924[0x4];
+    s32 loadResult;  /* saveProcAutoLoad result 0..8, saveGetLoadResult */
     s32 autoFlag;  /* 6 */
     s32 usedDataInfo;  /* 1 */
     s32 paramValue;  /* 3 */
@@ -29552,14 +29568,9 @@ typedef struct saveUtilitySavedataWork_tag {  /* IS 08cc8874 */
     s32 paramInitParamValueI;  /* 2 */
     saveProc_t saveProc;
     saveProc_t saveProcB;
-    s32 allFunc;  /* 10 */
-    s32 procGet;  /* 7 */
-    s32 procClear;  /* 10 */
-    s32 procSetMain;  /* 10 */
-    s32 procSlots;  /* 10 */
-    u8 allBufUnused[0x4];
+    saveProc_t saveProcC;  /* same init as saveProc, saveProcB */
     s16 loadOk;  /* 9 */
-    u8 pad_9e6[0x2];
+    s16 mode;  /* saveUpdate a0 */
     SceUtilitySavedataParam params;
     u8 src[0x1040];  /* text buffer: strcpy, byte stores, 16-byte block copies */
 } saveUtilitySavedataWork_t;  /* 0x2028 */

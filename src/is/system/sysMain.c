@@ -843,7 +843,7 @@ void sysGameInit(void)
   sysFlushStart();
   sysGameInitLoad();
   sndInitSystemSe();
-  memset(sysFlags, 0, 0x408u);
+  memset(&sysFlags, 0, 0x408u);
   menuMoneyWinGetTextNop();
   qstInitSaveHeaders();
   mapResetDrawParams();

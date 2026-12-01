@@ -24,7 +24,7 @@ void evtInitAtexList(evtAtexList_t *list)
         entry->id = 0xFFFF;
         entry->flag = 0;
         entry->block = 0;
-        entry->work8E9D59 = 0;
+        entry->size = 0;
         entry++;
     } while (i);
 }

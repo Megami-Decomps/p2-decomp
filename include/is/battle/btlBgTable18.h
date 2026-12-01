@@ -12,8 +12,7 @@ void btlBgDrawNopId21(void);
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 btlBgTableLoadId18Buf[144];
 extern u8 btlBgTableLoadId18BufB[12];
-extern u8 btlBgTableLoadId18BufC[12];
-extern u8 D_08C80794[6];
+extern u8 btlBgTableLoadId18BufC[18];
 extern u8 btlBgTableLoadId18End[2];
 extern u8 btlBgTableLoadId18BufD[32];
 

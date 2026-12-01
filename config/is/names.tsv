@@ -31768,7 +31768,6 @@ data	08e54db8	movEndFrame	reader	refs=movSetFrameCount,movFrame,movCheckBeforeEn
 data	08e54dbc	movFileDataSize	reader	refs=movReadData,movReadRingbuffer,movReadPos
 data	08e54dc0	movAbortReq	accessor	accessor=movPlayLoop
 data	08e54dc4	saveConfirmDialogParam	reader	refs=saveConfirmDialogUpdate
-data	08e55004	saveConfirmDialogBuf	accessor	accessor=saveConfirmDialogUpdate;role=buf
 data	08e550c8	saveSavePending	reader	
 data	08e550d0	saveIcon1FileSize	reader	refs=saveIcon1File
 data	08e550d4	saveIcon0FileSize	reader	

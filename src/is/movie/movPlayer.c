@@ -933,45 +933,45 @@ void saveMsgDialogUpdate(s32 draw)
             saveMsgDialogState++;
         }
     } else {
-        memset(&saveUtilitySavedataWork.msgDialogParams, 0, 0x2C4);
-        saveUtilitySavedataWork.msgDialogParams = 708;
-        saveUtilitySavedataWork.msgDialogUpdateValueB = 17;
-        saveUtilitySavedataWork.msgDialogUpdateValueC = 19;
-        saveUtilitySavedataWork.msgDialogUpdateValueD = 18;
-        saveUtilitySavedataWork.msgDialogUpdateValueE = 16;
-        saveUtilitySavedataWork.msgDialogValue = 0;
-        saveUtilitySavedataWork.msgDialogUpdateValue = 0;
+        memset(&saveUtilitySavedataWork.msgDialog, 0, 0x2C4);
+        saveUtilitySavedataWork.msgDialog.base.size = 708;
+        saveUtilitySavedataWork.msgDialog.base.graphicsThread = 17;
+        saveUtilitySavedataWork.msgDialog.base.accessThread = 19;
+        saveUtilitySavedataWork.msgDialog.base.fontThread = 18;
+        saveUtilitySavedataWork.msgDialog.base.soundThread = 16;
+        saveUtilitySavedataWork.msgDialog.base.language = 0;
+        saveUtilitySavedataWork.msgDialog.base.buttonSwap = 0;
         switch (saveMsgDialogCode) {
         case -2146368637:
             sprintf((char *)saveUtilitySavedataWork.src, saveMesSaveNoSpace, 256);
-            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveUtilitySavedataWork.src, 512);
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            memcpy(saveUtilitySavedataWork.msgDialog.message, saveUtilitySavedataWork.src, 512);
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
             break;
         case -2146363134:
             sprintf((char *)saveUtilitySavedataWork.src, saveMesInstallNoSpace,
                     &saveUtilitySavedataWork.installStartInstallValueUnused[1176]);
-            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveUtilitySavedataWork.src, 512);
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            memcpy(saveUtilitySavedataWork.msgDialog.message, saveUtilitySavedataWork.src, 512);
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
             break;
         case 65280:
-            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesParentalLock, 512);
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            memcpy(saveUtilitySavedataWork.msgDialog.message, saveMesParentalLock, 512);
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
             break;
         case 65281:
-            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesInstallLoadFailed, 512);
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            memcpy(saveUtilitySavedataWork.msgDialog.message, saveMesInstallLoadFailed, 512);
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
             break;
         case 2:
-            memcpy(&saveUtilitySavedataWork.msgDialogUpdateBuf[1], saveMesSaveSleepFailed, 512);
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 1;
+            memcpy(saveUtilitySavedataWork.msgDialog.message, saveMesSaveSleepFailed, 512);
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
             break;
         default:
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].eventFlag = saveMsgDialogCode;
-            saveUtilitySavedataWork.msgDialogUpdateBuf[0].delta = 0;
+            saveUtilitySavedataWork.msgDialog.errorValue = saveMsgDialogCode;
+            saveUtilitySavedataWork.msgDialog.mode = PSP_UTILITY_MSGDIALOG_MODE_ERROR;
             break;
         }
-        saveUtilitySavedataWork.msgDialogUpdateValueF = 0;
-        if (!sceUtilityMsgDialogInitStart((pspUtilityMsgDialogParams *)&saveUtilitySavedataWork.msgDialogParams)) {
+        saveUtilitySavedataWork.msgDialog.options = 0;
+        if (!sceUtilityMsgDialogInitStart(&saveUtilitySavedataWork.msgDialog)) {
             saveMsgDialogState++;
         }
     }
@@ -1205,10 +1205,10 @@ void saveConfirmDialogUpdate(s32 draw)
     } else if (saveConfirmState[0] == 3) {
         if (!sceUtilityMsgDialogGetStatus()) {
             saveConfirmState[0] = 0;
-            if (saveConfirmDialogBuf[0] == 1) {
+            if (saveConfirmDialogParam.buttonPressed == 1) {
                 saveConfirmResult = 1;
                 saveConfirmActive = 0;
-            } else if (saveConfirmDialogBuf[0]) {
+            } else if (saveConfirmDialogParam.buttonPressed) {
                 saveConfirmResult = 2;
                 saveConfirmActive = 0;
             } else {
