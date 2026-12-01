@@ -25,8 +25,9 @@ member or global no header declares; skip it), `pooled ID` and `propagated` (mov
 ## Worklist
 
 Your rows: haiku takes `todo`; sonnet takes `todo`, `skip`, `error` and `nonmatch`; opus takes every row that is
-not `match` or `blocked`. haiku works on clusters (rows whose `cluster` count in notes.md is over 1);
-it records a unique function without drafting, for the opus tier: `batch rec D NAME haiku skip "unique"`.
+not `match` or `blocked`. haiku drafts every `todo` row of an S, T or P batch (each is a cluster member, even when
+its siblings are in other batches). Only a row whose `cluster` count in notes.md is 1 is unique: haiku records it
+without drafting, for the opus tier: `batch rec D NAME haiku skip "unique"`.
 
 `batch next D --tier T` (first call; later just `batch next D`) prints the next open cluster: counts per
 result, its rows with lower tiers' notes, and the seed's pseudocode, pc/NAME.h and asm in one block.

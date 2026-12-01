@@ -48,6 +48,7 @@ fresh one on the same D.
    It refuses local prototypes and externs (the headers declare everything) and keeps another batch's
    caller- or asm-proven proto_fixes row over a draft's definition. On success it adds a `landed`
    column to results.tsv and the rows to .agent/match/landed.tsv. Report in D/land/report.txt.
+   A row whose prototype conflicts with its header is left asm and set to `error` ("proto_fixes pending"); `batch retest` picks it up once the header matches.
 3. Lines starting `DECIDE` need a decision; land then restores the units from the base (src unchanged), prints
    the compiler's errors under each and exits 1. A draft that does not compile in its unit: a header line
    or a proto_fixes row disagrees with it; fix the row (D/proto_fixes.tsv) from the asm evidence and

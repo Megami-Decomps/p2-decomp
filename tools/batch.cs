@@ -1052,6 +1052,7 @@ static class Lander
     static readonly Regex Differ = new(@"(\d+) of (\d+) words differ");
     // a top-level prototype or extern in a unit: the headers declare those
     static readonly Regex LocalDecl = new(@"^(extern\b.*|(?!INCLUDE_|typedef\b|return\b)[A-Za-z_][\w \t*]*\b\w+\s*\([^;{}=]*\)\s*;)\s*$", RegexOptions.Multiline);
+    static readonly Regex ConflictName = new(@"^(?:conflicting types for|previous declaration of) '(\w+)'");
     static readonly Regex StubLine = new(@"^(#include ""(include_asm|common)\.h""|INCLUDE_(ASM|DATA)\(\w+\);|)$");
 
     public static int Run(Config cfg, string id, string[] args)
@@ -1176,6 +1177,36 @@ static class Lander
             if (!TrySplice(cfg, dir, r, null, Say))
                 return Fail();
         var plainBuild = Compile(cfg, units, u => GetSource(cfg, u), false);
+        // A draft whose prototype differs from the header conflicts with it: leave that row as INCLUDE_ASM until the
+        // header matches (the proto_fixes row is pending) and compile the unit again.
+        while (true)
+        {
+            var conflicts = rows.Where(r => plainBuild[r["unit"]].Errors.Any(e => ConflictName.Match(e.Message) is { Success: true } m &&
+                                                                                   m.Groups[1].Value == r["name"])).ToList();
+            if (conflicts.Count == 0)
+                break;
+            foreach (var r in conflicts)
+            {
+                Say($"{r["name"]}: prototype differs from header; proto_fixes pending; left as INCLUDE_ASM");
+                r["result"] = "error";
+                r["note"] = "prototype differs from header; proto_fixes pending";
+                r.Remove("landed");
+                rows.Remove(r);
+            }
+            var redo = conflicts.Select(r => r["unit"]).Distinct().ToList();
+            foreach (var u in redo)
+                File.Copy(GetBase(landDir, u), GetSource(cfg, u), true);
+            foreach (var r in rows.Where(r => redo.Contains(r["unit"])))
+                if (!TrySplice(cfg, dir, r, null, Say))
+                    return Fail();
+            foreach (var (u, b) in Compile(cfg, redo, u => GetSource(cfg, u), false))
+                plainBuild[u] = b;
+        }
+        if (rows.Count == 0)
+        {
+            Say("nothing to land");
+            return Fail();
+        }
         var plain = plainBuild.ToDictionary(kv => kv.Key, kv => kv.Value.Funcs);
         bool decide = false;
         // Rows recorded as not matching are wrapped first: a differing draft can spoil a neighbor (a HI16 that
