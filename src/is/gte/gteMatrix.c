@@ -195,7 +195,40 @@ s32 SetTransMatrix(u32 *a1)
 INCLUDE_ASM(SetTransMatrix);
 #endif
 
+#ifdef NON_MATCHING
+/* 73 of 95 words differ: header gap: gte*Matrix(Save) are MATRIX (struct copy loads last word first); s32[8] elementwise copy, trans last */
+void PushMatrix(void)
+{
+    gteRotMatrixSave[0] = gteRotMatrix[0];
+    gteRotMatrixSave[1] = gteRotMatrix[1];
+    gteRotMatrixSave[2] = gteRotMatrix[2];
+    gteRotMatrixSave[3] = gteRotMatrix[3];
+    gteRotMatrixSave[4] = gteRotMatrix[4];
+    gteRotMatrixSave[5] = gteRotMatrix[5];
+    gteRotMatrixSave[6] = gteRotMatrix[6];
+    gteRotMatrixSave[7] = gteRotMatrix[7];
+    gteLightMatrixSave[0] = gteLightMatrix[0];
+    gteLightMatrixSave[1] = gteLightMatrix[1];
+    gteLightMatrixSave[2] = gteLightMatrix[2];
+    gteLightMatrixSave[3] = gteLightMatrix[3];
+    gteLightMatrixSave[4] = gteLightMatrix[4];
+    gteLightMatrixSave[5] = gteLightMatrix[5];
+    gteLightMatrixSave[6] = gteLightMatrix[6];
+    gteLightMatrixSave[7] = gteLightMatrix[7];
+    gteColorMatrixSave[0] = gteColorMatrix[0];
+    gteColorMatrixSave[1] = gteColorMatrix[1];
+    gteColorMatrixSave[2] = gteColorMatrix[2];
+    gteColorMatrixSave[3] = gteColorMatrix[3];
+    gteColorMatrixSave[4] = gteColorMatrix[4];
+    gteColorMatrixSave[5] = gteColorMatrix[5];
+    gteColorMatrixSave[6] = gteColorMatrix[6];
+    gteColorMatrixSave[7] = gteColorMatrix[7];
+    gteTransSave = gteTrans;
+}
+#else
 INCLUDE_ASM(PushMatrix);
+#endif
+
 INCLUDE_ASM(PopMatrix);
 INCLUDE_ASM(ReadRotMatrix);
 INCLUDE_ASM(gteReadTrans);
@@ -372,9 +405,27 @@ INCLUDE_ASM(gte_ldv1);
 #endif
 
 INCLUDE_ASM(gte_ldv2);
-INCLUDE_ASM(gte_ldv3);
+
+void gte_ldv3(SVECTOR *v0, SVECTOR *v1, SVECTOR *v2)
+{
+    gteV0.vx = v0->vx;
+    gteV0.vy = v0->vy;
+    gteV0.vz = v0->vz;
+    gteV1.vx = v1->vx;
+    gteV1.vy = v1->vy;
+    gteV1.vz = v1->vz;
+    gteV2.vx = v2->vx;
+    gteV2.vy = v2->vy;
+    gteV2.vz = v2->vz;
+}
+
 INCLUDE_ASM(gte_ldv3c);
-INCLUDE_ASM(gte_ldrgb);
+
+void gte_ldrgb(CVECTOR *c)
+{
+    gteRgb = *c;
+}
+
 INCLUDE_ASM(gte_ldlv0);
 INCLUDE_ASM(gte_ldclmv);
 
@@ -430,7 +481,10 @@ void gte_avsz3(void)
     gteOtz[0] = (gteSz0 + gteSz1 + gteSz2) / 12;
 }
 
-INCLUDE_ASM(gte_avsz4);
+void gte_avsz4(void)
+{
+    gteOtz[0] = (gteSz0 + gteSz1 + gteSz2 + gteSz3[0]) / 16;
+}
 
 void gte_stsxy0(s16 *sxy)
 {
@@ -516,17 +570,44 @@ void gte_stsxy3_gt4(POLY_GT4 *p)
 }
 
 INCLUDE_ASM(gte_stflg);
-INCLUDE_ASM(gte_stsz3);
-INCLUDE_ASM(gte_stsz3c);
-INCLUDE_ASM(gte_stsz4c);
+
+void gte_stsz3(s32 *sz0, s32 *sz1, s32 *sz2)
+{
+    *sz0 = gteSz0;
+    *sz1 = gteSz1;
+    *sz2 = gteSz2;
+}
+
+void gte_stsz3c(s32 *sz)
+{
+    sz[0] = gteSz0;
+    sz[1] = gteSz1;
+    sz[2] = gteSz2;
+}
+
+void gte_stsz4c(s32 *sz)
+{
+    sz[0] = gteSz0;
+    sz[1] = gteSz1;
+    sz[2] = gteSz2;
+    sz[3] = gteSz3[0];
+}
 
 void gte_stszotz(s32 *otz)
 {
     *otz = gteOtz[0];
 }
 
-INCLUDE_ASM(gte_stotz);
-INCLUDE_ASM(gte_stopz);
+void gte_stotz(s32 *otz)
+{
+    *otz = gteOtz[0];
+}
+
+void gte_stopz(s32 *opz)
+{
+    *opz = gteOpz[0];
+}
+
 INCLUDE_ASM(gte_stlvl);
 
 #ifdef NON_MATCHING
@@ -549,13 +630,22 @@ void gte_stlvnl(VECTOR *v)
 INCLUDE_ASM(gte_stlvnl);
 #endif
 
-INCLUDE_ASM(gte_stsv);
+void gte_stsv(SVECTOR *v)
+{
+    v->vx = gteMac[0];
+    v->vy = gteMac[1];
+    v->vz = gteMac[2];
+}
 
 void rsinRawNopB(void)
 {
 }
 
-INCLUDE_ASM(gte_strgb);
+void gte_strgb(CVECTOR *c)
+{
+    *c = gteRgb;
+}
+
 INCLUDE_ASM(gteInitDepthScale);
 
 void gteSetDepthScale(f32 scale)
@@ -563,7 +653,46 @@ void gteSetDepthScale(f32 scale)
     gteDepthScale = scale;
 }
 
+#ifdef NON_MATCHING
+/* 110 of 156 words differ: px/py hoisted before the w/z test helped (150->110); left: proj load order, tail branch shape (bc1tl), lit_F* relocs (header_gaps) */
+s32 gteTransPersGum(s16 *sxy, s16 *sz, f32 x, f32 y, f32 z)
+{
+    f32 vz;
+    f32 ex;
+    f32 ey;
+    f32 ez;
+    f32 ew;
+    f32 px;
+    f32 py;
+    f32 pz;
+    f32 pw;
+
+    vz = -z;
+    ex = x * sysGuViewMatrix.x.x + y * sysGuViewMatrix.y.x + vz * sysGuViewMatrix.z.x + sysGuViewMatrix.w.x;
+    ey = x * sysGuViewMatrix.x.y + y * sysGuViewMatrix.y.y + vz * sysGuViewMatrix.z.y + sysGuViewMatrix.w.y;
+    ez = x * sysGuViewMatrix.x.z + y * sysGuViewMatrix.y.z + vz * sysGuViewMatrix.z.z + sysGuViewMatrix.w.z;
+    ew = x * sysGuViewMatrix.x.w + y * sysGuViewMatrix.y.w + vz * sysGuViewMatrix.z.w + sysGuViewMatrix.w.w;
+    pw = ex * sysGuProjMatrix.x.w + ey * sysGuProjMatrix.y.w + ez * sysGuProjMatrix.z.w + ew * sysGuProjMatrix.w.w;
+    pz = ex * sysGuProjMatrix.x.z + ey * sysGuProjMatrix.y.z + ez * sysGuProjMatrix.z.z + ew * sysGuProjMatrix.w.z;
+    py = ex * sysGuProjMatrix.x.y + ey * sysGuProjMatrix.y.y + ez * sysGuProjMatrix.z.y + ew * sysGuProjMatrix.w.y;
+    px = ex * sysGuProjMatrix.x.x + ey * sysGuProjMatrix.y.x + ez * sysGuProjMatrix.z.x + ew * sysGuProjMatrix.w.x;
+    if (pw > 0.0f && pz >= 0.0f) {
+        sxy[1] = py * D_08C11C04 / pw + 2048.0f - 1912.0f;
+        sxy[0] = px * 240.0f / pw + 2048.0f - 1808.0f;
+        if (sxy[1] >= -96 && sxy[1] <= 416 && sxy[0] >= -96 && sxy[0] < 609) {
+            if (pz == 0.0f)
+                *sz = 0;
+            else
+                *sz = pz * gteDepthScale;
+            return 1;
+        }
+    }
+    gteFlag |= 0x80000000;
+    return 0;
+}
+#else
 INCLUDE_ASM(gteTransPersGum);
+#endif
 
 s32 gteRtptGum(void)
 {
@@ -581,7 +710,47 @@ s32 gteRtptGum(void)
 
 INCLUDE_ASM(gteRtpsGum);
 INCLUDE_ASM(gteRtpsGumQuad);
+
+#ifdef NON_MATCHING
+/* 116 of 152 words differ: same as mapTransPers: FPU reg allocation (f2/f3, f6/f7/f8) in view/proj sums; lit_F240/2048/1808 relocs (header_gaps) */
+s32 gteTransPersMap(s16 *sxy, s16 *sz, f32 x, f32 y, f32 z)
+{
+    f32 vx;
+    f32 vy;
+    f32 vz;
+    f32 ex;
+    f32 ey;
+    f32 ez;
+    f32 ew;
+    f32 px;
+    f32 py;
+    f32 pz;
+    f32 pw;
+
+    vx = mapVertexScale * x;
+    vy = -mapVertexScale * y;
+    vz = -mapVertexScale * z;
+    ex = vx * sysGuViewMatrix.x.x + vy * sysGuViewMatrix.y.x + vz * sysGuViewMatrix.z.x + sysGuViewMatrix.w.x * mapProjW;
+    ey = vx * sysGuViewMatrix.x.y + vy * sysGuViewMatrix.y.y + vz * sysGuViewMatrix.z.y + mapProjW * sysGuViewMatrix.w.y;
+    ez = vx * sysGuViewMatrix.x.z + vy * sysGuViewMatrix.y.z + vz * sysGuViewMatrix.z.z + mapProjW * sysGuViewMatrix.w.z;
+    ew = vx * sysGuViewMatrix.x.w + vy * sysGuViewMatrix.y.w + vz * sysGuViewMatrix.z.w + mapProjW * sysGuViewMatrix.w.w;
+    pw = ex * sysGuProjMatrix.x.w + ey * sysGuProjMatrix.y.w + ez * sysGuProjMatrix.z.w + ew * sysGuProjMatrix.w.w;
+    px = ex * sysGuProjMatrix.x.x + ey * sysGuProjMatrix.y.x + ez * sysGuProjMatrix.z.x + ew * sysGuProjMatrix.w.x;
+    py = ex * sysGuProjMatrix.x.y + ey * sysGuProjMatrix.y.y + ez * sysGuProjMatrix.z.y + ew * sysGuProjMatrix.w.y;
+    pz = ex * sysGuProjMatrix.x.z + ey * sysGuProjMatrix.y.z + ez * sysGuProjMatrix.z.z + ew * sysGuProjMatrix.w.z;
+    if (pw > 0.0f && pz >= 0.0f) {
+        *sz = (s32)pz * mapDepthScale;
+        sxy[1] = 272 - (s32)(py * D_08C11C18 / pw + 2048.0f - gteTransPersMapTable);
+        sxy[0] = px * 240.0f / pw + 2048.0f - 1808.0f;
+        return 1;
+    }
+    gteFlag |= 0x80000000;
+    return -1;
+}
+#else
 INCLUDE_ASM(gteTransPersMap);
+#endif
+
 INCLUDE_ASM(gteRtptMap);
 INCLUDE_ASM(gteRotTransPers3Map);
 

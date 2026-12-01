@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "gte/gteMatrix.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
@@ -387,7 +388,40 @@ INCLUDE_ASM(cmbDrawMovePolyFT4);
 INCLUDE_ASM(cmbDrawMovePolyFT3);
 INCLUDE_ASM(cmbDrawMovePolyF4);
 INCLUDE_ASM(cmbDrawMovePolyF3);
+
+#ifdef NON_MATCHING
+/* 55 of 71 words differ: header gaps: fldMapObj_t rot at 0x30 is SVECTOR (retail lh rotY, ours lhu, load order follows), matrix at 0x10 is MATRIX; gte_ldv0 proto takes SVECTOR* */
+u16 *cmbTransformObjVertex(SVECTOR *a1, u16 a2, fldMapObj_t *a3)
+{
+    SVECTOR v;
+    s16 rotY;
+    u16 *out;
+
+    v.vx = a1[a2].vx;
+    v.vy = a1[a2].vy;
+    v.vz = a1[a2].vz;
+    rotY = a3->rotY;
+    out = a3->frames;
+    if (rotY != 0) {
+        gte_SetRotMatrix(&a3->matrix);
+        gte_SetTransMatrix(&a3->matrix);
+        gte_ldv0(&v);
+        gte_rt();
+        gte_stsv(&v);
+    } else {
+        v.vx = a3->transX + v.vx;
+        v.vy = a3->transY + v.vy;
+        v.vz = a3->transZ + v.vz;
+    }
+    out += a2 * 3;
+    out[0] = v.vx;
+    out[1] = v.vy;
+    out[2] = v.vz;
+    return out;
+}
+#else
 INCLUDE_ASM(cmbTransformObjVertex);
+#endif
 
 #ifdef NON_MATCHING
 /* 43 of 49 words differ: 43 words; retail entry is bgtz with s-reg saves s0-s4, not a blez skip; loop shape differs */

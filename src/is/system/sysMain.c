@@ -764,9 +764,41 @@ void drawGetPicturePixelsNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 60 of 66 words differ: retail pool + count*172 is mtlo/madd, our gcc synthesizes shifts (same as mapMakeRotMatrix *-360); rest of shape matches */
+drawCmd_t *drawCmdAlloc(u32 layer)
+{
+    drawCmd_t *cmd;
+
+    if (layer >= 0x1000)
+        return &drawCmdDummy;
+    if (drawCmdCount >= 2048)
+        return &drawCmdDummy;
+    cmd = &drawCmdPool[drawCmdCount];
+    memset(cmd, 0, sizeof(drawCmd_t));
+    drawCmdCount++;
+    if (drawCmdLayerHead[layer] == NULL)
+        drawCmdLayerHead[layer] = cmd;
+    else
+        drawCmdLayerTail[layer]->next = cmd;
+    drawCmdLayerTail[layer] = cmd;
+    cmd->vertex_count = 4;
+    cmd->blend_src = 2;
+    cmd->blend_dst = 3;
+    cmd->blend_op = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdAlloc);
+#endif
+
 INCLUDE_ASM(drawCmdAllocUnchecked);
-INCLUDE_ASM(drawCmdGetVertex);
+
+GuVertexCV16 *drawCmdGetVertex(drawCmd_t *cmd, s32 i)
+{
+    return &cmd->vtx.cv[i];
+}
+
 INCLUDE_ASM(drawCmdAppend);
 
 void drawCmdAppendNop(void)
@@ -854,7 +886,74 @@ INCLUDE_ASM(drawFadeWait);
 INCLUDE_ASM(drawTintPicturePalette);
 INCLUDE_ASM(drawCmdInit);
 INCLUDE_ASM(drawCmdDrawAll);
+
+#ifdef NON_MATCHING
+/* 162 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
+drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32 w, f32 h, f32 x, f32 y)
+{
+    drawCmd_t *cmd;
+    u16 u0, v0, u1, v1;
+    s16 x0, y0, x1, y1;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL)
+            drawCmdLayerHead[layer] = cmd;
+        else
+            drawCmdLayerTail[layer]->next = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = layer;
+    cmd->type = type;
+    cmd->color = color;
+    u0 = (u32)u;
+    cmd->tv[0].u = u0;
+    v0 = (u32)v;
+    cmd->tv[0].v = v0;
+    u1 = (u32)(u + w);
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = (u32)(v + h);
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        w = w * drawScreenScale.x;
+        h = h * drawScreenScale.y;
+        x = 240.0f - (240.0f - x) * drawScreenScale.x;
+        y = 136.0f - (136.0f - y) * drawScreenScale.y;
+    }
+    x0 = x;
+    y0 = y;
+    x1 = x + w;
+    y1 = y + h;
+    cmd->tv[0].z = 0;
+    cmd->tv[0].x = x0;
+    cmd->tv[0].y = y0;
+    cmd->tv[1].y = y0;
+    cmd->tv[1].z = 0;
+    cmd->tv[1].x = x1;
+    cmd->tv[2].x = x0;
+    cmd->tv[2].z = 0;
+    cmd->tv[2].y = y1;
+    cmd->tv[3].x = x1;
+    cmd->tv[3].y = y1;
+    cmd->tv[3].z = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSprite);
+#endif
+
 INCLUDE_ASM(drawCmdCreateSpriteRec);
 INCLUDE_ASM(drawCmdCreateLineG2);
 INCLUDE_ASM(drawCmdCreateQuad);

@@ -1,6 +1,8 @@
 #include "common.h"
 #include "field/mapRoom.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceVfpu/sceVfpu.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(casSlotDrawNumber);
 INCLUDE_ASM(casDrawCoinPanels);
@@ -172,7 +174,44 @@ void mapMakeRotMatrixPreNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 97 of 92 words differ: retail multiplies a3 and rot by -360 with li/mult, ours synthesizes shifts (tried a*-360, -(a*360)); also 5 float literal relocs (lit_F*_08c127fc..08, header_gaps) */
+void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, s32 a5)
+{
+    ScePspFMatrix4 mat;
+    f32 x;
+    f32 y;
+    f32 z;
+
+    x = m * 360;
+    z = -(a3 * 360);
+    y = -(rot * 360);
+    if (x != 0.0f)
+        x = x * 0.00024414062f;
+    x = x * 3.1415927f / 180.0f;
+    if (y != 0.0f)
+        y = y * 0.00024414062f;
+    y = y * 3.1415927f / 180.0f;
+    if (z != 0.0f)
+        z = z * 0.00024414062f;
+    a4[1] = y;
+    a4[0] = x;
+    a4[3] = 1.0f;
+    a4[2] = z * 3.1415927f / 180.0f;
+    sceVfpuMatrix4Unit(&mat);
+    sceVfpuMatrix4RotZ(&mat, &mat, a4[2]);
+    sceVfpuMatrix4Mul3(a5, a5, &mat);
+    sceVfpuMatrix4Unit(&mat);
+    sceVfpuMatrix4RotY(&mat, &mat, a4[1]);
+    sceVfpuMatrix4Mul3(a5, a5, &mat);
+    sceVfpuMatrix4Unit(&mat);
+    sceVfpuMatrix4RotX(&mat, &mat, a4[0]);
+    sceVfpuMatrix4Mul3(a5, a5, &mat);
+}
+#else
 INCLUDE_ASM(mapMakeRotMatrix);
+#endif
+
 INCLUDE_ASM(mapModelStartMove);
 INCLUDE_ASM(fldMdlStopMove);
 INCLUDE_ASM(mapModelStartRot);
@@ -310,7 +349,49 @@ u32 mapMakeRgba_0(u8 r, u8 g, u8 b, s32 a)
 }
 
 INCLUDE_ASM(mapResetDrawParams);
+
+#ifdef NON_MATCHING
+/* 83 of 149 words differ: if/else with one return fixed the block order; left: f2/f3 swap in the view/proj sums (60 reg-only) and float literal relocs (lit_F*_08c12838..48). Untried: ScePspFVector4 locals for e/p (tmp variant) */
+s32 mapTransPers(s16 *sxy, float x, float y, float z)
+{
+    f32 vx;
+    f32 vy;
+    f32 vz;
+    f32 ex;
+    f32 ey;
+    f32 ez;
+    f32 ew;
+    f32 px;
+    f32 py;
+    f32 pz;
+    f32 pw;
+    s32 otz;
+
+    vx = mapVertexScale * x;
+    vy = -mapVertexScale * y;
+    vz = -mapVertexScale * z;
+    ex = vx * sysGuViewMatrix.x.x + vy * sysGuViewMatrix.y.x + vz * sysGuViewMatrix.z.x + sysGuViewMatrix.w.x * mapProjW;
+    ey = vx * sysGuViewMatrix.x.y + vy * sysGuViewMatrix.y.y + vz * sysGuViewMatrix.z.y + mapProjW * sysGuViewMatrix.w.y;
+    ez = vx * sysGuViewMatrix.x.z + vy * sysGuViewMatrix.y.z + vz * sysGuViewMatrix.z.z + mapProjW * sysGuViewMatrix.w.z;
+    ew = vx * sysGuViewMatrix.x.w + vy * sysGuViewMatrix.y.w + vz * sysGuViewMatrix.z.w + mapProjW * sysGuViewMatrix.w.w;
+    pw = ex * sysGuProjMatrix.x.w + ey * sysGuProjMatrix.y.w + ez * sysGuProjMatrix.z.w + ew * sysGuProjMatrix.w.w;
+    px = ex * sysGuProjMatrix.x.x + ey * sysGuProjMatrix.y.x + ez * sysGuProjMatrix.z.x + ew * sysGuProjMatrix.w.x;
+    py = ex * sysGuProjMatrix.x.y + ey * sysGuProjMatrix.y.y + ez * sysGuProjMatrix.z.y + ew * sysGuProjMatrix.w.y;
+    pz = ex * sysGuProjMatrix.x.z + ey * sysGuProjMatrix.y.z + ez * sysGuProjMatrix.z.z + ew * sysGuProjMatrix.w.z;
+    if (pw > 0.0f && pz >= 0.0f) {
+        otz = (s32)pz * mapDepthScale;
+        sxy[1] = 272 - (s32)(py * 136.0f / pw + 2048.0f - 1912.0f);
+        sxy[0] = px * 240.0f / pw + 2048.0f - 1808.0f;
+    } else {
+        gteFlag |= 0x80000000;
+        otz = -1;
+    }
+    return otz;
+}
+#else
 INCLUDE_ASM(mapTransPers);
+#endif
+
 INCLUDE_ASM(mapRotTransPers3);
 INCLUDE_ASM(mapRotTransPers);
 INCLUDE_ASM(mapInitPolyG4);

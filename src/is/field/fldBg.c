@@ -1,6 +1,9 @@
 #include "common.h"
 #include "field/fldBg.h"
+#include "lib/sceGum/sceGum.h"
+#include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(evtInitBgWork);
 INCLUDE_ASM(dbgModelEditUpdateInit);
@@ -22,7 +25,32 @@ INCLUDE_ASM(fldStartRasterProcD);
 INCLUDE_ASM(evtWorkInitInit);
 INCLUDE_ASM(evtDrawProc);
 INCLUDE_ASM(fldStartRaster);
+
+#ifdef NON_MATCHING
+/* 12 of 59 words differ: only the 6 float literal relocs differ (.rodata.cst4 vs lit_F*_08c128d8..ec); code matches. Needs lit decls (header_gaps) or fldBg as data unit */
+void mapSetProjection(void)
+{
+    ScePspFVector3 scale;
+
+    if (fldRasterOn[0]) {
+        sceGumMatrixMode(GU_PROJECTION);
+        sceGumPushMatrix();
+        sceGumLoadIdentity();
+        scale.x = mapProjection.projectionPos * 0.00024414062f;
+        scale.y = mapProjection.scaleY * 0.00024414062f;
+        scale.z = mapProjection.scaleZ * 0.00024414062f;
+        sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
+        sceGumScale(&scale);
+        sceGumStoreMatrix(&sysGuProjMatrix);
+        sceGumPopMatrix();
+        sceGumMatrixMode(GU_MODEL);
+        sceGumLoadIdentity();
+    }
+}
+#else
 INCLUDE_ASM(mapSetProjection);
+#endif
+
 INCLUDE_ASM(dbgBattleInit);
 INCLUDE_ASM(dbgBattleFindFormation);
 INCLUDE_ASM(dbgBattleMenu);
