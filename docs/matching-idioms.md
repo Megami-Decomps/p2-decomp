@@ -56,3 +56,4 @@ the shape, and a function that shows it.
 | sw zero x N (local array) | An all-constant initializer too big to move by pieces (`f32 v[12] = { 0 };`) becomes a .rodata copy loop; a run of `sw zero` over the array is `memset(v, 0, sizeof(v))` (or a non-constant initializer). | R0010 dbgEditorMoveCharaLoad |
 | lui %hi / addiu %lo inside a loop | Retail reloads global addresses every iteration of a loop with calls and jumps back to the top test: a `goto` loop stopped the hoisting where `while` hoisted them. It did not stop constant hoisting in a call-free loop (saveConfirmDialogUpdate). | movThreadSound |
 | mult 0x51EB851F after sll/addu | `x * 819200 / 100` folds to `x * 8192`; retail keeps the multiply and divide when they are two statements (`v = x * 819200; v / 100`). | movThreadSound |
+| negu, max (abs) | Retail `negu t,x; max d,x,t` is `x > -x ? x : -x`; `abs(x)` gives a bgez branch instead. | fldFadeSetTarget |
