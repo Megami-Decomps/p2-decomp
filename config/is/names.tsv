@@ -29187,6 +29187,8 @@ data	08d2fdb8	qstPictureLoadBuf	reader	refs=qstGetLoadedPicture
 data	08d2fdbc	qstPictureLoadTex	reader	refs=qstGetLoadedPicture
 data	08d2fdc0	qstPictureStartId	reader	refs=qstPictureInit,qstSetPictureStartId
 data	08d2fdc4	qstPictureSprite	reader	
+data	08d2fdf0	qstPictureScrollX	reader	
+data	08d2fdf2	qstPictureScrollY	reader	
 data	08d2fdf4	qstPictureFlash	reader	refs=qstFlashValue,qstPictureDraw
 data	08d2fdf8	qstPicturePreviewDataSize	reader	refs=qstCopyChosenImage
 data	08d2fdfc	qstPicturePreviewBufSize	reader	refs=qstCopyChosenImage

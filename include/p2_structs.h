@@ -7598,20 +7598,29 @@ typedef struct criCpkHeader_tag {
     s32 valueO;  /* 2 */
 } criCpkHeader_t;  /* 0x88 */
 
+/* picture sprite animation record (sysFlushDrawValueD, qstPictureSprite) */
 typedef struct sysFlushWork_tag {
-    s32 value;  /* 4 */
-    s32 valueB;  /* 4 */
-    s32 valueC;  /* 4 */
-    s32 valueD;  /* 4 */
-    s32 valueE;  /* 2 */
-    s32 valueF;  /* 2 */
-    s32 pictureOnMapValue;  /* 2 */
-    s32 x;  /* 2 */
-    s32 y;  /* 2 */
-    s32 attr;  /* 2 */
-    s32 pictureFlag;  /* 2 */
-    s32 scroll;  /* 2 */
-} sysFlushWork_t;  /* 0x30 */
+    u16 id;
+    u8 wait;
+    u8 pad_3;
+    u16 frame;
+    u8 hold;
+    u8 valueB;
+    u8 stop;
+    u8 end;
+    u8 valueC;
+    u8 valueD;
+    u8 valueH;
+    s8 valueI;  /* -1 on set */
+    u8 pad_e[2];
+    s32 anim;  /* anim table base */
+    s32 valueG;
+    s32 pictureOnMapValue;
+    s32 x;
+    s32 y;
+    s32 attr;
+    s32 pictureFlag;
+} sysFlushWork_t;  /* 0x2c */
 
 #ifdef P2_EP
 typedef struct fldGetFloorInfoWorkB_tag {

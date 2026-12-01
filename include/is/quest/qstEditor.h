@@ -448,6 +448,8 @@ extern s32 qstPictureLoadId;
 extern void *qstPictureLoadData;
 extern s32 qstPictureLoadTex;
 extern sysFlushWork_t qstPictureSprite;
+extern s16 qstPictureScrollX;
+extern s16 qstPictureScrollY;
 extern s32 qstPictureFlash;
 extern size_t qstPicturePreviewDataSize;
 extern size_t qstPicturePreviewBufSize;
