@@ -1166,8 +1166,9 @@ static class Lander
                 Say($"  ... {list.Count - 12} more");
         }
         var allUnits = results.Select(r => r["unit"]).Distinct().ToList();
-        // On a DECIDE the units go back to the base and the base is dropped: src is as before the land, and a rerun
-        // saves a fresh base that keeps src edits made in between (renames).
+        var original = results.ToDictionary(r => r, r => new Dictionary<string, string>(r));
+        // On a DECIDE not tied to one unit the units go back to the base and the base is dropped: src is as before the
+        // land, and a rerun saves a fresh base that keeps src edits made in between (renames).
         int Fail()
         {
             foreach (var unit in allUnits)
@@ -1178,6 +1179,33 @@ static class Lander
             Directory.Delete(Path.Combine(landDir, "base"), true);
             Say($"restored {allUnits.Count} units from {landDir}/base; src is as before the land");
             return Finish(dir, landDir, report, 1);
+        }
+        // A DECIDE in one unit puts that unit back to the base and its rows back to what results.tsv has.
+        var restored = new HashSet<string>();
+        void RestoreUnit(string unit)
+        {
+            if (!restored.Add(unit))
+                return;
+            File.Copy(GetBase(landDir, unit), GetSource(cfg, unit), true);
+            File.SetLastWriteTimeUtc(GetSource(cfg, unit), DateTime.UtcNow);
+            units.Remove(unit);
+            foreach (var r in results.Where(r => r["unit"] == unit))
+            {
+                r.Clear();
+                foreach (var (k, v) in original[r])
+                    r[k] = v;
+                rows.Remove(r);
+            }
+            Say($"{unit}: restored from {landDir}/base");
+        }
+        // An error row whose function is C in src goes back to INCLUDE_ASM.
+        var putBack = new List<Dictionary<string, string>>();
+        bool TryPutBack(Dictionary<string, string> r)
+        {
+            var (code, output) = Proc.Run(cfg.MatchTool, ["splice", $"{cfg.Game}/{r["unit"]}", r["name"], Path.Combine(dir, r["name"] + ".c"), "--asm"]);
+            if (code != 0)
+                Say($"DECIDE splice {r["name"]}: {output.Trim()}");
+            return code == 0;
         }
 
         // Base: each unit's source as this run finds it, so src edits since an earlier run (renames, header fixes)
@@ -1218,7 +1246,7 @@ static class Lander
         var forced = new HashSet<Dictionary<string, string>>();
         foreach (var r in results.Where(r => r["result"] == "error" || r["result"].StartsWith("nonmatch") || r["result"] == "match"))
         {
-            if (GetSlot(File.ReadAllText(GetSource(cfg, r["unit"])), r["name"]) != "c")
+            if (restored.Contains(r["unit"]) || GetSlot(File.ReadAllText(GetSource(cfg, r["unit"])), r["name"]) != "c")
                 continue;
             if (r["result"] == "match" && rows.Contains(r))
             {
@@ -1229,29 +1257,36 @@ static class Lander
                 forced.Add(r);
             else if (r["result"] == "error" && File.Exists(Path.Combine(dir, r["name"] + ".c")))
             {
-                var (code, output) = Proc.Run(cfg.MatchTool, ["splice", $"{cfg.Game}/{r["unit"]}", r["name"], Path.Combine(dir, r["name"] + ".c"), "--asm"]);
-                if (code != 0)
+                if (!TryPutBack(r))
                 {
-                    Say($"DECIDE splice {r["name"]}: {output.Trim()}");
-                    return Fail();
+                    RestoreUnit(r["unit"]);
+                    continue;
                 }
+                putBack.Add(r);
                 r.Remove("landed");
                 Say($"{r["name"]}: recorded {r["result"]}; C in src put back to INCLUDE_ASM");
             }
         }
-        if (rows.Count == 0 && !results.Any(r => r["result"] == "error"))
+        if (rows.Count == 0 && restored.Count == 0 && !results.Any(r => r["result"] == "error"))
         {
             Say("nothing to land");
             return 0;
         }
         bool TrySpliceRow(Dictionary<string, string> r, string? nonmatching, Action<string> say) =>
             kept.Contains(r) || TrySplice(cfg, dir, r, nonmatching, say);
+        // The unit from the base with its put back error rows and its rows spliced as plain C; restored on a DECIDE.
+        void ResetUnit(string unit)
+        {
+            File.Copy(GetBase(landDir, unit), GetSource(cfg, unit), true);
+            if (!putBack.Where(r => r["unit"] == unit).All(TryPutBack) ||
+                !rows.Where(r => r["unit"] == unit).All(r => TrySpliceRow(r, null, Say)))
+                RestoreUnit(unit);
+        }
 
         // Prototypes: the batch's fixes, and each definition whose types differ from its header line.
         Feedback.CleanGaps(cfg, Say);
         Feedback.Collect(cfg, dir, Say);
         var fixes = new List<Dictionary<string, string>>();
-        bool refused = false;
         foreach (var r in rows.Where(r => !kept.Contains(r)))
         {
             var (code, output) = Proc.Run(cfg.MatchTool, ["proto", $"{cfg.Game}/{r["unit"]}", r["name"], Path.Combine(dir, r["name"] + ".c")]);
@@ -1266,11 +1301,9 @@ static class Lander
             if (proven.TryGetValue(f["name"], out var p) && p["decl"] != f["decl"])
             {
                 Say($"DECIDE {f["name"]}: the draft defines `{f["decl"]}`, {p["batch"]} proved `{p["decl"]}` ({p["note"]}); fix the draft");
-                fixes.Remove(f);
-                refused = true;
+                RestoreUnit(results.First(r => r["name"] == f["name"])["unit"]);
             }
-        if (refused)
-            return Fail();
+        fixes.RemoveAll(f => !rows.Any(r => r["name"] == f["name"]));
         if (Feedback.Add(cfg.ProtoFixesTsv, fixes, Say) > 0)
             Say($"{fixes.Count} definitions differ from their header line; added to {cfg.ProtoFixesTsv}");
         // The IS writer exports the headers (export_headers.sh); an export here reads the IDB, maybe mid-edit.
@@ -1287,39 +1320,43 @@ static class Lander
         }
 
         // Splice every draft as plain C, measure in the unit, then wrap the ones that differ.
-        foreach (var r in rows)
-            if (!TrySpliceRow(r, null, Say))
-                return Fail();
+        foreach (var r in rows.ToList())
+            if (!restored.Contains(r["unit"]) && !TrySpliceRow(r, null, Say))
+                RestoreUnit(r["unit"]);
         var plainBuild = Compile(cfg, units, u => GetSource(cfg, u), false);
-        // A draft whose prototype differs from the header conflicts with it: leave that row as INCLUDE_ASM until the
-        // header matches (the proto_fixes row is pending) and compile the unit again.
+        // A draft with errors of its own stays as in the base and is recorded error: one whose prototype differs from
+        // the header until the header matches (the proto_fixes row is pending). The unit is compiled again without it.
         while (true)
         {
-            var conflicts = rows.Where(r => plainBuild[r["unit"]].Errors.Any(e => ConflictName.Match(e.Message) is { Success: true } m &&
-                                                                                   m.Groups[1].Value == r["name"])).ToList();
-            if (conflicts.Count == 0)
+            bool IsConflict(Dictionary<string, string> r) =>
+                plainBuild[r["unit"]].Errors.Any(e => ConflictName.Match(e.Message) is { Success: true } m && m.Groups[1].Value == r["name"]);
+            var bad = rows.Where(r => IsConflict(r) || plainBuild[r["unit"]].Errors.Any(e => e.Func == r["name"])).ToList();
+            if (bad.Count == 0)
                 break;
-            foreach (var r in conflicts)
+            foreach (var r in bad)
             {
-                Say($"{r["name"]}: prototype differs from header; proto_fixes pending; left as INCLUDE_ASM");
+                if (IsConflict(r))
+                {
+                    Say($"{r["name"]}: prototype differs from header; proto_fixes pending; left as INCLUDE_ASM");
+                    r["note"] = "prototype differs from header; proto_fixes pending";
+                }
+                else
+                {
+                    var errors = plainBuild[r["unit"]].Errors.Where(e => e.Func == r["name"]).ToList();
+                    Say($"{r["name"]}: does not compile in {r["unit"]}; recorded error, left as in the base");
+                    SayErrors(errors);
+                    r["note"] = $"land: {errors[0].Message}";
+                }
                 r["result"] = "error";
-                r["note"] = "prototype differs from header; proto_fixes pending";
                 r.Remove("landed");
                 rows.Remove(r);
             }
-            var redo = conflicts.Select(r => r["unit"]).Distinct().ToList();
+            var redo = bad.Select(r => r["unit"]).Distinct().ToList();
             foreach (var u in redo)
-                File.Copy(GetBase(landDir, u), GetSource(cfg, u), true);
-            foreach (var r in rows.Where(r => redo.Contains(r["unit"])))
-                if (!TrySpliceRow(r, null, Say))
-                    return Fail();
+                ResetUnit(u);
+            redo.RemoveAll(restored.Contains);
             foreach (var (u, b) in Compile(cfg, redo, u => GetSource(cfg, u), false))
                 plainBuild[u] = b;
-        }
-        if (rows.Count == 0)
-        {
-            Say("nothing to land");
-            return Fail();
         }
         var plain = plainBuild.ToDictionary(kv => kv.Key, kv => kv.Value.Funcs);
         bool decide = false;
@@ -1328,20 +1365,25 @@ static class Lander
         var unmatched = rows.Where(r => r["result"] != "match" && plain[r["unit"]].TryGetValue(r["name"], out var m) && (m.Differ > 0 || forced.Contains(r))).ToList();
         foreach (var r in unmatched)
         {
+            if (restored.Contains(r["unit"]))
+                continue;
             var m = plain[r["unit"]][r["name"]];
             string note = r["note"] != "" ? $": {r["note"]}" : "";
             if (!TrySpliceRow(r, $"{m.Differ} of {m.Words} words differ{note}", Say))
-                return Fail();
-            r["landed"] = $"nm {m.Differ}";
+                RestoreUnit(r["unit"]);
+            else
+                r["landed"] = $"nm {m.Differ}";
         }
         if (unmatched.Count > 0)
         {
-            var again = Measure(cfg, unmatched.Select(r => r["unit"]).Distinct().ToList(), u => GetSource(cfg, u), false);
+            var again = Measure(cfg, unmatched.Select(r => r["unit"]).Distinct().Where(units.Contains).ToList(), u => GetSource(cfg, u), false);
             foreach (var (u, funcs) in again)
                 plain[u] = funcs;
         }
-        foreach (var r in rows.Except(unmatched))
+        foreach (var r in rows.Except(unmatched).ToList())
         {
+            if (restored.Contains(r["unit"]))
+                continue;
             if (!plain[r["unit"]].TryGetValue(r["name"], out var m))
             {
                 // a function without errors of its own in a unit that fails is left to the unit's DECIDE
@@ -1350,7 +1392,7 @@ static class Lander
                     continue;
                 Say($"DECIDE {r["name"]}: {(unit.Failed ? "does not compile" : "missing")} in {r["unit"]}");
                 SayErrors(unit.Errors.Where(e => e.Func == r["name"]));
-                decide = true;
+                RestoreUnit(r["unit"]);
                 continue;
             }
             if (m.Differ == 0 || kept.Contains(r))
@@ -1360,33 +1402,45 @@ static class Lander
             }
             string note = r["note"] != "" ? $": {r["note"]}" : "";
             if (!TrySpliceRow(r, $"{m.Differ} of {m.Words} words differ{note}", Say))
-                return Fail();
+            {
+                RestoreUnit(r["unit"]);
+                continue;
+            }
             r["landed"] = $"nm {m.Differ}";
             if (r["result"] == "match")
                 Say($"{r["name"]}: recorded match but {m.Differ} of {m.Words} words differ in the unit; wrapped NON_MATCHING");
         }
         // No local prototypes or externs: the headers declare every function and global.
-        foreach (var u in units)
+        foreach (var u in units.ToList())
         {
             var had = LocalDecl.Matches(File.ReadAllText(GetBase(landDir, u))).Select(m => m.Value.Trim()).ToHashSet();
-            foreach (var d in LocalDecl.Matches(File.ReadAllText(GetSource(cfg, u))).Select(m => m.Value.Trim()).Where(d => !had.Contains(d)))
-            {
+            var local = LocalDecl.Matches(File.ReadAllText(GetSource(cfg, u))).Select(m => m.Value.Trim()).Where(d => !had.Contains(d)).ToList();
+            foreach (var d in local)
                 Say($"DECIDE {u}: local declaration `{d}`; declare it in the headers (D/proto_fixes.tsv, D/header_gaps.tsv)");
-                decide = true;
-            }
+            if (local.Count > 0)
+                RestoreUnit(u);
         }
-        // Regression: no function outside the batch may get worse; NON_MATCHING bodies must compile.
+        // Regression: no function outside the batch may get worse; NON_MATCHING bodies must compile. A DECIDE in a
+        // batch unit restores that unit; in another unit (new headers) it restores the batch.
         var batchNames = rows.Select(r => r["name"]).ToHashSet();
         var after = Compile(cfg, measured, u => GetSource(cfg, u), false);
         var nonmatching = Compile(cfg, units, u => GetSource(cfg, u), true);
-        foreach (var u in measured)
+        foreach (var u in measured.ToList())
         {
+            bool unitDecide = false;
+            void Decide()
+            {
+                if (units.Contains(u))
+                    RestoreUnit(u);
+                else
+                    decide = true;
+            }
             if (after[u].Failed)
             {
                 var errors = after[u].Errors.Where(e => !shown.Contains(e)).ToList();
                 Say($"DECIDE {u}: does not compile{(errors.Count > 0 ? "" : " (errors above)")}");
                 SayErrors(errors);
-                decide = true;
+                Decide();
                 continue;
             }
             // A NON_MATCHING body that failed before the batch too (a header changed under it) does not block.
@@ -1401,7 +1455,7 @@ static class Lander
                 {
                     Say($"DECIDE {u}: does not compile with -DNON_MATCHING");
                     SayErrors(caused);
-                    decide = true;
+                    unitDecide = true;
                 }
             }
             foreach (var (name, b) in before[u])
@@ -1410,15 +1464,17 @@ static class Lander
                 if (a.Differ > b.Differ)
                 {
                     Say($"DECIDE {u} {name}: {b.Differ} -> {a.Differ} differing words{(batchNames.Contains(name) ? " (batch)" : "")}");
-                    decide = true;
+                    unitDecide = true;
                 }
                 else if (a.Differ < b.Differ && !batchNames.Contains(name))
                     Say($"{u} {name}: {b.Differ} -> {a.Differ} differing words");
             }
+            if (unitDecide)
+                Decide();
         }
         bool built = !decide && RunNinja(cfg, Say);
         int c = rows.Count(r => r.GetValueOrDefault("landed") == "c"), nm = rows.Count(r => r.GetValueOrDefault("landed", "").StartsWith("nm"));
-        Say($"{id}: {c} C, {nm} NON_MATCHING, {results.Count - rows.Count} left asm; {units.Count} units" +
+        Say($"{id}: {c} C, {nm} NON_MATCHING, {results.Count - rows.Count} left asm; {units.Count} units, {restored.Count} restored" +
             $"{(export ? $", new headers, {measured.Count} units measured" : "")}; " +
             $"{(built ? "build and checks pass" : "not built")}; {timer.Elapsed.TotalSeconds:0.0} s");
         if (built)

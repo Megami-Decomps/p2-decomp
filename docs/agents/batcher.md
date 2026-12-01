@@ -49,10 +49,12 @@ fresh one on the same D.
    caller- or asm-proven proto_fixes row over a draft's definition. On success it adds a `landed`
    column to results.tsv and the rows to .agent/match/landed.tsv. Report in D/land/report.txt.
    A row whose prototype conflicts with its header is left asm and set to `error` ("proto_fixes pending"); `batch retest` picks it up once the header matches.
-3. Lines starting `DECIDE` need a decision; land then restores the units from the base (src unchanged), prints
-   the compiler's errors under each and exits 1. A draft that does not compile in its unit: a header line
-   or a proto_fixes row disagrees with it; fix the row (D/proto_fixes.tsv) from the asm evidence and
-   rerun land. A local declaration: move it to D/proto_fixes.tsv or D/header_gaps.tsv. A definition
+3. A draft with compile errors of its own in its unit is left as in the base and recorded `error`
+   ("land: <first error>"); a header line or a proto_fixes row disagrees with it: fix the row
+   (D/proto_fixes.tsv) from the asm evidence and `batch retest`. Lines starting `DECIDE` need a decision;
+   a DECIDE in one unit restores that unit from the base and lands the others, one not tied to a unit
+   (header export, ninja) restores every unit (src unchanged) and exits 1. The compiler's errors follow
+   each DECIDE. Fix and rerun land. A local declaration: move it to D/proto_fixes.tsv or D/header_gaps.tsv. A definition
    that contradicts another batch's proven row: fix the draft. A worse function outside the batch: a
    changed header line moved it; fix the line, never the other function. A ninja failure: an
    undefined symbol usually means a draft removed a label another function uses; set that row's
