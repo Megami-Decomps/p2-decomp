@@ -7,6 +7,7 @@
 #include "lib/sceGu/sceGuTerm.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
@@ -57,7 +58,31 @@ INCLUDE_ASM(sysFinishFrame);
 INCLUDE_ASM(sysInit);
 INCLUDE_ASM(main);
 INCLUDE_ASM(sysFlushPendingFrames);
+
+#ifdef NON_MATCHING
+/* 17 of 29 words differ: gcc hoists lui sysRunning into s2 (retail reloads it each iteration, frame s0,s1,ra only); do/while+break, while, goto, for all hoist */
+void sysWaitFrame(u32 frames)
+{
+    u32 i = 0;
+
+    sysFinishFrame();
+    if (frames >= 2) {
+        do {
+            if (frames == i)
+                break;
+            i++;
+            sysUpdateFrame(1);
+        } while (sysRunning);
+    }
+    sysGuBeginFrame();
+    sysPadRead();
+    drawCmdClearLayers();
+    sysCallbackRunPre();
+}
+#else
 INCLUDE_ASM(sysWaitFrame);
+#endif
+
 INCLUDE_ASM(sysCopyWords);
 INCLUDE_ASM(sysCopyBlockRows);
 INCLUDE_ASM(sysClearClockRecs);
@@ -102,7 +127,46 @@ INCLUDE_ASM(sysCallbackAddPreCount);
 INCLUDE_ASM(sysCallbackRemoveSet);
 INCLUDE_ASM(sysCallbackRemove);
 INCLUDE_ASM(sysCallbackCheck);
+
+#ifdef NON_MATCHING
+/* 130 of 116 words differ: remainders of 1e7 and 1e6 come out as shift-add multiplies (16 words longer); retail uses mult/msub for 1e9..1e4 and shifts only for 1000/100/10. value %= C and value -= q * C give the same; the zero stores also schedule before the first srl in ours */
+char *sysSplitDigits(u32 value)
+{
+    u8 *digits = sysCallbackWork;
+
+    digits[8] = 0;
+    digits[7] = 0;
+    digits[6] = 0;
+    digits[5] = 0;
+    digits[4] = 0;
+    digits[3] = 0;
+    digits[2] = 0;
+    digits[1] = 0;
+    digits[0] = 0;
+    if (value) {
+        value %= 1000000000;
+        digits[8] = value / 100000000;
+        value %= 100000000;
+        digits[7] = value / 10000000;
+        value %= 10000000;
+        digits[6] = value / 1000000;
+        value %= 1000000;
+        digits[5] = value / 100000;
+        value %= 100000;
+        digits[4] = value / 10000;
+        value %= 10000;
+        digits[3] = value / 1000;
+        value %= 1000;
+        digits[2] = value / 100;
+        value %= 100;
+        digits[1] = value / 10;
+        digits[0] = value % 10;
+    }
+    return (char *)digits;
+}
+#else
 INCLUDE_ASM(sysSplitDigits);
+#endif
 
 s32 j_rand(void)
 {
@@ -132,7 +196,14 @@ void sysTaskSetMain(s32 (*a1)())
 }
 
 INCLUDE_ASM(sysTaskRunFrame);
-INCLUDE_ASM(sysRunPostFrame);
+
+void sysRunPostFrame(void)
+{
+    sysCallbackRunPost();
+    menuDrawAll();
+    sysTaskRunning = 0;
+    sysTaskFrameCount++;
+}
 
 s32 sysTaskGetMain(void)
 {

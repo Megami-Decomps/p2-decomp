@@ -2,6 +2,7 @@
 #include "contact/comSelect.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
+#include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(fldAllocMapWork);
@@ -116,7 +117,22 @@ s32 fldPlayWarpSeRet0(void)
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 28 words differ: only diff: local SVECTOR rot[8] initializer in .rodata vs retail fldDirTable (its copy source, data unit) */
+s32 *fldRotateByPlayerDir(s32 *vec)
+{
+    s32 dir = (fldSavedPlayerDir[0] >> 9) & 7;
+    SVECTOR rot[8] = {
+        { 0, 0, 0 }, { 0, 0xE00, 0 }, { 0, 0xC00, 0 }, { 0, 0xA00, 0 },
+        { 0, 0x800, 0 }, { 0, 0x600, 0 }, { 0, 0x400, 0 }, { 0, 0x200, 0 },
+    };
+
+    return fldSetRotMatrixYXZ(&rot[dir].vx, vec);
+}
+#else
 INCLUDE_ASM(fldRotateByPlayerDir);
+#endif
+
 INCLUDE_ASM(fldSetCameraFromPlayer);
 INCLUDE_ASM(fldInitCoords);
 INCLUDE_ASM(fldSetObjFrame);

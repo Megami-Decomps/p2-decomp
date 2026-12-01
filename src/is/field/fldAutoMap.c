@@ -1,12 +1,44 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "field/fldAutoMap.h"
+#include "menu/menuCommon.h"
+#include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(menuResetWinModes);
-INCLUDE_ASM(menuGetWinMode);
+
+s32 menuGetWinMode(void)
+{
+    if (menuWinMode)
+        return menuWinModes[0][0];
+    return 0;
+}
+
 INCLUDE_ASM(menuSetWinMode);
 INCLUDE_ASM(fldSelectFloorStepProc);
 INCLUDE_ASM(menuDrawAreaFloor);
+
+#ifdef NON_MATCHING
+/* 62 of 122 words differ: retail has the mark sprite call twice (122 words: after the 160 sprite and on the other paths, f20/f21 converted per path); one shared call gives 94 words, explicit duplicate calls give 107-136 with f22 or tails CSE'd. menuWinModes[1][2] is the flag word at +0x18 (placeholder array) */
+void menuDrawAreaMark(s32 index, s32 x, s32 y, s32 tex)
+{
+    u32 rectTex = tex - 1;
+    s32 left = x - 1;
+    s32 top = y - 1;
+    s32 *pos;
+
+    if (menuWinModes[1][2]) {
+        menuDrawRect(rectTex, x, y, 14, 14, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+        if (menuWinModes[1][2] && index != 3 && index != 9 && index != 15)
+            drawCmdCreateSprite(160, rectTex, -1, 0.0f, 0.0f, 16.0f, 16.0f, left, top);
+    }
+    pos = &menuAreaMarkPos[index * 3];
+    drawCmdCreateSprite(pos[0] + 147, tex - 2, -1, pos[1], pos[2], 16.0f, 16.0f, left, top);
+}
+#else
 INCLUDE_ASM(menuDrawAreaMark);
+#endif
+
 INCLUDE_ASM(menuDrawAreaMapIcon);
 INCLUDE_ASM(mapGetTileAttr);
 INCLUDE_ASM(menuClearWinModes);

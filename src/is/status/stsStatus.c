@@ -1,4 +1,6 @@
 #include "common.h"
+#include "lib/libc/libc.h"
+#include "section/bss_0001.h"
 #include "status/stsStatus.h"
 
 INCLUDE_ASM(stsSetupStatusObjsCore);
@@ -188,7 +190,20 @@ void perBuildPartyListPreNop(void)
 {
 }
 
-INCLUDE_ASM(perBuildPartyList);
+void perBuildPartyList(void)
+{
+    sysGameRec_t *member = sysGameWork.member;
+    s32 n;
+    s32 i;
+
+    memset(&perPartyList, 0, sizeof(perPartyList));
+    for (i = 0, n = 0; i < 6; i++, member++) {
+        if (member->flags & 0x10) {
+            perPartyList.slot[n++] = i;
+            perPartyList.count++;
+        }
+    }
+}
 
 void perBuildPartyListNop(void)
 {

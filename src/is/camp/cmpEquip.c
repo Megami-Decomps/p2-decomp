@@ -29,7 +29,22 @@ s32 cmpEquipGetBuf()
 INCLUDE_ASM(cmpEquipDrawList);
 INCLUDE_ASM(cmpEquipDrawItemList);
 INCLUDE_ASM(cmpEquipDrawArrows);
+
+#ifdef NON_MATCHING
+/* 21 of 24 words differ: gcc folds buf==1 || (buf>0 && buf<7) into one sltiu range; retail keeps beq 1, blez, slti 7 (unfolded, maybe an inline helper). Nested ifs duplicate the call; goto forms get bb-reorder tail duplication */
+void cmpEquipDrawScreen(void)
+{
+    if (cmpEquipWinShown) {
+        if (cmpEquipWork.buf == 1 || (cmpEquipWork.buf > 0 && cmpEquipWork.buf < 7))
+            cmpEquipDrawList();
+        cmpEquipDrawArrows();
+        cmpEquipDrawItemList();
+    }
+}
+#else
 INCLUDE_ASM(cmpEquipDrawScreen);
+#endif
+
 INCLUDE_ASM(cmpUpdateEquipTopMove);
 INCLUDE_ASM(cmpUpdateEquipLeftMove);
 

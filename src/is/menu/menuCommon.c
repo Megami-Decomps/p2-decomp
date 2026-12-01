@@ -1,10 +1,16 @@
 #include "common.h"
+#include "camp/cmpEquip.h"
+#include "camp/cmpPersona.h"
+#include "field/fldAutoMap.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstScreen.h"
 #include "section/bss_0001.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
+#include "title/ttlMessage.h"
 
 INCLUDE_ASM(menuDrawLineDstAlpha);
 INCLUDE_ASM(menuDrawLineDstAlphaDraw);
@@ -438,7 +444,60 @@ INCLUDE_ASM(menuDrawMoneyWindowDraw);
 INCLUDE_ASM(menuDrawMoneyWindow);
 INCLUDE_ASM(menuDrawMoney);
 INCLUDE_ASM(menuDrawPlayTime);
+
+#ifdef NON_MATCHING
+/* 2 of 98 words differ: only diff: &menuWinTable[6] vs retail menuWinCursor (same address, next symbol) */
+void menuDrawAll(void)
+{
+    menuWin_t *win;
+    s32 step;
+
+    drawSetCmdFlag(0);
+    perBuildPartyList();
+    menuDrawBackground();
+    menuDrawBattlePartyStatus();
+    menuDrawPartyMoveStatus();
+    cmpSkillDrawWin();
+    cmpDrawItemWin();
+    mmpAnalyzeDraw();
+    cmpPersonaDrawCard();
+    mmpMemberDraw();
+    cmpEquipDrawScreen();
+    cmpConfigDrawOptions();
+    menuDrawPlayTime();
+    menuDrawMoney();
+    menuDrawAreaInfo();
+    fldDrawPlaceName();
+    ttlMessageDraw();
+    qstDrawHelpBar();
+    for (win = menuWinTable; win != &menuWinTable[6]; win++) {
+        if (!win->active || !win->draw)
+            continue;
+        win->draw(win);
+        step = sysGetFrameInterval() ? 2 : 1;
+        if (win->noBlink)
+            win->blink = 0;
+        if (win->pressAnimOn)
+            continue;
+        if (!win->blinkDir) {
+            win->blink += step * 4;
+            if (win->blink >= 80) {
+                win->blinkDir = 1;
+                win->blink = 80;
+            }
+        } else {
+            win->blink -= step * 2;
+            if (win->blink <= 0) {
+                win->blinkDir = 0;
+                win->blink = 0;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(menuDrawAll);
+#endif
+
 INCLUDE_ASM(menuStripInit);
 INCLUDE_ASM(menuStripDraw);
 INCLUDE_ASM(menuMesPicUpdateUpdate);

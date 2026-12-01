@@ -2,6 +2,7 @@
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "menu/menuCommon.h"
+#include "section/sceStub_text.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
@@ -371,7 +372,21 @@ INCLUDE_ASM(qstShopInit);
 INCLUDE_ASM(qstClearSelection);
 INCLUDE_ASM(qstCommitSelection);
 INCLUDE_ASM(qstShopNoticeUpdate);
+
+#ifdef NON_MATCHING
+/* 2 of 30 words differ: only diff: string literal fatms0: in .rodata.str1.4 vs retail lit_SFatms0_08c16ce0 (data unit) */
+void qstCheckMemoryStick(void)
+{
+    u32 status[4];
+
+    if ((qstSaveCount[0] || qstSaveCount[1]) &&
+        (sceIoDevctl("fatms0:", 0x2425823, NULL, 0, status, 4) < 0 || status[0] != 1))
+        qstMsRemoved = 1;
+}
+#else
 INCLUDE_ASM(qstCheckMemoryStick);
+#endif
+
 INCLUDE_ASM(qstShopCloseInit);
 INCLUDE_ASM(qstScanSaves);
 INCLUDE_ASM(qstShopOpenUpdate);
