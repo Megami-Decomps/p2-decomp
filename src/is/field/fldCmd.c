@@ -236,13 +236,13 @@ INCLUDE_ASM(fldCmd_CAMERA2);
 void fldCmd_CENTER(s32 *p0, u8 *p1)
 {
   fldCameraSetCenter(*p0, p0[1], p0[2], p0[3], p1);
-  fldCameraOffsetPtr = NULL;
+  dbgCameraMode.fldCameraOffsetPtr = NULL;
 }
 
 void fldCmd_SCR(s32 *p0, fldCameraSetCenterWork_t *p1)
 {
   fldCameraStartMove(*p0, p0[1], p0[2], p0[3], p1);
-  fldCameraOffsetPtr = NULL;
+  dbgCameraMode.fldCameraOffsetPtr = NULL;
 }
 
 INCLUDE_ASM(fldCmd_HIKI);
@@ -338,7 +338,7 @@ void fldCmd_SETFREE(s16 *a1, u8 *a2)
     s16 v3;
 
     v3 = *a1;
-    fldCameraOffsetPtr = NULL;
+    dbgCameraMode.fldCameraOffsetPtr = NULL;
     fldSetFreeInit(v3);
     mapDrawBgObjCalc(0);
     *a2 = 3;

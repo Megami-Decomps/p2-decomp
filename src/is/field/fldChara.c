@@ -214,10 +214,10 @@ void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
     }
     parent = a1->parent;
     obj = &fldCharaSprPool->obj[(s16)a1->index];
-    rot = fldCameraRotY;
+    rot = dbgCameraMode.fldCameraRotY;
     anime = a1->anime;
     if (parent) {
-        rot = (s16)(fldCameraRotY - parent->flags);
+        rot = (s16)(dbgCameraMode.fldCameraRotY - parent->flags);
     }
     dir = (a1->dirFromVector - (((rot + 128) / 512) % 8) + 8) % 8;
     if (a1->fixedDir != -1) {

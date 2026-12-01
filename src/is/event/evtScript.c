@@ -407,12 +407,12 @@ void evtDraw(void)
         return;
     }
     evtAtexStopByIdUpdate();
-    if (dbgCameraMode) {
+    if (dbgCameraMode.mode) {
         fldCameraCalcRotY();
     } else {
         fldCameraUpdate();
     }
-    evtSetCameraYawDeg(45 * (fldCameraRotY / 512) + 90);
+    evtSetCameraYawDeg(45 * (dbgCameraMode.fldCameraRotY / 512) + 90);
     mapMakeRotMatrixPreNop();
     mapDrawModel(evtWork->arc_file[2].data, evtWork->arc_file[3].data);
     evtAtexUpdate();

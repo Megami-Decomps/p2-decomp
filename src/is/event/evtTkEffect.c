@@ -12,7 +12,7 @@ INCLUDE_ASM(evtTkEffectPoolInit);
 void evtDrawTkEffects(void)
 {
     evtTkEffectPool_t *pool = evtTkEffectPool;
-    s16 scale = fldCameraUpdateValueB[0];
+    s16 scale = dbgCameraMode.fldCameraUpdateValueB;
     evtTkEffectNode_t *prev = (evtTkEffectNode_t *)pool;
     evtTkEffectNode_t *cur;
     s16 xy[2];

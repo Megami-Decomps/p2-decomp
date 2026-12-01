@@ -166,7 +166,7 @@ void cmbFreePlayerChara(void);
 s32 cmbCreateChara(s32 id, s32 bank, s32 x, s32 y, s32 z, s16 dir, s32 mode);
 void cmbSetMapChara(u8 index, s8 x, s8 z);
 void cmbUpdateMapChara(u8 index, s8 x, s8 z);
-void cmbAddPrim(char flags, s32 a2, cmbAddPrimWork_t *a3, char flags2);
+void cmbAddPrim(u8 flags, s32 a2, cmbAddPrimWork_t *a3, u8 flags2);
 s32 cmbDrawObjPolyFT4(cmbDrawObjPolyFT4Work_t *a1, SVECTOR *a2, SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, void *a7, fldMapObj_t *a8);
 s32 cmbDrawObjPolyFT3(cmbDrawObjPolyFT3Work_t *a1, SVECTOR *a2, SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, void *a7, fldMapObj_t *a8);
 s32 cmbDrawRotPolyF4(cmbDrawRotPolyF4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, void *a7, fldMapObj_t *a8);

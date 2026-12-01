@@ -73,7 +73,7 @@ INCLUDE_ASM(dbgRotVecY);
 
 void dbgClearCameraModeSet()
 {
-  dbgCameraMode = 1;
+  dbgCameraMode.mode = 1;
 }
 
 INCLUDE_ASM(dbgClearCameraModeUpdate);
@@ -81,7 +81,7 @@ INCLUDE_ASM(dbgClearCameraModeSetB);
 
 void dbgClearCameraMode()
 {
-  dbgCameraMode = 0;
+  dbgCameraMode.mode = 0;
 }
 
 INCLUDE_ASM(dbgGetPadMoveVec);

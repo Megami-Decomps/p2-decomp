@@ -43126,6 +43126,66 @@ typedef struct fldTexPage_tag {  /* IS fldTexPageTable 08e924bc [64], fldSetTexP
     fldTexPageEnt_t ent[4];
 } fldTexPage_t;  /* 0x30 */
 
+/* dbgCameraMode 08e65c60 is the field camera work, 0xdc bytes, not an s32.
+   fldCameraInit: memset(&dbgCameraMode, 0, 0xdc); the next symbol
+   fldCameraRotYTarget is at +0xdc. fldCameraInit, fldCameraCalcRotY,
+   fldCameraUpdate, dbgClearCameraModeUpdate and 20 more address 0x0..0xd8 off
+   one %lo(dbgCameraMode) base. It absorbs the globals fldCameraInitFlagD,
+   dbgModelMenuWork, fldCameraRotY, fldCameraInitFlagE, dbgHitEditMenuWork,
+   dbgPadMoveVec, fldCameraInitBufC, fldCameraInitFlagF, fldCameraUpdateValueB,
+   fldCameraInitCountB, fldCameraOffsetPtr; they stay as member names.
+   Unaccessed words: +0x10, +0x20, +0x84, +0xc4 (pads of 3-word vectors).
+   Names eye/center/target/move/offsetAdd/proc* follow the P0007 draft. */
+typedef struct fldCameraWork_tag {
+    s32 mode;  /* 0x0 lw/sw: dbgClearCameraMode, evtDraw, dbgModelMenu (the old dbgCameraMode word) */
+    s32 eye[3];  /* 0x4 lw/sw: fldCameraUpdate, fldCameraCalcRotY */
+    u8 pad_10[0x4];
+    s32 eyeB[3];  /* 0x14 lw/sw: fldCameraUpdate stores the same values as eye */
+    u8 pad_20[0x4];
+    s32 fldCameraInitFlagD;  /* 0x24 lw/sw: copied to val by fldCameraUpdate */
+    s32 center[3];  /* 0x28 lw/sw */
+    s32 centerB[3];  /* 0x34 lw/sw */
+    s32 val;  /* 0x40 sw */
+    s32 field_44;  /* 0x44 sw 0 in fldCameraInit */
+    SVECTOR dbgModelMenuWork;  /* 0x48 sh; gteLoadRotMatrix arg in fldCameraInit */
+    s16 rotX;  /* 0x50 lh/sh: fldCameraInit sets -341, SetRotMatrixX arg */
+    s16 fldCameraRotY;  /* 0x52 lh/lhu/sh: 26 functions */
+    s16 rotZ;  /* 0x54 sh */
+    u8 pad_56[0x2];
+    VECTOR fldCameraInitFlagE;  /* 0x58 lw/sw; ApplyMatrixLV in, fldCameraUpdate reads +0x64 too */
+    s32 dbgHitEditMenuWork[4];  /* 0x68 lw/sw: camera target x/y/z (fldCameraSetCenter, fldCameraSetOffset); +0x74 stored by fldCameraUpdateSet */
+    s32 dbgPadMoveVec[3];  /* 0x78 lw/sw: target delta x, then move[0..1] */
+    u8 pad_84[0x4];
+    VECTOR fldCameraInitBufC;  /* 0x88 ApplyMatrixLV out/in in fldCameraInit */
+    VECTOR fldCameraInitFlagF;  /* 0x98 lw/sw */
+    s32 zoomDist;  /* 0xa8 lw/sw: SquareRoot0 result in fldCameraInit */
+    s32 fldCameraUpdateValueB;  /* 0xac lh/sw: (zoom << 12) / len */
+    s32 fldCameraInitCountB;  /* 0xb0 lw/sw */
+    s16 *fldCameraOffsetPtr;  /* 0xb4 lw/sw: x/y/z read as s16[3] */
+    s32 offsetAdd[3];  /* 0xb8 lw/sw: fldCameraSetOffset */
+    u8 pad_c4[0x4];
+    s32 (*procA)(void);  /* 0xc8 lw/sw: &fldCameraStepMove stored by fldCameraSetCenter */
+    s32 (*procB)(void);  /* 0xcc lw/sw: dbgEventBgRotateCamera, fldCameraStartRotate */
+    s32 (*procC)(void);  /* 0xd0 lw/sw: fldCameraStartZoom, fldCameraUpdateZoom */
+    s32 dbgEventBgHold;  /* 0xd4 lw/sw */
+    s32 dbgEventBgTarget;  /* 0xd8 lh/sw: fldSetCameraView */
+} fldCameraWork_t;  /* 0xdc */
+
+/* fldCameraSetCenterValueB 08e65d7c: camera move state, 0x34 bytes
+   (evtDrawInitBuf at +0x34). fldCameraSetCenter and fldCameraStepMove use
+   0x0..0x30 off one base; +0x2c is lh (speed scale, IDA word_8E65DA8), +0x30
+   holds the caller's work (dword_8E65DAC, ->value set to 2/3). */
+typedef struct fldCameraMove_tag {
+    s32 step[3];  /* 0x0 (dx << 12) / frames * speed */
+    s32 pos[3];  /* 0xc start target << 12 */
+    s32 to[3];  /* 0x18 a1..a3 */
+    s32 distStep;  /* 0x24 */
+    s32 dist;  /* 0x28 SquareRoot0 << 12 */
+    s16 speed;  /* 0x2c lh; fldCameraInit sets 2 */
+    u8 pad_2e[0x2];
+    fldCameraSetCenterWork_t *work;  /* 0x30 */
+} fldCameraMove_t;  /* 0x34 */
+
 #ifdef P2_EP
 typedef struct shopMemberSlots_tag {  /* 8d95e78: per-member shop rows, count at 0x70 */
     s32 state[7];
