@@ -105,8 +105,6 @@ INCLUDE_ASM(sndFreeBank);
 INCLUDE_ASM(sndCheckEventBgm);
 INCLUDE_ASM(sndClearSeFades);
 
-#ifdef NON_MATCHING
-/* 0 of 59 words differ: nonmatch 62: target splits the voice chain into shared tails (func_08845944 label); tried if-else chain and nested ifs */
 s32 sndStopSe(s32 slot, s32 note)
 {
     u32 voice;
@@ -142,9 +140,6 @@ s32 sndStopSe(s32 slot, s32 note)
     sceKernelSignalSema(sndSema, 1);
     return 1;
 }
-#else
-INCLUDE_ASM(sndStopSe);
-#endif
 
 INCLUDE_ASM(sndEnd);
 INCLUDE_ASM(sndGetBgmId);
