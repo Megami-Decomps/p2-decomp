@@ -460,15 +460,10 @@ INCLUDE_ASM(mapGetFloorName);
 INCLUDE_ASM(evtGetCurPlaceName);
 INCLUDE_ASM(fldGetRoomMapName);
 
-#ifdef NON_MATCHING
-/* 7 of 7 words differ: retest */
 s32 qstGetMapName(u16 index)
 {
     return qstMapNames[index];
 }
-#else
-INCLUDE_ASM(qstGetMapName);
-#endif
 
 INCLUDE_ASM(fldGetMapBgmId);
 INCLUDE_ASM(func_08981340);

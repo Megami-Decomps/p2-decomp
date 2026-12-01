@@ -295,7 +295,7 @@ void fldSpriteInitWork(fldSpriteList_t *list)
 }
 
 #ifdef NON_MATCHING
-/* 69 of 115 words differ: nonmatch 69: &list->free for pool; alpha*229 is li/mult in retail vs our shifts (known const-multiply cost idiom); s0/s1 swap */
+/* 23 of 115 words differ: nonmatch 69: &list->free for pool; alpha*229 is li/mult in retail vs our shifts (known const-multiply cost idiom); s0/s1 swap */
 void fldSpriteDrawAll(void)
 {
     fldSpriteAllLocal_t *prev;
