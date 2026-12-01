@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldMain.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
@@ -15,7 +16,16 @@ s32 menuGetWinMode(void)
     return 0;
 }
 
-INCLUDE_ASM(menuSetWinMode);
+void menuSetWinMode(s32 a1, s32 a2)
+{
+    menuWinMode = a1;
+    menuWinModes[0][0] = a2;
+    if (a1 == 2 && a2 == 1) {
+        menuWinModes[0][1] = 0;
+        menuWinModes[0][2] = 0;
+    }
+}
+
 INCLUDE_ASM(fldSelectFloorStepProc);
 INCLUDE_ASM(menuDrawAreaFloor);
 
@@ -226,7 +236,31 @@ void evtPlaceNameStartOutProc(void)
     }
 }
 
-INCLUDE_ASM(menuPlaceNameSetMode);
+s32 menuPlaceNameSetMode(s32 a1)
+{
+    menuPlaceNameShown.value = 0;
+    menuPlaceNameShown.valueB = 0;
+    if (a1 == 2) {
+        menuPlaceNameShown.x = -304;
+        menuPlaceNameShown.debugWarpFlag = 0;
+        menuPlaceNameShown.shown = 0;
+    } else if (a1 < 3) {
+        if (a1 == 1) {
+            menuPlaceNameShown.x = 4;
+            menuPlaceNameShown.debugWarpFlag = 0;
+            menuPlaceNameShown.shown = 1;
+        }
+    } else if (a1 == 3) {
+        menuPlaceNameShown.shown = 1;
+        if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {
+            menuPlaceNameShown.debugWarpFlag = 1;
+        }
+    } else if (a1 == 4 && menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x >= 4) {
+        menuPlaceNameShown.debugWarpFlag = -1;
+    }
+    return fldTimerStartMove(a1);
+}
+
 INCLUDE_ASM(evtPlaceNameSetMode);
 INCLUDE_ASM(menuStartPlaceNameMove);
 INCLUDE_ASM(fldStepFloor);

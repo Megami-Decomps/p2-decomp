@@ -641,7 +641,15 @@ void gte_strgb(CVECTOR *c)
     *c = gteRgb;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 5 words differ: only literal symbol name differs (lit_F0p275 vs .rodata.cst4); words same */
+void gteInitDepthScale(void)
+{
+    gteDepthScale = 0.275f;
+}
+#else
 INCLUDE_ASM(gteInitDepthScale);
+#endif
 
 void gteSetDepthScale(f32 scale)
 {
@@ -756,7 +764,20 @@ s32 gteRtpsMap(void)
 }
 
 INCLUDE_ASM(gteRotTransPersMap);
-INCLUDE_ASM(gteRtpsMapClip);
+
+void gteRtpsMapClip(f32 x, f32 y, f32 z)
+{
+    gteFlag = 0;
+    if (gteTransPersMap(gteSxy2, gteSz3, x, y, z)) {
+        if ((u16)(gteSxy2[1] + 128) < 0x211 && gteSxy2[0] >= -128 && gteSxy2[0] < 609) {
+            gteSz0 = gteSz3[0];
+            gteOtz[0] = gteSz3[0];
+        } else {
+            gteFlag |= 0x80000000;
+        }
+    }
+}
+
 INCLUDE_ASM(drawCmdSetSemiTrans);
 INCLUDE_ASM(gte_stsxy3);
 INCLUDE_ASM(gte_stsxy3c);
@@ -826,8 +847,32 @@ void gteSetProjectionPreNop(void)
 {
 }
 
-INCLUDE_ASM(gteSetProjectionPreNopUpdate);
-INCLUDE_ASM(gteSetProjection);
+void gteSetProjectionPreNopUpdate(u32 *a1)
+{
+    u32 *base;
+    u32 *p;
+    s32 count;
+    s32 i;
+
+    if (a1[0] == 0) {
+        count = a1[1];
+        a1[0] = 1;
+        base = a1 + 2;
+        p = a1 + 1;
+        for (i = 0; i < count; i++) {
+            p[1] += (u32)base;
+            p[3] += (u32)base;
+            p[5] += (u32)base;
+            p += 7;
+        }
+    }
+}
+
+void gteSetProjection(s32 h)
+{
+    gteSetH(h);
+    SetGeomOffset(240, 136);
+}
 
 s32 gteSetProjectionRet0(s32 a1, s32 a2)
 {

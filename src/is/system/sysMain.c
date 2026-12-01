@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "facility/fclPersona.h"
 #include "field/fldBg.h"
 #include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
@@ -14,11 +15,14 @@
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "status/stsStatus.h"
+#include "store/storeNet.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(sysPowerTick);
 
@@ -55,7 +59,47 @@ s32 sysGetFlushPending(void)
     return sysFlushPending;
 }
 
+#ifdef NON_MATCHING
+/* 76 of 78 words differ: nonmatch 76: ours saves s0 (frame 48, ra at 36), target has no s0 and ra at 32; pseudocode shape and early-return both tried */
+void sysFlushStart(void)
+{
+    s32 id;
+    u8 *end;
+    u8 *src;
+    u32 *dst;
+    s32 v;
+    u32 v5[8];
+
+    if (!sysFlushPending) {
+        sysFlushPending = 1;
+        if ((void (*)())sysTaskGetMain() == sysGameMainLoop && (sysModeRequest & 0xFFFFEFFF) < 4) {
+            memset(v5, 0, sizeof(v5));
+            if (perPartyList.count) {
+                end = perPartyList.slot + perPartyList.count;
+                src = perPartyList.slot;
+                dst = v5;
+                do {
+                    v = *src;
+                    src++;
+                    *dst++ = v;
+                } while (src != end);
+            }
+            id = sysGameWork.member[v5[j_rand() & 7]].id;
+            sysFlushBufId = id;
+        } else {
+            sysFlushBufId = 1;
+            id = 1;
+        }
+        if ((u32)(id - 1) >= 6) {
+            sysFlushBufId = 1;
+        }
+        sysFlushStartFlagB = 0;
+        sysFlushFramePos = 0;
+    }
+}
+#else
 INCLUDE_ASM(sysFlushStart);
+#endif
 
 void sysClearFlushPending(void)
 {
@@ -72,10 +116,73 @@ INCLUDE_ASM(sysDeleteExitCallback);
 INCLUDE_ASM(sysPowerCallback);
 INCLUDE_ASM(sysRegisterPowerCallback);
 INCLUDE_ASM(sysUpdateFrame);
-INCLUDE_ASM(sysFinishFrame);
+
+void sysFinishFrame(void)
+{
+    s32 done;
+    u16 status;
+    s32 draw;
+
+    sysRunPostFrame();
+    drawFadeUpdate();
+    sndStreamUpdate();
+    drawCmdDrawAll();
+    dbgOverlayDraw();
+    sysAddPlayTime(1);
+    if (sysPowerTickDelay)
+        sysPowerTickDelay--;
+    else
+        sceKernelPowerTick(0);
+    qstCheckMemoryStick();
+    if (saveUtilityState == 1) {
+        sceGuSync(0, 0);
+        saveUpdateResult = saveUpdate(sysPadGetPressedBits(), &status);
+        saveUpdateStatus = (s16)status;
+        draw = 0;
+    } else if (saveUtilityState == 2) {
+        done = 0;
+        sceGuSync(0, 0);
+        saveInstallUpdate(&done);
+        draw = 0;
+        if (done)
+            saveUtilityState = 0;
+    } else if (ttlStoreCheckActive) {
+        sceGuSync(0, 0);
+        ttlUpdateStoreCheck();
+        draw = 0;
+    } else if (mainValueB && (mainValueB & 0x7FFFF)) {
+        sceGuSync(0, 0);
+        adhocUpdateTransferState();
+        draw = 0;
+    } else {
+        draw = 1;
+    }
+    saveConfirmDialogUpdate(draw);
+    saveMsgDialogUpdate(draw);
+    sysMemFreeCallbackNop();
+    sysGuSwapBuffers();
+    sysUpdateVcount();
+    sysRand();
+}
+
 INCLUDE_ASM(sysInit);
 INCLUDE_ASM(main);
-INCLUDE_ASM(sysFlushPendingFrames);
+
+void sysFlushPendingFrames(void)
+{
+    if (sysFlushPending) {
+        do {
+            sysFinishFrame();
+            sysGuBeginFrame();
+            sysPadRead();
+            drawCmdClearLayers();
+            sysCallbackRunPre();
+            sysFlushFramePos += 8;
+        } while (sysFlushFramePos < sysFlushFrameEnd);
+        sysFlushFramePos = sysFlushFrameEnd;
+        sysFlushPending = 0;
+    }
+}
 
 #ifdef NON_MATCHING
 /* 17 of 29 words differ: gcc hoists lui sysRunning into s2 (retail reloads it each iteration, frame s0,s1,ra only); do/while+break, while, goto, for all hoist */
@@ -144,7 +251,19 @@ INCLUDE_ASM(sysCallbackAddPreCount);
 
 INCLUDE_ASM(sysCallbackRemoveSet);
 INCLUDE_ASM(sysCallbackRemove);
-INCLUDE_ASM(sysCallbackCheck);
+
+s32 sysCallbackCheck(s32 a1)
+{
+    crtCallback_t *p = sysCallbackTable;
+
+    do {
+        if (p->phase != 0 && (s32)p->func == a1) {
+            return 1;
+        }
+        p++;
+    } while ((u8 *)p != sysCallbackWork);
+    return 0;
+}
 
 #ifdef NON_MATCHING
 /* 130 of 116 words differ: remainders of 1e7 and 1e6 come out as shift-add multiplies (16 words longer); retail uses mult/msub for 1e9..1e4 and shifts only for 1000/100/10. value %= C and value -= q * C give the same; the zero stores also schedule before the first srl in ours */
@@ -201,14 +320,77 @@ INCLUDE_ASM(sysConvertRgbToInit);
 INCLUDE_ASM(sysCreateGim);
 INCLUDE_ASM(sysCallbackAddPreGroup);
 INCLUDE_ASM(sysCallbackAddPostCount);
+
+#ifdef NON_MATCHING
+/* 31 of 29 words differ: nonmatch: pseudocode loop shape (scan/p lag) tried; compiler hoists table and the p==NULL test; earlier plain for-loop 27 off */
+crtCallback_t *sysCallbackAdd(void (*a1)(), u8 a2)
+{
+    crtCallback_t *scan = sysCallbackTable;
+    crtCallback_t *p;
+    s32 n = 0;
+    s32 phase;
+
+    for (p = sysCallbackTable; ; p++) {
+        phase = scan->phase;
+        n++;
+        scan++;
+        if (phase == 0) {
+            break;
+        }
+        if (n == 16) {
+            return NULL;
+        }
+    }
+    if (p == NULL) {
+        return p;
+    }
+    p->count = 0xFFFF;
+    p->phase = 2;
+    p->group = a2;
+    p->func = a1;
+    p->args[0] = 0;
+    p->args[1] = 0;
+    p->args[2] = 0;
+    p->args[3] = 0;
+    return p;
+}
+#else
 INCLUDE_ASM(sysCallbackAdd);
+#endif
 
 u32 ttlRandBelow(s32 a1)
 {
     return ((u32)(u16)rand() * a1) >> 16;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 62 words differ: retest */
+void sysCallbackRunPre(void)
+{
+    crtCallback_t *cb;
+    s16 count;
+
+    for (cb = sysCallbackTable; cb != &sysCallbackTable[16]; cb++) {
+        if (cb->phase != 1)
+            continue;
+        sysCallbackArg = cb->args[0];
+        sysCallbackRunPostUnreadC = cb->args[1];
+        sysCallbackRunPostUnreadD = cb->args[2];
+        sysCallbackRunPostUnread = cb->args[3];
+        sysCallbackRunPostUnreadB = (s32)cb;
+        cb->func();
+        if (cb->count == 0xFFFF)
+            continue;
+        count = cb->count - 1;
+        cb->count = count;
+        if (count == 0)
+            cb->phase = 0;
+    }
+}
+#else
 INCLUDE_ASM(sysCallbackRunPre);
+#endif
+
 INCLUDE_ASM(sysCreateGimFromTex);
 INCLUDE_ASM(sysCreateGimAlloc);
 INCLUDE_ASM(sysCreateGimAllocInit);
@@ -302,8 +484,110 @@ void sysSetPadFlag(s32 a1)
     sysPadFlag = a1;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 81 words differ: retest */
+void sysPadUpdateTrigger(void)
+{
+    u8 *trigger = sysPadTrigger;
+    u32 *mask = sysPadTable;
+    s32 held = 0;
+    u32 m;
+    s32 h;
+
+    do {
+        m = *mask;
+        h = sysPadHeld;
+        *trigger = 0;
+        if (m & h) {
+            held = 1;
+            if (m & (h & ~sysPadHeldPrev))
+                *trigger = 1;
+            else if ((sysGetFrameInterval() ? 3 : 6) < sysPadUpdateTriggerCountB[0])
+                *trigger = 1;
+        }
+        trigger++;
+        mask++;
+    } while (trigger != &sysPadTrigger[12]);
+    if (held) {
+        if ((sysGetFrameInterval() ? 3 : 6) < sysPadUpdateTriggerCountB[0])
+            sysPadUpdateTriggerCountB[0] = 0;
+        else
+            sysPadUpdateTriggerCountB[0]++;
+    } else {
+        sysPadUpdateTriggerCountB[0] = 0;
+    }
+}
+#else
 INCLUDE_ASM(sysPadUpdateTrigger);
+#endif
+
+#ifdef NON_MATCHING
+/* 55 of 190 words differ: retest */
+void sysPadRead(void)
+{
+    SceCtrlData pad;
+    u8 *timer;
+    u32 *mask;
+    s32 *delay;
+    s32 *count;
+
+    sysPadHeldPrev = sysPadHeld;
+    sceCtrlReadBufferPositive(&pad, 1);
+    sysPadAnalogY = 128;
+    sysPadAnalogX = 128;
+    sysPadHeld = pad.Buttons;
+    if (!(pad.Buttons & 0x20000) && !(pad.Buttons & 0x10000)) {
+        if (sysPadFlag == 0) {
+            if (!(pad.Buttons & 0xA0)) {
+                if (pad.Lx < 0x40) {
+                    sysPadHeld = pad.Buttons | 0x80;
+                } else if (pad.Lx > 0xC0) {
+                    sysPadHeld = pad.Buttons | 0x20;
+                }
+            }
+            if (!(sysPadHeld & 0x50)) {
+                if (pad.Ly < 0x40) {
+                    sysPadHeld |= 0x10;
+                } else if (pad.Ly > 0xC0) {
+                    sysPadHeld |= 0x40;
+                }
+            }
+        }
+        sysPadAnalogX = pad.Lx;
+        sysPadAnalogY = pad.Ly;
+    }
+    delay = sysPadRepeatDelays;
+    count = sysPadState;
+    timer = sysPadRepeatTimers;
+    mask = sysPadTable;
+    for (; timer != &sysPadRepeatTimers[12]; timer++, mask++, delay++, count++) {
+        *timer = 0;
+        if (*mask & sysPadHeld) {
+            if (++*count > *delay / 10) {
+                *count = 0;
+                if (sysGetFrameInterval()) {
+                    *delay = *delay * 40 / 100;
+                    if (*delay < 12) {
+                        *delay = 12;
+                    }
+                } else {
+                    *delay = *delay * 85 / 100;
+                    if (*delay < 15) {
+                        *delay = 15;
+                    }
+                }
+                *timer = 1;
+            }
+        } else {
+            *delay = 120;
+            *count = 121;
+        }
+    }
+    sysPadUpdateTrigger();
+}
+#else
 INCLUDE_ASM(sysPadRead);
+#endif
 
 #ifdef NON_MATCHING
 /* 3 of 5 words differ: 3 reg-only: retail lui v0, lw v1, and v0,a0,v1; ours lui v1, lw v0 (global value lands in v0); operand swap, local, if/return, != 0 tried */
@@ -348,7 +632,49 @@ s32 dbgCheckPadTrigger(s32 a1)
 INCLUDE_ASM(dbgCheckPadTrigger);
 #endif
 
+#ifdef NON_MATCHING
+/* 70 of 70 words differ: retest */
+u32 sysPadCheckRepeat(u32 mask)
+{
+    u8 *timer;
+    u32 *bit;
+    u32 bits;
+
+    switch (mask) {
+    case 0x20:
+        if ((sysPadHeld & 0x40) || (sysPadHeld & 0x80) || (sysPadHeld & 0x10)) {
+            return 0;
+        }
+        break;
+    case 0x10:
+        if ((sysPadHeld & 0x40) || (sysPadHeld & 0x80) || (sysPadHeld & 0x20)) {
+            return 0;
+        }
+        break;
+    case 0x40:
+        if ((sysPadHeld & 0x10) || (sysPadHeld & 0x80) || (sysPadHeld & 0x20)) {
+            return 0;
+        }
+        break;
+    case 0x80:
+        if ((sysPadHeld & 0x40) || (sysPadHeld & 0x10) || (sysPadHeld & 0x20)) {
+            return 0;
+        }
+        break;
+    }
+    bits = 0;
+    bit = sysPadTable;
+    for (timer = sysPadRepeatTimers; timer != &sysPadRepeatTimers[12]; timer++, bit++) {
+        if (*timer) {
+            bits |= *bit;
+        }
+    }
+    return bits & mask;
+}
+#else
 INCLUDE_ASM(sysPadCheckRepeat);
+#endif
+
 INCLUDE_ASM(sysPadCheckTriggerBits);
 INCLUDE_ASM(sysPadCheckRepeatDir);
 
@@ -612,7 +938,35 @@ char *sysMemZallocGiq(size_t a1)
 
 INCLUDE_ASM(sysMemFree);
 INCLUDE_ASM(sysMemFree_1);
+
+#ifdef NON_MATCHING
+/* 1 of 33 words differ: bne operand order only; tried while/for/goto, *p++ != a1, cur==a1 */
+void sysMemFree_2(void *a1)
+{
+    void **p;
+    void *cur;
+    s32 i;
+
+    if (a1) {
+        p = sysMemAllocPtrs;
+        i = 0;
+        for (;;) {
+            cur = *p++;
+            if (cur == a1) {
+                break;
+            }
+            if (++i == 2048) {
+                goto done;
+            }
+        }
+        memset(a1, 221, sysMemAllocSizes[i]);
+done:
+        free(a1);
+    }
+}
+#else
 INCLUDE_ASM(sysMemFree_2);
+#endif
 
 s32 fileGetBnpBusy()
 {
@@ -626,7 +980,14 @@ void fileSetBnpBusy(s32 a1)
 
 INCLUDE_ASM(fileCheckUmdReadable);
 INCLUDE_ASM(packGetEntry);
-INCLUDE_ASM(fileFreeBuf);
+
+void fileFreeBuf(void *a1)
+{
+    if (a1) {
+        sysMemFree_0(a1);
+    }
+}
+
 INCLUDE_ASM(fileOpen);
 INCLUDE_ASM(fileOpenAsync);
 INCLUDE_ASM(fileOpenWait);
@@ -695,7 +1056,27 @@ INCLUDE_ASM(fileInit);
 INCLUDE_ASM(cpkReopenPack);
 INCLUDE_ASM(cpkCheckReopenPack);
 INCLUDE_ASM(packCheckSignature);
+
+#ifdef NON_MATCHING
+/* 2 of 37 words differ: only diff: string literal disc0: in .rodata.str1.4 vs retail lit_SDisc0_08c14130 (data unit); func_08809A50 is an internal label */
+void fileWaitUmdReady(void)
+{
+    if (sceUmdCheckMedium() != 1 || (sceUmdGetDriveStat() & 0x20) == 0) {
+        while (1) {
+            sceKernelDelayThreadCB(1000000);
+            if (!sceUmdWaitDriveStatCB(32, 200000)) {
+                break;
+            }
+            while (sceUmdActivate(1, "disc0:") < 0) {
+                sceKernelDelayThreadCB(200000);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(fileWaitUmdReady);
+#endif
+
 INCLUDE_ASM(fileLoad);
 INCLUDE_ASM(fileLoadRetry);
 INCLUDE_ASM(packLoad);
@@ -936,8 +1317,37 @@ drawCmd_t *drawGetCmdDummy_1(void)
     return &drawCmdDummy;
 }
 
+#ifdef NON_MATCHING
+/* 23 of 26 words differ: 23 words off: retail keeps source store order, ours reschedules independent global stores; source order as asm tried */
+void drawFadeInit(void)
+{
+    drawFadeTarget = 255;
+    drawFadeFrames = 16;
+    drawFadeLayer = 3;
+    drawFadeScaleY[0] = 4096;
+    drawFadeInitValueB = -1;
+    drawFadeLevel = 255;
+    drawFadeState = 0;
+    drawFadeBusy = 0;
+    drawFadeScaleX[0] = 4096;
+    fldCmdTex_addrBuf = NULL;
+}
+#else
 INCLUDE_ASM(drawFadeInit);
-INCLUDE_ASM(drawFadeInBlack);
+#endif
+
+void drawFadeInBlack(s32 frames)
+{
+    sysFlushPendingFrames();
+    drawFadeLayer = 3;
+    if (drawFadeLevel != 0) {
+        drawFadeLevel = 255;
+        drawFadeState = 1;
+        drawFadeFrames = frames;
+        drawFadeTarget = 0;
+    }
+}
+
 INCLUDE_ASM(drawFadeInBlackRange);
 INCLUDE_ASM(drawFadeOutBlack);
 INCLUDE_ASM(func_0880B498);
@@ -1210,7 +1620,7 @@ INCLUDE_ASM(drawCmdCreateSpriteRot);
 INCLUDE_ASM(drawCmdCreateSpriteRotAt);
 
 #ifdef NON_MATCHING
-/* 193 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
+/* 192 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
 drawCmd_t *drawCmdCreateSpriteRotAtInit(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
 {
     drawCmd_t *cmd;
@@ -1302,7 +1712,7 @@ drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float
 }
 
 #ifdef NON_MATCHING
-/* 287 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
+/* 308 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
 drawCmd_t *drawCmdCreateSpriteScaled(s32 p0, u32 p1, s32 p2, float *p3, float p4, float p5, float p6, float p7)
 {
     drawCmd_t *cmd;
@@ -1585,7 +1995,42 @@ INCLUDE_ASM(sndPollStreamFlags);
 INCLUDE_ASM(sndStreamStopFade);
 INCLUDE_ASM(sndStreamStop);
 INCLUDE_ASM(sndStreamRequest);
+
+#ifdef NON_MATCHING
+/* 97 of 98 words differ: 97 off: correct; limit select via movz vs retail separate ch/else branches with duplicated wait loop entry */
+s32 sndStreamRequestWait(s32 track, s32 ch, s32 volume)
+{
+    sndStream_t *s;
+    s32 limit;
+
+    limit = (ch != 0) ? 312 : 288;
+    if (track >= 0 && track < limit) {
+        s = &sndStreamWork[ch];
+        if (s->active) {
+            if (track != s->index) {
+                s->nextIndex = track;
+                s->busy = 1;
+                sceKernelSetEventFlag(s->eventFlag, 2);
+                s->scale = 4096;
+                s->volume = volume;
+                s->bufSize = 0x8000;
+            }
+        } else {
+            s->nextIndex = track;
+            s->scale = 4096;
+            s->volume = volume;
+            s->bufSize = 0x8000;
+        }
+    }
+    do {
+        sysWaitFrame(0);
+    } while (sndStreamWork[ch].scale);
+    return 1;
+}
+#else
 INCLUDE_ASM(sndStreamRequestWait);
+#endif
+
 INCLUDE_ASM(sndStreamOpen);
 INCLUDE_ASM(sndStreamPlay);
 INCLUDE_ASM(sndStreamUpdate);

@@ -1,4 +1,7 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "section/bss_0001.h"
@@ -107,7 +110,44 @@ s32 evtGetPartyMoveState(void)
     return evtPartyMoveState;
 }
 
+#ifdef NON_MATCHING
+/* 26 of 96 words differ: retest */
+s32 evtGetPartyMoveStateDraw(u32 value, s32 x, s32 y, s32 a4, s32 dim, u32 tex, s32 alpha)
+{
+    s32 color;
+    u8 *digits;
+    u16 rectX;
+    u8 *p;
+    u8 *d;
+    s32 i;
+    s32 shown;
+
+    color = (alpha << 24) | 0xFFFFFF;
+    digits = (u8 *)sysSplitDigits(value);
+    if (dim)
+        color = (alpha << 24) | 0x2900FF;
+    rectX = x - 1;
+    p = digits;
+    d = digits + 2;
+    i = 0;
+    shown = 0;
+    do {
+        if (i == 2 || shown || p[2]) {
+            menuDrawRect(tex, rectX, y - 1, 5, 7, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            drawCmdCreateSprite(63, tex, color, *d * 3 + 0.0f, 0.0f, 3.0f, 5.0f, x, y);
+            shown = 1;
+        }
+        i++;
+        x += 4;
+        d--;
+        p--;
+        rectX += 4;
+    } while (i != 3);
+    return 63;
+}
+#else
 INCLUDE_ASM(evtGetPartyMoveStateDraw);
+#endif
 
 #ifdef NON_MATCHING
 /* 178 of 227 words differ: code shape right, 178 off: stack slots swapped (over sp+16 vs retail 24, color 24 vs 16), alpha/barEnd s3/s2 swapped; local decl order no effect; 225 vs 227 words */
@@ -210,7 +250,13 @@ INCLUDE_ASM(menuSetPartyStatusShownSetD);
 INCLUDE_ASM(menuUpdatePartyStatusSlideProc);
 INCLUDE_ASM(menuUpdatePartyStatusSlide);
 INCLUDE_ASM(menuSetPartyMoveStatusMode);
-INCLUDE_ASM(menuResetPartyMoveStatus);
+
+void menuResetPartyMoveStatus(void)
+{
+    memset(menuResetPartyMoveStatusBufB, 0, 0x2A8);
+    menuSetPartyMoveStatusMode(0);
+}
+
 INCLUDE_ASM(menuResetPartyMoveStatusUpdate);
 INCLUDE_ASM(menuUpdateFacilityPartyStatus);
 INCLUDE_ASM(menuUpdatePartyStatusMove);
@@ -222,7 +268,57 @@ INCLUDE_ASM(evtSelectWaitPartyMovesProc);
 INCLUDE_ASM(evtSelectWaitPartyMoves);
 INCLUDE_ASM(menuSetPartyStatusShownWait);
 INCLUDE_ASM(menuInitBattlePartyStatus);
+
+#ifdef NON_MATCHING
+/* 55 of 68 words differ: 55 off: do while clear loop and count>0 (blezl) tried; retail keeps i<count slt loop (ours bne), store/lui schedule differs; header gap candidate: menuFacilityPartyStatusBuf is a 0x88 record array */
+void menuResetFacilityPartyStatus(void)
+{
+    s32 *p;
+    s32 *q;
+    s32 count;
+    s32 i;
+    s32 x;
+
+    memset(menuFacilityPartyStatusBuf, 0, sizeof(menuFacilityPartyStatusBuf));
+    memset(menuBattlePartyStatusBuf, 0, sizeof(menuBattlePartyStatusBuf));
+    menuPartyStatusMember = -1;
+    p = menuClearPartyStatusValueB;
+    menuResetPartyStatusUnreadC = 100;
+    menuResetPartyStatusUnreadD = 0;
+    menuPartyStatusParam = 0;
+    menuResetPartyStatusUnreadB = 0;
+    menuResetPartyStatusUnread = 0;
+    do {
+        *p = 0;
+        p++;
+    } while (p != &menuPartyStatusMember);
+    count = perPartyList.count;
+    if (count > 0) {
+        q = &menuFacilityPartyStatusBuf[1];
+        i = 0;
+        x = 37;
+        do {
+            i++;
+            q[14] = x << 16;
+            q[0] = x << 16;
+            x += 88;
+            q[1] = 14942208;
+            q[15] = 14942208;
+            q[16] = 0;
+            q[4] = 1;
+            q[5] = 786432;
+            q[7] = -1;
+            q += 34;
+        } while (i < count);
+    }
+    if (menuFacilityPartyStatusMode) {
+        menuFacilityPartyStatusMode = 0;
+    }
+}
+#else
 INCLUDE_ASM(menuResetFacilityPartyStatus);
+#endif
+
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
 INCLUDE_ASM(menuDrawPartyMoveStatus);
 INCLUDE_ASM(menuDrawStatusNumber);
@@ -326,7 +422,95 @@ void cmpConfigDrawDialog(void)
 INCLUDE_ASM(cmpConfigUpdateInput);
 INCLUDE_ASM(cmpConfigDrawOptionBox);
 INCLUDE_ASM(cmpConfigDrawOptionBar);
+
+#ifdef NON_MATCHING
+/* 307 of 325 words differ: retest */
+void cmpConfigDrawOptions(void)
+{
+    cmpConfigRows_t rows = cmpConfigDrawOptionsInitB;
+    cmpConfigTexts_t texts = cmpSystemOptionTexts;
+    s32 i;
+    s32 y;
+    s32 x;
+    s32 selected;
+    u32 frameColor;
+    u32 textColor;
+    s32 rectColor;
+
+    if (!cmpConfigWinShown) {
+        return;
+    }
+    y = 32;
+    for (i = 0; i < 11; i++) {
+        frameColor = 0xFF27E072;
+        textColor = 0xFF27E072;
+        rectColor = 0xFF000000;
+        if (cmpConfigWork[0] != i) {
+            rectColor = 0xCC000000;
+            frameColor = 0xFF1D19B6;
+            textColor = 0xFF1010D8;
+        }
+        menuDrawFrame(0x1A, 24, y, 431, 17, frameColor);
+        menuDrawRect(0x19, 25, y + 1, 430, 16, rectColor, rectColor, rectColor, rectColor);
+        fontDrawStr(rows.text[i * 2], 29, y + 1, 14, 14, 0x19, textColor, -1, 255);
+        y += 20;
+    }
+    selected = cmpConfigWork[0] == 0;
+    x = 193;
+    for (i = 0; i < 3; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[18 + i * 2], x, 34, 0, 1, selected, cmpConfigWork[1] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 1;
+    x = 235;
+    for (i = 0; i < 2; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[24 + i * 2], x, 54, 0, 1, selected, cmpConfigWork[2] == i);
+        x += 84;
+    }
+    cmpConfigDrawOptionBar(0x17, 213, 73, cmpConfigWork[0] == 2, cmpConfigWork[3]);
+    cmpConfigDrawOptionBar(0x17, 213, 93, cmpConfigWork[0] == 3, cmpConfigWork[4]);
+    cmpConfigDrawOptionBar(0x17, 213, 113, cmpConfigWork[0] == 4, cmpConfigWork[5]);
+    selected = cmpConfigWork[0] == 5;
+    x = 235;
+    for (i = 0; i < 2; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[28 + i * 2], x, 134, 0, 0, selected, cmpConfigWork[6] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 6;
+    x = 235;
+    for (i = 0; i < 2; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[28 + i * 2], x, 154, 0, 0, selected, cmpConfigWork[7] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 7;
+    x = 235;
+    for (i = 0; i < 2; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[28 + i * 2], x, 174, 0, 0, selected, cmpConfigWork[8] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 8;
+    x = 193;
+    for (i = 0; i < 3; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[32 + i * 2], x, 194, 0, 1, selected, cmpConfigWork[9] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 9;
+    x = 193;
+    for (i = 0; i < 3; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[38 + i * 2], x, 214, 0, 1, selected, cmpConfigWork[10] == i);
+        x += 84;
+    }
+    selected = cmpConfigWork[0] == 10;
+    x = 235;
+    for (i = 0; i < 2; i++) {
+        cmpConfigDrawOptionBox(0x17, texts.text[28 + i * 2], x, 234, 0, 0, selected, cmpConfigWork[11] == i);
+        x += 84;
+    }
+}
+#else
 INCLUDE_ASM(cmpConfigDrawOptions);
+#endif
+
 INCLUDE_ASM(cmpItemInitMoves);
 
 void cmpSetItemWinShownProc(void)

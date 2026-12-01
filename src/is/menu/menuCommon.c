@@ -65,10 +65,10 @@ INCLUDE_ASM(mmpDrawNameFrame);
 #endif
 
 #ifdef NON_MATCHING
-/* 13 of 21 words differ */
+/* 13 of 21 words differ: retest */
 s32 menuDialogDrawBoxDraw(u32 p1, s32 p7, s32 p8)
 {
-    drawCmdCreateSprite(53, p1, 0xCCFFFFFF, 0.0f, 0.0f, 476.0f, 108.0f, p7, p8);
+    drawCmdCreateSprite(53, p1, 0xCCFFFFFF, 0.0f, 0.0f, lit_F476_08c11c50, lit_F108_08c11c54, p7, p8);
     return 0;
 }
 #else
@@ -170,7 +170,27 @@ INCLUDE_ASM(menuWinUpdateOpen);
 INCLUDE_ASM(drawButtonPromptProc);
 INCLUDE_ASM(drawButtonPromptProcB);
 INCLUDE_ASM(drawButtonPrompt);
-INCLUDE_ASM(menuDrawBarButtonPrompt);
+
+drawCmd_t *menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5)
+{
+    menuPromptSprite_t *spr = drawButtonPromptTable[index];
+    s32 x = (s16)(menuBarMoves[0].x >> 16) + a2;
+    s32 y = (s16)(menuBarMoves[0].y >> 16) + a3;
+    drawCmd_t *cmd;
+    s32 i;
+
+    if (a5 == 1) {
+        for (i = 0; i != 2; i++, spr++) {
+            cmd = drawCmdCreateSprite(spr->tex, a1, -1, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
+        }
+    } else {
+        for (i = 0; i != 2; i++, spr++) {
+            cmd = drawCmdCreateSprite(spr->tex, a1, 0xFF878787, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
+        }
+    }
+    return cmd;
+}
+
 INCLUDE_ASM(menuUpdateListCursor);
 
 s32 menuUpdateListCursorArg1Arg1(u32 *a1, s32 *a2, u32 a3, u32 a4)
@@ -764,7 +784,74 @@ INCLUDE_ASM(menuDrawMoneyDigits);
 INCLUDE_ASM(ttlQuestNetDrawDrawC);
 INCLUDE_ASM(menuDrawMoneyWindowDraw);
 INCLUDE_ASM(menuDrawMoneyWindow);
+
+#ifdef NON_MATCHING
+/* 194 of 198 words differ: retest */
+void menuDrawMoney(void)
+{
+    GuVertexCV16 quad[4];
+    s32 alpha;
+    s32 x;
+    s32 y;
+    s32 top;
+    s32 shade;
+    s32 color;
+
+    if (menuMoneyShown == 0) {
+        return;
+    }
+    alpha = D_08E63F96[22];
+    y = D_08E63F96[2];
+    x = D_08E63F96[0];
+    shade = (alpha * 204 / 100) << 24;
+    if (menuSubPanelOn == 0) {
+        y -= 17;
+    }
+    color = shade | 0x1010D8;
+    top = menuSubPanelOn ? y + 1 : y;
+    quad[0].color = shade;
+    quad[0].x = x;
+    quad[0].y = y + 17;
+    quad[0].z = 0;
+    quad[1].color = shade;
+    quad[1].x = x;
+    quad[1].y = top;
+    quad[1].z = 0;
+    quad[2].color = color;
+    quad[2].x = x + 129;
+    quad[2].y = y + 17;
+    quad[2].z = 0;
+    quad[3].color = color;
+    quad[3].x = x + 129;
+    quad[3].y = top;
+    quad[3].z = 0;
+    drawCmdCreatePolyG4(0x1B, quad);
+    if (menuSubPanelOn == 0) {
+        menuLineRec[0].color = color;
+        menuLineRec[0].x = x;
+        menuLineRec[0].y = y;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = color;
+        menuLineRec[1].x = x + 129;
+        menuLineRec[1].y = y;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(0x1B, menuLineRec);
+    }
+    menuLineRec[0].color = color;
+    menuLineRec[0].x = x;
+    menuLineRec[0].y = y + 17;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = color;
+    menuLineRec[1].x = x + 129;
+    menuLineRec[1].y = y + 17;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(0x1B, menuLineRec);
+    drawCmdCreateSprite(49, 0x1B, ((alpha * 255 / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 16.0f, 16.0f, x + 2, y + 1);
+    menuDrawMoneyDigits(sysGameWork.money, 0x1B, x + 40, y + 3, 0, 0, 0, 0);
+}
+#else
 INCLUDE_ASM(menuDrawMoney);
+#endif
 
 #ifdef NON_MATCHING
 /* 259 of 301 words differ: 259 off, 272 vs 301 words: retail addresses D_08E63F96 slots off menuSidePanelMoves (s16 view, header gap) and keeps x/y on the stack; hour digit loop is a for with started flag, retail unrolls the skip path differently */

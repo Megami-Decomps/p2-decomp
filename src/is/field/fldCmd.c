@@ -258,7 +258,20 @@ INCLUDE_ASM(fldCmd_CHARAPAL);
 INCLUDE_ASM(fldCmd_MOVE);
 INCLUDE_ASM(fldCmdTableProcId53);
 INCLUDE_ASM(fldCmdTableProcId54);
+
+#ifdef NON_MATCHING
+/* 2 of 24 words differ: nonmatch 2: lhu vs lh on loops (header gap: s16) and callee name fldStartCharaAnime (header gap, func_089AED3C) */
+void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
+{
+    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+
+    fldObjSetAnime(obj, a1->anime, 1);
+    fldStartCharaAnime(obj, a1->loops, 0, a2);
+}
+#else
 INCLUDE_ASM(fldCmd_ANIME);
+#endif
+
 INCLUDE_ASM(fldCmd_PANIME);
 INCLUDE_ASM(fldCmd_ANIMEOFF);
 INCLUDE_ASM(fldCmd_MUKI);

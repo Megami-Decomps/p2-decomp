@@ -7,6 +7,7 @@
 #include "field/fldGroup.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "sound/sndControl.h"
 

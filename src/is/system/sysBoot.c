@@ -58,7 +58,28 @@ INCLUDE_ASM(fileBnpStartLoadWithFunc);
 INCLUDE_ASM(fileBnpStartLoadAlloc);
 INCLUDE_ASM(fileBnpStartLoad);
 INCLUDE_ASM(fileBnpStartLoadAt);
-INCLUDE_ASM(fileBnpLoadWait);
+
+void fileBnpLoadWait(void)
+{
+    do {
+        while (1) {
+            sysWaitFrame(0);
+            if (fileGetBnpBusy()) {
+                if (fileBnpLoading
+                    && fileUpdateLoadByIdAlloc(fileBnpFileId, (void **)&fileBnpUnpackIdBuf, &fileBnpLoadBuf,
+                                               fileBnpHeadSize, fileBnpRestSize) == 1) {
+                    break;
+                }
+            }
+            if (!fileGetBnpBusy()) {
+                return;
+            }
+        }
+        fileSetBnpBusy(0);
+        fileBnpUnpack();
+    } while (fileGetBnpBusy());
+}
+
 INCLUDE_ASM(fileBnpWaitUnpackLoad);
 INCLUDE_ASM(fileBnpUpdateLoad);
 INCLUDE_ASM(fileBnpUpdateLoadCheck);

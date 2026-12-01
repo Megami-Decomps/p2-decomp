@@ -17,7 +17,84 @@ INCLUDE_ASM(fldPlayEncounterTransitionArg1Arg0);
 INCLUDE_ASM(fldDrawEncounterTransition);
 INCLUDE_ASM(evtAtexUpdateGet);
 INCLUDE_ASM(fldDngEfctDraw);
+
+#ifdef NON_MATCHING
+/* 130 of 135 words differ: retest */
+void fldTexAnimStep(void)
+{
+    u8 *d;
+    u8 *c;
+    u8 *b;
+    u8 *e;
+    char *list;
+    fldTexAnim_t *anim;
+    u8 *frames;
+    s32 id;
+    s32 v;
+    s16 timing;
+
+    if (fldTexAnimLists[fldLastMapId][0] < 0 || fldLastMapId != fldLocation.map) {
+        return;
+    }
+    d = fldTexAnimStepBufD;
+    c = fldTexAnimStepBufC;
+    b = fldTexAnimStepBufB;
+    e = fldTexAnimStepBufE;
+    list = fldTexAnimLists[fldLastMapId];
+    for (; d != &fldTexAnimStepBufD[10]; d++, list++, c++, b++, e++) {
+        id = *list;
+        if (id < 0) {
+            return;
+        }
+        anim = &fldTexAnimTable[id];
+        frames = NULL;
+        if (anim->mode & 0x20) {
+            timing = anim->timing;
+            v = (s8)(((timing >> 8) & 0x7F) + *d);
+            *d = v;
+            if (anim->count < v) {
+                *d = v - anim->count;
+            }
+            if (timing < 0) {
+                frames = fldTexAnimStepBuf[(u8)timing];
+            } else if ((s8)(*e)++ == (u8)timing) {
+                goto next;
+            } else {
+                continue;
+            }
+        } else if (anim->mode & 0x40) {
+            *c = 0;
+            v = (s8)(*d + (u8)anim->timing);
+            *d = v;
+            if (anim->count < v) {
+                *d = v - anim->count;
+            }
+            continue;
+        } else if (anim->timing & 0x8000) {
+            frames = fldTexAnimStepBuf[anim->timing & 0x7FFF];
+        } else if ((s8)(*e)++ == anim->timing) {
+        next:
+            *e = 0;
+            v = *c + 1;
+            *c = (v >= (anim->w + 1) * (anim->h + 1)) ? 0 : v;
+            continue;
+        } else {
+            continue;
+        }
+        if ((s8)(*e)++ == frames[0]) {
+            *e = 0;
+            *b = *b + 1;
+            if (frames[*b] == 0xFF) {
+                *b = 1;
+            }
+            *c = frames[*b];
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldTexAnimStep);
+#endif
+
 INCLUDE_ASM(fldInitProjectionSteps);
 INCLUDE_ASM(cmbDrawMapUpdate);
 INCLUDE_ASM(cmbSetProjection);
@@ -68,16 +145,63 @@ void cmbSelectDrawPrompt(void)
 
 INCLUDE_ASM(cmbDrawMapSet);
 INCLUDE_ASM(cmbSelectDrawPromptProc);
-INCLUDE_ASM(cmbRegenPartySp);
+
+void cmbRegenPartySp(void)
+{
+    sysGameRec_t *m;
+
+    for (m = sysGameWork.member; m != &sysGameWork.member[6]; m++) {
+        if ((m->flags & 0x11) == 0x11 && m->sp < m->spMax) {
+            m->sp++;
+        }
+    }
+}
+
 INCLUDE_ASM(cmbDamageParty);
 INCLUDE_ASM(cmbDrainPartySp);
 INCLUDE_ASM(cmbInflictPoison);
 INCLUDE_ASM(cmbUpdatePoison);
 INCLUDE_ASM(cmbRunMemberScript);
-INCLUDE_ASM(cmbUpdateMemberTimers);
 
 #ifdef NON_MATCHING
-/* 6 of 34 words differ: loop matches; lbu vs lb at +8 is a header gap (s8 member); tail if/else block order: found-first form 8 off, !found-first 6 off (branch senses swapped) */
+/* 35 of 100 words differ: retest */
+void cmbUpdateMemberTimers(s32 a1)
+{
+    u32 *count = sysGameWork.count;
+    s32 *flag = cmbUpdateMemberTimersBufB;
+    s32 *limit = cmbUpdateMemberTimersBuf;
+    s32 *id = cmbRunMemberScriptBuf;
+    s32 i;
+    s32 j;
+    s32 t;
+
+    for (i = 0; i != 6; i++, flag++, count++, limit++, id++) {
+        if (!(sysGameWork.flags[*flag / 32] & (1 << (*flag & 31)))) {
+            continue;
+        }
+        for (j = 0; j != 6; j++) {
+            if (sysGameWork.member[j].id == *id) {
+                break;
+            }
+        }
+        if (j == 6 || (sysGameWork.member[j].flags & 0x11) != 0x11) {
+            continue;
+        }
+        t = *count + a1;
+        *count = t;
+        if (t >= *limit) {
+            cmbRunMemberScript(i);
+            *count = 0;
+            sysGameWork.flags[*flag / 32] &= ~(1 << (*flag & 31));
+        }
+    }
+}
+#else
+INCLUDE_ASM(cmbUpdateMemberTimers);
+#endif
+
+#ifdef NON_MATCHING
+/* 5 of 34 words differ: loop matches; lbu vs lb at +8 is a header gap (s8 member); tail if/else block order: found-first form 8 off, !found-first 6 off (branch senses swapped) */
 void cmbRefreshAilmentSpr(void)
 {
     sysGameRec_t *member;

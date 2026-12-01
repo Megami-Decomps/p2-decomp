@@ -49,6 +49,8 @@ fldDrawObjsWorkD_t *fldDrawObjsProcC(void)
     return NULL;
 }
 
+#ifdef NON_MATCHING
+/* 0 of 18 words differ: nonmatch: 1 word, loop compare order */
 fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
 {
   fldDrawObjsWorkE_t *vram;
@@ -63,7 +65,12 @@ fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
   }
   return NULL;
 }
+#else
+INCLUDE_ASM(fldDrawObjsCalcC);
+#endif
 
+#ifdef NON_MATCHING
+/* 0 of 19 words differ: nonmatch: 1 word */
 fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
 {
   fldDrawObjsWorkE_t *vram;
@@ -84,6 +91,9 @@ fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
   while ( v1 );
   return NULL;
 }
+#else
+INCLUDE_ASM(fldDrawObjsProcD);
+#endif
 
 INCLUDE_ASM(fldDrawObjsCalcD);
 INCLUDE_ASM(fldDrawObjsProcE);
@@ -127,7 +137,80 @@ INCLUDE_ASM(fldSetPerEffectVramPos);
 INCLUDE_ASM(fldObjLink);
 INCLUDE_ASM(fldObjUpdateLinkPos);
 INCLUDE_ASM(fldCmdGETDISTANSGet);
+
+#ifdef NON_MATCHING
+/* 158 of 188 words differ: branchy: Hex-Rays gotos (animeDirLock odd-dir flip) merged into one structure; word count 155 off, shape not tuned */
+void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
+{
+    fldObjSetAnimeDirWork_t *parent;
+    sprObj_t *obj;
+    sprObj_t *sub;
+    s32 rot;
+    s32 dir;
+    s32 half;
+    s32 odd;
+    s32 anime;
+    s32 entry;
+    s32 v;
+
+    if (a1 == NULL) {
+        return;
+    }
+    parent = a1->parent;
+    obj = &fldCharaSprPool->obj[(s16)a1->index];
+    rot = fldCameraRotY;
+    anime = a1->anime;
+    if (parent) {
+        rot = (s16)(fldCameraRotY - parent->flags);
+    }
+    dir = (a1->dirFromVector - (((rot + 128) / 512) % 8) + 8) % 8;
+    if (a1->fixedDir != -1) {
+        dir = a1->fixedDir;
+    }
+    half = dir / 2;
+    odd = half & 1;
+    if (odd) {
+        if (a1->animeDirLock != -1) {
+            if (anime == 2) {
+                anime = 4;
+            } else if (anime == 1) {
+                anime = 3;
+            } else if (anime == 3) {
+                anime = 1;
+            } else if (anime == 4) {
+                anime = 2;
+            }
+        }
+        obj->flags |= 8;
+    } else {
+        obj->flags &= ~8;
+    }
+    if (a1->animeSet == -1) {
+        if (a1->bankSlot && a1->bankSlot->value == 1) {
+            anime = (u8)anime % 36;
+        }
+        entry = 2 * anime + fldObjAnimeDirOffsets[half];
+        a1->animEntryIndex = entry;
+        obj->sprAnimEntryIndex = entry;
+    } else {
+        v = fldObjAnimeTable[8 * a1->animeSet + dir];
+        obj->flags = (obj->flags & ~8) | ((v >> 8) & 8);
+        if (a1->bankSlot && a1->bankSlot->value == 1) {
+            v = (u8)v % 36;
+        }
+        entry = 2 * v + ((fldObjAnimeTable[8 * a1->animeSet + dir] >> 8) & 1);
+        a1->animEntryIndex = entry;
+        obj->sprAnimEntryIndex = entry;
+    }
+    if (a1->subSpr) {
+        sub = &fldCharaSprPool->obj[*a1->subSpr];
+        sub->flags = obj->flags;
+        sub->sprAnimEntryIndex = 2 * anime + fldObjAnimeDirOffsets[half];
+    }
+}
+#else
 INCLUDE_ASM(fldObjSetAnimeDir);
+#endif
 
 s32 cmbCheckCharaIdRangeA(s32 a1)
 {

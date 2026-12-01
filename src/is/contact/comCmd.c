@@ -517,6 +517,8 @@ s32 comCmd_TALKEND(void)
     return result;
 }
 
+#ifdef NON_MATCHING
+/* 0 of 16 words differ: nonmatch: 3 register-only, emtTask load base reg */
 s32 comCmd_DVLESC(void)
 {
   s32 result;
@@ -528,6 +530,9 @@ s32 comCmd_DVLESC(void)
   emtTask->script = (u8 *)result;
   return result;
 }
+#else
+INCLUDE_ASM(comCmd_DVLESC);
+#endif
 
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_BYE);

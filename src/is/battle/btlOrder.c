@@ -974,7 +974,19 @@ INCLUDE_ASM(func_088FA66C);
 INCLUDE_ASM(btlFusionRestoreGroups);
 INCLUDE_ASM(btlGetFusionWorkGet);
 INCLUDE_ASM(btlGetFusionWorkGetB);
+
+#ifdef NON_MATCHING
+/* 6 of 8 words differ: nonmatch: compiler folds sysGameWork+0x52FC into hi/lo twice; target shares the base reg with return value; tried local w ptr */
+btlFusionWork_t *btlGetFusionWork(s32 a1)
+{
+    btlFusionWork_t *w = &sysGameWork.fusion;
+    w->group[a1].count = 0;
+    return w;
+}
+#else
 INCLUDE_ASM(btlGetFusionWork);
+#endif
+
 INCLUDE_ASM(btlFormationSwapDown);
 INCLUDE_ASM(btlFormationSwapUp);
 INCLUDE_ASM(btlFormationMoveUp);
@@ -1056,7 +1068,11 @@ void sprObjSetAnimPreNop(void)
 {
 }
 
-INCLUDE_ASM(sprObjSetAnimPreNopCalc);
+void sprObjSetAnimPreNopCalc(s32 a1)
+{
+    fldCharaSprPool->speed = (a1 < 2) ? a1 : 2;
+}
+
 INCLUDE_ASM(sprObjSetAnimPreNopSet);
 INCLUDE_ASM(sprObjSetAnimPreNopSetB);
 INCLUDE_ASM(sprObjSetAnimCalc);
@@ -1138,8 +1154,8 @@ INCLUDE_ASM(sprObjFuncTableUpdateId0);
 INCLUDE_ASM(sprObjFuncTableProcId3);
 
 #ifdef NON_MATCHING
-/* 2 of 16 words differ: 2 reg-only (seh into v0, retail v1): void body (no return value, proto_fixes void); flags clear is ~2 not ~6; tried member -=, s16 local, s32 local with (s16) test */
-void sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
+/* 2 of 16 words differ: retest */
+s32 sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
 {
     sprObj_t *obj = a1->obj;
     s16 fade;
@@ -1172,7 +1188,22 @@ INCLUDE_ASM(utlPoolInit);
 INCLUDE_ASM(utlPoolAlloc);
 INCLUDE_ASM(utlPoolUpdate);
 INCLUDE_ASM(utlPoolCount);
-INCLUDE_ASM(fldObjShadowsInit);
+
+void fldObjShadowsInit(fldObjShadowTable_t *table, s32 count, s32 buf0, s32 buf1)
+{
+    fldObjShadow_t *rec;
+    s32 i;
+
+    fldObjShadows = table;
+    rec = table->rec;
+    table->buf[0] = buf0;
+    table->buf[1] = buf1;
+    table->count = count;
+    for (i = 0; i < count; i++, rec++) {
+        rec->flags = 0;
+    }
+}
+
 INCLUDE_ASM(fldObjShadowAdd);
 INCLUDE_ASM(fldObjShadowSetFlags);
 INCLUDE_ASM(fldObjShadowClearFlags);

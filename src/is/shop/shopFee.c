@@ -1,7 +1,9 @@
 #include "common.h"
+#include "event/evtScript.h"
 #include "menu/menuCommon.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 #ifdef NON_MATCHING
@@ -44,7 +46,29 @@ void shopFeeStateInitNopId7(void)
 INCLUDE_ASM(shopFeeInputInit);
 INCLUDE_ASM(shopFeeInput);
 INCLUDE_ASM(shopFeeInputMesInit);
+
+#ifdef NON_MATCHING
+/* 8 of 52 words differ: retest */
+void shopFeeListMesUpdate(void)
+{
+    if ((shopFeeFlags & 4) == 0) {
+        shopFeeMesWin = evtMesWinCreate((criFsBinderBindDirectoryWork_t *)evtMesGetEntry(&shopFeeMes, shopFeeMesId), 54, 200);
+        shopFeeFlags |= 4;
+    }
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        evtMesClearChars();
+        evtMesWinClose(shopFeeMesWin);
+        menuMesBandClose(0);
+        shopFeeState = 1;
+        shopFeeInputValueD[0] = -1;
+        shopFeeListScroll.anim = 0;
+    }
+}
+#else
 INCLUDE_ASM(shopFeeListMesUpdate);
+#endif
+
 INCLUDE_ASM(shopFeeStartDecide);
 INCLUDE_ASM(shopFeeMain);
 INCLUDE_ASM(shopFeeWaitDecide);

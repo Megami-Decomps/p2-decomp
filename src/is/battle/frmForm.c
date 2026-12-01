@@ -1,6 +1,8 @@
 #include "common.h"
 #include "battle/frmForm.h"
+#include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(frmGetModelWidth);
 INCLUDE_ASM(frmGetModelHeight);
@@ -261,7 +263,22 @@ INCLUDE_ASM(btlSetIntroBgmIdLoad);
 INCLUDE_ASM(btlSetIntroBgmIdCalc);
 INCLUDE_ASM(btlSetIntroBgmIdGet);
 INCLUDE_ASM(btlSetIntroBgmId);
-INCLUDE_ASM(btlFreeEncounterPictures);
+
+void btlFreeEncounterPictures(void)
+{
+    s32 i;
+    u32 *p = btlEncounterPictures;
+
+    for (i = 305; i < 310; i++, p++) {
+        *p = 0;
+        drawFreePicture(i);
+    }
+    drawFreePicture(310);
+    drawFreePicture(311);
+    drawFreePicture(312);
+    drawFreePicture(313);
+}
+
 INCLUDE_ASM(fclLoadEffectBnpEntry);
 
 void frmClearModelLoadAddr()

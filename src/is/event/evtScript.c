@@ -2,12 +2,23 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "debug/dbgMenu.h"
+#include "effect/efcSys.h"
+#include "event/evtAtex.h"
+#include "event/evtModel.h"
+#include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
+#include "field/fldBg.h"
+#include "field/fldCamera.h"
+#include "field/fldChara.h"
+#include "field/fldGroup.h"
 #include "field/fldParty.h"
+#include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
@@ -48,7 +59,10 @@ void evtMesFadeReset(void)
     } while (p != &evtMesFadeOut);
 }
 
-INCLUDE_ASM(evtMesClearChars);
+void evtMesClearChars(void)
+{
+    j_memset(evtWork->chars, 255, sizeof(evtWork->chars));
+}
 
 void evtClearMesBandActive(void)
 {
@@ -111,7 +125,33 @@ void evtClearAltPicMode(void)
 
 INCLUDE_ASM(evtSetAltPicMode);
 INCLUDE_ASM(evtWorkAllocMes);
+
+#ifdef NON_MATCHING
+/* 36 of 44 words differ: retest */
+void evtUpdatePartyPanel(void)
+{
+    s32 *p;
+
+    if (cmbPlayerBusy[0]) {
+        if (evtGetPartyMoveState()) {
+            for (p = evtMesFadeBuf; p != &evtMesFadeOut; p++) {
+                *p = -1;
+            }
+            menuSetPartyMoveStatusMode(3);
+            evtSelectWaitPartyMovesProc();
+        }
+    } else if (!evtGetPartyMoveState()) {
+        if (evtPartyPanelDelay > 0) {
+            menuSetPartyMoveStatusMode(1);
+            evtPartyPanelDelay = 0;
+        } else {
+            evtPartyPanelDelay++;
+        }
+    }
+}
+#else
 INCLUDE_ASM(evtUpdatePartyPanel);
+#endif
 
 void evtMesBoxClose(void)
 {
@@ -125,7 +165,70 @@ INCLUDE_ASM(evtMain);
 INCLUDE_ASM(evtWorkInit);
 INCLUDE_ASM(sysModeEvent);
 INCLUDE_ASM(dbgEventSelect);
+
+#ifdef NON_MATCHING
+/* 144 of 152 words differ: retest */
+void evtDraw(void)
+{
+    ScreenChar *c;
+    s32 n;
+    s32 i;
+    u16 code;
+    char str[4] = { 0x01, 0x20, 0xFF, 0xFF };
+
+    if (menuGetBgOn()) {
+        return;
+    }
+    evtAtexStopByIdUpdate();
+    if (dbgCameraMode) {
+        fldCameraCalcRotY();
+    } else {
+        fldCameraUpdate();
+    }
+    evtSetCameraYawDeg(45 * (fldCameraRotY / 512) + 90);
+    mapMakeRotMatrixPreNop();
+    mapDrawModel(evtWork->arc_file[2].data, evtWork->arc_file[3].data);
+    evtAtexUpdate();
+    fldDrawSpotlight();
+    for (n = 0, i = 0; n != 255; n++, i++) {
+        c = &evtWork->chars[i];
+        code = c->code;
+        if (code == 0xFFFF) {
+            break;
+        }
+        if (n == 0 && evtMesFadeOut) {
+            evtMesFadeOut = 0;
+            evtMesFadeOutCount = 0;
+            evtMesFadeOutAlpha[0] = 0;
+            menuAddMesBandCount(100);
+            code = c->code;
+        }
+        if (evtMesArg) {
+            str[1] = code >> 8;
+            str[0] = c->code;
+        } else {
+            str[0] = code >> 8;
+            str[1] = c->code;
+        }
+        fontDrawStr(str, c->x, c->y, 14, 14, 25, c->r | (c->g << 8) | (c->b << 16) | 0xFF000000, -1, 255);
+    }
+    evtPicDraw(0);
+    evtDrawProc();
+    evtDrawDraw(0);
+    fldGroupDrawPictures(0);
+    evtQuakeUpdate();
+    evtDrawInit();
+    efcUpdateFieldSys(0);
+    evtDrawModels();
+    evtModelListDraw();
+    evtDrawBgObjs();
+    evtDrawTkEffects();
+    fldSpriteDrawAll();
+}
+#else
 INCLUDE_ASM(evtDraw);
+#endif
+
 INCLUDE_ASM(evtMesDraw);
 INCLUDE_ASM(evtSelectYesNo);
 INCLUDE_ASM(evtSelectList);
@@ -160,7 +263,28 @@ s32 evtMesGetFlag(void)
     return evtMesFlag;
 }
 
+#ifdef NON_MATCHING
+/* 24 of 40 words differ: nonmatch: returns the new y (v0 = y+lineHeight, no extend); target duplicates the tail per path, ours shares it; proto probably returns u16/void-ish */
+s32 evtMesCtrl_NewLine(evtMesCtrlNewLineWork_t *a1, u32 *a2)
+{
+    if (sysGameWork.mesMode != 2) {
+        *a2 = 1;
+    }
+    if (a1->color == 0x32) {
+        a1->color = 0x12;
+        a1->x += 8;
+        evtMesSetColor(0x12);
+    }
+    s32 y = a1->lineHeight + a1->y;
+
+    a1->y = y;
+    a1->x = a1->lineX;
+    return y;
+}
+#else
 INCLUDE_ASM(evtMesCtrl_NewLine);
+#endif
+
 INCLUDE_ASM(evtMesCtrl_NewPage);
 INCLUDE_ASM(evtMesCtrl_End);
 INCLUDE_ASM(evtMesCtrl_Wait);
@@ -223,7 +347,19 @@ void evtMesSetGlyphSpacing(s32 spacing)
     evtMesGlyphSpacing = spacing;
 }
 
-INCLUDE_ASM(evtMesGetRunLength);
+s32 evtMesGetRunLength(u16 *str)
+{
+    s32 n = 0;
+    s32 first = *str & 0x1000;
+    str++;
+    if (!first) {
+        do {
+            n++;
+        } while (!((*str++ >> 12) & 1));
+    }
+    return n;
+}
+
 INCLUDE_ASM(evtMesGetStrLength);
 INCLUDE_ASM(evtMesSetTextMode);
 
@@ -263,7 +399,24 @@ INCLUDE_ASM(evtMesPoolAlloc);
 INCLUDE_ASM(evtMesTextCreateAscii);
 INCLUDE_ASM(evtMesInit);
 INCLUDE_ASM(fontGetStrWidth2);
-INCLUDE_ASM(fontGetEventStrWidth2);
+
+s32 fontGetEventStrWidth2(u16 *a1)
+{
+    s32 n = 0;
+    s32 width = 0;
+    s32 first = *a1 & 0x1000;
+
+    a1++;
+    if (!first) {
+        n = 0;
+        do {
+            n++;
+        } while (!((*a1++ >> 12) & 1));
+        width = n * 14;
+    }
+    return width;
+}
+
 INCLUDE_ASM(evtMesUpdateTexts);
 INCLUDE_ASM(evtMesTextDraw);
 INCLUDE_ASM(evtMesTextCreate);
@@ -324,7 +477,19 @@ void scrSetProcFlag(s32 a1)
 }
 
 INCLUDE_ASM(scrRunThreads);
+
+#ifdef NON_MATCHING
+/* 2 of 13 words differ: nonmatch: sll/ins order swapped in non-negative path; tried both or orders */
+u32 scrGetArgValue(s32 index)
+{
+    if (index < 0) {
+        return scrWork->vars[index];
+    }
+    return (index & 0x7FFFFFFF) | ((index * 2) & 0x80000000);
+}
+#else
 INCLUDE_ASM(scrGetArgValue);
+#endif
 
 void scrWorkFree(void)
 {
@@ -652,7 +817,13 @@ void fldCmd_OpenMesBox(void)
 }
 
 INCLUDE_ASM(fldCmd_MesBoxClose);
-INCLUDE_ASM(fldCmdTableSetId92);
+
+void fldCmdTableSetId92(s32 a1, u8 *a2)
+{
+    scrWork->current->cmdTableCount = 0;
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmdTableUpdateId93);
 INCLUDE_ASM(fldCmd_SetFlag);
 INCLUDE_ASM(fldCmd_ClearFlag);

@@ -1,8 +1,11 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "camp/cmpTop.h"
 #include "menu/menuCommon.h"
+#include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(mmpAnalyzeStartMoves);
@@ -76,7 +79,100 @@ INCLUDE_ASM(mmpAnalyzeBattleMain);
 INCLUDE_ASM(mmpAnalyzeDrawBattleHelp);
 INCLUDE_ASM(mmpAnalyzeWaitMoves);
 INCLUDE_ASM(mmpAnalyzeInit);
+
+#ifdef NON_MATCHING
+/* 274 of 242 words differ: retest */
+void mmpAnalyzeDraw(void)
+{
+    if (mmpAnalyzeDrawOn == 0) {
+        return;
+    }
+    switch (mmpAnalyzeMode) {
+    case 0:
+        mmpAnalyzeDrawList(0);
+        mmpAnalyzeDrawArcanaList();
+        mmpAnalyzeDrawEntryList(0);
+        break;
+    case 1:
+        mmpAnalyzeDrawList(1);
+        mmpAnalyzeDrawArcanaList();
+        mmpAnalyzeDrawEntryList(1);
+        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        }
+        break;
+    case 2:
+        mmpAnalyzeDrawPersonaFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 1);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 1);
+        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        }
+        if (mmpAnalyzeArrowsOn != 0) {
+            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeArrowLeftNudge);
+            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeArrowRightNudge);
+            mmpAnalyzeArrowRightNudge = 0;
+            mmpAnalyzeArrowLeftNudge = 0;
+        }
+        break;
+    case 3:
+        mmpAnalyzeDrawPersonaFrames();
+        stsDrawSkillHelp(9, 54, 119, -1, 0);
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 1);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 1);
+        if (mmpAnalyzePicture != 0 && mmpAnalyzePictureDirty == 0 && (mmpAnalyzeMode == 0 || mmpAnalyzeListKind != 0)) {
+            menuDrawTexture(0x1B, mmpAnalyzePicture, (s16)(mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzePictureMove.y >> 16), -1);
+        }
+        break;
+    case 4:
+        mmpAnalyzeDrawContractFrame();
+        mmpAnalyzeDrawContractList();
+        break;
+    case 5:
+        mmpAnalyzeDrawContractFrame();
+        menuDialogDraw(0x11);
+        mmpAnalyzeDrawContractList();
+        break;
+    case 6:
+        mmpAnalyzeDrawDemonFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        if (mmpAnalyzeArrowsOn != 0) {
+            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeArrowLeftNudge);
+            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeArrowRightNudge);
+            mmpAnalyzeArrowRightNudge = 0;
+            mmpAnalyzeArrowLeftNudge = 0;
+        }
+        break;
+    case 7:
+        mmpAnalyzeDrawDemonFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawSkillHelp(9, 54, 119, -1, 0);
+        break;
+    case 8:
+        mmpAnalyzeDrawBattleFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        break;
+    case 9:
+        mmpAnalyzeDrawBattleFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        stsDrawSkillHelp(9, 54, 119, -1, 0);
+        break;
+    }
+}
+#else
 INCLUDE_ASM(mmpAnalyzeDraw);
+#endif
+
 INCLUDE_ASM(mmpAnalyzeMain);
 INCLUDE_ASM(mmpMemberReset);
 INCLUDE_ASM(mmpMemberStartMoves);
@@ -132,7 +228,112 @@ INCLUDE_ASM(mmpMemberWaitMoves);
 INCLUDE_ASM(mmpMemberBattleMain);
 INCLUDE_ASM(mmpMemberMain);
 INCLUDE_ASM(mmpMemberDrawSummary);
+
+#ifdef NON_MATCHING
+/* 592 of 594 words differ: retest */
+void mmpMemberDraw(void)
+{
+    sysGameRec_t *rec;
+    char *name;
+    u8 buf[256];
+    s32 x;
+    s32 y;
+    s32 alpha;
+    s32 cardKind;
+    u32 color;
+    s32 arrow;
+
+    if (!mmpMemberDrawOn) {
+        return;
+    }
+    switch (mmpMemberMode) {
+    case 2:
+    case 3:
+    case 1:
+        if (mmpMemberMode == 1) {
+            mmpMemberDrawPortrait();
+        }
+        if (mmpMemberWin->state >= 2) {
+            arrow = mmpMemberArrowTimer + 1;
+            mmpMemberArrowTimer = arrow;
+            if (arrow >= 61) {
+                mmpMemberArrowTimer = 0;
+                arrow = 0;
+            }
+            menuDrawSideArrow(0x24, 0, 356, 24, arrow, mmpMemberArrowLeft);
+            menuDrawSideArrow(0x24, 1, 454, 24, mmpMemberArrowTimer, mmpMemberArrowRight);
+            mmpMemberArrowRight = 0;
+            mmpMemberArrowLeft = 0;
+        }
+        if (mmpMemberMode == 1) {
+            mmpMemberDrawSummary();
+        } else {
+            menuDrawTexture(0x24, mmpMemberPicture, (s16)(mmpMemberPictureMove.x >> 16),
+                            (s16)(mmpMemberPictureMove.y >> 16),
+                            ((255 * (s16)(mmpMemberPictureMove.alpha >> 16) / 100) << 24) | 0xFFFFFF);
+        }
+        x = (s16)(mmpMemberCardMove.x >> 16);
+        y = (s16)(mmpMemberCardMove.y >> 16);
+        alpha = (s16)(mmpMemberCardMove.alpha >> 16);
+        j_menuDrawCardFrame(0x27, x, y, 0, alpha);
+        cardKind = 1;
+        if (mmpMemberMode == 1) {
+            cardKind = 2;
+        }
+        stsDrawStatusCardFullAlpha(0x22, x, y, 0, cardKind, 255 * alpha / 100);
+        x = (s16)(mmpMemberParamMove.x >> 16);
+        y = (s16)(mmpMemberParamMove.y >> 16);
+        alpha = (s16)(mmpMemberParamMove.alpha >> 16);
+        j_menuDrawParamFrame(0x27, x, y, 0, alpha);
+        stsDrawStatusParamsAlpha(0, 0x27, x, y, alpha);
+        if (mmpMemberMode != 1) {
+            alpha = (s16)(mmpMemberPersonalityMove.alpha >> 16);
+            x = (s16)(mmpMemberPersonalityMove.x >> 16);
+            y = (s16)(mmpMemberPersonalityMove.y >> 16);
+            j_menuDrawPersonalityFrame(0x27, x, y, 0, alpha);
+            stsDrawStatusPersonalityAlpha(0x26, x, y, 0, 1, alpha);
+            x = (s16)(mmpMemberSkillListMove.x >> 16);
+            y = (s16)(mmpMemberSkillListMove.y >> 16);
+            j_menuDrawSkillListFrame(0x1B, x, y, 0, alpha);
+            stsDrawSkillListAlpha(0x17, x, y, 0, alpha);
+        }
+        if (mmpMemberMode == 3) {
+            stsDrawSkillHelp(0x15, 54, 119, -1, 0);
+        }
+        break;
+    default:
+        if (mmpMemberMoveInDraw) {
+            menuMoveUpdate(5, &mmpMemberPortraitMove);
+        }
+        mmpMemberDrawPortrait();
+        alpha = (s16)(mmpMemberProfileMove.alpha >> 16);
+        y = (s16)(mmpMemberProfileMove.y >> 16);
+        x = (s16)(mmpMemberProfileMove.x >> 16);
+        rec = &sysGameWork.member[perPartyList.slot[mmpMemberWin->cursor]];
+        drawCmdCreateSprite(122, 0x27, ((229 * alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 376.0f, 119.0f,
+                            (float)x, (float)y);
+        name = datGetName(18, ((sysGameWork.flags[11] >> 10) & 1) + 2 * rec->id);
+        color = ((255 * alpha / 100) << 24) | 0xFFFFFF;
+        fontDrawStr(name, x + 21, y + 40, 14, 19, 0x26, color, -1, 255);
+        if (rec->id == 1) {
+            menuWinResetCursorRepeatProcB(buf);
+            name = (char *)buf;
+        } else {
+            name = mmpCharNameTable[rec->id - 1];
+        }
+        fontDrawStrRight(name, x + 266, y, 14, 14, 0x26, color, -1, 255);
+        drawCmdCreateSprite(117, 0x26, color, 0.0f, 0.0f, 64.0f, 16.0f, (float)(x + 6), (float)y);
+        drawCmdCreateSprite(118, 0x26, color, 0.0f, 0.0f, 32.0f, 16.0f, (float)(x + 9), (float)(y + 18));
+        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 2], x + 98, y + 18, 14, 14, 0x26, color, -1, 255);
+        drawCmdCreateSprite(118, 0x26, color, 32.0f, 0.0f, 48.0f, 16.0f, (float)(x + 102), (float)(y + 18));
+        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 1], x + 202, y + 18, 14, 14, 0x26, color, -1, 255);
+        break;
+    }
+}
+#else
 INCLUDE_ASM(mmpMemberDraw);
+#endif
+
 INCLUDE_ASM(mmpMemberBattleDraw);
 INCLUDE_ASM(mmpCondInit);
 INCLUDE_ASM(mmpCondMain);

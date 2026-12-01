@@ -10,9 +10,75 @@ void evtPoolAllocPreNopB(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 14 of 14 words differ: lw/addiu order and blezl delay-slot store not reproduced; tried nested if, shared store */
+s32 evtPoolAlloc(s32 a1, s32 *a2, s32 a3)
+{
+    s32 cur = *a2;
+    s32 head = cur;
+    s32 i;
+
+    a3 -= 4;
+    if (a1 != 0) {
+        if (a1 > 0) {
+            for (i = 0; i != a1; i++) {
+                cur = *(s32 *)(a3 + cur);
+            }
+        }
+        *a2 = cur;
+    }
+    return head;
+}
+#else
 INCLUDE_ASM(evtPoolAlloc);
+#endif
+
+#ifdef NON_MATCHING
+/* 15 of 20 words differ: nonmatch: loop shape/regs differ (index loop over cur, target steps cur with addu then stores via t0) */
+void *evtPoolInit(void *buf, u32 count, s32 size)
+{
+    u8 *cur = buf;
+    s32 n = count / (u32)((size + 3) & ~3) - 1;
+    s32 i;
+
+    for (i = 0; i < n; i++) {
+        u8 *next = cur + size;
+
+        *(void **)(cur + size - 4) = next;
+        cur = next;
+    }
+    *(void **)(cur + size - 4) = NULL;
+    return buf;
+}
+#else
 INCLUDE_ASM(evtPoolInit);
+#endif
+
+#ifdef NON_MATCHING
+/* 8 of 21 words differ: nonmatch: target duplicates tail per path (21 words), ours shares; void* params use local void** copies */
+void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size)
+{
+    void **curp = cur;
+    void **tailp = tail;
+    void **poolp = pool;
+    void *c = *curp;
+    void *t;
+    void *n;
+
+    if (c == *tailp) {
+        *tailp = prev;
+    }
+    t = *poolp;
+    n = *(void **)(size - 4 + (u8 *)c);
+    *poolp = c;
+    *(void **)((u8 *)prev + size - 4) = n;
+    *curp = prev;
+    *(void **)((u8 *)c + size - 4) = t;
+}
+#else
 INCLUDE_ASM(evtPoolFree);
+#endif
+
 INCLUDE_ASM(dbgEditCollectHitsCalc);
 INCLUDE_ASM(evtInitObjPoolCalc);
 INCLUDE_ASM(evtInitObjPoolCalcB);

@@ -76,26 +76,16 @@ INCLUDE_ASM(mapGetViewEye);
 INCLUDE_ASM(mapGetViewCenter);
 INCLUDE_ASM(mapMoveViewEye);
 
-#ifdef NON_MATCHING
-/* 46 of 22 words differ: nonmatch: usercall float args need float regs, 46 vs 22 words */
-s32 mapMoveViewCenter(float f1, float f2, float f3)
+void mapMoveViewCenter(float f1, float f2, float f3)
 {
-  s32 result;
-
-  result = 147783680;
-  mapViewCenter[0] = mapViewCenter[0] + f1;
-  mapViewCenter[1] = mapViewCenter[1] + f2;
-  if ( (float)(mapViewCenter[2] + f3) == mapViewEyeX[2] )
-  {
-    mapViewCenter[2] = mapViewCenter[2] + (float)(f3 * 1.01);
-    return 146866176;
-  }
-  mapViewCenter[2] = mapViewCenter[2] + f3;
-  return result;
+    mapViewCenter[0] += f1;
+    mapViewCenter[1] += f2;
+    if (mapViewCenter[2] + f3 != mapViewEyeX[2]) {
+        mapViewCenter[2] += f3;
+    } else {
+        mapViewCenter[2] += f3 * D_08C127F8;
+    }
 }
-#else
-INCLUDE_ASM(mapMoveViewCenter);
-#endif
 
 INCLUDE_ASM(casHelpUpdateRetGet);
 INCLUDE_ASM(casHelpUpdateRetSet);

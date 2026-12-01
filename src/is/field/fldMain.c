@@ -1,8 +1,11 @@
 #include "common.h"
 #include "contact/comSelect.h"
+#include "dungeon/cmbMap.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
@@ -199,7 +202,24 @@ void fldSetQuestMapData(void *data)
     fldQuestMapData = data;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 28 words differ: 2 register-only words: lui of cmbCharaEventCount is v1 in retail, v0 ours; early return, result var and nested call shapes tried */
+s32 fldReloadQuestFloor(void)
+{
+    if (!sndEventSoundOn) {
+        return 0;
+    }
+    fldReloadQuest(fldGetQuestId(), 1);
+    mapRequestReload();
+    cmbStopFree();
+    cmbCharaEventCount = 0;
+    cmbStartScript(fldGetQuestPack(), 0);
+    return 1;
+}
+#else
 INCLUDE_ASM(fldReloadQuestFloor);
+#endif
+
 INCLUDE_ASM(fldSetQuestChunkKind);
 
 s32 fldGetQuestChunkKind(void)
@@ -373,7 +393,68 @@ INCLUDE_ASM(fldSaveFloorState);
 INCLUDE_ASM(fldInitFloorState);
 INCLUDE_ASM(fldUpdateMapVisitProc);
 INCLUDE_ASM(fldCalcMarkedCell);
+
+#ifdef NON_MATCHING
+/* 128 of 134 words differ: 128 off, 132 vs 134 words: correct; retail walks pointers (src/row pointers, bit mask pointer loop to sysModeFieldBitMasks), index form ours; try pointer walks as Hex-Rays */
+void fldUnpackVisitBits(s32 a1)
+{
+    s32 bytesPerRow;
+    s32 y;
+    s32 x;
+    s32 i;
+    s32 b;
+    s32 y0;
+    s32 y1;
+    s32 x0;
+    s32 x1;
+    s32 yy;
+    s32 xx;
+    u8 *src;
+
+    memset(fldVisitGrid, 0, 0x3400);
+    bytesPerRow = (cmbMapWork.flags >> 3) + ((cmbMapWork.flags & 7) != 0);
+    for (y = 0; y < cmbMapWork.count; y++) {
+        src = (u8 *)a1 + y * bytesPerRow;
+        for (i = 0; i < bytesPerRow; i++) {
+            for (b = 0; b < 8; b++) {
+                if (src[i] & fldVisitBitMasks[b]) {
+                    fldVisitGrid[y][i * 8 + b] = 1;
+                }
+            }
+        }
+    }
+    for (y = 0; y < cmbMapWork.count; y++) {
+        for (x = 0; x < cmbMapWork.flags; x++) {
+            if ((fldVisitGrid[y][x] & 1) && (cmbMapWork.cellTiles[x + y * cmbMapWork.flags] & 0x3F) != 0x3D) {
+                y1 = y + 4;
+                if (y1 >= cmbMapWork.count) {
+                    y1 = cmbMapWork.count - 1;
+                }
+                x1 = x + 4;
+                if (x1 >= cmbMapWork.flags) {
+                    x1 = cmbMapWork.flags - 1;
+                }
+                y0 = y - 4;
+                if (y0 < 0) {
+                    y0 = 0;
+                }
+                x0 = x - 4;
+                if (x0 < 0) {
+                    x0 = 0;
+                }
+                for (yy = y0; yy <= y1; yy++) {
+                    for (xx = x0; xx <= x1; xx++) {
+                        fldVisitGrid[yy][xx] |= 2;
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldUnpackVisitBits);
+#endif
+
 INCLUDE_ASM(cmbLoadExitRoom);
 
 cmbGetMapWork_t *cmbGetMapWork(void)
