@@ -14,6 +14,10 @@ behind `#ifdef NON_MATCHING`; the build takes its asm, so it counts as asm. C co
 whose last build passed `prx check` (`build/<game>/check.txt`), which proves the linked image equals the
 original; `site` refuses a game without it.
 
+A profile is a list of runtime addresses in `config/<game>/profile_NAME.txt` (`profile_field.txt`: the IS
+functions the boot, new game and field traces executed; regenerate with `profile_field.cs` in the work dir). The report adds, per
+profile, the totals of the game functions the addresses fall in, and `excluded`, the addresses in a library or in no unit.
+
 `build/progress.json` has per game, per unit and per function: `functions`, `c_functions`, `bytes`,
 `c_bytes`, `drafts`, and each function's `state` (`c`, `asm` or `draft`), plus `image_match` and
 `prx_match` per game.

@@ -90,7 +90,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or JsonExcept
     return 1;
 }
 
-record Func(string Name, long Size, string State);    // State: c, asm or draft
+record Func(string Name, long Size, string State, long Addr = -1);    // State: c, asm or draft
 
 record Unit(string Name, string Category, List<Func> Funcs)
 {
@@ -107,7 +107,10 @@ record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts
     }
 }
 
-record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units)
+/// The game functions a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
+record Profile(string Name, Totals Totals, int Excluded);
+
+record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles)
 {
     public Totals Totals => Totals.Of(Units.SelectMany(u => u.Funcs));
 }
@@ -136,9 +139,10 @@ static class Measure
             if (c is not null && File.Exists(source))
                 foreach (Match m in Draft.Matches(File.ReadAllText(source)))
                     drafts.Add(m.Groups[1].Value);
+            var addrs = SymbolAddrs(root, game);
             var funcs = target.Funcs.Select(f => new Func(f.Name, f.Size,
                 c is not null && c.Names.Contains(f.Name) && !c.Names.Contains(f.Name + ".NON_MATCHING") ? "c"
-                : drafts.Contains(f.Name) ? "draft" : "asm")).ToList();
+                : drafts.Contains(f.Name) ? "draft" : "asm", FindAddr(addrs, f.Name))).ToList();
             if (funcs.Count == 0)
                 continue;
             if (!units.TryGetValue(game, out var list))
@@ -147,7 +151,68 @@ static class Measure
         }
         return units.Select(kv => new Game(kv.Key, names.GetValueOrDefault(kv.Key, kv.Key),
                                            IsMatch(root, kv.Key, "check.txt", "image: match"),
-                                           IsMatch(root, kv.Key, "prx_check.txt", "prx: match"), kv.Value)).ToList();
+                                           IsMatch(root, kv.Key, "prx_check.txt", "prx: match"), kv.Value,
+                                           Profiles(root, kv.Key, kv.Value))).ToList();
+    }
+
+    static readonly Dictionary<string, Dictionary<string, long>> SymbolCache = new();
+    static readonly Regex Symbol = new(@"^(\w+)\s*=\s*0x([0-9A-Fa-f]+);");
+
+    static Dictionary<string, long> SymbolAddrs(string root, string game)
+    {
+        if (SymbolCache.TryGetValue(game, out var cached))
+            return cached;
+        var map = new Dictionary<string, long>();
+        string path = Path.Combine(root, "config", game, "symbol_addrs.txt");
+        if (File.Exists(path))
+            foreach (var line in File.ReadLines(path))
+                if (Symbol.Match(line) is { Success: true } m)
+                    map[m.Groups[1].Value] = long.Parse(m.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return SymbolCache[game] = map;
+    }
+
+    /// The symbol's address, or the hex suffix of a func_XXXXXXXX name, else -1.
+    static long FindAddr(Dictionary<string, long> addrs, string name)
+    {
+        if (addrs.TryGetValue(name, out long a))
+            return a;
+        var m = Regex.Match(name, @"_([0-9A-Fa-f]{8})$");
+        return m.Success ? long.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : -1;
+    }
+
+    /// One profile per config/GAME/profile_NAME.txt: each address maps to the function that starts at or contains it.
+    static List<Profile> Profiles(string root, string game, List<Unit> units)
+    {
+        var result = new List<Profile>();
+        string dir = Path.Combine(root, "config", game);
+        if (!Directory.Exists(dir))
+            return result;
+        var sorted = units.SelectMany(u => u.Funcs.Where(f => f.Addr >= 0).Select(f => (Func: f, Lib: u.Category == "lib")))
+                          .OrderBy(x => x.Func.Addr).ToList();
+        var starts = sorted.Select(x => x.Func.Addr).ToList();
+        foreach (string file in Directory.GetFiles(dir, "profile_*.txt").Order())
+        {
+            var hit = new HashSet<Func>();
+            int excluded = 0;
+            foreach (var line in File.ReadLines(file))
+            {
+                string text = line.Trim();
+                if (text.Length == 0 || text[0] == '#')
+                    continue;
+                if (!long.TryParse(text.StartsWith("0x") ? text[2..] : text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out long addr))
+                    throw new InvalidDataException($"{file}: bad address '{text}'");
+                int i = starts.BinarySearch(addr);
+                if (i < 0)
+                    i = ~i - 1;
+                if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size && !sorted[i].Lib)
+                    hit.Add(sorted[i].Func);
+                else
+                    excluded++;
+            }
+            string name = Path.GetFileNameWithoutExtension(file)["profile_".Length..];
+            result.Add(new Profile(name, Totals.Of(hit), excluded));
+        }
+        return result;
     }
 
     /// The check's output says it matched and is not older than the ELF it checked.
@@ -219,6 +284,16 @@ static class Report
                 w.WriteBoolean("image_match", g.Verified);
                 w.WriteBoolean("prx_match", g.PrxMatch);
                 WriteTotals(w, g.Totals);
+                w.WriteStartArray("profiles");
+                foreach (var p in g.Profiles)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("name", p.Name);
+                    WriteTotals(w, p.Totals);
+                    w.WriteNumber("excluded", p.Excluded);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
                 w.WriteStartArray("units");
                 foreach (var u in g.Units)
                 {
@@ -272,6 +347,10 @@ static class Report
             Console.WriteLine($"{g.Id}\t{g.Units.Count}\t{t.CFunctions}\t{t.Functions}\t{t.CBytes}\t{t.Bytes}\t{t.Drafts}\t" +
                               $"{(g.Verified ? "match" : "unchecked")}\t{(g.PrxMatch ? "match" : "unchecked")}");
         }
+        foreach (var g in games)
+            foreach (var p in g.Profiles)
+                Console.WriteLine($"{g.Id} {p.Name} profile: {p.Totals.CFunctions} of {p.Totals.Functions} functions in C, " +
+                                  $"{p.Totals.CBytes} of {p.Totals.Bytes} bytes, {p.Totals.Drafts} drafts, {p.Excluded} excluded");
     }
 }
 
@@ -306,6 +385,13 @@ static class History
                 {
                     w.WriteStartObject(g.Id);
                     Report.WriteTotals(w, g.Totals);
+                    foreach (var p in g.Profiles)
+                    {
+                        w.WriteStartObject(p.Name + "_profile");
+                        Report.WriteTotals(w, p.Totals);
+                        w.WriteNumber("excluded", p.Excluded);
+                        w.WriteEndObject();
+                    }
                     w.WriteEndObject();
                 }
                 w.WriteEndObject();
@@ -355,7 +441,11 @@ static class Page
                      $"<div class=\"big\">{P(t.CBytes, t.Bytes)}</div>{Bar(t.CBytes, t.Bytes)}" +
                      $"<p>{N(t.CBytes)} of {N(t.Bytes)} code bytes<br>{N(t.CFunctions)} of {N(t.Functions)} functions " +
                      $"({P(t.CFunctions, t.Functions)})<br>{N(t.Drafts)} non-matching drafts<br>" +
-                     $"PRX {(g.PrxMatch ? "byte-identical" : "not byte-identical")}</p></div>");
+                     $"PRX {(g.PrxMatch ? "byte-identical" : "not byte-identical")}" +
+                     string.Concat(g.Profiles.Select(p => $"<br>{H(p.Name)} profile: {N(p.Totals.CFunctions)} of " +
+                         $"{N(p.Totals.Functions)} functions in C ({P(p.Totals.CFunctions, p.Totals.Functions)}), " +
+                         $"{P(p.Totals.CBytes, p.Totals.Bytes)} of bytes, {N(p.Totals.Drafts)} drafts, " +
+                         $"{N(p.Excluded)} excluded")) + "</p></div>");
         }
         s.Append("</div>\n<h2>History</h2>\n<p class=\"muted\">");
         foreach (var (g, i) in games.Select((g, i) => (g, i)))
