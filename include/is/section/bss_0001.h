@@ -331,7 +331,7 @@ extern fldMapObj_t cmbSavedObj;
 extern cmbSprAnim_t cmbPoisonSprAnim;
 extern cmbSprAnim_t cmbAilmentSprAnim;
 extern fldFadeWork_t fldFadeActive;
-extern u32 fldTexPageTable[768];
+extern fldTexPage_t fldTexPageTable[64];
 extern cmbCheckMapHitWork_t cmbHitWork;
 extern fldMapEvents_t *fldMapEvents;
 extern fldPlayerCoord_t fldInitPlayerValueB;

@@ -3076,10 +3076,15 @@ typedef struct sceGuCurContext_tag {  /* IS ptr 8d3cb78 / 8dc6b74 */
     s32 sceGuTexMapModeValue;  /* 4 */
 } sceGuCurContext_t;  /* 0xf8 */
 
-typedef struct scrThread_tag {  /* target of scrWork_t.field_1c */
-    s32 proc;  /* 12 */
-    u8 pad_4[0x14];
-    struct scrThread_tag * scrThread;  /* 6 */
+typedef struct scrThread_tag {  /* node of the scrWork_t lists at 0x1c / 0x20 */
+    void *proc;  /* 0x0 thread slot, its word 0x44 cleared on free */
+    u8 *pc;  /* 0x4 */
+    u8 *status;  /* 0x8 */
+    u8 pad_c[0x4];
+    s32 field_10;  /* 0x10 */
+    u8 field_14;  /* 0x14 */
+    u8 pad_15[0x3];
+    struct scrThread_tag *scrThread;  /* 0x18 next */
 } scrThread_t;  /* 0x1c */
 typedef struct fldCmdTableWorkL_tag {  /* target of unkWork8E65DFC.field_20 / target of unkWork8E65DFC.field_20 */
     s32 proc;  /* 6 */
@@ -14422,22 +14427,38 @@ typedef struct frmAddUnitWork_tag {
     u8 valueUnused[0x6];
 } frmAddUnitWork_t;  /* 0xc */
 
-typedef struct evtTkEffectPool_tag {
+typedef struct evtTkEffectNode_tag {  /* evtTkEffectPool_t node, evtPoolInit size 0x18 */
+    u8 flags;  /* 0x0 bit 1 = done */
+    s8 state;  /* 0x1 */
+    u8 pad_2[0x2];
+    s16 sprIndex;  /* 0x4 */
+    u8 pad_6[0x2];
+    s16 x;  /* 0x8 */
+    s16 y;  /* 0xa */
+    s16 z;  /* 0xc */
+    u8 pad_e[0x2];
+    u8 *owner;  /* 0x10 *owner = 3 on free */
+    struct evtTkEffectNode_tag *next;  /* 0x14 */
+} evtTkEffectNode_t;  /* 0x18 */
+
+typedef struct evtTkEffectPool_tag {  /* evtWork+0x18E8 = sysMemZalloc(0xF3C), set up by evtTkEffectPoolInit */
     u8 pad_0[0x14];
-    s32 head;  /* 2 */
-    s32 tail;  /* 2 */
-    s32 pool;  /* 2 */
+    evtTkEffectNode_t *head;  /* 0x14 */
+    evtTkEffectNode_t *tail;  /* 0x18 starts as the pool itself, so tail->next is head */
+    evtTkEffectNode_t *pool;  /* 0x1c free list from evtPoolInit */
     u8 pad_20[0x8];
-    u16 valueD;  /* 2 */
-    u16 valueE;  /* 2 */
-    u16 valueF;  /* 2 */
-    u16 valueG;  /* 2 */
-    s32 valueH;  /* 2 */
-    s32 valueI;  /* 2 */
-    u16 valueJ;  /* 2 */
+    s16 valueD;  /* 0x28 */
+    s16 valueE;  /* 0x2a */
+    u16 valueF;  /* 0x2c */
+    s16 valueG;  /* 0x2e */
+    u8 *valueH;  /* 0x30 = bufH */
+    u8 *valueI;  /* 0x34 = bufI */
+    s16 valueJ;  /* 0x38 */
     u8 pad_3a[0x2];
-    void * buf;  /* 4 */
-} evtTkEffectPool_t;  /* 0x40 */
+    evtTkEffectNode_t nodes[32];  /* 0x3c evtPoolInit storage, 0x300 bytes */
+    u8 bufH[0x400];  /* 0x33c */
+    u8 bufI[0x800];  /* 0x73c */
+} evtTkEffectPool_t;  /* 0xf3c */
 
 typedef struct criUtfCreateMainWork_tag {
     s32 index;  /* 6 */
@@ -43058,6 +43079,39 @@ typedef struct mmpAnalyzeBlock_tag {
     s32 mmpAnalyzeArrowLeftNudge;  /* 0x408 sw2 */
     s32 mmpAnalyzeArrowRightNudge;  /* 0x40c sw2 */
 } mmpAnalyzeBlock_t;  /* 0x410 */
+
+typedef struct evtSelectNode_tag {  /* evtSelectPool_t node, evtPoolInit size 0x10 */
+    s16 win;  /* 0x0 */
+    u8 pad_2[0x2];
+    s16 npcSet;  /* 0x4 */
+    s16 closing;  /* 0x6 */
+    u8 *owner;  /* 0x8 */
+    struct evtSelectNode_tag *next;  /* 0xc */
+} evtSelectNode_t;  /* 0x10 */
+
+typedef struct evtSelectPool_tag {  /* IS evtSelectWork, set up by evtSelectInitWork */
+    u8 pad_0[0xc];
+    evtSelectNode_t *head;  /* 0xc */
+    evtSelectNode_t *tail;  /* 0x10 starts as the pool itself, so tail->next is head */
+    evtSelectNode_t *freeList;  /* 0x14 from evtPoolInit, taken by evtPoolAlloc */
+    s32 field_18;  /* 0x18 evtSelectInitWork a1 */
+    s32 field_1c;  /* 0x1c a1 + a2 * 4 */
+    u8 pad_20[0x2];
+    s8 pressed;  /* 0x22 */
+    s8 initDone;  /* 0x23 */
+    evtSelectNode_t nodes[4];  /* 0x24 evtPoolInit storage, 0x40 bytes */
+} evtSelectPool_t;  /* 0x64 */
+
+typedef struct fldTexPageEnt_tag {
+    s32 mem;  /* picture */
+    s16 x;
+    s16 y;
+    u8 pad_8[0x4];
+} fldTexPageEnt_t;  /* 0xc */
+
+typedef struct fldTexPage_tag {  /* IS fldTexPageTable 08e924bc [64], fldSetTexPage */
+    fldTexPageEnt_t ent[4];
+} fldTexPage_t;  /* 0x30 */
 
 #ifdef P2_EP
 typedef struct shopMemberSlots_tag {  /* 8d95e78: per-member shop rows, count at 0x70 */

@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-char *datGetName(s32 a1, s32 index);
+u16 *datGetName(s32 a1, s32 index);
 void drawLoadPictureRangeById(u16 id, s32 a2, s32 first, s32 end, s32 base);
 u8 *drawLoadPictureRangeByIdDraw(s32 index);
 void sysGameInitLoad(void);

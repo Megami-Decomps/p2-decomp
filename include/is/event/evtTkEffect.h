@@ -15,7 +15,7 @@ s32 evtTkEffectLoad(s32 index, u8 *a2);
 s32 evtTkEffectCreate(void);
 sysGameRec_t *fldGetMemberRec(s16 a1);
 extern u32 evtTkEffectFileOffsetTable[128];
-extern efcFieldPool_t *evtTkEffectPool;
+extern evtTkEffectPool_t *evtTkEffectPool;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtTkEffectBnpTable[192];

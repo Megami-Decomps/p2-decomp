@@ -85,16 +85,16 @@ INCLUDE_ASM(fldGetFloorRooms);
 void fldClearTexPages(void)
 {
     u32 *t = fldTextureTable;
-    u32 *p = fldTexPageTable;
+    fldTexPage_t *p = fldTexPageTable;
 
     do {
-        p[0] = 0;
-        p[3] = 0;
-        p[6] = 0;
-        p[9] = 0;
-        p += 12;
+        p->ent[0].mem = 0;
+        p->ent[1].mem = 0;
+        p->ent[2].mem = 0;
+        p->ent[3].mem = 0;
+        p++;
         *t++ = 0;
-    } while (p != (u32 *)&cmbSlideResume[0]);
+    } while (p != &fldTexPageTable[64]);
 }
 #else
 INCLUDE_ASM(fldClearTexPages);
@@ -105,7 +105,7 @@ INCLUDE_ASM(fldRestoreTexPages);
 
 s32 fldGetTexPagePicture(u16 page, u32 flags, u16 v)
 {
-    return fldTexPageTable[(((v - 256) / 128) * 2 + ((flags >> 5) & 1)) * 3 + page * 12];
+    return fldTexPageTable[page].ent[((v - 256) / 128) * 2 + ((flags >> 5) & 1)].mem;
 }
 
 INCLUDE_ASM(fldSetTexPage);
@@ -120,14 +120,14 @@ s32 fldApplyTexPageFT4(drawCmd_t *a1, s32 a2)
     GuVertexTV16 *v6 = &a1->tv[1];
     GuVertexTV16 *v7 = &a1->tv[2];
     GuVertexTV16 *v8 = &a1->tv[3];
-    fldTexPageTableRec_t *v9 = (fldTexPageTableRec_t *)&fldTexPageTable[12 * a2 + 3 * v5];
+    fldTexPageEnt_t *v9 = &fldTexPageTable[a2].ent[v5];
     if (v5) {
-        s16 value = v9->value;
+        s16 value = v9->x;
         u16 v11 = a1->tv[1].u;
         u16 v12 = a1->tv[2].u;
         a1->tv[0].u = value + u;
         s16 v13 = value + v12;
-        s16 speed = v9->speed;
+        s16 speed = v9->y;
         u16 v15 = a1->tv[3].u;
         a1->tv[1].u = value + v11;
         s16 v16 = value + v15;

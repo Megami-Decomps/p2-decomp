@@ -27,7 +27,7 @@ extern comErrorRec0_t emtFaceWindow;
 extern u8 cmbFlagBitMask[12];
 extern u16 fldPlayerMoveParamTable[6];
 extern s32 fldMapBgmTable[45];
-extern u16 *evtPlaceNames[397];
+extern s16 *evtPlaceNames[397];
 extern void *fldMapWorkPtr;
 extern void *fldMemBuf;
 extern fldFloorData_t *fldFloorData;

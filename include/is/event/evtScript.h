@@ -311,7 +311,7 @@ extern evtMesPoolInitWork_t evtMesPool;
 extern s32 evtMesWinSaveTable[10];
 extern u8 evtMesWinBuf[10];
 extern evtMesPool_t *evtMesWinTable[10];
-extern efcFieldPool_t *evtSelectWork;
+extern evtSelectPool_t *evtSelectWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtAtexEmptyTable[16];

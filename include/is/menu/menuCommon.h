@@ -73,7 +73,7 @@ void menuMesBandCheckActive(void);
 void menuMesBandOpen(void);
 s32 menuMesBandCloseGet(void);
 s32 menuMesBandCloseGetB(void);
-void menuMesBandClose(s32);
+s32 *menuMesBandClose(s32 a1);
 s32 qstSetNpcFlagGet(void);
 void qstSetNpcFlag(s32 a1);
 void menuMoneyWinSetSelfFade(void);
