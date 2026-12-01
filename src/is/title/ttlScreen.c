@@ -150,7 +150,7 @@ INCLUDE_ASM(ttlQuestNetRequestFrom);
 INCLUDE_ASM(ttlQuestNetWaitSend);
 INCLUDE_ASM(ttlQuestNetWaitReceive);
 
-void *j_memset(evtQuakeWork_t *s, s32 c, size_t n)
+void *j_memset(void *s, s32 c, size_t n)
 {
     return memset(s, c, n);
 }
