@@ -936,7 +936,8 @@ static class Feedback
         return isProto || Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b") ? text + ";" : "";
     }
 
-    /// Appends ROWS to the TSV at PATH unless a row with the same name and declaration (or note) is there.
+    /// Appends ROWS to the TSV at PATH unless a row with the same name and declaration (or note) is there,
+    /// or a blanked row of that name recorded the declaration as its "decl was".
     public static int Add(string path, List<Dictionary<string, string>> rows, Action<string> say)
     {
         var all = Tsv.Read(path);
@@ -944,6 +945,11 @@ static class Feedback
         int added = 0;
         foreach (var r in rows)
         {
+            if (r["decl"] != "" && all.Any(o => o["name"] == r["name"] && o["decl"] == "" && o["note"].StartsWith("blanked:") && o["note"].Contains($"decl was `{r["decl"]}`")))
+            {
+                say($"{Path.GetFileName(path)}: {r["name"]}: {r["batch"]} row skipped, blanked in the global file: {r["decl"]}");
+                continue;
+            }
             if (!have.Add((r["name"], r["decl"] != "" ? r["decl"] : r["note"])))
                 continue;
             var other = all.FirstOrDefault(o => o["name"] == r["name"] && o["decl"] != "" && r["decl"] != "" && o["decl"] != r["decl"]);
