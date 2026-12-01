@@ -65,7 +65,7 @@ s16 **fldObjCheckHitInRangeUpdate(s16 *a1, u8 a2, s32 a3);
 s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, char a4, s32 a5);
 s32 sysRequestClearProc(s16 *a1, u8 a2, s32 a3);
 evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(dbgEditorMoveCharaWorkD_t *a1, u8 a2, s32 a3, s32 a4);
-evtInitFadeWorkG_t *dbgEditorMoveCharaProcC(u16 *a1, u8 a2, s32 a3, u8 a4);
+evtInitFadeWorkG_t *dbgEditorMoveCharaProcC(dbgEditorMoveCharaWorkD_t *a1, u8 a2, s32 a3, s32 a4);
 void sysRequestClear(void);
 s32 sysRequestField(s8 a1, s8 a2, u8 a3, u8 a4, u8 a5);
 void sysRequestMode3(char a1, char a2, char a3);

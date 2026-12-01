@@ -1322,7 +1322,7 @@ INCLUDE_ASM(fldCmdTableProcId20);
 
 void fldCmd_GetItemName(u32 *a1, u8 *a2)
 {
-    u16 *name;
+    char *name;
 
     name = datGetName(8, scrGetArgValue(a1[1]));
     scrRegs[*a1] = (s32)name;
@@ -1334,7 +1334,7 @@ INCLUDE_ASM(fldCmd_GetDemonName);
 
 void fldCmdTableProcId24(u32 *a1, u8 *a2)
 {
-    u16 *name;
+    char *name;
 
     name = datGetName(2, scrGetArgValue(a1[1]));
     scrRegs[*a1] = (s32)name;
@@ -1343,7 +1343,7 @@ void fldCmdTableProcId24(u32 *a1, u8 *a2)
 
 void fldCmdTableProcId25(u32 *a1, u8 *a2)
 {
-    u16 *name;
+    char *name;
 
     name = datGetName(14, scrGetArgValue(a1[1]));
     scrRegs[*a1] = (s32)name;

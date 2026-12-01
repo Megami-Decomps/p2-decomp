@@ -50,11 +50,11 @@ extern const f32 lit_F180_08c128e0;
 extern const f32 lit_F1p7647059_08c128e4;
 extern const f32 lit_F1_08c128e8;
 extern const f32 lit_F1000000_08c128ec;
+extern s32 evtBgWork;
 extern fldObjCalcMatrixWork_t mapProjection;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 evtInitBgWorkUnread;
-extern s32 evtBgWork;
 extern s32 D_08CEDF54;
 extern s32 fldRasterOn[770];
 

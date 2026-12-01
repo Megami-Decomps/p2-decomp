@@ -6,7 +6,7 @@
 
 #ifdef NON_MATCHING
 /* 1 of 310 words differ: nonmatch 1: only jump table symbol name differs (lit_JtblGetName vs .rodata) */
-u16 *datGetName(s32 a1, s32 index)
+char *datGetName(s32 a1, s32 index)
 {
     s32 v3;
 

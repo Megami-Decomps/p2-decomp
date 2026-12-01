@@ -33473,6 +33473,24 @@ typedef struct crtCallback_tag {  /* entry of the 16 entry callback list at IS 0
     void (*func)(void);
 } crtCallback_t;  /* 0x18 */
 
+typedef struct evtSelectBuf_tag {  /* fldLocation 0x1ea4: slide and fade state of the 16 select rows */
+    s32 targetX[16];  /* 16.16 */
+    s32 targetY[16];
+    s32 x[16];
+    s32 y[16];
+    s32 moving[16];
+    u8 pad_140[0x40];
+    s32 delay[16];
+    u8 pad_1c0[0x110];
+    s32 frames[16];
+    s32 stepX[16];
+    s32 stepY[16];
+    s32 alpha[16];
+    s32 alphaTarget[16];
+    s32 alphaStep[16];
+    s32 field_450;
+} evtSelectBuf_t;  /* 0x454 */
+
 typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one base in retail */
     union {
         u16 mapFloor;  /* 0x0 lhu, compared with 0x316 (map 0x16, floor 3) */
@@ -33610,7 +33628,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     u32 evtSelectAnim[10];  /* 0x1e38 */
     s32 field_1e60;  /* 0x1e60 lw2 sw10 */
     u8 pad_1e64[0x40];
-    u8 evtSelectBuf[0x454];  /* 0x1ea4 */
+    evtSelectBuf_t evtSelectBuf;  /* 0x1ea4 */
     s32 evtSelectTextX;  /* 0x22f8 sw10 */
     s32 evtSelectTextY;  /* 0x22fc sw10 */
     s32 evtSelectCursorFade;  /* 0x2300 sw2 */
@@ -33623,11 +33641,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 evtMesBandActive;  /* 0x2334 sw18 */
     s32 menuCursorRepeat;  /* 0x2338 lw18 sw64 */
     s32 field_233c;  /* 0x233c lw5 sw2 */
-    s32 mmpMemberWork;  /* 0x2340 sw14 */
-    s32 field_2344;  /* 0x2344 sw10 */
-    s32 field_2348;  /* 0x2348 sw10 */
-    s32 field_234c;  /* 0x234c sw10 */
-    s32 field_2350;  /* 0x2350 sw10 */
+    s32 mmpMemberWork[5];  /* 0x2340 datSetupUnitStatsFrom indexes it with datFlagSkillWork */
     s32 datFlagSkillWork[20];  /* 0x2354 */
     s32 stsStatBonus[5];  /* 0x23a4 */
     s32 menuGaugeAnim;  /* 0x23b8 lw4 sw8 */
@@ -43030,10 +43044,9 @@ typedef struct comCmdWork_tag {
     s8 comCmdCardLabel;  /* 0x1d lb2 sb4 */
     u8 pad_1e[0x2];
     u8 comCmdRecFlag[8];  /* 0x20 */
-    s16 field_28;  /* 0x28 lh10 lhu2 sh4 */
+    s16 targetCount;  /* 0x28 lh10 lhu2 sh4 */
     u8 pad_2a[0x2];
-    u16 field_2c;  /* 0x2c lhu6 */
-    u8 comCheckTargetListedBuf[4];  /* 0x2e */
+    u16 targetList[3];  /* 0x2c comSortTargetList qsorts 3 entries */
     u8 comClearCmdWorkEndB[2];  /* 0x32 */
 } comCmdWork_t;  /* 0x34 */
 

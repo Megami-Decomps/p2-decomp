@@ -337,7 +337,7 @@ extern fldMapEvents_t *fldMapEvents;
 extern fldPlayerCoord_t fldInitPlayerValueB;
 extern fldPlayerMove_t fldPlayerMove;
 extern fldObjCalcMatrixWork_t fldPlayerCoord;
-extern s16 fldUpdatePlayerPosFlagB;
+extern SVECTOR fldUpdatePlayerPosFlagB;
 extern u8 *cmbTurnStatus;
 extern s32 cmbScriptMode;
 extern u8 *fldMapBits;

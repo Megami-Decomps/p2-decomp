@@ -229,7 +229,7 @@ char *btlGetMemberListName(s16 id) {
     return (char *)btlMemberListTable + btlMemberListTable[id + 1];
 }
 
-u16 *btlSetEscapeMesProc(s16 a1)
+char *btlSetEscapeMesProc(s16 a1)
 {
     return datGetName(22, a1);
 }
@@ -238,7 +238,7 @@ char * btlGetResultMes(s16 id) {
     return (char *)btlResultMesTable + btlResultMesTable[id + 1];
 }
 
-u16 *btlGetMenuMesProc(s16 a1)
+char *btlGetMenuMesProc(s16 a1)
 {
     return datGetName(23, a1);
 }
@@ -247,7 +247,7 @@ char * btlGetMenuMes(s16 id) {
     return (char *)btlMenuMesTable + btlMenuMesTable[id + 1];
 }
 
-u16 *btlGetMesTextProc(s16 a1)
+char *btlGetMesTextProc(s16 a1)
 {
     return datGetName(24, a1);
 }
@@ -256,7 +256,7 @@ char * btlGetMesText(s16 id) {
     return (char *)btlMesTextTable + btlMesTextTable[id + 1];
 }
 
-u16 *btlGetBaseAttackAttrProc(s16 a1)
+char *btlGetBaseAttackAttrProc(s16 a1)
 {
     return datGetName(25, a1);
 }
