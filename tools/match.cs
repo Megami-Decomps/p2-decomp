@@ -791,25 +791,17 @@ static class Splicer
         return items;
     }
 
-    /// The name before the parameter list: the identifier before the first '(' at depth 0 that is not a
-    /// parenthesised declarator.
+    /// The name before the parameter list: the identifier before the first '(' that does not open a
+    /// pointer declarator, so `void (*f(s32 a))(void)` gives f.
     static string GetFuncName(string head)
     {
-        int depth = 0;
         for (int i = 0; i < head.Length; i++)
         {
-            if (head[i] == '(')
-            {
-                if (depth == 0)
-                {
-                    var m = Ident.Match(head[..i]);
-                    if (m.Success)
-                        return m.Groups[1].Value;
-                }
-                depth++;
-            }
-            else if (head[i] == ')')
-                depth--;
+            if (head[i] != '(' || head[(i + 1)..].TrimStart().StartsWith('*'))
+                continue;
+            var m = Ident.Match(head[..i]);
+            if (m.Success)
+                return m.Groups[1].Value;
         }
         return "";
     }
