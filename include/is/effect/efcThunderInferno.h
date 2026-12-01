@@ -7,7 +7,7 @@
 s32 efcSkillThunderInferno(efcSys_t *);
 s32 efcThunderInfernoInitSprite(efcThunderInfernoInitSpriteWorkB_t *a1);
 s32 efcThunderInfernoInitHit(efcThunderInfernoHit_t *a1);
-s32 efcThunderInfernoUpdateHit(efcObj_t *);
+s32 efcThunderInfernoUpdateHit(efcObj_t *a1);
 s32 efcThunderInfernoHitMain(efcSys_t *);
 s32 efcThunderInfernoUpdateSprite(efcObj_t *);
 extern efcThunderInfernoWork_t *efcThunderInfernoWork;

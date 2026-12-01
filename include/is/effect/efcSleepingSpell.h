@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 efcSkillSleepingSpell(efcSys_t *);
+s32 efcSkillSleepingSpell(efcSys_t *sys);
 s32 efcSkillHypnoticWaves(efcSys_t *);
 s32 efcHypnoticWavesHitMain(efcSys_t *);
 extern efcSlot_t *efcSleepingSpellSlot;

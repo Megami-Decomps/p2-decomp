@@ -432,15 +432,10 @@ INCLUDE_ASM(btlGetFirstActUnit);
 INCLUDE_ASM(btlSetFirstActTarget);
 INCLUDE_ASM(btlCheckPartyUnit);
 
-#ifdef NON_MATCHING
-/* 1 of 5 words differ: header type: frmUnit_t.unitsFlags is s32 in header, asm lhu (u16); only the load differs */
 s32 btlCheckEnemyUnit(frmUnit_t *unit)
 {
     return (unit->unitsFlags & 0x1E) == 4;
 }
-#else
-INCLUDE_ASM(btlCheckEnemyUnit);
-#endif
 
 INCLUDE_ASM(btlCheckPartyOrEnemyUnit);
 

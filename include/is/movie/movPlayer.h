@@ -223,6 +223,7 @@ void saveSetDefaultDetail(void);
 void saveConfirmDialogUpdate(s32 draw);
 s32 saveStartInstall(void);
 s32 saveInstallUpdate(s32 *done);
+extern u8 lit_SDisc0_08c1422c[6];
 extern SceUID movIoSema;
 extern u16 saveInstallMsgTable;
 extern u16 saveInstallYesNoItems;

@@ -362,7 +362,7 @@ extern s32 fldPlayerDir;
 extern fldMapObj_t cmbSavedObj;
 extern cmbSprAnim_t cmbPoisonSprAnim;
 extern cmbSprAnim_t cmbAilmentSprAnim;
-extern fldTexPageTableRec_t fldTexPageTable[64][4];  /* 12 byte records: s32 mem, s16 value, s16 speed, s32 */;
+extern u32 fldTexPageTable[768];
 extern cmbCheckMapHitWork_t cmbHitWork;
 extern fldMapEvents_t *fldMapEvents;
 extern fldPlayerMove_t fldPlayerMove;

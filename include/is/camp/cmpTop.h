@@ -101,6 +101,7 @@ s32 cmpSkillUpdate(menuWin_t *win);
 void cmpSkillDraw(menuWin_t *menuWin);
 void cmpEquipDraw(menuWin_t *menuWin);
 s32 cmpPersonaDraw(menuWin_t *win);
+extern char *cmpConfigTexts[11];
 extern s32 cmpStatusHelpLabel[9];
 extern s32 cmpItemHelpLabel[9];
 extern s32 btlCmdMenuTopHelpLabel[18];
@@ -153,7 +154,6 @@ extern s32 cmpSystemTexts[2];
 extern s32 cmpSystemTexts2[4];
 extern s32 D_08BFA930[2];
 extern s32 cmpSystemHelpTexts[4];
-extern u8 cmpConfigTexts[44];
 extern u8 cmpCondAllHelpText[36];
 
 #endif

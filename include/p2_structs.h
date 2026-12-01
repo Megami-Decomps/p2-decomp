@@ -1869,14 +1869,14 @@ typedef struct efcSys_tag {
     u8 pad_df2[0x2];
     SVECTOR target;
 #ifdef P2_EP
-    s32 field_dfc;
-    s32 field_e00;
-    s32 field_e04;
-    s32 field_e08;
-    s32 field_e0c;
-    s32 field_e10;
-    s32 field_e14;  /* 341 */
-    s16 field_e18;  /* 39 */
+    s32 effectId;
+    s32 effectIdB;
+    s32 effectIdC;
+    s32 effectIdD;
+    s32 effectIdE;
+    s32 effectIdF;
+    s32 effectIdG;  /* 341 */
+    s16 effectIdH;  /* 39 */
     u8 pad_e1a[0x2];
 #endif
     efcSlot_t slot[1];  /* slotCount */
@@ -1903,10 +1903,10 @@ typedef struct efcObj_tag {
     s16 index;
     s16 sprObjB;  /* sprObj index into sprPool */
 #ifdef P2_EP
-    s16 sprObj;
-    s16 field_12;
-    s16 atomicBufulaBlast371;
-    u8 field_16[2];
+    s16 offsetX;
+    s16 offsetY;
+    s16 offsetZ;
+    u8 param[2];
 #else
     s32 sprObj;
     u8 atomicBufulaBlast371[4];
@@ -2076,7 +2076,8 @@ typedef struct frmUnitSprObj_tag {
 
 #ifndef P2_EP
 typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
-    s32 unitsFlags;  /* 436 */
+    u16 unitsFlags;  /* 436 */
+    u16 unitsFlagsB;  /* 0 at init */
     s8 unit;
     u8 index;  /* 458 */
     s16 model;  /* 36 */
@@ -18119,7 +18120,7 @@ typedef struct efcMirrorHitSprite_tag {
 
 typedef struct efcBarrageShard_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    struct efcSlot_tag *slot;  /* 2 */
     s16 sprObj;  /* 2 */
     u8 pad_e[0x2];
     u16 vec;  /* 4 */
@@ -18407,7 +18408,7 @@ typedef struct cmbDrawMovePolyF3Work_tag {
 
 typedef struct efcMagnaInitShardWork_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
     u16 x;  /* 1 */
@@ -18485,7 +18486,7 @@ typedef struct efcMamagnadyneInitShardWork_tag {
 
 typedef struct efcBufuHit_tag {
     utlPoolElem_t hdr;
-    void * slotCur;  /* 1 */
+    struct efcSlot_tag *slotCur;  /* 1 */
     u16 scale;  /* 1 */
     s16 sprObj;  /* 1 */
     u16 offsetX;  /* 1 */
@@ -18518,7 +18519,7 @@ typedef struct efcBufudyneHit_tag {
 
 typedef struct efcKillerWindShard_tag {
     utlPoolElem_t hdr;
-    s32 slotCur;  /* 1 */
+    struct efcSlot_tag *slotCur;  /* 1 */
     u16 scale;  /* 1 */
     u16 valueD;  /* 1 */
     u16 vx;  /* 3 */
@@ -19036,7 +19037,7 @@ typedef struct criFsStdioGetReadStatusWork_tag {
 
 typedef struct efcZioHit_tag {
     utlPoolElem_t hdr;
-    s32 hitSlotCur;  /* 1 */
+    struct efcSlot_tag *hitSlotCur;  /* 1 */
     u16 scale;  /* 2 */
     u16 objIndex;  /* 2 */
 } efcZioHit_t;  /* 0x10 */
@@ -19155,7 +19156,7 @@ typedef struct efcRUpdateHitShard142Work_tag {
 
 typedef struct efcGeisteblitzInitSpriteWork_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
     u16 vx;  /* 1 */
@@ -19166,7 +19167,7 @@ typedef struct efcGeisteblitzInitSpriteWork_tag {
 
 typedef struct efcGeisteblitzHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
     u16 vx;  /* 1 */
@@ -19780,7 +19781,7 @@ typedef struct efcHyperZiongaInitBolt382Work_tag {
 
 typedef struct efcHyperZiongaInitBolt380Work_tag {
     utlPoolElem_t hdr;
-    s32 slot380;  /* 2 */
+    struct efcSlot_tag *slot380;  /* 2 */
     u16 objIndex;  /* 4 */
     u16 valueB;  /* 2 */
 } efcHyperZiongaInitBolt380Work_t;  /* 0x10 */
@@ -21237,7 +21238,7 @@ typedef struct efcField05Sprite_tag {
 
 typedef struct efcField06Sprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    struct efcSlot_tag *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 4 */
 } efcField06Sprite_t;  /* 0x10 */
@@ -21777,7 +21778,7 @@ typedef struct efcIceBladeHit_tag {
 
 typedef struct efcMyriadArrowsShard_tag {
     utlPoolElem_t hdr;
-    void * slotCur;  /* 1 */
+    struct efcSlot_tag *slotCur;  /* 1 */
     s16 sprObj;  /* 1 */
     u16 scale;  /* 1 */
     s16 offset;  /* 2 */
@@ -22143,7 +22144,7 @@ typedef struct efcUndineHit_tag {
 #else
 typedef struct efcUndineHit_tag {
     utlPoolElem_t hdr;
-    void * slot;  /* 2 */
+    struct efcSlot_tag *slot;  /* 2 */
     u16 scale;  /* 1 */
     u16 valueB;  /* 1 */
 } efcUndineHit_t;  /* 0x10 */
@@ -27854,19 +27855,7 @@ typedef struct storePsnWork_tag {  /* IS 08d34db8, was mapInitModelWork_t[0, 0x3
     struct criUtfReadValueWork_tag * sortTable;  /* 5 */
     s32 sortColumn;  /* 5 */
     s32 utfValueD;  /* 1 */
-    struct efcSlot_tag *efcSlot;  /* 10 */
-    struct efcSys_tag * efcSys;  /* 13 */
-    struct efcSlot_tag * agiSlotCur;  /* 1 */
-    struct efcSys_tag * agiSys;  /* 1 */
-    struct efcSlot_tag *hitSlotCur;  /* 11 */
-    struct efcSys_tag * efcSysC;  /* 17 */
-    struct efcSlot_tag * slotCur;  /* 2 */
-    struct efcSys_tag * efcSysD;  /* 2 */
-    struct efcSlot_tag * aquaSlotCur;  /* 3 */
-    struct efcSys_tag * aquaSys;  /* 8 */
-    struct efcSlot_tag * aquaSlot;  /* 8 */
-    struct efcSys_tag * aquaSysB;  /* 1 */
-} storePsnWork_t;  /* 0x346c */
+} storePsnWork_t;  /* 0x343c */
 
 typedef struct efcBufuWork_tag {  /* IS 08d3833c, was mapInitModelWork_t[0x3584, 0x3c74) */
     s32 bufuPool;  /* 1 */
@@ -28701,7 +28690,7 @@ typedef struct efcEarthsAngerInitHitWork_tag {
 
 typedef struct efcFoamyLoverModel_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcFoamyLoverModel_t;  /* 0x10 */
@@ -28771,7 +28760,7 @@ typedef struct efcRInitModel150Work_tag {
 
 typedef struct efcDarkYoungLegendModel_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcDarkYoungLegendModel_t;  /* 0x10 */
@@ -28821,7 +28810,7 @@ typedef struct efcFaerieWindSprite_tag {
 
 typedef struct efcBloomModel_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcBloomModel_t;  /* 0x10 */
@@ -33954,7 +33943,7 @@ typedef struct efcDiamondDustHit_tag {
 
 typedef struct efcCrescentMirrorModel_tag {
     utlPoolElem_t hdr;
-    s32 slotCur;  /* 2 */
+    struct efcSlot_tag *slotCur;  /* 2 */
     u16 index;  /* 2 */
     u8 pad_e[0x2];
 } efcCrescentMirrorModel_t;  /* 0x10 */
@@ -39594,9 +39583,9 @@ typedef struct mapDrawModelWorkB_tag {
     s32 z;
 #ifdef P2_EP
     u8 pad_24[0x4];
-    s16 field_28;
-    s16 field_2a;
-    s16 field_2c;
+    s16 scaleX;
+    s16 scaleY;
+    s16 scaleZ;
     u8 pad_2e[0x2];
 #else
     u8 pad_24[0xc];

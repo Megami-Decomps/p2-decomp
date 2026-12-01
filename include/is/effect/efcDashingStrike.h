@@ -29,7 +29,7 @@ extern efcSlot_t *efcStunClawEXSlotCopy;
 extern efcSys_t *efcStunClawEXSysCopy;
 extern utlPool_t *efcDashingStrikeHitPool;
 extern s32 *efcDashingStrikeBuf;
-extern utlPool_t *efcDashingStrikePool;
+extern efcSwiftStrikePools_t *efcDashingStrikePool;
 extern efcSlot_t *efcDashingStrikeSlot;
 extern efcSys_t *efcDashingStrikeSys;
 extern efcSlot_t *efcDashingStrikeSlotCopy;

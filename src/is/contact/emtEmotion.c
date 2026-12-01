@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
 #include "section/bss_0001.h"
@@ -101,7 +102,10 @@ void emtCallBtlFuncNop(s32 a1)
 {
 }
 
-INCLUDE_ASM(emtEnableInFlag);
+s32 emtEnableInFlag(void)
+{
+    return btlHideTextWork(1);
+}
 
 void emtCloseHelpWindow(void)
 {

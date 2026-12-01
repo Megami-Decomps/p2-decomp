@@ -530,6 +530,7 @@ s32 btlActHitRandomTargets(btlGetActDamageKindWork_t *itemWork8960180, s8 index,
 s32 btlActStart_DeathSpirit(u8 *a1, u8 a2);
 s32 btlActStart_Ragnarok(u8 *a1, u8 a2, s32 a3);
 extern s32 (*frmStartTable[2])(u8, s16);
+extern u32 btlMemberTextWorkTable[5];
 extern s32 btlActOrderStartShakeValueB[];
 extern s8 btlMenuLayoutIndex[8];
 extern u16 btlMenuLayoutRects[12];
@@ -575,7 +576,6 @@ extern s32 btlResultBannerUpdateNopBProcValue[3];
 extern u16 btlNormalAttackSkillId[2];
 extern s32 btlActStartR150ValueB[3];
 extern s32 btlMenuTargetMark;
-extern u8 btlMemberTextWorkTable[20];
 extern u8 btlDrawActOrderUnitBuf[16];
 extern u8 btlDrawActOrderUnitBufB[16];
 extern u8 btlDrawActOrderUnitValueD[8];
