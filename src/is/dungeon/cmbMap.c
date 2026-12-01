@@ -144,11 +144,11 @@ s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
         cmbProjectionStep[2] = rand() % 4 + 4;
         cmbProjectionPos[2] = 4096;
     }
-    p0->projectionPos = cmbProjectionPos[0];
-    p0->scaleY = cmbProjectionPos[1];
-    p0->scaleZ = cmbProjectionPos[2];
-    p0->mapValue = cmbProjectionPos[3];
-    cmbSelectDrawPromptProc((SVECTOR *)&p0->rotate, (VECTOR *)&p0->projectionPos, p0);
+    p0->scale.vx = cmbProjectionPos[0];
+    p0->scale.vy = cmbProjectionPos[1];
+    p0->scale.vz = cmbProjectionPos[2];
+    p0->scale.pad = cmbProjectionPos[3];
+    cmbSelectDrawPromptProc(&p0->rot, &p0->scale, &p0->coord2);
     D_08E93E08[2] += fldInitProjectionStepsValueB;
     D_08E93E08[1] = D_08E93E08[2];
     if (D_08E93E08[2] < 1024) {
@@ -484,18 +484,18 @@ void cmbSelectDrawPrompt(void)
 
 INCLUDE_ASM(cmbDrawMapSet);
 
-void cmbSelectDrawPromptProc(SVECTOR *rot, VECTOR *scale, fldObjCalcMatrixWork_t *work)
+void cmbSelectDrawPromptProc(SVECTOR *rot, VECTOR *scale, GsCOORDINATE2 *coord)
 {
     MATRIX m;
 
-    m.t[0] = work->coord.t[0];
-    m.t[1] = work->coord.t[1];
-    m.t[2] = work->coord.t[2];
+    m.t[0] = coord->coord.t[0];
+    m.t[1] = coord->coord.t[1];
+    m.t[2] = coord->coord.t[2];
     gteLoadRotMatrix(rot, &m);
     if (scale)
         ScaleMatrix(&m, scale);
-    work->coord = m;
-    work->flg = 0;
+    coord->coord = m;
+    coord->flg = 0;
 }
 
 void cmbRegenPartySp(void)
@@ -610,24 +610,24 @@ INCLUDE_ASM(cmbRunWarpSelect);
 
 #ifdef NON_MATCHING
 /* 27 of 65 words differ: retest */
-void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, fldObjCalcMatrixWork_t *a2, VECTOR *a3, SVECTOR *a4)
+void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, GsCOORDINATE2 *a2, VECTOR *a3, SVECTOR *a4)
 {
     MATRIX m;
     s32 x;
     s32 y;
     s32 z;
 
-    fldSetPrimPtrRetDProc(a2, a1);
+    fldSetPrimPtrRetDProc(a2, &a1->coord2);
     x = a3->vx;
     y = a3->vy;
     z = a3->vz;
     a1->scale.vz = 4096;
-    a1->trans = x;
-    a1->mapValueE = y;
-    a1->playerCoord = z;
-    a1->coord.t[0] = x;
-    a1->coord.t[1] = y;
-    a1->coord.t[2] = z;
+    a1->trans.vx = x;
+    a1->trans.vy = y;
+    a1->trans.vz = z;
+    a1->coord2.coord.t[0] = x;
+    a1->coord2.coord.t[1] = y;
+    a1->coord2.coord.t[2] = z;
     a1->scale.vx = 4096;
     a1->scale.vy = 4096;
     a1->rot.vy = a4->vy;
@@ -640,8 +640,8 @@ void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, fldObjCalcMatrixWork_t *a2, VE
     if (&a1->scale != NULL) {
         ScaleMatrix(&m, &a1->scale);
     }
-    a1->coord = m;
-    a1->flg = 0;
+    a1->coord2.coord = m;
+    a1->coord2.flg = 0;
 }
 #else
 INCLUDE_ASM(fldObjCalcMatrix);
@@ -1205,9 +1205,9 @@ void cmbCheckWallExit(fldPlayerMove_t *a1)
         }
         cmbExitByWall[0] = 1;
         cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[flags & 0x3FF], 2);
-        fldPlayerMove.z = 0;
-        fldPlayerMove.pos = 0;
-        fldPlayerMove.count = 0;
+        fldInitPlayerValueB.move.z = 0;
+        fldInitPlayerValueB.move.pos = 0;
+        fldInitPlayerValueB.move.count = 0;
     }
     if (kind == 0x800) {
         cmbGetMapWork();
@@ -1261,9 +1261,9 @@ void cmbCheckWallExit(fldPlayerMove_t *a1)
         }
         cmbExitByWall[0] = 1;
         cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[flags & 0x3FF], 0);
-        fldPlayerMove.z = 0;
-        fldPlayerMove.pos = 0;
-        fldPlayerMove.count = 0;
+        fldInitPlayerValueB.move.z = 0;
+        fldInitPlayerValueB.move.pos = 0;
+        fldInitPlayerValueB.move.count = 0;
     }
 }
 #else

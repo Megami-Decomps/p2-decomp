@@ -6032,13 +6032,13 @@ func	08980a54	fldPlayWarpSeNop	stub	prev=fldPlayWarpSe
 func	08980a5c	fldRotateByPlayerDirPreNop	stub	next=fldRotateByPlayerDir
 func	08980a64	fldPlayWarpSeRet0	stub	prev=fldPlayWarpSe
 func	08980a6c	fldRotateByPlayerDir	reader	
-func	08980adc	fldSetCameraFromPlayer	reader	refs=fldPlayer
+func	08980adc	fldSetCameraFromPlayer	reader	refs=fldInitPlayerValueB
 func	08980bf0	fldInitCoords	reader	refs=fldDebugWarp
 func	08980c80	fldSetObjFrame	reader	refs=fldDrawObjPrims
 func	08980cb8	fldDrawObjPrims	reader	
 func	08980e8c	fldDrawObjPrimsNop	stub	prev=fldDrawObjPrims
-func	08980e94	fldGetPlayerCoordField50	stub	refs=fldPlayerCoord
-func	08980ea0	fldGetPlayerCoordField50_0	stub	refs=fldPlayerCoord
+func	08980e94	fldGetPlayerCoordField50	stub	refs=fldInitPlayerValueB
+func	08980ea0	fldGetPlayerCoordField50_0	stub	refs=fldInitPlayerValueB
 func	08980eac	fldEndMapView	reader	refs=fldFreeMapWork,dbgDungeonViewUpdate,exit
 func	08980ee8	fldSetQuestMapData	reader	refs=floor
 func	08980ef4	fldReloadQuestFloor	reader	refs=floor,fldWarp,fldWarpFade
@@ -6188,7 +6188,7 @@ func	08990a28	cmbUpdateScript	reader	refs=cmbStartScript,fldPlayerTurnStep
 func	08990c90	cmbStartScriptProc	reader	refs=cmbStartScript,scrStartProcByName
 func	08990e48	cmbStartScript	reader	refs=scrStartProcByName,cmbWaitFade,fldReloadQuestFloor
 func	08990ff0	cmbTurnCamera	reader	refs=fldCmd_CAMERA_t2
-func	08991098	cmbMoveCenter	reader	refs=fldCmd_CENTER_t2,fldPlayer
+func	08991098	cmbMoveCenter	reader	refs=fldCmd_CENTER_t2,fldInitPlayerValueB
 func	0899110c	cmbFocusChara	reader	refs=fldCmd_FOCUS_t2,cmbFocusOffsetTable,cmbMoveCenter
 func	0899120c	cmbRequestMmap	reader	refs=fldCmd_MMAP,sysModeRequest
 func	08991254	cmbSetView	reader	refs=fldCmd_SETVIEW_t2
@@ -6244,7 +6244,7 @@ func	08996fb0	cmbLoadFloorDataCb	reader	refs=cmbLoadFloorFiles,fldFloorData
 func	089970b0	cmbTurnCurrentChara	reader	refs=fldUpdateTurnAngle,cmbSetFree
 func	08997114	cmbGetPlayerScreenPos	reader	refs=gteRtpsGum,dbgDungeonViewUpdate
 func	0899716c	cmbGetPlayerCell	reader	refs=dbgDungeonViewUpdate
-func	0899718c	cmbGetPlayerPos	reader	refs=fldPlayer
+func	0899718c	cmbGetPlayerPos	reader	refs=fldInitPlayerValueB
 func	089971b0	cmbDrawSprites	reader	refs=cmbDrawSprObjs
 func	089971f8	cmbCreateAilmentSpr	reader	refs=cmbCreateSprObj,cmbStartAilmentSpr
 func	08997440	cmbUpdateBankLoad	reader	refs=cmbUpdateScript
@@ -6265,7 +6265,7 @@ func	089988d8	cmbCreatePoisonSpr	reader
 func	08998b24	cmbStartPoisonSpr	reader	refs=cmbCreatePoisonSpr,cmbUpdatePoison
 func	08998b58	cmbSetPlayerAnim	reader	
 func	08998d48	cmbClearCharas	reader	
-func	08998e28	cmbInitPlayerSpr	reader	refs=fldPlayer
+func	08998e28	cmbInitPlayerSpr	reader	refs=fldInitPlayerValueB
 func	08999170	cmbFreeMapCharas	reader	
 func	08999248	cmbResetPlayerSpr	reader	refs=fldPlayerInput
 func	08999480	cmbDrawPlayerMark	reader	
@@ -27991,8 +27991,6 @@ data	08d00511	fldTurnSign	reader
 data	08d00512	fldPlayerTurned	reader	
 data	08d00514	fldFloorCoord	type	type=fldInitCoords
 data	08d0058c	fldCoordBuf	reader	refs=fldInitCoords,fldSetupFloor,fldSprBuf
-data	08d005dc	fldUpdatePlayerPosBufD	accessor	accessor=fldUpdatePlayerPos;role=buf
-data	08d005ec	fldUpdatePlayerPosBufE	accessor	accessor=fldUpdatePlayerPos;role=buf
 data	08d00604	fldSprBuf	accessor	accessor=fldInitCoords;role=buf
 data	08d0067c	fldLoadMapObjsUnread	unread	writer=fldLoadMapObjs
 data	08d00680	fldFloorPartOffset	reader	refs=fldSetupFloor,fldFloorPartSize
@@ -32410,11 +32408,6 @@ data	08e93d34	cmbScriptState	reader	refs=sysModeFieldInit
 data	08e93d35	fldSetupFloorFlagB	accessor	accessor=fldSetupFloor;role=flag
 data	08e93d36	cmbPlayerMarkOn	reader	
 data	08e93d38	fldInitPlayerValueB	accessor	accessor=fldInitPlayer;role=value
-data	08e93d48	fldPlayer	reader	refs=fldInitPlayer
-data	08e93d60	fldPlayerMove	type	type=fldPlayerInput
-data	08e93d6c	fldPlayerCoord	type	type=fldInitPlayer
-data	08e93de8	fldUpdatePlayerPosFlagB	accessor	accessor=fldUpdatePlayerPos;role=flag
-data	08e93dea	fldSavedPlayerDir	reader	refs=cmbMovePlayerHit,fldPlayer,fldRotateByPlayerDir
 data	08e93e28	cmbTurnActive	reader	refs=cmbTurnCamera,cmbSetView,fldCmd_CAMERA_t2
 data	08e93e2c	cmbTurnHeading	reader	
 data	08e93e3c	cmbTurnStep	reader	refs=fldCmd_CAMERA_t2
@@ -33321,7 +33314,6 @@ type	cmbDrawMapWorkB_t	cmbDrawMapWorkB_t	accessor	accessor=cmbDrawMap
 type	cmbDrawMapWork_t	cmbDrawMapWork_t	accessor	accessor=cmbDrawMap
 type	cmbDrawMatPolyFT3Work_t	cmbDrawMatPolyFT3Work_t	accessor	accessor=cmbDrawMatPolyFT3
 type	cmbDrawMatPolyFT4WorkB_t	cmbDrawMatPolyFT4WorkB_t	accessor	accessor=cmbDrawMatPolyFT4
-type	cmbDrawMatPolyFT4Work_t	cmbDrawMatPolyFT4Work_t	accessor	accessor=cmbDrawMatPolyFT4
 type	cmbDrawMovePolyF3Work_t	cmbDrawMovePolyF3Work_t	accessor	accessor=cmbDrawMovePolyF3
 type	cmbDrawMovePolyF4Work_t	cmbDrawMovePolyF4Work_t	accessor	accessor=cmbDrawMovePolyF4
 type	cmbDrawMovePolyFT3Work_t	cmbDrawMovePolyFT3Work_t	accessor	accessor=cmbDrawMovePolyFT3

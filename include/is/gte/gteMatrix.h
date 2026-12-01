@@ -202,7 +202,7 @@ void fldSetPrimPtrNopAI(void);
 void fldSetPrimPtrNopAJ(void);
 void fldSetPrimPtrNopAK(void);
 s32 fldSetPrimPtrRet0D(void);
-void fldSetPrimPtrRetDProc(fldObjCalcMatrixWork_t *a1, fldObjCalcMatrixWork_t *a2);
+void fldSetPrimPtrRetDProc(GsCOORDINATE2 *super, GsCOORDINATE2 *base);
 void fldSetPrimPtrNopAL(void);
 void fldSetPrimPtrNopAM(void);
 void fldSetPrimPtrNopAN(void);

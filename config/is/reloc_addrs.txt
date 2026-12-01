@@ -2578,9 +2578,9 @@ rom:0x181220 reloc:MIPS_HI16 symbol:fldLocation addend:0x0
 rom:0x181238 reloc:MIPS_HI16 symbol:fldLocation addend:0x0
 rom:0x181EB8 reloc:MIPS_HI16 symbol:fldMapWork addend:0x0
 rom:0x1825D0 reloc:MIPS_HI16 symbol:fldPlayerTurned addend:0x0
-rom:0x1825D4 reloc:MIPS_HI16 symbol:fldPlayerCoord addend:0x50
+rom:0x1825D4 reloc:MIPS_HI16 symbol:fldInitPlayerValueB addend:0x84
 rom:0x1825DC reloc:MIPS_HI16 symbol:fldWarpFadeIndex addend:0x0
-rom:0x18260C reloc:MIPS_LO16 symbol:fldPlayerCoord addend:0x50
+rom:0x18260C reloc:MIPS_LO16 symbol:fldInitPlayerValueB addend:0x84
 rom:0x182624 reloc:MIPS_LO16 symbol:fldPlayerTurned addend:0x0
 rom:0x182658 reloc:MIPS_LO16 symbol:cmbPlayerBusy addend:0x0
 rom:0x182660 reloc:MIPS_LO16 symbol:fldWarpFadeIndex addend:0x0

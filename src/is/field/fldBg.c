@@ -84,9 +84,9 @@ void mapSetProjection(void)
         sceGumMatrixMode(GU_PROJECTION);
         sceGumPushMatrix();
         sceGumLoadIdentity();
-        scale.x = mapProjection.projectionPos * 0.00024414062f;
-        scale.y = mapProjection.scaleY * 0.00024414062f;
-        scale.z = mapProjection.scaleZ * 0.00024414062f;
+        scale.x = mapProjection.scale.vx * 0.00024414062f;
+        scale.y = mapProjection.scale.vy * 0.00024414062f;
+        scale.z = mapProjection.scale.vz * 0.00024414062f;
         sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
         sceGumScale(&scale);
         sceGumStoreMatrix(&sysGuProjMatrix);

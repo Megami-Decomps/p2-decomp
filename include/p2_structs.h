@@ -22,6 +22,21 @@ typedef struct SVECTOR_tag { s16 vx, vy, vz, pad; } SVECTOR;  /* 0x8 */
 typedef struct VECTOR_tag { s32 vx, vy, vz, pad; } VECTOR;  /* 0x10 */
 typedef struct CVECTOR_tag { u8 r, g, b, cd; } CVECTOR;  /* 0x4 */
 typedef struct MATRIX_tag { s16 m[3][3]; s32 t[3]; } MATRIX;  /* 0x20 */
+/* libgs coordinate (GsInitCoordinate2 is fldSetPrimPtrRetDProc); coordWord is the word view of coord. */
+typedef struct GsCOORDINATE2_tag {
+    u32 flg;
+    union {
+        MATRIX coord;
+        struct {
+            u32 m[5];  /* s16 m[3][3] and the pad, two entries per word */
+            s32 t[3];
+        } coordWord;
+    };
+    MATRIX workm;
+    void *param;
+    struct GsCOORDINATE2_tag *super;
+    struct GsCOORDINATE2_tag *sub;
+} GsCOORDINATE2;  /* 0x50 */
 typedef struct POLY_F3_tag { u32 tag; u8 r0, g0, b0, code; s16 x0, y0, x1, y1, x2, y2; } POLY_F3;  /* 0x14 */
 typedef struct POLY_F4_tag { u32 tag; u8 r0, g0, b0, code; s16 x0, y0, x1, y1, x2, y2, x3, y3; } POLY_F4;  /* 0x18 */
 typedef struct POLY_G3_tag {
@@ -63,8 +78,11 @@ typedef struct sysTim_tag {
     u32 flags;
     sysTimBlock_t block;
 } sysTim_t;  /* 0x14 */
-/* field prim buffer state: a matrix and one word, copied as a 0x24 block */
-typedef struct fldPrimBufState_tag { MATRIX mat; s32 value; } fldPrimBufState_t;  /* 0x24 */
+/* libgs GsVIEW2, copied by fldSwapPrimBufProc (GsSetView2) */
+typedef struct fldPrimBufState_tag {
+    MATRIX mat;
+    GsCOORDINATE2 *super;
+} fldPrimBufState_t;  /* 0x24 */
 /* Battle floor tile file in battle work memory (offset from the pack table): cell size, then POLY_FT4 prims. */
 #ifdef P2_EP
 typedef struct btlBgTileFile_tag {
@@ -7402,12 +7420,6 @@ typedef struct criFsBinderFind_tag {
 } criFsBinderFind_t;  /* 0x58 */
 #endif
 
-typedef struct cmbDrawMatPolyFT4Work_tag {
-    u8 pad_0[0x68];
-    s32 buf;  /* 8 */
-    s32 value;  /* 8 */
-    s32 valueB;  /* 8 */
-} cmbDrawMatPolyFT4Work_t;  /* 0x74 */
 
 typedef struct efcDeathsRouletteUpdateWheelWork_tag {
     utlPoolElem_t hdr;
@@ -7868,26 +7880,12 @@ typedef struct efcExtremeMelodySprite_tag {
     u8 pad_22[0x2];
 } efcExtremeMelodySprite_t;  /* 0x24 */
 
-typedef struct fldObjCalcMatrixWork_tag {
-    s32 flg;  /* 4 */
-    MATRIX coord;
-    s32 workm;  /* 2 */
-    s32 playerValueB;  /* 2 */
-    s32 playerValueC;  /* 2 */
-    s32 playerValueD;  /* 2 */
-    s32 mapTilesBuf;  /* 2 */
-    s32 mapTilesBufB;  /* 2 */
-    s32 playerValueE;  /* 2 */
-    s32 playerValueF;  /* 2 */
-    s32 param;  /* 2 */
-    s32 super;  /* 2 */
-    s32 sub;  /* 2 */
-    VECTOR scale;  /* 0x50 ScaleMatrix(&m, &a1->scale) */
-    SVECTOR rot;  /* 0x60 gteLoadRotMatrix(&a1->rot, ...) */
-    s32 trans;  /* 2 */
-    s32 mapValueE;  /* 2 */
-    s32 playerCoord;  /* 2 */
-} fldObjCalcMatrixWork_t;  /* 0x74 */
+typedef struct fldObjCalcMatrixWork_tag {  /* GsCOORDINATE2 + GsCOORD2PARAM */
+    GsCOORDINATE2 coord2;
+    VECTOR scale;  /* 0x50 */
+    SVECTOR rot;   /* 0x60 */
+    VECTOR trans;  /* 0x68 */
+} fldObjCalcMatrixWork_t;  /* 0x78 */
 
 typedef struct cmbDrawRotPolyFT4Work_tag {
     u8 pad_0[0x2];
@@ -10689,7 +10687,7 @@ typedef struct fldDrawObjPrimsWork_tag {  /* fldMapObj_t.field_8 */
 
 typedef struct fldMapObj_tag {  /* element of fldMapWork_t at 0x3868 */
     s32 mapObjsBuf;  /* 2 */
-    struct cmbDrawMatPolyFT4Work_tag * coord;  /* 2 */
+    fldObjCalcMatrixWork_t *coord;  /* fldLoadMapObjs copies ownCoord here */
     fldDrawObjPrimsWork_t *prims;  /* 4 */
     u8 pad_c[0x4];
     MATRIX matrix;
@@ -10713,7 +10711,7 @@ typedef struct fldMapObj_tag {  /* element of fldMapWork_t at 0x3868 */
     u8 pad_68[0x4];
     u16 objsIndex;  /* 4 */
     u16 mapObjsIndex;  /* 2 */
-    cmbDrawMatPolyFT4Work_t * ownCoord;  /* 8 */
+    fldObjCalcMatrixWork_t *ownCoord;
 } fldMapObj_t;  /* 0x74, merged 10 */
 
 typedef struct fldWork8D00474P4_tag {  /* fldMapWork_t.pad_4 */
@@ -10734,8 +10732,8 @@ typedef struct fldMapWork_tag {    /* fldMapWork; allocated 0x9a00, 0xd5c30 or t
     u8 objFrameData[0x41eb0];
     fldMapObj_t cellObjs[3072];     /* x + y * width */
     fldMapObj_t objs[256];
-    u8 objCoords[128][120];
-    u8 mapObjsLoadMapObjsBuf[0x7800];
+    fldObjCalcMatrixWork_t objCoords[128];
+    fldObjCalcMatrixWork_t mapObjsLoadMapObjsBuf[256];
     u8 mem[0x15000];             /* evtMesInit */
     u8 primBufs[1][48000];
 #ifdef P2_EP
@@ -23842,15 +23840,25 @@ typedef struct fldFadeWork_tag {
 } fldFadeWork_t;  /* 0x2c */
 /* player rotation, camera offset, move and coordinate block (IS fldInitPlayerValueB 08e93d38) */
 typedef struct fldPlayerCoord_tag {
-    s32 initValue[4];
-    s16 rot[3];
+    s32 initValue[4];       /* 0x00 */
+    s16 rot[3];             /* 0x10 [1] is the heading */
     u8 pad_16[0x2];
-    s32 camOffset[3];
+    s32 camOffset[3];       /* 0x18 player position */
     u8 pad_24[0x4];
-    fldPlayerMove_t move;
-    u8 pad_30[0x4];
-    fldObjCalcMatrixWork_t coord;
-} fldPlayerCoord_t;  /* 0xa8 */
+    fldPlayerMove_t move;   /* 0x28 */
+    s16 viewDist;           /* 0x30 view.mat.t[2] = viewDist + viewOffset.vz */
+    u8 pad_32[0x2];
+    GsCOORDINATE2 coord;    /* 0x34 */
+    fldPrimBufState_t view; /* 0x84 super = &coord */
+    u8 pad_a8[0x8];
+    SVECTOR dirRot;         /* 0xb0 */
+    SVECTOR rotB;           /* 0xb8 */
+    SVECTOR viewOffset;     /* 0xc0 */
+    u8 mapViewW;            /* 0xc8 */
+    u8 mapViewH;            /* 0xc9 */
+    u8 pad_ca[0x2];
+    s32 projection;         /* 0xcc gteSetProjection argument */
+} fldPlayerCoord_t;  /* 0xd0 */
 /* place name banner (IS menuPlaceNameShown 08d03de8) */
 typedef struct menuPlaceName_tag {
     s32 shown;

@@ -435,7 +435,7 @@ void fldCheckTurnInput(void)
             fldPlayerTurnHold[0] = 0;
         }
     } else if (sysPadCheckHeld(256) && sysPadCheckHeld(512)) {
-        if (D_08E93D4A[0] < 2048) {
+        if (fldInitPlayerValueB.rot[1] < 2048) {
             fldPlayerTurnReq[0] = -2;
         } else {
             fldPlayerTurnReq[0] = 2;
@@ -474,7 +474,7 @@ s32 fldPlayWarpSeRet0(void)
 /* 2 of 28 words differ: only diff: local SVECTOR rot[8] initializer in .rodata vs retail fldDirTable (its copy source, data unit) */
 s32 *fldRotateByPlayerDir(s32 *vec)
 {
-    s32 dir = (fldSavedPlayerDir[0] >> 9) & 7;
+    s32 dir = (fldInitPlayerValueB.dirRot.vy >> 9) & 7;
     SVECTOR rot[8] = {
         { 0, 0, 0 }, { 0, 0xE00, 0 }, { 0, 0xC00, 0 }, { 0, 0xA00, 0 },
         { 0, 0x800, 0 }, { 0, 0x600, 0 }, { 0, 0x400, 0 }, { 0, 0x200, 0 },
@@ -812,7 +812,7 @@ INCLUDE_ASM(cmbDrawMap);
 /* 10 of 92 words differ: 10 words off (2 reg): retail mtlo base, madd idx*0xBB80, then addu 0xCA0B0 (offset added last); ours adds the member offset to base first; local idx makes it worse (82). proto_fixes for fldSwapPrimBufProc, fldSetPrimPtrNopV, fldSetPrimPtr; header_gaps primBufs [1] should be [2] */
 void fldSwapPrimBuf(void)
 {
-    fldSwapPrimBufProc(&fldPlayerCoord.scale);
+    fldSwapPrimBufProc(&fldInitPlayerValueB.view);
     fldWarpFadeIndex = fldSetPrimPtrRet0B();
     fldSetPrimPtr(&fldMapWork->primBufs[fldWarpFadeIndex]);
     fldSetPrimPtrNopV(0, 0, &fldWarpFadePrims0[fldWarpFadeIndex]);
