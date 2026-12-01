@@ -33,7 +33,19 @@ void sysClearPowerTickDelay(void)
     sysPowerTickDelay = 0;
 }
 
-INCLUDE_ASM(sysRunFrame);
+void sysRunFrame(s32 a1)
+{
+    sysGameFrameDrawn = 0;
+    sysPadRead();
+    drawCmdClearLayers();
+    sysTaskRunFrame(a1);
+    if (sysGameFrameDrawn == 0) {
+        drawFadeUpdate();
+        sndStreamUpdate();
+        drawCmdDrawAll();
+    }
+}
+
 INCLUDE_ASM(sysGameDrawFrame);
 INCLUDE_ASM(sysGameBeginFrame);
 INCLUDE_ASM(sysLoadMigPictures);
@@ -190,7 +202,12 @@ INCLUDE_ASM(sysCreateGim);
 INCLUDE_ASM(sysCallbackAddPreGroup);
 INCLUDE_ASM(sysCallbackAddPostCount);
 INCLUDE_ASM(sysCallbackAdd);
-INCLUDE_ASM(ttlRandBelow);
+
+u32 ttlRandBelow(s32 a1)
+{
+    return ((u32)(u16)rand() * a1) >> 16;
+}
+
 INCLUDE_ASM(sysCallbackRunPre);
 INCLUDE_ASM(sysCreateGimFromTex);
 INCLUDE_ASM(sysCreateGimAlloc);
@@ -201,7 +218,24 @@ void sysTaskSetMain(s32 (*a1)())
     sysMainTask = a1;
 }
 
+#ifdef NON_MATCHING
+/* 3 of 30 words differ: 3 register-only: sysMainTask call uses v1 for lui and v0 for lw, retail swapped; local fn pointer no change */
+void sysTaskRunFrame(s32 a1)
+{
+    sysTaskRunning = 1;
+    sysCallbackRunPre();
+    if (a1 == 0) {
+        sysMainTask();
+        menuWinUpdateAll();
+    }
+    sysCallbackRunPost();
+    menuDrawAll();
+    sysTaskRunning = 0;
+    sysTaskFrameCount++;
+}
+#else
 INCLUDE_ASM(sysTaskRunFrame);
+#endif
 
 void sysRunPostFrame(void)
 {
@@ -757,6 +791,8 @@ void drawFreeInvertClut(s32 index)
   }
 }
 
+#ifdef NON_MATCHING
+/* 0 of 15 words differ: 1 word: retail tail-jumps to func_0880ACB8 (loop head of the same loop), ours loops in place */
 s32 drawFindFreePictureSlotCalc(void)
 {
   u32 *v0;
@@ -770,8 +806,23 @@ s32 drawFindFreePictureSlotCalc(void)
   }
   return v1;
 }
+#else
+INCLUDE_ASM(drawFindFreePictureSlotCalc);
+#endif
 
-INCLUDE_ASM(drawFindFreePictureSlot);
+s32 drawFindFreePictureSlot(void)
+{
+    u32 *p = drawScenePictures_9;
+    s32 i = 318;
+
+    while (*p++ != 0) {
+        if (++i == 415) {
+            return -1;
+        }
+    }
+    return i;
+}
+
 INCLUDE_ASM(drawFindFreePicture);
 
 s32 drawGetPictureWidth(s32 a1)
@@ -893,7 +944,33 @@ INCLUDE_ASM(func_0880B498);
 INCLUDE_ASM(drawFadeInWhite);
 INCLUDE_ASM(drawFadeInWhiteRange);
 INCLUDE_ASM(drawFadeOutWhite);
+
+#ifdef NON_MATCHING
+/* 18 of 20 words differ: retest */
+s32 drawFadeOutWhiteRange(s32 a1, s32 a2, s32 a3, u32 a4)
+{
+  s32 result;
+  s32 v5;
+
+  result = 149225472;
+  drawFadeLayer = a4;
+  v5 = drawFadeLevel;
+  if ( drawFadeLevel != a2 )
+  {
+    drawFadeState = 4;
+    if ( drawFadeLevel != drawFadeTarget )
+      v5 = a1;
+    drawFadeLevel = v5;
+    drawFadeTarget = a2;
+    drawFadeFrames = a3;
+    return 149225472;
+  }
+  return result;
+}
+#else
 INCLUDE_ASM(drawFadeOutWhiteRange);
+#endif
+
 INCLUDE_ASM(drawResetFadeScaleProc);
 INCLUDE_ASM(drawResetFadeScale);
 
@@ -1224,7 +1301,109 @@ drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float
     return cmd;
 }
 
+#ifdef NON_MATCHING
+/* 287 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
+drawCmd_t *drawCmdCreateSpriteScaled(s32 p0, u32 p1, s32 p2, float *p3, float p4, float p5, float p6, float p7)
+{
+    drawCmd_t *cmd;
+    s16 u0;
+    s16 v0;
+    s16 u1;
+    s16 v1;
+    float x0;
+    float y0;
+    float x1;
+    float y1;
+    float x2;
+    float y2;
+    float x3;
+    float y3;
+
+    if (p1 < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[p1] == NULL) {
+            drawCmdLayerHead[p1] = cmd;
+        } else {
+            drawCmdLayerTail[p1]->next = cmd;
+        }
+        drawCmdLayerTail[p1] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = p1;
+    cmd->type = p0;
+    cmd->color = p2;
+    u0 = (u32)p6;
+    cmd->tv[0].u = u0;
+    v0 = (u32)p7;
+    cmd->tv[0].v = v0;
+    u1 = (u32)(p6 + p4);
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = (u32)(p7 + p5);
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        x0 = (240.0f - p3[0]) * (float)drawScreenScalePctX / -100.0f + 240.0f;
+        y0 = (136.0f - p3[1]) * (float)drawScreenScalePctY / -100.0f + 136.0f;
+        x1 = (float)drawScreenScalePctX * (240.0f - p3[3]) / -100.0f + 240.0f;
+        y1 = (float)drawScreenScalePctY * (136.0f - p3[4]) / -100.0f + 136.0f;
+        x2 = (float)drawScreenScalePctX * (240.0f - p3[6]) / -100.0f + 240.0f;
+        y2 = (float)drawScreenScalePctY * (136.0f - p3[7]) / -100.0f + 136.0f;
+        x3 = (float)drawScreenScalePctX * (240.0f - p3[9]) / -100.0f + 240.0f;
+        y3 = (float)drawScreenScalePctY * (136.0f - p3[10]) / -100.0f + 136.0f;
+        drawCmdCreateSpriteScaledValueB[2] = 0;
+        drawCmdCreateSpriteScaledValueB[5] = 0;
+        drawCmdCreateSpriteScaledValueB[8] = 0;
+        cmd->tv[0].z = (s32)p3[2];
+        cmd->tv[0].x = (s32)x0;
+        cmd->tv[0].y = (s32)y0;
+        drawCmdCreateSpriteScaledValueB[11] = 0;
+        drawCmdCreateSpriteScaledValueB[3] = x1;
+        drawCmdCreateSpriteScaledValueB[6] = x2;
+        drawCmdCreateSpriteScaledValueB[9] = x3;
+        drawCmdCreateSpriteScaledValueB[1] = y0;
+        drawCmdCreateSpriteScaledValueB[4] = y1;
+        drawCmdCreateSpriteScaledValueB[7] = y2;
+        drawCmdCreateSpriteScaledValueB[10] = y3;
+        cmd->tv[1].z = (s32)p3[5];
+        cmd->tv[1].x = (s32)x1;
+        cmd->tv[1].y = (s32)y1;
+        drawCmdCreateSpriteScaledValueB[0] = x0;
+        cmd->tv[2].x = (s32)x2;
+        cmd->tv[2].y = (s32)y2;
+        cmd->tv[2].z = (s32)p3[8];
+        cmd->tv[3].z = (s32)p3[11];
+        cmd->tv[3].x = (s32)x3;
+        cmd->tv[3].y = (s32)y3;
+        return cmd;
+    }
+    cmd->tv[0].x = (s32)p3[0];
+    cmd->tv[0].y = (s32)p3[1];
+    cmd->tv[0].z = 0;
+    cmd->tv[1].x = (s32)p3[3];
+    cmd->tv[1].y = (s32)p3[4];
+    cmd->tv[1].z = 0;
+    cmd->tv[2].x = (s32)p3[6];
+    cmd->tv[2].y = (s32)p3[7];
+    cmd->tv[2].z = 0;
+    cmd->tv[3].x = (s32)p3[9];
+    cmd->tv[3].y = (s32)p3[10];
+    cmd->tv[3].z = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteScaled);
+#endif
+
 INCLUDE_ASM(drawFadeUpdate);
 INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
 INCLUDE_ASM(drawCmdCreateSpriteScalePct);

@@ -1060,7 +1060,79 @@ INCLUDE_ASM(sprObjSetAnimPreNopCalc);
 INCLUDE_ASM(sprObjSetAnimPreNopSet);
 INCLUDE_ASM(sprObjSetAnimPreNopSetB);
 INCLUDE_ASM(sprObjSetAnimCalc);
+
+#ifdef NON_MATCHING
+/* 101 of 109 words differ: correct C; duplicated speed fallback (base speed twice) as retail; load/schedule order differs 101 words; sprAnimEntry read via u8 * (layout unknown) */
+s32 sprObjSetAnim(s16 index, s32 a2, s16 a3)
+{
+    sprObj_t *obj = &fldCharaSprPool->obj[index];
+    sprPool_t *pool;
+    sprObj_t *base;
+    u8 *entry;
+    s32 flags;
+    s32 off;
+    s32 speed;
+    s32 anim;
+    s32 frames;
+    u8 steps;
+
+    if (index < 0) {
+        return -2;
+    }
+    if (index >= fldCharaSprPool->count) {
+        return -2;
+    }
+    flags = obj->flags;
+    if (!(flags & 1)) {
+        return -1;
+    }
+    entry = (u8 *)obj->sprAnimEntry;
+    off = 4 * a2;
+    if ((flags & 2) && a2 == obj->sprAnimEntryIndex && !obj->sprObjCreateState) {
+        if (obj->frame < *(u16 *)&entry[off] - 1) {
+            obj->flags = (flags & ~0x14) | 0x10;
+            return 0;
+        }
+    }
+    pool = fldCharaSprPool;
+    base = &pool->obj[obj->id];
+    obj->sprObjCreateState = 1;
+    obj->pad_1b[0] = 0;
+    obj->fade = 4096;
+    obj->bright = 4096;
+    anim = *(s16 *)&entry[off + 2];
+    speed = base->speed;
+    obj->flags = (flags & ~0x806) | 0x802;
+    frames = entry[anim + 2];
+    if (speed == 255) {
+        speed = base->baseSpeed;
+        if (!speed) {
+            speed = pool->speed;
+        }
+    }
+    steps = 0;
+    if (frames / speed >= 0) {
+        s32 speedB = base->speed;
+
+        if (speedB == 255) {
+            speedB = base->baseSpeed;
+            if (!speedB) {
+                speedB = pool->speed;
+            }
+        }
+        steps = frames / speedB;
+    }
+    obj->pad_2c[0] = steps;
+    obj->prio = a3;
+    obj->frameFunc = entry[anim + 3];
+    obj->sprAnimEntryIndex = a2;
+    obj->frame = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM(sprObjSetAnim);
+#endif
+
 INCLUDE_ASM(sprPoolUpdateObjs);
 INCLUDE_ASM(sprObjFuncTableUpdateId0);
 INCLUDE_ASM(sprObjFuncTableProcId3);

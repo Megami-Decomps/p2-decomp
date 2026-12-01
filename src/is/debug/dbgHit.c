@@ -1,8 +1,25 @@
 #include "common.h"
 #include "debug/dbgHit.h"
+#include "store/storeNet.h"
 
 INCLUDE_ASM(dbgEditorResetWork);
+
+#ifdef NON_MATCHING
+/* 15 of 14 words differ: retest */
+void dbgHitDrawLineUpdate(void)
+{
+    if (storePsnWork.hitState != 347) {
+        storePsnWork.hitState = 347;
+        storePsnWork.hitCount = 0;
+    }
+    if ((s32)storePsnWork.hitCount < 10) {
+        ++storePsnWork.hitCount;
+    }
+}
+#else
 INCLUDE_ASM(dbgHitDrawLineUpdate);
+#endif
+
 INCLUDE_ASM(dbgHitDrawLine);
 INCLUDE_ASM(dbgHitDrawRectDraw);
 INCLUDE_ASM(dbgHitDrawRectUpdate);

@@ -1811,16 +1811,11 @@ s32 btlActStart_PanaceasBlessing(u8 *a1, s8 a2, s8 a3)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 14 words differ: nonmatch: 2 words, a2/a3 sign extension */
 s32 btlActStart_Mediamai(u8 *a1, signed char a2, signed char a3)
 {
   btlAddActResult(2, a1, a2, a3, 22, 7);
   return 1;
 }
-#else
-INCLUDE_ASM(btlActStart_Mediamai);
-#endif
 
 s32 btlActStart_Diamai(u8 *a1, s8 a2, s8 a3)
 {
@@ -1847,16 +1842,11 @@ INCLUDE_ASM(btlActStart_HolyGrail);
 INCLUDE_ASM(btlActStart_Prophecy);
 INCLUDE_ASM(btlActStart_HulaOfMisfortune);
 
-#ifdef NON_MATCHING
-/* 2 of 14 words differ: nonmatch: 2 words, a2/a3 sign extension */
 s32 btlActStart_R146(u8 *a1, signed char a2, signed char a3)
 {
   btlAddActResult(2, a1, a2, a3, 22, 8);
   return 0;
 }
-#else
-INCLUDE_ASM(btlActStart_R146);
-#endif
 
 INCLUDE_ASM(btlActStart_Escape);
 

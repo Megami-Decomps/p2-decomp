@@ -34,7 +34,7 @@ INCLUDE_ASM(efcSkillFaerieWind);
 INCLUDE_ASM(efcFaerieWindUpdateSprite);
 
 #ifdef NON_MATCHING
-/* 26 of 40 words differ: 26 off: header gap efcBloomModel_t.slot s32 should be efcSlot_t * (s32 store aliases slot->valueB/ptrC so gcc stores first, retail loads first); draft is the matched efcFrenzyInitModel shape; locals before the store reach 29 off (a0 reuse) */
+/* 26 of 40 words differ: 26 of 40: compiles with rec[0][0]; retail schedules slot/sys loads and arg setup earlier, 0 arg in call delay slot; slot store moved, no change */
 s32 efcUnseasonableBloomInitModel(efcBloomModel_t *a1)
 {
     efcSlot_t *slot;

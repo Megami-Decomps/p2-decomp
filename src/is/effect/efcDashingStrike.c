@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcDashingStrike.h"
 
 INCLUDE_ASM(efcStunClawEXInitModel);
@@ -35,7 +36,28 @@ s32 efcDashingStrikeUpdateModel(efcHamaModel_t *a1)
 
 INCLUDE_ASM(efcDashingStrikeInitShard);
 INCLUDE_ASM(efcDashingStrikeInitBurst);
+
+#ifdef NON_MATCHING
+/* 25 of 27 words differ: retest */
+s32 efcDashingStrikeUpdateBurst(char *elem)
+{
+    utlPool_t *v1;
+    utlPool_t *v2;
+    s32 n;
+
+    v1 = (utlPool_t *)(elem + 12);
+    v2 = (utlPool_t *)(elem + 52);
+    efcDashingStrikeBuf = (s32 *)(elem + 836);
+    utlPoolUpdate(v1);
+    utlPoolUpdate(v2);
+    n = utlPoolCount(v1);
+    n = n + utlPoolCount(v2);
+    return n ? 0 : -1;
+}
+#else
 INCLUDE_ASM(efcDashingStrikeUpdateBurst);
+#endif
+
 INCLUDE_ASM(efcDashingStrikeInitHideUnit);
 INCLUDE_ASM(efcDashingStrikeUpdateHideUnit);
 INCLUDE_ASM(efcSkillDashingStrike);

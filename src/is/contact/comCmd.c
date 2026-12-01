@@ -265,10 +265,51 @@ void comCmd_ANGJMP(void)
 INCLUDE_ASM(comCmd_ANGJMP);
 #endif
 
+#ifdef NON_MATCHING
+/* 36 of 39 words differ: retest */
+void comCmd_FEARJMP(void)
+{
+    s16 label;
+    s32 max;
+    comCmdScriptWork_t *work;
+
+    if (emtGetEmotion(2) == (label = comCmdScriptWork->cardLabel)) {
+        max = emtGetEmotionMax();
+        work = comCmdScriptWork;
+        if (label == max) {
+            btlWork->countC[2]++;
+            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
+        } else {
+            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
+        }
+    }
+}
+#else
 INCLUDE_ASM(comCmd_FEARJMP);
+#endif
+
 INCLUDE_ASM(comCmd_DVLJMP);
 INCLUDE_ASM(comCmd_CONTJMP);
+
+#ifdef NON_MATCHING
+/* 21 of 21 words differ: retest */
+s32 comCmd_MXCRDJMP(void)
+{
+  s32 result;
+  struct emtTask_tag *emtTask;
+  result = comCmdMXCRDJMPGet();
+  if (result == 1)
+  {
+    emtTask = comCmdScriptWork->emtTask;
+    result = scrGetLabelPtr(-1, comCmdScriptWork->cardLabel);
+    emtTask->script = (u8 *)result;
+  }
+  return result;
+}
+#else
 INCLUDE_ASM(comCmd_MXCRDJMP);
+#endif
+
 INCLUDE_ASM(comCmd_ITEMJMP);
 INCLUDE_ASM(comCmd_MONEYJMP);
 
@@ -294,7 +335,22 @@ INCLUDE_ASM(comCmd_CALL);
 
 INCLUDE_ASM(comCmd_RETURN);
 INCLUDE_ASM(comCmd_WAIT);
+
+#ifdef NON_MATCHING
+/* 9 of 16 words differ: retest */
+u16 *comCmd_PLRSET(void)
+{
+  u16 *result;
+  result = emtAddTask(comCmdScriptWork, 2);
+  if (result)
+  {
+    result[5] = comCmdScriptWork->cardLabel;
+  }
+  return result;
+}
+#else
 INCLUDE_ASM(comCmd_PLRSET);
+#endif
 
 #ifdef NON_MATCHING
 /* 10 of 16 words differ: nonmatch: extra instruction before return, branch offset 4 */
@@ -461,8 +517,6 @@ s32 comCmd_TALKEND(void)
     return result;
 }
 
-#ifdef NON_MATCHING
-/* 3 of 16 words differ: nonmatch: 3 register-only, emtTask load base reg */
 s32 comCmd_DVLESC(void)
 {
   s32 result;
@@ -474,9 +528,6 @@ s32 comCmd_DVLESC(void)
   emtTask->script = (u8 *)result;
   return result;
 }
-#else
-INCLUDE_ASM(comCmd_DVLESC);
-#endif
 
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_BYE);
@@ -552,7 +603,7 @@ INCLUDE_ASM(comCmd_SPRSET);
 #endif
 
 #ifdef NON_MATCHING
-/* 13 of 17 words differ: nonmatch: 13 words, comCmdScriptWork base register order */
+/* 12 of 17 words differ: nonmatch: 13 words, comCmdScriptWork base register order */
 s32 comCmd_DIALOGUE(void)
 {
   s32 result;

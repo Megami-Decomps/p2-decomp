@@ -133,8 +133,6 @@ INCLUDE_ASM(efcSkillMyriadArrows);
 INCLUDE_ASM(efcMyriadArrowsInitHit);
 INCLUDE_ASM(efcMyriadArrowsUpdateSprite);
 
-#ifdef NON_MATCHING
-/* 6 of 46 words differ: 6 off: only the slot store vs anim/animData load order at the top; header gap slotCur void * should be efcSlot_t * (locals before the store: same 6). s16 serial = hdr.serial << 10 gives the seh */
 s32 efcMyriadArrowsInitShard(efcMyriadArrowsShard_t *a1)
 {
     efcSlot_t *slot;
@@ -155,9 +153,6 @@ s32 efcMyriadArrowsInitShard(efcMyriadArrowsShard_t *a1)
     efcMyriadArrowsRotateVec(24, 8, rot, &a1->offset);
     return 0;
 }
-#else
-INCLUDE_ASM(efcMyriadArrowsInitShard);
-#endif
 
 INCLUDE_ASM(efcMyriadArrowsUpdateShard);
 INCLUDE_ASM(efcMyriadArrowsHitMain);

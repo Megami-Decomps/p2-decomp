@@ -235,7 +235,12 @@ INCLUDE_ASM(fldMdlGetWaitStateProc);
 INCLUDE_ASM(mapGetBgGridSizeProc);
 INCLUDE_ASM(mapGetBgGridSizeCalc);
 INCLUDE_ASM(qstGetRoomNameGet);
-INCLUDE_ASM(mapGetBgGridSizeGet);
+
+s32 mapGetBgGridSizeGet(s32 a1, s32 a2)
+{
+    return mapGetBgGridSizeGetBuf[16 * a1 - 624 + a2];
+}
+
 INCLUDE_ASM(mapGetBgGridSize);
 
 void mapGetBgSize(s32 bgId, s32 *width, s32 *depth)

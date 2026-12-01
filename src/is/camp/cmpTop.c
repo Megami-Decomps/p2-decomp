@@ -4,6 +4,7 @@
 #include "camp/cmpTop.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
@@ -35,7 +36,7 @@ s32 *cmpTopWaitOpen(u32 *a1)
   s32 updated;
   s32 *result;
 
-  updated = menuWinUpdateOpen(a1);
+  updated = menuWinUpdateOpen((menuWin_t *)a1);
   result = (s32 *)menuMesPicUpdateUpdate();
   if ( !(updated | (u32)result) )
     menuWinSetUpdate(a1[1], (void (*)(menuWin_t *))cmpTopUpdate);
@@ -207,7 +208,7 @@ void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpAnalyzePersonaDraw);
 
 #ifdef NON_MATCHING
-/* 17 of 24 words differ: nonmatch: 17 words, sysGameWork load base register order */
+/* 15 of 24 words differ: nonmatch: 17 words, sysGameWork load base register order */
 s32 cmpTacticsInit(menuWin_t *a1)
 {
   s32 result;
@@ -363,7 +364,26 @@ s32 cmpStatusInit(menuWin_t *a1)
 }
 
 INCLUDE_ASM(cmpReturnToSubMenu);
-INCLUDE_ASM(cmpRetireUpdate);
+
+void cmpRetireUpdate(menuWin_t *win)
+{
+    s32 ret;
+
+    ret = menuDialogRunYesNo(&cmpRetireConfirmText, &cmpYesNoText, 0);
+    if (ret == 1) {
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        menuResetWork();
+        cmpExitCode[0] = 2;
+    } else if (ret > 0) {
+        if (ret < 4) {
+            win->active = 0;
+            menuClearBarMoves();
+            cmpReturnToSubMenu();
+        }
+    }
+}
+
 INCLUDE_ASM(cmpTitleUpdate);
 INCLUDE_ASM(cmpLoadUpdate);
 INCLUDE_ASM(cmpSaveUpdate);

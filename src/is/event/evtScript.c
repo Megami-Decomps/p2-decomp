@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "debug/dbgMenu.h"
 #include "event/evtScript.h"
@@ -85,7 +86,14 @@ void evtMesStartFadeOut()
 }
 
 INCLUDE_ASM(evtMesApplyFadeOut);
-INCLUDE_ASM(evtSelectDrawPrompt);
+
+void evtSelectDrawPrompt(void)
+{
+    if (menuMesBandCloseGetB()) {
+        fontDrawStr(evtSelectPrompt, 54, 200, 14, 14, 0x12, 0xFFFFFFFF, -1, 255);
+    }
+}
+
 INCLUDE_ASM(evtWaitReturnTitle);
 INCLUDE_ASM(evtDrawReturnLabel);
 
@@ -230,7 +238,20 @@ INCLUDE_ASM(evtMesTextCheckDone);
 INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
 INCLUDE_ASM(evtMesPoolFree);
+
+#ifdef NON_MATCHING
+/* 6 of 9 words differ: 6 words: retail stores flag before the global store; header gap, evtMesTextList is s32 in retail (pointer type lets gcc hoist the store) */
+void evtMesTextAdd(cmbTextWork_t *text)
+{
+    if (text != NULL) {
+        text->flag = 1;
+        text->mesPool = (cmbTextWork_t *)evtMesTextList;
+        evtMesTextList = (evtMesPool_t *)text;
+    }
+}
+#else
 INCLUDE_ASM(evtMesTextAdd);
+#endif
 
 void evtMesSetColor(u8 color)
 {

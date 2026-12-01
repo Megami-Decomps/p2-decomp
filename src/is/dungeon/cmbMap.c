@@ -515,7 +515,17 @@ void cmbTransformPolyF4(u16 *prims, s32 verts, s32 count, void *obj)
 INCLUDE_ASM(cmbTransformPolyF4);
 #endif
 
-INCLUDE_ASM(cmbTransformPolyF3);
+void cmbTransformPolyF3(u16 *prims, s32 verts, s32 count, void *obj)
+{
+    s32 i;
+
+    for (i = 0; i < count; i++, prims += 8) {
+        cmbTransformObjVertex((SVECTOR *)verts, prims[5], (fldMapObj_t *)obj);
+        cmbTransformObjVertex((SVECTOR *)verts, prims[6], (fldMapObj_t *)obj);
+        cmbTransformObjVertex((SVECTOR *)verts, prims[7], (fldMapObj_t *)obj);
+    }
+}
+
 INCLUDE_ASM(cmbDrawMatPolyFT4);
 INCLUDE_ASM(cmbDrawMatPolyFT3);
 INCLUDE_ASM(cmbReloadMap);

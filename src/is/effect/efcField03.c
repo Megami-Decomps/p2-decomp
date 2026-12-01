@@ -9,8 +9,6 @@ INCLUDE_ASM(efcField03Update);
 INCLUDE_ASM(efcField_03);
 INCLUDE_ASM(efcFieldCalcBezier);
 
-#ifdef NON_MATCHING
-/* 0 of 34 words differ: x/attr closed; 2 reg-only: 4096 in v0 not v1; sprObjSetAnim returns s32 in asm (proto_fixes), expected match after that fix; seed of E00011 (39) */
 s32 efcField04InitSprite(efcField04Sprite_t *a1)
 {
     efcSlot_t *slot;
@@ -25,9 +23,6 @@ s32 efcField04InitSprite(efcField04Sprite_t *a1)
     a1->scale = 4096;
     return 0;
 }
-#else
-INCLUDE_ASM(efcField04InitSprite);
-#endif
 
 INCLUDE_ASM(efcField_04);
 INCLUDE_ASM(efcField04Update);

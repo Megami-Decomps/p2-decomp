@@ -5,7 +5,70 @@
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 
+#ifdef NON_MATCHING
+/* 77 of 78 words differ: correct C switch; retail jump table lit_Jtbl only matches in a data unit, default returns 0 */
+u32 fontSetColorCode(s16 a1, u32 *a2)
+{
+    u32 rgb;
+    u32 result;
+
+    switch (a1) {
+    case -224:
+    case -223:
+    case -211:
+    case -210:
+    case -209:
+    case -208:
+    case -207:
+    case -206:
+    case -205:
+    case -204:
+    case -203:
+    case -202:
+        rgb = 0xFFFFFF;
+        break;
+    case -222:
+    case -213:
+        rgb = 0xFF99;
+        break;
+    case -221:
+        rgb = 0xFFFF;
+        break;
+    case -220:
+        rgb = 0xFFFF32;
+        break;
+    case -219:
+        rgb = 0x5C0DFF;
+        break;
+    case -218:
+        rgb = 0xE6E6E6;
+        break;
+    case -217:
+        rgb = 0x27E072;
+        break;
+    case -216:
+        rgb = 0;
+        break;
+    case -215:
+        rgb = 0xFF8419;
+        break;
+    case -214:
+        rgb = 0xFF52FF;
+        break;
+    case -212:
+        rgb = 0x157B35;
+        break;
+    default:
+        return 0;
+    }
+    result = (*a2 & 0xFF000000) | rgb;
+    *a2 = result;
+    return result;
+}
+#else
 INCLUDE_ASM(fontSetColorCode);
+#endif
+
 INCLUDE_ASM(fontSetColorCodeCalc);
 
 #ifdef NON_MATCHING

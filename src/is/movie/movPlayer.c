@@ -217,7 +217,46 @@ s32 movOpenFileCBProcB(movOpenFileCBWorkB_t *a1)
 INCLUDE_ASM(movOpenFileCBProcC);
 INCLUDE_ASM(movOpenFileCB);
 INCLUDE_ASM(movOpenPath);
+
+#ifdef NON_MATCHING
+/* 73 of 76 words differ: correct C, 73 off: target has an inner label func_08815130 (loop head) and 76 words vs our 82; disk-first and memory-first orders tried */
+size_t movReadData(SceUID a1, void *a2, size_t a3)
+{
+    s32 n;
+    s32 res;
+
+    if (!movFromMemory) {
+        while (1) {
+            if ((sceUmdGetDriveStat() & 0x20) == 0) {
+                res = sceUmdWaitDriveStat(32);
+                if (res < 0) {
+                    break;
+                }
+            }
+            res = sceKernelWaitSema(movIoSema, 1, NULL);
+            if (res < 0) {
+                break;
+            }
+            n = sceIoRead(a1, a2, a3);
+            sceKernelSignalSema(movIoSema, 1);
+            if (n >= 0) {
+                return n;
+            }
+        }
+        return res;
+    }
+    n = a3;
+    if (movFileDataSize < movReadPos + a3) {
+        n = movFileDataSize - movReadPos;
+    }
+    memcpy(a2, movFileData, n);
+    movReadPos += n;
+    return n;
+}
+#else
 INCLUDE_ASM(movReadData);
+#endif
+
 INCLUDE_ASM(movReadFile);
 INCLUDE_ASM(movOpenFile);
 INCLUDE_ASM(movOpenPathAny);

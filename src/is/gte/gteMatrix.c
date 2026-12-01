@@ -961,7 +961,31 @@ void fldSetPrimPtrNopW(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 26 of 31 words differ: correct C: p=&a1->y advanced by y&~3, tail stores shared; scheduling and regs differ; local x, load order tried */
+void fldSetPrimPtrNopWProc(fldLoadTexPageWork_t *a1, u32 *a2)
+{
+    s32 x = a1->x;
+    s32 *p = &a1->y;
+
+    *a2 = x;
+    if (x & 8) {
+        a2[6] = (u32)(a1 + 1);
+        a2[4] = a1->z;
+        a2[5] = a1->w;
+        p = (s32 *)((char *)p + (a1->y & ~3));
+    } else {
+        a2[4] = 0;
+        a2[5] = 0;
+        a2[6] = 0;
+    }
+    a2[3] = (u32)(p + 3);
+    a2[1] = p[1];
+    a2[2] = p[2];
+}
+#else
 INCLUDE_ASM(fldSetPrimPtrNopWProc);
+#endif
 
 void fldSetPrimPtrNopX(void)
 {

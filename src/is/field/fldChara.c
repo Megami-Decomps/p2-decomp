@@ -49,8 +49,6 @@ fldDrawObjsWorkD_t *fldDrawObjsProcC(void)
     return NULL;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 18 words differ: nonmatch: 1 word, loop compare order */
 fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
 {
   fldDrawObjsWorkE_t *vram;
@@ -65,12 +63,7 @@ fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
   }
   return NULL;
 }
-#else
-INCLUDE_ASM(fldDrawObjsCalcC);
-#endif
 
-#ifdef NON_MATCHING
-/* 1 of 19 words differ: nonmatch: 1 word */
 fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
 {
   fldDrawObjsWorkE_t *vram;
@@ -91,9 +84,6 @@ fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
   while ( v1 );
   return NULL;
 }
-#else
-INCLUDE_ASM(fldDrawObjsProcD);
-#endif
 
 INCLUDE_ASM(fldDrawObjsCalcD);
 INCLUDE_ASM(fldDrawObjsProcE);
@@ -151,7 +141,49 @@ s32 cmbCheckCharaIdRangeB(s32 a1)
 
 INCLUDE_ASM(fldCheckCharaBankId);
 INCLUDE_ASM(fldCmdFREESTAProc);
+
+#ifdef NON_MATCHING
+/* 35 of 39 words differ: correct C; load order of move/animeCmd/jump/tintFade and result in a1 (init 3) differ, 35 words; result-var and local order tried */
+s32 fldCmdCHARAWAITCalc(fldCmdCHARAWAITWork_t *a1)
+{
+    fldCmdCHARAWAITWorkE_t *move;
+    fldCmdCHARAWAITWorkB_t *animeCmd;
+    fldCmdCHARAWAITWorkD_t *jump;
+    fldCmdCHARAWAITWorkC_t *tintFade;
+    s32 result = 3;
+
+    if (!a1) {
+        return result;
+    }
+    move = a1->move;
+    animeCmd = a1->animeCmd;
+    jump = a1->jump;
+    tintFade = a1->tintFade;
+    if (move) {
+        result = *(u8 *)move->ptr;
+        if (result != 3) {
+            return result;
+        }
+    }
+    if (jump) {
+        result = *(u8 *)jump->ptr;
+        if (result != 3) {
+            return result;
+        }
+    }
+    if (!tintFade || (result = *(u8 *)tintFade->ptr) == 3) {
+        if (!animeCmd) {
+            return 3;
+        }
+        result = *(u8 *)animeCmd->ptr;
+        return result;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(fldCmdCHARAWAITCalc);
+#endif
+
 INCLUDE_ASM(fclSummonEffectSetCharaAnimeSet);
 INCLUDE_ASM(fldObjTurnDir);
 INCLUDE_ASM(fldObjFaceObj);

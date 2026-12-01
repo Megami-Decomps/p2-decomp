@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "event/evtModelList.h"
+#include "event/evtScript.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
 #include "gte/gteMatrix.h"
@@ -96,7 +97,12 @@ INCLUDE_ASM(fldSpriteSet);
 INCLUDE_ASM(fldSpriteStartBlink);
 INCLUDE_ASM(fldSpriteStopBlink);
 INCLUDE_ASM(evtInitFadeWork);
-INCLUDE_ASM(evtStartScriptsSet);
+
+void evtStartScriptsSet(void)
+{
+    evtFadeWork->buf[evtFadeWork->workBufIndex] = 0;
+}
+
 INCLUDE_ASM(evtStartScripts);
 
 void fldClearSpriteFlag(void)
@@ -113,7 +119,25 @@ s32 evtClearStartScriptsFlag(void)
     return result;
 }
 
+#ifdef NON_MATCHING
+/* 10 of 15 words differ: retest */
+void evtClearStartScriptsFlagCalc(s32 a1)
+{
+  struct evtInitFadeWorkB_tag *next;
+  next = evtFadeWork->head1[a1].next;
+  if (next)
+  {
+    for (next->flag = 0; ; next->flag = 0)
+    {
+      next = next->next;
+      if (!next)
+        break;
+    }
+  }
+}
+#else
 INCLUDE_ASM(evtClearStartScriptsFlagCalc);
+#endif
 
 void evtClearStartScriptsFlagCalcB(s32 a1)
 {
@@ -209,9 +233,97 @@ s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEditorCheckPictureHitProc);
 INCLUDE_ASM(fldCreateCharaObjSet);
+
+#ifdef NON_MATCHING
+/* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
+s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
+{
+    evtInitFadeWorkB_t *next;
+    evtFadeWork_t *fade;
+    s32 n;
+    s32 idx;
+    s32 pri;
+
+    for (next = evtFadeWork->head1[a3].next; next != NULL; next = next->next) {
+        if (next->flag == 0 && evtGetFadeWorkProcB((SVECTOR **)next, (SVECTOR *)a1)) {
+            break;
+        }
+    }
+    if (next == NULL) {
+        return 0;
+    }
+    fade = evtFadeWork;
+    if (a2 != 255) {
+        n = fade->buf[fade->workBufIndex];
+        if ((&next->d8 != NULL) && ((next->d8.b[1] >> a2) & 1) && next->d8.b[2]) {
+            pri = next->d8.b[0];
+            if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
+                idx = fade->workBufIndex;
+                fade->buf[idx] = n + 1;
+                fade->scriptsPtr[idx][n] = (evtStartScriptsWork_t *)&next->d8;
+                fade->scriptsBuf[idx][n] = (s32)next;
+            }
+        }
+    }
+    next->flag = 1;
+    return (s32)next;
+}
+#else
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);
+#endif
+
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);
+
+#ifdef NON_MATCHING
+/* 92 of 99 words differ: same tail as fldObjCheckHitInRangeProcC; 92 off, retail computes head2[a3] offset before loading evtFadeWork, loop shape untried (do-while) */
+s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
+{
+    evtInitFadeWorkC_t *next;
+    evtInitFadeWork_t *p0;
+    evtFadeWork_t *fade;
+    s32 dx;
+    s32 dz;
+    s32 n;
+    s32 idx;
+    s32 pri;
+
+    for (next = evtFadeWork->head2[a3].next; next != NULL; next = next->next) {
+        if (next->flag != 0) {
+            continue;
+        }
+        p0 = next->p0;
+        if (p0->d0[0].h[1] < a1->y || a1->y < p0->d0[0].h[1] - 170) {
+            continue;
+        }
+        dz = a1->z - p0->d0[1].h[0];
+        dx = a1->x - p0->d0[0].h[0];
+        if (SquareRoot0(dz * dz + dx * dx) < (s32)&next->p1[2].next) {
+            break;
+        }
+    }
+    if (next == NULL) {
+        return 0;
+    }
+    fade = evtFadeWork;
+    if (a2 != 255) {
+        n = fade->buf[fade->workBufIndex];
+        if ((&next->d8 != NULL) && ((next->d8.b[1] >> a2) & 1) && next->d8.b[2]) {
+            pri = next->d8.b[0];
+            if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
+                idx = fade->workBufIndex;
+                fade->buf[idx] = n + 1;
+                fade->scriptsPtr[idx][n] = (evtStartScriptsWork_t *)&next->d8;
+                fade->scriptsBuf[idx][n] = (s32)next;
+            }
+        }
+    }
+    next->flag = 1;
+    return (s32)next;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaProc);
+#endif
+
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);

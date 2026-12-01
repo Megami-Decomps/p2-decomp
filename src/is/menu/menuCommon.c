@@ -182,7 +182,37 @@ INCLUDE_ASM(menuUpdateListCursorArg0Arg1);
 INCLUDE_ASM(menuUpdateListCursorArgArgUpdate);
 INCLUDE_ASM(btlDrawLabelFrame);
 INCLUDE_ASM(btlResultDrawExpBar);
+
+#ifdef NON_MATCHING
+/* 38 of 42 words differ: shape right but loaded *a1 goes to v1 and return needs a move; retail loads v0 and returns it. Tried two forms */
+u32 menuUpdateCursorBlink(u32 *a1)
+{
+    u32 result;
+    s32 pos;
+    s32 step;
+    s32 next;
+
+    result = *a1;
+    pos = (u16)*a1;
+    if ((u8)(*a1 >> 16) == 0) {
+        step = 2;
+        if (sysGetFrameInterval() == 0) {
+            step = 1;
+        }
+        next = pos + 4 * step;
+        if (pos >= 80 && (next = 0, pos < 160)) {
+            result = (pos + 2 * step) | (*a1 & 0xFFFF0000);
+        } else {
+            result = next | (*a1 & 0xFFFF0000);
+        }
+        *a1 = result;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(menuUpdateCursorBlink);
+#endif
+
 INCLUDE_ASM(menuAddMesBandCount);
 
 s32 menuMesBandGetAlpha(void)
@@ -193,7 +223,12 @@ s32 menuMesBandGetAlpha(void)
 INCLUDE_ASM(menuMesBandCheckActive);
 INCLUDE_ASM(menuMesBandOpen);
 INCLUDE_ASM(menuMesBandCloseGet);
-INCLUDE_ASM(menuMesBandCloseGetB);
+
+s32 menuMesBandCloseGetB(void)
+{
+    return menuMesBandWork[0] == 2;
+}
+
 INCLUDE_ASM(menuMesBandClose);
 INCLUDE_ASM(qstSetNpcFlagGet);
 
@@ -307,13 +342,59 @@ void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
 INCLUDE_ASM(menuDrawSpriteGlow);
 INCLUDE_ASM(menuDrawSideArrow);
 INCLUDE_ASM(menuGetStrLen);
+
+#ifdef NON_MATCHING
+/* 48 of 46 words differ: correct C; gcc makes dst a pointer IV (move t2,a0) where retail keeps dst+j each iter; 48 vs 46 words, pointer locals tried (worse) */
+s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2)
+{
+    s32 i = 0;
+    s32 j = 0;
+    u8 c;
+
+    while (1) {
+        c = src1[i];
+        if (c == 255) {
+            if (src1[i + 1] == c) {
+                break;
+            }
+            if (src1[i + 1] == 3 && src1[i + 2] == c && src1[i + 3] == c) {
+                i += 2;
+                continue;
+            }
+        }
+        dst[j] = c;
+        i++;
+        j++;
+    }
+    while (1) {
+        c = *src2;
+        if (c == 255 && src2[1] == c) {
+            break;
+        }
+        dst[j] = c;
+        src2++;
+        j++;
+    }
+    dst[j + 1] = -1;
+    dst[j] = -1;
+    return -1;
+}
+#else
 INCLUDE_ASM(menuStrCat);
+#endif
+
 INCLUDE_ASM(menuMoveInit);
 INCLUDE_ASM(menuMoveUpdate);
 INCLUDE_ASM(menuGetCharName);
 INCLUDE_ASM(menuListMove);
 INCLUDE_ASM(menuListMovePage);
-INCLUDE_ASM(menuUpdateCursorRepeat);
+
+void menuUpdateCursorRepeat(void)
+{
+    if (!sysGetPadHeld()) {
+        menuCursorRepeat = 0;
+    }
+}
 
 void menuSetStripShown(s32 shown)
 {
@@ -380,7 +461,28 @@ void menuWinSetDraw(s32 index, void (*draw)(menuWin_t *))
 
 INCLUDE_ASM(menuWinSetActive);
 INCLUDE_ASM(menuWinCheckOpen);
+
+#ifdef NON_MATCHING
+/* 5 of 24 words differ: do-while matches shape; lui/addiu order of table and cursor swapped, bnel operands swapped */
+void menuWinUpdateAll(void)
+{
+    menuWin_t *win = menuWinTable;
+    menuWin_t *end = (menuWin_t *)&menuWinCursor;
+
+    do {
+        if (win->active != 0) {
+            if (win->update != NULL) {
+                win->update(win);
+            }
+        }
+        win++;
+    } while (win != end);
+    menuWinUpdateMap();
+}
+#else
 INCLUDE_ASM(menuWinUpdateAll);
+#endif
+
 INCLUDE_ASM(menuHideSubPanel);
 INCLUDE_ASM(menuDialogSetMessageOnly);
 INCLUDE_ASM(menuDialogReset);

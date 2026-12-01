@@ -202,7 +202,30 @@ INCLUDE_ASM(fldLeaveMap);
 INCLUDE_ASM(qstTriggerPosExit);
 INCLUDE_ASM(fldDebugWarp);
 INCLUDE_ASM(evtPlaceNameStartOut);
-INCLUDE_ASM(evtPlaceNameStartOutProc);
+
+void evtPlaceNameStartOutProc(void)
+{
+    if (menuPlaceNameShown.shown == 0) {
+        menuPlaceNameShown.value = 1;
+        menuPlaceNameShown.shown = 1;
+        menuPlaceNameShown.valueB = 0;
+        if (!menuPlaceNameShown.debugWarpFlag) {
+            if (menuPlaceNameShown.x < -299) {
+                menuPlaceNameShown.debugWarpFlag = 1;
+            }
+        }
+    } else if (menuPlaceNameShown.x < 0) {
+        menuPlaceNameShown.value = 1;
+        menuPlaceNameShown.shown = 1;
+        menuPlaceNameShown.valueB = 0;
+        if (!menuPlaceNameShown.debugWarpFlag) {
+            if (menuPlaceNameShown.x < -299) {
+                menuPlaceNameShown.debugWarpFlag = 1;
+            }
+        }
+    }
+}
+
 INCLUDE_ASM(menuPlaceNameSetMode);
 INCLUDE_ASM(evtPlaceNameSetMode);
 INCLUDE_ASM(menuStartPlaceNameMove);

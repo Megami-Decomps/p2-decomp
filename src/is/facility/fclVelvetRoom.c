@@ -261,7 +261,22 @@ void fclSummonEffectStartMes(void)
 INCLUDE_ASM(fclSummonEffectFadeOut);
 INCLUDE_ASM(fclSummonEffectStartAtex);
 INCLUDE_ASM(fclSummonEffectWaitMes);
+
+#ifdef NON_MATCHING
+/* 14 of 13 words differ: retest */
+void *fclSummonEffectResetFade(void)
+{
+  fclSummonEffectFade1.flag = 1;
+  fclSummonEffectFade1.frames = 64;
+  fclSummonEffectFade1.personaMutateEffectAlphaDown = (s32 *)fclSummonEffectAlphaDown;
+  fclSummonEffectFadeOutFlag = 0;
+  fclSummonEffectFade1.count = 0;
+  return fclSummonEffectAlphaDown;
+}
+#else
 INCLUDE_ASM(fclSummonEffectResetFade);
+#endif
+
 INCLUDE_ASM(fclSummonEffectInit);
 INCLUDE_ASM(fclSummonEffectDraw);
 INCLUDE_ASM(fclSummonEffectInitModel);
