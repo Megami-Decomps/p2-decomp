@@ -799,6 +799,13 @@ static class Headers
         p.WaitForExit();
         foreach (var line in (output + err.Result).Split('\n').Where(l => l != ""))
             say("export: " + line);
+        string rejectedPath = Path.Combine(cfg.Work, $"{cfg.Game}_decls_rejected.tsv");
+        if (File.Exists(rejectedPath))
+        {
+            var rejected = File.ReadAllLines(rejectedPath).Skip(1).Where(l => l != "").Select(l => l.Split('\t')).ToList();
+            if (rejected.Count > 0)
+                say($"export: {rejected.Count} rows rejected ({rejectedPath}): " + string.Join(", ", rejected.Select(r => $"{r[0]} ({r[^1]})")));
+        }
         File.WriteAllText(Path.Combine(cfg.Work, "headers.stamp"), GetFixesHash(cfg));
         return p.ExitCode == 0;
     }
@@ -855,6 +862,11 @@ static class Feedback
                 var c = line.Split('\t');
                 string name = c[0].Trim();
                 string decl = declCol >= 0 && declCol < c.Length ? GetDeclaration(name, c[declCol].Trim(), isProto) : "";
+                if (isProto && decl != "" && Regex.Match(decl, @"^[^()]*?(\w+)\s*\(") is { Success: true } pm && pm.Groups[1].Value != name)
+                {
+                    say($"proto_fixes.tsv: {id}: {name}: decl declares {pm.Groups[1].Value}, not merged: {decl}");
+                    continue;
+                }
                 string raw = declCol >= 0 && declCol < c.Length ? c[declCol].Trim() : "";
                 if (decl == "" && !isProto && IsDeclaration(raw))
                     decl = raw;
