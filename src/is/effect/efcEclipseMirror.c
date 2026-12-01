@@ -101,7 +101,7 @@ s32 efcTerrorFortuneInitHit(efcObj_t *obj)
   v1 = efcTerrorFortuneSlot;
   v2 = efcTerrorFortuneSys;
   obj->slot = efcTerrorFortuneSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -123,7 +123,7 @@ s32 efcDemonicBreathInitHit(efcObj_t *obj)
   v1 = efcDemonicBreathSlot;
   v2 = efcDemonicBreathSys;
   obj->slot = efcDemonicBreathSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -145,7 +145,7 @@ s32 efcFireBreathInitHit(efcObj_t *obj)
   v1 = efcFireBreathSlot;
   v2 = efcFireBreathSys;
   obj->slot = efcFireBreathSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -167,7 +167,7 @@ s32 efcIceBreathInitHit(efcObj_t *obj)
   v1 = efcIceBreathSlot;
   v2 = efcIceBreathSys;
   obj->slot = efcIceBreathSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 

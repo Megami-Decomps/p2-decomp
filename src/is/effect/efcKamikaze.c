@@ -37,7 +37,7 @@ s32 efcKamikazeInitHit(efcKamikazeHit_t *a1)
   v1 = efcKamikazeSlot;
   v2 = efcKamikazeSys;
   a1->scale = 4096;
-  ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   a1->value = (s32)v1;
   return 0;
 }
@@ -79,7 +79,7 @@ s32 efcMegatonInitHit(efcMegatonHit_t *a1)
   s16 v5;
 
   v2 = efcMegatonSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 1, 0);

@@ -8,9 +8,9 @@ INCLUDE_ASM(efcBlackHoleUpdateParticle);
 INCLUDE_ASM(efcBlackHoleInitHole);
 INCLUDE_ASM(efcBlackHoleUpdateHole);
 
-s32 efcBlackHoleInitLight(s32 *elem)
+s32 efcBlackHoleInitLight(efcSlotElem_t *elem)
 {
-    elem[2] = efcBlackHoleSlot;
+    elem->slot = efcBlackHoleSlot;
     return -1;
 }
 
@@ -102,7 +102,7 @@ s32 efcRagnarokInitHit(efcObj_t *obj)
   v1 = efcRagnarokSlot;
   v2 = efcRagnarokSys;
   obj->slot = efcRagnarokSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 

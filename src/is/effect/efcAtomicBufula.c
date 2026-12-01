@@ -19,8 +19,7 @@ s32 efcAtomicBufulaUpdateCore_372(efcGarulaUpdateCore376Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcAtomicBufulaSys_372->checkRunningNop)(
-        p, efcAtomicBufulaBlast_372, 0);
+    efcAtomicBufulaSys_372->checkRunningNop(p, efcAtomicBufulaBlast_372, NULL);
     return 0;
 }
 
@@ -85,7 +84,7 @@ s32 efcAtomicBufulaUpdateCore_373(efcAtomicBufulaUpdateCore373Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcAtomicBufulaSys_373->checkRunningNop)(
+    efcAtomicBufulaSys_373->checkRunningNop(
         p, efcAtomicBufulaBlast_373, 0);
     return 0;
 }

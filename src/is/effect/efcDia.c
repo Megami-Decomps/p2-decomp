@@ -52,7 +52,7 @@ s32 efcPosumudiInitSprite(efcPosumudiSprite_t *a1)
   s16 v5;
 
   v2 = efcPosumudiSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -69,7 +69,7 @@ s32 efcKotoludiInitSprite(efcKotoludiSprite_t *a1)
   s16 v5;
 
   v2 = efcKotoludiSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -86,7 +86,7 @@ s32 efcPatraInitSprite(efcPatraSprite_t *a1)
   s16 v5;
 
   v2 = efcPatraSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -103,7 +103,7 @@ s32 efcMePatraInitSprite(efcMePatraSprite_t *a1)
   s16 v5;
 
   v2 = efcMePatraSpriteSlotCur;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);

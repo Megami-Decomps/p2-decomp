@@ -70,7 +70,7 @@ s32 efcDashingStrikeInitHit(efcObj_t *obj)
   v1 = efcDashingStrikeSlot;
   v2 = efcDashingStrikeSys;
   obj->slot = efcDashingStrikeSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 

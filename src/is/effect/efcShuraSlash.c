@@ -61,7 +61,7 @@ s32 efc4ShuraSlashInitSprite2(efc4ShuraSlashSprite2_t *a1)
   s16 v5;
 
   v2 = efc4ShuraSlashSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 8, 0);
@@ -81,7 +81,7 @@ s32 efc4ShuraSlashUpdateSprite2(efc4ShuraSlashSprite2_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efc4ShuraSlashSys->checkRunningNop)(
+    efc4ShuraSlashSys->checkRunningNop(
         p, efc4ShuraSlashBurst, 0);
     return 0;
 }

@@ -34,7 +34,7 @@ s32 efcHeavyRainUpdateSprite(efcObj_t *);
 s32 efcBaneSplashUpdateModel(efcBaneSplashModel_t *a1);
 s32 efcSkillBaneSplash(efcSys_t *);
 s32 efcBaneSplashInitSprite(efcBaneSplashSprite_t *a1);
-s32 efcBaneSplashInitHit(s32 *elem);
+s32 efcBaneSplashInitHit(efcSlotElem_t *elem);
 s32 efcBaneSplashUpdateUnit(efcObj_t *);
 s32 efcBaneSplashHitMain(efcSys_t *);
 s32 efcBaneSplashInitModel(efcBaneSplashModel_t *a1);

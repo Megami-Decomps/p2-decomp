@@ -49,7 +49,7 @@ s32 efcPhotonCannonInitHit(efcObj_t *obj)
   v1 = efcPhotonCannonSlot;
   v2 = efcPhotonCannonSys;
   obj->slot = efcPhotonCannonSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -112,7 +112,7 @@ s32 efcFrenzyInitHit(efcObj_t *obj)
   v1 = efcFrenzySlot;
   v2 = efcFrenzySys;
   obj->slot = efcFrenzySlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -143,7 +143,7 @@ s32 efcBinalStrikeInitSprite(efcMagnadyneHit_t *a1)
   s16 v5;
 
   v2 = efcBinalStrikeSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -162,7 +162,7 @@ s32 efcBinalStrikeUpdateSprite(efcObj_t *obj)
         sprObjFree(idx);
         return -1;
     }
-    ((void (*)(sprObj_t *, efcRec44S24_t *, u32))efcBinalStrikeSys->checkRunningNopB)(
+    efcBinalStrikeSys->checkRunningNopB(
         p, &efcBinalStrikeSys->rec[0][0].efcRec44S24, 0);
     return 0;
 }
@@ -182,7 +182,7 @@ s32 efcBinalStrikeInitHit(efcObj_t *obj)
     v2 = efcBinalStrikeSys;
     obj->index = 4096;
     obj->slot = v1;
-    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return 0;
 }
 

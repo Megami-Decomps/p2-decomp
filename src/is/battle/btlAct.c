@@ -431,7 +431,7 @@ void btlSeqCmdSetEnemyHighlightProc(void)
 
     work = btlUnitWork;
     cur = work->work8E8B104P14;
-    start = (btlActRecoverHpSpWork_t *)work->work8E8B104P14D;
+    start = work->work8E8B104P14D;
     if ((s32)&cur->index >= (s32)start + work->valueC) {
         work->valueD = (s32)cur;
         cur = start;
@@ -458,10 +458,10 @@ btlActRecoverHpSpWork_t *btlActRunTurnProcB(void)
 
   v0 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->index >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v0->work8E8B104P14 = work8E8B104P14D;
   }
@@ -481,7 +481,7 @@ void btlActPlayEffectProc(s32 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -497,7 +497,7 @@ void btlActCmdSkillProcB(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -513,7 +513,7 @@ void btlActCmdSkillProcC(s32 a1, s32 a2)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -529,7 +529,7 @@ void btlSeqAddWaitGaugeTasks(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -548,7 +548,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSetPhase(char a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -575,7 +575,7 @@ void btlActRunTurnProcC(char a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -600,7 +600,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnit(char a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -627,10 +627,10 @@ void btlSeqAddSetUnitLinked(signed char a1)
 
   v1 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->mode >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v1->work8E8B104P14 = work8E8B104P14D;
   }
@@ -650,7 +650,7 @@ void btlSeqAddResetUnitAnim(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -670,10 +670,10 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnitAnim(signed char a1)
 
   v1 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->mode >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v1->work8E8B104P14 = work8E8B104P14D;
   }
@@ -695,7 +695,7 @@ void btlActCmdSkillProcD(s32 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -711,7 +711,7 @@ void btlActCmdAttackProc(char a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -731,7 +731,7 @@ void btlSeqAddStartEffect(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->skillId >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -761,7 +761,7 @@ void btlSeqAddStartEffectProc(char a1, char a2)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -784,7 +784,7 @@ void btlSeqAddStartEffectProcB(char a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -803,7 +803,7 @@ void btlActCmdDefendProc(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -825,10 +825,10 @@ void btlSeqAddReviveUnitProcB(signed char a1)
 
   v1 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->mode >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v1->work8E8B104P14 = work8E8B104P14D;
   }
@@ -848,7 +848,7 @@ void btlSeqAddReviveUnit(s32 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -865,7 +865,7 @@ void btlSeqAddRemoveUnit(s32 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -883,7 +883,7 @@ void btlSeqAddWaitUnitSignal(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -899,7 +899,7 @@ void btlSeqAddWaitUnitAnimEnd(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -918,7 +918,7 @@ void btlSeqAddAddPersonaRankExp(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -941,7 +941,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSelectQuoteUnitProc(u8 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -963,7 +963,7 @@ void btlSeqAddCheckEffectSkipProc(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -982,10 +982,10 @@ void btlActCmdSkillProcF(s16 a1)
 
   v1 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->count >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v1->work8E8B104P14 = work8E8B104P14D;
   }
@@ -1010,7 +1010,7 @@ void btlSeqAddAddItemProc(char a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1061,10 +1061,10 @@ void btlSeqAddSetUnitPos(signed char a1, signed char a2)
 
   v2 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->count >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v2->work8E8B104P14 = work8E8B104P14D;
   }
@@ -1085,7 +1085,7 @@ void btlSeqAddSetStatMod(char a1, char a2)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1103,7 +1103,7 @@ void btlSeqAddFusionEnd(s16 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1123,7 +1123,7 @@ void btlSeqAddSetFusionSpell(s16 queue)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1141,7 +1141,7 @@ void btlSeqAddHalveMoney(s32 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1161,7 +1161,7 @@ void btlSeqAddApplyAilment(char a1, char a2)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -1188,10 +1188,10 @@ u8 *btlSeqAddClearAilment(signed char a1, signed char a2)
 
   v2 = btlUnitWork;
   work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = (btlActRecoverHpSpWork_t *)btlUnitWork->work8E8B104P14D;
+  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
   if ( (s32)&work8E8B104P14->count >= (s32)work8E8B104P14D + btlUnitWork->valueC )
   {
-    btlUnitWork->valueD = (s32)work8E8B104P14;
+    btlUnitWork->valueD = work8E8B104P14;
     work8E8B104P14 = work8E8B104P14D;
     v2->work8E8B104P14 = work8E8B104P14D;
   }
@@ -1229,7 +1229,7 @@ void btlActCmdSkillProcI(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1245,7 +1245,7 @@ void btlActCmdSkillProcJ(void)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1268,7 +1268,7 @@ void btlSeqAddPlayEffect(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->skillId >= (s32)((u8 *)workD + unit->valueC)) {
         unit->valueD = (s32)work;
         work = workD;
@@ -1294,7 +1294,7 @@ void btlSeqAddSkill(s16 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->skillId >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1321,7 +1321,7 @@ void btlSeqAddHpSpRecover(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -1346,7 +1346,7 @@ void btlActRunSkillProc(s16 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }
@@ -1375,7 +1375,7 @@ u8 *btlSeqCmdStartHpChangeProcB(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -1406,7 +1406,7 @@ u8 *btlSeqCmdStartHpChangeProcC(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = (btlActRecoverHpSpWork_t *)unit->work8E8B104P14D;
+    workD = unit->work8E8B104P14D;
     if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
         unit->valueD = (s32)work;
         work = workD;
@@ -1435,7 +1435,7 @@ void btlSeqCmdStartHpChangeProcD(s16 a1)
   p = btlUnitWork->work8E8B104P14;
   if ((s32)&p->seqBuf >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
   {
-    btlUnitWork->valueD = (s32)p;
+    btlUnitWork->valueD = p;
     p = btlUnitWork->work8E8B104P14D;
     btlUnitWork->work8E8B104P14 = p;
   }

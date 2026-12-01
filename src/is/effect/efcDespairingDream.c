@@ -12,7 +12,7 @@ s32 efcReminiscenceWaveInitHit(efcObj_t *obj)
   v1 = efcReminiscenceWaveSlot;
   v2 = efcReminiscenceWaveSys;
   obj->slot = efcReminiscenceWaveSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -48,7 +48,7 @@ s32 efcDelusionChannelingInitHit(efcObj_t *obj)
   v1 = efcDelusionChannelingSlot;
   v2 = efcDelusionChannelingSys;
   obj->slot = efcDelusionChannelingSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -60,9 +60,9 @@ s32 efcDelusionChannelingUpdateHit(efcObj_t *obj)
 INCLUDE_ASM(efcDelusionChannelingHitMain);
 INCLUDE_ASM(efcDespairingDreamInitModel);
 
-s32 efcDespairingDreamInitLight(s32 *elem)
+s32 efcDespairingDreamInitLight(efcSlotElem_t *elem)
 {
-    elem[2] = efcDespairingDreamSlot;
+    elem->slot = efcDespairingDreamSlot;
     return -1;
 }
 

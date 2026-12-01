@@ -81,7 +81,7 @@ s32 efcLastQuakeInitHit(efcObj_t *obj)
     v1 = efcLastQuakeSlot;
     v2 = efcLastQuakeSys;
     obj->slot = efcLastQuakeSlot;
-    ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return -1;
 }
 
@@ -110,7 +110,7 @@ s32 efcCraggyFangUpdateShard(efcObj_t *obj)
         return -1;
     }
     p->scale = obj->index;
-    ((void (*)(sprObj_t *, efcCraggyFangBurst_t *, s32 *))efcCraggyFangSys->checkRunningNop)(
+    efcCraggyFangSys->checkRunningNop(
         p, efcCraggyFangRec, &obj->sprObj);
     return 0;
 }

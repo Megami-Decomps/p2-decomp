@@ -77,7 +77,7 @@ s32 efcMaelstromInitHit(efcMaelstromHit_t *a1)
   s16 v5;
 
   v2 = efcMaelstromSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -96,7 +96,7 @@ s32 efcHeavyRainInitSprite(efcHeavyRainSprite_t *a1)
   s16 v5;
 
   v2 = efcHeavyRainSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -124,9 +124,9 @@ s32 efcBaneSplashUpdateModel(efcBaneSplashModel_t *a1)
 INCLUDE_ASM(efcSkillBaneSplash);
 INCLUDE_ASM(efcBaneSplashInitSprite);
 
-s32 efcBaneSplashInitHit(s32 *elem)
+s32 efcBaneSplashInitHit(efcSlotElem_t *elem)
 {
-    elem[2] = efcBaneSplashSlot;
+    elem->slot = efcBaneSplashSlot;
     return -1;
 }
 

@@ -18,19 +18,17 @@ s32 efcAtomicBufulaUpdateShard_373(efcBufulaUpdateShard373Work_t *a1);
 s32 efcAtomicBufulaInitBlast_373(efcObj_t *obj);
 s32 efcAtomicBufulaUpdateBlast_373(efcObj_t *obj);
 s32 efcSkillAtomicBufula_373(efcSys_t *);
+extern void *efcAtomicBufulaBlast_372;
 extern utlPool_t *efcAtomicBufulaPools_372;
 extern efcSlot_t *efcAtomicBufulaSlot_372;
 extern efcSys_t *efcAtomicBufulaSys_372;
 extern efcSlot_t *efcAtomicBufulaSlotCopy_372;
 extern efcSys_t *efcAtomicBufulaSysCopy_372;
+extern void *efcAtomicBufulaBlast_373;
 extern utlPool_t *efcAtomicBufulaPools_373;
 extern efcSlot_t *efcAtomicBufulaSlot_373;
 extern efcSys_t *efcAtomicBufulaSys_373;
 extern efcSlot_t *efcAtomicBufulaSlotCopy_373;
 extern efcSys_t *efcAtomicBufulaSysCopy_373;
-
-/* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcAtomicBufulaBlast_372;
-extern s32 efcAtomicBufulaBlast_373;
 
 #endif

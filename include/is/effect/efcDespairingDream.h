@@ -17,7 +17,7 @@ s32 efcDelusionChannelingInitHit(efcObj_t *obj);
 s32 efcDelusionChannelingUpdateHit(efcObj_t *obj);
 s32 efcDelusionChannelingHitMain(efcSys_t *);
 s32 efcDespairingDreamInitModel(efcDespairingDreamModel_t *p0);
-s32 efcDespairingDreamInitLight(s32 *elem);
+s32 efcDespairingDreamInitLight(efcSlotElem_t *elem);
 s32 efcDespairingDreamUpdateLight(s16 *elem);
 s32 efcSkillDespairingDream(efcSys_t *);
 s32 efcDespairingDreamInitSprite(efcDespairingDreamSprite_t *);

@@ -19,7 +19,7 @@ s32 efcSuperMegidoUpdateCore_391(efcSuperMegidoUpdateCore391Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcSuperMegidoSys_391->checkRunningNop)(
+    efcSuperMegidoSys_391->checkRunningNop(
         p, efcSuperMegidoBlast_391, 0);
     return 0;
 }

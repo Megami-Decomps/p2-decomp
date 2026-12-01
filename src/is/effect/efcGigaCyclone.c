@@ -25,7 +25,7 @@ s32 efcThunderCrushInitHit(efcThunderCrushHit_t *a1)
   s16 v5;
 
   v2 = efcThunderCrushSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -44,7 +44,7 @@ s32 efcMeltdownInitSprite(efcMeltdownSprite_t *a1)
   s16 v5;
 
   v2 = efcMeltdownSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -60,7 +60,7 @@ s32 efcMeltdownInitHit(efcObj_t *a1)
   v1 = efcMeltdownSlot;
   v2 = efcMeltdownSys;
   a1->slot = efcMeltdownSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return -1;
 }
 
@@ -91,7 +91,7 @@ s32 efcTidalWaveInitSprite(efcTidalWaveSprite_t *a1)
   s16 v5;
 
   v2 = efcTidalWaveSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -107,7 +107,7 @@ s32 efcTidalWaveInitHit(efcObj_t *a1)
     v1 = efcTidalWaveSlot;
     v2 = efcTidalWaveSys;
     a1->slot = efcTidalWaveSlot;
-    ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return -1;
 }
 
@@ -142,7 +142,7 @@ s32 efcGigaCycloneInitHit(efcObj_t *a1)
     v1 = efcGigaCycloneSlot;
     v2 = efcGigaCycloneSys;
     a1->slot = efcGigaCycloneSlot;
-    ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return -1;
 }
 
@@ -187,7 +187,7 @@ s32 efcHellishDesertInitHit(efcHellishDesertHit_t *a1)
   s16 v5;
 
   v2 = efcHellishDesertSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);

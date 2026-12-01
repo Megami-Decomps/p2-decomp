@@ -84,24 +84,16 @@ INCLUDE_ASM(btlTextWorkUpdateProcD);
 INCLUDE_ASM(btlRetLayoutArgAddProc);
 INCLUDE_ASM(btlRetLayoutArgAddProcB);
 
-s32 btlRetLayoutArgAddSet(s32 *a1)
+btlTextListWinRec_t *btlRetLayoutArgAddSet(btlTextListWinCursor_t *a1)
 {
-    s32 result;
-
-    result = *a1 + 24;
-    *a1 = result;
-    return result;
+    return ++a1->ptr;
 }
 
 INCLUDE_ASM(btlRetLayoutArgAddProcC);
 
-s32 btlRetLayoutArgAddSetB(s32 *a1)
+btlTextWorkUpdateWorkF_t *btlRetLayoutArgAddSetB(btlTextWorkUpdateWork_t *a1)
 {
-    s32 result;
-
-    result = *a1 + 28;
-    *a1 = result;
-    return result;
+    return ++a1->ptr;
 }
 
 #ifdef NON_MATCHING
@@ -125,24 +117,16 @@ s32 btlRetLayoutArgAddProcD(btlRetLayoutArgAddProcDWork_t *a1)
 INCLUDE_ASM(btlRetLayoutArgAddProcD);
 #endif
 
-s32 btlRetLayoutArgAddSetC(s32 *a1)
+btlRetLayoutArgAddProcWorkB_t *btlRetLayoutArgAddSetC(btlRetLayoutArgAddProcWork_t *a1)
 {
-    s32 result;
-
-    result = *a1 + 28;
-    *a1 = result;
-    return result;
+    return ++a1->ptr;
 }
 
 INCLUDE_ASM(btlRetLayoutArgAddSetD);
 
-s32 btlRetLayoutArgAddSetE(s32 *a1)
+btlTextListWinRec_t *btlRetLayoutArgAddSetE(btlTextListWinCursor_t *a1)
 {
-    s32 result;
-
-    result = *a1 + 24;
-    *a1 = result;
-    return result;
+    return ++a1->ptr;
 }
 
 #ifdef NON_MATCHING
@@ -171,7 +155,7 @@ INCLUDE_ASM(btlRetLayoutArgAddSetG);
 INCLUDE_ASM(btlRetLayoutArgAddSetH);
 INCLUDE_ASM(btlRetLayoutArg4Add8);
 
-s32 btlRetLayoutArgAddSetI(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9)
+btlFusionCondLayout_t *btlRetLayoutArgAddSetI(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9)
 {
   a9->value = (a1 << 8) | 4;
   a9->valueE = 96;
@@ -182,7 +166,7 @@ s32 btlRetLayoutArgAddSetI(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s1
   a9->valueG = a6;
   a9->valueH = a7;
   a9->valueI = a8;
-  return (s32)&a9[1];
+  return a9 + 1;
 }
 
 s32 btlRetLayoutArgAddSetJ(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s16 a7, s16 a8, btlFusionCondLayout_t *a9)

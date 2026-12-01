@@ -11,6 +11,7 @@ s32 efcSuperMegidoInitBlast_390(efcBlastCore_t *obj);
 s32 efcSuperMegidoUpdateBlast_390(efcBlastCore_t *obj);
 s32 efcSuperMegidoHitMain_390(efcSys_t *);
 extern efcTargetList_t *efcSuperMegidoTargetList_390;
+extern void *efcSuperMegidoPos_390;
 extern utlPool_t *efcSuperMegidoHitPools_390;
 extern efcTargetList_t efcSuperMegidoTargetListBuf_390;
 extern efcSlot_t *efcSuperMegidoSlot_390;
@@ -19,7 +20,6 @@ extern efcSlot_t *efcSuperMegidoSlotCopy_390;
 extern efcSys_t *efcSuperMegidoSysCopy_390;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcSuperMegidoPos_390;
 extern s32 efcSuperMegidoPools_390;
 
 #endif

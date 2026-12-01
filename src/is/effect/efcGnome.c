@@ -146,7 +146,7 @@ s32 efcSylphInitHit(efcSylphHit_t *a1)
   s16 v5;
 
   v2 = efcSylphSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 1, 0);
@@ -204,7 +204,7 @@ s32 efcKingFrostInitShard(efcKingFrostShard_t *a1)
     s16 rot[3];
     s16 id;
 
-    a1->slot = (s32)slot;
+    a1->slot = slot;
     id = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
     a1->sprObj = id;
     sprObjSetAnim(id, 2, 0);
@@ -225,7 +225,7 @@ s32 efcKingFrostInitHit(efcKingFrostHit_t *a1)
   s16 v5;
 
   v2 = efcKingFrostSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 1, 0);

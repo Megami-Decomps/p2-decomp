@@ -42,7 +42,7 @@ s32 efcSkillDarkGrandCrossRetMRun(efcObj_t *obj)
     v2 = efcDarkGrandCrossSys;
     obj->index = 4096;
     obj->slot = v1;
-    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return 0;
 }
 
@@ -93,7 +93,7 @@ s32 efcWheelOfFortuneInitHit(efcWheelOfFortuneHit_t *a1)
   s16 v5;
 
   v2 = efcWheelOfFortuneSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -197,7 +197,7 @@ s32 efcAtomicBufulaUpdateCore_371(efcAtomicBufulaUpdateCore371Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcAtomicBufulaSys_371->checkRunningNop)(
+    efcAtomicBufulaSys_371->checkRunningNop(
         p, efcAtomicBufulaBlast_371, 0);
     return 0;
 }

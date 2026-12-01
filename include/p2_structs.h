@@ -1960,6 +1960,11 @@ typedef struct efcSlot_tag {
     s32 (*valueD)(struct efcSys_tag *sys);
 } efcSlot_t;  /* 0x28, merged 37 */
 #endif
+/* pool element with the effect slot after the header */
+typedef struct efcSlotElem_tag {
+    utlPoolElem_t hdr;
+    efcSlot_t *slot;
+} efcSlotElem_t;  /* 0xc */
 typedef struct efcRec44P4_tag {  /* efcRec44_t.pad_4 */
     u8 unused[0x10];
     s32 buf;  /* 2 */
@@ -2459,8 +2464,8 @@ typedef struct btlUnitWork_tag {  /* IS ptr 8e8b104 / 8f2d604 */
     btlActRecoverHpSpWork_t *work8E8B104P14;  /* 464 */
     btlActRecoverHpSpWork_t *work8E8B104P14B;  /* 14 */
     btlActRecoverHpSpWork_t *work8E8B104P14C;  /* 134 */
-    void *work8E8B104P14D;  /* 157 */
-    s32 valueD;  /* 159 */
+    btlActRecoverHpSpWork_t *work8E8B104P14D;  /* ring base */
+    btlActRecoverHpSpWork_t *valueD;  /* ring wrap mark */
     u8 pad_20[0x4];
     s8 index;  /* 93 */
     u8 pad_25[0x3];
@@ -20631,13 +20636,27 @@ typedef struct fldCmdSETVIEWWork_tag {
     s32 valueD;  /* 2 */
 } fldCmdSETVIEWWork_t;  /* 0x10 */
 
+/* btlTextWork_t list window record and its cursor (btlRetLayoutArgAddSet/SetE step 0x18) */
+typedef struct btlTextListWinRec_tag {
+    s32 flags;
+    s8 state;
+    u8 pad_5[0x13];
+} btlTextListWinRec_t;  /* 0x18 */
+typedef struct btlTextListWinCursor_tag {
+    btlTextListWinRec_t *ptr;
+} btlTextListWinCursor_t;  /* 0x4 */
+
 #ifdef P2_EP
 typedef struct btlRetLayoutArgAddSetDWorkB_tag { u8 pad_0[0x4]; u8 field_4; u8 pad_5[0x3]; } btlRetLayoutArgAddSetDWorkB_t;
 typedef struct btlRetLayoutArgAddSetDWork_tag {
     btlRetLayoutArgAddSetDWorkB_t *ptr;  /* 4 */
 } btlRetLayoutArgAddSetDWork_t;  /* 0x4 */
 #else
-typedef struct btlRetLayoutArgAddSetDWorkB_tag { u8 pad_0[0x4]; u8 field_4; u8 pad_5[0x3]; } btlRetLayoutArgAddSetDWorkB_t;
+typedef struct btlRetLayoutArgAddSetDWorkB_tag {  /* exFont record */
+    u8 pad_0[0x4];
+    s8 field_4;
+    u8 pad_5[0xb];
+} btlRetLayoutArgAddSetDWorkB_t;  /* 0x10 */
 typedef struct btlRetLayoutArgAddSetDWork_tag {
     btlRetLayoutArgAddSetDWorkB_t *ptr;  /* 4 */
 } btlRetLayoutArgAddSetDWork_t;  /* 0x4 */
@@ -20941,7 +20960,7 @@ typedef struct efcLegendSprite2Slot_tag {
 
 typedef struct efcYoungLegendSprite2_tag {
     utlPoolElem_t hdr;
-    efcLegendSprite2Slot_t * slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     s16 scale;  /* 1 */
     s16 sprObj;  /* 1 */
 } efcYoungLegendSprite2_t;  /* 0x10 */
@@ -21164,7 +21183,7 @@ typedef struct evtTkEffectLoadFileWork_tag {
 
 typedef struct efcField04Sprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 4 */
 } efcField04Sprite_t;  /* 0x10 */
@@ -21666,7 +21685,7 @@ typedef struct efcMalaquaHit_tag {
 #else
 typedef struct efcMalaquaHit_tag {
     u8 pad_0[0x8];
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMalaquaHit_t;  /* 0x10 */
@@ -22101,7 +22120,7 @@ typedef struct efcGnomeRock_tag {
 
 typedef struct efcKingFrostShard_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
     s16 offset;  /* 2 */
@@ -22964,14 +22983,14 @@ typedef struct efcFreidyneParticle_tag {
 
 typedef struct efcPoismaSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcPoismaSprite_t;  /* 0x10 */
 
 typedef struct efcBalzacSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcBalzacSprite_t;  /* 0x10 */
@@ -23990,28 +24009,28 @@ typedef struct efcMagaruShard_tag {
 
 typedef struct efcMagnadyneHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMagnadyneHit_t;  /* 0x10 */
 
 typedef struct efcMamagnaHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMamagnaHit_t;  /* 0x10 */
 
 typedef struct efcMamagnaraHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMamagnaraHit_t;  /* 0x10 */
 
 typedef struct efcMamagnadyneHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMamagnadyneHit_t;  /* 0x10 */
@@ -24054,28 +24073,28 @@ typedef struct efcPulinpaShard_tag {
 
 typedef struct efcPosumudiSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcPosumudiSprite_t;  /* 0x10 */
 
 typedef struct efcKotoludiSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcKotoludiSprite_t;  /* 0x10 */
 
 typedef struct efcPatraSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcPatraSprite_t;  /* 0x10 */
 
 typedef struct efcMePatraSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMePatraSprite_t;  /* 0x10 */
@@ -24089,7 +24108,7 @@ typedef struct efcRecarmdraTarget_tag {
 
 typedef struct efcNuclearMissileHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcNuclearMissileHit_t;  /* 0x10 */
@@ -24181,21 +24200,21 @@ typedef struct efcBrightJudgementSprite_tag {
 
 typedef struct efcBrightJudgementHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcBrightJudgementHit_t;  /* 0x10 */
 
 typedef struct efcBlowAKissHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcBlowAKissHit_t;  /* 0x10 */
 
 typedef struct efcSummonSpiritsHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcSummonSpiritsHit_t;  /* 0x10 */
@@ -24256,7 +24275,7 @@ typedef struct efcSharpshootModel_tag {
 
 typedef struct efcSonicBulletSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcSonicBulletSprite_t;  /* 0x10 */
@@ -28248,14 +28267,14 @@ typedef struct gteRotMatrixZfWork_tag {
 
 typedef struct efcHieroglypheinHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcHieroglypheinHit_t;  /* 0x10 */
 
 typedef struct efcDarkThunderInfernoHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcDarkThunderInfernoHit_t;  /* 0x10 */
@@ -28294,7 +28313,7 @@ typedef struct efcHydroBoostSprite_tag {
 
 typedef struct efcGodHandHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcGodHandHit_t;  /* 0x10 */
@@ -28356,21 +28375,21 @@ typedef struct efcOhmFade_tag {
 
 typedef struct efcDestructionSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcDestructionSprite_t;  /* 0x10 */
 
 typedef struct efcLowEndBreakerInitHitWork_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcLowEndBreakerInitHitWork_t;  /* 0x10 */
 
 typedef struct efcHighEndCrusherInitHitWork_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcHighEndCrusherInitHitWork_t;  /* 0x10 */
@@ -28414,7 +28433,7 @@ typedef struct efcSylphModel_tag {
 
 typedef struct efcSylphHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcSylphHit_t;  /* 0x10 */
@@ -28446,7 +28465,7 @@ typedef struct efcKingFrostModel_tag {
 
 typedef struct efcKingFrostHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcKingFrostHit_t;  /* 0x10, merged 2 */
@@ -28521,14 +28540,14 @@ typedef struct efcMegalofireModel_tag {
 
 typedef struct efcMaelstromHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMaelstromHit_t;  /* 0x10 */
 
 typedef struct efcHeavyRainSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcHeavyRainSprite_t;  /* 0x10 */
@@ -28590,7 +28609,7 @@ typedef struct efcIceCrushModel_tag {
 
 typedef struct efcIceCrushHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcIceCrushHit_t;  /* 0x10 */
@@ -28601,7 +28620,7 @@ typedef struct efcIceCrushHit_tag {
 
 typedef struct efcThunderBlastHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcThunderBlastHit_t;  /* 0x10 */
@@ -28675,7 +28694,7 @@ typedef struct efcKillerWindSprite_tag {
 
 typedef struct efcHurricaneHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcHurricaneHit_t;  /* 0x10 */
@@ -28710,7 +28729,7 @@ typedef struct efcNovaKaiserModel_tag {
 
 typedef struct efcDarkVerdictHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcDarkVerdictHit_t;  /* 0x10 */
@@ -28724,7 +28743,7 @@ typedef struct efcFeralStepHit_tag {
 
 typedef struct efcMirageHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMirageHit_t;  /* 0x10 */
@@ -28780,7 +28799,7 @@ typedef struct efcDarkYoungLegendHit_tag {
 
 typedef struct efcDarkMamagnaHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcDarkMamagnaHit_t;  /* 0x10 */
@@ -28933,21 +28952,21 @@ typedef struct efcMegatonSprite_tag {
 
 typedef struct efcMegatonHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcMegatonHit_t;  /* 0x10 */
 
 typedef struct efcChillDrillSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcChillDrillSprite_t;  /* 0x10 */
 
 typedef struct efcChillDrillFlash_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcChillDrillFlash_t;  /* 0x10 */
@@ -29010,14 +29029,14 @@ typedef struct efcWheelOfFortuneModel_tag {
 
 typedef struct efcWheelOfFortuneHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcWheelOfFortuneHit_t;  /* 0x10 */
 
 typedef struct efcMeltdownSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMeltdownSprite_t;  /* 0x10 */
@@ -29039,7 +29058,7 @@ typedef struct efcHellFlowerModel_tag {
 
 typedef struct efcTidalWaveSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcTidalWaveSprite_t;  /* 0x10 */
@@ -29061,7 +29080,7 @@ typedef struct efcGigaCycloneModel_tag {
 
 typedef struct efcHellishDesertHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcHellishDesertHit_t;  /* 0x10 */
@@ -29082,7 +29101,7 @@ typedef struct efc28MansionsModel_tag {
 
 typedef struct efc4ShuraSlashSprite2_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     s16 sprObj;  /* 2 */
 } efc4ShuraSlashSprite2_t;  /* 0x10 */
@@ -34196,7 +34215,7 @@ typedef struct btlActGetHpDamageWork_tag {
 
 typedef struct efcThunderCrushHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcThunderCrushHit_t;  /* 0x10 */
@@ -34281,28 +34300,28 @@ typedef struct efcRInitHit409Work_tag {
 
 typedef struct efcRInitSprite428Work_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcRInitSprite428Work_t;  /* 0x10 */
 
 typedef struct efcTranquilizerSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcTranquilizerSprite_t;  /* 0x10 */
 
 typedef struct efcEnergyDrinkSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcEnergyDrinkSprite_t;  /* 0x10 */
 
 typedef struct efcOhnusaSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 scale;  /* 1 */
     u16 sprObj;  /* 1 */
 } efcOhnusaSprite_t;  /* 0x10 */
@@ -35562,7 +35581,7 @@ typedef struct efcDestructionTarget_tag {
 
 typedef struct efcFloralProfusionHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u8 slotUnused[0x4];
 } efcFloralProfusionHit_t;  /* 0x10 */
 

@@ -34,7 +34,7 @@ s32 efcChillDrillInitSprite(efcChillDrillSprite_t *a1)
   s16 v5;
 
   v2 = efcChillDrillSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -52,7 +52,7 @@ s32 efcChillDrillInitFlash(efcChillDrillFlash_t *a1)
   s16 v5;
 
   v2 = efcChillDrillSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 2, 0);

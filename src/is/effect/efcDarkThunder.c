@@ -13,7 +13,7 @@ s32 efcDarkThunderInfernoInitHit(efcDarkThunderInfernoHit_t *a1)
   s16 v5;
 
   v2 = efcDarkThunderInfernoSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 1, 0);
@@ -65,7 +65,7 @@ s32 efcUnseasonableBloomInitHit(efcObj_t *obj)
   v1 = efcUnseasonableBloomSlot;
   v2 = efcUnseasonableBloomSys;
   obj->slot = efcUnseasonableBloomSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -87,7 +87,7 @@ s32 efcFloralProfusionInitHit(efcFloralProfusionHit_t *a1)
   v1 = efcFloralProfusionSlot;
   v2 = efcFloralProfusionSys;
   a1->slot = efcFloralProfusionSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -130,7 +130,7 @@ s32 efcRInitHit_164(efcObj_t *obj)
   v1 = efcRSlot_164;
   v2 = efcRSys_164;
   obj->slot = efcRSlot_164;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 

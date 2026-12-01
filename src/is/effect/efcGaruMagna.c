@@ -157,7 +157,7 @@ s32 efcMagnadyneInitHit(efcMagnadyneHit_t *a1)
   s16 v5;
 
   v2 = efcMagnadyneSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -178,7 +178,7 @@ s32 efcMamagnaInitHit(efcMamagnaHit_t *a1)
   s16 v5;
 
   v2 = efcMamagnaSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -198,7 +198,7 @@ s32 efcMamagnaraInitHit(efcMamagnaraHit_t *a1)
   s16 v5;
 
   v2 = efcMamagnaraSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);
@@ -219,7 +219,7 @@ s32 efcMamagnadyneInitHit(efcMamagnadyneHit_t *a1)
   s16 v5;
 
   v2 = efcMamagnadyneSlot;
-  a1->slot = (s32)v2;
+  a1->slot = v2;
   v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
   a1->sprObj = v5;
   sprObjSetAnim(v5, 0, 0);

@@ -94,7 +94,7 @@ s32 efcSwiftStrikeInitHit(efcObj_t *obj)
   v1 = efcSwiftStrikeSlot;
   v2 = efcSwiftStrikeSys;
   obj->slot = efcSwiftStrikeSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 

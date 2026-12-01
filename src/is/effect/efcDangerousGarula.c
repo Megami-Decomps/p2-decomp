@@ -18,7 +18,7 @@ s32 efcDangerousGarulaUpdateCore_374(efcGarulaUpdateCore374Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_374->checkRunningNop)(
+    efcDangerousGarulaSys_374->checkRunningNop(
         p, efcDangerousGarulaPos_374, 0);
     return 0;
 }
@@ -42,7 +42,7 @@ s32 efcDangerousGarulaUpdateCore_375(efcGarulaUpdateCore374Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_375->checkRunningNop)(
+    efcDangerousGarulaSys_375->checkRunningNop(
         p, efcDangerousGarulaPos_375, 0);
     return 0;
 }
@@ -66,7 +66,7 @@ s32 efcDangerousGarulaUpdateCore_376(efcGarulaUpdateCore376Work_t *a1)
         return -1;
     }
     p->scale = a1->scale;
-    ((void (*)(sprObj_t *, s32 *, u32))efcDangerousGarulaSys_376->checkRunningNop)(
+    efcDangerousGarulaSys_376->checkRunningNop(
         p, efcDangerousGarulaPos_376, 0);
     return 0;
 }

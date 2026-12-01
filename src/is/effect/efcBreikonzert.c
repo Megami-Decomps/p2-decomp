@@ -49,7 +49,7 @@ s32 efcTripleDownUpdateSprite(efcTripleDownSprite_t *a1)
         sprObjFree(idx);
         return -1;
     }
-    ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcTripleDownSys->checkRunningNopB)(
+    efcTripleDownSys->checkRunningNopB(
         obj, &efcTripleDownSys->rec[0][0].efcRec44S24, &a1->valueC);
     return 0;
 }
@@ -73,7 +73,7 @@ s32 efcSharpshootUpdateSprite(efcSharpshootSprite_t *a1)
         sprObjFree(idx);
         return -1;
     }
-    ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcSharpshootSys->checkRunningNopB)(
+    efcSharpshootSys->checkRunningNopB(
         obj, &efcSharpshootSys->rec[0][0].efcRec44S24, &a1->valueC);
     return 0;
 }

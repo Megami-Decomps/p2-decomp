@@ -8,7 +8,7 @@ s32 efcBlackHoleInitParticle(efcBlackHoleInitParticleWork_t *a1);
 s32 efcBlackHoleUpdateParticle(efcBlackHoleUpdateParticleWork_t *a1);
 s32 efcBlackHoleInitHole(efcBlackHoleHole_t *a1);
 s32 efcBlackHoleUpdateHole(efcObj_t *obj);
-s32 efcBlackHoleInitLight(s32 *elem);
+s32 efcBlackHoleInitLight(efcSlotElem_t *elem);
 s32 efcBlackHoleUpdateLight(efcObj_t *obj);
 s32 efcSkillBlackHole(efcSys_t *);
 void efcBlackHoleDrawSprite(s32 *ctx);

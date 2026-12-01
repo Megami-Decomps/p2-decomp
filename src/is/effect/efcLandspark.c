@@ -18,7 +18,7 @@ s32 efcLoiseauDeFeuInitHit(efcObj_t *obj)
   v1 = efcLoiseauDeFeuSlot;
   v2 = efcLoiseauDeFeuSys;
   obj->slot = efcLoiseauDeFeuSlot;
-  ((void (*)(u32, u32))v2->checkRunningNopCB)(v1->group, v1->index);
+  v2->checkRunningNopCB(v1->group, v1->index);
   return 0;
 }
 
@@ -98,7 +98,7 @@ s32 efcLandsparkInitHit(efcObj_t *obj)
     v2 = efcLandsparkSys;
     obj->index = 4096;
     obj->slot = v1;
-    ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
+    v2->checkRunningNopCB(v1->group, v1->index);
     return 0;
 }
 
