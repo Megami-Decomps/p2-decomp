@@ -1,5 +1,6 @@
 #include "common.h"
 #include "field/fldChara.h"
+#include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -96,7 +97,27 @@ INCLUDE_ASM(fldDrawObjsProcD);
 
 INCLUDE_ASM(fldDrawObjsCalcD);
 INCLUDE_ASM(fldDrawObjsProcE);
+
+#ifdef NON_MATCHING
+/* 1 of 19 words differ: 1 word, symbol only: target j names the alabel func_089AC478 inside the function (same address as ours, +0x24); code identical. Needs the alabel removed from the asm or the check to accept it */
+u8 *fldDrawObjsProcF(void)
+{
+    u8 *p;
+    s32 i;
+
+    p = unkWork7Copy->movePool[0];
+    for (i = 32; i != 0; i--, p += 56) {
+        if (*p == 0) {
+            *p = 1;
+            return p;
+        }
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM(fldDrawObjsProcF);
+#endif
+
 INCLUDE_ASM(fldDrawObjsProcG);
 INCLUDE_ASM(fldDrawObjsProcH);
 INCLUDE_ASM(fldDrawObjsProcI);

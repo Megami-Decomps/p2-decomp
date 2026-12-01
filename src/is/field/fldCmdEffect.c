@@ -26,7 +26,16 @@ void fldCmd_ENDMOVIE(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_WALKSE);
-INCLUDE_ASM(fldCmd_WALKDEF);
+
+void fldCmd_WALKDEF(s32 *a1, u8 *a2)
+{
+    fldDrawObjsWork_t *CharaObj;
+
+    CharaObj = scrGetArgValue(*a1);
+    fldCmdWALKDEFSet(CharaObj);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_WALKALL);
 INCLUDE_ASM(fldCmd_WALKONHIT);
 INCLUDE_ASM(fldCmd_EXPTEFLW);

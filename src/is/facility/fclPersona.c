@@ -53,7 +53,11 @@ void cdsExitInit(void)
 {
 }
 
-INCLUDE_ASM(cdsExitUpdate);
+void cdsExitUpdate(void)
+{
+    cdsBuyInputState = 7;
+    menuSetMoneyDelta(0);
+}
 
 void cdsEndInit(void)
 {
@@ -132,7 +136,27 @@ INCLUDE_ASM(cdsPlayInit);
 INCLUDE_ASM(stsSetupPersona_0);
 INCLUDE_ASM(fclPersonaSwapClearWork);
 INCLUDE_ASM(fclPersonaSwapInit);
+
+#ifdef NON_MATCHING
+/* 6 of 47 words differ: 6 off: retail reuses the prev load from the ==7 compare for the update index (move v0,v1), ours reloads; tried init local, s32 state local with else, duplicated return (worse, 38-45 off) */
+s32 fclPersonaSwapMain(void)
+{
+    s32 (*init)(void);
+
+    if (fclPersonaSwapPrevState != fclPersonaSwapState) {
+        init = fclPersonaSwapStateTable[fclPersonaSwapState].init;
+        fclPersonaSwapPrevState = fclPersonaSwapState;
+        init();
+        if (fclPersonaSwapPrevState == 7) {
+            return shopReturnToMenu();
+        }
+    }
+    return fclPersonaSwapStateTable[fclPersonaSwapPrevState].update(0);
+}
+#else
 INCLUDE_ASM(fclPersonaSwapMain);
+#endif
+
 INCLUDE_ASM(fclPersonaSwapStartInit);
 
 void fclPersonaSwapStartUpdate(void)

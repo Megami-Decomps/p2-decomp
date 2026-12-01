@@ -141,7 +141,15 @@ void emtResetCameraSpeed(void)
 }
 
 INCLUDE_ASM(emtMoveCamera);
-INCLUDE_ASM(emtSetCameraSpeed);
+
+s32 emtSetCameraSpeed(s32 speed)
+{
+    s32 old = emtCameraSpeed;
+
+    emtCameraSpeed = speed;
+    return old;
+}
+
 INCLUDE_ASM(emtGetItemParam);
 
 void emtGetItemParamNop(void)

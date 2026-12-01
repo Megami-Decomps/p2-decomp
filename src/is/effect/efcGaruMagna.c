@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "effect/efcGaruMagna.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcSkillMalaqua);
 INCLUDE_ASM(efcMalaquaInitHit);
@@ -39,7 +40,37 @@ INCLUDE_ASM(efcMagnaInitHit);
 #endif
 
 INCLUDE_ASM(efcMagnaInitShard);
+
+#ifdef NON_MATCHING
+/* 9 of 61 words differ: 9 words: offset sums in u16 locals (x, y, then valueD direct) as pseudocode; retail loads BurstOffset[2],[1],[0] and stores D, buf, C; ours loads [0],[1],[2]. Tried direct stores (23), z/x/y locals (10), s32 locals */
+s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
+{
+    s16 id = a1->sprObj;
+    sprObj_t *obj = &fldCharaSprPool->obj[id];
+    efcSys_t *sys;
+    efcMagnaUpdateShardWorkB_t *ptr;
+    u16 x;
+    u16 y;
+
+    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
+        sprObjFree(id);
+        return -1;
+    }
+    sys = efcMagnaSys;
+    ptr = a1->ptr;
+    x = efcMagnaBurstOffset[0] + a1->valueE;
+    y = efcMagnaBurstOffset[1] + a1->valueF;
+    a1->valueD = efcMagnaBurstOffset[2] + a1->valueG;
+    a1->buf = x;
+    a1->valueC = y;
+    obj->scale = a1->scale;
+    sys->checkRunningNop(obj, &(sys->rec + ptr->group * 16)[ptr->index].efcRec44P4, &a1->buf);
+    return 0;
+}
+#else
 INCLUDE_ASM(efcMagnaUpdateShard);
+#endif
+
 INCLUDE_ASM(efcSkillMagna);
 INCLUDE_ASM(efcMagnaUpdateHit);
 INCLUDE_ASM(efcMagnaraRotateVec);

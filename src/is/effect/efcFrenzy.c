@@ -195,7 +195,22 @@ s32 efcLastResortUpdateModel(efcHamaModel_t *a1)
 }
 
 INCLUDE_ASM(efcLastResortInitSprite);
-INCLUDE_ASM(efcLastResortUpdateSprite);
+
+s32 efcLastResortUpdateSprite(efcObj_t *obj)
+{
+    s32 idx;
+    sprObj_t *p;
+
+    idx = obj->index;
+    p = &fldCharaSprPool->obj[idx];
+    if (!p->sprObjCreateState || p->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    efcLastResortSys->checkRunningNopB(p, &efcLastResortSys->rec[0].efcRec44S24, NULL);
+    return 0;
+}
+
 INCLUDE_ASM(efcLastResortInitFade);
 INCLUDE_ASM(efcLastResortUpdateFade);
 INCLUDE_ASM(efcLastResortInitVanish);

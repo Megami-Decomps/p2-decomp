@@ -27,4 +27,28 @@ s32 efcPoismaInitSprite(efcPoismaSprite_t *a1)
 }
 
 INCLUDE_ASM(efcPoismaUpdateSprite);
+
+#ifdef NON_MATCHING
+/* 14 of 49 words differ: 14 (12 reg-only): globals stores + slot copy reassigned in the if (efcSalamanderHitMain shape); copy takes a3 and sys t0 (retail copy v0, sys a3). Copy at top: 40 */
+s32 efcSkillPoisma(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+
+    efcPoismaSys = sys;
+    efcPoismaSlotCur = sys->slotCur;
+    slot = sys->slotCur;
+    efcSlotBG = sys->slotCur;
+    efcSysBG = sys;
+    if (slot->frame == 0) {
+        efcSysBG->alloc(32);
+        utlPoolInit(efcSlotBG->pool, 1, 16, efcPoismaInitSprite, efcPoismaUpdateSprite);
+        utlPoolAlloc(efcSlotBG->pool);
+        efcSysBG->playSe(0);
+        slot = efcSlotBG;
+    }
+    utlPoolUpdate(slot->pool);
+    return utlPoolCount(efcSlotBG->pool) != 0;
+}
+#else
 INCLUDE_ASM(efcSkillPoisma);
+#endif

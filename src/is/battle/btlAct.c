@@ -4,6 +4,7 @@
 #include "battle/btlMain.h"
 #include "battle/btlPreload.h"
 #include "battle/btlText.h"
+#include "battle/frmForm.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
@@ -39,7 +40,36 @@ s32 btlTextWorkCloseIndex(s32 a1)
 INCLUDE_ASM(btlTextWorkCloseIndexSet);
 INCLUDE_ASM(btlMenuSetTargetMark);
 INCLUDE_ASM(btlMenuDrawTargetMark);
+
+#ifdef NON_MATCHING
+/* 39 of 50 words differ: 39 words; retail loop uses bnezl on --v1 with the stride-84 load in the delay; loop rotation differs (try while (v1) form) */
+void btlLinkMemberTextWorks(void)
+{
+    s32 v0 = 0;
+    s32 v1 = 6;
+    sysGameRec_t *v2 = btlMemberRecTable;
+    u32 i;
+    u32 *v4;
+    s32 j;
+
+    for (i = btlMemberRecTable->flags;; i = v2->flags) {
+        --v1;
+        ++v2;
+        if (i & 1)
+            v0 += (i >> 4) & 1;
+        if (!v1)
+            break;
+    }
+    if (v0 > 0) {
+        v4 = &btlMemberTextWorkTable;
+        for (j = 0; j != v0; ++j)
+            btlLinkTextWork(&btlTextWorkBase[164 * *v4++]);
+    }
+}
+#else
 INCLUDE_ASM(btlLinkMemberTextWorks);
+#endif
+
 INCLUDE_ASM(btlCloseMemberTextWorks);
 INCLUDE_ASM(btlDrawActOrderUnit);
 INCLUDE_ASM(btlDrawActOrder);
@@ -652,7 +682,23 @@ void btlSeqAddStartEffectProc(char a1, char a2)
 INCLUDE_ASM(btlSeqAddStartEffectProc);
 #endif
 
-INCLUDE_ASM(btlSeqAddStartEffectProcB);
+void btlSeqAddStartEffectProcB(char a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 17;
+  p->seqValue = 1;
+  p->index = a1;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+}
+
 INCLUDE_ASM(btlSeqAddReviveUnitUpdate);
 
 void btlActCmdDefendProc(void)
@@ -842,7 +888,25 @@ INCLUDE_ASM(btlSeqAddSetUnitPos);
 INCLUDE_ASM(btlSeqAddSetStatMod);
 INCLUDE_ASM(btlSeqAddFusionEnd);
 INCLUDE_ASM(btlSeqAddSetUnitState);
-INCLUDE_ASM(btlSeqAddSetFusionSpell);
+
+void btlSeqAddSetFusionSpell(s16 queue)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 52;
+  p->seqValue = 2;
+  p->index = queue;
+  p->mode = queue >> 8;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 4);
+}
+
 INCLUDE_ASM(btlSeqAddHalveMoney);
 
 #ifdef NON_MATCHING
@@ -1045,7 +1109,24 @@ INCLUDE_ASM(btlSeqCmdStartHpChangeProcC);
 #endif
 
 INCLUDE_ASM(btlSeqCmdStartHpChangeProcD);
+
+#ifdef NON_MATCHING
+/* 3 of 47 words differ: nonmatch 2: btlUnitWork.index read as s8 (lb, header u8); frmUnit.unitsFlags read as u16 (lhu, header word); fix those types */
+s32 btlSeqCmd_StartHpChange(void)
+{
+    s32 v0;
+
+    v0 = (s16)((btlUnitWork->work8E8B104P14C->mode << 8) | btlUnitWork->work8E8B104P14C->index);
+    frmStartHpChange(btlUnitWork->index, (btlUnitWork->work8E8B104P14C->mode << 8) | btlUnitWork->work8E8B104P14C->index);
+    if ((frmUnitWork->unit[btlUnitWork->index].unitsFlags & 0x1E) != 2 || v0 <= 0)
+        return 1;
+    btlDrawAllocPrimNopC(v0);
+    return 1;
+}
+#else
 INCLUDE_ASM(btlSeqCmd_StartHpChange);
+#endif
+
 INCLUDE_ASM(btlSeqCmd_AddHpMax);
 INCLUDE_ASM(btlSeqCmdTableProcId2);
 
@@ -1078,7 +1159,26 @@ INCLUDE_ASM(btlSeqCmd_PlayVoiceAnim);
 INCLUDE_ASM(btlSeqCmd_FusionAction);
 INCLUDE_ASM(btlSeqCmd_WaitUnitAnimEnd);
 INCLUDE_ASM(btlSeqCmd_AddPersonaRankExp);
+
+#ifdef NON_MATCHING
+/* 2 of 47 words differ: 2 off, header types: frmUnit_t.unitsFlags read lhu (u16, as btlCheckEnemyUnit); frmStartSpChange arg 1 passed lb (s8), header u8 gives lbu (callee itself does andi) */
+s32 btlSeqCmd_StartSpChange(void)
+{
+    btlActRecoverHpSpWork_t *p;
+    s16 sp;
+
+    p = btlUnitWork->work8E8B104P14C;
+    sp = (p->mode << 8) | p->index;
+    frmStartSpChange(btlUnitWork->index, sp);
+    if ((frmUnitWork->unit[(u8)btlUnitWork->index].unitsFlags & 0x1E) == 2 && sp > 0) {
+        btlDrawAllocPrimNopC(sp);
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(btlSeqCmd_StartSpChange);
+#endif
+
 INCLUDE_ASM(btlSeqCmd_AddSpMax);
 INCLUDE_ASM(btlSeqCmdTableProcId46);
 INCLUDE_ASM(btlSeqCmd_SetStatMod);
@@ -1300,7 +1400,23 @@ s32 btlAilmentApply_Tetraja(btlAilmentApplyTableWork_t *a1)
     return result;
 }
 
+#ifdef NON_MATCHING
+/* 8 of 7 words differ: gap closed (IS struct btlAilmentApplyTableTetrakarn_t); 8 words: retail keeps the work pointer in v0 (returned as &flags), ours puts it in v1 and adds a move */
+s32 *btlAilmentApply_AlphaBlaster(btlAilmentApplyTableWork_t *a1)
+{
+    btlAilmentApplyTableTetrakarn_t *result;
+    s32 flags;
+
+    result = a1->tetrakarn;
+    flags = result->flags;
+    result->turns[3] = 8;
+    result->flags = flags | 8;
+    return &result->flags;
+}
+#else
 INCLUDE_ASM(btlAilmentApply_AlphaBlaster);
+#endif
+
 INCLUDE_ASM(btlAilmentApply_OmegaCluster);
 INCLUDE_ASM(btlAilmentApply_Diamai);
 
@@ -1527,7 +1643,12 @@ s32 btlActStart_Mediamai(u8 *a1, signed char a2, signed char a3)
 INCLUDE_ASM(btlActStart_Mediamai);
 #endif
 
-INCLUDE_ASM(btlActStart_Diamai);
+s32 btlActStart_Diamai(u8 *a1, s8 a2, s8 a3)
+{
+    btlAddActResult(2, a1, a2, a3, 22, 5);
+    return 1;
+}
+
 INCLUDE_ASM(btlActStartDiamaiProc);
 INCLUDE_ASM(btlActStart_Armageddon);
 INCLUDE_ASM(btlActStart_DeathsRoulette);
@@ -1654,7 +1775,11 @@ s32 btlActStart_LastQuake(u8 *a1, s8 a2, s8 a3)
     return btlActCalcSkillDamage(12, a1, a2, a3);
 }
 
-INCLUDE_ASM(btlActStart_BlazingBurst);
+s32 btlActStart_BlazingBurst(u8 *a1, s8 a2, s8 a3)
+{
+    return btlActCalcSkillDamage(8, a1, a2, a3);
+}
+
 INCLUDE_ASM(btlActStart_MegaBlaze);
 INCLUDE_ASM(btlActStart_IceCrush);
 INCLUDE_ASM(btlActStart_Stiti);

@@ -7,6 +7,7 @@
 #include "field/fldCmd.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldMain.h"
+#include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(fldCmd_WaitBgm);
@@ -16,7 +17,15 @@ INCLUDE_ASM(fldCmdTableProcId212);
 INCLUDE_ASM(fldCmdTableSetId213);
 INCLUDE_ASM(fldCmdTableProcId214);
 INCLUDE_ASM(fldCmdTableSetId215);
-INCLUDE_ASM(fldCmdTableProcId218);
+
+void fldCmdTableProcId218(s32 *a1, u8 *a2)
+{
+    s32 *v3;
+
+    v3 = &scrWork->vars[*a1];
+    *v3 = itemGetPersonaMax(a1[1]);
+    *a2 = 3;
+}
 
 void fldCmd_StartTimer(s32 *a1, u8 *a2)
 {

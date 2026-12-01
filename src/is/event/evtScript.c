@@ -644,7 +644,16 @@ void fldCmd_HPREC(s16 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmdTableProcId123);
-INCLUDE_ASM(fldCmd_SPREC);
+
+void fldCmd_SPREC(s16 *a1, u8 *a2)
+{
+    sysGameRec_t *MemberRec;
+
+    MemberRec = fldGetMemberRec(*a1);
+    MemberRec->sp = fldGetMemberRecCalc(*a1, 6);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_STCHG);
 INCLUDE_ASM(fldCmd_STREC);
 INCLUDE_ASM(fldCmd_EQUIP);

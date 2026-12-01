@@ -325,7 +325,35 @@ INCLUDE_ASM(cmbDrawMovePolyFT3);
 INCLUDE_ASM(cmbDrawMovePolyF4);
 INCLUDE_ASM(cmbDrawMovePolyF3);
 INCLUDE_ASM(cmbTransformObjVertex);
+
+#ifdef NON_MATCHING
+/* 43 of 49 words differ: 43 words; retail entry is bgtz with s-reg saves s0-s4, not a blez skip; loop shape differs */
+void cmbTransformPolyFT4(u16 *prims, s32 verts, s32 count, void *obj)
+{
+    u16 *v7 = prims;
+    s32 v8;
+    u16 i;
+    u16 v10;
+
+    if (count > 0) {
+        v8 = 0;
+        for (i = prims[11];; i = v7[11]) {
+            cmbTransformObjVertex((SVECTOR *)verts, i, (fldMapObj_t *)obj);
+            cmbTransformObjVertex((SVECTOR *)verts, v7[12], (fldMapObj_t *)obj);
+            cmbTransformObjVertex((SVECTOR *)verts, v7[13], (fldMapObj_t *)obj);
+            v10 = v7[14];
+            ++v8;
+            v7 += 16;
+            cmbTransformObjVertex((SVECTOR *)verts, v10, (fldMapObj_t *)obj);
+            if (count == v8)
+                break;
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmbTransformPolyFT4);
+#endif
+
 INCLUDE_ASM(cmbTransformPolyFT3);
 INCLUDE_ASM(cmbTransformPolyF4);
 INCLUDE_ASM(cmbTransformPolyF3);

@@ -139,7 +139,22 @@ INCLUDE_ASM(efcMyriadArrowsInitSprite);
 INCLUDE_ASM(efcBreikonzertRotateVec);
 INCLUDE_ASM(efcBreikonzertInitAttack);
 INCLUDE_ASM(efcBreikonzertUpdateAttack);
-INCLUDE_ASM(efcBreikonzertUpdateShot);
+
+s32 efcBreikonzertUpdateShot(efcBreikonzertShot_t *a1)
+{
+    s16 idx;
+    sprObj_t *obj;
+
+    idx = a1->sprObj;
+    obj = &fldCharaSprPool->obj[idx];
+    if (!obj->sprObjCreateState || obj->sprObjCreateState == 3) {
+        sprObjFree(idx);
+        return -1;
+    }
+    efcBreikonzertSys->checkRunningNop(obj, &efcBreikonzertSys->rec[0].efcRec44S24, &a1->vx);
+    return 0;
+}
+
 INCLUDE_ASM(efcBreikonzertUpdateShard);
 INCLUDE_ASM(efcSkillBreikonzert);
 INCLUDE_ASM(efcBreikonzertInitHit);
