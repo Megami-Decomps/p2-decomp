@@ -138,7 +138,12 @@ void cdsPlayStateInitNopId2(void)
 }
 
 INCLUDE_ASM(cdsPlayGenreUpdate);
-INCLUDE_ASM(cdsPlayListInit);
+
+void cdsPlayListInit(void)
+{
+    menuMoneyWinSetText(cdsPlayListHelp);
+}
+
 INCLUDE_ASM(cdsPlayListUpdate);
 INCLUDE_ASM(cdsPlayStartCdInit);
 INCLUDE_ASM(cdsPlayStartCdUpdate);

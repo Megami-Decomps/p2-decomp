@@ -3,6 +3,7 @@
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "debug/dbgMenu.h"
+#include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
@@ -260,7 +261,18 @@ INCLUDE_ASM(menuWinUpdateOpenUpdate);
 INCLUDE_ASM(menuWinUpdateOpen);
 INCLUDE_ASM(drawButtonPromptProc);
 INCLUDE_ASM(drawButtonPromptProcB);
-INCLUDE_ASM(drawButtonPrompt);
+
+void drawButtonPrompt(u32 p1, s32 a2, s32 a3, s32 index)
+{
+    s32 i;
+    s32 x = (s16)(menuBarMoves[0].x >> 16) + a2;
+    s32 y = (s16)(menuBarMoves[0].y >> 16) + a3;
+    menuPromptSprite_t *spr = drawButtonPromptTable[index];
+
+    for (i = 0; i != 2; i++, spr++) {
+        drawCmdCreateSprite(spr->tex, p1, -1, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
+    }
+}
 
 drawCmd_t *menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5)
 {
@@ -295,8 +307,8 @@ INCLUDE_ASM(btlDrawLabelFrame);
 INCLUDE_ASM(btlResultDrawExpBar);
 
 #ifdef NON_MATCHING
-/* 38 of 42 words differ: shape right but loaded *a1 goes to v1 and return needs a move; retail loads v0 and returns it. Tried two forms */
-u32 menuUpdateCursorBlink(u32 *a1)
+/* 38 of 42 words differ: param s32 * per header; v0/v1 return register shape */
+u32 menuUpdateCursorBlink(s32 *a1)
 {
     u32 result;
     s32 pos;
@@ -331,7 +343,10 @@ s32 menuMesBandGetAlpha(void)
     return menuMesBandCount;
 }
 
-INCLUDE_ASM(menuMesBandCheckActive);
+void menuMesBandCheckActive(void)
+{
+    sysCallbackCheck(menuMesBandUpdate);
+}
 
 #ifdef NON_MATCHING
 /* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
@@ -350,7 +365,10 @@ void menuMesBandOpen(void)
 INCLUDE_ASM(menuMesBandOpen);
 #endif
 
-INCLUDE_ASM(menuMesBandCloseGet);
+s32 menuMesBandCloseGet(void)
+{
+    return menuMesBandWork[0] == 1;
+}
 
 s32 menuMesBandCloseGetB(void)
 {
@@ -397,7 +415,10 @@ void menuMoneyWinGetTextDoneNop(void)
 {
 }
 
-INCLUDE_ASM(menuMoneyWinCheckActive);
+void menuMoneyWinCheckActive(void)
+{
+    sysCallbackCheck(menuMoneyWinDraw);
+}
 
 void menuMoneyWinSetText(char *text)
 {
@@ -420,7 +441,16 @@ void evtLoadPicPreNop(void)
 }
 
 INCLUDE_ASM(evtLoadPic);
+
+#ifdef NON_MATCHING
+/* 2 of 15 words differ: retest */
+s32 menuCheckMesPicActiveProc(u32 p0, s32 p1, s32 p2, s32 p3, u32 p4, s32 p5)
+{
+    return drawFreeAllPicturesProcB(p1, p0, p4, p5, (float)p2, (float)p3, 192.0f, 192.0f, 0.0f, 0.0f);
+}
+#else
 INCLUDE_ASM(menuCheckMesPicActiveProc);
+#endif
 
 s32 menuCheckMesPicActive(void)
 {
@@ -476,7 +506,27 @@ INCLUDE_ASM(drawLoadPictureGz);
 INCLUDE_ASM(menuDrawTexture);
 INCLUDE_ASM(menuDrawTextureProc);
 INCLUDE_ASM(menuRunFlashSync);
-INCLUDE_ASM(menuRunFlashSyncUpdate);
+
+s32 menuRunFlashSyncUpdate(stsDrawSkillHelpWork_t *a1, s32 *a2)
+{
+    s32 n = *a2;
+    s32 ret = 1;
+
+    if (n < 5) {
+        a1->anim = (a1->anim & 0xFFFF) | ((10 * n + 10) << 16);
+        n = *a2;
+    } else if (n >= 10) {
+        if (n >= 15) {
+            ret = 0;
+        } else {
+            a1->anim = (a1->anim & 0xFFFF) | ((-10 * n + 140) << 16);
+            n = *a2;
+        }
+    }
+    *a2 = n + 1;
+    return ret;
+}
+
 INCLUDE_ASM(menuDrawParamFrame);
 
 void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
@@ -545,7 +595,78 @@ INCLUDE_ASM(menuStrCat);
 #endif
 
 INCLUDE_ASM(menuMoveInit);
+
+#ifdef NON_MATCHING
+/* 56 of 82 words differ: div by 4 stays a div in retail (li a2,4; div): local frames=4 used as divisor; layout of the frames==0 branch otherwise close */
+s32 menuMoveUpdate(s32 unused, menuMove_t *move)
+{
+    s32 state;
+    s32 ret;
+    s32 frames;
+    s32 wait;
+    s32 alpha;
+    s32 target;
+    s32 x;
+    s32 y;
+    s32 step;
+
+    state = move->state;
+    if (state == 1) {
+        wait = move->wait;
+        if (wait != 0) {
+            move->wait = wait - 1;
+            return 1;
+        }
+        frames = move->frames;
+        if (frames == 0) {
+            frames = 4;
+            target = move->alphaTarget << 16;
+            step = ((100 - (s16)move->alphaTarget) << 16) / frames;
+            x = move->toX;
+            y = move->toY;
+            move->x = x;
+            move->state = 2;
+            move->y = y;
+            move->alpha = target;
+            move->frames = frames;
+            move->alphaTarget = 100;
+            move->alphaStep = step;
+            return 1;
+        }
+        alpha = move->alpha + move->alphaStep;
+        target = move->alphaTarget << 16;
+        x = move->x + move->stepX;
+        y = move->y + move->stepY;
+        move->frames = frames - 1;
+        ret = 1;
+        move->x = x;
+        move->y = y;
+        move->alpha = alpha;
+        if (alpha < target) {
+            return ret;
+        }
+        move->alpha = target;
+        return 1;
+    }
+    ret = 0;
+    if (state != 2) {
+        return ret;
+    }
+    frames = move->frames;
+    if (frames == 0) {
+        target = move->alphaTarget;
+        move->state = 0;
+        move->alpha = target << 16;
+    } else {
+        move->alpha += move->alphaStep;
+        move->frames = frames - 1;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(menuMoveUpdate);
+#endif
+
 INCLUDE_ASM(menuGetCharName);
 INCLUDE_ASM(menuListMove);
 INCLUDE_ASM(menuListMovePage);
@@ -910,7 +1031,133 @@ INCLUDE_ASM(mmpAnalyzeDrawBattleHelpDraw);
 INCLUDE_ASM(menuDrawHelpBarArg24);
 INCLUDE_ASM(menuDrawHelpBarPlain);
 INCLUDE_ASM(menuDrawStripedBox);
+
+#ifdef NON_MATCHING
+/* 315 of 316 words differ: retest */
+u32 menuDialogDrawBoxBg(u32 index, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+{
+    GuVertexCV16 v[4];
+    s32 i;
+    s32 level;
+    s32 step;
+    s32 x1;
+    s32 y1;
+    u32 color;
+    u32 colA;
+    u32 colB;
+    u32 lineColor;
+    u32 alpha;
+
+    if (a8 == 3) {
+        menuDrawStripedBox(index, a2, a3, a4, a5, a6, 0);
+        return menuBoxBgColor | 0xFF000000;
+    }
+    if (a8 == 4) {
+        menuDrawStripedBox(index, a2, a3, a4, a5, a6, 1);
+        return menuBoxBgColor | 0xFF000000;
+    }
+    x1 = (s16)(a2 + a4);
+    y1 = (s16)(a3 + a5);
+    color = (255 * a6 / 100) << 24;
+    v[0].color = color;
+    v[1].color = color;
+    v[2].color = color;
+    v[3].color = color;
+    v[0].x = a2;
+    v[0].y = y1;
+    v[0].z = 0;
+    v[1].x = a2;
+    v[1].y = a3;
+    v[1].z = 0;
+    v[2].x = x1;
+    v[2].y = y1;
+    v[2].z = 0;
+    v[3].x = x1;
+    v[3].y = a3;
+    v[3].z = 0;
+    drawCmdCreatePolyG4(index, v);
+    alpha = (229 * a6 / 100) << 24;
+    level = (u16)a7;
+    for (i = 0; i < a5; i++) {
+        step = ttlLogoStepTable[a8][i & 1];
+        s32 scale = (level < 81 ? level : 160 - level) + 20;
+        menuLineRec[0].x = a2;
+        menuLineRec[0].y = a3 + i;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].x = x1;
+        menuLineRec[1].y = a3 + i;
+        menuLineRec[1].z = 0;
+        menuLineRec[1].color = alpha
+                             | ((u32)(u8)step * scale / 100)
+                             | (((u32)(u8)(step >> 8) * scale / 100) << 8)
+                             | (((u32)(u8)(step >> 16) * scale / 100) << 16);
+        menuLineRec[0].color = menuLineRec[1].color;
+        drawCmdCreateLineG2(index, menuLineRec);
+    }
+    colA = ttlLogoColorTable[a8][0] | 0xFF000000;
+    colB = ttlLogoColorTable[a8][1] | 0xFF000000;
+    menuLineRec[0].color = colA;
+    menuLineRec[0].x = a2 - 1;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = colB;
+    menuLineRec[1].x = x1 + 1;
+    menuLineRec[1].y = a3 - 1;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(index, menuLineRec);
+    menuLineRec[0].color = colA;
+    menuLineRec[0].y = y1;
+    menuLineRec[1].y = y1;
+    menuLineRec[1].x = x1 + 1;
+    menuLineRec[0].x = a2 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = colB;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(index, menuLineRec);
+    menuLineRec[1].color = colA;
+    menuLineRec[1].x = a2 - 1;
+    menuLineRec[0].x = a2 - 1;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].y = y1 + 1;
+    menuLineRec[1].z = 0;
+    menuLineRec[0].color = colA;
+    drawCmdCreateLineG2(index, menuLineRec);
+    menuLineRec[0].color = colB;
+    menuLineRec[0].y = a3 - 1;
+    menuLineRec[1].color = colB;
+    menuLineRec[1].x = x1;
+    menuLineRec[1].y = y1 + 1;
+    menuLineRec[0].x = x1;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(index, menuLineRec);
+    if ((u8)(a7 >> 16)) {
+        lineColor = ((255 * (u8)(a7 >> 16) / 100) << 24) | (a8 == 1 ? 0xE0E0E0 : 0x27E072);
+        v[0].color = lineColor;
+        v[1].color = lineColor;
+        v[2].color = lineColor;
+        v[3].color = lineColor;
+        v[0].x = a2;
+        v[0].y = y1;
+        v[0].z = 0;
+        v[1].x = a2;
+        v[1].y = a3;
+        v[1].z = 0;
+        v[2].x = x1;
+        v[2].y = y1;
+        v[2].z = 0;
+        v[3].x = x1;
+        v[3].y = a3;
+        v[3].z = 0;
+        drawCmdAllocLayer(index, v);
+    }
+    return menuDialogDrawBoxBgValueB[0];
+}
+#else
 INCLUDE_ASM(menuDialogDrawBoxBg);
+#endif
+
 INCLUDE_ASM(menuDrawBoxBg);
 INCLUDE_ASM(menuDrawPanelBg);
 INCLUDE_ASM(menuDialogDraw);
@@ -918,7 +1165,90 @@ INCLUDE_ASM(menuDrawFadeBox);
 INCLUDE_ASM(qstPhaseListDrawBar);
 INCLUDE_ASM(evtSelectDrawBox);
 INCLUDE_ASM(evtSelectDrawList);
+
+#ifdef NON_MATCHING
+/* 184 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
+s32 menuMesBandUpdate(void)
+{
+    GuVertexCV16 v[4];
+    s32 alpha;
+    s32 i;
+    s16 x0;
+    s16 x1;
+    s16 y;
+    u32 colorEven;
+    u32 colorOdd;
+
+    if (menuMesBandWork[0] == 1) {
+        if (menuMesBandWork[2] != 192) {
+            menuMesBandWork[2] -= 16;
+            if ((u32)menuMesBandWork[2] <= 192) {
+                menuMesBandWork[2] = 192;
+            }
+        }
+        menuMesBandWork[3] += 10;
+        if (menuMesBandWork[3] >= 100) {
+            menuMesBandWork[3] = 100;
+            menuMesBandWork[0] = 2;
+        }
+    } else if (menuMesBandWork[0] == 3) {
+        menuMesBandWork[3] -= 12;
+        if (menuMesBandWork[3] <= 0) {
+            menuMesBandWork[4] = 0;
+            menuMesBandWork[1] = 0;
+            menuMesBandWork[2] = 0;
+            menuMesBandWork[3] = 0;
+            menuMesBandWork[0] = 0;
+            sysCallbackRemove((void (*)())menuMesBandUpdate);
+            evtClearMesBandActive();
+            return 0;
+        }
+    }
+    if (menuMesBandWork[3]) {
+        x0 = menuMesBandWork[1];
+        x1 = menuMesBandWork[1] + 480;
+        alpha = (u8)(229 * menuMesBandWork[3] / 100u) << 24;
+        y = menuMesBandWork[2] + 4;
+        v[0].color = alpha | 0x20143;
+        v[0].x = x0;
+        v[0].y = y;
+        v[0].z = 0;
+        v[1].color = alpha | 0x1D19B9;
+        v[1].x = x0;
+        v[1].y = menuMesBandWork[2];
+        v[1].z = 0;
+        v[2].color = alpha | 0x20143;
+        v[2].x = x1;
+        v[2].y = y;
+        v[2].z = 0;
+        v[3].color = alpha | 0x1D19B9;
+        v[3].x = x1;
+        v[3].y = menuMesBandWork[2];
+        v[3].z = 0;
+        drawCmdCreatePolyG4(0x1B, v);
+        colorEven = alpha | 0x30303;
+        colorOdd = alpha | 0x60525;
+        for (i = 0; i != 76; i++, y++) {
+            menuLineRec[0].color = (i & 1) ? colorOdd : colorEven;
+            menuLineRec[0].x = x0;
+            menuLineRec[0].y = y;
+            menuLineRec[0].z = 0;
+            menuLineRec[1].color = (i & 1) ? colorOdd : colorEven;
+            menuLineRec[1].x = x1;
+            menuLineRec[1].y = y;
+            menuLineRec[1].z = 0;
+            drawCmdCreateLineG2(0x1B, menuLineRec);
+        }
+    }
+    if (menuMesBandWork[4]) {
+        menuDrawWaitIcon(0x1B, 428, 260, 0xFF06074F, 0xFF1010D8);
+    }
+    return evtSelectDrawList(27);
+}
+#else
 INCLUDE_ASM(menuMesBandUpdate);
+#endif
+
 INCLUDE_ASM(menuDrawSkillListFrame);
 
 void j_menuDrawSkillListFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)

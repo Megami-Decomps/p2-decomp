@@ -254,7 +254,49 @@ void evtDraw(void)
 INCLUDE_ASM(evtDraw);
 #endif
 
+#ifdef NON_MATCHING
+/* 78 of 83 words differ: separate externs evtMesFadeOut and evtMesArg vs retail fldLocation+0x2324 base (header gap); buf init from evtDrawReturnLabelValueB */
+void evtMesDraw()
+{
+    s32 i;
+    s32 n;
+    ScreenChar *c;
+    u16 code;
+    sysWordBytes_t buf;
+
+    i = 0;
+    n = 0;
+    buf.w = evtDrawReturnLabelValueB;
+    do {
+        c = &evtWork->chars[i];
+        code = evtWork->chars[i].code;
+        if (code == 0xFFFF) {
+            break;
+        }
+        if (!n && evtMesFadeOut) {
+            evtMesFadeOut = 0;
+            evtMesFadeOutCount = 0;
+            evtMesFadeOutAlpha[0] = 0;
+            menuAddMesBandCount(100);
+            code = c->code;
+        }
+        if (evtMesArg) {
+            buf.b[1] = code >> 8;
+            buf.b[0] = c->code;
+        } else {
+            buf.b[0] = code >> 8;
+            buf.b[1] = c->code;
+        }
+        n++;
+        i++;
+        fontDrawStr((char *)&buf, c->x, c->y, 14, 14, 0x19, c->r | (c->g << 8) | (c->b << 16) | 0xFF000000, -1, 255);
+    } while (n != 255);
+    evtPicDraw(0);
+}
+#else
 INCLUDE_ASM(evtMesDraw);
+#endif
+
 INCLUDE_ASM(evtSelectYesNo);
 INCLUDE_ASM(evtSelectList);
 INCLUDE_ASM(eflwInitFlags);
@@ -436,7 +478,7 @@ INCLUDE_ASM(evtMesFormatNumber);
 INCLUDE_ASM(evtMesPoolFree);
 
 #ifdef NON_MATCHING
-/* 6 of 9 words differ: 6 words: retail stores flag before the global store; header gap, evtMesTextList is s32 in retail (pointer type lets gcc hoist the store) */
+/* 3 of 9 words differ: 6 words: retail stores flag before the global store; header gap, evtMesTextList is s32 in retail (pointer type lets gcc hoist the store) */
 void evtMesTextAdd(cmbTextWork_t *text)
 {
     if (text != NULL) {
@@ -915,7 +957,16 @@ INCLUDE_ASM(fldCmdTableSetId14);
 INCLUDE_ASM(fldCmdTableSetId15);
 INCLUDE_ASM(fldCmd_Rand);
 INCLUDE_ASM(fldCmdTableSetId17);
-INCLUDE_ASM(fldCmd_CWAIT);
+
+void fldCmd_CWAIT(u32 *a1, u8 *a2)
+{
+    fldCmdTable_t *cmd = &scrPack->cmdTable[*a1];
+
+    *a2 = cmd->cmdCWAITValue;
+    if (scrWork->fldCmdEntry[(u16)cmd->cmdEntryIndex].func == NULL) {
+        *a2 = 3;
+    }
+}
 
 #ifdef NON_MATCHING
 /* 6 of 24 words differ: local s16[2] literal compiles to .rodata copy, target uses lit_ symbol; reg order differs */

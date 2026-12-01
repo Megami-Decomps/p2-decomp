@@ -507,7 +507,12 @@ s32 qstGetPictureNameRet0(void)
 
 INCLUDE_ASM(qstPictureUpdate);
 INCLUDE_ASM(qstPictureRunWidgets);
-INCLUDE_ASM(qstPictureSelectInit);
+
+void qstPictureSelectInit(void)
+{
+    menuSetCursorRepeat(1);
+}
+
 INCLUDE_ASM(qstCheckNoPicture);
 INCLUDE_ASM(qstGetLoadedPicture);
 
@@ -566,7 +571,12 @@ INCLUDE_ASM(qstExtraPictureLoadCallback);
 INCLUDE_ASM(qstFreeMapImages);
 INCLUDE_ASM(qstInitMapImages);
 INCLUDE_ASM(qstLoadMapImages);
-INCLUDE_ASM(qstReloadMapImages);
+
+void qstReloadMapImages(void)
+{
+    qstLoadMapImages(1);
+}
+
 INCLUDE_ASM(qstPictureExitUpdate);
 INCLUDE_ASM(qstCopyChosenImage);
 INCLUDE_ASM(qstPictureSelectUpdate);
@@ -690,7 +700,12 @@ INCLUDE_ASM(qstTriggerPosInit);
 INCLUDE_ASM(qstTriggerPosUpdate);
 INCLUDE_ASM(qstTriggerDirInit);
 INCLUDE_ASM(qstTriggerDirUpdate);
-INCLUDE_ASM(qstTriggerExitInit);
+
+void qstTriggerExitInit(void)
+{
+    drawFadeInBlack(16);
+}
+
 INCLUDE_ASM(qstTriggerExitUpdate);
 
 s32 qstTriggerUpdateTypePanel()

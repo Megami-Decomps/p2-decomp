@@ -6,14 +6,69 @@
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(ttlInitWork);
-INCLUDE_ASM(ttlSetStepFlag);
+
+void ttlSetStepFlag(void)
+{
+    ttlWork->stepFlagFlag = 1;
+}
+
 INCLUDE_ASM(ttlAddParticle);
 INCLUDE_ASM(ttlUpdateParticles);
-INCLUDE_ASM(ttlUpdateLogoMoves);
+
+void ttlUpdateLogoMoves()
+{
+    s32 a;
+    s32 b;
+
+    if (ttlWork->logoMovesFlag != 1) {
+        a = menuMoveUpdate(5, (menuMove_t *)&ttlWork->move);
+        b = menuMoveUpdate(5, (menuMove_t *)&ttlWork->moveB);
+        ttlWork->logoTimer++;
+        if ((a | b) == 0) {
+            ttlWork->logoMovesFlag = 1;
+            ttlWork->logoTimer = 20;
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+/* 4 of 32 words differ: 4 words off: literal symbol names lit_Fm2/D_08C1198C vs .rodata.cst4, plus first float load; void proto fix */
+void ttlUpdateFadeIn()
+{
+    f32 step;
+    s32 v;
+
+    if (sysGetFrameInterval()) {
+        step = -2.0f;
+    } else {
+        step = -1.0f;
+    }
+    if (ttlWork->fadeInFlag != 1) {
+        v = (s32)(step + (f32)(s32)ttlWork->fadeAlpha);
+        ttlWork->fadeAlpha = v;
+        if (v < 0) {
+            ttlWork->fadeAlpha = 0;
+            ttlWork->fadeInFlag = 1;
+            ttlWork->fadeInUpdateFadeInFlag = 1;
+        }
+    }
+}
+#else
 INCLUDE_ASM(ttlUpdateFadeIn);
+#endif
+
 INCLUDE_ASM(ttlUpdateItemMoves);
 INCLUDE_ASM(ttlUpdateFlash);
-INCLUDE_ASM(ttlUpdateCursorMove);
+
+void ttlUpdateCursorMove()
+{
+    if (ttlWork->itemMovesFlag != 0) {
+        if (menuMoveUpdate(5, (menuMove_t *)&ttlWork->moveC) == 0) {
+            ttlWork->followCursor = 1;
+        }
+    }
+}
+
 INCLUDE_ASM(ttlDrawParticles);
 INCLUDE_ASM(ttlDraw);
 INCLUDE_ASM(ttlInitConfigWin);

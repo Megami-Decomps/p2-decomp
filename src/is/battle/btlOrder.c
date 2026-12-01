@@ -1159,7 +1159,53 @@ INCLUDE_ASM(sprObjSetAnim);
 #endif
 
 INCLUDE_ASM(sprPoolUpdateObjs);
+
+#ifdef NON_MATCHING
+/* 38 of 63 words differ: register allocation of frame address chain; sprObj_t *o = &pool->obj[id] tried */
+s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
+{
+    sprObjFuncTablePtrE_t *obj = a1->obj;
+    sprPool_t *pool;
+    sprAnimEntry_t *anim;
+    u8 *frame;
+    s32 id;
+    s32 dur;
+    s32 speed;
+    s32 n;
+    sprObj_t *o;
+
+    n = 1;
+    obj->flagsUnused[42]++;
+    pool = fldCharaSprPool;
+    obj->flags &= ~0x10;
+    obj = a1->obj;
+    id = *(s16 *)obj->flagsUnused;
+    anim = obj->sprAnimEntry;
+    frame = (u8 *)anim + anim[obj->flagsUnused[43]].frameOffset + obj->flagsUnused[42] * 8;
+    a1->frameEntry = frame;
+    dur = frame[2];
+    o = &pool->obj[id];
+    speed = o->speed;
+    if (speed == 255) {
+        speed = o->baseSpeed;
+        if (!speed) speed = pool->speed;
+    }
+    if (dur / speed > 0) {
+        speed = o->speed;
+        if (speed == 255) {
+            speed = o->baseSpeed;
+            if (!speed) speed = pool->speed;
+        }
+        n = dur / speed;
+    }
+    obj->flagsUnused[40] = n;
+    a1->obj->flagsUnused[2] = 1;
+    return 1;
+}
+#else
 INCLUDE_ASM(sprObjFuncTableUpdateId0);
+#endif
+
 INCLUDE_ASM(sprObjFuncTableProcId3);
 
 #ifdef NON_MATCHING

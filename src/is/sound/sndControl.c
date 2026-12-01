@@ -41,9 +41,67 @@ s32 sndGetSeVolume(void)
     return sndSeVolume;
 }
 
-INCLUDE_ASM(sndCheckSe);
+u32 sndCheckSe(s32 slot, s32 note)
+{
+    u32 voice;
+    u32 kind;
+
+    if (slot == 0 && note >= 256) {
+        note -= 256;
+        slot = 1;
+    }
+    voice = 0;
+    if (sndBankBuf[slot]) {
+        sndNoteKey = note + (slot << 8);
+        sceKernelWaitSemaCB(sndSema, 1, NULL);
+        if (slot != 0) {
+            kind = 1;
+            if (slot != 2) {
+                kind = 2;
+                if (slot != 3) {
+                    kind = 3;
+                    if ((u32)(slot - 4) >= 0xC) {
+                        kind = 4;
+                        if ((u32)(slot - 16) >= 0x10) {
+                            kind = 0;
+                        }
+                    }
+                }
+            }
+        } else {
+            kind = 0;
+        }
+        voice = sceSsGetVoice(kind, sndNoteKey);
+        sceKernelSignalSema(sndSema, 1);
+    }
+    return voice;
+}
+
 INCLUDE_ASM(sndBindBankData);
+
+#ifdef NON_MATCHING
+/* 9 of 40 words differ: 9 words off (4 reg); scheduling of ssId addr/prologue, Hex-Rays shape tried */
+void sndFreeBank(s32 slot, s32 freeBuf)
+{
+    s32 i = slot;
+    u32 *ssId = (u32 *)&sndBankSsId[slot];
+    void **buf = (void **)&sndBankBuf[slot];
+
+    if (*buf) {
+        sceSsUnbindSoundData(*ssId);
+        if (freeBuf) {
+            if (*buf) {
+                sysMemFree_0(*buf);
+            }
+        }
+        sndBankBuf[i] = 0;
+        sndBankLoadedId[i] = 0;
+    }
+}
+#else
 INCLUDE_ASM(sndFreeBank);
+#endif
+
 INCLUDE_ASM(sndCheckEventBgm);
 INCLUDE_ASM(sndClearSeFades);
 

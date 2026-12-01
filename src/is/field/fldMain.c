@@ -142,7 +142,11 @@ s32 fldGetTexture(u16 index)
     return fldTextureTable[index];
 }
 
-INCLUDE_ASM(fldSetTexture);
+void fldSetTexture(u16 index, s32 picture)
+{
+    fldTextureTable[index] = picture;
+}
+
 INCLUDE_ASM(fldFreeTextures);
 INCLUDE_ASM(fldInvertTexPages);
 INCLUDE_ASM(fldTintTexPages);
@@ -156,7 +160,19 @@ s32 fldGetLocationArg()
 }
 
 INCLUDE_ASM(fldUpdatePlayerTurn);
+
+#ifdef NON_MATCHING
+/* 25 of 31 words differ: retest */
+s32 fldCheckAnalogTilt(void)
+{
+    return (u32)sysPadGetAnalogX() < 0x50
+        || (u32)sysPadGetAnalogX() >= 0xB1
+        || (u32)sysPadGetAnalogY() < 0x50
+        || (u32)sysPadGetAnalogY() >= 0xB1;
+}
+#else
 INCLUDE_ASM(fldCheckAnalogTilt);
+#endif
 
 s32 fldGetAnalogMin(void)
 {

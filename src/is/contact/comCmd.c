@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
+#include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
 #include "lib/crt/crt0.h"
@@ -689,8 +691,17 @@ INCLUDE_ASM(comCmd_ESPOTON);
 INCLUDE_ASM(comCmd_ESPOTOFF);
 INCLUDE_ASM(comCmd_CMPRJMP);
 INCLUDE_ASM(comCmd_FRAMERATE2);
-INCLUDE_ASM(comCmd_FRAMERATE1);
-INCLUDE_ASM(comCmd_BOSOSET);
+
+void comCmd_FRAMERATE1(void)
+{
+    comSetFrameRate(2);
+}
+
+void comCmd_BOSOSET(void)
+{
+    comSetFrameRate(1);
+}
+
 INCLUDE_ASM(comCmd_MES);
 INCLUDE_ASM(comCmd_Dispatch);
 INCLUDE_ASM(comCmd_HEAL);
@@ -1000,7 +1011,11 @@ void comCselWinFuncId5(void)
 INCLUDE_ASM(comCselWinFuncId5);
 #endif
 
-INCLUDE_ASM(comCselWinFuncTableProcId6);
+void comCselWinFuncTableProcId6(void)
+{
+    comClearSelWin_1();
+    comOpenPartyChoiceWinWait();
+}
 
 s16 *comGetCselWinFlags(void)
 {

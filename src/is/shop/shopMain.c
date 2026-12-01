@@ -198,7 +198,11 @@ void shopBuyOneCloseUpdate(void)
     shopBuyOneState = 6;
 }
 
-INCLUDE_ASM(shopBuyOneMemberInputInit);
+void shopBuyOneMemberInputInit(void)
+{
+    menuMoneyWinSetText(shopBuyOneInputTable);
+}
+
 INCLUDE_ASM(shopBuyOneMemberInput);
 INCLUDE_ASM(shopBuyOneInputInit);
 INCLUDE_ASM(shopBuyOneInput);

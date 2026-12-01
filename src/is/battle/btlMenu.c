@@ -8,7 +8,12 @@ void btlMenuSetEnd(void)
 }
 
 INCLUDE_ASM(btlMenuTopResetValue);
-INCLUDE_ASM(btlMenuToggleSetCursor);
+
+void btlMenuToggleSetCursor(void)
+{
+    func_0893B510(btlMenuToggleValue);
+}
+
 INCLUDE_ASM(btlMenuToggleInit);
 INCLUDE_ASM(btlMenuToggleEnd);
 

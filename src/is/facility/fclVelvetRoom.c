@@ -36,8 +36,17 @@ INCLUDE_ASM(casBuyDecideInit);
 INCLUDE_ASM(casPrizeSetupUpdate);
 INCLUDE_ASM(casMenuUpdate);
 INCLUDE_ASM(casSetPanels);
-INCLUDE_ASM(casPrizeListInit);
-INCLUDE_ASM(casPrizeSetupInit);
+
+void casPrizeListInit(void)
+{
+    casSetPanels(1);
+}
+
+void casPrizeSetupInit(void)
+{
+    casSetPanels(16);
+}
+
 INCLUDE_ASM(casMenuInit);
 INCLUDE_ASM(casCalcExchangeMax);
 INCLUDE_ASM(casCounterDraw);

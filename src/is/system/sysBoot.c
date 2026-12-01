@@ -127,7 +127,12 @@ void sysSetImageFlag(s32 id)
 
 INCLUDE_ASM(sysGameInitWorkDefaultsInit);
 INCLUDE_ASM(sysGameInitWorkDefaults);
-INCLUDE_ASM(sysBootDrawSaveText);
+
+void sysBootDrawSaveText(void)
+{
+    saveDrawText(sysBootSaveText, sysBootSaveTextX, sysBootSaveTextY);
+}
+
 INCLUDE_ASM(sysBootShowAutoSaveText);
 
 void sysBootHideSaveText(void)

@@ -81,7 +81,36 @@ INCLUDE_ASM(itemAddPersona);
 INCLUDE_ASM(MulMatrix);
 INCLUDE_ASM(ApplyMatrix);
 INCLUDE_ASM(ApplyMatrixLV);
+
+#ifdef NON_MATCHING
+/* 44 of 36 words differ: 44 vs 36 words: mult/madd chain scheduling differs (retail starts each chain with mult, mtlo for the carried sum); proto fix MATRIX/SVECTOR */
+SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1)
+{
+    s32 vy;
+    s32 vx;
+    s32 vz;
+    s32 m02;
+    s32 m21;
+    s32 m22;
+    s32 t;
+    s32 u;
+
+    vy = v0->vy;
+    vx = v0->vx;
+    vz = v0->vz;
+    m02 = m->m[0][2];
+    m21 = m->m[2][1];
+    m22 = m->m[2][2];
+    t = vy * m->m[1][1] + vx * m->m[0][1];
+    u = vy * m->m[1][2];
+    v1->vx = (m->m[1][0] * vy + m->m[0][0] * vx + m->m[2][0] * vz) >> 12;
+    v1->vz = (u + vx * m02 + vz * m22) >> 12;
+    v1->vy = (t + vz * m21) >> 12;
+    return v1;
+}
+#else
 INCLUDE_ASM(ApplyMatrixSV);
+#endif
 
 #ifdef NON_MATCHING
 /* 14 of 28 words differ: gteRotMatrix[0..7] stores (pseudocode dword_8E62170.. as indices 1-6, 7=188); only load order differs (target 0,7,1..6, ours 0,6,7..); temps and direct forms tried */
@@ -147,7 +176,15 @@ INCLUDE_ASM(SetRotMatrixX);
 
 INCLUDE_ASM(SetRotMatrixY);
 INCLUDE_ASM(SetRotMatrixZ);
-INCLUDE_ASM(TransMatrix);
+
+u32 *TransMatrix(u32 *a1, u32 *a2)
+{
+    a1[5] = a2[0];
+    a1[6] = a2[1];
+    a1[7] = a2[2];
+    return a1;
+}
+
 INCLUDE_ASM(ScaleMatrix);
 INCLUDE_ASM(ScaleMatrixL);
 INCLUDE_ASM(SetRotMatrix);
@@ -378,7 +415,103 @@ u16 rcosRaw(s16 angle)
 
 INCLUDE_ASM(rsinRaw);
 INCLUDE_ASM(csqrt);
+
+#ifdef NON_MATCHING
+/* 126 of 126 words differ: full C from pseudocode with goto fold; target branch order differs (compares a1<=0 via copy), all words shifted */
+s32 ratan2(s32 a1, s32 a2)
+{
+    s32 den;
+    s32 num;
+    s32 base;
+    s32 neg;
+    s32 res;
+    s32 ang;
+
+    den = a2;
+    if (a1 > 0) {
+        if (a2 > 0) {
+            if (a1 < a2) {
+                num = a1;
+                base = 0;
+                neg = 1;
+            } else {
+                if (a1 == a2) return 512;
+                den = a1;
+                num = a2;
+                neg = 0;
+                base = 0x4000;
+            }
+        } else if (a2 == 0) {
+            return 1024;
+        } else {
+            den = -a2;
+            if (den >= a1) {
+                if (den == a1) return 1536;
+                num = a1;
+                base = 0x8000;
+                neg = 0;
+            } else {
+                num = den;
+                base = 0x4000;
+                den = a1;
+                neg = 1;
+            }
+        }
+    } else if (a1 == 0) {
+        if (a2 < 0) return 2048;
+        return 0;
+    } else {
+        s32 n1 = -a1;
+        if (a2 < 0) {
+            den = -a2;
+            if (n1 < den) {
+                num = n1;
+                neg = 1;
+                base = -0x8000;
+            } else if (den < n1) {
+                num = den;
+                neg = 0;
+                den = n1;
+                base = -0x4000;
+            } else {
+                ang = -100663296;
+                goto fold;
+            }
+        } else if (a2 == 0) {
+            ang = -67108864;
+            goto fold;
+        } else if (a2 < n1) {
+            num = a2;
+            neg = 1;
+            den = n1;
+            base = -0x4000;
+        } else if (n1 < a2) {
+            num = n1;
+            neg = 0;
+            base = 0;
+        } else {
+            ang = -33554432;
+            goto fold;
+        }
+    }
+    if (den == 0) return 0;
+    res = ((1000 * num / (u32)den) << 12) / 0x7D00;
+    if (neg) {
+        res = base + ratan_tbl[res];
+    } else {
+        res = base - ratan_tbl[res];
+    }
+    if (res > 0) return res >> 4;
+    if (res >= 0) return res;
+    ang = res << 12;
+fold:
+    res = ang + 0x10000000;
+    if (res < 0) res = ang + 268500991;
+    return res >> 16;
+}
+#else
 INCLUDE_ASM(ratan2);
+#endif
 
 #ifdef NON_MATCHING
 /* 6 of 9 words differ: nonmatch 6: loads and stores in the target order but gcc gives vz the a3 register and orders vx, vy stores as sh 0 then 2; local declaration order does not change it. Sonnet: try the stores with the vz store last or a SVECTOR copy */

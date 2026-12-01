@@ -30,7 +30,11 @@ s32 qstLoadDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5,
     return menuStripDraw();
 }
 
-INCLUDE_ASM(menuSetCursorRepeatArg1);
+void menuSetCursorRepeatArg1(void)
+{
+    menuSetCursorRepeat(1);
+}
+
 INCLUDE_ASM(qstLoadStateTableProcId2);
 
 void qstLoadStateTableProcId0(void)

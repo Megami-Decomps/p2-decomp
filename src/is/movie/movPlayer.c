@@ -421,7 +421,61 @@ INCLUDE_ASM(movThreadDisplay);
 INCLUDE_ASM(_nsMpegAudioDecode);
 INCLUDE_ASM(movThreadSound);
 INCLUDE_ASM(movSoundWriteQueued);
+
+#ifdef NON_MATCHING
+/* 80 of 115 words differ: 76 off; single-exit ret shape and early-return shape both tried (same asm); proto fix a2 is {stream, au} pair; movFramePtsStep read as s32 cast (gap) */
+SceInt32 movDecodeVideo(SceMpeg *a1, SceMpegStream **a2, movQueue_t *a3)
+{
+    SceInt32 ret;
+    movDisplayFrameWork_t *display;
+    s32 pts;
+    s32 count;
+    s32 size;
+    s32 tail;
+    s32 init;
+    SceInt32 unk[3];
+
+    ret = 1;
+    if (a3->display->capacity != a3->display->threadDisplayCount) {
+        ret = sceMpegGetAvcAu(a1, *a2, (SceMpegAu *)a2[1], unk);
+        if (!ret) {
+            movVideoBuf[0] = 0;
+            if (a3->display->capacity - a3->display->threadDisplayCount > 0) {
+                movVideoBuf[0] = (s32)a3->display->frames[a3->display->ptrIndex];
+            }
+            ret = sceMpegAvcDecodeYCbCr((u32)a1, a2[1], movVideoBuf, &init);
+            if (!ret) {
+                pts = ((SceMpegAu *)a2[1])->iPts;
+                if (pts == -1) {
+                    pts = a3->last + *(s32 *)movFramePtsStep;
+                }
+                a3->last = pts;
+                a3->pts[a3->head] = pts;
+                size = a3->size;
+                count = a3->count;
+                a3->count = count + 1;
+                a3->head = (a3->head + 1) % size;
+                if (init == 1) {
+                    tail = a3->tail;
+                    display = a3->display;
+                    a3->count = count;
+                    a3->tail = (tail + 1) % size;
+                    display->framePts[display->ptrIndex] = a3->pts[tail];
+                    sceKernelWaitSema(display->semaid, 1, NULL);
+                    display->threadDisplayCount++;
+                    display->ptrIndex = (display->ptrIndex + 1) % display->capacity;
+                    sceKernelSignalSema(display->semaid, 1);
+                }
+                ret = 0;
+            }
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(movDecodeVideo);
+#endif
+
 INCLUDE_ASM(movStopDecodeVideo);
 INCLUDE_ASM(movReadRingbuffer);
 INCLUDE_ASM(movTermThreads);
@@ -484,7 +538,119 @@ refer:
 INCLUDE_ASM(movCheckPlayEnd);
 #endif
 
+#ifdef NON_MATCHING
+/* 272 of 289 words differ: correct C restructured from goto form; 272 off (frame/reg shift); proto fix a3/a5 types (casts in draft) */
+s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, SceMpegStream **a3, movPlayLoopWork_t *a4, SceUID **a5, SceUID *a6)
+{
+    SceKernelEventFlagInfo info;
+    s32 mode;
+    SceInt32 ret;
+    SceInt32 audio;
+
+    mode = movPrepareMode;
+    if (mode < 2) {
+        if (mode == 0) {
+            movPlayLoopFlagB = 1;
+            movPlayEndResult[0] = -1;
+            movPrepareMode = 1;
+        }
+        if (movFromMemory) {
+            while (1) {
+                info.size = 52;
+                sceKernelReferEventFlagStatus(a4->id->anim, &info);
+                info.size = 52;
+                sceKernelReferEventFlagStatus(a4->id->anim, &info);
+                if (((info.currentPattern >> 2) & 1) == 1 || !sceMpegRingbufferAvailableSize(a4->sceMpegRingbuffer)) {
+                    break;
+                }
+                sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+            }
+        } else {
+            info.size = 52;
+            sceKernelReferEventFlagStatus(a4->id->anim, &info);
+            info.size = 52;
+            sceKernelReferEventFlagStatus(a4->id->anim, &info);
+            if (((info.currentPattern >> 2) & 1) != 1 && sceMpegRingbufferAvailableSize(a4->sceMpegRingbuffer)) {
+                info.size = 52;
+                sceKernelReferEventFlagStatus(*a6, &info);
+                if (info.currentPattern & 0x800) {
+                    sceKernelSetEventFlag(*a6, 0xFF);
+                    return 0;
+                }
+                sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+                sceKernelDelayThreadCB(1000);
+                return 1;
+            }
+        }
+        movPrepareMode = 2;
+    } else if (movPreparePlayFlagC && movPrepareCount > 100) {
+        movPreparePlayFlagD = 1;
+    }
+    if (movPrepareMode == 2) {
+        if (movAbortReq) {
+            return 1;
+        }
+        movPrepareCount++;
+        if (movPlayEndResult[0]) {
+            movPlayEndResult[0] = movCheckPlayEnd((movThreadArgs_t *)a5, a4, a6);
+        } else if (movPreparePlayFlagD) {
+            sceMpegAvcDecodeFlush((u32)a1);
+            sceKernelSetEventFlag(*a6, 0xFF);
+            return 0;
+        }
+        info.size = 52;
+        sceKernelReferEventFlagStatus(a4->id->anim, &info);
+        if (((info.currentPattern >> 2) & 1) == 1
+            && sceMpegRingbufferAvailableSize(a2) == movRingbufferBlockCount * movRingbufferBlockPackets) {
+            movPrepareMode = 3;
+        } else {
+            info.size = 52;
+            sceKernelReferEventFlagStatus(*a6, &info);
+            if (info.currentPattern & 0x800) {
+                sceKernelSetEventFlag(*a6, 0xFF);
+                return 0;
+            }
+            if (movPreparePlayValueD[0] == 1) {
+                audio = _nsMpegAudioDecode(a1, (nsMpegAudioDecodeWorkB_t *)a3, (nsMpegAudioDecodeWork_t *)a5, movPlayLoopFlagB);
+                if (audio >= 0) {
+                    movPlayLoopFlagB = 0;
+                } else if (audio != -2141093887) {
+                    sceKernelSetEventFlag(*a6, 0xFF);
+                    return 0;
+                }
+            }
+            ret = movDecodeVideo(a1, a3, (movQueue_t *)a5);
+            if (ret != -2141093887 && ret < 0) {
+                sceKernelSetEventFlag(*a6, 0xFF);
+                return 0;
+            }
+            sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+            movPlayActive = 0;
+            sceKernelCheckCallback();
+        }
+    }
+    if (movPrepareMode == 3) {
+        sceKernelSetEventFlag(*a6, 8);
+        while (1) {
+            ret = movStopDecodeVideo((u32)a1, (movQueue_t *)a5);
+            if (ret < 0) {
+                sceKernelSetEventFlag(*a6, 0xFF);
+                return 0;
+            }
+            sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+            if (!ret) {
+                sceKernelSetEventFlag(*a6, 0xFF);
+                movPrepareMode = 0;
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(movPlayLoop);
+#endif
+
 INCLUDE_ASM(movPlay);
 INCLUDE_ASM(movPlayIndex);
 INCLUDE_ASM(movPlayName);

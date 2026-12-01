@@ -322,7 +322,52 @@ s32 fldObjClearFlagsGet(void)
 
 INCLUDE_ASM(evtMainSet);
 INCLUDE_ASM(fldObjClearFlagsCalc);
+
+#ifdef NON_MATCHING
+/* 112 of 113 words differ: error: proto fix: dbgEditorMoveCharaRunTable entry arg types (proto_fixes); draft written with a table copy loop, unverified; also retail copies table with 7 lw/sw before loop */
+s32 dbgEditorMoveCharaRun(s32 a1, s16 *a2, dbgEditorMoveCharaWorkB_t *a3, s16 *a4)
+{
+    s32 (*table[7])(s32, void *, void *, s8, s32);
+    u32 v24[2];
+    u8 v25[16];
+    s32 i;
+    s32 result;
+
+    for (i = 0; i < 7; i++) {
+        table[i] = dbgEditorMoveCharaRunTable[i];
+    }
+    for (i = 0; i < 7; i++) {
+        if (table[i](a1, a2, v24, 0, i % 2)) {
+            goto second;
+        }
+    }
+    result = (u16)a2[3];
+    a3->alphaStep = result;
+    a3->layer = a2[0];
+    a3->alpha = a2[1];
+    a3->targetAlpha = a2[2];
+    return result;
+second:
+    for (i = 0; i < 7; i++) {
+        if (table[i](a1, v24, v25, 0, i % 2)) {
+            goto third;
+        }
+    }
+    result = v24[0];
+    *(u32 *)&a3->layer = v24[0];
+    *(u32 *)&a3->targetAlpha = v24[1];
+    return result;
+third:
+    result = (u16)a4[3];
+    a3->alphaStep = result;
+    a3->layer = a4[0];
+    a3->alpha = a4[1];
+    a3->targetAlpha = a4[2];
+    return result;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveCharaRun);
+#endif
 
 s32 dbgGetEditorExitId(void)
 {

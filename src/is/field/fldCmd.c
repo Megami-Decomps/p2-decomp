@@ -135,7 +135,12 @@ void fldCmd_FREESTP_t2(s32 *a1, u8 *a2)
     cmbStopFree();
 }
 
-INCLUDE_ASM(fldCmd_FREESTA_t2);
+void fldCmd_FREESTA_t2(void)
+{
+    cmbStartFree();
+    func_08997054();
+}
+
 INCLUDE_ASM(fldCmd_SetCharaEventScript);
 
 void fldCmd_MUKIDIR_t2(s32 a1, u8 *a2)

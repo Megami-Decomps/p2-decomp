@@ -5,6 +5,9 @@
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "debug/dbgMenu.h"
+#include "font/fontIconChar.h"
+#include "font/fontStrWidth.h"
+#include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -27,7 +30,114 @@ s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8
 }
 
 INCLUDE_ASM(fontDrawStrCenter);
+
+#ifdef NON_MATCHING
+/* 279 of 281 words differ: first draft 233 vs 281 words, far off; prologue frame 112 vs 128; if/else chain rebuilt from Hex-Rays gotos, likely different control layout (shared tail with count++ / loop-end check) */
+s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
+{
+    s32 term = a8;
+    s32 y = a3;
+    u32 lineSkip = a5;
+    char *p = a1;
+    s32 result;
+    s16 startX;
+    s32 x;
+    s32 count;
+    s32 c;
+    u16 *name;
+    s32 nc;
+    u32 color = a7;
+    s32 half;
+    drawCmdCreateSpriteRecWork_t rec;
+
+    result = fontGetStrWidth(a1, a8, a9);
+    startX = a2 - result;
+    x = startX;
+    if (a9 > 0) {
+        c = (s16)((p[0] << 8) + (u8)p[1]);
+        result = lineSkip >> 31;
+        if (term != c) {
+            half = (s32)lineSkip / 2;
+            count = 0;
+            while (1) {
+                if (c == -0x418) {
+                    c = 1191;
+                }
+                if (c == -253) {
+                    y = (s16)(y + lineSkip);
+                    result = startX;
+                    x = (s16)startX;
+                    count++;
+                } else if (c == -252) {
+                    y = (s16)(y + half);
+                    result = startX;
+                    x = (s16)startX;
+                    count++;
+                } else if ((u16)(c + 192) < 0x22) {
+                    fontDrawIconChar(c, a6, x, y, color, 0);
+                    result = x + 17;
+                    x = (s16)(x + 17);
+                    count++;
+                } else if ((u16)(c + 224) < 0x17) {
+                    result = fontSetColorCode(c, &color);
+                    count++;
+                } else if ((u16)(c + 240) < 0xD) {
+                    fontDrawStrCharsUnread[0] = 1;
+                    name = sysGameWork.heroLastName;
+                    nc = (s16)((name[0] << 8) | (name[0] >> 8));
+                    result = 146866176;
+                    if (nc != -1) {
+                        do {
+                            if (nc != -253 && nc != -252) {
+                                if (nc != -32448) {
+                                    rec.picture = (nc >> 8) + 13;
+                                    rec.u = (f32)(16 * (nc & 0xF) + 1);
+                                    rec.v = (f32)(nc & 0xF0);
+                                    rec.w = 14.0f;
+                                    rec.h = 16.0f;
+                                    rec.clut = a6;
+                                    drawCmdCreateSpriteRec(&rec, color, (f32)x, (f32)y);
+                                }
+                                x = (s16)(x + 14);
+                            }
+                            name++;
+                            result = (*name << 8) | (*name >> 8);
+                            nc = (s16)result;
+                        } while (nc != -1);
+                    }
+                    count++;
+                } else {
+                    if (c != -32448) {
+                        rec.picture = c / 256 + 13;
+                        rec.w = 14.0f;
+                        rec.u = (f32)(16 * (c & 0xF) + 1);
+                        rec.v = (f32)(c & 0xF0);
+                        rec.h = 16.0f;
+                        rec.clut = a6;
+                        drawCmdCreateSpriteRec(&rec, color, (f32)x, (f32)y);
+                    }
+                    result = x + 14;
+                    count++;
+                    x = (s16)(x + 14);
+                }
+                if (a9 == count) {
+                    return result;
+                }
+                result = (p[2] << 8) + (u8)p[3];
+                p += 2;
+                if (term == (s16)result) {
+                    return result;
+                }
+                c = (s16)result;
+            }
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(fontDrawStrRight);
+#endif
+
 INCLUDE_ASM(fontDrawMesStr);
 
 #ifdef NON_MATCHING
@@ -256,7 +366,12 @@ u8 *j_btlFusionCondResetLayout(void)
 }
 
 INCLUDE_ASM(btlCmdMenuFusionDrawHelp);
-INCLUDE_ASM(btlCmdMenuOrderHelpDrawProc);
+
+void btlCmdMenuOrderHelpDrawProc(void)
+{
+    btlFusionOrderStart();
+    menuStartSideBarMoveIn();
+}
 
 void btlCmdMenuOrderHelpDraw(btlOrderHelpFusionCond_t *a1)
 {

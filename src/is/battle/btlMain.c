@@ -3,6 +3,7 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "section/bss_0001.h"
@@ -250,7 +251,13 @@ void btlGetWorkBaseNop(void)
 }
 
 INCLUDE_ASM(btlPlayEventIntro);
-INCLUDE_ASM(btlLoadLastCmds);
+
+void btlLoadLastCmds(void)
+{
+    itemGetPersonaCarryMaxProcC();
+    frmLoadLastCmds();
+}
+
 INCLUDE_ASM(btlSavePartyStats);
 INCLUDE_ASM(btlInitPadKeys);
 INCLUDE_ASM(btlSetEffectPool);
@@ -367,8 +374,17 @@ INCLUDE_ASM(btlResetEffectPoolWait);
 INCLUDE_ASM(btlResetEffectPool);
 INCLUDE_ASM(btlReloadUnitCmds);
 INCLUDE_ASM(btlPlayQuote);
-INCLUDE_ASM(btlPlayEscapeQuote);
-INCLUDE_ASM(btlPlayWinQuote);
+
+void btlPlayEscapeQuote(void)
+{
+    btlPlayQuote(2);
+}
+
+void btlPlayWinQuote(void)
+{
+    btlPlayQuote(1);
+}
+
 INCLUDE_ASM(btlPlayStartQuote);
 INCLUDE_ASM(btlPlayIntro);
 INCLUDE_ASM(btlPlayDefeat);

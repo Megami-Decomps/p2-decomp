@@ -119,7 +119,11 @@ void func_0893B510(s32 a1)
 INCLUDE_ASM(func_0893B510);
 #endif
 
-INCLUDE_ASM(btlCloseMenuToggleText);
+void btlCloseMenuToggleText(void)
+{
+    btlCloseTextWork(btlMenuToggleWork);
+}
+
 INCLUDE_ASM(btlCloseMenuToggleTextProcB);
 INCLUDE_ASM(btlItemMenuBuildList);
 
@@ -453,7 +457,22 @@ INCLUDE_ASM(btlActRunTurnProcB);
 #endif
 
 INCLUDE_ASM(btlActPlayEffectProc);
-INCLUDE_ASM(btlActCmdSkillProcB);
+
+void btlActCmdSkillProcB(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 4;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 void btlActCmdSkillProcC(s32 a1, s32 a2)
 {
@@ -471,7 +490,21 @@ void btlActCmdSkillProcC(s32 a1, s32 a2)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
 }
 
-INCLUDE_ASM(btlSeqAddWaitGaugeTasks);
+void btlSeqAddWaitGaugeTasks(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 5;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 #ifdef NON_MATCHING
 /* 18 of 22 words differ: char arg seb before sb; retail reloads btlUnitWork at end */
@@ -578,7 +611,21 @@ void btlSeqAddSetUnitLinked(signed char a1)
 INCLUDE_ASM(btlSeqAddSetUnitLinked);
 #endif
 
-INCLUDE_ASM(btlSeqAddResetUnitAnim);
+void btlSeqAddResetUnitAnim(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 10;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 #ifdef NON_MATCHING
 /* 9 of 23 words differ: nonmatch: signed char arg, addu operand order, li order */
@@ -796,8 +843,38 @@ void btlSeqAddRemoveUnit(s32 a1)
 }
 
 INCLUDE_ASM(btlSeqAddSetUnitDir);
-INCLUDE_ASM(btlSeqAddWaitUnitSignal);
-INCLUDE_ASM(btlSeqAddWaitUnitAnimEnd);
+
+void btlSeqAddWaitUnitSignal(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 32;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
+void btlSeqAddWaitUnitAnimEnd(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 37;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 #ifdef NON_MATCHING
 /* 8 of 25 words differ: store order and reg alloc differ; 8 of 25 words */
@@ -846,7 +923,22 @@ btlActRecoverHpSpWork_t *btlSeqAddSelectQuoteUnitProc(u8 a1)
 INCLUDE_ASM(btlSeqAddSelectQuoteUnit);
 INCLUDE_ASM(btlActCmdSkillProcE);
 INCLUDE_ASM(btlSeqAddCheckEffectSkip);
-INCLUDE_ASM(btlSeqAddCheckEffectSkipProc);
+
+void btlSeqAddCheckEffectSkipProc(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 35;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 #ifdef NON_MATCHING
 /* 37 of 25 words differ: nonmatch: 37 vs 25 words, prologue spills; s16 a1 seh ok */
@@ -1097,8 +1189,39 @@ INCLUDE_ASM(btlSeqAddWaitEffect);
 INCLUDE_ASM(btlSeqAddLoadUnitVoice);
 INCLUDE_ASM(btlSeqAddLoadSkillEffect);
 INCLUDE_ASM(btlSeqAddSetEnemyHighlight);
-INCLUDE_ASM(btlActCmdSkillProcI);
-INCLUDE_ASM(btlActCmdSkillProcJ);
+
+void btlActCmdSkillProcI(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 14;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
+void btlActCmdSkillProcJ(void)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 12;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
+
 INCLUDE_ASM(btlSeqClear);
 INCLUDE_ASM(btlSeqCmdTableProcId22);
 INCLUDE_ASM(btlSeqCmdTableRunId16);

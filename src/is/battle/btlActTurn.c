@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlActTurn.h"
 #include "battle/btlCamera.h"
+#include "battle/btlPreload.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(btlActResetTurn);
@@ -11,7 +12,10 @@ void btlSetActTurnFlag(s32 a1)
   btlActTurnFlag = a1;
 }
 
-INCLUDE_ASM(btlCheckEffectSeenArg6);
+void btlCheckEffectSeenArg6(void)
+{
+    btlCheckEffectSeen(6);
+}
 
 s32 btlGetActTurnFlag()
 {

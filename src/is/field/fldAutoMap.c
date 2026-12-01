@@ -211,7 +211,15 @@ INCLUDE_ASM(fldStartEditPos);
 INCLUDE_ASM(fldLeaveMap);
 INCLUDE_ASM(qstTriggerPosExit);
 INCLUDE_ASM(fldDebugWarp);
-INCLUDE_ASM(evtPlaceNameStartOut);
+
+void evtPlaceNameStartOut(void)
+{
+    menuPlaceNameShown.value = 1;
+    menuPlaceNameShown.valueB = 0;
+    if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x >= 4) {
+        menuPlaceNameShown.debugWarpFlag = -1;
+    }
+}
 
 void evtPlaceNameStartOutProc(void)
 {

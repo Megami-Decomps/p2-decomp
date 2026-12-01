@@ -253,7 +253,12 @@ INCLUDE_ASM(cmpTacticsDraw);
 INCLUDE_ASM(cmpOrderInit);
 INCLUDE_ASM(cmpOrderWaitOpen);
 INCLUDE_ASM(cmpOrderDraw);
-INCLUDE_ASM(cmpCondInit);
+
+void cmpCondInit(void)
+{
+    mmpCondInit();
+    menuStartBarMoveIn();
+}
 
 void cmpCondWaitOpen(btlCmdMenuPersona_t *a1)
 {

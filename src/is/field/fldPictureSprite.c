@@ -14,4 +14,8 @@ void fldDrawPictureSpriteArgM1(fldDrawPictureSpriteWork_t *unkWork89B43D8, u32 a
 }
 
 INCLUDE_ASM(func_089B4998);
-INCLUDE_ASM(fldDrawPictureSpriteArg0ArgM1);
+
+void fldDrawPictureSpriteArg0ArgM1(fldDrawPictureSpriteWork_t *a1, u32 a2)
+{
+    fldDrawPictureSprite(a1, a2, 0, -1);
+}

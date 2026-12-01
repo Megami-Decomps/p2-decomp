@@ -1,13 +1,16 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
+#include "field/fldMain.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
@@ -366,7 +369,12 @@ void cmbFadeOutSound(s32 a1, s32 a2)
 }
 
 INCLUDE_ASM(cmbStopSound);
-INCLUDE_ASM(cmbStopSoundResult3);
+
+void cmbStopSoundResult3(s32 a1, u8 *a2)
+{
+    *a2 = 3;
+}
+
 INCLUDE_ASM(cmbStartFree);
 
 void cmbStopFree(void)
@@ -443,7 +451,45 @@ void cmbSetMapBitNop(s32 a1, s32 a2)
 }
 
 INCLUDE_ASM(cmbSetMapBitRect);
+
+#ifdef NON_MATCHING
+/* 18 of 158 words differ: (fldMapBits + i)[row*stride] shape fixes addr order; last block width/result reg, 18 words */
+s32 cmbSetMapCellBits(s16 *pos)
+{
+    cmbGetMapWork_t *work;
+    s32 x;
+    s32 y;
+    s32 cx;
+    s32 cy;
+    u16 *cells;
+    u16 *row;
+    s32 result;
+
+    x = pos[0] / 2;
+    y = pos[1] / 2;
+    work = cmbGetMapWork();
+    cx = x * 2;
+    cy = y * 2;
+    cells = work->cellBits;
+    if (cells[cx + cy * work->width] != 0x8000) {
+        (fldMapBits + cx / 8)[cy * fldMapBitsStride[0]] |= cmbMapBitMaskCell[cx % 8];
+    }
+    row = &cells[cx];
+    if (row[cy * work->width + 1] != 0x8000) {
+        (fldMapBits + (cx + 1) / 8)[cy * fldMapBitsStride[0]] |= cmbMapBitMaskCell[(cx + 1) % 8];
+    }
+    if (row[(cy + 1) * work->width] != 0x8000) {
+        (fldMapBits + cx / 8)[(cy + 1) * fldMapBitsStride[0]] |= cmbMapBitMaskCell[cx % 8];
+    }
+    result = work->width;
+    if (row[(cy + 1) * work->width + 1] != 0x8000) {
+        result = (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride[0]] |= cmbMapBitMaskCell[(cx + 1) % 8];
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(cmbSetMapCellBits);
+#endif
 
 s32 cmbGetExitReturn(void)
 {
@@ -710,7 +756,85 @@ check:
 INCLUDE_ASM(cmbSetMapChara);
 #endif
 
+#ifdef NON_MATCHING
+/* 246 of 247 words differ: 246 off (frame 48 vs 32, flag test not hoisted in retail: hdr flag read inside each branch); sprObj +0x2C u16==512 compared as frameFunc==2 (header gap); D_08D02E64 is cmbCharas[i].sprite scan */
+void cmbUpdateMapChara(u8 index, s8 x, s8 z)
+{
+    cmbMapCharaSlot_t *slot;
+    cmbChara_t *chara;
+    fldMapEventsHdr_t *hdr;
+    sprObj_t *spr;
+    u32 flag;
+    s32 rec;
+    s32 i;
+
+    slot = &cmbMapCharaSlots[index];
+    rec = slot->rec;
+    hdr = &fldMapEvents->hdr[index];
+    flag = (u16)hdr->flag;
+    if (rec == 0x3FFF) {
+        if (flag == 0xFFFF || (sysGameWork.flags[flag >> 5] & (1 << flag)) == 0) {
+            for (i = 0; i < 32; i++) {
+                if (cmbCharas[i].sprite == -1) {
+                    break;
+                }
+            }
+            slot->id = hdr->id;
+            cmbCharas[i].anim = (u8)hdr->kind;
+            slot->bank = hdr->bank;
+            slot->anim = (u8)hdr->kind;
+            if (sndEventSoundOn) {
+                slot->anim = dbgEditorInitWorkProc(hdr->bank, 1);
+            }
+            slot->rec = i;
+            cmbSetMapChara(index, x, z);
+            slot->rec |= 0x8000;
+        }
+    } else if (flag == 0xFFFF || (sysGameWork.flags[flag >> 5] & (1 << flag)) == 0) {
+        if (!cmbScriptState) {
+            chara = &cmbCharas[rec];
+            if (slot->anim != chara->anim) {
+                chara->anim = slot->anim;
+                fldObjShadowReset(chara->shadow);
+                cmbSetMapChara(index, x, z);
+            }
+        }
+        chara = &cmbCharas[slot->rec];
+        if (slot->anim != chara->anim) {
+            goto done;
+        }
+        spr = &fldCharaSprPool->obj[chara->sprite];
+        if (spr->frameFunc == 1 || spr->frameFunc == 3) {
+            spr->flags |= 4;
+            if (slot->timer) {
+                slot->timer--;
+            } else {
+                fldObjShadowReset(cmbCharas[slot->rec].shadow);
+                cmbSetMapChara(index, x, z);
+            }
+        } else if (spr->frameFunc == 2) {
+            spr->frameFunc = 0;
+            spr->flags = (spr->flags & ~0x14) | 0x10;
+        }
+done:
+        slot->rec |= 0x8000;
+    } else {
+        chara = &cmbCharas[rec];
+        if (chara->sprite != -1) {
+            sprObjFree(chara->sprite);
+            chara->sprite = -1;
+            fldObjShadowReset(chara->shadow);
+        }
+        slot->anim = -1;
+        slot->rec = 0x3FFF;
+        slot->bank = -1;
+        slot->id = -1;
+    }
+}
+#else
 INCLUDE_ASM(cmbUpdateMapChara);
+#endif
+
 INCLUDE_ASM(cmbAddPrim);
 INCLUDE_ASM(cmbDrawObjPolyFT4);
 INCLUDE_ASM(cmbDrawObjPolyFT3);

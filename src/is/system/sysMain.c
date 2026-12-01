@@ -140,7 +140,61 @@ s32 sysPowerCallback(s32 a1, s32 flags)
 }
 
 INCLUDE_ASM(sysRegisterPowerCallback);
+
+#ifdef NON_MATCHING
+/* 1 of 152 words differ: 1 word: lh vs lhu; saveUpdate status param should be s16* (proto_fixes) */
+void sysUpdateFrame(s32 a1)
+{
+    u16 status;
+    s32 done;
+    s32 draw;
+
+    sysGuBeginFrame();
+    sysRunFrame(a1);
+    sysAddPlayTime(1);
+    if (!sysGameFrameDrawn) {
+        dbgOverlayDraw();
+    }
+    if (!sysPowerTickDelay) {
+        sceKernelPowerTick(0);
+    } else {
+        sysPowerTickDelay--;
+    }
+    qstCheckMemoryStick();
+    if (saveUtilityState == 1) {
+        sceGuSync(0, 0);
+        saveUpdateResult = saveUpdate(sysPadGetPressedBits(), &status);
+        saveUpdateStatus = status;
+        draw = 0;
+    } else if (saveUtilityState == 2) {
+        done = 0;
+        sceGuSync(0, 0);
+        saveInstallUpdate(&done);
+        draw = 0;
+        if (done) {
+            saveUtilityState = 0;
+        }
+    } else if (ttlStoreCheckActive) {
+        sceGuSync(0, 0);
+        ttlUpdateStoreCheck();
+        draw = 0;
+    } else if (!mainValueB || (mainValueB & 0x7FFFF) == 0) {
+        draw = 1;
+    } else {
+        sceGuSync(0, 0);
+        adhocUpdateTransferState();
+        draw = 0;
+    }
+    sysMemFreeCallbackNop();
+    saveConfirmDialogUpdate(draw);
+    saveMsgDialogUpdate(draw);
+    sysGuSwapBuffers();
+    sysUpdateVcount();
+    sysRand();
+}
+#else
 INCLUDE_ASM(sysUpdateFrame);
+#endif
 
 void sysFinishFrame(void)
 {
@@ -432,7 +486,82 @@ char *sysConvertRgb555To8888(u16 *a1, s32 a2, s32 a3)
 }
 
 INCLUDE_ASM(sysConvertRgb555To4444);
+
+#ifdef NON_MATCHING
+/* 77 of 77 words differ: 77 words off incl. register order; Hex-Rays loop nest written as is; not tuned */
+char *sysConvertRgbToInit(u8 *a1, u32 a2, u32 a3, s32 a4)
+{
+    u32 rows;
+    char *out;
+    u32 cols;
+    s32 o;
+    s32 by;
+    s32 row;
+    s32 bx;
+    s32 x;
+    s32 r;
+    s32 y;
+    s32 i;
+    u32 v;
+    u32 n;
+    u8 *src;
+    char *dst;
+
+    rows = a3 >> 3;
+    out = sysMemZalloc(a3 * a2);
+    cols = a2 >> 4;
+    if (rows) {
+        o = 0;
+        by = 0;
+        row = 0;
+        do {
+            bx = 0;
+            x = 0;
+            if (cols) {
+                do {
+                    r = 0;
+                    y = row;
+                    do {
+                        v = a2 * y;
+                        if (a4 == 8) {
+                            src = &a1[v + x];
+                            i = 0;
+                            dst = &out[o];
+                            do {
+                                *dst++ = *src++;
+                                i++;
+                            } while (i != 16);
+                            o += 16;
+                        } else {
+                            src = &a1[v >> 1];
+                            dst = &out[o];
+                            for (i = 0; i != 16; i++) {
+                                n = src[(u32)(i + x) >> 1];
+                                v = n & 0xF;
+                                if (i & 1) {
+                                    v = n >> 4;
+                                }
+                                *dst++ = v;
+                            }
+                            o += 16;
+                        }
+                        r++;
+                        y = r + row;
+                    } while (r != 8);
+                    bx++;
+                    x += 16;
+                } while (cols != bx);
+            }
+            by++;
+            row += 8;
+        } while (rows != by);
+    }
+    return out;
+}
+#else
 INCLUDE_ASM(sysConvertRgbToInit);
+#endif
+
 INCLUDE_ASM(sysCreateGim);
 INCLUDE_ASM(sysCallbackAddPreGroup);
 INCLUDE_ASM(sysCallbackAddPostCount);
@@ -1300,7 +1429,40 @@ void fileSetBnpBusy(s32 a1)
 }
 
 INCLUDE_ASM(fileCheckUmdReadable);
+
+#ifdef NON_MATCHING
+/* 13 of 30 words differ: 13 words off: prologue order (move t2,a0 after the align branch); Hex-Rays do-while shape */
+void packGetEntry(u32 *pack, s32 index, void **data, u32 *size)
+{
+    u32 off;
+    u32 *p;
+    u32 len;
+    s32 i;
+
+    off = *pack * 4 + 4;
+    if ((off & 0xF) != 0) {
+        off = (off & ~0xF) + 16;
+    }
+    len = pack[index + 1];
+    p = pack + 1;
+    *size = len;
+    if (index > 0) {
+        i = 0;
+        do {
+            len = *p;
+            i++;
+            p++;
+            if ((len & 0xF) != 0) {
+                len = (len & ~0xF) + 16;
+            }
+            off += len;
+        } while (index != i);
+    }
+    *data = (char *)pack + off;
+}
+#else
 INCLUDE_ASM(packGetEntry);
+#endif
 
 void fileFreeBuf(void *a1)
 {
@@ -2670,7 +2832,46 @@ INCLUDE_ASM(drawFreeAllPicturesProcB);
 INCLUDE_ASM(drawFreeAllPictures);
 INCLUDE_ASM(drawFreeScenePictures);
 INCLUDE_ASM(drawLoadPicture);
-INCLUDE_ASM(drawLoadPictureFile);
+
+s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3)
+{
+    sceGiqPicture_t **slot;
+    void *buf;
+    void **inv;
+    sceGiqPicture_t *pic;
+    void *data;
+    u32 size[3];
+
+    slot = &drawPictureTable[index];
+    if (*slot) {
+        sceGiqPictureUnload(*slot);
+        sceGiqPictureDelete(*slot);
+        *slot = NULL;
+    }
+    buf = drawPictureClutBuf[index];
+    if (buf) {
+        sysMemFree(buf);
+        drawPictureClutBuf[index] = NULL;
+        drawPictureTintFlags[index] = 0;
+        drawPictureSizes[index] = 0;
+    }
+    inv = &drawInvertClutBuf[index];
+    if (*inv) {
+        sysMemFree(*inv);
+        *inv = NULL;
+    }
+    packGetEntry(a1, a3, &data, size);
+    if (sceGiqPictureCheckFileHeader(data, size[0]) != 1) {
+        return 0;
+    }
+    pic = sceGiqPictureCreate(0);
+    if (!pic) {
+        return 0;
+    }
+    sceGiqPictureLoadFile(pic, data, size[0], 0);
+    *slot = pic;
+    return 1;
+}
 
 #ifdef NON_MATCHING
 /* 38 of 66 words differ: 38 words: reg alloc of constants (1024/2/0x20000) differs; draft casts pad_8 (header_gaps: word member at 0x8) */

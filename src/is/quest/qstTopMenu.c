@@ -49,7 +49,12 @@ s32 qstTopMenuMoveUpdate(void)
     return menuMoveUpdate(5, &qstTopMenuMove);
 }
 
-INCLUDE_ASM(qstTopMenuStateTableProcId3);
+void qstTopMenuStateTableProcId3(void)
+{
+    menuDialogReset();
+    qstResetMoves();
+}
+
 INCLUDE_ASM(qstSaveQuestFile);
 INCLUDE_ASM(qstTopMenuScreenInit);
 INCLUDE_ASM(qstTopMenuUpdate);
