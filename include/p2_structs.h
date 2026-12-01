@@ -22541,7 +22541,7 @@ typedef struct unkWork88D846CP14_tag {
 #endif
 
 typedef struct evtMesPoolInitWork_tag {  /* IS evtMesPool 08cede5c: message block pool head */
-    u32 next;  /* 0x0 lw/sw: Init, Alloc, Free; free block address, -1 ends */
+    evtMesBlock_t *next;  /* 0x0 lw/sw: Init, Alloc, Free; -1 ends */
     s32 count;  /* 0x4 lw/sw: free blocks */
     u32 blockSize;  /* 0x8 sw: Init */
 } evtMesPoolInitWork_t;  /* 0xc */

@@ -6060,6 +6060,7 @@ func	0898122c	evtGetCurPlaceName	reader	refs=sysGameWork
 func	089812ac	fldGetRoomMapName	reader	refs=qstMapNames,mapGetRoomId,fldDrawPlaceName
 func	089812dc	qstGetMapName	reader	
 func	089812f8	fldGetMapBgmId	reader	refs=fldMapBgmTable,sndRequestEventSound
+func	089813ac	fldTimerTick	reader	refs=fldTimerStop,fldTimerFrames
 func	08981404	fldTimerStop	runtime	refs=fldCmd_StopTimer
 func	08981410	fldPauseTimer	reader	refs=fldTimerRunning,fldStartTimer
 func	08981420	fldStartTimer	reader	refs=fldTimerRunning

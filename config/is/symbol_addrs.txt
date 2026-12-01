@@ -5733,6 +5733,7 @@ evtGetCurPlaceName = 0x0898122C; // type:func size:0x80
 fldGetRoomMapName = 0x089812AC; // type:func size:0x30
 qstGetMapName = 0x089812DC; // type:func size:0x1C
 fldGetMapBgmId = 0x089812F8; // type:func size:0x48
+fldTimerTick = 0x089813AC; // type:func size:0x58
 fldTimerStop = 0x08981404; // type:func size:0xC
 fldPauseTimer = 0x08981410; // type:func size:0x10
 fldStartTimer = 0x08981420; // type:func size:0x10
