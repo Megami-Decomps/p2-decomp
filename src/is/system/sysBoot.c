@@ -94,7 +94,10 @@ s32 sysCheckImageFlag(s32 id)
   return (u8)sysFlags[id / 8] & (1 << (id % 8));
 }
 
-INCLUDE_ASM(sysCheckSysFlag1);
+s32 sysCheckSysFlag1(s32 id)
+{
+  return (u8)sysFlags[0x80 + id / 8] & (1 << (id % 8));
+}
 
 void sysSetSysFlag1(s32 id)
 {
@@ -113,10 +116,47 @@ void sysClearSysFlag1(s32 id)
 
 INCLUDE_ASM(sysCheckSysFlag2);
 INCLUDE_ASM(sysCheckSysFlag3);
+
+#ifdef NON_MATCHING
+/* 15 of 18 words differ: sysFlags[0x100 + id/8] |= and = forms tried; 19 words vs 18, lui scheduled after the sra. Sibling sysCheckSysFlag1 matches with offset 0x80 */
+void sysSetSysFlag2(s32 id)
+{
+  sysFlags[0x100 + id / 8] = sysFlags[0x100 + id / 8] | (1 << (id % 8));
+}
+#else
 INCLUDE_ASM(sysSetSysFlag2);
+#endif
+
+#ifdef NON_MATCHING
+/* 3 of 19 words differ: 3 words differ: asm adds 0x80 to the index then loads at +0x100; folded constant 0x180 gives addiu 384 (not 128), pointer and local forms tried */
+void sysSetSysFlag3(s32 id)
+{
+  sysFlags[0x180 + id / 8] |= 1 << (id % 8);
+}
+#else
 INCLUDE_ASM(sysSetSysFlag3);
+#endif
+
+#ifdef NON_MATCHING
+/* 17 of 19 words differ: 17 words differ: the compiler schedules the sign and shift code (sra, movz) before the lui; the read-modify-write forms (&=, = a & b) gave the same order. Check forms match (sysCheckSysFlag1 at 0x80) so the store path is the cause */
+void sysClearSysFlag2(s32 id)
+{
+  sysFlags[0x100 + id / 8] = sysFlags[0x100 + id / 8] & ~(1 << (id % 8));
+}
+#else
 INCLUDE_ASM(sysClearSysFlag2);
+#endif
+
+#ifdef NON_MATCHING
+/* 3 of 20 words differ: 3 words differ: asm is index id/8+0x80 with the load at +0x100; 0x180 folds to addiu 384. Same as sysSetSysFlag3 */
+void sysClearSysFlag3(s32 id)
+{
+  sysFlags[0x180 + id / 8] &= ~(1 << (id % 8));
+}
+#else
 INCLUDE_ASM(sysClearSysFlag3);
+#endif
+
 INCLUDE_ASM(sysClearMusicFlag);
 
 s32 sysClearMusicFlagGetValue()

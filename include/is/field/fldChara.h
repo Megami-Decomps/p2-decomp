@@ -39,7 +39,7 @@ s32 fclSummonEffectSetCharaAnimeSet(fclSummonEffectSetCharaAnimeWork_t *);
 void fldObjTurnDir(fldObjTurnDirWork_t *a1, s32 a2);
 void fldObjFaceObj(fldObjFaceObjWork_t *a1, fldObjFaceObjWorkB_t *a2);
 void fldObjSetPalette(fldObjSetPaletteWork_t *a1, s16 a2);
-void fldCmdWALKDEFSet(u8 a1);
+void fldCmdWALKDEFSet(s32 a1);
 void fldSetAllWalkMode(char a1);
 fldWork_t *fldObjSetWalkOnHit(s16 **a1, s32 a2, s8 a3);
 void fldCmdUNFREESet(void);

@@ -114,7 +114,24 @@ INCLUDE_ASM(efcSkillHyperZionga_382);
 INCLUDE_ASM(efcHyperZiongaUpdateBolt_382);
 INCLUDE_ASM(efcWondrousAquesInitCore_383);
 INCLUDE_ASM(efcWondrousAquesInitBlast_383);
+
+#ifdef NON_MATCHING
+/* 2 of 18 words differ: lui of the global is scheduled before addiu of rec; rec via local and &obj->rec tried */
+s32 efcWondrousAquesUpdateBlast_383(efcBlastCore_t *obj)
+{
+    s32 rec;
+
+    rec = (s32)&obj->rec;
+    efcWondrousAquesPos_383 = rec;
+    utlPoolUpdate(&obj->core);
+    if (utlPoolCount(&obj->core))
+        return 0;
+    return -1;
+}
+#else
 INCLUDE_ASM(efcWondrousAquesUpdateBlast_383);
+#endif
+
 INCLUDE_ASM(efcSkillWondrousAques_383);
 INCLUDE_ASM(efcWondrousAquesUpdateCore_383);
 INCLUDE_ASM(efcWondrousAquesInitCore_384);

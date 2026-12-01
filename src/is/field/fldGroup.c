@@ -5,9 +5,14 @@
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
 #include "lib/crt/crt0.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "sound/sndControl.h"
 
-INCLUDE_ASM(fldCmd_FADEINSIDE_t3);
+void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
+{
+    mmpFadeInside(a1[0], a1[1], a1[2]);
+    *a2 = 3;
+}
 
 void fldCmd_FADEOUTSIDE_t3(s32 *a1, u8 *a2)
 {
@@ -118,7 +123,15 @@ void evtClearStartScriptsFlagCalcB(s32 a1)
     }
 }
 
-INCLUDE_ASM(evtFadeLoadListsCalc);
+void evtFadeLoadListsCalc(s32 a1)
+{
+    evtInitFadeWorkD_t *p;
+
+    for (p = evtFadeWork->head3[a1].next; p != NULL; p = p->next) {
+        p->flag = 0;
+    }
+}
+
 INCLUDE_ASM(evtFadeLoadLists);
 
 evtFadeWork_t *evtGetFadeWork(void)

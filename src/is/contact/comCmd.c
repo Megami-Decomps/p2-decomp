@@ -174,7 +174,14 @@ s32 comAddRequestRetProc(u32 *a1)
   return v1;
 }
 
-INCLUDE_ASM(comAddRequestRetSetB);
+s32 comAddRequestRetSetB(u32 *a1)
+{
+  if ((*a1 & 0x10000) == 0 || (*a1 & 0x1000) != 0)
+    return -1;
+  *a1 = (*a1 & ~0x2) | 0x1040;
+  return 0;
+}
+
 INCLUDE_ASM(comAddRequestRetProcB);
 INCLUDE_ASM(comAddRequestRetSetC);
 INCLUDE_ASM(comAddRequestRetSetD);

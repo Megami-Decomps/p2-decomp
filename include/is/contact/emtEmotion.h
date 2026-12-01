@@ -58,7 +58,7 @@ void emtSetFSpot(s32 idx, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 fram
 void emtSetESpot(s16 kind, s16 x, s16 z, s16 a4, s16 a5, s16 frames);
 void emtResetCameraSpeed(void);
 void emtMoveCamera(s16 *pos, s16 zoom, s16 frames);
-void emtSetCameraSpeed(s32 speed);
+s32 emtSetCameraSpeed(s32 speed);
 s32 emtGetItemParam(s16 id);
 void emtGetItemParamNop(void);
 s32 emtGetItemParamRet0(void);

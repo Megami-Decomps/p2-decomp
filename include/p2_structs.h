@@ -1823,7 +1823,8 @@ typedef struct efcRec44S24_tag {  /* embedded in efcRec44_t at 0x24 */
 
 typedef struct efcRec44_tag {
     s16 master18Buf;
-    s16 unit;  /* 255 at init */
+    u8 unit;  /* 255 at init */
+    s8 mode;  /* 126, 127: special (btlProjectActPointRun) */
     efcRec44P4_t *efcRec44P4;  /* 427 */
     s32 flags;  /* 47 */
     s32 serial;  /* 49 */

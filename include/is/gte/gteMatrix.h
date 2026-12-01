@@ -32,7 +32,7 @@ s32 sysFindMemberByPersona(s32 a1);
 void shopRequestMenu(s32 a1);
 s32 itemGetPersonaId(s32 i, sysGameRec_t *list);
 s32 itemGetPersonaIdRet0(void);
-s32 itemGetPersonaMax(s32 a1, u32 is_088ea6fc, s32 a3);
+s32 itemGetPersonaMax(s32 a1);
 sysGameRec_t *itemFindPersona(s32 a1, s32 is_088ea6fc);
 s32 itemRemovePersona(s32 a1, sysGameRec_t *sysGameRec);
 u32 itemFindPersonaIndex(s32 a1, sysGameRec_t *a2);

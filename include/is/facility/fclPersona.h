@@ -36,7 +36,7 @@ s32 cdsMain(void);
 void cdsStateInitNopId0(void);
 void cdsStateTableSetId0(void);
 void cdsExitInit(void);
-s32 cdsExitUpdate(void);
+void cdsExitUpdate(void);
 void cdsEndInit(void);
 void cdsStateInitNopId1(void);
 s32 cdsOpenUpdate(void);

@@ -18,7 +18,7 @@ s32 efcNovaKaiserDrawSprite(efcNovaKaiserSprite_t *a1);
 s32 efcNovaKaiserInitModel(efcNovaKaiserModel_t *);
 s32 efcNovaKaiserUpdateModel(efcNovaKaiserModel_t *a1);
 s32 efcNovaKaiserInitHit(efcNovaKaiserHit_t *);
-s32 efcNovaKaiserInitFade(efcNovaKaiserFade_t *);
+s32 efcNovaKaiserInitFade(efcNovaKaiserFade_t *a1);
 s32 efcNovaKaiserUpdateFade(efcNovaKaiserFade_t *);
 s32 efcNovaKaiserInitTarget(efcNovaKaiserInitTargetWork_t *);
 s32 efcNovaKaiserInitBurst(efcObj_t *obj);

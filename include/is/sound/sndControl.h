@@ -94,7 +94,7 @@ extern s32 sndBankHead[66];
 extern s32 sndBankState[66];
 extern s32 sndBankSsId[66];
 extern s32 sndBankLoadedId[66];
-extern s32 sndBankBuf[33];
+extern s32 sndBankBuf[66];
 extern void *sndEventSeSlots[32];
 extern u32 sndBankStateSize;
 extern u32 sndBankBodySize;

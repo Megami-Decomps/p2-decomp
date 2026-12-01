@@ -11,7 +11,7 @@ void sysHealPartyPreNopB(void);
 s32 sysHealParty(s16 hp, s16 sp, u8 slot);
 s32 menuGetItemIconId(s32 a1);
 s32 menuDrawItemNameByKind(s16 id, s32 kind, u32 color, s16 x, s16 y, u32 a6);
-s32 menuDrawItemName(s32 itemId, u32 color, s16 x, s16 y, u32 alpha);
+s32 menuDrawItemName(s32 itemId, u32 color, s32 x, s32 y, u32 alpha);
 s32 menuDrawItemKindName(s32, u32, s16, s16, u32);
 s32 *comCatNameProc(s16 flags);
 u8 *comCatName(s16);

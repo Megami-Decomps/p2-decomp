@@ -13,7 +13,7 @@ void fldSpotlightSet(s32 index);
 s32 evtDrawModelProc(s32 a1, s32 a2, newWork8CA30B4PC_t *newWork8CA30B4PC);
 s32 evtDrawModelProcB(s32 *);
 s32 evtDrawModelSet(s32);
-fldCmdTableWorkO_t *evtDrawModelCalc(s16);
+fldCmdTableWorkO_t *evtDrawModelCalc(s16 a1);
 void evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
 s32 evtModelPoolInit(efcFieldPool_t *);

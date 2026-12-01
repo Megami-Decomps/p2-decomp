@@ -53,7 +53,7 @@ u32 *efcModelSetMatrix_0(efcModelSetMatrixWork_t *p0);
 char *efcInitPoolsProc(s16 index);
 s32 efcInitPools(void (*a1)(void *, s32));
 s32 efcInitPoolsSet(void);
-s32 efcInitPoolsProcB(s32, s32);
+s32 efcInitPoolsProcB(s32 unused, s32 (*update)(efcSys_t *sys));
 s32 efcUpdateSlots(char flags);
 s32 efcCheckRunningSet(s32 flags);
 s32 efcCheckRunning(void);

@@ -62,7 +62,7 @@ u8 *shopSelectUpdate(void);
 s32 shopTalkInit(void);
 s32 shopTalkUpdate(void);
 s32 shopNoItemUpdate(void);
-s32 shopSetsumeiUpdate(void);
+void shopSetsumeiUpdate(void);
 void shopDrawOneTimeList(void);
 s32 shopBuyOneRunState(void);
 void shopBuyOneStartInit(void);
