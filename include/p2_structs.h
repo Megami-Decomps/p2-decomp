@@ -1543,6 +1543,36 @@ typedef struct dbgModelWork_tag {
 
 /* IS 08ce4b50 (0x1aa0, 0884c8d0) / EP 08d74ac0 (0x1bc8, 08843cac). Layouts differ: IS 0x290.. holds
    0x34-byte records (EP +0xec, one more record in EP before IS 0x2f8 = EP 0x418). Low confidence. */
+typedef struct menuMove_tag {
+    s32 x;  /* 16.16 */
+    s32 y;
+    s32 state;  /* 0 idle, 1 moving, 2 fade */
+    s32 toX;
+    s32 toY;
+    s32 wait;
+    s32 stepX;
+    s32 stepY;
+    s32 frames;
+    s32 value;
+    s32 alphaTarget;
+    s32 alpha;  /* 16.16 */
+    s32 alphaStep;
+} menuMove_t;  /* 0x34 */
+
+
+typedef struct ttlAddParticleWork_tag {  /* element of menuStaffCreditWork_t at 0xb0 */
+    float percent;  /* 5 */
+    s32 scale;  /* 4 */
+    s32 scaleStep;  /* 2 */
+    float x;  /* 4 */
+    float y;  /* 4 */
+    float speed;  /* 5 */
+    float speedY;  /* 4 */
+    float accelY;  /* 2 */
+    float fade;  /* 2 */
+} ttlAddParticleWork_t;  /* 0x24 */
+
+
 #ifndef P2_EP
 typedef struct ttlWork_tag {
     u32 pictures; /* 1fn r */
@@ -1553,16 +1583,16 @@ typedef struct ttlWork_tag {
     u32 valueE; /* 1fn r */
     u32 valueF; /* 1fn r */
     u32 valueG; /* 1fn r */
-    u8 pad_20[0x4];
+    u32 flashPicture;  /* 0x20 sprite type of the flash (ttlDraw) */
     u32 particlesValue; /* 1fn r EP 0x24 (1/1 votes) */
-    u8 pad_28[0x4];
+    u32 particlesValueB;  /* 0x28 sprite type of the particles (ttlDrawParticles) */
     u32 valueH; /* 1fn r */
     u32 valueI; /* 1fn r */
     u32 valueJ; /* 1fn r */
     u32 installValue; /* 1fn r EP 0x3c (1/1 votes) */
     u32 installDrawInstallValue; /* 1fn r EP 0x40 (1/1 votes) */
     u8 pad_40[0x44];
-    u32 fadeAlpha; /* 3fn rw EP 0x8c (1/1 votes) */
+    s32 fadeAlpha; /* 3fn rw EP 0x8c (1/1 votes) */
     f32 savedEmitterX; /* 6fn rw EP 0xb8 (1/2 votes) */
     f32 emitterY; /* 5fn rw EP 0xbc (1/2 votes) */
     f32 emitterAngle; /* 2fn rw EP 0x90 (1/1 votes) */
@@ -1577,31 +1607,24 @@ typedef struct ttlWork_tag {
     f32 flashAngle; /* 2fn rw EP 0xd0 (1/1 votes) */
     u32 flag; /* 3fn rw EP 0xd8 (1/1 votes) */
     u32 valueS; /* 1fn w EP 0xac (1/1 votes) */
-    u8 pad_bc[0x6];
-    u16 modeTitleValue; /* 1fn r */
-    u8 pad_c4[0x130];
-    u32 itemMoves; /* 1fn rw EP 0x278 (2/2 votes) */
-    u32 bufB; /* 1fn rw also +2:2 EP 0x27c (2/2 votes) */
-    u8 bufBUnused[0x94];
-    u32 move; /* 2fn rw also +2:2 EP 0x37c (5/5 votes) */
-    u32 valueY; /* 2fn rw also +2:2 EP 0x380 (5/5 votes) */
-    u8 valueYUnused[0x2c];
-    u32 moveB; /* 2fn rw also +2:2 EP 0x3b0 (5/5 votes) */
-    u32 valueZ; /* 2fn rw also +2:2 EP 0x3b4 (5/5 votes) */
-    u8 valueZUnused[0x24];
-    u32 valueT; /* 2fn rrww also +2:2 EP 0x3dc (7/7 votes) */
-    u8 valueTUnused[0x4];
-    u32 moveC; /* 2fn rw also +2:2 EP 0x418 (5/5 votes) */
-    u32 valueU; /* 2fn rw also +2:2 EP 0x41c (5/5 votes) */
-    u8 valueBBUnused[0x2c];
-    u32 bufC; /* 1fn w EP 0xdc (1/2 votes) */
-    u32 flagB; /* 1fn w EP 0x104 (1/1 votes) */
-    u32 stepFlagFlag; /* 1fn w */
-    u32 particlesFlag; /* 1fn rw */
-    u32 logoMovesFlag; /* 1fn rw */
-    u32 fadeInFlag; /* 3fn rw */
-    u32 fadeInUpdateFadeInFlag; /* 1fn w */
-    u32 itemMovesFlag; /* 4fn rw EP 0x46c (3/3 votes) */
+    menuMove_t itemMoves[6];  /* 0xbc ttlUpdateItemMoves */
+    menuMove_t movesB[3];  /* 0x1f4 */
+    menuMove_t move;  /* 0x290 */
+    menuMove_t moveB;  /* 0x2c4 */
+    menuMove_t moveC;  /* 0x2f8 */
+    union {
+        u32 layerFlags[8];  /* 0x32c ttlDraw loops over all eight */
+        struct {
+            u32 bufC; /* 1fn w EP 0xdc (1/2 votes) */
+            u32 flagB; /* 1fn w EP 0x104 (1/1 votes) */
+            u32 stepFlagFlag; /* 1fn w */
+            u32 particlesFlag; /* 1fn rw */
+            u32 logoMovesFlag; /* 1fn rw */
+            u32 fadeInFlag; /* 3fn rw */
+            u32 fadeInUpdateFadeInFlag; /* 1fn w */
+            u32 itemMovesFlag; /* 4fn rw EP 0x46c (3/3 votes) */
+        };
+    };
     u32 initWork; /* 1fn w EP 0xe0 (1/1 votes) */
     u32 setStepFlag; /* 1fn w EP 0x100 (1/1 votes) */
     u32 updateParticles; /* 2fn rw EP 0xe8 (1/1 votes) */
@@ -1613,18 +1636,13 @@ typedef struct ttlWork_tag {
     u32 followCursor; /* 4fn rw EP 0x108 (1/2 votes) */
     u32 modeTitleFlag; /* 1fn rw */
     u32 menuReady; /* 4fn rw EP 0x49c (2/3 votes) */
-    u32 particles; /* 3fn rw EP 0x44c (1/1 votes) */
-    u32 bufE; /* 3fn w EP 0x470 (1/1 votes) */
-    u32 valueV; /* 3fn w EP 0x474 (1/1 votes) */
-    u32 particlesBuf; /* 1fn w */
-    u32 particlesDrawParticlesBuf; /* 1fn w */
-    u8 particlesDrawParticlesBufUnused[0x16fc];
-    u32 extraAlpha; /* 2fn rw */
+    ttlAddParticleWork_t particles[164];  /* 0x378 ttlAddParticle */
+    f32 extraAlpha; /* 2fn rw */
     u32 modeTitleFlagB; /* 1fn rw */
-    u32 firstAlpha; /* 2fn rw */
-    u32 secondAlpha; /* 2fn rw */
+    f32 firstAlpha; /* 2fn rw */
+    f32 secondAlpha; /* 2fn rw */
     u32 logoTimer; /* 2fn rw EP 0x478 (1/1 votes) */
-    u32 bootAlpha; /* 2fn rw */
+    f32 bootAlpha; /* 2fn rw */
 } ttlWork_t;  /* 0x1aa0 */
 #endif
 
@@ -3150,18 +3168,6 @@ typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     u8 flags;  /* 5 */
     u8 pad_44f[0x1];
 } scrWork_t;  /* IS 0x450, EP 0x448 */
-
-typedef struct ttlAddParticleWork_tag {  /* element of menuStaffCreditWork_t at 0xb0 */
-    float percent;  /* 5 */
-    s32 scale;  /* 4 */
-    s32 scaleStep;  /* 2 */
-    float x;  /* 4 */
-    float y;  /* 4 */
-    float speed;  /* 5 */
-    float speedY;  /* 4 */
-    float accelY;  /* 2 */
-    float fade;  /* 2 */
-} ttlAddParticleWork_t;  /* 0x24 */
 
 typedef struct menuStaffCreditWork_tag {  /* IS ptr 8e9fba4, alloc [6112] */
     u8 pad_0[0x18];
@@ -13442,22 +13448,6 @@ typedef struct efcSkillTableEntryRec_tag {  /* element of efcTargetList_t.pad_10
 #endif
 
 /* ninth pass: types named by the wave 3 prototypes */
-typedef struct menuMove_tag {
-    s32 x;  /* 16.16 */
-    s32 y;
-    s32 state;  /* 0 idle, 1 moving, 2 fade */
-    s32 toX;
-    s32 toY;
-    s32 wait;
-    s32 stepX;
-    s32 stepY;
-    s32 frames;
-    s32 value;
-    s32 alphaTarget;
-    s32 alpha;  /* 16.16 */
-    s32 alphaStep;
-} menuMove_t;  /* 0x34 */
-
 #ifdef P2_EP
 typedef struct ttlWork_tag {
     u32 pictures[23];

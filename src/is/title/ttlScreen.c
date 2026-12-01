@@ -25,8 +25,8 @@ void ttlUpdateLogoMoves()
     s32 b;
 
     if (ttlWork->logoMovesFlag != 1) {
-        a = menuMoveUpdate(5, (menuMove_t *)&ttlWork->move);
-        b = menuMoveUpdate(5, (menuMove_t *)&ttlWork->moveB);
+        a = menuMoveUpdate(5, &ttlWork->move);
+        b = menuMoveUpdate(5, &ttlWork->moveB);
         ttlWork->logoTimer++;
         if ((a | b) == 0) {
             ttlWork->logoMovesFlag = 1;
@@ -95,7 +95,7 @@ INCLUDE_ASM(ttlUpdateFlash);
 void ttlUpdateCursorMove()
 {
     if (ttlWork->itemMovesFlag != 0) {
-        if (menuMoveUpdate(5, (menuMove_t *)&ttlWork->moveC) == 0) {
+        if (menuMoveUpdate(5, &ttlWork->moveC) == 0) {
             ttlWork->followCursor = 1;
         }
     }
