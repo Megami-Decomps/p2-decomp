@@ -657,7 +657,7 @@ static class Splicer
         var def = draftItems[defIndex];
         string body = draft[def.Start..(draftItems.Count > defIndex + 1 ? draftItems[^1].End : def.End)].TrimEnd();
         if (nonmatching is not null)
-            body = $"#ifdef NON_MATCHING\n/* {nonmatching} */\n{body}\n#else\nINCLUDE_ASM({func});\n#endif";
+            body = $"#ifdef NON_MATCHING\n/* {nonmatching.Replace("*/", "* /")} */\n{body}\n#else\nINCLUDE_ASM({func});\n#endif";
 
         unit = unit.Replace("#include \"include_asm.h\"", "#include \"common.h\"");
         var items = Parse(unit);
