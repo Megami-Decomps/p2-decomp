@@ -1176,6 +1176,113 @@ INCLUDE_ASM(saveProcConfirmDeleteListSave);
 INCLUDE_ASM(saveDeleteMain);
 INCLUDE_ASM(saveSetGameDetail);
 INCLUDE_ASM(saveSetDefaultDetail);
+
+#ifdef NON_MATCHING
+/* 239 of 239 words differ: retest */
+void saveConfirmDialogUpdate(s32 draw)
+{
+    s32 status;
+    s32 i;
+    size_t n;
+    u16 *text;
+    u16 c;
+    char *utf8;
+
+    if (!saveConfirmActive) {
+        return;
+    }
+    if (draw) {
+        sceGuSync(0, 0);
+    }
+    if (saveConfirmState[0] == 2) {
+        status = sceUtilityMsgDialogGetStatus();
+        if (status == 2) {
+            sceUtilityMsgDialogUpdate(1);
+        } else if (status == 3) {
+            sceUtilityMsgDialogShutdownStart();
+            saveConfirmState[0]++;
+        }
+    } else if (saveConfirmState[0] == 3) {
+        if (!sceUtilityMsgDialogGetStatus()) {
+            saveConfirmState[0] = 0;
+            if (saveConfirmDialogBuf[0] == 1) {
+                saveConfirmResult = 1;
+                saveConfirmActive = 0;
+            } else if (saveConfirmDialogBuf[0]) {
+                saveConfirmResult = 2;
+                saveConfirmActive = 0;
+            } else {
+                sceKernelDelayThreadCB(200000);
+                saveConfirmState[0] = 0;
+            }
+        }
+    } else if (saveConfirmState[0] == 1) {
+        if (sceUtilityMsgDialogGetStatus() == 2) {
+            saveConfirmState[0]++;
+        }
+    } else {
+        saveConfirmResult = 0;
+        memset(&saveConfirmDialogParam, 0, 0x2C4);
+        saveConfirmDialogParam.base.size = 708;
+        saveConfirmDialogParam.base.graphicsThread = 17;
+        saveConfirmDialogParam.base.accessThread = 19;
+        saveConfirmDialogParam.base.fontThread = 18;
+        saveConfirmDialogParam.base.soundThread = 16;
+        saveConfirmDialogParam.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
+        saveConfirmDialogParam.base.buttonSwap = 0;
+        if (saveConfirmText) {
+            n = strlen(saveConfirmText);
+            memcpy(saveConfirmDialogParam.message, saveConfirmText, n);
+        } else {
+            text = saveConfirmDialogTable[saveConfirmMsgId];
+            c = *text;
+            n = 0;
+            i = 0;
+            if (c != 0xFFFF) {
+            next:
+                if (c == 1191 || c == 64488) {
+                    saveUtilitySavedataWork.src[n] = 0xE9;
+                    saveUtilitySavedataWork.src[n + 1] = 0x96;
+                    saveUtilitySavedataWork.src[n + 2] = 0x92;
+                    n += 3;
+                } else if (c == 8482) {
+                    saveUtilitySavedataWork.src[n] = 0xE2;
+                    saveUtilitySavedataWork.src[n + 1] = 0x84;
+                    saveUtilitySavedataWork.src[n + 2] = 0xA2;
+                    n += 3;
+                } else {
+                    utf8 = saveUtf8Table;
+                    if (c != 0x8140) {
+                        utf8 = &saveUtf8Table[3 * c];
+                    }
+                    saveUtilitySavedataWork.src[n] = utf8[0];
+                    saveUtilitySavedataWork.src[n + 1] = utf8[1];
+                    if (utf8[2]) {
+                        saveUtilitySavedataWork.src[n + 2] = utf8[2];
+                        n += 3;
+                    } else {
+                        n += 2;
+                    }
+                }
+                if (++i != 20) {
+                    c = *++text;
+                    if (c != 0xFFFF) {
+                        goto next;
+                    }
+                }
+            }
+            saveUtilitySavedataWork.src[n] = 0;
+            memcpy(saveConfirmDialogParam.message, saveUtilitySavedataWork.src, n);
+        }
+        saveConfirmDialogParam.options = 273;
+        if (!sceUtilityMsgDialogInitStart(&saveConfirmDialogParam)) {
+            saveConfirmState[0]++;
+        }
+    }
+}
+#else
 INCLUDE_ASM(saveConfirmDialogUpdate);
+#endif
+
 INCLUDE_ASM(saveStartInstall);
 INCLUDE_ASM(saveInstallUpdate);

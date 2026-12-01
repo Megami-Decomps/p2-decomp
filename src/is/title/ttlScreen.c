@@ -50,7 +50,85 @@ void ttlAddParticle(s32 a1, s32 a2)
 INCLUDE_ASM(ttlAddParticle);
 #endif
 
+#ifdef NON_MATCHING
+/* 192 of 224 words differ: retest */
+void ttlUpdateParticles(void)
+{
+    f32 inc;
+    f32 angle;
+    s32 x;
+    s32 y;
+    s32 dx;
+    s32 i;
+    f32 off;
+    ttlAddParticleWork_t *p;
+    f32 alpha;
+
+    ttlWork->animTimer = (s32)((sysGetFrameInterval() ? 2.0f : 1.0f) + (f32)(s32)ttlWork->animTimer);
+    if (ttlWork->animTimer >= 24) {
+        ttlWork->animTimer = 0;
+    }
+    inc = sysGetFrameInterval() ? 25.5f : 12.75f;
+    if (!ttlWork->particlesFlag) {
+        ttlWork->emitterAlpha = inc + ttlWork->emitterAlpha;
+        if (ttlWork->emitterAlpha > 255.0f) {
+            ttlWork->particlesFlag = 1;
+            ttlWork->emitterAlpha = 255.0f;
+        }
+    }
+    sysGetFrameInterval();
+    angle = 180.0f;
+    if (ttlWork->emitterAngle >= 180.0f) {
+        angle = ttlWork->emitterAngle - 0.45f;
+    }
+    ttlWork->emitterAngle = angle;
+    if (!ttlWork->followCursor) {
+        angle = ttlWork->emitterAngle * 0.0174532f;
+        ttlWork->savedEmitterX = cosf(angle) * 128.0f + 284.0f - 24.0f;
+        ttlWork->emitterY = sinf(angle) * -128.0f + 95.0f - 24.0f - 24.0f;
+    } else {
+        x = (s32)ttlWork->savedEmitterX;
+        y = (s32)ttlWork->emitterY;
+        if (x < 0) {
+            ttlWork->savedEmitterX = 0;
+        }
+        if (y < 0) {
+            ttlWork->emitterY = 0;
+        }
+        if (x + 48 >= 480) {
+            ttlWork->savedEmitterX = 432.0f;
+        }
+        if (y + 48 >= 272) {
+            ttlWork->emitterY = 224.0f;
+        }
+    }
+    dx = (ttlWork->flags & 0x80) ? 6 : -6;
+    for (i = 0; i < 164; i++) {
+        p = &ttlWork->particles[i];
+        if (p->percent > 0.0f) {
+            p->x = p->x + p->speed;
+            p->y = p->y + p->speedY;
+            p->speedY = p->speedY + p->accelY;
+            p->scale = p->scale + p->scaleStep;
+            if (p->percent < 172.0f && p->scale > 20000) {
+                p->scale = 20000;
+            }
+            alpha = p->percent - p->fade;
+            p->percent = alpha;
+            if (alpha <= 0.0f) {
+                p->percent = 0.0f;
+            }
+        }
+    }
+    off = (f32)dx;
+    ttlAddParticle((s32)(ttlWork->savedEmitterX + 24.0f + off), (s32)(ttlWork->emitterY + 24.0f + 16.0f));
+    if (ttlRandBelow(2) == 1) {
+        ttlAddParticle((s32)(off + (ttlWork->savedEmitterX + 24.0f)), (s32)(ttlWork->emitterY + 24.0f + 16.0f));
+    }
+}
+#else
 INCLUDE_ASM(ttlUpdateParticles);
+#endif
 
 void ttlUpdateLogoMoves()
 {
@@ -151,7 +229,7 @@ void ttlUpdateCursorMove()
 }
 
 #ifdef NON_MATCHING
-/* 142 of 152 words differ: 142 off: header gaps ttlWork_t.animTimer s32 (signed /6) and .flags s8 (lb, bltz); float literal relocs; frames are two local s32[4] arrays (sp+0, sp+0x10); x/y kept as s32 then cvt at the call; loop uses p = &ttlWork->particles[i] reloaded each iteration, retail has one byte-offset induction var (limit 0x1710), ours still saves 2 more s regs */
+/* 140 of 152 words differ: 142 off: header gaps ttlWork_t.animTimer s32 (signed /6) and .flags s8 (lb, bltz); float literal relocs; frames are two local s32[4] arrays (sp+0, sp+0x10); x/y kept as s32 then cvt at the call; loop uses p = &ttlWork->particles[i] reloaded each iteration, retail has one byte-offset induction var (limit 0x1710), ours still saves 2 more s regs */
 void ttlDrawParticles(void)
 {
     u32 alpha = ttlWork->emitterAlpha;

@@ -798,12 +798,31 @@ INCLUDE_ASM(sndStopVelvetSe);
 INCLUDE_ASM(sndStopAllEventSe);
 INCLUDE_ASM(sndStopFirstEventSe);
 INCLUDE_ASM(sndStopVoice);
-INCLUDE_ASM(sndBindSeBank);
+
+void sndBindSeBank(s32 index, u32 *a2)
+{
+    void *data;
+
+    if (sndBankBuf[index] != NULL) {
+        sceSsUnbindSoundData(sndBankSsId[index]);
+        if (sndBankBuf[index] != NULL) {
+            sysMemFree_0(sndBankBuf[index]);
+        }
+        sndBankLoadedId[index] = 0;
+    }
+    sndBankBuf[index] = a2;
+    packGetEntry(a2, 0, &data, sndBankHeadSize);
+    sndBankHead[index] = data;
+    packGetEntry(sndBankBuf[index], 1, &data, &sndBankBodySize);
+    sndBankBody[index] = data;
+    packGetEntry(sndBankBuf[index], 2, &data, &sndBankStateSize);
+    sndBankState[index] = data;
+    sndBankSsId[index] = sceSsBindSoundData(&sndBankSsData[index], sndBankHead[index], sndBankBody[index]);
+}
+
 INCLUDE_ASM(sndLoadExtraVoiceBank);
 INCLUDE_ASM(sndLoadCasinoBank);
 
-#ifdef NON_MATCHING
-/* 2 of 39 words differ: 2 off, register only: lui v0 vs v1 after jal sndBindSeBank; needs proto fix void sndBindSeBank (proto_fixes) */
 void sndLoadFieldBank(s32 id)
 {
     s32 offset = sndFieldFileTable[id][0];
@@ -817,9 +836,6 @@ void sndLoadFieldBank(s32 id)
     sndBindSeBank(32, buf);
     sndBankLoadedId[32] = id;
 }
-#else
-INCLUDE_ASM(sndLoadFieldBank);
-#endif
 
 INCLUDE_ASM(sndLoadVoiceBank);
 INCLUDE_ASM(sndBindBank);
