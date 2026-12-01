@@ -42,7 +42,22 @@ INCLUDE_ASM(fclPersonaMutateEffectStartMes);
 INCLUDE_ASM(fclPersonaMutateEffectFadeOut);
 INCLUDE_ASM(fclPersonaMutateEffectStartAnime);
 INCLUDE_ASM(fclPersonaMutateEffectResetAnime);
+
+#ifdef NON_MATCHING
+/* 14 of 13 words differ: retest */
+s64 *fclPersonaMutateEffectResetFade(void)
+{
+    fclPersonaMutateEffectFade1.flag = 1;
+    fclPersonaMutateEffectFade1.frames = 64;
+    fclPersonaMutateEffectFade1.personaMutateEffectAlphaDown = (s32 *)fclPersonaMutateEffectAlphaDown;
+    fclPersonaMutateEffectFadeOutFlag = 0;
+    fclPersonaMutateEffectFade1.count = 0;
+    return (s64 *)fclPersonaMutateEffectAlphaDown;
+}
+#else
 INCLUDE_ASM(fclPersonaMutateEffectResetFade);
+#endif
+
 INCLUDE_ASM(fclPersonaMutateEffectWaitLoad);
 INCLUDE_ASM(fclPersonaMutateEffectWaitInput);
 INCLUDE_ASM(fclPersonaMutateEffectWaitMes);

@@ -2,7 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcGnome.h"
-#include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcArmageddonInitModel);

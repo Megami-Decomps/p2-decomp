@@ -33,7 +33,11 @@ INCLUDE_ASM(btlEcmSetLoadBuffer);
 INCLUDE_ASM(btlEcmRequestLoad);
 INCLUDE_ASM(btlEcmUpdateLoad);
 INCLUDE_ASM(btlEcmCheckLoading);
-INCLUDE_ASM(btlEcmGetPartyFormation);
+
+u16 *btlEcmGetPartyFormation()
+{
+  return encGetGroup(btlEcmEventTable[8 * btlEcmWork->battleId + 1]);
+}
 
 u32 *btlEcmGetEnemyFormation(void)
 {

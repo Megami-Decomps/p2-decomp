@@ -309,7 +309,7 @@ INCLUDE_ASM(sysRandProc);
 INCLUDE_ASM(sysRandProcB);
 
 #ifdef NON_MATCHING
-/* 20 of 16 words differ: nonmatch: 2 register-only (lw base reg), 20 vs 16 words */
+/* 20 of 16 words differ: s32 per header; u32 breaks signed % callers */
 s32 sysRand(void)
 {
   u32 hi;

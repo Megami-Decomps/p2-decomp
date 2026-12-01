@@ -53,7 +53,13 @@ INCLUDE_ASM(evtMesSetSkillIconText);
 INCLUDE_ASM(func_0885A2B4);
 INCLUDE_ASM(drawSkillIcon);
 INCLUDE_ASM(stsDrawSkillName);
-INCLUDE_ASM(cmpSkillClearCast);
+
+void cmpSkillClearCast(void)
+{
+    cmpSkillUserId[0] = 0;
+    cmpSkillUserId[1] = 0;
+    cmpSkillUserId[2] = 0;
+}
 
 void cmpSkillClearCastNop(void)
 {

@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcDarkThunder.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillDarkThunderInferno);
 INCLUDE_ASM(efcDarkThunderInfernoInitSprite);

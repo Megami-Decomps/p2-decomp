@@ -26,7 +26,13 @@ s32 btlFusionCreateUnitsTaskRun(s16 a1)
 }
 
 INCLUDE_ASM(btlAddSpriteEffectSetB);
-INCLUDE_ASM(btlAddSpriteEffectRun);
+
+s32 btlAddSpriteEffectRun(s16 a1)
+{
+    btlAddSpriteEffectRunValue = a1;
+    return btlForEachEffect(0, btlAddSpriteEffectSetB);
+}
+
 INCLUDE_ASM(btlAddSpriteEffectDrawB);
 INCLUDE_ASM(btlRayEffectDrawProc);
 INCLUDE_ASM(btlRayEffectDrawDraw);

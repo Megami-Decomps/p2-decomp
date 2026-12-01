@@ -1,0 +1,16 @@
+# Kind of each lib/ directory: firmware (Sony SDK and compiler runtime libraries) or middleware (third party).
+crt firmware
+libc firmware
+libgcc firmware
+libm firmware
+sceDisplay firmware
+sceGiq firmware
+sceGu firmware
+sceGum firmware
+sceGup firmware
+sceGzip firmware
+sceSas firmware
+sceSs firmware
+sceVfpu firmware
+sceWave firmware
+cri middleware

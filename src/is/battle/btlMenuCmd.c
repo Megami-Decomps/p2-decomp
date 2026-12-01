@@ -4,8 +4,10 @@
 #include "battle/btlMenuCmd.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 #ifdef NON_MATCHING
 /* 6 of 5 words differ: nonmatch: retail computes &X[0] into v0 and stores +4 before the X[0] store in the jr delay slot; both orders here keep the sw 0 before the return (extra move). Sonnet: try return in the delay slot via a plain store after the return value is fixed */
@@ -43,7 +45,28 @@ s32 btlGetSkillErrorMes(datSkill skillId)
 INCLUDE_ASM(btlGetSkillErrorMes);
 #endif
 
+#ifdef NON_MATCHING
+/* 56 of 58 words differ: retest */
+s32 btlCmdListCheck_Skill(void)
+{
+    s8 index = frmUnitWork->unit[(u8)btlCmdMenuWork.order[btlCmdMenuWork.orderPos]].index;
+    btlPartyRec_t *rec = &btlPartyRec[index];
+    s32 sp;
+
+    btlGetUnitStatus(index);
+    sp = rec->sp - frmGetPersonaSpCost(btlCmdMenuWork.order[btlCmdMenuWork.orderPos]);
+    btlSkillSpError = 0;
+    if (sp < 0) {
+        btlSkillSpError = 4;
+    }
+    if (rec->cmdMaskTableIndex == 6) {
+        btlSkillSpError = 2;
+    }
+    return btlSkillSpError == 0;
+}
+#else
 INCLUDE_ASM(btlCmdListCheck_Skill);
+#endif
 
 void btlCmdListCheck_SkillNop(void)
 {

@@ -351,7 +351,14 @@ void fldCmd_MUKI(fldCmdMUKIWork_t *a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_MUKI8);
+void fldCmd_MUKI8(s32 *a1, u8 *a2)
+{
+  fldDrawObjsWork_t *CharaObj;
+
+  CharaObj = fldFindCharaObj(*a1);
+  fldObjTurnDir((fldObjTurnDirWork_t *)CharaObj, a1[1]);
+  *a2 = 3;
+}
 
 void fldCmd_KAO(s32 *a1, u8 *a2)
 {

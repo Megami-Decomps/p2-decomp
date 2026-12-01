@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlAct.h"
 #include "battle/btlFusionCond.h"
+#include "battle/btlMenuOp.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlText.h"
@@ -73,10 +74,27 @@ INCLUDE_ASM(btlOptionInitLayout);
 INCLUDE_ASM(btlOptionShow);
 INCLUDE_ASM(btlOptionSetRow);
 INCLUDE_ASM(btlOptionHide);
-INCLUDE_ASM(btlPersonaPicLoadCallback);
+
+s32 btlPersonaPicLoadCallback(btlPersonaPicLoadCallbackWorkB_t *a1, btlPersonaPicLoadCallbackWork_t *a2)
+{
+    switch (a1->value) {
+    case 1:
+        a2->state = (btlPersonaPicImagePos[1] << 16) | (u16)btlPersonaPicImagePos[0];
+        break;
+    case 2:
+        a2->state = (btlPersonaPicClutPos[1] << 16) | (u16)btlPersonaPicClutPos[0];
+        break;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(btlPersonaPicRequestLoad);
 INCLUDE_ASM(btlDrawResetPrimPtr);
-INCLUDE_ASM(btlCmdListCheck_NoFilteredUnits);
+
+s32 btlCmdListCheck_NoFilteredUnits()
+{
+  return btlCheckFilteredUnits() != 1;
+}
 
 s32 btlCheckLoadBusy(void)
 {

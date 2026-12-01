@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "effect/efcSwiftStrike.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcStunClawInitModel);
 

@@ -336,7 +336,28 @@ INCLUDE_ASM(sysWaitFrame);
 
 INCLUDE_ASM(sysCopyWords);
 INCLUDE_ASM(sysCopyBlockRows);
+
+#ifdef NON_MATCHING
+/* 36 of 43 words differ: 36 words: retail loop is nested for/while with early return at sysClockNowTick; tried do-while pointer walk; sysClockRecs is u8[384], real type is a 24 byte record array (group at +1) */
+void sysClearClockRecs(u8 a1)
+{
+    u8 *p;
+
+    if (a1 == 0) {
+        memset(sysClockRecs, 0, 0x180);
+    } else if (a1 < 3) {
+        p = sysClockRecs;
+        do {
+            if (p[1] == a1) {
+                memset(p, 0, 24);
+            }
+            p += 24;
+        } while (p != &sysClockRecs[384]);
+    }
+}
+#else
 INCLUDE_ASM(sysClearClockRecs);
+#endif
 
 #ifdef NON_MATCHING
 /* 41 of 43 words differ: pseudocode shape ok; gcc inlines memset(p,0,24) as 6 stores, retail calls memset (alignment-1 dest?); void* cast no help */
@@ -443,7 +464,7 @@ s32 sysCallbackCheck(s32 a1)
 }
 
 #ifdef NON_MATCHING
-/* 130 of 116 words differ: remainders of 1e7 and 1e6 come out as shift-add multiplies (16 words longer); retail uses mult/msub for 1e9..1e4 and shifts only for 1000/100/10. value %= C and value -= q * C give the same; the zero stores also schedule before the first srl in ours */
+/* 73 of 116 words differ: remainders of 1e7 and 1e6 come out as shift-add multiplies (16 words longer); retail uses mult/msub for 1e9..1e4 and shifts only for 1000/100/10. value %= C and value -= q * C give the same; the zero stores also schedule before the first srl in ours */
 char *sysSplitDigits(u32 value)
 {
     u8 *digits = sysCallbackWork;
@@ -1501,7 +1522,29 @@ char *sysMemZallocGiq(size_t a1)
   return v3;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 33 words differ: 1 word: bne operand order (v0,s0 vs s0,v0); tried a1 != *p++ and *p++ != a1 */
+void sysMemFree(void *a1)
+{
+    void **p;
+    s32 i;
+
+    if (a1 != NULL) {
+        p = sysMemAllocPtrs;
+        i = 0;
+        while (a1 != *p++) {
+            if (++i == 2048) {
+                goto done;
+            }
+        }
+        memset(a1, 0xDD, sysMemAllocSizes[i]);
+done:
+        free(a1);
+    }
+}
+#else
 INCLUDE_ASM(sysMemFree);
+#endif
 
 #ifdef NON_MATCHING
 /* 1 of 33 words differ: register-only: bne operand order, *p++ != a1 and a1 != *p++ both give s0,v0 */
@@ -2179,8 +2222,6 @@ void drawFreeInvertClut(s32 index)
   }
 }
 
-#ifdef NON_MATCHING
-/* 0 of 15 words differ: 1 word: retail tail-jumps to func_0880ACB8 (loop head of the same loop), ours loops in place */
 s32 drawFindFreePictureSlotCalc(void)
 {
   u32 *v0;
@@ -2194,9 +2235,6 @@ s32 drawFindFreePictureSlotCalc(void)
   }
   return v1;
 }
-#else
-INCLUDE_ASM(drawFindFreePictureSlotCalc);
-#endif
 
 s32 drawFindFreePictureSlot(void)
 {
@@ -2232,8 +2270,6 @@ s32 drawGetPictureHeight(s32 index)
 INCLUDE_ASM(drawDuplicatePicture);
 INCLUDE_ASM(drawDuplicatePictureProc);
 
-#ifdef NON_MATCHING
-/* 5 of 13 words differ: 5 of 13: retail beqz to a zero return, ours bnez and a non-tail return; if/else and early return tried */
 s32 drawGetPicturePalette(s32 index)
 {
   sceGiqPicture_t *v1;
@@ -2242,12 +2278,7 @@ s32 drawGetPicturePalette(s32 index)
     return sceGiqPictureGetPalettePixels(v1, 0, 0);
   return 0;
 }
-#else
-INCLUDE_ASM(drawGetPicturePalette);
-#endif
 
-#ifdef NON_MATCHING
-/* 5 of 13 words differ: nonmatch: 5 of 13 words, sceGiq call arg order */
 s32 drawGetPicturePixels(s32 index)
 {
   sceGiqPicture_t *v1;
@@ -2257,16 +2288,13 @@ s32 drawGetPicturePixels(s32 index)
     return sceGiqPictureGetImagePixels(v1, 0, 0);
   return 0;
 }
-#else
-INCLUDE_ASM(drawGetPicturePixels);
-#endif
 
 void drawGetPicturePixelsNop(void)
 {
 }
 
 #ifdef NON_MATCHING
-/* 60 of 66 words differ: retail pool + count*172 is mtlo/madd, our gcc synthesizes shifts (same as mapMakeRotMatrix *-360); rest of shape matches */
+/* 14 of 66 words differ: retail pool + count*172 is mtlo/madd, our gcc synthesizes shifts (same as mapMakeRotMatrix *-360); rest of shape matches */
 drawCmd_t *drawCmdAlloc(u32 layer)
 {
     drawCmd_t *cmd;
@@ -2699,7 +2727,7 @@ INCLUDE_ASM(drawCmdDrawAll);
 #endif
 
 #ifdef NON_MATCHING
-/* 161 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
+/* 157 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
 drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32 w, f32 h, f32 x, f32 y)
 {
     drawCmd_t *cmd;
@@ -2766,7 +2794,7 @@ INCLUDE_ASM(drawCmdCreateSprite);
 #endif
 
 #ifdef NON_MATCHING
-/* 164 of 194 words differ: retest */
+/* 160 of 194 words differ: retest */
 void drawCmdCreateSpriteRec(drawCmdCreateSpriteRecWork_t *p, u32 color, f32 x, f32 y)
 {
     drawCmd_t *cmd;
@@ -2838,7 +2866,7 @@ INCLUDE_ASM(drawCmdCreateSpriteRec);
 #endif
 
 #ifdef NON_MATCHING
-/* 94 of 102 words differ: retest */
+/* 14 of 102 words differ: retest */
 drawCmd_t *drawCmdCreateLineG2(u32 layer, GuVertexCV16 *v)
 {
     drawCmd_t *cmd = &drawCmdDummy;
@@ -3033,7 +3061,7 @@ INCLUDE_ASM(drawCmdCreateSpriteRot);
 INCLUDE_ASM(drawCmdCreateSpriteRotAt);
 
 #ifdef NON_MATCHING
-/* 192 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
+/* 188 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
 drawCmd_t *drawCmdCreateSpriteRotAtInit(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
 {
     drawCmd_t *cmd;
@@ -3125,7 +3153,7 @@ drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float
 }
 
 #ifdef NON_MATCHING
-/* 308 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
+/* 304 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
 drawCmd_t *drawCmdCreateSpriteScaled(s32 p0, u32 p1, s32 p2, float *p3, float p4, float p5, float p6, float p7)
 {
     drawCmd_t *cmd;
@@ -3232,7 +3260,7 @@ INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
 INCLUDE_ASM(drawCmdCreateSpriteScalePct);
 
 #ifdef NON_MATCHING
-/* 168 of 208 words differ: retest */
+/* 164 of 208 words differ: retest */
 void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x1, float y1, float u, float v, float w, float h)
 {
     drawCmd_t *cmd;
@@ -3306,8 +3334,6 @@ INCLUDE_ASM(drawCmdCreateRectScalePct);
 
 INCLUDE_ASM(drawCmdCreatePolyG3);
 
-#ifdef NON_MATCHING
-/* 118 of 126 words differ: retest */
 drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v)
 {
     drawCmd_t *cmd = &drawCmdDummy;
@@ -3336,12 +3362,9 @@ drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v)
     dst[3] = v[3];
     return cmd;
 }
-#else
-INCLUDE_ASM(drawCmdCreatePolyG4);
-#endif
 
 #ifdef NON_MATCHING
-/* 122 of 95 words differ: retest */
+/* 109 of 95 words differ: retest */
 void drawCmdAllocLayer(u32 index, GuVertexCV16 *v)
 {
     drawCmd_t *cmd = &drawCmdDummy;
@@ -3384,7 +3407,7 @@ u32 drawCmdCreateQuadVertsArg1(u32 index, u32 *a2)
 INCLUDE_ASM(drawCmdCreateQuadVertsArg0);
 
 #ifdef NON_MATCHING
-/* 103 of 112 words differ: 103 off: madd for &drawCmdPool[count] (ours shifts, as drawCmdAllocLayer); retail duplicates the tail into both paths; two-return shape gave 110; proto fix GuVertexCV16 */
+/* 95 of 112 words differ: 103 off: madd for &drawCmdPool[count] (ours shifts, as drawCmdAllocLayer); retail duplicates the tail into both paths; two-return shape gave 110; proto fix GuVertexCV16 */
 drawCmd_t *drawCmdCreateLineG2DstAlpha(u32 index, GuVertexCV16 *v)
 {
     drawCmd_t *cmd = &drawCmdDummy;
@@ -3417,7 +3440,7 @@ INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
 #endif
 
 #ifdef NON_MATCHING
-/* 166 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
+/* 162 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
 drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8)
 {
     drawCmd_t *cmd;

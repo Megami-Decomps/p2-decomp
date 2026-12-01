@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcEarthsAnger.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillHurricane);
 
@@ -53,7 +54,7 @@ INCLUDE_ASM(efcRockfallInitHit);
 INCLUDE_ASM(efcRockfallInitShard);
 
 #ifdef NON_MATCHING
-/* 37 of 47 words differ: nonmatch 37: retail calls efcRockfallHitSys function pointer at 0xDA4 (lw 3492), draft offsets differ; obj[sprObj] addressed by sll/addu (sprObj_t stride 0x5c) not as draft; check efcSys_t layout */
+/* 37 of 47 words differ: 37 of 47: compiles with rec[g][i], header fn ptr (cast dropped); retail schedule differs */
 s32 efcRockfallUpdateShard(efcRockfallShard_t *a1)
 {
     s32 sprObj;
@@ -75,7 +76,7 @@ s32 efcRockfallUpdateShard(efcRockfallShard_t *a1)
         scale = a1->scale;
         slotCur = (s16 *)a1->slotCur;
         fldCharaSprPool->obj[sprObj].scale = scale;
-        ((void (*)(sprObj_t *, efcRec44P4_t **, s16 *))efcRockfallHitSys->checkRunningNop)(
+        efcRockfallHitSys->checkRunningNop(
             v3,
             &efcRockfallHitSys->rec[slotCur[2]][slotCur[3]].efcRec44P4,
             p_offset);

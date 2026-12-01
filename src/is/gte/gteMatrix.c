@@ -3,6 +3,7 @@
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
 #include "section/bss_0001.h"
 
@@ -12,7 +13,10 @@ void sysGetCardCountPreNop(void)
 {
 }
 
-INCLUDE_ASM(sysGetCardCountPreNopInit);
+void sysGetCardCountPreNopInit(void)
+{
+    memset(cmpItemListBuf, -1, 0x200);
+}
 
 s16 *cmpGetItemListBuf(void)
 {
@@ -124,37 +128,21 @@ SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1)
 INCLUDE_ASM(ApplyMatrixSV);
 #endif
 
-#ifdef NON_MATCHING
-/* 14 of 28 words differ: gteRotMatrix[0..7] stores (pseudocode dword_8E62170.. as indices 1-6, 7=188); only load order differs (target 0,7,1..6, ours 0,6,7..); temps and direct forms tried */
-s32 *gteLoadRotMatrix(s16 *p0, s32 *p1)
+MATRIX *gteLoadRotMatrix(SVECTOR *r, MATRIX *m)
 {
-    s32 v2, v3, v4, v5, v6, v7, v8, v9;
-
-    RotMatrix(p0, (u16 *)p1);
-    v2 = p1[0];
-    v3 = p1[7];
-    v4 = p1[1];
-    v5 = p1[2];
-    v6 = p1[3];
-    v7 = p1[4];
-    v8 = p1[5];
-    v9 = p1[6];
-    gteRotMatrix[0] = v2;
-    gteRotMatrix[7] = v3;
-    gteRotMatrix[1] = v4;
-    gteRotMatrix[2] = v5;
-    gteRotMatrix[3] = v6;
-    gteRotMatrix[4] = v7;
-    gteRotMatrix[5] = v8;
-    gteRotMatrix[6] = v9;
-    return p1;
+    RotMatrix(r, m);
+    gteRotMatrix = *m;
+    return m;
 }
-#else
-INCLUDE_ASM(gteLoadRotMatrix);
-#endif
 
 INCLUDE_ASM(gteLoadRotMatrixProc);
-INCLUDE_ASM(fldSetRotMatrixYXZ);
+
+MATRIX *fldSetRotMatrixYXZ(SVECTOR *r, MATRIX *m)
+{
+    RotMatrixYXZ(r, m);
+    gteRotMatrix = *m;
+    return m;
+}
 
 MATRIX *gteLoadRotMatrixZYX(s16 *p0, MATRIX *p1)
 {

@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcFlameCut.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcFlameCutInitModel);
 

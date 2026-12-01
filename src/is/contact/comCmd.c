@@ -9,6 +9,7 @@
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(comInitLoadQueue);
 INCLUDE_ASM(comAddLoadQueue);
@@ -87,7 +88,17 @@ s32 comRequestObjectScale(s32 handle, s16 *rect, s32 speed, u8 *status)
     return -1;
 }
 
+#ifdef NON_MATCHING
+/* 4 of 6 words differ: retest */
+void comInitSpriteWork(void)
+{
+    comSpriteWork[14] = 0;
+    comSpriteWork[4] = 0;
+}
+#else
 INCLUDE_ASM(comInitSpriteWork);
+#endif
+
 INCLUDE_ASM(comSetSpriteFlag);
 INCLUDE_ASM(func_0896FC28);
 INCLUDE_ASM(comResetSpriteAnims);
@@ -211,7 +222,12 @@ INCLUDE_ASM(comReqObjectMoveUpdate);
 INCLUDE_ASM(comUpdateMesWindows);
 INCLUDE_ASM(func_08972000);
 INCLUDE_ASM(comGetBattleSetRec);
-INCLUDE_ASM(scrSetReg);
+
+void scrSetReg(s32 index, s32 a2)
+{
+    scrRegs[index] = a2;
+}
+
 INCLUDE_ASM(comInitScriptWork);
 INCLUDE_ASM(comCmdFindIndex);
 INCLUDE_ASM(comCmd_JMP);
@@ -519,8 +535,6 @@ s32 comCmd_TALKEND(void)
     return result;
 }
 
-#ifdef NON_MATCHING
-/* 0 of 16 words differ: nonmatch: 3 register-only, emtTask load base reg */
 s32 comCmd_DVLESC(void)
 {
   s32 result;
@@ -532,9 +546,6 @@ s32 comCmd_DVLESC(void)
   emtTask->script = (u8 *)result;
   return result;
 }
-#else
-INCLUDE_ASM(comCmd_DVLESC);
-#endif
 
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_BYE);
@@ -657,7 +668,17 @@ void comCmd_ICONCLS(void)
 }
 
 INCLUDE_ASM(comCmd_ICONSET);
-INCLUDE_ASM(comCmd_ICONRESET);
+
+void comCmd_ICONRESET(void)
+{
+    s8 *id = comUnitListIds;
+    s32 i;
+
+    for (i = 0; i < comUnitLists[0]; i++) {
+        comInitUnitListsProc(*id++);
+    }
+}
+
 INCLUDE_ASM(comCmd_LOADEVE);
 INCLUDE_ASM(comCmd_LOADSE);
 INCLUDE_ASM(comCmd_LOADWAIT);
@@ -755,7 +776,15 @@ INCLUDE_ASM(comRunPlayerAnimCmds);
 INCLUDE_ASM(comUpdatePlayerAnims);
 INCLUDE_ASM(comInitUnitMoves);
 INCLUDE_ASM(comUpdateUnitMoves);
-INCLUDE_ASM(comSetUnitMoveSpeed);
+
+s32 comSetUnitMoveSpeed(s32 speed)
+{
+    s32 old = comUnitMoveBusy[1];
+
+    comUnitMoveBusy[1] = speed;
+    return old;
+}
+
 INCLUDE_ASM(comSetUnitMoveSpeedProc);
 
 s32 comUnitMoveStartId0(u8 *a1)

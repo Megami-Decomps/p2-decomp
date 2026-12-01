@@ -1,12 +1,19 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "effect/efcRagnarok.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcBlackHoleInitParticle);
 INCLUDE_ASM(efcBlackHoleUpdateParticle);
 INCLUDE_ASM(efcBlackHoleInitHole);
 INCLUDE_ASM(efcBlackHoleUpdateHole);
-INCLUDE_ASM(efcBlackHoleInitLight);
+
+s32 efcBlackHoleInitLight(s32 *elem)
+{
+    elem[2] = efcBlackHoleSlot;
+    return -1;
+}
+
 INCLUDE_ASM(efcBlackHoleUpdateLight);
 INCLUDE_ASM(efcSkillBlackHole);
 INCLUDE_ASM(efcBlackHoleDrawSprite);

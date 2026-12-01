@@ -78,7 +78,19 @@ INCLUDE_ASM(mapGetViewEye);
 #endif
 
 INCLUDE_ASM(mapGetViewCenter);
-INCLUDE_ASM(mapMoveViewEye);
+
+void mapMoveViewEye(float f1, float f2, float f3)
+{
+    float z = mapViewEyeX[2];
+
+    mapViewEyeX[0] += f1;
+    mapViewEyeX[1] += f2;
+    if (z + f3 != mapViewCenter[2]) {
+        mapViewEyeX[2] = z + f3;
+    } else {
+        mapViewEyeX[2] = z + f3 * D_08C127F4;
+    }
+}
 
 void mapMoveViewCenter(float f1, float f2, float f3)
 {
@@ -266,7 +278,7 @@ s32 mapLoadTexPagesRet0(void)
 }
 
 #ifdef NON_MATCHING
-/* 33 of 29 words differ: retail uses li/mtlo/madd for *0xAC, ours sll chain; no C shape */
+/* 28 of 29 words differ: retail uses li/mtlo/madd for *0xAC, ours sll chain; no C shape */
 void *mapAllocPrim(s32 *id)
 {
     s32 n;
@@ -302,7 +314,7 @@ void mapMakeRotMatrixPreNop(void)
 }
 
 #ifdef NON_MATCHING
-/* 97 of 92 words differ: retail multiplies a3 and rot by -360 with li/mult, ours synthesizes shifts (tried a*-360, -(a*360)); also 5 float literal relocs (lit_F*_08c127fc..08, header_gaps) */
+/* 38 of 92 words differ: retail multiplies a3 and rot by -360 with li/mult, ours synthesizes shifts (tried a*-360, -(a*360)); also 5 float literal relocs (lit_F*_08c127fc..08, header_gaps) */
 void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, s32 a5)
 {
     ScePspFMatrix4 mat;
@@ -340,7 +352,20 @@ INCLUDE_ASM(mapMakeRotMatrix);
 #endif
 
 INCLUDE_ASM(mapModelStartMove);
-INCLUDE_ASM(fldMdlStopMove);
+
+void fldMdlStopMove(fldMdlStopRotWork_t *a1)
+{
+    mapModelAnimSlot_t *ptr;
+
+    ptr = a1->ptr;
+    if (ptr)
+    {
+        *(u8 *)ptr->status = 3;
+        ptr->flag = 0;
+        a1->ptr = NULL;
+    }
+}
+
 INCLUDE_ASM(mapModelStartRot);
 
 void fldMdlStopRot(fldMdlStopRotWork_t *a1)
@@ -368,7 +393,19 @@ s32 mapGetBgGridSizeGet(s32 a1, s32 a2)
     return mapGetBgGridSizeGetBuf[16 * a1 - 624 + a2];
 }
 
+#ifdef NON_MATCHING
+/* 1 of 9 words differ: match on retest (was error): header gap: mapBgGridSizeTable is u8[280] but asm reads s32 pairs (header_gaps.tsv); draft uses a cast only to show the shape */
+void mapGetBgGridSize(s32 bgId, s32 *width, s32 *depth)
+{
+  s32 *v3;
+
+  v3 = (s32 *)(mapBgGridSizeTable + 8 * bgId);
+  *width = v3[0];
+  *depth = v3[1];
+}
+#else
 INCLUDE_ASM(mapGetBgGridSize);
+#endif
 
 void mapGetBgSize(s32 bgId, s32 *width, s32 *depth)
 {
@@ -782,7 +819,7 @@ INCLUDE_ASM(mapInitPolyGT4);
 INCLUDE_ASM(mapInitDrawParams);
 
 #ifdef NON_MATCHING
-/* 188 of 198 words differ: redraft vs current header: 188/198 off; reg alloc (s3/s5 hold &x1/&x2 early, gteFlag lui hoisted), size 214 vs 198; ternary max */
+/* 208 of 198 words differ: redraft vs current header: 188/198 off; reg alloc (s3/s5 hold &x1/&x2 early, gteFlag lui hoisted), size 214 vs 198; ternary max */
 s32 mapDrawPolyFT3(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim = ctx->prim;
@@ -857,7 +894,7 @@ INCLUDE_ASM(mapDrawPolyFT3);
 #endif
 
 #ifdef NON_MATCHING
-/* 207 of 198 words differ: 207/198 off; correct C from current headers (u16 verts, z at +4); original keeps vertex ptrs in more saved regs, shares tail labels; not tuned */
+/* 209 of 198 words differ: 207/198 off; correct C from current headers (u16 verts, z at +4); original keeps vertex ptrs in more saved regs, shares tail labels; not tuned */
 s32 mapDrawPolyGT3(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim = ctx->prim;
@@ -928,7 +965,7 @@ INCLUDE_ASM(mapDrawPolyGT3);
 #endif
 
 #ifdef NON_MATCHING
-/* 245 of 281 words differ: 245/281 off; correct C from current headers; register allocation (original more saved regs); not tuned */
+/* 276 of 281 words differ: 245/281 off; correct C from current headers; register allocation (original more saved regs); not tuned */
 s32 mapDrawPolyG4(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim = ctx->prim;
@@ -1015,7 +1052,7 @@ INCLUDE_ASM(mapDrawPolyG4);
 #endif
 
 #ifdef NON_MATCHING
-/* 243 of 251 words differ: redraft vs current header: 243/251 off; reg alloc/schedule differs (size 239 vs 251), ternary max, sz3 as separate u32 */
+/* 249 of 251 words differ: redraft vs current header: 243/251 off; reg alloc/schedule differs (size 239 vs 251), ternary max, sz3 as separate u32 */
 s32 mapDrawPolyFT4(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim = ctx->prim;

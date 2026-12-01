@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcUnderDrill.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillDarkFieryFury);
 INCLUDE_ASM(efcDarkFieryFuryInitModel);

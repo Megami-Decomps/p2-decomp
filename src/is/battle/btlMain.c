@@ -88,7 +88,13 @@ void btlDrawResetPrimBufPreNop(void)
 INCLUDE_ASM(btlDrawResetPrimBuf);
 INCLUDE_ASM(btlDrawInit);
 INCLUDE_ASM(btlDrawSwap);
-INCLUDE_ASM(btlWaitOneFrameArgWait);
+
+void btlWaitOneFrameArgWait(void)
+{
+    btlWaitOneFrame(0);
+    btlWaitOneFrame(0);
+}
+
 INCLUDE_ASM(btlWaitOneFrameArg0);
 
 void btlDrawSwapNop(void)
@@ -390,8 +396,6 @@ INCLUDE_ASM(btlGetCmdBuf);
 INCLUDE_ASM(btlInitVersionText);
 INCLUDE_ASM(btlGetVersionText);
 
-#ifdef NON_MATCHING
-/* 8 of 10 words differ: nonmatch: do-while clear loop, lui order of btlFusionList differs (4 register-only) */
 void btlFusionClearQueue(void)
 {
     s32 *v0;
@@ -403,9 +407,6 @@ void btlFusionClearQueue(void)
         v0 += 14;
     } while (v0 != (s32 *)&btlFusionList);
 }
-#else
-INCLUDE_ASM(btlFusionClearQueue);
-#endif
 
 void btlFusionClearQueueNop(void)
 {
@@ -462,7 +463,11 @@ void btlSetFirstActUnit(s8 unit)
 
 INCLUDE_ASM(btlGetFirstActUnit);
 INCLUDE_ASM(btlSetFirstActTarget);
-INCLUDE_ASM(btlCheckPartyUnit);
+
+s32 btlCheckPartyUnit(frmUnit_t *unit)
+{
+    return (unit->unitsFlags & 0x1E) == 2;
+}
 
 s32 btlCheckEnemyUnit(frmUnit_t *unit)
 {

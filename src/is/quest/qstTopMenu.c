@@ -1,4 +1,5 @@
 #include "common.h"
+#include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "quest/qstDraw.h"
 #include "quest/qstScreen.h"
@@ -6,7 +7,29 @@
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(qstTopMenuRunState);
+
+#ifdef NON_MATCHING
+/* 5 of 25 words differ: lui order: target loads qstTopMenuFuncList first, draft loads EndB first (local end, end-first and p-first declarations tried, &arr[0] tried); 5 words off */
+s32 qstTopMenuRunWidgets(void)
+{
+    s32 ret = 0;
+    s32 *p = qstTopMenuFuncList;
+    s32 *end = (s32 *)qstTopMenuRunWidgetsEndB;
+    s32 (*fn)(void);
+
+    do {
+        fn = (s32 (*)(void))*p;
+        p++;
+        if (fn) {
+            ret |= fn();
+        }
+    } while (p != end);
+    return ret;
+}
+#else
 INCLUDE_ASM(qstTopMenuRunWidgets);
+#endif
+
 INCLUDE_ASM(qstTopMenuInit);
 
 void j_qstResetMoves_0(void)

@@ -4,6 +4,7 @@
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(casCounterInit);
@@ -126,7 +127,16 @@ void mdlSetFlags(s16 index, s32 flags)
 
 INCLUDE_ASM(mdlSetObjParam);
 INCLUDE_ASM(mdlFindData);
+
+#ifdef NON_MATCHING
+/* 13 of 14 words differ: header gap: fclSummonEffectMdlTable_t has no objs array; asm element stride 0x54 at offset 0x54 (header_gaps.tsv) */
+void mdlShowObj(s16 index)
+{
+  mdlTable->objs[index].flagsB |= 6u;
+}
+#else
 INCLUDE_ASM(mdlShowObj);
+#endif
 
 s32 mdlCheckActive(void)
 {
@@ -228,7 +238,11 @@ void func_089F0DB8(s32 index)
     rec->head = NULL;
 }
 
-INCLUDE_ASM(fclAllocEffectWorkSet);
+void fclAllocEffectWorkSet(s32 index, s16 a2)
+{
+    sysMemWork->rec[index].scale = a2;
+}
+
 INCLUDE_ASM(fclAllocEffectWorkNopSet);
 INCLUDE_ASM(fclAllocEffectWorkNopProc);
 
@@ -278,7 +292,13 @@ void fclSummonEffectClearPersona(void)
 INCLUDE_ASM(fclSummonEffectStartEndAtex);
 INCLUDE_ASM(fclSummonEffectEnd);
 INCLUDE_ASM(fclSummonEffectStartAnime);
-INCLUDE_ASM(fclSummonEffectResetCount);
+
+void fclSummonEffectResetCount(void)
+{
+    fclSummonEffectEndAtexFlag = 0;
+    fclSummonEffectWaitCount = 0;
+}
+
 INCLUDE_ASM(fclSummonEffectWaitModel);
 INCLUDE_ASM(fclSummonEffectSetCharaAnime);
 INCLUDE_ASM(fclSummonEffectFadeInSprite);

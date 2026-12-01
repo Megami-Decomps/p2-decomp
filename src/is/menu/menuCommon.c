@@ -8,6 +8,7 @@
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -61,7 +62,7 @@ void menuSetCursorRepeat(s32 on)
 }
 
 #ifdef NON_MATCHING
-/* 38 of 38 words differ: retail multiplies a3 by 229 with mult (li 0xE5), ours shift-adds; byte extraction order g,b,r; one draft only */
+/* 37 of 38 words differ: retail multiplies a3 by 229 with mult (li 0xE5), ours shift-adds; byte extraction order g,b,r; one draft only */
 u32 menuGetBlinkColor(menuWin_t *a1, s32 a2, s32 a3)
 {
     return ((a3 * 229 / 100) << 24)
@@ -468,7 +469,20 @@ void evtLoadPicPreNop(void)
 {
 }
 
-INCLUDE_ASM(evtLoadPic);
+void evtLoadPic(s32 a1, s32 index)
+{
+    char *buf;
+    u32 size;
+    u32 *file;
+
+    buf = sysMemZalloc(0x9800);
+    if (a1 != 0) {
+        fileLoadByIdWait(0x10, &file, &size, evtPicOffsetTable[2 * a1 - 2], evtPicOffsetTable[2 * a1 - 1] - evtPicOffsetTable[2 * a1 - 2]);
+        drawLoadPicture(index, (const char *)buf, sceGzipDecompress(buf, 0x9800, (u8 *)file, NULL));
+        sysMemFree(buf);
+        fileFreeBuf(file);
+    }
+}
 
 #ifdef NON_MATCHING
 /* 2 of 15 words differ: retest */
@@ -797,7 +811,35 @@ INCLUDE_ASM(menuHideSubPanel);
 INCLUDE_ASM(menuDialogSetMessageOnly);
 INCLUDE_ASM(menuDialogReset);
 INCLUDE_ASM(menuDialogRunMessage);
+
+#ifdef NON_MATCHING
+/* 12 of 30 words differ: 12 words: vertex store order and addu pair swapped; vertex array stores tried in asm order, scheduler reorders */
+drawCmd_t *menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9)
+{
+    GuVertexCV16 v[4];
+
+    v[0].color = a6;
+    v[1].color = a7;
+    v[2].color = a8;
+    v[3].color = a9;
+    v[2].y = a5 + a3;
+    v[3].x = a4 + a2;
+    v[3].y = a3;
+    v[0].x = a2;
+    v[0].y = a5 + a3;
+    v[0].z = 0;
+    v[1].x = a2;
+    v[1].y = a3;
+    v[1].z = 0;
+    v[2].x = a4 + a2;
+    v[2].z = 0;
+    v[3].z = 0;
+    return drawCmdCreatePolyG4(a1, v);
+}
+#else
 INCLUDE_ASM(menuDrawRect);
+#endif
+
 INCLUDE_ASM(menuUpdateSidePanels);
 INCLUDE_ASM(menuDrawNumberSmall);
 INCLUDE_ASM(menuDrawNumber);
@@ -1179,7 +1221,7 @@ INCLUDE_ASM(menuDrawHelpBarPlain);
 INCLUDE_ASM(menuDrawStripedBox);
 
 #ifdef NON_MATCHING
-/* 315 of 316 words differ: retest */
+/* 314 of 316 words differ: retest */
 u32 menuDialogDrawBoxBg(u32 index, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8)
 {
     GuVertexCV16 v[4];
@@ -1422,7 +1464,7 @@ INCLUDE_ASM(menuDrawFadeBox);
 INCLUDE_ASM(qstPhaseListDrawBar);
 
 #ifdef NON_MATCHING
-/* 456 of 458 words differ: nonmatch 456: compiles against current header; 422 vs 458 words, structure far off */
+/* 455 of 458 words differ: nonmatch 456: compiles against current header; 422 vs 458 words, structure far off */
 s32 evtSelectDrawBox(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8)
 {
     GuVertexCV16 poly[4];
@@ -1622,7 +1664,7 @@ INCLUDE_ASM(evtSelectDrawBox);
 INCLUDE_ASM(evtSelectDrawList);
 
 #ifdef NON_MATCHING
-/* 184 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
+/* 186 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
 s32 menuMesBandUpdate(void)
 {
     GuVertexCV16 v[4];

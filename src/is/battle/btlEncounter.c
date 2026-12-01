@@ -41,4 +41,7 @@ void btlFreeEncounterResClearField2C(btlEncounterResClearField2CWork_t *a1)
     a1->value = 0;
 }
 
-INCLUDE_ASM(btlFreeEncounterResSetField2C);
+void btlFreeEncounterResSetField2C(btlEncounterResSetField2CWork_t *a1)
+{
+    a1->flag = 1;
+}

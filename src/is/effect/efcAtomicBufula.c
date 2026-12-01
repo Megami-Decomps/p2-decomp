@@ -3,6 +3,7 @@
 #include "effect/efcAtomicBufula.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcAtomicBufulaInitCore_372);
 

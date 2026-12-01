@@ -23,7 +23,14 @@ void btlSeqCmdKillUnitProc(btlVoiceLoadFuncsWork_t *a1)
     frmInitTaskListProc(a1);
 }
 
-INCLUDE_ASM(btlSeqCmdKillUnitProcB);
+void btlSeqCmdKillUnitProcB(btlVoiceLoadFuncsWork_t *a1)
+{
+    a1->task = j_btlUpdateUnitDefeat;
+    a1->flags = (void *)256;
+    a1->scale = NULL;
+    frmInitTaskListProc(a1);
+}
+
 INCLUDE_ASM(btlUpdateUnitDefeat);
 
 void j_btlUpdateUnitDefeat(btlResClearFieldCDrawWork_t *btlWork8917DA4)

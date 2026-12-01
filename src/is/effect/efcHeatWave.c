@@ -2,7 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcHeatWave.h"
-#include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillHeatWave);
 INCLUDE_ASM(efcHeatWaveInitModel);
@@ -69,5 +69,46 @@ s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
 INCLUDE_ASM(efcDoublePierceInitHit);
 #endif
 
+#ifdef NON_MATCHING
+/* 47 of 70 words differ: 47 of 70, size 74 vs 70: ours keeps extra saves and the pool pointer in s0 across the calls. Retail stores SysCopy, Sys, then SlotCopy, Slot; ours reorders. Try the pool pointer without a local v3 (reload slot after the alloc branch). */
+s32 efcSkillDoublePierce(efcSys_t *a1)
+{
+    efcSlot_t *slotCur;
+    s32 frame;
+    efcSlot_t *v3;
+    s32 v4;
+    s32 v6;
+
+    slotCur = a1->slotCur;
+    efcDoublePierceSysCopy = a1;
+    efcDoublePierceSys = a1;
+    frame = slotCur->frame;
+    efcDoublePierceSlotCopy = slotCur;
+    v3 = slotCur;
+    efcDoublePierceSlot = slotCur;
+    if (!frame) {
+        ((void (*)(s32))a1->alloc)(176);
+        efcDoublePiercePool = (utlPool_t *)efcDoublePierceSlot->pool;
+        utlPoolInit(efcDoublePiercePool, 1, 16, (s32 (*)(void *))efcDoublePierceInitAttack, (s32 (*)(void *))efcDoublePierceUpdateAttack);
+        utlPoolAlloc(efcDoublePiercePool);
+        utlPoolInit((utlPool_t *)((char *)efcDoublePiercePool + 32), 8, 16, (s32 (*)(void *))efcDoublePierceInitHit, (s32 (*)(void *))efcDoublePierceUpdateHit);
+        v3 = efcDoublePierceSlot;
+    }
+    efcDoublePiercePool = (utlPool_t *)v3->pool;
+    utlPoolUpdate(efcDoublePiercePool);
+    utlPoolUpdate((utlPool_t *)((char *)efcDoublePiercePool + 32));
+    if (utlPoolCount(efcDoublePiercePool)) {
+        return 1;
+    }
+    v6 = utlPoolCount((utlPool_t *)((char *)efcDoublePiercePool + 32));
+    v4 = 0;
+    if (v6) {
+        return 1;
+    }
+    return v4;
+}
+#else
 INCLUDE_ASM(efcSkillDoublePierce);
+#endif
+
 INCLUDE_ASM(efcDoublePierceUpdateHit);

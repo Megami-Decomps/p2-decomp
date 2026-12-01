@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcGaruMagna.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillMalaqua);
 
@@ -88,7 +89,7 @@ INCLUDE_ASM(efcMagnaInitHit);
 INCLUDE_ASM(efcMagnaInitShard);
 
 #ifdef NON_MATCHING
-/* 9 of 61 words differ: 9 words: offset sums in u16 locals (x, y, then valueD direct) as pseudocode; retail loads BurstOffset[2],[1],[0] and stores D, buf, C; ours loads [0],[1],[2]. Tried direct stores (23), z/x/y locals (10), s32 locals */
+/* 28 of 61 words differ: compiles with rec[g][i]; previous 9 word diff (u16 local offset sums) */
 s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
 {
     s16 id = a1->sprObj;
@@ -110,7 +111,7 @@ s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
     a1->buf = x;
     a1->valueC = y;
     obj->scale = a1->scale;
-    sys->checkRunningNop(obj, &(sys->rec[ptr->group] + ptr->index)->efcRec44P4, &a1->buf);
+    sys->checkRunningNop(obj, &sys->rec[ptr->group][ptr->index].efcRec44P4, &a1->buf);
     return 0;
 }
 #else
@@ -120,13 +121,50 @@ INCLUDE_ASM(efcMagnaUpdateShard);
 INCLUDE_ASM(efcSkillMagna);
 INCLUDE_ASM(efcMagnaUpdateHit);
 INCLUDE_ASM(efcMagnaraRotateVec);
+
+#ifdef NON_MATCHING
+/* 7 of 24 words differ: retest */
+s32 efcMagnaraInitHit(efcMagnaraHit_t *a1)
+{
+  efcSlot_t *v2;
+  s32 *animData;
+  s16 *anim;
+  s32 v5;
+
+  v2 = efcMagnaraSlot;
+  animData = efcMagnaraSlot->animData;
+  anim = (s16 *)efcMagnaraSlot->anim;
+  a1->slot = (s32)efcMagnaraSlot;
+  v5 = sprObjCreate((s32 *)&v2->x, &v2->attr, anim, animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+#else
 INCLUDE_ASM(efcMagnaraInitHit);
+#endif
+
 INCLUDE_ASM(efcMagnaraInitShard);
 INCLUDE_ASM(efcMagnaraUpdateShard);
 INCLUDE_ASM(efcSkillMagnara);
 INCLUDE_ASM(efcMagnaraUpdateHit);
 INCLUDE_ASM(efcMagnadyneRotateVec);
-INCLUDE_ASM(efcMagnadyneInitHit);
+
+s32 efcMagnadyneInitHit(efcMagnadyneHit_t *a1)
+{
+  efcSlot_t *v2;
+  s16 v5;
+
+  v2 = efcMagnadyneSlot;
+  a1->slot = (s32)v2;
+  v5 = sprObjCreate(&v2->x, &v2->attr, (s16 *)v2->anim, v2->animData);
+  a1->sprObj = v5;
+  sprObjSetAnim(v5, 0, 0);
+  a1->scale = 4096;
+  return 0;
+}
+
 INCLUDE_ASM(efcMagnadyneInitShard);
 INCLUDE_ASM(efcMagnadyneUpdateShard);
 INCLUDE_ASM(efcSkillMagnadyne);

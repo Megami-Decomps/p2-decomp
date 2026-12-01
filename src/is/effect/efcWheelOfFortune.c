@@ -4,6 +4,7 @@
 #include "effect/efcWheelOfFortune.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcTripleChargeRotateVec);
 INCLUDE_ASM(efcTripleChargeInitModel);
@@ -160,7 +161,26 @@ INCLUDE_ASM(efcSkillDynamicAgilao_369);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_369);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_370);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_370);
+
+#ifdef NON_MATCHING
+/* 2 of 18 words differ: header gap: efcObj_t lacks index (0xC) and atomicBufulaBlast371 (0x2C) (header_gaps.tsv) */
+s32 efcDynamicAgilaoUpdateBlast_370(efcObj_t *obj)
+{
+  utlPool_t *p_index;
+  s32 v2;
+
+  p_index = &obj->index;
+  efcDynamicAgilaoBlast_370 = obj[1].atomicBufulaBlast371;
+  utlPoolUpdate(&obj->index);
+  v2 = utlPoolCount(p_index);
+  if (v2)
+    return 0;
+  return -1;
+}
+#else
 INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_370);
+#endif
+
 INCLUDE_ASM(efcSkillDynamicAgilao_370);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_370);
 INCLUDE_ASM(efcAtomicBufulaInitCore_371);

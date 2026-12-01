@@ -468,7 +468,16 @@ void comCmdPADJMPSet(void)
     v0->selDelay = 0;
 }
 
-INCLUDE_ASM(btlCmdMenuItemDrawWinSet);
+void btlCmdMenuItemDrawWinSet(void)
+{
+    btlWork_t *v0;
+
+    v0 = btlWork;
+    v0->selDstX = 18153472;
+    v0->selState = 1;
+    v0->selDelay = 0;
+}
+
 INCLUDE_ASM(btlCmdMenuItemDrawWin);
 INCLUDE_ASM(btlCmdMenuPersonaViewInit);
 

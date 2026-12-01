@@ -1318,11 +1318,20 @@ INCLUDE_ASM(sndFreeAllBanks);
 INCLUDE_ASM(sndLoadUnitBank);
 INCLUDE_ASM(sndLoadComBank);
 INCLUDE_ASM(sndLoadBtlBanks);
-INCLUDE_ASM(sndFreeFieldBank);
+
+void sndFreeFieldBank(void)
+{
+    if (sndBankBuf[32] != 0) {
+        sceSsUnbindSoundData(sndBankSsId[32]);
+        if (sndBankBuf[32] != 0)
+            sysMemFree_0((void *)sndBankBuf[32]);
+        sndBankBuf[32] = 0;
+        sndBankLoadedId[32] = 0;
+    }
+}
+
 INCLUDE_ASM(sndFreeSubBanks);
 
-#ifdef NON_MATCHING
-/* 26 of 22 words differ: nonmatch: 26 vs 22 words, bank index arithmetic not hoisted */
 void sndFreeSubBank(void)
 {
   if ( sndBankBuf[16] )
@@ -1334,9 +1343,6 @@ void sndFreeSubBank(void)
     sndBankLoadedId[16] = 0;
   }
 }
-#else
-INCLUDE_ASM(sndFreeSubBank);
-#endif
 
 #ifdef NON_MATCHING
 /* 174 of 190 words differ: retest */
@@ -1596,6 +1602,17 @@ void sndStopEventSound(s32 id)
     sndControlEventSound(id, 0, 0, 0);
 }
 
-INCLUDE_ASM(sndFreeSeBank);
+void sndFreeSeBank()
+{
+  if (sndBankBuf[33])
+  {
+    sceSsUnbindSoundData(sndBankSsId[33]);
+    if (sndBankBuf[33])
+      sysMemFree_0(sndBankBuf[33]);
+    sndBankBuf[33] = 0;
+    sndBankLoadedId[33] = 0;
+  }
+}
+
 INCLUDE_ASM(sndLoadEventBank);
 INCLUDE_ASM(sndLoadCommonEventBanks);

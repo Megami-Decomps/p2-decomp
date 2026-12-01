@@ -232,7 +232,7 @@ INCLUDE_ASM(mmpMemberMain);
 INCLUDE_ASM(mmpMemberDrawSummary);
 
 #ifdef NON_MATCHING
-/* 592 of 594 words differ: retest */
+/* 590 of 594 words differ: retest */
 void mmpMemberDraw(void)
 {
     sysGameRec_t *rec;

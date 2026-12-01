@@ -1,6 +1,7 @@
 #include "common.h"
 #include "camp/cmpConsumable.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(cmpCheckItemUsable);
 INCLUDE_ASM(cmpConsumableRunMode);
@@ -36,7 +37,16 @@ s16 *cmpGetConsumableBuf(void)
     return &cmpConsumableBuf;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 6 words differ: retest */
+s32 cmpGetConsumableBufGet(u16 index)
+{
+    return sysGameWork.itemCount[index];
+}
+#else
 INCLUDE_ASM(cmpGetConsumableBufGet);
+#endif
+
 INCLUDE_ASM(cmpCheckConsumableUsable);
 INCLUDE_ASM(cmpGetConsumableMode);
 INCLUDE_ASM(func_0885FF80);

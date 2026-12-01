@@ -3,6 +3,7 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(btlStartAction);
 INCLUDE_ASM(btlGetSkillKind);

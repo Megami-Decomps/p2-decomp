@@ -294,7 +294,32 @@ SceUID movOpenFileCB(const char *path, s32 a2, SceMode a3)
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* 6 of 56 words differ: 6 words are string literal symbols only (lit_SHost0 etc vs .rodata.str1.4); code identical */
+s32 movOpenPath(SceUID *a1, u8 *a2, s32 a3)
+{
+    SceUID fd;
+
+    if (movFromMemory) {
+        return 1;
+    }
+    if (memcmp(a2, "host0:", 6) != 0 && memcmp(a2, "ms0:", 4) != 0) {
+        if (memcmp(a2, "disc0:", 6) == 0) {
+            *a1 = movOpenFileCB((const char *)a2, a3, 0);
+            return 1;
+        }
+        return -1;
+    }
+    fd = fileOpenWait((const char *)a2, a3, 0);
+    *a1 = fd;
+    if (fd < 0) {
+        return -1;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(movOpenPath);
+#endif
 
 #ifdef NON_MATCHING
 /* 73 of 76 words differ: correct C, 73 off: target has an inner label func_08815130 (loop head) and 76 words vs our 82; disk-first and memory-first orders tried */
@@ -1044,7 +1069,20 @@ INCLUDE_ASM(saveProcConfirmAutoSave);
 INCLUDE_ASM(saveProcConfirmDeleteAutoSave);
 INCLUDE_ASM(saveInitDeleteListSave);
 INCLUDE_ASM(saveInitDeleteAutoLoad);
+
+#ifdef NON_MATCHING
+/* 12 of 21 words differ: retest */
+void saveInitDeleteAutoSave(void)
+{
+  saveInitParam(PSP_UTILITY_SAVEDATA_LISTALLDELETE, NULL, 0);
+  sceUtilitySavedataInitStart(&saveUtilitySavedataWork.params);
+  saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcDeleteAutoSave);
+  saveStatus = 26;
+}
+#else
 INCLUDE_ASM(saveInitDeleteAutoSave);
+#endif
+
 INCLUDE_ASM(saveProcConfirmDeleteListSave);
 INCLUDE_ASM(saveDeleteMain);
 INCLUDE_ASM(saveSetGameDetail);

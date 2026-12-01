@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcMegalofire.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcBlazingBurstRotateVec);
 INCLUDE_ASM(efcBlazingBurstInitSprite);
@@ -122,7 +123,13 @@ s32 efcBaneSplashUpdateModel(efcBaneSplashModel_t *a1)
 
 INCLUDE_ASM(efcSkillBaneSplash);
 INCLUDE_ASM(efcBaneSplashInitSprite);
-INCLUDE_ASM(efcBaneSplashInitHit);
+
+s32 efcBaneSplashInitHit(s32 *elem)
+{
+    elem[2] = efcBaneSplashSlot;
+    return -1;
+}
+
 INCLUDE_ASM(efcBaneSplashUpdateUnit);
 INCLUDE_ASM(efcBaneSplashHitMain);
 INCLUDE_ASM(efcBaneSplashInitModel);

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "effect/efcHama.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillSonicWave);
 

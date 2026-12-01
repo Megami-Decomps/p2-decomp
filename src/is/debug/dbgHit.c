@@ -22,12 +22,48 @@ INCLUDE_ASM(dbgHitDrawLineUpdate);
 
 INCLUDE_ASM(dbgHitDrawLine);
 INCLUDE_ASM(dbgHitDrawRectDraw);
+
+#ifdef NON_MATCHING
+/* 15 of 14 words differ: retest */
+void dbgHitDrawRectUpdate(void)
+{
+  if ( storePsnWork.hitState != 342 )
+  {
+    storePsnWork.hitState = 342;
+    storePsnWork.hitCount = 0;
+  }
+  if ( (s32)storePsnWork.hitCount < 10 )
+    ++storePsnWork.hitCount;
+}
+#else
 INCLUDE_ASM(dbgHitDrawRectUpdate);
+#endif
+
 INCLUDE_ASM(dbgHitDrawRect);
 INCLUDE_ASM(dbgHitDrawRectList);
 INCLUDE_ASM(dbgHitDrawBox);
-INCLUDE_ASM(dbgHitDrawCursorUpdate);
-INCLUDE_ASM(dbgHitDrawCursorUpdateB);
+
+void dbgHitDrawCursorUpdate()
+{
+  if (D_08D3726C != 0x15C)
+  {
+    D_08D3726C = 0x15C;
+    D_08D37268 = 0;
+  }
+  if (D_08D37268 < 10)
+    D_08D37268++;
+}
+
+void dbgHitDrawCursorUpdateB(void)
+{
+  if (D_08D3726C != 0x15D)
+  {
+    D_08D3726C = 0x15D;
+    D_08D37268 = 0;
+  }
+  if (D_08D37268 < 10)
+    D_08D37268++;
+}
 
 void dbgHitDrawCursorUpdateC(void)
 {
@@ -65,8 +101,28 @@ void dbgHitEditMenuNop(void)
 }
 
 INCLUDE_ASM(dbgModelPrintLoop);
-INCLUDE_ASM(dbgAttrEditMenuUpdate);
-INCLUDE_ASM(dbgAttrEditMenuUpdateB);
+
+void dbgAttrEditMenuUpdate(void)
+{
+  if (D_08D372A4 != 0x19A)
+  {
+    D_08D372A4 = 0x19A;
+    D_08D372A0 = 0;
+  }
+  if (D_08D372A0 < 10)
+    D_08D372A0++;
+}
+
+void dbgAttrEditMenuUpdateB(void)
+{
+  if (D_08D372A4 != 0x1A4)
+  {
+    D_08D372A4 = 0x1A4;
+    D_08D372A0 = 0;
+  }
+  if (D_08D372A0 < 10)
+    D_08D372A0++;
+}
 
 void dbgAttrEditMenuUpdateC(void)
 {

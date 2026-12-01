@@ -46,7 +46,11 @@ INCLUDE_ASM(efcField47EmitParticle);
 INCLUDE_ASM(efcField47Update);
 INCLUDE_ASM(efcFieldInitWork);
 INCLUDE_ASM(efcFieldFindEntryGet);
-INCLUDE_ASM(efcFieldFindEntrySet);
+
+void efcFieldFindEntrySet(s32 a1, s32 a2)
+{
+    efcField47Work->objs[0].flagsB |= a2;
+}
 
 #ifdef NON_MATCHING
 /* 7 of 11 words differ: nonmatch 7 (5 reg): objs[a1].scale store matches; retail returns base+84*a1 in v0 (record pointer), lui scheduled after sll; return type/record layout open (header_gaps, proto_fixes) */

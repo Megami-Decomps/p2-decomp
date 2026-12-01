@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcNovaKaiser.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillHighPressure);
 INCLUDE_ASM(efcHighPressureInitModel);

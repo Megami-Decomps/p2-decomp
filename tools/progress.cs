@@ -107,8 +107,10 @@ record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts
     }
 }
 
-/// The game functions (and, apart, the library functions) a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
-record Profile(string Name, Totals Totals, int Excluded, List<string> Asm, Totals LibTotals, List<string> LibAsm);
+/// The game functions (and, apart, the firmware and middleware library functions) a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
+record LibKind(Totals Totals, List<string> Asm);
+
+record Profile(string Name, Totals Totals, int Excluded, List<string> Asm, LibKind Firmware, LibKind Middleware);
 
 record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles)
 {
@@ -183,6 +185,38 @@ static class Measure
     static List<string> AsmNames(IEnumerable<Func> funcs) =>
         funcs.Where(f => f.State == "asm").OrderBy(f => f.Addr).Select(f => f.Name).ToList();
 
+    static LibKind MakeLibKind(HashSet<Func> funcs) => new(Totals.Of(funcs), AsmNames(funcs));
+
+    /// config/GAME/lib_kinds.txt: DIR KIND per line, DIR a directory under lib/.
+    static Dictionary<string, string> LibKinds(string root, string game)
+    {
+        var kinds = new Dictionary<string, string>();
+        string file = Path.Combine(root, "config", game, "lib_kinds.txt");
+        if (!File.Exists(file))
+            return kinds;
+        foreach (var line in File.ReadLines(file))
+        {
+            string text = line.Trim();
+            if (text.Length == 0 || text[0] == '#')
+                continue;
+            var parts = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || parts[1] is not ("firmware" or "middleware"))
+                throw new InvalidDataException($"{file}: bad line '{text}'");
+            kinds[parts[0]] = parts[1];
+        }
+        return kinds;
+    }
+
+    /// The kind of a unit under lib/, or null for a game unit.
+    static string? LibKindOf(Dictionary<string, string> kinds, string game, Unit u)
+    {
+        if (u.Category != "lib")
+            return null;
+        string dir = u.Name.Split('/')[1];
+        return kinds.TryGetValue(dir, out var kind) ? kind
+            : throw new InvalidDataException($"config/{game}/lib_kinds.txt: no kind for lib/{dir}");
+    }
+
     /// One profile per config/GAME/profile_NAME.txt: each address maps to the function that starts at or contains it.
     static List<Profile> Profiles(string root, string game, List<Unit> units)
     {
@@ -190,13 +224,14 @@ static class Measure
         string dir = Path.Combine(root, "config", game);
         if (!Directory.Exists(dir))
             return result;
-        var sorted = units.SelectMany(u => u.Funcs.Where(f => f.Addr >= 0).Select(f => (Func: f, Lib: u.Category == "lib")))
+        var kinds = LibKinds(root, game);
+        var sorted = units.SelectMany(u => u.Funcs.Where(f => f.Addr >= 0).Select(f => (Func: f, Kind: LibKindOf(kinds, game, u))))
                           .OrderBy(x => x.Func.Addr).ToList();
         var starts = sorted.Select(x => x.Func.Addr).ToList();
         foreach (string file in Directory.GetFiles(dir, "profile_*.txt").Order())
         {
             var hit = new HashSet<Func>();
-            var libHit = new HashSet<Func>();
+            var libHit = new Dictionary<string, HashSet<Func>> { ["firmware"] = new(), ["middleware"] = new() };
             int excluded = 0;
             foreach (var line in File.ReadLines(file))
             {
@@ -208,9 +243,9 @@ static class Measure
                 int i = starts.BinarySearch(addr);
                 if (i < 0)
                     i = ~i - 1;
-                if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size && sorted[i].Lib)
+                if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size && sorted[i].Kind is not null)
                 {
-                    libHit.Add(sorted[i].Func);
+                    libHit[sorted[i].Kind!].Add(sorted[i].Func);
                     excluded++;
                 }
                 else if (i >= 0 && addr < sorted[i].Func.Addr + sorted[i].Func.Size)
@@ -220,7 +255,7 @@ static class Measure
             }
             string name = Path.GetFileNameWithoutExtension(file)["profile_".Length..];
             result.Add(new Profile(name, Totals.Of(hit), excluded,
-                AsmNames(hit), Totals.Of(libHit), AsmNames(libHit)));
+                AsmNames(hit), MakeLibKind(libHit["firmware"]), MakeLibKind(libHit["middleware"])));
         }
         return result;
     }
@@ -305,13 +340,16 @@ static class Report
                     foreach (string n in p.Asm)
                         w.WriteStringValue(n);
                     w.WriteEndArray();
-                    w.WriteStartObject("lib");
-                    WriteTotals(w, p.LibTotals);
-                    w.WriteEndObject();
-                    w.WriteStartArray("libAsm");
-                    foreach (string n in p.LibAsm)
-                        w.WriteStringValue(n);
-                    w.WriteEndArray();
+                    foreach (var (key, lib) in new[] { ("firmware", p.Firmware), ("middleware", p.Middleware) })
+                    {
+                        w.WriteStartObject(key);
+                        WriteTotals(w, lib.Totals);
+                        w.WriteEndObject();
+                        w.WriteStartArray(key + "Asm");
+                        foreach (string n in lib.Asm)
+                            w.WriteStringValue(n);
+                        w.WriteEndArray();
+                    }
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -374,8 +412,9 @@ static class Report
                                   $"{p.Totals.CBytes} of {p.Totals.Bytes} bytes, {p.Totals.Drafts} drafts, {p.Excluded} excluded");
         foreach (var g in games)
             foreach (var p in g.Profiles)
-                Console.WriteLine($"{g.Id} {p.Name} profile lib: {p.LibTotals.CFunctions} of {p.LibTotals.Functions} functions in C, " +
-                                  $"{p.LibTotals.CBytes} of {p.LibTotals.Bytes} bytes, {p.LibTotals.Drafts} drafts");
+                foreach (var (key, lib) in new[] { ("firmware", p.Firmware), ("middleware", p.Middleware) })
+                    Console.WriteLine($"{g.Id} {p.Name} profile {key}: {lib.Totals.CFunctions} of {lib.Totals.Functions} functions in C, " +
+                                      $"{lib.Totals.CBytes} of {lib.Totals.Bytes} bytes, {lib.Totals.Drafts} drafts");
     }
 }
 

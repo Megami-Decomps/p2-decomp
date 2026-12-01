@@ -9,6 +9,7 @@
 #include "lib/crt/crt0.h"
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(btlInitMenuLayoutsProc);
@@ -284,9 +285,26 @@ s32 btlGetSkillTargetTypeRet2(void)
 }
 
 INCLUDE_ASM(btlGetEnemyAffinity);
+
+#ifdef NON_MATCHING
+/* 1 of 8 words differ: retest */
+s32 btlGetEnemyAffinityProc(s16 flags)
+{
+    return datGetEnemyRec(flags & 0x1FF)->pad_4[8];
+}
+#else
 INCLUDE_ASM(btlGetEnemyAffinityProc);
+#endif
+
 INCLUDE_ASM(btlGetEnemyAffinityProcB);
-INCLUDE_ASM(btlGetEnemyAffinityCalc);
+
+s32 btlGetEnemyAffinityCalc(s16 a1, s16 a2)
+{
+    s32 n = (a2 & 0x1FF) - 1;
+
+    return btlAffinityTable[4 * ((datCharTable[a1 & 0x1FF].compat[n >> 1] >> (4 * (n & 1))) & 0xF) + 3];
+}
+
 INCLUDE_ASM(btlGetPersonaCompatRateCalc);
 
 s32 btlGetPersonaCompatRateGet(s16 a1, s16 a2)
@@ -456,7 +474,21 @@ btlActRecoverHpSpWork_t *btlActRunTurnProcB(void)
 INCLUDE_ASM(btlActRunTurnProcB);
 #endif
 
-INCLUDE_ASM(btlActPlayEffectProc);
+void btlActPlayEffectProc(s32 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->index >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 3;
+  p->seqValue = 0;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
+}
 
 void btlActCmdSkillProcB(void)
 {
@@ -1420,7 +1452,7 @@ INCLUDE_ASM(btlSeqCmdStartHpChangeProcD);
 #endif
 
 #ifdef NON_MATCHING
-/* 3 of 47 words differ: nonmatch 2: btlUnitWork.index read as s8 (lb, header u8); frmUnit.unitsFlags read as u16 (lhu, header word); fix those types */
+/* 2 of 47 words differ: nonmatch 2: btlUnitWork.index read as s8 (lb, header u8); frmUnit.unitsFlags read as u16 (lhu, header word); fix those types */
 s32 btlSeqCmd_StartHpChange(void)
 {
     s32 v0;
@@ -1955,16 +1987,11 @@ s32 btlActStart_PanaceasBlessing(u8 *a1, s8 a2, s8 a3)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 0 of 14 words differ: nonmatch: 2 words, a2/a3 sign extension */
 s32 btlActStart_Mediamai(u8 *a1, signed char a2, signed char a3)
 {
   btlAddActResult(2, a1, a2, a3, 22, 7);
   return 1;
 }
-#else
-INCLUDE_ASM(btlActStart_Mediamai);
-#endif
 
 s32 btlActStart_Diamai(u8 *a1, s8 a2, s8 a3)
 {
@@ -1991,16 +2018,11 @@ INCLUDE_ASM(btlActStart_HolyGrail);
 INCLUDE_ASM(btlActStart_Prophecy);
 INCLUDE_ASM(btlActStart_HulaOfMisfortune);
 
-#ifdef NON_MATCHING
-/* 0 of 14 words differ: nonmatch: 2 words, a2/a3 sign extension */
 s32 btlActStart_R146(u8 *a1, signed char a2, signed char a3)
 {
   btlAddActResult(2, a1, a2, a3, 22, 8);
   return 0;
 }
-#else
-INCLUDE_ASM(btlActStart_R146);
-#endif
 
 INCLUDE_ASM(btlActStart_Escape);
 
@@ -2146,7 +2168,7 @@ INCLUDE_ASM(btlActRandomAilment);
 INCLUDE_ASM(btlActStart_Master18);
 
 #ifdef NON_MATCHING
-/* 19 of 31 words differ: sysRand signed mod and a2 char per asm; see proto_fixes.tsv */
+/* 12 of 31 words differ: sysRand signed mod and a2 char per asm; see proto_fixes.tsv */
 s32 btlActStart_Frenzy(u8 *a1, u8 a2, char a3)
 {
     btlActRandomAilment(sysRand() % 3 + 6, a1, a2, a3, 1);
@@ -2172,7 +2194,21 @@ INCLUDE_ASM(btlActStart_Recarm);
 INCLUDE_ASM(btlActStart_Samarecarm);
 INCLUDE_ASM(btlActStartSamarecarmProc);
 INCLUDE_ASM(btlActHitTarget);
+
+#ifdef NON_MATCHING
+/* 55 of 54 words differ: retest */
+s32 btlActStart_ReminiscenceWave(u8 *act, s8 index, s8 index2)
+{
+    btlCalcSkillAttack(btlGetActDamageKind(act), act, index, index2);
+    if (btlGetUnitRec(frmUnitWork->unit[(u8)index2].index)->id == 2 && btlCalcAilmentHit(1, act, index, index2) == 1) {
+        btlAddActResult(0, act, index, index2, 13, 256);
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(btlActStart_ReminiscenceWave);
+#endif
+
 INCLUDE_ASM(btlActStart_DelusionChanneling);
 INCLUDE_ASM(btlActStart_LifeDrain);
 INCLUDE_ASM(btlActStart_ExplosiveGetaway);

@@ -7,6 +7,7 @@
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(cmpReturnTop);
@@ -48,19 +49,20 @@ INCLUDE_ASM(cmpTopWaitOpen);
 
 #ifdef NON_MATCHING
 /* 20 of 37 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-void cmpTopWaitOpenBarsDrop(menuWin_t *a1)
+s32 *cmpTopWaitOpenBarsDrop(u32 *a1)
 {
     s32 updated;
     s32 v3;
     s32 *result;
 
-    updated = menuWinUpdateOpen(a1);
+    updated = menuWinUpdateOpen((menuWin_t *)a1);
     if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
     v3 = updated | menuMesPicUpdateUpdate();
     result = (s32 *)(menuUpdateBarMoves() | v3);
     if (!result)
-        menuWinSetUpdate(a1->index, cmpTopUpdate);
+        menuWinSetUpdate(a1[1], cmpTopUpdate);
+    return result;
 }
 #else
 INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
@@ -105,7 +107,7 @@ INCLUDE_ASM(cmpConsumableInit);
 
 #ifdef NON_MATCHING
 /* 31 of 31 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-void cmpConsumableWaitOpen(menuWin_t *a1)
+s32 cmpConsumableWaitOpen(menuWin_t *a1)
 {
     s32 updated;
     s32 result;
@@ -233,17 +235,18 @@ INCLUDE_ASM(cmpTacticsInit);
 
 #ifdef NON_MATCHING
 /* 30 of 30 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-void cmpTacticsWaitOpen(menuWin_t *a1)
+s32 cmpTacticsWaitOpen(u32 *a1)
 {
     s32 updated;
     s32 result;
     s32 v4;
 
     updated = menuUpdateBarMoves();
-    v4 = menuWinUpdateOpen(a1);
+    v4 = menuWinUpdateOpen((menuWin_t *)a1);
     result = menuUpdateBarMoves();
     if (!(updated | v4 | result))
-        menuWinSetUpdate(a1->index, cmpTacticsUpdate);
+        menuWinSetUpdate(a1[1], cmpTacticsUpdate);
+    return result;
 }
 #else
 INCLUDE_ASM(cmpTacticsWaitOpen);
@@ -327,7 +330,12 @@ void cmpTitleDraw(menuWin_t *menuWin)
     menuDialogDraw(26);
 }
 
-INCLUDE_ASM(cmpRetireInit);
+s32 cmpRetireInit(void)
+{
+    cmpExitCode = 0;
+    menuDialogInitYesNo(0);
+    return func_0886E65C();
+}
 
 void cmpRetireDraw(menuWin_t *menuWin)
 {
@@ -344,7 +352,17 @@ INCLUDE_ASM(cmpTopInitBarsIn);
 INCLUDE_ASM(cmpTopInitBarsDrop);
 INCLUDE_ASM(cmpSkillInit);
 INCLUDE_ASM(cmpCardInit);
-INCLUDE_ASM(cmpEquipInit);
+
+s32 cmpEquipInit(menuWin_t *a1)
+{
+    cmpEquipResetWork();
+    cmpEquipInitMoves();
+    cmpEquipSetWin(a1);
+    cmpSetEquipWinShown(1);
+    menuStripInit(0);
+    cmpInitSubMenuList(a1, perPartyList.count, 98);
+    return cmpEquipInitCursor();
+}
 
 s32 cmpPersonaInit(menuWin_t *a1)
 {

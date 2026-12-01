@@ -868,8 +868,18 @@ void j_qstResetMovesF(void)
     qstResetMoves();
 }
 
-INCLUDE_ASM(qstPictureInitPlace);
-INCLUDE_ASM(qstPictureInitItem);
+void qstPictureInitPlace(void)
+{
+    qstSceneItemIdIndex = -1;
+    qstResetMoves();
+}
+
+void qstPictureInitItem(void)
+{
+    qstPictureItemIndex = -1;
+    qstResetMoves();
+}
+
 INCLUDE_ASM(qstPictureScreenInit);
 INCLUDE_ASM(qstPictureSaveEdit);
 

@@ -7,8 +7,6 @@
 
 INCLUDE_ASM(fileBnpUnpack);
 
-#ifdef NON_MATCHING
-/* 1 of 30 words differ: only lui/lo addend words differ (6), instruction stream same; symbols placement */
 void fileBnpUpdateUnpackLoad(void)
 {
     if (fileGetBnpBusy()
@@ -19,9 +17,6 @@ void fileBnpUpdateUnpackLoad(void)
         fileBnpUnpack();
     }
 }
-#else
-INCLUDE_ASM(fileBnpUpdateUnpackLoad);
-#endif
 
 s32 fileGetBnpUnpackFlag(void)
 {

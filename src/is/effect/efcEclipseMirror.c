@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcEclipseMirror.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcOmniDimensionDrawTarget);
 

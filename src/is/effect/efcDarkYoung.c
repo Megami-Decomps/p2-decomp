@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcDarkYoung.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillHulaOfMisfortune);
 

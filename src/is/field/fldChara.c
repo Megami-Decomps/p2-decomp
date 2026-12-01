@@ -59,8 +59,6 @@ fldDrawObjsWorkD_t *fldDrawObjsProcC(void)
     return NULL;
 }
 
-#ifdef NON_MATCHING
-/* 0 of 18 words differ: nonmatch: 1 word, loop compare order */
 fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
 {
   fldDrawObjsWorkE_t *vram;
@@ -75,12 +73,7 @@ fldDrawObjsWorkE_t *fldDrawObjsCalcC(s32 a1)
   }
   return NULL;
 }
-#else
-INCLUDE_ASM(fldDrawObjsCalcC);
-#endif
 
-#ifdef NON_MATCHING
-/* 0 of 19 words differ: nonmatch: 1 word */
 fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
 {
   fldDrawObjsWorkE_t *vram;
@@ -101,12 +94,36 @@ fldDrawObjsWorkE_t *fldDrawObjsProcD(void)
   while ( v1 );
   return NULL;
 }
-#else
-INCLUDE_ASM(fldDrawObjsProcD);
-#endif
 
-INCLUDE_ASM(fldDrawObjsCalcD);
-INCLUDE_ASM(fldDrawObjsProcE);
+fldVram8_t *fldDrawObjsCalcD(s32 a1)
+{
+  fldVram8_t *vram8;
+  s32 i;
+
+  vram8 = unkWork7Copy->vram8;
+  for (i = 0; i != 32; i++, vram8++)
+    if (vram8->id == a1)
+      return vram8;
+  return NULL;
+}
+
+fldVram8_t *fldDrawObjsProcE()
+{
+  fldVram8_t *vram8;
+  s32 v1;
+
+  vram8 = unkWork7Copy->vram8;
+  v1 = 32;
+  do {
+    v1--;
+    if (!vram8->used) {
+      vram8->used = 1;
+      return vram8;
+    }
+    vram8++;
+  } while (v1);
+  return NULL;
+}
 
 u8 *fldDrawObjsProcF(void)
 {
@@ -193,7 +210,11 @@ fldDrawObjsWork_t *fldFindCharaObj(s32 a1)
 INCLUDE_ASM(fldSetPerEffectVramPos);
 INCLUDE_ASM(fldObjLink);
 INCLUDE_ASM(fldObjUpdateLinkPos);
-INCLUDE_ASM(fldCmdGETDISTANSGet);
+
+void fldCmdGETDISTANSGet(s32 a1, s32 a2)
+{
+    dbgEditorInitWorkFlagB++;
+}
 
 #ifdef NON_MATCHING
 /* 158 of 188 words differ: branchy: Hex-Rays gotos (animeDirLock odd-dir flip) merged into one structure; word count 155 off, shape not tuned */
@@ -467,7 +488,7 @@ INCLUDE_ASM(fldCmdWAVFADSETtProc);
 INCLUDE_ASM(fldObjSetShadowSize);
 
 #ifdef NON_MATCHING
-/* 101 of 83 words differ: retest */
+/* 97 of 83 words differ: retest */
 s32 fldObjLoadBank(s32 a1, u8 *a2)
 {
     fldDrawObjsWorkE_t *vram = NULL;

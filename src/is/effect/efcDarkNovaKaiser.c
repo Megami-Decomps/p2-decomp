@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcDarkNovaKaiser.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcSkillR_165);
 INCLUDE_ASM(efcDarkNovaKaiserDrawSprite);

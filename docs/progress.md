@@ -17,8 +17,10 @@ original; `site` refuses a game without it.
 A profile is a list of runtime addresses in `config/<game>/profile_NAME.txt` (`profile_field.txt`: the IS
 functions the boot, new game and field traces executed; regenerate with `profile_field.cs` in the work dir). The report adds, per
 profile, the totals of the game functions the addresses fall in, and `excluded`, the addresses in a library or in no unit (library addresses are also counted below).
-The library functions (units under `lib/`) are counted apart: `lib` has the same totals for them and `libAsm`
-lists those still in asm, beside `asm` for the game functions.
+The library functions (units under `lib/`) are counted apart, by kind from `config/<game>/lib_kinds.txt`
+(`DIR KIND` per `lib/` directory; `firmware` for Sony SDK and runtime libraries, `middleware` for third party
+such as CRI): `firmware` and `middleware` have the same totals for them and `firmwareAsm` and `middlewareAsm`
+list those still in asm, beside `asm` for the game functions. A `lib/` directory without a kind is an error.
 
 `build/progress.json` has per game, per unit and per function: `functions`, `c_functions`, `bytes`,
 `c_bytes`, `drafts`, and each function's `state` (`c`, `asm` or `draft`), plus `image_match` and
