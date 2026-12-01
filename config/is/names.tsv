@@ -31750,7 +31750,6 @@ data	08e54cb0	movFileName	reader	refs=movPlay
 data	08e54cb4	movAudioPtsOffset	reader	refs=movSoundInit,_nsMpegAudioDecode
 data	08e54cb8	movRingbufferMemSize	reader	refs=movPlay,sceMpegRingbufferQueryMemSize
 data	08e54cbc	movFd	reader	refs=movPlay,movFileName,sceIoLseek
-data	08e54cc0	movCurFileName	reader	refs=movPlay,strcmp
 data	08e54ccc	movPlayingFlag	reader	refs=movPlay,movTermThreads
 data	08e54cd0	movMpeg	reader	refs=movPlay,movDisplayFrame,sceMpegCreate
 data	08e54cd4	movMpegMemSize	reader	refs=movPlay,sceMpegQueryMemSize

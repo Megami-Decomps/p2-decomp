@@ -39,7 +39,7 @@ float *mapSetViewEye(float a1, float a2, float a3)
   result = mapViewEyeX;
   mapViewEyeX[0] = a1;
   mapViewEyeX[1] = a2;
-  if (mapViewCenter[2] != a3)
+  if (mapViewCenter.z != a3)
     mapViewEyeX[2] = a3;
   return result;
 }
@@ -51,10 +51,10 @@ INCLUDE_ASM(mapSetViewEye);
 /* 11 of 11 words differ: error/nonmatch: view center and eye are float[3] vectors in retail (one base, +4/+8); header has separate floats and lacks D_08CECCF0 (header_gaps.tsv) */
 void mapSetViewCenter(float f1, float f2, float f3)
 {
-    mapViewCenter[0] = f1;
-    mapViewCenter[1] = f2;
+    mapViewCenter.x = f1;
+    mapViewCenter.y = f2;
     if (mapViewEyeX[2] != f3) {
-        mapViewCenter[2] = f3;
+        mapViewCenter.z = f3;
     }
 }
 #else
@@ -86,7 +86,7 @@ void mapMoveViewEye(float f1, float f2, float f3)
 
     mapViewEyeX[0] += f1;
     mapViewEyeX[1] += f2;
-    if (z + f3 != mapViewCenter[2]) {
+    if (z + f3 != mapViewCenter.z) {
         mapViewEyeX[2] = z + f3;
     } else {
         mapViewEyeX[2] = z + f3 * D_08C127F4;
@@ -95,12 +95,12 @@ void mapMoveViewEye(float f1, float f2, float f3)
 
 void mapMoveViewCenter(float f1, float f2, float f3)
 {
-    mapViewCenter[0] += f1;
-    mapViewCenter[1] += f2;
-    if (mapViewCenter[2] + f3 != mapViewEyeX[2]) {
-        mapViewCenter[2] += f3;
+    mapViewCenter.x += f1;
+    mapViewCenter.y += f2;
+    if (mapViewCenter.z + f3 != mapViewEyeX[2]) {
+        mapViewCenter.z += f3;
     } else {
-        mapViewCenter[2] += f3 * D_08C127F8;
+        mapViewCenter.z += f3 * D_08C127F8;
     }
 }
 
@@ -136,16 +136,16 @@ void mapInitView(void)
 
     mapViewEyeX[0] = 0.0f;
     mapViewEyeX[1] = 0.0f;
-    if (mapViewCenter[2] == 0.0f) {
+    if (mapViewCenter.z == 0.0f) {
         center_z = mapViewEyeX[2];
     } else {
         center_z = 0.0f;
         mapViewEyeX[2] = 0.0f;
     }
-    mapViewCenter[0] = 0.0f;
-    mapViewCenter[1] = 0.0f;
+    mapViewCenter.x = 0.0f;
+    mapViewCenter.y = 0.0f;
     if (center_z != 1.0f) {
-        mapViewCenter[2] = 1.0f;
+        mapViewCenter.z = 1.0f;
     }
     pair.d = 0.0078125;
     mapInitViewValueB[0] = 0.0f;

@@ -25,14 +25,14 @@ INCLUDE_ASM(movTimeQueuePushProc);
 INCLUDE_ASM(movTimeQueuePush);
 INCLUDE_ASM(movTimeQueuePop);
 
-s32 movTimeQueuePopGetField14(movTimeQueuePopGetField14Work_t *a1)
+s32 movTimeQueuePopGetField14(movThreadArgs_t *a1)
 {
     return a1->count;
 }
 
 INCLUDE_ASM(movTimeQueuePopGetField18);
 
-s32 movTimeQueuePopGetFieldSet(movQueue_t *a1, u32 *a2)
+s32 movTimeQueuePopGetFieldSet(movThreadArgs_t *a1, s32 *a2)
 {
     *a2 = a1->pts[a1->tail];
     return 0;
@@ -41,25 +41,25 @@ s32 movTimeQueuePopGetFieldSet(movQueue_t *a1, u32 *a2)
 INCLUDE_ASM(movTimeQueuePopGetFieldSetB);
 INCLUDE_ASM(movTimeQueuePopGetFieldSetC);
 
-s32 movTimeQueuePopGetFieldGet(movTimeQueuePopGetFieldGetWork_t *a1)
+s32 movTimeQueuePopGetFieldGet(movThreadArgs_t *a1)
 {
-    return a1->capacity - a1->count;
+    return a1->size - a1->count;
 }
 
 INCLUDE_ASM(movInitDisplaySet);
 
-s32 movInitDisplayGet(movInitDisplayWork_t *a1)
+s32 movInitDisplayGet(movDisplayFrameWork_t *a1)
 {
-    return a1->capacity - a1->count;
+    return a1->capacity - a1->threadDisplayCount;
 }
 
 INCLUDE_ASM(movInitDisplaySetB);
 INCLUDE_ASM(movInitDisplay);
 INCLUDE_ASM(movConvertFrame);
 
-s32 movConvertFrameSetField20(movConvertFrameSetField20Work_t *a1, s32 a2)
+s32 movConvertFrameSetField20(movDisplayFrameWork_t *a1, s32 a2)
 {
-    a1->value = a2;
+    a1->syncMode = a2;
     return 0;
 }
 
@@ -72,9 +72,9 @@ INCLUDE_ASM(movFrameQueuePushClearEventBits);
 INCLUDE_ASM(movGetEventFlagPattern);
 INCLUDE_ASM(movKernelSetEventFlagProc);
 
-s32 movKernelSetEventFlag(SceUID *a1, u32 a2)
+s32 movKernelSetEventFlag(movEventFlags_t *a1, u32 a2)
 {
-    return sceKernelSetEventFlag(*a1, a2);
+    return sceKernelSetEventFlag(a1->control, a2);
 }
 
 INCLUDE_ASM(movIoSemaInit);
@@ -101,36 +101,38 @@ INCLUDE_ASM(movSoundWrite);
 INCLUDE_ASM(movSeekFileLoad);
 INCLUDE_ASM(movSeekFile);
 
-s32 movVblankCallback(s32 a1, movVblankCallbackWork_t *a2)
+void movVblankCallback(s32 idx, void *cookie)
 {
-    return sceKernelSetEventFlag(a2->distSq, 3);
+    movEventFlags_t *flags = cookie;
+
+    sceKernelSetEventFlag(flags->wait, 3);
 }
 
 INCLUDE_ASM(control_delete);
 INCLUDE_ASM(movVblankFree);
 INCLUDE_ASM(movVblankFreeProc);
 
-s32 movVblankFreeWait(s32 *a1)
+s32 movVblankFreeWait(movEventFlags_t *a1)
 {
-    sceKernelWaitEventFlag(*a1, 2, 0, NULL, NULL);
+    sceKernelWaitEventFlag(a1->control, 2, 0, NULL, NULL);
     return 0;
 }
 
-s32 movVblankFreeWaitB(s32 *a1)
+s32 movVblankFreeWaitB(movEventFlags_t *a1)
 {
-    sceKernelWaitEventFlag(*a1, 1, 0, NULL, NULL);
+    sceKernelWaitEventFlag(a1->control, 1, 0, NULL, NULL);
     return 0;
 }
 
-s32 movVblankFreeRetWait(movVblankFreeWorkB_t *a1)
+s32 movVblankFreeRetWait(movEventFlags_t *a1)
 {
-    sceKernelWaitEventFlag(a1->evid, 1, 0x21, NULL, NULL);
+    sceKernelWaitEventFlag(a1->wait, 1, 0x21, NULL, NULL);
     return 0;
 }
 
-s32 movVblankFreeRetWaitB(movVblankFreeWorkC_t *a1)
+s32 movVblankFreeRetWaitB(movEventFlags_t *a1)
 {
-    sceKernelWaitEventFlag(a1->evid, 2, 0x21, NULL, NULL);
+    sceKernelWaitEventFlag(a1->wait, 2, 0x21, NULL, NULL);
     return 0;
 }
 
@@ -147,7 +149,7 @@ INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
 
 #ifdef NON_MATCHING
-/* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholders movPreparePlayValueD[0], movPlaying[0] */
+/* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholder movPreparePlayValueD[0] */
 void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
 {
     sndStopStream(0);
@@ -170,7 +172,7 @@ void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
     movPrepareMode = 0;
     movAbortReq = 0;
     movPrepareCount = 0;
-    movPlaying[0] = 0;
+    movPlaying = 0;
     memset(sysFrameTexBuf, 0, 0x110000);
     movPreparePlayCountB = 7;
     movFrameIndex = 0;
@@ -223,16 +225,16 @@ INCLUDE_ASM(movCheckBeforeEnd);
 
 #ifdef NON_MATCHING
 /* 2 of 15 words differ: retest */
-s32 movCheckBeforeEndSet(movQueue_t *a1, u32 *a2)
+s32 movCheckBeforeEndSet(movDisplayFrameWork_t *a1, void **a2)
 {
-  s32 last;
-  s32 size;
-  last = a1->last;
-  size = a1->size;
-  if (last - size > 0)
+  s32 capacity;
+  s32 count;
+  capacity = a1->capacity;
+  count = a1->threadDisplayCount;
+  if (capacity - count > 0)
   {
-    *a2 = a1->pts[a1->tail];
-    return last - size;
+    *a2 = a1->frames[a1->ptrIndex];
+    return capacity - count;
   }
   return 0;
 }
@@ -242,7 +244,7 @@ INCLUDE_ASM(movCheckBeforeEndSet);
 
 INCLUDE_ASM(movResetPlayState);
 
-s32 movResetPlayStateSet(movQueueB_t *a1, u32 *a2)
+s32 movResetPlayStateSet(movQueueB_t *a1, void **a2)
 {
   s32 capacity;
   s32 count;
@@ -254,7 +256,7 @@ s32 movResetPlayStateSet(movQueueB_t *a1, u32 *a2)
     *a2 = a1->buffers[a1->nsMpegAudioDecodePtrIndex];
     return capacity - count;
   }
-  *a2 = 0;
+  *a2 = NULL;
   return capacity - count;
 }
 
@@ -453,7 +455,7 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
 
     if (movFromMemory) {
         movReadPos = 0;
-    } else if (sceIoLseek(a2->anim, 0, 0) < 0) {
+    } else if (sceIoLseek(a2->fd, 0, 0) < 0) {
         return -1;
     }
     if ((s32)movReadStream(a2, buf, 0x800) < 2048) {
@@ -467,7 +469,7 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
     }
     if (movFromMemory) {
         movReadPos = 0;
-    } else if (sceIoLseek(a2->anim, 0, 0) < 0) {
+    } else if (sceIoLseek(a2->fd, 0, 0) < 0) {
         return -1;
     }
     return 0;
@@ -492,7 +494,7 @@ s32 movDisplayFrame(movDisplayFrameWork_t *a1)
             movFrameIndex ^= 1;
         }
         a1->threadDisplayPtrIndex = (a1->threadDisplayPtrIndex + 1) % a1->capacity;
-        sceKernelWaitEventFlag(a1->eventFlag->distSq, 1, 0x21, NULL, NULL);
+        sceKernelWaitEventFlag(a1->eventFlag->wait, 1, 0x21, NULL, NULL);
     } else {
         s32 range[4];
 
@@ -516,22 +518,22 @@ INCLUDE_ASM(_nsMpegAudioDecode);
 
 #ifdef NON_MATCHING
 /* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
-s32 movThreadSound(SceSize args, movThreadSoundWork_t *argp)
+s32 movThreadSound(SceSize args, movThreadArgs_t **argp)
 {
-    movThreadArgsSound_t *sound = argp->movThreadArgs->sound;
+    movQueueB_t *sound = (*argp)->sound;
     SceKernelEventFlagInfo info;
     s32 volume;
 
-    sceKernelWaitEventFlag(*sound->eventFlag, 2, 0, NULL, NULL);
+    sceKernelWaitEventFlag(sound->eventFlag->control, 2, 0, NULL, NULL);
 next:
     if (!movTermFlag) {
         info.size = sizeof(info);
-        sceKernelReferEventFlagStatus(*sound->eventFlag, &info);
+        sceKernelReferEventFlagStatus(sound->eventFlag->control, &info);
         if ((info.currentPattern & 8) && sound->count == 0) {
             while (sceWaveAudioGetRestSample(0)) {
                 sceKernelDelayThread(1000);
             }
-            sceKernelSetEventFlag(*sound->eventFlag, 0x20);
+            sceKernelSetEventFlag(sound->eventFlag->control, 0x20);
             sceKernelExitThread(0);
             return 0;
         } else {
@@ -552,7 +554,7 @@ next:
             goto next;
         }
     }
-    sceKernelSetEventFlag(*sound->eventFlag, 0x20);
+    sceKernelSetEventFlag(sound->eventFlag->control, 0x20);
     sceKernelExitThread(0);
     return 0;
 }
@@ -564,7 +566,7 @@ INCLUDE_ASM(movSoundWriteQueued);
 
 #ifdef NON_MATCHING
 /* 80 of 115 words differ: 76 off; single-exit ret shape and early-return shape both tried (same asm); proto fix a2 is {stream, au} pair; movFramePtsStep read as s32 cast (gap) */
-SceInt32 movDecodeVideo(SceMpeg *a1, SceMpegStream **a2, movQueue_t *a3)
+SceInt32 movDecodeVideo(SceMpeg *a1, movStreamPair_t *a2, movThreadArgs_t *a3)
 {
     SceInt32 ret;
     movDisplayFrameWork_t *display;
@@ -577,15 +579,15 @@ SceInt32 movDecodeVideo(SceMpeg *a1, SceMpegStream **a2, movQueue_t *a3)
 
     ret = 1;
     if (a3->display->capacity != a3->display->threadDisplayCount) {
-        ret = sceMpegGetAvcAu(a1, *a2, (SceMpegAu *)a2[1], unk);
+        ret = sceMpegGetAvcAu(a1, a2->avc, a2->avcAu, unk);
         if (!ret) {
             movVideoBuf[0] = 0;
             if (a3->display->capacity - a3->display->threadDisplayCount > 0) {
                 movVideoBuf[0] = (s32)a3->display->frames[a3->display->ptrIndex];
             }
-            ret = sceMpegAvcDecodeYCbCr((u32)a1, a2[1], movVideoBuf, &init);
+            ret = sceMpegAvcDecodeYCbCr((u32)a1, a2->avcAu, movVideoBuf, &init);
             if (!ret) {
-                pts = ((SceMpegAu *)a2[1])->iPts;
+                pts = a2->avcAu->iPts;
                 if (pts == -1) {
                     pts = a3->last + *(s32 *)movFramePtsStep;
                 }
@@ -637,7 +639,7 @@ s32 movTermIo(void)
 
 #ifdef NON_MATCHING
 /* 76 of 74 words differ: correct C; retail layout differs (shared exit blocks, ext then beql on ==1 with s3=1); 76 words off */
-s32 movCheckPlayEnd(movThreadArgs_t *a1, movPlayLoopWork_t *a2, SceUID *a3)
+s32 movCheckPlayEnd(movThreadArgs_t *a1, movThreadReadWork_t *a2, movEventFlags_t *a3)
 {
     SceKernelEventFlagInfo info;
 
@@ -654,22 +656,22 @@ s32 movCheckPlayEnd(movThreadArgs_t *a1, movPlayLoopWork_t *a2, SceUID *a3)
         }
     }
     info.size = 52;
-    sceKernelReferEventFlagStatus(a2->id->anim, &info);
+    sceKernelReferEventFlagStatus(a2->eventFlag->control, &info);
     info.size = 52;
-    sceKernelReferEventFlagStatus(a2->id->anim, &info);
+    sceKernelReferEventFlagStatus(a2->eventFlag->control, &info);
     if (((info.currentPattern >> 2) & 1) == 1) {
-        sceKernelSetEventFlag(*a3, 1);
+        sceKernelSetEventFlag(a3->control, 1);
         return 0;
     }
-    if (!sceMpegRingbufferAvailableSize(a2->sceMpegRingbuffer)) {
-        sceKernelSetEventFlag(*a3, 1);
+    if (!sceMpegRingbufferAvailableSize(a2->ringbuffer)) {
+        sceKernelSetEventFlag(a3->control, 1);
         return 0;
     }
 refer:
     info.size = 52;
-    sceKernelReferEventFlagStatus(*a3, &info);
+    sceKernelReferEventFlagStatus(a3->control, &info);
     if (info.currentPattern & 8) {
-        sceKernelSetEventFlag(*a3, 1);
+        sceKernelSetEventFlag(a3->control, 1);
         return 0;
     }
     return -1;
@@ -680,7 +682,7 @@ INCLUDE_ASM(movCheckPlayEnd);
 
 #ifdef NON_MATCHING
 /* 272 of 289 words differ: correct C restructured from goto form; 272 off (frame/reg shift); proto fix a3/a5 types (casts in draft) */
-s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, SceMpegStream **a3, movPlayLoopWork_t *a4, SceUID **a5, SceUID *a6)
+s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, movStreamPair_t *a3, movThreadReadWork_t *a4, movThreadArgs_t *a5, movEventFlags_t *a6)
 {
     SceKernelEventFlagInfo info;
     s32 mode;
@@ -697,27 +699,27 @@ s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, SceMpegStream **a3, movPlayL
         if (movFromMemory) {
             while (1) {
                 info.size = 52;
-                sceKernelReferEventFlagStatus(a4->id->anim, &info);
+                sceKernelReferEventFlagStatus(a4->eventFlag->control, &info);
                 info.size = 52;
-                sceKernelReferEventFlagStatus(a4->id->anim, &info);
-                if (((info.currentPattern >> 2) & 1) == 1 || !sceMpegRingbufferAvailableSize(a4->sceMpegRingbuffer)) {
+                sceKernelReferEventFlagStatus(a4->eventFlag->control, &info);
+                if (((info.currentPattern >> 2) & 1) == 1 || !sceMpegRingbufferAvailableSize(a4->ringbuffer)) {
                     break;
                 }
-                sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+                sceKernelWaitEventFlag(a6->wait, 2, 0x21, NULL, NULL);
             }
         } else {
             info.size = 52;
-            sceKernelReferEventFlagStatus(a4->id->anim, &info);
+            sceKernelReferEventFlagStatus(a4->eventFlag->control, &info);
             info.size = 52;
-            sceKernelReferEventFlagStatus(a4->id->anim, &info);
-            if (((info.currentPattern >> 2) & 1) != 1 && sceMpegRingbufferAvailableSize(a4->sceMpegRingbuffer)) {
+            sceKernelReferEventFlagStatus(a4->eventFlag->control, &info);
+            if (((info.currentPattern >> 2) & 1) != 1 && sceMpegRingbufferAvailableSize(a4->ringbuffer)) {
                 info.size = 52;
-                sceKernelReferEventFlagStatus(*a6, &info);
+                sceKernelReferEventFlagStatus(a6->control, &info);
                 if (info.currentPattern & 0x800) {
-                    sceKernelSetEventFlag(*a6, 0xFF);
+                    sceKernelSetEventFlag(a6->control, 0xFF);
                     return 0;
                 }
-                sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+                sceKernelWaitEventFlag(a6->wait, 2, 0x21, NULL, NULL);
                 sceKernelDelayThreadCB(1000);
                 return 1;
             }
@@ -732,54 +734,54 @@ s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, SceMpegStream **a3, movPlayL
         }
         movPrepareCount++;
         if (movPlayEndResult[0]) {
-            movPlayEndResult[0] = movCheckPlayEnd((movThreadArgs_t *)a5, a4, a6);
+            movPlayEndResult[0] = movCheckPlayEnd(a5, a4, a6);
         } else if (movPreparePlayFlagD) {
             sceMpegAvcDecodeFlush((u32)a1);
-            sceKernelSetEventFlag(*a6, 0xFF);
+            sceKernelSetEventFlag(a6->control, 0xFF);
             return 0;
         }
         info.size = 52;
-        sceKernelReferEventFlagStatus(a4->id->anim, &info);
+        sceKernelReferEventFlagStatus(a4->eventFlag->control, &info);
         if (((info.currentPattern >> 2) & 1) == 1
             && sceMpegRingbufferAvailableSize(a2) == movRingbufferBlockCount * movRingbufferBlockPackets) {
             movPrepareMode = 3;
         } else {
             info.size = 52;
-            sceKernelReferEventFlagStatus(*a6, &info);
+            sceKernelReferEventFlagStatus(a6->control, &info);
             if (info.currentPattern & 0x800) {
-                sceKernelSetEventFlag(*a6, 0xFF);
+                sceKernelSetEventFlag(a6->control, 0xFF);
                 return 0;
             }
             if (movPreparePlayValueD[0] == 1) {
-                audio = _nsMpegAudioDecode(a1, (nsMpegAudioDecodeWorkB_t *)a3, (nsMpegAudioDecodeWork_t *)a5, movPlayLoopFlagB);
+                audio = _nsMpegAudioDecode(a1, a3, a5, movPlayLoopFlagB);
                 if (audio >= 0) {
                     movPlayLoopFlagB = 0;
                 } else if (audio != -2141093887) {
-                    sceKernelSetEventFlag(*a6, 0xFF);
+                    sceKernelSetEventFlag(a6->control, 0xFF);
                     return 0;
                 }
             }
-            ret = movDecodeVideo(a1, a3, (movQueue_t *)a5);
+            ret = movDecodeVideo(a1, a3, a5);
             if (ret != -2141093887 && ret < 0) {
-                sceKernelSetEventFlag(*a6, 0xFF);
+                sceKernelSetEventFlag(a6->control, 0xFF);
                 return 0;
             }
-            sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+            sceKernelWaitEventFlag(a6->wait, 2, 0x21, NULL, NULL);
             movPlayActive = 0;
             sceKernelCheckCallback();
         }
     }
     if (movPrepareMode == 3) {
-        sceKernelSetEventFlag(*a6, 8);
+        sceKernelSetEventFlag(a6->control, 8);
         while (1) {
-            ret = movStopDecodeVideo((u32)a1, (movQueue_t *)a5);
+            ret = movStopDecodeVideo(a1, a5);
             if (ret < 0) {
-                sceKernelSetEventFlag(*a6, 0xFF);
+                sceKernelSetEventFlag(a6->control, 0xFF);
                 return 0;
             }
-            sceKernelWaitEventFlag(a6[1], 2, 0x21, NULL, NULL);
+            sceKernelWaitEventFlag(a6->wait, 2, 0x21, NULL, NULL);
             if (!ret) {
-                sceKernelSetEventFlag(*a6, 0xFF);
+                sceKernelSetEventFlag(a6->control, 0xFF);
                 movPrepareMode = 0;
                 return 0;
             }

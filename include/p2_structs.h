@@ -15488,16 +15488,75 @@ typedef struct efcEclipseMirrorMirror_tag {
     u8 pad_16[0x2];
 } efcEclipseMirrorMirror_t;  /* 0x18 */
 
-typedef struct movIDBuf_tag {
-    s32 anim;  /* 14 */
-} movIDBuf_t;  /* 0x4 */
+/* Movie player work, allocated in movPlay. movIDBuf: movVblankCallback sets wait bits 3; movPlayLoop waits on wait. */
+typedef struct movEventFlags_tag {
+    s32 control;  /* 0x0 "controlFlag" */
+    s32 wait;  /* 0x4 "waitFlag" */
+} movEventFlags_t;  /* 0x8 */
 
-typedef struct movPlayLoopWork_tag {
-    s32 avcStream;  /* 1 */
-    s32 state;  /* 1 */
-    struct SceMpegRingbuffer * sceMpegRingbuffer;  /* 6 */
-    movIDBuf_t * id;  /* 16 */
-} movPlayLoopWork_t;  /* 0x10 */
+/* movStreamWork: sceMpegGetAvcAu(mpeg, avc, avcAu) in movDecodeVideo, sceMpegGetAtracAu(mpeg, atrac, atracAu) */
+typedef struct movStreamPair_tag {
+    struct SceMpegStream *avc;  /* 0x0 */
+    struct SceMpegAu *avcAu;  /* 0x4 &movMpegAuBuf */
+    struct SceMpegStream *atrac;  /* 0x8 */
+    struct SceMpegAu *atracAu;  /* 0xc &playMpegAu */
+} movStreamPair_t;  /* 0x10 */
+
+/* movFd: movInitIo copies the device prefix ("host0:", "disc0:", "ms0:") to device; movPlayingFlag follows */
+typedef struct movReadStreamWork_tag {
+    s32 fd;  /* 0x0 */
+    char device[12];  /* 0x4 */
+} movReadStreamWork_t;  /* 0x10 */
+
+/* movMemWork, the movThreadRead arg; movThreadRead compares the bytes read with streamSize */
+typedef struct movThreadReadWork_tag {
+    s32 streamSize;  /* 0x0 */
+    s32 state;  /* 0x4 1, 2, 3 */
+    struct SceMpegRingbuffer *ringbuffer;  /* 0x8 */
+    movEventFlags_t *eventFlag;  /* 0xc */
+} movThreadReadWork_t;  /* 0x10 */
+
+/* movPreparePlayPtrB, set up by movInitDisplay; frames and framePts hold capacity entries */
+typedef struct movDisplayFrameWork_tag {
+    s32 semaid;  /* 0x00 */
+    s32 event;  /* 0x04 "display_delay_flag" */
+    void **frames;  /* 0x08 */
+    s32 *framePts;  /* 0x0c */
+    s32 ptrIndex;  /* 0x10 write */
+    s32 threadDisplayPtrIndex;  /* 0x14 read */
+    s32 threadDisplayCount;  /* 0x18 */
+    s32 capacity;  /* 0x1c */
+    s32 syncMode;  /* 0x20 */
+    movEventFlags_t *eventFlag;  /* 0x24 */
+} movDisplayFrameWork_t;  /* 0x28 */
+
+/* movSoundWork, set up by movSoundInit; buffers and bufferPts hold capacity entries of bufferSize bytes */
+typedef struct movQueueB_tag {
+    s32 semaid;  /* 0x00 */
+    void **buffers;  /* 0x04 */
+    s32 *bufferPts;  /* 0x08 */
+    s32 nsMpegAudioDecodePtrIndex;  /* 0x0c write */
+    s32 index;  /* 0x10 read */
+    s32 count;  /* 0x14 */
+    s32 capacity;  /* 0x18 */
+    s32 bufferSize;  /* 0x1c */
+    movEventFlags_t *eventFlag;  /* 0x20 */
+    s32 iPts;  /* 0x24 */
+} movQueueB_t;  /* 0x28 */
+
+/* movThreadArg (movInitFrameQueue, inlined in movPlay): pts is a ring of size entries */
+typedef struct movThreadArgs_tag {
+    movDisplayFrameWork_t *display;  /* 0x00 */
+    movQueueB_t *sound;  /* 0x04 */
+    s32 *pts;  /* 0x08 */
+    s32 head;  /* 0x0c */
+    s32 tail;  /* 0x10 */
+    s32 count;  /* 0x14 */
+    s32 size;  /* 0x18 */
+    s32 last;  /* 0x1c */
+} movThreadArgs_t;  /* 0x20 */
+
+
 
 typedef struct sysRandSeededWork_tag {
     struct sysRandSeededWork_tag *next;  /* 8 */
@@ -20602,28 +20661,8 @@ typedef struct criUtfFindStringRowWorkB_tag {
     void * columns;  /* 2 */
 } criUtfFindStringRowWorkB_t;  /* 0x38 */
 
-typedef struct movQueueB_tag {
-    s32 semaid;  /* 4 */
-    void **buffers;  /* 2 */
-    void * bufferPts;  /* 2 */
-    s32 nsMpegAudioDecodePtrIndex;  /* 8 */
-    u8 pad_10[0x4];
-    s32 count;  /* 6 */
-    s32 capacity;  /* 6 */
-    u8 pad_1c[0x8];
-    s32 iPts;  /* 4 */
-} movQueueB_t;  /* 0x28 */
 
-typedef struct nsMpegAudioDecodeWork_tag {
-    u8 pad_0[0x4];
-    movQueueB_t * nsMpegAudioDecodePtr;  /* 8 */
-} nsMpegAudioDecodeWork_t;  /* 0x8 */
 
-typedef struct nsMpegAudioDecodeWorkB_tag {
-    u8 pad_0[0x8];
-    struct SceMpegStream * sceMpegStream;  /* 2 */
-    struct SceMpegAu * sceMpegAu;  /* 6 */
-} nsMpegAudioDecodeWorkB_t;  /* 0x10 */
 
 typedef struct mmpGetSpotIconUvWork_tag {
     s32 dimAlpha;  /* 2 */
@@ -27711,23 +27750,7 @@ typedef struct criFsGroupLoaderCreateWork_tag {
     criFsGroupLoaderCreateWorkC_t * ptr;  /* 6 */
 } criFsGroupLoaderCreateWork_t;  /* 0x40 */
 
-typedef struct movDisplayFrameWorkB_tag {  /* movDisplayFrameWork_t.field_24 */
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movDisplayFrameWorkB_t;  /* 0x8 */
 
-typedef struct movDisplayFrameWork_tag {
-    s32 semaid;
-    s32 event;
-    void **frames;
-    s32 *framePts;
-    s32 ptrIndex;
-    s32 threadDisplayPtrIndex;
-    s32 threadDisplayCount;
-    s32 capacity;
-    s32 syncMode;
-    movDisplayFrameWorkB_t *eventFlag;
-} movDisplayFrameWork_t;  /* 0x28 */
 
 typedef struct btlWork88FC350P0_tag {
     u8 unused[0x1c];
@@ -33732,9 +33755,6 @@ typedef struct qstMapEntry_tag {  /* fldEnterMap arguments, table at IS 08cb0c10
 
 /* seventeenth pass: param types, inferred from code (structs17/args/gen.py) */
 
-typedef struct movReadStreamWork_tag {
-    s32 anim;  /* 12 */
-} movReadStreamWork_t;  /* 0x4 */
 
 typedef struct efcAtomicBufulaInitCore371Work_tag {
     utlPoolElem_t hdr;
@@ -33834,45 +33854,15 @@ typedef struct sndStreamOpenWork_tag {
     s32 valueD;  /* 2 */
 } sndStreamOpenWork_t;  /* 0x18 */
 
-typedef struct movTimeQueuePushWork_tag {
-    u8 pad_0[0x8];
-    void * ptr;  /* 4 */
-} movTimeQueuePushWork_t;  /* 0xc */
 
 typedef struct movTimeQueuePopGetFieldSetWork_tag {
     u8 unused[0x14];
 } movTimeQueuePopGetFieldSetWork_t;  /* 0x14 */
 
-typedef struct movTimeQueuePopGetFieldSetBWork_tag {
-    u8 pad_0[0xc];
-    s32 *framePts;  /* 2 */
-    u8 pad_10[0x4];
-    s32 index;  /* 2 */
-} movTimeQueuePopGetFieldSetBWork_t;  /* 0x18 */
 
-typedef struct movTimeQueuePopGetFieldGetWork_tag {
-    u8 pad_0[0x14];
-    s32 count;  /* 2 */
-    s32 capacity;  /* 2 */
-} movTimeQueuePopGetFieldGetWork_t;  /* 0x1c */
 
-typedef struct movInitDisplayWork_tag {
-    u8 pad_0[0x18];
-    s32 count;  /* 2 */
-    s32 capacity;  /* 2 */
-} movInitDisplayWork_t;  /* 0x20 */
 
-typedef struct movInitDisplayWorkB_tag {
-    u8 pad_0[0xc];
-    s32 *framePts;  /* 2 */
-    s32 index;  /* 2 */
-} movInitDisplayWorkB_t;  /* 0x14 */
 
-typedef struct movVblankFreeWork_tag {
-    u8 pad_0[0x8];
-    s32 x;  /* 2 */
-    s32 y;  /* 2 */
-} movVblankFreeWork_t;  /* 0x10 */
 
 typedef struct movReadStreamWorkB_tag {
     u8 pad_0[0x20];
@@ -33887,10 +33877,6 @@ typedef struct movQueryStreamWork_tag {
     void * eventFlag;  /* 2 */
 } movQueryStreamWork_t;  /* 0x10 */
 
-typedef struct movReadRingbufferWork_tag {
-    s32 anim;  /* 4 */
-    char name[0x44];  /* strcmp with "disc0:" */
-} movReadRingbufferWork_t;  /* 0x48 */
 
 typedef struct btlMenuAttackTargetWaitOpenWork_tag {
     s32 value;  /* 8 */
@@ -35166,11 +35152,6 @@ typedef struct efcMedusasEyeModelWork_tag {
 #endif
 
 /* eighteenth pass: param types, inferred from code (structs18/args/gen.py) */
-typedef struct movInitIoWork_tag {
-    u8 pad_0[0x4];
-    s32 dst;  /* 2 */
-    u8 dstUnused[0x24];
-} movInitIoWork_t;  /* 0x2c */
 
 typedef struct efcPossessionModel_tag {
     utlPoolElem_t hdr;
@@ -35527,75 +35508,19 @@ typedef struct sndOutSamplesSetEventBit1Work_tag {
     s32 prev;  /* 2 */
 } sndOutSamplesSetEventBit1Work_t;  /* 0x14 */
 
-typedef struct movTimeQueuePopGetField14Work_tag {
-    u8 pad_0[0x14];
-    s32 count;  /* 2 */
-} movTimeQueuePopGetField14Work_t;  /* 0x18 */
 
-typedef struct movTimeQueuePopGetField18Work_tag {
-    u8 pad_0[0x18];
-    s32 capacity;  /* 2 */
-} movTimeQueuePopGetField18Work_t;  /* 0x1c */
 
-typedef struct movConvertFrameSetField20Work_tag {
-    u8 pad_0[0x20];
-    s32 value;  /* 2 */
-} movConvertFrameSetField20Work_t;  /* 0x24 */
 
-typedef struct movFrameQueuePushGetField20Work_tag {
-    u8 pad_0[0x20];
-    s32 value;  /* 2 */
-} movFrameQueuePushGetField20Work_t;  /* 0x24 */
 
-typedef struct movQueuePushSetEventBit1Work_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movQueuePushSetEventBit1Work_t;  /* 0x8 */
 
-typedef struct movQueuePushClearEventBitsWork_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movQueuePushClearEventBitsWork_t;  /* 0x8 */
 
-typedef struct movKernelSetEventFlagWork_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movKernelSetEventFlagWork_t;  /* 0x8 */
 
-typedef struct movSoundSetField24_tag {
-    u8 pad_0[0x24];
-    s32 activeCount;  /* 2 */
-} movSoundSetField24_t;  /* 0x28 */
 
-typedef struct movVblankCallbackWork_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movVblankCallbackWork_t;  /* 0x8 */
 
-typedef struct movVblankFreeWorkB_tag {
-    u8 pad_0[0x4];
-    s32 evid;  /* 2 */
-} movVblankFreeWorkB_t;  /* 0x8 */
 
-typedef struct movVblankFreeWorkC_tag {
-    u8 pad_0[0x4];
-    s32 evid;  /* 2 */
-} movVblankFreeWorkC_t;  /* 0x8 */
 
-typedef struct movVblankFreeGetField4Work_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movVblankFreeGetField4Work_t;  /* 0x8 */
 
-typedef struct movVblankFreeSetField4Work_tag {
-    u8 pad_0[0x4];
-    s32 distSq;  /* 2 */
-} movVblankFreeSetField4Work_t;  /* 0x8 */
 
-typedef struct movRingbufferAvailableSizeWork_tag {
-    u8 pad_0[0x8];
-    void * ringbuffer;  /* 2 */
-} movRingbufferAvailableSizeWork_t;  /* 0xc */
 
 typedef struct movOpenFileCBWork_tag {
     u8 pad_0[0xc];
@@ -35607,9 +35532,6 @@ typedef struct movOpenFileCBWorkB_tag {
     s32 * eventFlag;  /* 2 */
 } movOpenFileCBWorkB_t;  /* 0x10 */
 
-typedef struct movReadFileWork_tag {
-    s32 anim;  /* 2 */
-} movReadFileWork_t;  /* 0x4 */
 
 typedef struct movQueryStreamWorkB_tag {
     u8 pad_0[0x20];
@@ -35621,9 +35543,6 @@ typedef struct movQueryStreamWorkC_tag {
     void * eventFlag;  /* 2 */
 } movQueryStreamWorkC_t;  /* 0x10 */
 
-typedef struct movThreadSoundWork_tag {
-    struct movThreadArgs_tag *movThreadArgs;  /* 2 */
-} movThreadSoundWork_t;  /* 0x4 */
 
 typedef struct btlCmdMenuMemberSlideOutWork_tag {
     u8 pad_0[0x4];
@@ -38287,13 +38206,6 @@ typedef struct sndStreamP6C_tag {
 } sndStreamP6C_t;  /* 0x1 */
 #ifndef P2_EP
 #endif
-typedef struct movPlayWork_tag {
-    s32 display;
-    s32 sound;
-    s32 valueC;
-    u8 pad_c[0xc];
-    s32 valueD;
-} movPlayWork_t;  /* 0x1c */
 #ifndef P2_EP
 #endif
 typedef struct sndAltUnitSlotTableRec_tag {
@@ -39742,24 +39654,7 @@ typedef struct sndStreamWorkPRec_tag {
 } sndStreamWorkPRec_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
-typedef struct movThreadReadWork_tag {
-    s32 vertex;
-    s32 state;
-    s32 delta;
-    s32 eventFlag;
-} movThreadReadWork_t;  /* 0x10 */
 #ifndef P2_EP
-typedef struct movThreadArgsSound_tag {
-    s32 semaid;
-    void **buffers;
-    s32 *bufferPts;
-    u8 pad_c[0x4];
-    s32 index;
-    s32 count;
-    s32 capacity;
-    s32 bufferSize;
-    s32 *eventFlag;
-} movThreadArgsSound_t;  /* 0x24 */
 typedef struct dbgTimDrawWork_tag {
     u8 x;
     u8 pad_1[0x5];
@@ -42127,10 +42022,6 @@ typedef struct fldFloorData_tag {
 #endif
 
 #ifndef P2_EP
-typedef struct movThreadArgs_tag {
-    movDisplayFrameWork_t *display;
-    movThreadArgsSound_t *sound;
-} movThreadArgs_t;
 #endif
 
 
@@ -42289,18 +42180,6 @@ typedef struct frmCmdArgsList_tag {
 
 #ifndef P2_EP
 #endif
-typedef struct movQueue_tag {
-    movDisplayFrameWork_t *display;
-    u8 decodeVideoPtrUnused[0x4];
-    s32 *pts;
-    s32 head;
-    s32 tail;
-    s32 count;
-    s32 size;
-    s32 last;
-    u8 lastUnused[0x4];
-    s32 lastAudioPts;
-} movQueue_t;
 #ifndef P2_EP
 #endif
 

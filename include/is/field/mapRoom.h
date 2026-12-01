@@ -135,7 +135,7 @@ extern s16 casSlotDrawBufC[34];
 extern u16 casSlotMainLoopBufC[10];
 extern u16 casSlotMainLoopBufF[20];
 extern u32 casSlotTableSettings[7];
-extern float mapViewCenter[3];
+extern ScePspFVector3 mapViewCenter;
 extern u16 mapRoomTable[6960];
 extern s32 mapBgGridSizeTable[35][2];
 extern u16 mapGetBgGridSizeGetBuf[96];
