@@ -13,21 +13,21 @@ void evtPoolAllocPreNopB(void)
 }
 
 #ifdef NON_MATCHING
-/* 14 of 14 words differ: lw/addiu order and blezl delay-slot store not reproduced; tried nested if, shared store */
-s32 evtPoolAlloc(s32 a1, s32 *a2, s32 a3)
+/* 14 of 14 words differ: proto per proof row */
+void *evtPoolAlloc(s32 count, void *freeList, s32 size)
 {
-    s32 cur = *a2;
-    s32 head = cur;
+    void *cur = *(void **)freeList;
+    void *head = cur;
     s32 i;
 
-    a3 -= 4;
-    if (a1 != 0) {
-        if (a1 > 0) {
-            for (i = 0; i != a1; i++) {
-                cur = *(s32 *)(a3 + cur);
+    size -= 4;
+    if (count != 0) {
+        if (count > 0) {
+            for (i = 0; i != count; i++) {
+                cur = *(void **)((u8 *)cur + size);
             }
         }
-        *a2 = cur;
+        *(void **)freeList = cur;
     }
     return head;
 }
@@ -99,7 +99,19 @@ s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3)
     return a1;
 }
 
-INCLUDE_ASM(evtInitObjPool);
+void *evtInitObjPool(u32 *a1)
+{
+    void *pool;
+
+    evtInitObjPoolUnread = (s32)a1;
+    evtInitObjPoolPtr = (evtInitObjPool_t *)a1;
+    pool = evtPoolInit(a1 + 136, 0x2BA4, 532);
+    a1[135] = 0;
+    a1[132] = 0;
+    a1[133] = (u32)a1;
+    a1[134] = (u32)pool;
+    return pool;
+}
 
 void evtDrawInit(void)
 {
@@ -138,7 +150,17 @@ s32 fldCmdNGPGtGet(void)
 INCLUDE_ASM(evtFindPoolObjDraw);
 INCLUDE_ASM(evtModelListInitProc);
 INCLUDE_ASM(evtModelListInitProcB);
-INCLUDE_ASM(evtModelListInit);
+
+void evtModelListInit(u32 *a1)
+{
+    a1[9] = (u32)(a1 + 235);
+    a1[10] = 9132;
+    evtModelListInitUnread = (s32)a1;
+    evtModelList = (evtModelList_t *)a1;
+    a1[8] = (u32)evtPoolInit(a1 + 11, 0x380, 28);
+    a1[6] = 0;
+    a1[7] = (u32)a1;
+}
 
 #ifdef NON_MATCHING
 /* 21 of 21 words differ: nonmatch: 27 vs 21 words, frame and branch order */

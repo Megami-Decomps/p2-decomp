@@ -185,7 +185,99 @@ INCLUDE_ASM(efcCalcNodeMatrixArgInit);
 INCLUDE_ASM(efcCalcNodeMatrixArgProc);
 INCLUDE_ASM(efcInitFieldSysUpdate);
 INCLUDE_ASM(efcInitFieldSysProc);
+
+#ifdef NON_MATCHING
+/* 91 of 116 words differ: nonmatch 91: register assignment (target s2=v7 via seh, s1=a1; ours swapped) and store order differ; proto a5 s32 (no seh); draft is the Hex-Rays body against the header with no casts */
+s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5)
+{
+    s32 v7;
+    efcFieldPool_t **p_attr;
+    struct efcFieldPool_tag **p_table;
+    evtInitAtexListWork_t *animData;
+    s32 *p_scaleB;
+    efcSlot_t *slot;
+    s16 v15;
+    efcRec44_t *v16;
+    s32 v17;
+    efcRec44_t *v18;
+    s32 v19;
+    efcRec44_t *v20;
+    s32 v21;
+    s32 result;
+
+    v7 = a3;
+    eflwPlayTimeaBranchEventClearValueSet();
+    p_attr = &efcFieldPool[640].animData[0].attr;
+    p_table = &efcFieldPool[26].table;
+    animData = efcFieldPool[60].animData;
+    efcFieldSys = a1;
+    p_scaleB = &efcFieldPool[94].animData[0].scaleB;
+    a1->pool = 1;
+    a1->ptrC = p_scaleB;
+    a1->ptrE = (s32 *)&efcInitFieldSysBufB;
+    a1->ptrF = (s32 *)&efcInitFieldSysBuf;
+    a1->alloc = efcCheckRunningSet;
+    a1->initPoolsProcB = efcInitPoolsProcB;
+    a1->checkRunningNopCB = efcCheckRunningNopC;
+    a1->playSe = efcProjectToScreenPreNop;
+    slot = a1->slot;
+    a1->ptr = p_table;
+    a1->animData = animData;
+    a1->ptrD = p_attr;
+    a1->heapTop = a2;
+    a1->checkRunningNopD = efcCheckRunningNop;
+    a1->checkRunningNopBB = efcCheckRunningNopB;
+    a1->ret0 = efcCheckRunningRet0;
+    a1->slotCount = v7;
+    a1->slotList = a1->slot;
+    a1->heapCur = a2;
+    a1->checkRunningNop = efcCheckRunningNop;
+    a1->checkRunningNopB = efcCheckRunningNop;
+    a1->checkRunningNopC = efcCheckRunningNop;
+    if (v7 > 0) {
+        v15 = v7;
+        do {
+            v15--;
+            slot->flags = 0;
+            ++slot;
+        } while (v15);
+    }
+    v16 = a1->rec[0];
+    v17 = 16;
+    do {
+        --v17;
+        v16->unit = 255;
+        ++v16;
+    } while (v17);
+    a1->recEnd[0].unit = -1;
+    v18 = a1->rec[1];
+    v19 = 16;
+    do {
+        --v19;
+        v18->unit = 255;
+        ++v18;
+    } while (v19);
+    a1->recEnd[1].unit = -1;
+    v20 = a1->rec[2];
+    v21 = 16;
+    do {
+        --v21;
+        v20->unit = 255;
+        ++v20;
+    } while (v21);
+    result = a4 + (4 << a5);
+    a1->recEnd[2].unit = -1;
+    a1->ptrG[1] = (void *)result;
+    a1->valueC = a5;
+    a1->valueE = 0;
+    a1->ptrG[0] = (void *)a4;
+    a1->valueD = 0;
+    return result;
+}
+#else
 INCLUDE_ASM(efcInitFieldSys);
+#endif
+
 INCLUDE_ASM(efcInitFieldSysBuild);
 
 s32 efcStartFieldEffectProc(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)

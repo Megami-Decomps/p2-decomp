@@ -422,7 +422,38 @@ s32 fldGetQuestEncState(void)
 INCLUDE_ASM(fldResetQuestState);
 INCLUDE_ASM(fldCheckItemTaken);
 INCLUDE_ASM(fldSetItemTaken);
+
+#ifdef NON_MATCHING
+/* 83 of 87 words differ: retest */
+s32 cmbLoadScriptProc(s32 a1, cmbLoadScriptProcBuf_t *a2)
+{
+    s32 i;
+    u8 *src;
+    char *dst;
+    u16 id;
+
+    if (!fldLocation.sndEventSoundOn) {
+        return 0;
+    }
+    for (i = 0; i < 42; i++) {
+        a2[i] = cmbLoadScriptProcBuf[i];
+    }
+    src = fldQuestMapData + a1 * 0x38 + 208;
+    dst = (char *)a2 + a2[1].y;
+    do {
+        id = (src[0] << 8) + src[1];
+        dst[0] = src[0];
+        dst[1] = src[1];
+        src += 2;
+        dst += 2;
+    } while (id != 0xFFFF);
+    mapRequestReload();
+    return 1;
+}
+#else
 INCLUDE_ASM(cmbLoadScriptProc);
+#endif
+
 INCLUDE_ASM(mapGetCurFloorName);
 INCLUDE_ASM(evtGetCurPlaceLongName);
 INCLUDE_ASM(mapGetFloorName);

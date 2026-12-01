@@ -53,7 +53,11 @@ void fldCmd_MDLROT(fldCmdMDLROTWork_t *a1, u8 *a2)
     mapModelStartRot(mapGetModelRec(a1->model), a1->rotX, a1->rotY, a1->rotZ, a1->frames, a1->valueF, a2);
 }
 
-INCLUDE_ASM(fldCmd_MDLWAIT);
+void fldCmd_MDLWAIT(s32 *a1, u8 *a2)
+{
+    *a2 = fldMdlGetWaitState(mapGetModelRec(*a1));
+}
+
 INCLUDE_ASM(fldCmd_MDLSTOP);
 INCLUDE_ASM(fldCmd_MDLONOFF);
 INCLUDE_ASM(fldCmd_MAPOFF);

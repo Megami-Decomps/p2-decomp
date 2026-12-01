@@ -45,10 +45,29 @@ void fldCmd_DELGRP(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-INCLUDE_ASM(fldCmd_FADESET);
-INCLUDE_ASM(fldCmdTableProcId147);
-INCLUDE_ASM(fldCmd_FADEOUTSIDE);
-INCLUDE_ASM(fldCmd_FADEWAIT);
+void fldCmd_FADESET(fldCmdFADESETWork_t *a1, u8 *a2)
+{
+    fldFadeSetParams(a1->value, a1->valueB, a1->color, *(u32 *)&a1[1].value, *(u32 *)&a1[1].valueB);
+    *a2 = 3;
+}
+
+void fldCmdTableProcId147(fldCmdTableWorkE_t *a1, u8 *a2)
+{
+    fldFadeSetTarget(1, a1->color, a1->fadeState, a1->speed, a2);
+}
+
+void fldCmd_FADEOUTSIDE(fldCmdFADEOUTSIDEWork_t *a1, u8 *a2)
+{
+    fldFadeSetTarget(0, a1->color, a1->fadeState, a1->speed, a2);
+}
+
+void fldCmd_FADEWAIT(s32 *a1, u8 *a2)
+{
+    *a2 = 2;
+    if (!fldFadeCheckBusy(*a1)) {
+        *a2 = 3;
+    }
+}
 
 void fldCmd_PlayEventSe(s32 *a1, u8 *a2)
 {
@@ -65,7 +84,16 @@ void fldCmd_PlayEventSoundVol(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 13 words differ: nonmatch: asm names symbol eflwEventId (separate global, 2 bytes at fldLocation+0x1166), draft uses fldLocation.eflwEventId; target lh, ours lhu (u16 param) */
+void fldCmd_LoadEventBanks(s32 a1, u8 *a2)
+{
+    sndLoadEventBanks(fldLocation.eflwEventId);
+    *a2 = 3;
+}
+#else
 INCLUDE_ASM(fldCmd_LoadEventBanks);
+#endif
 
 void fldCmd_BGMLOADSet0(s32 a1, u8 *a2)
 {

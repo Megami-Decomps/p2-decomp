@@ -230,7 +230,20 @@ s32 fldCmd_DNGEFCT(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_BSTFLIP);
+
+#ifdef NON_MATCHING
+/* 1 of 16 words differ: retest */
+void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
+{
+    s16 ArgValue;
+
+    ArgValue = scrGetArgValue(*a1);
+    fldCameraWaitView(ArgValue, a1[1], unkWork8E65D78P);
+}
+#else
 INCLUDE_ASM(fldCmd_WaitCameraView);
+#endif
+
 INCLUDE_ASM(fldCmd_CAMERA2);
 
 void fldCmd_CENTER(s32 *p0, u8 *p1)
@@ -255,7 +268,18 @@ void fldCmd_FOCUS(fldCmdFOCUSWork_t *a1, u8 *a2)
     fldCameraFocus(obj->pos.buf, obj->pos.count, obj->pos.value, a1->offset, a1->frames, a2);
 }
 
-INCLUDE_ASM(fldCmd_SETVIEW);
+void fldCmd_SETVIEW(fldCmdSETVIEWWork_t *a1, u8 *a2)
+{
+    s32 pos[4];
+
+    pos[0] = a1->valueB;
+    pos[1] = a1->valueC;
+    pos[2] = a1->valueD;
+    fldCameraUpdateSet(pos);
+    fldSetCameraView(a1->view);
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_CHARACAMERA);
 
 void fldCmd_BANKSET(s32 *a1, u8 *a2)

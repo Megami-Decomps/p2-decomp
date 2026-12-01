@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlProject.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(eflwPlayTimeaBranchEvent);
 
@@ -18,7 +19,54 @@ s32 eflwPlayTimeaBranchEventGetValue(void)
     return eflwPlayTimeaBranchEventValue;
 }
 
+#ifdef NON_MATCHING
+/* 44 of 45 words differ: nonmatch: same shape as efcInitWorkPool: target keeps &a1[1] in a0 and iterates a copy; casts needed for rec/item element sizes */
+void efcInitRecPool(efcRecPool_t *a1, s32 index, s32 a3, s32 (*a4)(u8 **a1, s32 index))
+{
+    efcRecPool_t *v5;
+    s32 v6;
+    efcRecPoolItem_t *v7;
+    s32 *v8;
+    s32 v9;
+    u8 *v10;
+
+    if (!a4) {
+        a4 = efcGetActCameraIdSet;
+    }
+    efcRecPool = a1;
+    v5 = a1 + 1;
+    a1->recCount = index;
+    a1->count = a3;
+    a1->valueB = 0;
+    a1->rec = (btlCalcEffectNodeMatricesWorkB_t *)&a1[1];
+    a1->index = 0;
+    if (index > 0) {
+        for (v6 = 0; v6 != index; ++v6) {
+            v5->bufIndex = 0;
+            v5[1].bufIndex = 0;
+            v5 = (efcRecPool_t *)((char *)v5 + 124);
+        }
+    }
+    v7 = (efcRecPoolItem_t *)((char *)&a1[1] + 124 * index);
+    a1->item = v7;
+    v8 = (s32 *)v7;
+    if (a3 > 0) {
+        for (v9 = 0; v9 != a3; ++v9) {
+            v8[1] = 0;
+            v8[0] = 0;
+            v8 += 20;
+        }
+    }
+    v10 = (u8 *)&v7[a3];
+    a1->alloc = a4;
+    a1->bufSize = (u32)(80 * a3) >> 1;
+    a1->bufBase = v10;
+    a1->bufIndex = 0;
+    a1->bufCur = v10;
+}
+#else
 INCLUDE_ASM(efcInitRecPool);
+#endif
 
 s32 efcCheckPoolBusy(void)
 {
@@ -66,7 +114,54 @@ s32 efcGetActCameraId(void)
 }
 
 INCLUDE_ASM(efcGetActCameraIdSet);
+
+#ifdef NON_MATCHING
+/* 26 of 47 words differ: nonmatch: loops count up with a separate pointer (target v5 = copy of a0 = &pool[1], counter t0); tried for(<), if(>0)+for(!=), typed element pointers (worse); structs fit only via casts (header: effects/recs element sizes 0x70/0x1c, pool+1 is 0x2c) */
+void efcInitWorkPool(efcWorkPool_t *btlWork8CFB84C, s32 a2, s32 a3, s32 (*a4)(s32 *a1, s32 a2))
+{
+    efcWorkPool_t *v5;
+    s32 i;
+    efcInitWorkPoolWorkC_t *v7;
+    efcInitWorkPoolWorkC_t *v8;
+    s32 j;
+    s32 v10;
+
+    if (!a4) {
+        a4 = btlSetEffectBufsSet;
+    }
+    efcWorkPool = btlWork8CFB84C;
+    v5 = btlWork8CFB84C + 1;
+    btlWork8CFB84C->effectCount = a2;
+    btlWork8CFB84C->count = 0;
+    btlWork8CFB84C->effects = (efcInitWorkPoolWorkB_t *)v5;
+    if (a2 > 0) {
+        for (i = 0; i != a2; ++i) {
+            v5->bufIndex = 0;
+            v5 = (efcWorkPool_t *)((char *)v5 + 112);
+        }
+    }
+    v7 = (efcInitWorkPoolWorkC_t *)((char *)&btlWork8CFB84C[1] + 112 * a2);
+    btlWork8CFB84C->recCount = a3;
+    v8 = v7;
+    btlWork8CFB84C->valueG = 0;
+    btlWork8CFB84C->recs = v7;
+    if (a3 > 0) {
+        for (j = 0; j != a3; ++j) {
+            v8->flags = 0;
+            v8 = (efcInitWorkPoolWorkC_t *)((char *)v8 + 28);
+        }
+    }
+    v10 = (s32)v7 + 28 * a3;
+    btlWork8CFB84C->alloc = a4;
+    btlWork8CFB84C->bufSize = (u32)(832 * a3) >> 1;
+    btlWork8CFB84C->bufBase = v10;
+    btlWork8CFB84C->bufIndex = 0;
+    btlWork8CFB84C->bufCur = v10;
+}
+#else
 INCLUDE_ASM(efcInitWorkPool);
+#endif
+
 INCLUDE_ASM(efcInitWorkPoolCalc);
 INCLUDE_ASM(efcInitWorkPoolGet);
 INCLUDE_ASM(efcInitWorkPoolProc);

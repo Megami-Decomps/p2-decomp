@@ -1,6 +1,8 @@
 #include "common.h"
 #include "dungeon/cmbMap.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceSas/sceSas.h"
 #include "lib/sceSs/sceSs.h"
@@ -1336,7 +1338,89 @@ void sndFreeSubBank(void)
 INCLUDE_ASM(sndFreeSubBank);
 #endif
 
+#ifdef NON_MATCHING
+/* 174 of 190 words differ: retest */
+void sndLoadEventBanks(u16 eventId)
+{
+    u32 size;
+    void *pack;
+    void *head;
+    void *body;
+    s32 i;
+    s32 n;
+    s32 slot;
+    s32 start;
+    s32 len;
+    u16 *p;
+    u16 id;
+    u16 bank;
+    s32 *file;
+
+    for (i = 0; i < 32; i++) {
+        if (sndEventSeSlots[i] != NULL) {
+            sceSsUnbindSoundData(sndBankSsId[i + 33]);
+            if (sndEventSeSlots[i] != NULL) {
+                sysMemFree_0(sndEventSeSlots[i]);
+            }
+            sndEventSeSlots[i] = NULL;
+            sndBankLoadedId[i + 33] = 0;
+        }
+    }
+    if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
+        do {
+            sysWaitFrame(0);
+        } while (fileUpdateLoadByIdAlloc(0x32C8, &pack, &size, 0, 0x1D7F0) != 1);
+        sndBindSeBank(33, pack);
+        return;
+    }
+    id = sndEventBankList[0];
+    bank = sndEventBankList[1];
+    if (id == 0xFFFF) {
+        return;
+    }
+    p = &sndEventBankList[2];
+    n = 0;
+    do {
+        if (id != eventId) {
+            goto next;
+        }
+        for (i = 0; i < 32; i++) {
+            if (sndEventSeSlots[i] != NULL && sndBankLoadedId[i + 33] == bank) {
+                goto next;
+            }
+        }
+        file = &((s32 *)sndEventSeFileTable)[(bank & 0xFFF) * 2];
+        start = file[0];
+        if (start == 0) {
+            goto next;
+        }
+        len = file[1] - start;
+        slot = (s16)(n + 33);
+        if (n == 32) {
+            goto next;
+        }
+        do {
+            sysWaitFrame(0);
+        } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, len) != 1);
+        packGetEntry(pack, 0, &head, sndBankHeadSize);
+        packGetEntry(pack, 1, &body, &sndBankBodySize);
+        sndBankHead[slot] = (s32)head;
+        n++;
+        sndBankBody[slot] = (s32)body;
+        sndBankBuf[slot] = head;
+        sndBankState[slot] = 0;
+        sndBankSsId[slot] = sceSsBindSoundData(&sndBankSsData + slot, (s32)head, (s32)body);
+        sndBankLoadedId[slot] = bank;
+        sndBankBuf[slot] = pack;
+    next:
+        id = p[0];
+        bank = p[1];
+        p += 2;
+    } while (id != 0xFFFF);
+}
+#else
 INCLUDE_ASM(sndLoadEventBanks);
+#endif
 
 #ifdef NON_MATCHING
 /* 147 of 149 words differ: functionally complete; target reads sndEventSoundOn via fldLocation base (+0x2474), ours separate lui: stack/regs shift everything */

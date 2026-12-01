@@ -5,7 +5,7 @@
 #include "system/sysMain.h"
 
 #ifdef NON_MATCHING
-/* 1 of 310 words differ: nonmatch 1: only jump table symbol name differs (lit_JtblGetName vs .rodata) */
+/* 1 of 310 words differ: proto per proof row */
 char *datGetName(s32 a1, s32 index)
 {
     s32 v3;

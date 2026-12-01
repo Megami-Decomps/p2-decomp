@@ -971,7 +971,82 @@ INCLUDE_ASM(cmbDrawPlayerMark);
 
 INCLUDE_ASM(cmbUpdatePlayerSpr);
 INCLUDE_ASM(cmbUpdateSprites);
+
+#ifdef NON_MATCHING
+/* 180 of 182 words differ: restructured loops; target clears cmbBanks by pointer up to &cmbCharas and walks cmbMapBanksBuf(u8[62]) as u16 = &cmbBanks[1]; goto-style control flow */
+void cmbLoadMapBanks(void)
+{
+    s32 count;
+    s32 row;
+    s32 col;
+    s32 i;
+    s32 bank;
+    u16 cell;
+    s32 loadX;
+    s32 loadY;
+    s32 id;
+    s32 num;
+
+    for (i = 0; i < 31; i++) {
+        cmbBanks[i] = -1;
+    }
+    count = 1;
+    for (row = 0; row < fldLocation.cellHeight; row++) {
+        for (col = 0; col < fldLocation.cellWidth; col++) {
+            cell = fldGetMapWork()->cells[col + row * fldLocation.cellWidth];
+            if ((cell & 0x6000) != 0x2000) {
+                continue;
+            }
+            if ((cell & 0x1C00) != 0xC00) {
+                continue;
+            }
+            bank = (u16)fldMapEvents->hdr[cell & 0x3FF].bank;
+            if (count > 0 && bank != (u16)cmbBanks[0]) {
+                i = 0;
+                if ((u16)cmbBanks[0] != 0xFFFF) {
+                    for (i = 1; i != count; i++) {
+                        if (bank == (u16)cmbBanks[i]) {
+                            break;
+                        }
+                        if ((u16)cmbBanks[i] == 0xFFFF) {
+                            break;
+                        }
+                    }
+                    if (i == count || bank == (u16)cmbBanks[i]) {
+                        continue;
+                    }
+                }
+                count++;
+                cmbBanks[i] = bank;
+            }
+        }
+    }
+    num = count - 1;
+    if (count == 1 || num <= 0) {
+        return;
+    }
+    loadX = 640;
+    for (i = 0; i != num; i++) {
+        id = (u16)cmbBanks[i];
+        fldLocation.cmbBankLoadIndex[4] = i + 248;
+        fldLocation.cmbBankLoadIndex[0] = i;
+        fldLocation.cmbBankLoadIndex[1] = loadX;
+        fldLocation.cmbBankLoadIndex[2] = 0;
+        fldLocation.cmbBankLoadIndex[3] = 640;
+        cmbBankLoadId = id;
+        if (fldLocation.sndEventSoundOn != 0 && (id >= 311 || id == 1 || id == 36 || id == 58 || id == 28 || id == 39 || id == 40 || id == 108)) {
+            fileBnpStartLoad(7000, sysFileTable[id], (s32 (*)(u32, u32))cmbLoadBankExCb);
+        } else {
+            fileBnpStartLoad(7001, (s16 *)&cmbBankFiles[id], (s32 (*)(u32, u32))cmbLoadBankCb);
+        }
+        fileBnpLoadWait();
+        loadX += 64;
+    }
+}
+#else
 INCLUDE_ASM(cmbLoadMapBanks);
+#endif
+
 INCLUDE_ASM(cmbLoadBank);
 INCLUDE_ASM(cmbSetChara);
 INCLUDE_ASM(cmbGetChara);

@@ -1028,7 +1028,19 @@ void btlFusionOrderStartNopE(void)
 }
 
 INCLUDE_ASM(btlVoiceIdPairsProcId62);
-INCLUDE_ASM(btlFusionOrderStartNopEProc);
+
+void btlFusionOrderStartNopEProc(s32 a1)
+{
+    sprObj_t *obj;
+    s32 i;
+
+    obj = fldCharaSprPool->obj;
+    for (i = 0; i < fldCharaSprPool->count; i++) {
+        obj->flags &= ~1;
+        obj++;
+    }
+}
+
 INCLUDE_ASM(sprObjCreate);
 INCLUDE_ASM(sprObjFree);
 

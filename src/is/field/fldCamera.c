@@ -1,10 +1,29 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "field/fldCamera.h"
 #include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(fldCameraInit);
+
+#ifdef NON_MATCHING
+/* 8 of 11 words differ: header ok; target loads w,x,y,z into v1,a1.. in a different register order */
+void fldCameraUpdateSet(s32 *a1)
+{
+    s32 x = a1[0];
+    s32 y = a1[1];
+    s32 z = a1[2];
+    s32 w = a1[3];
+
+    dbgCameraMode.dbgHitEditMenuWork[3] = w;
+    dbgCameraMode.dbgHitEditMenuWork[0] = x;
+    dbgCameraMode.dbgHitEditMenuWork[1] = y;
+    dbgCameraMode.dbgHitEditMenuWork[2] = z;
+}
+#else
 INCLUDE_ASM(fldCameraUpdateSet);
+#endif
+
 INCLUDE_ASM(fldCameraUpdate);
 INCLUDE_ASM(fldCameraCalcRotY);
 INCLUDE_ASM(fldGetCameraRotY);
@@ -18,8 +37,48 @@ INCLUDE_ASM(fldSetCameraView);
 INCLUDE_ASM(fldCameraStartMove);
 INCLUDE_ASM(fldCameraStartRotate);
 INCLUDE_ASM(fldCameraStepRotate);
+
+#ifdef NON_MATCHING
+/* 33 of 40 words differ: load/store order and return reg differ; header ok (fldCameraMove_t, dbgCameraMode.procA) */
+s32 fldCameraStepMove(void)
+{
+    fldCameraMove_t *m = &fldCameraSetCenterValueB;
+    s32 result;
+
+    result = (m->pos[1] + m->step[1]) >> 12;
+    dbgCameraMode.dbgHitEditMenuWork[0] = (m->pos[0] + m->step[0]) >> 12;
+    dbgCameraMode.dbgHitEditMenuWork[1] = result;
+    dbgCameraMode.dbgHitEditMenuWork[2] = (m->pos[2] + m->step[2]) >> 12;
+    m->dist -= m->distStep;
+    m->pos[0] += m->step[0];
+    m->pos[1] += m->step[1];
+    m->pos[2] += m->step[2];
+    if (m->dist <= 0) {
+        dbgCameraMode.dbgHitEditMenuWork[0] = m->to[0];
+        dbgCameraMode.dbgHitEditMenuWork[1] = m->to[1];
+        dbgCameraMode.dbgHitEditMenuWork[2] = m->to[2];
+        m->work->value = 3;
+        dbgCameraMode.procA = NULL;
+        return 3;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(fldCameraStepMove);
+#endif
+
+#ifdef NON_MATCHING
+/* 10 of 16 words differ: header ok; scheduling of lh/lw loads and store order */
+void fldCameraSetOffset(s16 *a1)
+{
+    dbgCameraMode.offsetAdd[0] = dbgCameraMode.dbgHitEditMenuWork[0] - a1[0];
+    dbgCameraMode.offsetAdd[1] = dbgCameraMode.dbgHitEditMenuWork[1] - a1[1];
+    dbgCameraMode.offsetAdd[2] = dbgCameraMode.dbgHitEditMenuWork[2] - a1[2];
+    dbgCameraMode.fldCameraOffsetPtr = a1;
+}
+#else
 INCLUDE_ASM(fldCameraSetOffset);
+#endif
 
 s32 fldGetDirFromVector(s32 a1, s32 a2)
 {

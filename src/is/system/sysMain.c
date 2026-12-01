@@ -244,7 +244,54 @@ void sysFinishFrame(void)
     sysRand();
 }
 
+#ifdef NON_MATCHING
+/* 63 of 127 words differ: proto per proof row */
+void sysInit(void)
+{
+  sysRunning = 1;
+  sysMemInitTables();
+  sceGiqPictureSetMemoryManager(sysMemZallocGiq, sysMemFree_2, 1, 0);
+  sceGiqPictureSetMemoryManager2(sysMemZallocGiq, sysMemFree_2, 1, 0);
+  dbgClearCharViewMode();
+  fileInit();
+  fileWaitUmdReady();
+  sceUtilityLoadModule(768);
+  sceUtilityLoadModule(771);
+  sceUtilityLoadModule(769);
+  sceUtilityLoadModule(770);
+  sysPadInit();
+  sysFrameTexBuf = sysMemZalloc(0x110000u);
+  fileZallocBuf = sysMemZalloc(0x50000u);
+  drawCmdInit();
+  sysGuInit();
+  drawFadeInit();
+  sysFlushFrameEnd = 64;
+  sysLoadMigPicturesFlagB[0] = 1;
+  sysFlushPending = 0;
+  sysLoadMigPicturesCountB = 0;
+  sysFlushFramePos = 0;
+  drawLoadPicture(3, "MIG.00.1PSP", 0);
+  drawLoadPicture(4, "MIG.00.1PSP", 0);
+  sysGuBeginFrame();
+  drawCmdClearLayers();
+  drawCmdDrawAll();
+  dbgOverlayDraw();
+  sysGuSwapBuffers();
+  sysUpdateVcount();
+  sndInit();
+  sndInitWork();
+  sndInitStreams();
+  sysInitPlayClock();
+  while ( sysCheckPspFile("pack/datapack.bin", &sysDataPack, 2, 75440) != 1 )
+    sceKernelDelayThreadCB(200000);
+  drawLoadPictureFile(sysDataPack, 0, 0);
+  drawLoadPictureFile(sysDataPack, 2, 1);
+  fileFreeBuf(sysDataPack);
+}
+#else
 INCLUDE_ASM(sysInit);
+#endif
+
 INCLUDE_ASM(main);
 
 void sysFlushPendingFrames(void)
@@ -2384,8 +2431,38 @@ void sysInvertFrameBufThunk(s32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 }
 
 INCLUDE_ASM(func_0880B714);
-INCLUDE_ASM(drawFadeInBlackFrames);
+
+void drawFadeInBlackFrames(s32 a1)
+{
+    sysFlushPendingFrames();
+    drawFadeLayer = 33;
+    if (drawFadeLevel) {
+        drawFadeLevel = 255;
+        drawFadeState = 5;
+        drawFadeTarget = 0;
+        sysGameTimer[0] = a1;
+        drawCmdCursor[0] = 0xFF0000;
+        drawFadeStep = 0xFF0000 / a1;
+    }
+}
+
+#ifdef NON_MATCHING
+/* 10 of 27 words differ: store order matches source order; gcc schedules li/lui differently, 6 register-only; local for div tried */
+void drawFadeOutBlackFrames(s32 a1)
+{
+    drawFadeLayer = 33;
+    if (drawFadeLevel != 255) {
+        drawFadeTarget = 255;
+        drawFadeState = 6;
+        sysGameTimer[0] = a1;
+        drawFadeLevel = 0;
+        drawCmdCursor[0] = 0;
+        drawFadeStep = 0xFF0000 / a1;
+    }
+}
+#else
 INCLUDE_ASM(drawFadeOutBlackFrames);
+#endif
 
 s32 drawFadeGetState(void)
 {
@@ -2407,7 +2484,74 @@ drawCmd_t *drawGetCmdDummy_3(void)
 INCLUDE_ASM(drawGetCmdDummySetB);
 INCLUDE_ASM(drawCreateInvertClutSet);
 INCLUDE_ASM(drawCreateInvertClut);
-INCLUDE_ASM(drawInvertPicturePalette);
+
+void drawInvertPicturePalette(s32 index)
+{
+    sceGiqPicture_t *pic = drawPictureTable[index];
+    sceGiqImage_t *pal;
+    s32 width;
+    s32 height;
+    s32 format;
+    s32 i;
+    u32 *p32;
+    u16 *p16;
+
+    if (pic == NULL) {
+        return;
+    }
+    pal = sceGiqPictureGetPalette(pic);
+    width = sceGiqImageGetWidth(pal, 0);
+    height = sceGiqImageGetHeight(pal, 0);
+    format = sceGiqImageGetFormat(pal);
+    if (format == 3) {
+        p32 = sceGiqPictureGetPalettePixels(pic, 0, 0);
+        for (i = 0; i < width * height; i++) {
+            if (p32[i] != 0) {
+                p32[i] ^= 0xFFFFFF;
+            }
+        }
+    } else if (format == 2) {
+        p16 = sceGiqPictureGetPalettePixels(pic, 0, 0);
+        for (i = 0; i < width * height; i++) {
+            if (p16[i] != 0) {
+                p16[i] ^= 0xFFF;
+            }
+        }
+    } else if (format == 1) {
+        p16 = sceGiqPictureGetPalettePixels(pic, 0, 0);
+        for (i = 0; i < width * height; i++) {
+            if (p16[i] != 0) {
+                p16[i] ^= 0x7FFF;
+            }
+        }
+    }
+    if (drawPictureClutBuf[index] == NULL) {
+        return;
+    }
+    if (format == 3) {
+        p32 = drawPictureClutBuf[index];
+        for (i = 0; i < 256; i++) {
+            if (p32[i] != 0) {
+                p32[i] ^= 0xFFFFFF;
+            }
+        }
+    } else if (format == 2) {
+        p16 = drawPictureClutBuf[index];
+        for (i = 0; i < 256; i++) {
+            if (p16[i] != 0) {
+                p16[i] ^= 0xFFF;
+            }
+        }
+    } else if (format == 1) {
+        p16 = drawPictureClutBuf[index];
+        for (i = 0; i < 256; i++) {
+            if (p16[i] != 0) {
+                p16[i] ^= 0x7FFF;
+            }
+        }
+    }
+}
+
 INCLUDE_ASM(drawSetPictureTexClut);
 INCLUDE_ASM(drawSetPictureTexInvert);
 

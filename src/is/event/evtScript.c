@@ -4,6 +4,7 @@
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "debug/dbgMenu.h"
+#include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
@@ -22,6 +23,7 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
@@ -29,6 +31,7 @@
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
+#include "system/sysItemCount.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -164,7 +167,40 @@ void evtWorkFreeMes(void)
     mapResetDrawParams();
 }
 
+#ifdef NON_MATCHING
+/* 1 of 72 words differ: 1 word is the .rodata string reloc (lit_SSTART) only; uses casts on sysMemZalloc char * for scrInitWork/Gzip args (proto gap: sysMemZalloc should return void *) */
+void eflwRunBranchEvent(void)
+{
+    s32 index;
+    char *buf;
+    char *work;
+    s32 thread;
+    char *file;
+    u32 size[2];
+
+    if (fldLocation.sndEventSoundOn != 0 && cmbGetExitEvent() == 0) {
+        return;
+    }
+    index = fldLocation.eflwBranchIndex;
+    sysFlushStart();
+    if (fldLocation.eflwEventId != -1) {
+        return;
+    }
+    buf = sysMemZalloc(0x19000);
+    fileLoadByIdWait(0x1771, (u32 **)&file, size, eflwBranchScriptTable[2 * index], eflwBranchScriptTable[2 * index + 1] - eflwBranchScriptTable[2 * index]);
+    sceGzipDecompress(buf, 102400, (u8 *)file, NULL);
+    work = sysMemZalloc(0x51C);
+    scrInitWork((scrInitWork_t *)work, (btlEcmWorkScrBuf_t *)buf, 0);
+    scrStartProcByName("START", &thread);
+    while (scrRunThreads() != 0) {
+    }
+    fileFreeBuf(file);
+    sysMemFree(buf);
+    sysMemFree(work);
+}
+#else
 INCLUDE_ASM(eflwRunBranchEvent);
+#endif
 
 void evtMesResetFadeOut(void)
 {
@@ -731,7 +767,26 @@ void evtMesSetColor(u8 color)
 INCLUDE_ASM(evtMesGetEntry);
 INCLUDE_ASM(evtMesPoolAlloc);
 INCLUDE_ASM(evtMesTextCreateAscii);
+
+#ifdef NON_MATCHING
+/* 40 of 43 words differ: prologue scheduling (s0/s1 saves, andi/seh order) differs; body equal */
+void evtMesInit(void *mem, u32 size, u16 clutX, s16 clutY)
+{
+    u32 x = clutX;
+
+    evtMesPoolInit(&evtMesPool, mem, size, 0x48);
+    evtMesTextList = -1;
+    evtMesClut = ((s16)(clutY + 15) << 6) | ((x >> 4) & 0x3F);
+    evtMesColor[0] = 1;
+    evtMesBufIndex = 0;
+    evtMesClutX[1] = clutY;
+    evtMesGlyphSpacing = 0;
+    evtMesTPage = 0;
+    evtMesClutX[0] = x;
+}
+#else
 INCLUDE_ASM(evtMesInit);
+#endif
 
 s32 fontGetStrWidth2(u16 *a1)
 {
@@ -1255,13 +1310,38 @@ void fldCmd_Nop(s32 *a1, u8 *a2)
 {
 }
 
-INCLUDE_ASM(fldCmd_JumpIfTrue);
+void fldCmd_JumpIfTrue(s32 *a1, u8 *a2)
+{
+    fldCmdTable_t *target;
+
+    target = &scrPack->cmdTable[a1[1] - 1];
+    if (scrGetArgValue(*a1)) {
+        scrWork->current->pc = (s32)target;
+    }
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_JumpIfFalse);
 INCLUDE_ASM(fldCmd_JumpIfEqual);
 INCLUDE_ASM(fldCmd_JumpIfNotEqual);
 INCLUDE_ASM(fldCmd_JumpIfInRange);
 INCLUDE_ASM(fldCmdTableProcId6);
+
+#ifdef NON_MATCHING
+/* 7 of 14 words differ: register-only: retail loads scrPack, scrWork, then index; local for target tried */
+void fldCmdTableSetId7(u32 *a1, u8 *a2)
+{
+    scrWork_t *work;
+    fldCmdTable_t *target;
+
+    target = &scrPack->cmdTable[*a1 - 1];
+    work = scrWork;
+    work->current->pc = (s32)target;
+    *a2 = 3;
+}
+#else
 INCLUDE_ASM(fldCmdTableSetId7);
+#endif
 
 void fldCmd_SetReg(u32 *a1, u8 *a2)
 {
@@ -1440,12 +1520,41 @@ void fldCmd_SetFlag(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmd_ClearFlag);
+
+#ifdef NON_MATCHING
+/* 28 of 34 words differ: proto fix s32 *a1 (signed /32); if/else store of 1/0 shape; 8 reg-only (li 1 hoisted into t0) */
+void fldCmd_GETBIT(s32 *a1, u8 *a2)
+{
+    s32 bit;
+
+    bit = a1[1];
+    if (sysGameWork.flags[bit / 32] & (1 << bit)) {
+        scrWork->vars[*a1] = 1;
+    } else {
+        scrWork->vars[*a1] = 0;
+    }
+    *a2 = 3;
+}
+#else
 INCLUDE_ASM(fldCmd_GETBIT);
+#endif
+
 INCLUDE_ASM(fldCmd_SetLocalFlag);
 INCLUDE_ASM(fldCmd_ClearLocalFlag);
 INCLUDE_ASM(fldCmd_CheckLocalFlag);
 INCLUDE_ASM(fldCmd_CheckMemberFlag);
-INCLUDE_ASM(fldCmdTableProcId101);
+
+void fldCmdTableProcId101(s16 *a1, u8 *a2)
+{
+    sysGameRec_t *rec;
+
+    rec = fldGetMemberRec(*a1);
+    *a2 = 3;
+    if (rec) {
+        rec->flags &= ~0x10;
+    }
+}
+
 INCLUDE_ASM(fldCmd_RTNNKM);
 INCLUDE_ASM(fldCmd_EQP2ITM);
 INCLUDE_ASM(fldCmdTableSetId104);
@@ -1528,7 +1637,17 @@ void fldCmd_NopId135(s32 *a1, u8 *a2)
 {
 }
 
-INCLUDE_ASM(fldCmdTableSetId150);
+void fldCmdTableSetId150(s32 *a1, u8 *a2)
+{
+    if (a1[0] == 0) {
+        fldLocation.eflwEventId = a1[1];
+    } else {
+        fldLocation.eflwEventId = a1[1] + 249;
+    }
+    sysGameWork.eventId = fldLocation.eflwEventId;
+    *a2 = 3;
+}
+
 INCLUDE_ASM(fldCmd_GETDGNINF);
 INCLUDE_ASM(fldCmd_PlayBgm);
 

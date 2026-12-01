@@ -1,8 +1,34 @@
 #include "common.h"
 #include "event/evtAtex.h"
+#include "event/evtModelList.h"
 #include "lib/crt/crt0.h"
 
-INCLUDE_ASM(evtInitAtexList);
+void evtInitAtexList(efcFieldPool_t *unkWork8E9D59C)
+{
+    fldGroupDeleteWork_t *pool;
+    evtInitAtexListWorkB_t *entry;
+    s32 i;
+
+    unkWork8E9D59C->animData[0].scale = (fldGroupSetWorkB_t *)&unkWork8E9D59C[3];
+    unkWork8E9D59C->animData[0].flags = 0x11000;
+    evtAtexList = unkWork8E9D59C;
+    evtAtexListPtr = (evtAtexListPtr_t *)unkWork8E9D59C;
+    pool = evtPoolInit(&unkWork8E9D59C->animData[0].scaleB, 0x50, 20);
+    i = 4;
+    entry = evtAtexListPtr->value;
+    unkWork8E9D59C->ptr = pool;
+    unkWork8E9D59C->next = NULL;
+    unkWork8E9D59C->table = unkWork8E9D59C;
+    do {
+        i--;
+        entry->id = 0xFFFF;
+        entry->flag = 0;
+        entry->block = 0;
+        entry->work8E9D59 = 0;
+        entry++;
+    } while (i);
+}
+
 INCLUDE_ASM(evtAtexFindSet);
 
 #ifdef NON_MATCHING

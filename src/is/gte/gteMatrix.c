@@ -783,7 +783,10 @@ void gte_stsxy3_gt4(POLY_GT4 *p)
     p->y2 = gteSxy2[1];
 }
 
-INCLUDE_ASM(gte_stflg);
+void gte_stflg(s32 *flag)
+{
+    *flag = 0;
+}
 
 void gte_stsz3(s32 *sz0, s32 *sz1, s32 *sz2)
 {

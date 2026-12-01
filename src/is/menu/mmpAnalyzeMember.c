@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "camp/cmpTop.h"
+#include "event/evtScript.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -382,7 +383,23 @@ s32 mmpFadeWait(void)
     return 1;
 }
 
-INCLUDE_ASM(mmpRunBranchEvent);
+s32 mmpRunBranchEvent(void)
+{
+    s32 result;
+
+    eflwRunBranchEvent();
+    drawFadeOutBlack(16);
+    do {
+        sysWaitFrame(0);
+        fileBnpUpdateLoad();
+    } while (fileGetBnpBusy());
+    do {
+        sysWaitFrame(0);
+        result = drawFadeGetState();
+    } while (result);
+    return result;
+}
+
 INCLUDE_ASM(mmpInitInventory);
 INCLUDE_ASM(mmpRestoreLocation);
 INCLUDE_ASM(mmpLoadDungeon);

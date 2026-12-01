@@ -1,4 +1,5 @@
 #include "common.h"
+#include "field/fldMain.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
@@ -112,7 +113,36 @@ INCLUDE_ASM(casHelpUpdateNopCDraw);
 INCLUDE_ASM(casHelpUpdateNopCDrawB);
 INCLUDE_ASM(mapInitViewProc);
 INCLUDE_ASM(mapInitViewSet);
+
+#ifdef NON_MATCHING
+/* 40 of 40 words differ: retail copies vec3 constants from rodata literal tables (lit_InitFuncIs088c8b70_*) and compares via c.eq.s; ours uses mtc1 zero; likely vec3 struct assigns, not tried */
+void mapInitView(void)
+{
+    f32 center_z;
+    sysFloatPair_t pair;
+
+    mapViewEyeX[0] = 0.0f;
+    mapViewEyeX[1] = 0.0f;
+    if (mapViewCenter[2] == 0.0f) {
+        center_z = mapViewEyeX[2];
+    } else {
+        center_z = 0.0f;
+        mapViewEyeX[2] = 0.0f;
+    }
+    mapViewCenter[0] = 0.0f;
+    mapViewCenter[1] = 0.0f;
+    if (center_z != 1.0f) {
+        mapViewCenter[2] = 1.0f;
+    }
+    pair.d = 0.0078125;
+    mapInitViewValueB[0] = 0.0f;
+    mapInitViewValueB[1] = pair.v.x;
+    mapInitViewValueB[2] = pair.v.y;
+}
+#else
 INCLUDE_ASM(mapInitView);
+#endif
+
 INCLUDE_ASM(casHelpUpdateNopDCalc);
 
 void casHelpUpdateNopD(void)
@@ -129,7 +159,39 @@ void casHelpUpdateNopF(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 3 of 84 words differ: 3 register-only (addu operand order, bnel order); for loop form; header gap: raw offsets into mapLoadTexPagesWork_t (entries of 2 words), sysCreateGimAlloc a1/a4 pointer types */
+void mapLoadTexPages(mapLoadTexPagesWork_t *a1)
+{
+    s32 *entry;
+    s32 n;
+    s32 count;
+    s16 *tex;
+    u16 *gim;
+    s32 slot;
+    s32 page;
+    size_t size[4];
+
+    entry = &a1->buf;
+    fldClearTexPages();
+    count = a1->value / 2;
+    for (n = 0; n < count; n++) {
+        tex = (s16 *)(entry[1] + (char *)a1);
+        gim = (u16 *)sysCreateGimAlloc((s32)(tex + 4), 2 * tex[2], tex[3],
+                                       (u16 *)(8 + entry[0] + (char *)a1),
+                                       *(s16 *)((char *)a1 + 4 + entry[0]),
+                                       *(s16 *)((char *)a1 + 6 + entry[0]), size);
+        slot = drawFindFreePictureSlot();
+        page = 16 * (tex[1] / 256) + tex[0] / 64;
+        drawLoadPicture(slot, gim, size[0]);
+        fldSetTexPage(slot, page, tex[0], tex[1]);
+        entry += 2;
+        sysMemFree(gim);
+    }
+}
+#else
 INCLUDE_ASM(mapLoadTexPages);
+#endif
 
 void mapLoadTexPagesNop(void)
 {
@@ -139,7 +201,55 @@ void mapAllocPrimPreNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 103 of 103 words differ: header gap: mapPrimWork_t is fldPrimList_t[6] (3 groups of 2, 0x14 each), buf/valueD are pointers; draft uses casts; untuned, all words differ from frame/regs */
+void mapInitPrimWork(mapPrimWork_t *a1)
+{
+    fldPrimList_t *list;
+    fldPrimList_t *end;
+    u8 *buf;
+
+    mapPrimWork = a1;
+    a1->valueN = 2;
+    a1->flags = 0;
+    buf = &a1->pad_64[20];
+    for (list = (fldPrimList_t *)a1, end = list + 2; list != end; list++) {
+        list->buf = (s32)buf;
+        list->valueD = (s32)(buf + 12);
+        list->value = 2;
+        list->valueC = 0;
+        list->valueB = 0;
+        fldSetPrimPtrNopV(0, 0, a1);
+        buf += 16;
+    }
+    buf = &a1->pad_64[52];
+    a1->valueK = ((fldPrimList_t *)a1)[a1->flags].buf;
+    for (list = (fldPrimList_t *)&mapPrimWork->bufB, end = list + 2; list != end; list++) {
+        list->buf = (s32)buf;
+        list->valueD = (s32)(buf + 4092);
+        list->value = 10;
+        list->valueC = 0;
+        list->valueB = 0;
+        fldSetPrimPtrNopV(0, 0, (mapPrimWork_t *)&mapPrimWork->bufB);
+        buf += 4096;
+    }
+    buf = &a1->pad_64[8244];
+    mapPrimWork->valueL = ((fldPrimList_t *)&mapPrimWork->bufB)[mapPrimWork->flags].buf;
+    for (list = (fldPrimList_t *)&mapPrimWork->bufD, end = list + 2; list != end; list++) {
+        list->buf = (s32)buf;
+        list->valueD = (s32)(buf + 28);
+        list->value = 3;
+        list->valueC = 0;
+        list->valueB = 0;
+        fldSetPrimPtrNopV(0, 0, (mapPrimWork_t *)&mapPrimWork->bufD);
+        buf += 32;
+    }
+    mapPrimWork->valueM = ((fldPrimList_t *)&mapPrimWork->bufD)[mapPrimWork->flags].buf;
+}
+#else
 INCLUDE_ASM(mapInitPrimWork);
+#endif
+
 INCLUDE_ASM(mapInitModelWorkProc);
 
 void mapLoadTexPagesNopB(void)
@@ -155,7 +265,31 @@ s32 mapLoadTexPagesRet0(void)
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* 33 of 29 words differ: retail uses li/mtlo/madd for *0xAC, ours sll chain; no C shape */
+void *mapAllocPrim(s32 *id)
+{
+    s32 n;
+    drawCmd_t *cmd;
+
+    n = mapPrimPoolNext;
+    if (n >= (u32)mapPrimPoolSize) {
+        *id = 0;
+        return NULL;
+    }
+    *id = n | 0x8000;
+    mapPrimPoolNext = n + 1;
+    cmd = &mapPrimPool[n];
+    cmd->vertex_count = 4;
+    cmd->blend_dst = 3;
+    cmd->blend_src = 2;
+    cmd->blend_op = 0;
+    return cmd;
+}
+#else
 INCLUDE_ASM(mapAllocPrim);
+#endif
+
 INCLUDE_ASM(mapInitModelWorkGet);
 INCLUDE_ASM(mapInitModelWork);
 
@@ -246,7 +380,19 @@ void mapGetBgSize(s32 bgId, s32 *width, s32 *depth)
 }
 
 INCLUDE_ASM(mapGetRoomMapType);
-INCLUDE_ASM(mapInit);
+
+void mapInit(void)
+{
+    mapPolyAlpha = 0x80000000;
+    mapTexData = NULL;
+    mapModelData = NULL;
+    mapOfsData = NULL;
+    mapAtrData = NULL;
+    mapEffectData = NULL;
+    mapAreaData = NULL;
+    mapEmkData = NULL;
+}
+
 INCLUDE_ASM(mapFreeFiles);
 INCLUDE_ASM(mapFree);
 
@@ -407,11 +553,232 @@ INCLUDE_ASM(mapTransPers);
 
 INCLUDE_ASM(mapRotTransPers3);
 INCLUDE_ASM(mapRotTransPers);
+
+#ifdef NON_MATCHING
+/* 2 of 144 words differ: 2 words off are only branch targets into retail split piece func_088CC594; code identical */
+void mapInitPolyG4(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim;
+    drawCmd_t *cmd;
+    u32 id[4];
+
+    prim = ctx->prim;
+    if ((((prim->g4.poly[0].pad1 << 8) + prim->g4.poly[0].pad2) & 0x8000) == 0) {
+        cmd = mapAllocPrim((s32 *)id);
+        if (cmd) {
+            cmd->vertex_count = 4;
+            drawCmdGetVertex(cmd, 0)->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16);
+            if (drawCmdGetVertex(cmd, 0)->color) {
+                drawCmdGetVertex(cmd, 0)->color |= mapPolyAlpha;
+            }
+            drawCmdGetVertex(cmd, 1)->color = prim->g4.poly[0].r1 | (prim->g4.poly[0].g1 << 8) | (prim->g4.poly[0].b1 << 16);
+            if (drawCmdGetVertex(cmd, 1)->color) {
+                drawCmdGetVertex(cmd, 1)->color |= mapPolyAlpha;
+            }
+            drawCmdGetVertex(cmd, 2)->color = prim->g4.poly[0].r2 | (prim->g4.poly[0].g2 << 8) | (prim->g4.poly[0].b2 << 16);
+            if (drawCmdGetVertex(cmd, 2)->color) {
+                drawCmdGetVertex(cmd, 2)->color |= mapPolyAlpha;
+            }
+            drawCmdGetVertex(cmd, 3)->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16);
+            if (drawCmdGetVertex(cmd, 3)->color) {
+                drawCmdGetVertex(cmd, 3)->color |= mapPolyAlpha;
+            }
+            cmd->blend_dst = 3;
+            cmd->blend_src = 6;
+            cmd->blend_op = 0;
+            prim->g4.poly[0].pad1 = id[0] >> 8;
+            prim->g4.poly[0].pad2 = id[0];
+        } else {
+            prim->g4.poly[0].pad2 = 0;
+            prim->g4.poly[0].pad1 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM(mapInitPolyG4);
+#endif
+
+#ifdef NON_MATCHING
+/* 13 of 84 words differ: color expr and lui/or order differ in branches, src/dst store order tried; 4 reg-only */
+void mapInitPolyFT3(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim;
+    drawCmd_t *cmd;
+    s32 blend;
+    s32 id[4];
+
+    prim = ctx->prim;
+    if ((prim->ft3.poly[0].pad2 & 0x8000) == 0) {
+        cmd = mapAllocPrim(id);
+        if (cmd) {
+            cmd->vertex_count = 3;
+            cmd->tv[0].u = prim->g4.poly[0].r1;
+            cmd->tv[0].v = prim->g4.poly[0].g1;
+            cmd->tv[1].u = prim->g4.poly[0].r2;
+            cmd->tv[1].v = prim->g4.poly[0].g2;
+            cmd->tv[2].u = prim->g4.poly[0].r3;
+            cmd->tv[2].v = prim->g4.poly[0].g3;
+            cmd->type = fldApplyTexPageFT3(cmd, prim->ft3.poly[0].tpage & 0x1F);
+            blend = ctx->flags & 4;
+            if (blend) {
+                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                gteSetPrimBlend((prim->ft3.poly[0].tpage >> 5) & 3, cmd, 0);
+            } else {
+                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                cmd->blend_src = 6;
+                cmd->blend_dst = 3;
+            }
+            prim->ft3.poly[0].pad2 = id[0];
+        } else {
+            prim->ft3.poly[0].pad2 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM(mapInitPolyFT3);
+#endif
+
+#ifdef NON_MATCHING
+/* 96 of 130 words differ: ctx kept in saved reg (move s2,a0) and scheduling of li s5,3 differ; tcv1/tcv2 hoisted above null check as retail; 7 reg-only */
+void mapInitPolyGT3(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim;
+    drawCmd_t *cmd;
+    GuVertexTCV16 *tcv1;
+    GuVertexTCV16 *tcv2;
+    s32 blend;
+    s32 id[4];
+
+    prim = ctx->prim;
+    if ((prim->gt3.poly[0].pad2 & 0x8000) == 0) {
+        cmd = mapAllocPrim(id);
+        tcv1 = &cmd->vtx.tcv[1];
+        tcv2 = &cmd->vtx.tcv[2];
+        if (cmd) {
+            cmd->vertex_count = 3;
+            cmd->flags = 1;
+            cmd->vtx.tcv[0].u = prim->g4.poly[0].r1;
+            cmd->vtx.tcv[0].v = prim->g4.poly[0].g1;
+            cmd->vtx.tcv[1].u = prim->gt3.poly[0].u1;
+            cmd->vtx.tcv[1].v = prim->gt3.poly[0].v1;
+            cmd->vtx.tcv[2].u = prim->ft3.poly[1].r0;
+            cmd->vtx.tcv[2].v = prim->ft3.poly[1].g0;
+            cmd->type = fldApplyTexPageGT3(&cmd->vtx.tcv[0].u, prim->g4.poly[0].y2 & 0x1F);
+            blend = ctx->flags & 4;
+            if (blend) {
+                cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;
+                tcv2->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16) | 0xFF000000;
+                gteSetPrimBlend((prim->gt3.poly[0].tpage >> 5) & 3, cmd, 3);
+            } else {
+                cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;
+                tcv2->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16) | 0xFF000000;
+                cmd->blend_src = 6;
+                cmd->blend_dst = 3;
+            }
+            prim->gt3.poly[0].pad2 = id[0];
+        } else {
+            prim->gt3.poly[0].pad2 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM(mapInitPolyGT3);
+#endif
+
+#ifdef NON_MATCHING
+/* 17 of 85 words differ: as FT3, 11 reg-only */
+void mapInitPolyFT4(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim;
+    drawCmd_t *cmd;
+    s32 blend;
+    s32 id[4];
+
+    prim = ctx->prim;
+    if ((prim->gt3.poly[0].pad2 & 0x8000) == 0) {
+        cmd = mapAllocPrim(id);
+        if (cmd) {
+            cmd->tv[0].u = prim->g4.poly[0].r1;
+            cmd->tv[0].v = prim->g4.poly[0].g1;
+            cmd->tv[1].u = prim->g4.poly[0].r2;
+            cmd->tv[1].v = prim->g4.poly[0].g2;
+            cmd->tv[2].u = prim->g4.poly[0].r3;
+            cmd->tv[2].v = prim->g4.poly[0].g3;
+            cmd->tv[3].u = prim->ft3.poly[1].r0;
+            cmd->tv[3].v = prim->ft3.poly[1].g0;
+            cmd->type = fldApplyTexPageFT4(cmd, prim->ft3.poly[0].tpage & 0x1F);
+            blend = ctx->flags & 4;
+            if (blend) {
+                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                gteSetPrimBlend((prim->ft3.poly[0].tpage >> 5) & 3, cmd, 0);
+            } else {
+                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                cmd->blend_src = 6;
+                cmd->blend_dst = 3;
+            }
+            prim->gt3.poly[0].pad2 = id[0];
+        } else {
+            prim->gt3.poly[0].pad2 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM(mapInitPolyFT4);
+#endif
+
+#ifdef NON_MATCHING
+/* 147 of 152 words differ: tcv1..3 pointers hoisted above null check as GT3, still 147 off; frame/regs differ */
+void mapInitPolyGT4(mapPrimCtx_t *ctx)
+{
+    mapPrimCtxPrim_t *prim;
+    drawCmd_t *cmd;
+    GuVertexTCV16 *tcv1;
+    GuVertexTCV16 *tcv2;
+    GuVertexTCV16 *tcv3;
+    s32 blend;
+    s32 id[4];
+
+    prim = ctx->prim;
+    if (prim->ft3.poly[1].y1 >= 0) {
+        cmd = mapAllocPrim(id);
+        tcv1 = &cmd->vtx.tcv[1];
+        tcv2 = &cmd->vtx.tcv[2];
+        tcv3 = &cmd->vtx.tcv[3];
+        if (cmd) {
+            cmd->flags = 1;
+            cmd->vtx.tcv[0].u = prim->g4.poly[0].r1;
+            cmd->vtx.tcv[0].v = prim->g4.poly[0].g1;
+            cmd->vtx.tcv[1].u = prim->gt3.poly[0].u1;
+            cmd->vtx.tcv[1].v = prim->gt3.poly[0].v1;
+            cmd->vtx.tcv[2].u = prim->ft3.poly[1].r0;
+            cmd->vtx.tcv[2].v = prim->ft3.poly[1].g0;
+            cmd->vtx.tcv[3].u = prim->g4.poly[1].r1;
+            cmd->vtx.tcv[3].v = prim->g4.poly[1].g1;
+            cmd->type = fldApplyTexPageGT4(&cmd->vtx.tcv[0].u, prim->g4.poly[0].y2 & 0x1F);
+            blend = ctx->flags & 4;
+            cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+            tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;
+            tcv2->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16) | 0xFF000000;
+            if (blend) {
+                tcv3->color = prim->g4.poly[1].r0 | (prim->g4.poly[1].g0 << 8) | (prim->g4.poly[1].b0 << 16) | 0xFF000000;
+                gteSetPrimBlend((prim->gt3.poly[0].tpage >> 5) & 3, cmd, 4);
+            } else {
+                tcv3->color = prim->g4.poly[1].r0 | (prim->g4.poly[1].g0 << 8) | (prim->g4.poly[1].b0 << 16) | 0xFF000000;
+                cmd->blend_src = 6;
+                cmd->blend_dst = 3;
+            }
+            prim->ft3.poly[1].y1 = id[0];
+        } else {
+            prim->ft3.poly[1].y1 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM(mapInitPolyGT4);
+#endif
+
 INCLUDE_ASM(mapInitDrawParams);
 
 #ifdef NON_MATCHING
