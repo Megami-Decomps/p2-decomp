@@ -7,6 +7,7 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(datGetEnemyRec);
 INCLUDE_ASM(datCopyMemberRec);
@@ -19,15 +20,10 @@ INCLUDE_ASM(datSetupUnitStatsFrom);
 INCLUDE_ASM(datSetupUnitStats);
 INCLUDE_ASM(datSetupPersonaItem);
 
-#ifdef NON_MATCHING
-/* 1 of 5 words differ: 1 word, needs datSetupPersonaItem proto fix a4 u8 (proto_fixes.tsv) */
 void datSetupPersona(s16 id, sysGameRec_t *persona, u8 keep)
 {
     datSetupPersonaItem(id, persona, 0, keep);
 }
-#else
-INCLUDE_ASM(datSetupPersona);
-#endif
 
 INCLUDE_ASM(datGetDemonMesName);
 INCLUDE_ASM(datGetEnemyName);

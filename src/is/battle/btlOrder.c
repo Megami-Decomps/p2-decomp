@@ -5,10 +5,14 @@
 #include "battle/btlMain.h"
 #include "battle/btlMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(btlFreeBnpEntrySet);
@@ -1259,7 +1263,58 @@ void fldObjShadowsInit(fldObjShadowTable_t *table, s32 count, s32 buf0, s32 buf1
     }
 }
 
+#ifdef NON_MATCHING
+/* 99 of 120 words differ: retest */
+s32 fldObjShadowAdd(s32 a1, s32 a2)
+{
+    fldObjShadow_t *rec = fldObjShadows->rec;
+    fldObjShadow_t *p_buf;
+    s16 idx;
+    s32 i;
+    s16 ang;
+    s16 vec[3];
+    efcField06Particle_t mat;
+
+    for (idx = 0; idx < fldObjShadows->count; idx++) {
+        if (!(rec->flags & 1)) {
+            break;
+        }
+        rec++;
+    }
+    rec->flags = 33;
+    p_buf = (fldObjShadow_t *)&rec->bufC;
+    rec->shade = 128;
+    rec->value = a1;
+    rec->valueC = 0;
+    rec->pos.vx = 0;
+    rec->pos.vy = 0;
+    rec->pos.vz = 0;
+    PushMatrix();
+    vec[2] = a2;
+    vec[0] = 0;
+    vec[1] = 0;
+    if (a1 > 0) {
+        ang = 0;
+        for (i = 0; i != a1; i++) {
+            *(s32 *)&mat.rec44P4 = 4096;
+            *(s32 *)&mat.valueB = 0;
+            *(s32 *)&mat.valueD = 4096;
+            *(s32 *)&mat.valueF = 0;
+            *(s32 *)&mat.valueH = 4096;
+            memset(&mat.pos, 0, 12);
+            SetRotMatrixY(ang, (s32 *)&mat.rec44P4);
+            ApplyMatrixSV(&mat, vec, (efcAsteroidBombShard_t *)p_buf);
+            p_buf = (fldObjShadow_t *)((u8 *)p_buf + 8);
+            ang += 4096 / a1;
+        }
+    }
+    PopMatrix();
+    return idx;
+}
+#else
 INCLUDE_ASM(fldObjShadowAdd);
+#endif
+
 INCLUDE_ASM(fldObjShadowSetFlags);
 INCLUDE_ASM(fldObjShadowClearFlags);
 

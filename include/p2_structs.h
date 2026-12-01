@@ -32389,6 +32389,14 @@ struct criLoaderSetLoadEndCallbackWork_tag {  /* cri param, 1 pairs, inferred fr
     s32 valueB;  /* 1 */
 };  /* 0xc4 */
 
+#else
+struct criLoaderSetLoadEndCallbackWork_tag {  /* EP 08b7c5ec locks +0xac with criAtomic_Swap, stores a2/a3 at +0xbc/+0xc0 */
+    u8 pad_0[0xac];
+    s32 apiLock;
+    u8 pad_b0[0xc];
+    s32 value;
+    s32 valueB;
+};  /* 0xc4 */
 #endif
 
 #ifndef P2_EP
@@ -39298,9 +39306,69 @@ typedef struct ttlTextListBuildWorkD_tag {
 } ttlTextListBuildWorkD_t;  /* 0x8 */
 #ifndef P2_EP
 #endif
-typedef struct ttlMessageWork_tag {
-    s16 op;
-} ttlMessageWork_t;  /* 0x2 */
+typedef struct ttlMessageWork_tag {  /* IS ttlMessageWork 08d2714c: name entry and title message work */
+    union {
+        s32 state;  /* 0x0 lw (ttlGetMessageWork) */
+        s16 op;  /* 0x0 lh (ttlMessageDraw) */
+    };  /* 0x0 */
+    u8 pad_4[0x4];
+    s32 field_8;  /* 0x8 lw2 sw2 */
+    s32 field_c;  /* 0xc lw26 sw12 */
+    s32 field_10;  /* 0x10 lw44 sw8 */
+    s32 field_14;  /* 0x14 lw20 */
+    u8 pad_18[0x8];
+    s32 field_20;  /* 0x20 lw2 sw1 */
+    s16 cursorIdx;  /* 0x24 lh30 lhu14 sh2 */
+    s16 cursorSub;  /* 0x26 lh20 sh12 */
+    s32 field_28;  /* 0x28 lw2 sw4 */
+    s32 field_2c;  /* 0x2c lw4 sw8 */
+    s32 field_30;  /* 0x30 lw4 sw6 */
+    s32 field_34;  /* 0x34 lw2 sw4 */
+    s32 field_38;  /* 0x38 lw2 sw2 */
+    s32 field_3c;  /* 0x3c lw2 sw6 */
+    s32 field_40;  /* 0x40 lw4 sw2 */
+    s16 field_44;  /* 0x44 lh14 lhu14 sh16 */
+    s16 field_46;  /* 0x46 lh6 lhu4 sh16 */
+    u16 field_48;  /* 0x48 lhu2 sh6 */
+    u16 field_4a;  /* 0x4a sh8 */
+    s32 field_4c;  /* 0x4c sw2 */
+    s32 field_50;  /* 0x50 sw2 */
+    s32 field_54;  /* 0x54 lw26 sw6 */
+    s16 field_58;  /* 0x58 lh52 lhu42 sh100 */
+    u8 pad_5a[0x2];
+    u16 field_5c;  /* 0x5c lhu2 sh4 */
+    s16 field_5e;  /* 0x5e lh3 sh8 */
+    s16 field_60;  /* 0x60 lh34 lhu6 sh24 */
+    char ttlStrWork[14];  /* 0x62 */
+    u8 ttlStrWorkCopy[14];  /* 0x70 */
+    char ttlCursorBuf[2];  /* 0x7e */
+    u8 ttlCursorKeyFlag;  /* 0x80 lbu2 sb4 */
+    u8 ttlCursorCodeFlag;  /* 0x81 lbu2 sb4 */
+    u8 pad_82[0x2];
+    u8 ttlNameEntryConfirmEndC[2];  /* 0x84 */
+    char ttlCancelBuf[2];  /* 0x86 */
+    u8 ttlCancelKeyFlag;  /* 0x88 lbu6 sb4 */
+    u8 ttlCancelCodeFlag;  /* 0x89 lbu6 sb4 */
+    u8 field_8a;  /* 0x8a lbu6 */
+    u8 field_8b;  /* 0x8b lbu2 */
+    u8 ttlNameEntryConfirmEndD[2];  /* 0x8c */
+    char ttlConfirmBuf[2];  /* 0x8e */
+    u8 ttlConfirmKeyFlag;  /* 0x90 lbu6 sb4 */
+    u8 ttlConfirmCodeFlag;  /* 0x91 lbu6 sb4 */
+    u8 field_92;  /* 0x92 lbu6 sb4 */
+    u8 field_93;  /* 0x93 lbu2 sb4 */
+    u8 field_94;  /* 0x94 sb4 */
+    u8 field_95;  /* 0x95 sb4 */
+    u8 field_96;  /* 0x96 sb4 */
+    u8 field_97;  /* 0x97 sb4 */
+    u8 pad_98[0x2];
+    u8 ttlSlotBuf[22];  /* 0x9a */
+    u8 ttlSlotWork[0x10c];  /* 0xb0 */
+    s16 sysTaskCount;  /* 0x1bc lh12 lhu6 sh20 */
+    s16 sysTaskBuf;  /* 0x1be lh14 sh10 */
+    s32 field_1c0;  /* 0x1c0 lw22 sw4 */
+    u32 ttlMessageCursorBlink;  /* 0x1c4 lw2 */
+} ttlMessageWork_t;  /* 0x1c8 */
 #ifndef P2_EP
 #endif
 typedef struct qstCalcPriceWork_tag {
@@ -42067,6 +42135,9 @@ typedef struct fldQuestObjRec_tag {
     u16 valueF;
     s32 valueG;
     s32 valueH;
+#ifdef P2_EP
+    s32 valueJ;  /* EP record is 0x11c: s32 at +0x14 compared with charaHead pos.y (EP cmbDrawCharas, dbgEditorMoveCharaLoad) */
+#endif
     s32 valueI;
     u8 valueIUnused[0x100];
 } fldQuestObjRec_t;

@@ -1,7 +1,7 @@
 #include "common.h"
 #include "lib/sceGiq/sceGiq.h"
 #include "menu/menuWin.h"
-#include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(datGetName);

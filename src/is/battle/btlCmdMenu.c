@@ -73,7 +73,7 @@ s32 fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, 
             u16 *name = sysGameWork.heroLastName;
             s16 n = (s16)((name[0] << 8) | (name[0] >> 8));
 
-            fontDrawStrCharsUnread[0] = 1;
+            fontDrawStrCharsUnread = 1;
             while (n != -1) {
                 if (n != -253 && n != -252) {
                     if (n != -32448) {
@@ -170,7 +170,7 @@ s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s
                     result = fontSetColorCode(c, &color);
                     count++;
                 } else if ((u16)(c + 240) < 0xD) {
-                    fontDrawStrCharsUnread[0] = 1;
+                    fontDrawStrCharsUnread = 1;
                     name = sysGameWork.heroLastName;
                     nc = (s16)((name[0] << 8) | (name[0] >> 8));
                     result = 146866176;
@@ -266,7 +266,7 @@ s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16
             u16 *name = sysGameWork.heroLastName;
             s16 n = (s16)((name[0] << 8) | (name[0] >> 8));
 
-            fontDrawStrCharsUnread[0] = 1;
+            fontDrawStrCharsUnread = 1;
             while (n != -1) {
                 if (n != -253 && n != -252) {
                     if (n != -32448) {

@@ -6,6 +6,7 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(mmpAnalyzeStartMoves);

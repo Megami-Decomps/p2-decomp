@@ -41,6 +41,8 @@ s32 sndGetSeVolume(void)
     return sndSeVolume;
 }
 
+#ifdef NON_MATCHING
+/* 0 of 59 words differ: 64 words off: retail has one epilogue after SignalSema with the bank-empty beqz jumping into it and the slot=1 fixup block placed last; ours duplicates the epilogue; tried switch-less if chain and Hex-Rays nested kind */
 u32 sndCheckSe(s32 slot, s32 note)
 {
     u32 voice;
@@ -76,6 +78,9 @@ u32 sndCheckSe(s32 slot, s32 note)
     }
     return voice;
 }
+#else
+INCLUDE_ASM(sndCheckSe);
+#endif
 
 INCLUDE_ASM(sndBindBankData);
 
@@ -105,8 +110,6 @@ INCLUDE_ASM(sndFreeBank);
 INCLUDE_ASM(sndCheckEventBgm);
 INCLUDE_ASM(sndClearSeFades);
 
-#ifdef NON_MATCHING
-/* 62 of 59 words differ: nonmatch 62: target splits the voice chain into shared tails (func_08845944 label); tried if-else chain and nested ifs */
 s32 sndStopSe(s32 slot, s32 note)
 {
     u32 voice;
@@ -142,9 +145,6 @@ s32 sndStopSe(s32 slot, s32 note)
     sceKernelSignalSema(sndSema, 1);
     return 1;
 }
-#else
-INCLUDE_ASM(sndStopSe);
-#endif
 
 INCLUDE_ASM(sndEnd);
 INCLUDE_ASM(sndGetBgmId);
@@ -433,7 +433,7 @@ INCLUDE_ASM(sndCheckEventSound);
 #endif
 
 #ifdef NON_MATCHING
-/* 174 of 187 words differ: retest */
+/* 173 of 187 words differ: retest */
 void sndUpdateSeFades(void)
 {
     sndSeFade_t *fade;

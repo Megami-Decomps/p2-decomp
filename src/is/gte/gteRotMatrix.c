@@ -1,7 +1,68 @@
 #include "common.h"
 #include "gte/gteRotMatrix.h"
+#include "lib/libm/libm.h"
 
+#ifdef NON_MATCHING
+/* 3 of 144 words differ: retest */
+void gteSinCos(s32 axis, s32 angle, MATRIX *m)
+{
+    MATRIX rot;
+    MATRIX src;
+    f32 rad;
+    s16 s;
+    s16 c;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 sum;
+
+    rad = angle / 11.377778f * 0.017453292f;
+    src = *m;
+    s = sinf(rad) * 4096.0f;
+    c = cosf(rad) * 4096.0f;
+    if (axis == 1) {
+        rot.m[0][0] = c;
+        rot.m[0][1] = 0;
+        rot.m[0][2] = -s;
+        rot.m[1][0] = 0;
+        rot.m[1][1] = 4096;
+        rot.m[1][2] = 0;
+        rot.m[2][0] = s;
+        rot.m[2][1] = 0;
+        rot.m[2][2] = c;
+    } else if (axis == 2) {
+        rot.m[0][0] = c;
+        rot.m[0][1] = -s;
+        rot.m[0][2] = 0;
+        rot.m[1][0] = s;
+        rot.m[1][1] = c;
+        rot.m[1][2] = 0;
+        rot.m[2][0] = 0;
+        rot.m[2][1] = 0;
+        rot.m[2][2] = 4096;
+    } else if (axis == 0) {
+        rot.m[0][0] = 4096;
+        rot.m[0][1] = 0;
+        rot.m[0][2] = 0;
+        rot.m[1][0] = 0;
+        rot.m[1][1] = c;
+        rot.m[1][2] = -s;
+        rot.m[2][0] = 0;
+        rot.m[2][1] = s;
+        rot.m[2][2] = c;
+    }
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            sum = 0;
+            for (k = 0; k < 3; k++)
+                sum += src.m[i][k] * rot.m[k][j];
+            m->m[i][j] = sum >> 12;
+        }
+    }
+}
+#else
 INCLUDE_ASM(gteSinCos);
+#endif
 
 #ifdef NON_MATCHING
 /* 1 of 449 words differ: retest */

@@ -2,6 +2,7 @@
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 

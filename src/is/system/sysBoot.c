@@ -128,10 +128,15 @@ void sysSetImageFlag(s32 id)
 INCLUDE_ASM(sysGameInitWorkDefaultsInit);
 INCLUDE_ASM(sysGameInitWorkDefaults);
 
+#ifdef NON_MATCHING
+/* 0 of 7 words differ: proto fix saveDrawText(str, s32 x, s32 y): retail lw no seh in caller */
 void sysBootDrawSaveText(void)
 {
     saveDrawText(sysBootSaveText, sysBootSaveTextX, sysBootSaveTextY);
 }
+#else
+INCLUDE_ASM(sysBootDrawSaveText);
+#endif
 
 INCLUDE_ASM(sysBootShowAutoSaveText);
 

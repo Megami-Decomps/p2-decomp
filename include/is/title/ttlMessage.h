@@ -32,14 +32,7 @@ extern u16 ttlMessageTable;
 extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
 extern u8 ttlEntryBuf;
-extern s32 ttlMessageWork[17];
-extern char ttlStrWork[3];
-extern char ttlCursorBuf;
-extern char ttlCancelBuf;
-extern char ttlConfirmBuf;
-extern s16 sysTaskCount;
-extern s16 sysTaskBuf;
-extern u32 ttlMessageCursorBlink;
+extern ttlMessageWork_t ttlMessageWork;
 extern sysTaskWork_t sysTaskWork;
 extern u32 ttlBufTimer;
 
@@ -51,19 +44,8 @@ extern s32 ttlStepCount[1];
 extern s32 ttlDoneFlag;
 extern s32 ttlMessageResult;
 extern u8 D_08D27198[4];
-extern u8 D_08D2719C[18];
-extern u8 ttlStrWorkCopy[14];
-extern u8 ttlCursorKeyFlag[1];
-extern u8 ttlCursorCodeFlag[3];
-extern u8 ttlNameEntryConfirmEndC[2];
-extern u8 ttlCancelKeyFlag[1];
-extern u8 ttlCancelCodeFlag[3];
-extern u8 ttlNameEntryConfirmEndD[2];
-extern u8 ttlConfirmKeyFlag[1];
-extern u8 ttlConfirmCodeFlag[9];
-extern u8 ttlSlotBuf[22];
-extern u8 ttlSlotWork[216];
-extern u8 D_08D272D4[52];
+extern u8 D_08D2719C[312];
+extern u8 D_08D272D4[64];
 extern s32 D_08D29B34[2];
 
 #endif

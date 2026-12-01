@@ -5,6 +5,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 s32 *menuGetBattlePartyStatus(s32 a1)

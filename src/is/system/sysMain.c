@@ -2217,7 +2217,7 @@ INCLUDE_ASM(drawCmdDrawAll);
 #endif
 
 #ifdef NON_MATCHING
-/* 162 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
+/* 161 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
 drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32 w, f32 h, f32 x, f32 y)
 {
     drawCmd_t *cmd;
@@ -2283,8 +2283,109 @@ drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32
 INCLUDE_ASM(drawCmdCreateSprite);
 #endif
 
+#ifdef NON_MATCHING
+/* 164 of 194 words differ: retest */
+void drawCmdCreateSpriteRec(drawCmdCreateSpriteRecWork_t *p, u32 color, f32 x, f32 y)
+{
+    drawCmd_t *cmd;
+    u32 layer = p->clut;
+    s32 type = p->picture;
+    f32 u = p->u;
+    f32 v = p->v;
+    f32 w = p->w;
+    f32 h = p->h;
+    u16 u0, v0, u1, v1;
+    s16 x0, y0, x1, y1;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL)
+            drawCmdLayerHead[layer] = cmd;
+        else
+            drawCmdLayerTail[layer]->next = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = layer;
+    cmd->type = type;
+    cmd->color = color;
+    u0 = (u32)u;
+    cmd->tv[0].u = u0;
+    v0 = (u32)v;
+    cmd->tv[0].v = v0;
+    u1 = (u32)(u + w);
+    cmd->tv[1].u = u1;
+    cmd->tv[1].v = v0;
+    cmd->tv[2].u = u0;
+    v1 = (u32)(v + h);
+    cmd->tv[2].v = v1;
+    cmd->tv[3].u = u1;
+    cmd->tv[3].v = v1;
+    if (drawCmdFlag[0]) {
+        w = w * drawScreenScale.x;
+        h = h * drawScreenScale.y;
+        x = 240.0f - (240.0f - x) * drawScreenScale.x;
+        y = 136.0f - (136.0f - y) * drawScreenScale.y;
+    }
+    x0 = x;
+    y0 = y;
+    x1 = x + w;
+    y1 = y + h;
+    cmd->tv[0].z = 0;
+    cmd->tv[0].x = x0;
+    cmd->tv[0].y = y0;
+    cmd->tv[1].y = y0;
+    cmd->tv[1].z = 0;
+    cmd->tv[1].x = x1;
+    cmd->tv[2].x = x0;
+    cmd->tv[2].z = 0;
+    cmd->tv[2].y = y1;
+    cmd->tv[3].x = x1;
+    cmd->tv[3].y = y1;
+    cmd->tv[3].z = 0;
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteRec);
+#endif
+
+#ifdef NON_MATCHING
+/* 94 of 102 words differ: retest */
+drawCmd_t *drawCmdCreateLineG2(u32 layer, GuVertexCV16 *v)
+{
+    drawCmd_t *cmd = &drawCmdDummy;
+    GuVertexCV16 *dst;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL)
+            drawCmdLayerHead[layer] = cmd;
+        else
+            drawCmdLayerTail[layer]->next = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    }
+    cmd->layer = layer;
+    cmd->type = -130;
+    dst = cmd->vtx.cv;
+    dst[0] = v[0];
+    dst[1] = v[1];
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreateLineG2);
+#endif
 
 #ifdef NON_MATCHING
 /* 248 of 273 words differ: retest */
@@ -2722,7 +2823,41 @@ INCLUDE_ASM(drawCmdCreateRectScalePct);
 #endif
 
 INCLUDE_ASM(drawCmdCreatePolyG3);
+
+#ifdef NON_MATCHING
+/* 118 of 126 words differ: retest */
+drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v)
+{
+    drawCmd_t *cmd = &drawCmdDummy;
+    GuVertexCV16 *dst;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL)
+            drawCmdLayerHead[layer] = cmd;
+        else
+            drawCmdLayerTail[layer]->next = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    }
+    cmd->layer = layer;
+    cmd->type = -128;
+    dst = cmd->vtx.cv;
+    dst[0] = v[0];
+    dst[1] = v[1];
+    dst[2] = v[2];
+    dst[3] = v[3];
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreatePolyG4);
+#endif
+
 INCLUDE_ASM(drawCmdAllocLayer);
 INCLUDE_ASM(drawCmdCreateQuadVerts);
 

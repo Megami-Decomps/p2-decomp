@@ -28,17 +28,12 @@
 
 INCLUDE_ASM(evtQuakeInit);
 
-#ifdef NON_MATCHING
-/* 1 of 9 words differ: only lh vs lw at 0(evtQuakeWork): retail tests the 32-bit first word, header has s16 level (header_gaps row) */
 evtMainWork_t **evtQuakeGetCamera(void)
 {
     if (evtQuakeWork->level)
         return &evtQuakeWork->data->main;
     return NULL;
 }
-#else
-INCLUDE_ASM(evtQuakeGetCamera);
-#endif
 
 INCLUDE_ASM(evtQuakeSetTarget);
 INCLUDE_ASM(evtQuakeSetLevel);
@@ -535,7 +530,16 @@ void evtMesTextSetSpeed(evtMesPool_t *text, s16 n)
     text->mesCtrlSelectValueC = n;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 2 words differ: retest */
+void evtMesTextSetDelay(evtMesPool_t *text, s16 n)
+{
+    text->mesCtrlSelectValueC = n;
+}
+#else
 INCLUDE_ASM(evtMesTextSetDelay);
+#endif
+
 INCLUDE_ASM(evtMesTextAppend);
 INCLUDE_ASM(evtMesTextCheckDone);
 INCLUDE_ASM(evtMesTextShowGlyph);

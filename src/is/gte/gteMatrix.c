@@ -988,8 +988,128 @@ INCLUDE_ASM(gte_SetRotMatrix);
 #endif
 
 INCLUDE_ASM(drawCmdSetSemiTransProc);
+
+#ifdef NON_MATCHING
+/* 109 of 133 words differ: retest */
+MATRIX *gteSetPrimBlendProc(MATRIX *a1, MATRIX *a2, MATRIX *a3)
+{
+    s16 m[3][3];
+    MATRIX r;
+    s32 tx = a2->t[0];
+    s32 ty = a2->t[1];
+    s32 tz = a2->t[2];
+    s32 i;
+    s32 j;
+    s32 k;
+
+    r = *a1;
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            s32 sum = 0;
+            for (k = 0; k < 3; k++) {
+                sum += r.m[i][k] * a2->m[k][j];
+            }
+            m[i][j] = sum >> 12;
+        }
+    }
+    __builtin_memcpy(r.m, m, sizeof(m));
+    *a3 = r;
+    a3->t[0] = ((ty * a1->m[1][0] + tx * a1->m[0][0] + tz * a1->m[2][0]) >> 12) + a1->t[0];
+    a3->t[1] = ((ty * a1->m[1][1] + tx * a1->m[0][1] + tz * a1->m[2][1]) >> 12) + a1->t[1];
+    a3->t[2] = ((ty * a1->m[1][2] + tx * a1->m[0][2] + tz * a1->m[2][2]) >> 12) + a1->t[2];
+    return a3;
+}
+#else
 INCLUDE_ASM(gteSetPrimBlendProc);
+#endif
+
+#ifdef NON_MATCHING
+/* 130 of 146 words differ: retest */
+void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
+{
+    s32 i;
+    u32 c, r, g, b, a;
+    s32 r2, g2, b2;
+
+    cmd->blend_src = 10;
+    cmd->blend_dst = 10;
+    switch (mode) {
+    case 0:
+        cmd->blend_src = 6;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+        if (count != 0) {
+            for (i = 0; i < count; i++) {
+                c = cmd->vtx.tcv[i].color;
+                r = c & 0xFF;
+                g = (c >> 8) & 0xFF;
+                b = (c >> 16) & 0xFF;
+                a = c >> 25;
+                if ((r | g | b) == 0)
+                    a = 0;
+                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            }
+        } else {
+            c = cmd->color;
+            r = c & 0xFF;
+            g = (c >> 8) & 0xFF;
+            b = (c >> 16) & 0xFF;
+            a = c >> 25;
+            if ((r | g | b) == 0)
+                a = 0;
+            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+        }
+        break;
+    case 1:
+        cmd->blend_src = 6;
+        cmd->blend_dst = 5;
+        cmd->blend_op = 0;
+        if (count != 0) {
+            for (i = 0; i < count; i++) {
+                c = cmd->vtx.tcv[i].color;
+                r = c & 0xFF;
+                g = (c >> 8) & 0xFF;
+                b = (c >> 16) & 0xFF;
+                a = c >> 24;
+                if ((r | g | b) == 0)
+                    a = 0;
+                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            }
+        } else {
+            c = cmd->color;
+            r = c & 0xFF;
+            g = (c >> 8) & 0xFF;
+            b = (c >> 16) & 0xFF;
+            a = c >> 24;
+            if ((r | g | b) == 0)
+                a = 0;
+            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+        }
+        break;
+    case 2:
+        cmd->blend_dstfix = -1;
+        cmd->blend_op = 2;
+        cmd->blend_srcfix = -1;
+        break;
+    case 3:
+        c = cmd->color;
+        r2 = (c & 0xFF) * 2;
+        g2 = ((c >> 8) & 0xFF) * 2;
+        b2 = ((c >> 16) & 0xFF) * 2;
+        r = r2 < 256 ? r2 >> 2 : 63;
+        g = g2 < 256 ? g2 >> 2 : 63;
+        b = b2 < 256 ? b2 >> 2 : 63;
+        cmd->color = r | (g << 8) | (b << 16) | ((c >> 24) << 24);
+        cmd->blend_dstfix = -1;
+        cmd->blend_op = 0;
+        cmd->blend_srcfix = -1;
+        break;
+    }
+}
+#else
 INCLUDE_ASM(gteSetPrimBlend);
+#endif
+
 INCLUDE_ASM(gteRotTransPers);
 
 void gteRotTransPersNop(void)

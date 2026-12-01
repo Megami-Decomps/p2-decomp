@@ -379,7 +379,7 @@ void cmpRetireUpdate(menuWin_t *win)
         drawFadeOutBlack(16);
         drawFadeWait();
         menuResetWork();
-        cmpExitCode[0] = 2;
+        cmpExitCode = 2;
     } else if (ret > 0) {
         if (ret < 4) {
             win->active = 0;
