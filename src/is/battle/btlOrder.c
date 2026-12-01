@@ -1223,7 +1223,51 @@ s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
 INCLUDE_ASM(sprObjFuncTableUpdateId0);
 #endif
 
+#ifdef NON_MATCHING
+/* 44 of 55 words differ: retest */
+s32 sprObjFuncTableProcId3(sprObjFuncTableWorkE_t *a1)
+{
+    sprObj_t *obj;
+    sprPool_t *pool;
+    sprObj_t *rec;
+    u8 *frame;
+    s32 speed;
+    s32 base;
+    s32 v;
+    s32 count = 1;
+
+    a1->obj->frame = 0;
+    obj = a1->obj;
+    pool = fldCharaSprPool;
+    frame = (u8 *)obj->sprAnimEntry + obj->sprAnimEntry[obj->sprAnimEntryIndex].frameOffset;
+    rec = &pool->obj[obj->id];
+    a1->frameEntry = frame;
+    speed = rec->speed;
+    v = frame[2];
+    base = speed;
+    if (speed == 255) {
+        base = rec->baseSpeed;
+        if (!rec->baseSpeed) {
+            base = pool->speed;
+        }
+    }
+    if (v / base > 0) {
+        base = rec->speed;
+        if (speed == 255) {
+            base = rec->baseSpeed;
+            if (!rec->baseSpeed) {
+                base = pool->speed;
+            }
+        }
+        count = v / base;
+    }
+    obj->counter = count;
+    a1->obj->sprObjCreateState = 1;
+    return 1;
+}
+#else
 INCLUDE_ASM(sprObjFuncTableProcId3);
+#endif
 
 #ifdef NON_MATCHING
 /* 2 of 16 words differ: retest */
