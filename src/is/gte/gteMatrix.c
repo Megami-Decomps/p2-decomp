@@ -767,7 +767,7 @@ void gte_stsxy3_g4(POLY_G4 *p)
     p->y2 = gteSxy2[1];
 }
 
-void gte_stsxy3_ft4(POLY_G3 *p)
+void gte_stsxy3_ft4(POLY_FT4 *p)
 {
     p->x0 = gteSxy0[0];
     p->y0 = gteSxy0[1];
@@ -1029,10 +1029,10 @@ s32 rsin(s16 flags)
   return v1;
 }
 
-s32 rcos(s16 flags)
+s32 rcos(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (flags & 0xFFF) + 1];
+  v1 = rcossin_tbl[2 * (angle & 0xFFF) + 1];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;

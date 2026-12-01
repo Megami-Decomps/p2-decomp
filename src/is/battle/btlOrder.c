@@ -184,7 +184,7 @@ INCLUDE_ASM(btlGetScratchBufSetB);
 INCLUDE_ASM(btlGetScratchBufSetC);
 INCLUDE_ASM(btlGetScratchBufSetD);
 
-btlScratchBuf_t *btlGetScratchBuf(void)
+btlScratchBuf_t *btlGetScratchBuf(s32 offset)
 {
     return &btlScratchBuf;
 }
@@ -537,7 +537,7 @@ void sndFadeOutNopF(void)
 {
 }
 
-void DrawSync(s32 mode)
+void DrawSync(u16 *rect, s32 a2, s32 a3, s32 a4, s32 a5)
 {
 }
 
@@ -1164,7 +1164,7 @@ s32 sprObjSetAnim(s16 index, s32 a2, s16 a3)
         }
         steps = frames / speedB;
     }
-    obj->pad_2c[0] = steps;
+    obj->counter = steps;
     obj->prio = a3;
     obj->frameFunc = entry[anim + 3];
     obj->sprAnimEntryIndex = a2;
@@ -1343,7 +1343,7 @@ void fldObjShadowReset(s16 index)
     fldObjShadows->rec[index].flags = 0;
 }
 
-void fldObjShadowSetParam(s16 index, s32 value, s32 slot)
+void fldObjShadowSetParam(s16 index, s32 *value, s32 slot)
 {
     fldObjShadow_t *rec = &fldObjShadows->rec[index];
 

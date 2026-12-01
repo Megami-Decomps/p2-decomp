@@ -175,7 +175,7 @@ s32 cmbDrawRotPolyFT4(cmbDrawRotPolyFT4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPr
 s32 cmbDrawRotPolyFT3(cmbDrawRotPolyFT3Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, fldMapObj_t *a8);
 void cmbDrawPolyF4(cmbDrawPolyF4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, s32 a8);
 void cmbDrawPolyF3(cmbDrawPolyF4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, s32 a8);
-void cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s32 a2, SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyFT4WorkB_t *a8);
+cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s16 (*a2)[4], SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyFT4WorkB_t *a8);
 void cmbDrawMovePolyFT3(cmbDrawMapWork_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyFT3Work_t *a8);
 void cmbDrawMovePolyF4(cmbDrawMapWork_t *a1, SVECTOR *a2, s32 a3, POLY_F4 *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyF4Work_t *a8);
 void cmbDrawMovePolyF3(cmbDrawMapWork_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyF3Work_t *a8);

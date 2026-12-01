@@ -81,7 +81,7 @@ void fldCmd_CHARACAMERA(s32 *, u8 *);
 void fldCmd_BANKSET(s32 *a1, u8 *a2);
 void fldCmd_BANKPARG(s32 *a1, u8 *a2);
 void fldCmd_CHARADEL(s32 *a1, u8 *a2);
-void fldCmd_CHARAPAL(s32 *, u8 *);
+void fldCmd_CHARAPAL(s32 *a1, u8 *a2);
 void fldCmd_MOVE(fldCmdMOVEWork_t *a1, u8 *a2);
 void fldCmdTableProcId53(s32 *a1, u8 *a2);
 void fldCmdTableProcId54(s32 *a1, u8 *a2);

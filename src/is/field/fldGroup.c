@@ -740,7 +740,7 @@ INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId4);
 
 #ifdef NON_MATCHING
 /* 454 of 454 words differ: draft from pseudocode, whole function off by size (398 vs 454 words); no tuning */
-s32 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
+s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
 {
     evtFadeWork_t *work;
     evtInitFadeWorkE_t *next;
@@ -904,7 +904,7 @@ INCLUDE_ASM(sysRequestClearProc);
 
 #ifdef NON_MATCHING
 /* 62 of 92 words differ: retest */
-evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(dbgEditorMoveCharaWorkD_t *a1, u8 a2, s32 a3, s32 a4)
+evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 {
     evtInitFadeWorkF_t *node;
     evtInitFadeWork_t *p;
@@ -917,10 +917,10 @@ evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(dbgEditorMoveCharaWorkD_t *a1, u8 a2
 
     for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
         p = node->p0;
-        if (p->d0[0].h[1] < a1->y || a1->y < p->d0[0].h[1] - 170)
+        if (p->d0[0].h[1] < a1->vy || a1->vy < p->d0[0].h[1] - 170)
             continue;
-        dz = a1->z - p->d0[1].h[0];
-        dx = a1->x - p->d0[0].h[0];
+        dz = a1->vz - p->d0[1].h[0];
+        dx = a1->vx - p->d0[0].h[0];
         dist = SquareRoot0(dz * dz + dx * dx);
         if (node->d4.w >= dist)
             break;

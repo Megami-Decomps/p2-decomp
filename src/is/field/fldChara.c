@@ -371,12 +371,12 @@ void fldObjFaceObj(fldObjFaceObjWork_t *a1, fldObjFaceObjWorkB_t *a2)
     }
 }
 
-void fldObjSetPalette(fldObjSetPaletteWork_t *a1, s32 a2)
+void fldObjSetPalette(fldDrawObjsWork_t *a1, s32 a2)
 {
     sprObj_t *obj;
 
-    obj = &fldCharaSprPool->obj[a1->sprObj];
-    a1->value = a2;
+    obj = &fldCharaSprPool->obj[a1->objIndex];
+    a1->pictureAttr = a2;
     obj->pictureAttr = a2;
     obj->pal = 16 * (a2 + 16 * ((obj->pal - 320) / 256)) + 320;
 }

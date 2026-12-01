@@ -691,7 +691,7 @@ void sysCallbackRunPre(void)
         sysCallbackRunPostUnreadC = cb->args[1];
         sysCallbackRunPostUnreadD = cb->args[2];
         sysCallbackRunPostUnread = cb->args[3];
-        sysCallbackRunPostUnreadB = (s32)cb;
+        sysCallbackRunPostUnreadB = cb;
         cb->func();
         if (cb->count == 0xFFFF)
             continue;

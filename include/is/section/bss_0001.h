@@ -192,6 +192,7 @@ extern drawCmd_t *mapPrimPool;
 extern s32 mapExitNo;
 extern mapModel_t *mapModelWork;
 extern fldCameraWork_t dbgCameraMode;
+extern s16 fldCameraRotY;
 extern u8 *fldCameraRotateStatusPtr;
 extern u8 *fldCameraInitValueC;
 extern struct { s16 prevRot; s16 targetRot; s16 stepRot; s16 viewIndex; s16 turn; u8 pad_a[0xA]; fldCameraStepTurnWork_t *work; } fldCameraInitValueD;
