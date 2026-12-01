@@ -316,10 +316,10 @@ INCLUDE_ASM(efcField47Draw);
 /* 117 of 142 words differ: nonmatch 117 first draft; prologue/reg alloc differ (flags kept in s5), index->buf is s32 but asm sb byte (header gap?), sys vs efcFieldSys reload shapes untried */
 void efcUpdateFieldSys(s32 flags)
 {
-    efcFieldPool_t *pool = efcFieldPool;
+    efcFieldList_t *pool = efcFieldPool;
     efcSys_t *sys = efcFieldSys;
-    efcFieldPool_t *prev = pool;
-    efcFieldPool_t *cur = pool->summonAtexData;
+    void *prev = pool;
+    efcFieldNode_t *cur = pool->head;
     s32 mat[11];
     s32 count;
     s32 i;
@@ -328,14 +328,14 @@ void efcUpdateFieldSys(s32 flags)
 
     mapLoadTexPagesNopC();
     while (cur != NULL) {
-        if (cur->efcSlot->flags == 0 && !efcCheckPoolBusy()) {
-            cur->index->buf = 3;
-            evtPoolFree(&cur, &pool->next, &pool->table, prev, 16);
+        if (cur->slot->flags == 0 && !efcCheckPoolBusy()) {
+            *cur->state = 3;
+            evtPoolFree(&cur, &pool->tail, &pool->free, prev, 16);
         }
         prev = cur;
-        cur = cur->summonAtexData;
+        cur = cur->next;
     }
-    if (pool->summonAtexData == NULL) {
+    if (pool->head == NULL) {
         return;
     }
     PushMatrix();

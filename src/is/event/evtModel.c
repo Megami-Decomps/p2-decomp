@@ -17,12 +17,12 @@ INCLUDE_ASM(evtDrawModelProc);
 INCLUDE_ASM(evtDrawModelProcB);
 INCLUDE_ASM(evtDrawModelSet);
 
-fldCmdTableWorkO_t *evtDrawModelCalc(s16 a1)
+evtModelNode_t *evtDrawModelCalc(s16 id)
 {
-    fldCmdTableWorkO_t *i;
+    evtModelNode_t *i;
 
-    for (i = evtModelPool->animData[0].pos; i; i = i->next) {
-        if (i->value == a1)
+    for (i = evtModelPool->head; i; i = i->next) {
+        if (i->id == id)
             return i;
     }
     return NULL;

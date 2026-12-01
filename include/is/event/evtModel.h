@@ -13,16 +13,17 @@ void fldSpotlightSet(s32 index);
 s32 evtDrawModelProc(s32 a1, s32 a2, newWork8CA30B4PC_t *newWork8CA30B4PC);
 s32 evtDrawModelProcB(s32 *);
 s32 evtDrawModelSet(s32);
-fldCmdTableWorkO_t *evtDrawModelCalc(s16 a1);
+evtModelNode_t *evtDrawModelCalc(s16 id);
 void evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
-s32 evtModelPoolInit(efcFieldPool_t *);
+s32 evtModelPoolInit(evtModelPool_t *pool);
 s32 evtModelPoolInitProc(s32 *);
 s32 evtModelPoolInitInit(s16, s16, s16, s16);
 void evtDrawModels(void);
 extern evtModelWork_t *evtModelWork;
 extern fldSpotlight_t fldSpotlightRecs[16];
-extern efcFieldPool_t *evtModelPool;
+extern evtModelPool_t *evtModelPool;
+extern evtModelPool_t *evtModelPoolArg;
 extern u32 evtModelPoolRecs[5][82];
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -41,6 +42,5 @@ extern u8 fldSpotlightNodes[280];
 extern u8 fldSpotlightPoolEnd[8];
 extern u8 fldSpotlightNodesEnd[280];
 extern s32 evtModelLineColors[6];
-extern s32 evtModelPoolArg;
 
 #endif

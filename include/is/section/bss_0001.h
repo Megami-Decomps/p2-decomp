@@ -346,7 +346,7 @@ extern s32 cmbScriptMode;
 extern u8 *fldMapBits;
 extern u8 fldVisitGrid[][96];
 extern s32 fldPictureState;
-extern efcFieldPool_t *efcFieldPool;
+extern efcFieldList_t *efcFieldPool;
 extern menuMove_t shopPictureMove;
 extern s32 fclSummonDecidedPersona;
 extern menuMove_t shopOneTimeListMove;

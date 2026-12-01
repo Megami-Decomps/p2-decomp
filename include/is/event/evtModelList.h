@@ -7,7 +7,7 @@
 void evtPoolAllocPreNop(void);
 void evtPoolAllocPreNopB(void);
 void *evtPoolAlloc(s32 a1, void *a2, s32 a3);
-void *evtPoolInit(efcFieldPoolInitWork_t *a1, u32 a2, s32 a3);
+void *evtPoolInit(void *buf, u32 count, s32 size);
 void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size);
 s32 dbgEditCollectHitsCalc(dbgEditCollectHitsWorkB_t *a1, s32 a2);
 s32 evtInitObjPoolCalc(evtInitObjPoolWork_t *a1, s32 a2);

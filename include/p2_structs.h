@@ -3216,18 +3216,11 @@ typedef struct fldGroupSetWorkB_tag {  /* evtInitAtexListWork_t.pad_0 */
     struct fldGroupSetWorkB_tag * next;  /* 8 */
 } fldGroupSetWorkB_t;  /* 0x20 */
 
-typedef struct fldCmdTableWorkO_tag {  /* evtInitAtexListWork_t.field_c */
-    s16 value;  /* 4 */
-    u8 flags;  /* 3 */
-    u8 flagsUnused[0x25];
-    struct fldCmdTableWorkO_tag * next;  /* 4 */
-} fldCmdTableWorkO_t;  /* 0x2c */
-
 typedef struct evtInitAtexListWork_tag {  /* record of unkWork8E9D59C / record of unkWork8E9D59C */
     fldGroupSetWorkB_t *scale;  /* 68 */
     s32 flags;  /* 4 */
     s32 scaleB;  /* 4 */
-    fldCmdTableWorkO_t *pos;  /* 14 */
+    struct evtModelNode_tag *pos;  /* 14 */
     struct efcFieldPool_tag * attr;  /* 4 */
     s32 animB;  /* 2 */
     s32 anim;  /* 4 */
@@ -11078,18 +11071,20 @@ typedef struct evtAtexListPtr_tag {
     evtInitAtexListWorkB_t entries[1];
 } evtAtexListPtr_t;  /* 0x90 */
 #else
+typedef struct evtAtexFile_tag {  /* loaded atex file: lw +4 total, lh +8 record count */
+    u8 pad_0[0x4];
+    s32 total;
+    s16 count;
+    u8 pad_a[0x2];
+} evtAtexFile_t;  /* 0xc */
+
 typedef struct evtInitAtexListWorkB_tag {
     u16 id;
     u16 flag;
-    s32 block;
+    evtAtexFile_t *block;
     s32 work8E9D59;
-    s32 data;
+    s16 *data;  /* script position */
 } evtInitAtexListWorkB_t;  /* 0x10 */
-
-typedef struct evtAtexListPtr_tag {
-    u8 pad_0[0x74];
-    evtInitAtexListWorkB_t value[1];
-} evtAtexListPtr_t;  /* 0x84 */
 #endif
 
 #ifdef P2_EP
@@ -37865,12 +37860,12 @@ typedef struct pkrHandTextRec_tag {
 } pkrHandTextRec_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
-typedef struct evtAtexWork_tag {
-    s32 frame;
-    u8 framesLeft;
-    u8 anim;
-    s16 count;
-    s32 next;
+typedef struct evtAtexWork_tag {  /* node, replaces the 0xc header type */
+    s16 *frame;  /* 0x0 sw: script position (table record + 4) */
+    u8 framesLeft;  /* 0x4 sb: record halfword +2 */
+    u8 anim;  /* 0x5 lbu/sb: id */
+    s16 count;  /* 0x6 sh 0 */
+    struct evtAtexWork_tag *next;  /* 0x8, was s32 */
 } evtAtexWork_t;  /* 0xc */
 #ifndef P2_EP
 #endif
@@ -42004,6 +41999,109 @@ typedef struct fldGroupPictures_tag {
     s32 index;
 } fldGroupPictures_t;
 #endif
+#ifndef P2_EP
+typedef struct evtAtexPool_tag {
+    u8 pad_0[0x8];  /* fake node, never addressed */
+    evtAtexWork_t *head;  /* 0x8 lw: Init, SetTable, Start, Stop, Update */
+    evtAtexWork_t *tail;  /* 0xc */
+    evtAtexWork_t *free;  /* 0x10 evtPoolInit result */
+    u32 *table;  /* 0x14 byte offsets from table to records, -1 ends */
+    s16 count;  /* 0x18 sh: Init, SetTable */
+    u8 pad_1a[0x2];
+    evtAtexWork_t nodes[32];  /* 0x1c, 0x180 bytes */
+} evtAtexPool_t;
+
+typedef struct evtAtexNode_tag {
+    s16 id;  /* 0x0 lh: evtAtexFind, evtAtexAlloc */
+    u8 mode;  /* 0x2 sb: evtAtexAlloc a2 */
+    u8 flag;  /* 0x3 sb 0 */
+    s16 frame;  /* 0x4 sh 1 */
+    s16 total;  /* 0x6 sh: entry->block word +4 */
+    evtInitAtexListWorkB_t *entry;  /* 0x8 sw: &list->entries[i] */
+    u8 *owner;  /* 0xc sw a3; sb 2 or 3 to *owner */
+    struct evtAtexNode_tag *next;  /* 0x10 */
+} evtAtexNode_t;
+
+typedef struct evtAtexList_tag {
+    u8 pad_0[0x10];  /* fake node */
+    evtAtexNode_t *head;  /* 0x10 lw: Alloc, Find, StopById */
+    evtAtexNode_t *tail;  /* 0x14 */
+    evtAtexNode_t *free;  /* 0x18 */
+    u8 *heap;  /* 0x1c lw/sw: LoadDone; init &heapBuf */
+    s32 heapLeft;  /* 0x20 lw/sw: LoadDone; init 0x11000 */
+    evtAtexNode_t nodes[4];  /* 0x24 */
+    evtInitAtexListWorkB_t entries[4];  /* 0x74, lh/sh +0/+2, sw +4/+8/+c */
+    u8 heapBuf[0x11000];  /* 0xb4 */
+} evtAtexList_t;
+
+typedef struct evtModelNode_tag {
+    s16 id;  /* 0x0 lh/sh */
+    u8 flags;  /* 0x2 sb 1 */
+    u8 pad_3;
+    s32 recIndex;  /* 0x4 sw: evtModelWork record index */
+    s32 scale[5];  /* 0x8 sw 0x1000, 0, 0x1000, 0, 0x1000 */
+    s32 x;  /* 0x1c */
+    s32 y;  /* 0x20 */
+    s32 z;  /* 0x24 */
+    struct evtModelNode_tag *next;  /* 0x28 */
+} evtModelNode_t;
+
+typedef struct evtModelPool_tag {
+    u8 pad_0[0x28];  /* fake node */
+    evtModelNode_t *head;  /* 0x28 lw: evtDrawModelCalc, evtDrawModels, InitInit */
+    evtModelNode_t *tail;  /* 0x2c */
+    evtModelNode_t *free;  /* 0x30 */
+    evtModelNode_t nodes[5];  /* 0x34 */
+    u8 buf[0x1000];  /* 0x110 */
+} evtModelPool_t;
+
+typedef struct fldGroupClut_tag {
+    s16 id;  /* 0x0 sh -1, lh */
+    u8 state;  /* 0x2 sb 0, lbu */
+    u8 pad_3;
+    s16 x;  /* 0x4 sh a4 + (i >> 3) * 0x100 */
+    s16 y;  /* 0x6 sh a5 + (i & 7) + 0xf0 */
+} fldGroupClut_t;
+
+typedef struct fldGroupWork_tag {
+    u8 pad_0[0x18];  /* fake node */
+    fldGroupDeleteWork_t *head;  /* 0x18 lw: Blit, Delete, DrawPictures */
+    fldGroupDeleteWork_t *tail;  /* 0x1c lw/sw: fldGroupSet */
+    fldGroupDeleteWork_t *free;  /* 0x20 */
+    u32 *ot;  /* 0x24 a1, a casHelpUpdateNopDCalc OT pointer */
+    u32 *otEnd;  /* 0x28 a1 + a2 entries */
+    fldGroupDeleteWork_t nodes[2];  /* 0x2c */
+    fldGroupPictures_t pictures[2];  /* 0x64: lh/sh +0, lbu/sb +2, sh +4/+6 */
+    fldGroupClut_t cluts[2];  /* 0x7c */
+    fldGroupBlitWork_t fades[2];  /* 0x8c: lbu/sb +0 */
+} fldGroupWork_t;
+
+typedef struct efcFieldNode_tag {
+    efcSlot_t *slot;  /* 0x0 */
+    u8 *state;  /* 0x4 sb 3 (efcUpdateFieldSys), sb (efcStartFieldEffect) */
+    s16 value;  /* 0x8 sh (efcStartFieldEffect) */
+    u8 pad_a[0x2];
+    struct efcFieldNode_tag *next;  /* 0xc */
+} efcFieldNode_t;
+
+typedef struct efcFieldXform_tag {
+    s32 scale[5];  /* sw 0x1000, 0, 0x1000, 0, 0x1000 */
+    s32 x;
+    s32 y;
+    s32 z;
+} efcFieldXform_t;  /* 0x20 */
+
+typedef struct efcFieldList_tag {
+    u8 pad_0[0xc];  /* fake node */
+    efcFieldNode_t *head;  /* 0xc lw: efcCheckRunningRetCalc, efcUpdateFieldSys */
+    efcFieldNode_t *tail;  /* 0x10 lw/sw: efcStartFieldEffect */
+    efcFieldNode_t *free;  /* 0x14 */
+    u8 pad_18[0x4];
+    efcFieldXform_t xforms[2][16];  /* 0x1c: efcCheckRunningRetProc [a2][a1], per slot index */
+    efcFieldXform_t xformsB[16];  /* 0x41c: efcField39UpdateTrail, efcField02Update */
+    u8 states[16];  /* 0x61c lbu: efcField01UpdateSprite, per slot index */
+} efcFieldList_t;  /* 0x62c, at +0x100 of the 0x2ac74 efc block; the efcInitFieldSys areas after it are not modeled */
+#endif
 
 #ifndef P2_EP
 #endif
@@ -43161,7 +43259,7 @@ typedef struct evtSelectAtex_tag {  /* evtSelectWork_t.animData entry; scaleB is
     fldGroupSetWorkB_t *scale;
     u8 scaleUnused[0x4];
     s32 *scaleB;
-    fldCmdTableWorkO_t *pos;
+    struct evtModelNode_tag *pos;
     struct efcFieldPool_tag *attr;
     s32 selectValue;
     s32 anim;

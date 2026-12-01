@@ -4,16 +4,16 @@
 
 #include "common.h"
 
-void evtInitAtexList(efcFieldPool_t *unkWork8E9D59C);
+void evtInitAtexList(evtAtexList_t *list);
 s32 evtAtexFindSet(evtAtexFindWork_t *);
-efcFieldPool_t *evtAtexFind(s16 a1);
+evtAtexNode_t *evtAtexFind(s16 id);
 s32 fldTodLoadAtex(s32 a1, u8 *a2);
 s32 evtAtexLoadDone(evtAtexLoadDoneWorkB_t *, evtAtexLoadDoneWork_t *);
 void evtAtexStopById(s16 a1);
 void evtAtexStopByIdUpdate(void);
-s16 *evtAtexAlloc(s16 a1, char a2, u8 *a3);
+evtAtexNode_t *evtAtexAlloc(s16 id, u8 mode, u8 *owner);
 extern s16 fldTodAtexBnpEntries[256];
-extern evtAtexListPtr_t *evtAtexListPtr;
-extern efcFieldPool_t *evtAtexList;
+extern evtAtexList_t *evtAtexListPtr;
+extern evtAtexList_t *evtAtexList;
 
 #endif

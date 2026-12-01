@@ -62,7 +62,7 @@ void efcProjectToScreenPreNop(void);
 void efcCheckRunningNopB(void);
 void efcCheckRunningNopC(void);
 s32 efcCheckRunningRet0(void);
-efcFieldPool_t *efcCheckRunningRetCalc(s32);
+efcFieldNode_t *efcCheckRunningRetCalc(s32 id);
 void fldCmdYKEFCSTPSet(s32 a1);
 void efcCheckRunningRetProc(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 efcProjectToScreen(efcProjectToScreenWork_t *a1, s16 *a2);

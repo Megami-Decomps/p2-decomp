@@ -557,7 +557,7 @@ void evtPicUpdateLoad(void)
             *cur->status = 3;
             break;
         case 5:
-            evtPoolFree((s32 *)&cur, &work->loadTail, (s32 *)&work->loadPool, (efcFieldPool_t *)prev, 20);
+            evtPoolFree(&cur, &work->loadTail, &work->loadPool, prev, 20);
             break;
         }
     }

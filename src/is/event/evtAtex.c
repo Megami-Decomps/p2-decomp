@@ -3,22 +3,22 @@
 #include "event/evtModelList.h"
 #include "lib/crt/crt0.h"
 
-void evtInitAtexList(efcFieldPool_t *unkWork8E9D59C)
+void evtInitAtexList(evtAtexList_t *list)
 {
-    fldGroupDeleteWork_t *pool;
+    evtAtexNode_t *pool;
     evtInitAtexListWorkB_t *entry;
     s32 i;
 
-    unkWork8E9D59C->animData[0].scale = (fldGroupSetWorkB_t *)&unkWork8E9D59C[3];
-    unkWork8E9D59C->animData[0].flags = 0x11000;
-    evtAtexList = unkWork8E9D59C;
-    evtAtexListPtr = (evtAtexListPtr_t *)unkWork8E9D59C;
-    pool = evtPoolInit(&unkWork8E9D59C->animData[0].scaleB, 0x50, 20);
+    list->heap = list->heapBuf;
+    list->heapLeft = 0x11000;
+    evtAtexList = list;
+    evtAtexListPtr = list;
+    pool = evtPoolInit(list->nodes, 0x50, 20);
     i = 4;
-    entry = evtAtexListPtr->value;
-    unkWork8E9D59C->ptr = pool;
-    unkWork8E9D59C->next = NULL;
-    unkWork8E9D59C->table = unkWork8E9D59C;
+    entry = evtAtexListPtr->entries;
+    list->free = pool;
+    list->head = NULL;
+    list->tail = (evtAtexNode_t *)list;
     do {
         i--;
         entry->id = 0xFFFF;
@@ -31,23 +31,18 @@ void evtInitAtexList(efcFieldPool_t *unkWork8E9D59C)
 
 INCLUDE_ASM(evtAtexFindSet);
 
-#ifdef NON_MATCHING
-/* 2 of 21 words differ: 2 reg-only (bne operand order): header gap, node field at 0 is an s16 id (lh), header has efcSlot pointer; draft casts. for/while loop shape is right */
-efcFieldPool_t *evtAtexFind(s16 a1)
+evtAtexNode_t *evtAtexFind(s16 id)
 {
-    efcFieldPool_t *p = evtAtexList->next;
+    evtAtexNode_t *p = evtAtexList->head;
 
     while (p != NULL) {
-        if ((s16)(s32)p->efcSlot == a1) {
+        if (p->id == id) {
             return p;
         }
         p = p->next;
     }
     return NULL;
 }
-#else
-INCLUDE_ASM(evtAtexFind);
-#endif
 
 INCLUDE_ASM(fldTodLoadAtex);
 INCLUDE_ASM(evtAtexLoadDone);
