@@ -730,8 +730,8 @@ s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
     fade = evtFadeWork;
     if (a2 != 255) {
         n = fade->buf[fade->workBufIndex];
-        if ((&next->d8 != NULL) && ((next->d8.b[1] >> a2) & 1) && next->d8.b[2]) {
-            pri = next->d8.b[0];
+        if ((&next->d8 != NULL) && ((next->d8.w[0].b[1] >> a2) & 1) && next->d8.w[0].b[2]) {
+            pri = next->d8.w[0].b[0];
             if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
                 idx = fade->workBufIndex;
                 fade->buf[idx] = n + 1;
@@ -762,14 +762,14 @@ s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
     s32 y;
     s32 n;
     s32 id;
-    evtStartScriptsWorkB_t *script;
+    evtFadePair_t *script;
 
     for (seg = evtFadeWork->head1[a5].next; seg != NULL; seg = seg->next) {
         if (seg->flag) {
             continue;
         }
-        p0 = seg->p0->d0[0].h;
-        p1 = seg->p1->d0[0].h;
+        p0 = seg->p0->d0.w[0].h;
+        p1 = seg->p1->d0.w[0].h;
         if (p0[0] <= p1[0]) {
             minX = (s16)(p0[0] - 32);
             maxX = (s16)(p1[0] + 32);
@@ -799,8 +799,8 @@ s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         work = evtFadeWork;
         n = work->buf[work->workBufIndex];
         script = &seg->d8;
-        if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
-            id = script->b[0];
+        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
+            id = script->w[0].b[0];
             if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
                 work->buf[work->workBufIndex] = n + 1;
                 work->scriptsPtr[work->workBufIndex][n] = script;
@@ -834,11 +834,11 @@ s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
             continue;
         }
         p0 = next->p0;
-        if (p0->d0[0].h[1] < a1->y || a1->y < p0->d0[0].h[1] - 170) {
+        if (p0->d0.w[0].h[1] < a1->y || a1->y < p0->d0.w[0].h[1] - 170) {
             continue;
         }
-        dz = a1->z - p0->d0[1].h[0];
-        dx = a1->x - p0->d0[0].h[0];
+        dz = a1->z - p0->d0.w[1].h[0];
+        dx = a1->x - p0->d0.w[0].h[0];
         if (SquareRoot0(dz * dz + dx * dx) < next->radius + 32) {
             break;
         }
@@ -849,8 +849,8 @@ s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
     fade = evtFadeWork;
     if (a2 != 255) {
         n = fade->buf[fade->workBufIndex];
-        if ((&next->d8 != NULL) && ((next->d8.b[1] >> a2) & 1) && next->d8.b[2]) {
-            pri = next->d8.b[0];
+        if ((&next->d8 != NULL) && ((next->d8.w[0].b[1] >> a2) & 1) && next->d8.w[0].b[2]) {
+            pri = next->d8.w[0].b[0];
             if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
                 idx = fade->workBufIndex;
                 fade->buf[idx] = n + 1;
@@ -872,7 +872,7 @@ s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkC_t *seg;
     evtFadeWork_t *work;
-    evtStartScriptsWorkB_t *script;
+    evtFadePair_t *script;
     evtInitFadeWork_t *p0;
     s32 radius;
     s32 x;
@@ -898,9 +898,9 @@ s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         }
         p0 = seg->p0;
         radius = seg->radius;
-        x = p0->d0[0].h[0];
-        z = p0->d0[1].h[0];
-        y = p0->d0[0].h[1];
+        x = p0->d0.w[0].h[0];
+        z = p0->d0.w[1].h[0];
+        y = p0->d0.w[0].h[1];
         minX = (s16)(x + radius);
         maxX = (s16)(x - radius);
         if ((s16)(minX + 32) >= (s16)(maxX - 32)) {
@@ -946,8 +946,8 @@ s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         work = evtFadeWork;
         n = work->buf[work->workBufIndex];
         script = &seg->d8;
-        if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
-            id = script->b[0];
+        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
+            id = script->w[0].b[0];
             if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
                 work->buf[work->workBufIndex] = n + 1;
                 work->scriptsPtr[work->workBufIndex][n] = script;
@@ -985,15 +985,15 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
     s32 ay;
     s32 n;
     s32 id;
-    evtStartScriptsWorkB_t *script;
+    evtFadePair_t *script;
 
     for (rect = evtFadeWork->head3[a5].next; rect != NULL; rect = rect->next) {
         if (rect->flag) {
             continue;
         }
-        x0 = rect->p0->d0[0].h[0];
-        z0 = rect->p0->d0[1].h[0];
-        y = rect->p0->d0[0].h[1];
+        x0 = rect->p0->d0.w[0].h[0];
+        z0 = rect->p0->d0.w[1].h[0];
+        y = rect->p0->d0.w[0].h[1];
         x1 = x0 + rect->d4.h[0];
         z1 = (s16)(z0 + rect->d4.h[1]);
         if (x0 <= x1) {
@@ -1034,8 +1034,8 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
             work = evtFadeWork;
             n = work->buf[work->workBufIndex];
             script = &rect->d8;
-            if (script != NULL && ((script->b[1] >> a4) & 1) && script->b[2]) {
-                id = script->b[0];
+            if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
+                id = script->w[0].b[0];
                 if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
                     work->buf[work->workBufIndex] = n + 1;
                     work->scriptsPtr[work->workBufIndex][n] = script;
@@ -1060,7 +1060,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     evtInitFadeWorkE_t *next;
     evtInitFadeWorkE_t *obj;
     evtStartScriptsWorkB_t *best;
-    evtStartScriptsWorkB_t *p_d10;
+    evtFadePair_t *p_d10;
     s16 *pa;
     s16 *pb;
     u32 pos;
@@ -1095,7 +1095,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         count = work->count;
         while (next != NULL && count < 8) {
             for (i = 0; i < 4; i++) {
-                quad[i] = (next->p[i]->d0[1].h[0] << 16) | (u16)next->p[i]->d0[0].h[0];
+                quad[i] = (next->p[i]->d0.w[1].h[0] << 16) | (u16)next->p[i]->d0.w[0].h[0];
             }
             ok = 1;
             for (i = 1; i <= 4; i++) {
@@ -1131,11 +1131,11 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     for (idx = 0; idx < work->count; idx++) {
         obj = work->charaObjPtr[idx];
         for (i = 0; i < 4; i++) {
-            tri[i] = (obj->p[i]->d0[1].h[0] << 16) | (u16)obj->p[i]->d0[0].h[0];
+            tri[i] = (obj->p[i]->d0.w[1].h[0] << 16) | (u16)obj->p[i]->d0.w[0].h[0];
         }
-        bx = obj->p[0]->d0[0].h[0];
-        by = obj->p[0]->d0[0].h[1];
-        bz = obj->p[0]->d0[1].h[0];
+        bx = obj->p[0]->d0.w[0].h[0];
+        by = obj->p[0]->d0.w[0].h[1];
+        bz = obj->p[0]->d0.w[1].h[0];
         pa = (s16 *)obj->p[1];
         pb = (s16 *)obj->p[2];
         ok = 1;
@@ -1204,7 +1204,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     if (a3 != 0 && p_d10 != NULL) {
         slot = work->workBufIndex;
         buf = work->buf[slot];
-        if (((p_d10->b[1] >> a2) & 1) && p_d10->b[2] != 0 && p_d10->b[0] != 255 && p_d10->b[0] < scrSetProcFlagGet() && buf != 3) {
+        if (((p_d10->w[0].b[1] >> a2) & 1) && p_d10->w[0].b[2] != 0 && p_d10->w[0].b[0] != 255 && p_d10->w[0].b[0] < scrSetProcFlagGet() && buf != 3) {
             work->buf[slot] = buf + 1;
             work->scriptsBuf[slot][buf] = obj;
             work->scriptsPtr[slot][buf] = p_d10;
@@ -1222,7 +1222,7 @@ evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 {
     evtInitFadeWorkF_t *node;
     evtInitFadeWork_t *p;
-    evtStartScriptsWorkB_t *scr;
+    evtFadePair_t *scr;
     evtFadeWork_t *work;
     s32 count;
     s32 dz;
@@ -1231,22 +1231,22 @@ evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 
     for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
         p = node->p0;
-        if (p->d0[0].h[1] < a1->vy || a1->vy < p->d0[0].h[1] - 170)
+        if (p->d0.w[0].h[1] < a1->vy || a1->vy < p->d0.w[0].h[1] - 170)
             continue;
-        dz = a1->vz - p->d0[1].h[0];
-        dx = a1->vx - p->d0[0].h[0];
+        dz = a1->vz - p->d0.w[1].h[0];
+        dx = a1->vx - p->d0.w[0].h[0];
         dist = SquareRoot0(dz * dz + dx * dx);
-        if (node->d4.w >= dist)
+        if (node->radius >= dist)
             break;
     }
     if (node == NULL)
         return NULL;
-    node->dc.b[2] = a4;
+    node->d8.w[1].b[2] = a4;
     scr = &node->d8;
     work = evtFadeWork;
     count = work->buf[work->workBufIndex];
-    if (scr != NULL && ((scr->b[1] >> a2) & 1) && scr->b[2] && scr->b[0] != 255
-        && scr->b[0] < scrSetProcFlagGet() && count != 3) {
+    if (scr != NULL && ((scr->w[0].b[1] >> a2) & 1) && scr->w[0].b[2] && scr->w[0].b[0] != 255
+        && scr->w[0].b[0] < scrSetProcFlagGet() && count != 3) {
         work->buf[work->workBufIndex] = count + 1;
         work->scriptsPtr[work->workBufIndex][count] = (evtStartScriptsWork_t *)scr;
         work->scriptsBuf[work->workBufIndex][count] = (s32)node;

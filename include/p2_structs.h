@@ -4775,23 +4775,57 @@ typedef struct dbgEditCollectHitsWorkB_tag {  /* evtFadeWork_t.field_8 */
 } dbgEditCollectHitsWorkB_t;  /* 0xc, merged 2 */
 #endif
 
-/* Fade list nodes, 7 kinds (func_is_088e3454 fills one buffer from packed data). Kinds 1-6 store kind - 1
-   in dc.b[1] (24- and 20-byte nodes) or d14.b[1] (28-byte nodes). */
+/* Fade list nodes, 7 kinds (evtFadeLoadLists fills one buffer from packed data). Kinds 1-6 store kind - 1
+   in byte 5 of the d8 or d10 payload. */
 typedef union evtStartScriptsWorkB_tag {
     s32 w;
     s16 h[2];
     u8 b[4];
 } evtStartScriptsWorkB_t;  /* 0x4 */
-typedef struct evtInitFadeWork_tag {  /* point */
-    evtStartScriptsWorkB_t d0[2];
+/* 8 byte record payload; evtFadeLoadLists copies it with lwl/lwr, so it is 2 aligned */
+typedef union evtFadeWord_tag {
+    s16 h[2];
+    u8 b[4];
+} evtFadeWord_t;  /* 0x4 */
+typedef struct evtFadePair_tag {
+    evtFadeWord_t w[2];
+} evtFadePair_t;  /* 0x8 */
+typedef struct evtInitFadeWork_tag {  /* point x, y, z */
+    evtFadePair_t d0;
     struct evtInitFadeWork_tag *next;
 } evtInitFadeWork_t;  /* 0xc */
+/* evtFadeLoadLists file: 7 {count, offset} pairs, then the records of each list. List 0 records are a bare
+   evtFadePair_t. */
+#ifndef P2_EP
+typedef struct evtFadeRec12_tag {  /* lists 1, 2, 5 */
+    s16 i0;
+    s16 i1;
+    evtFadePair_t d8;
+} evtFadeRec12_t;  /* 0xc */
+typedef struct evtFadeRec16_tag {  /* list 3 */
+    s16 i0;
+    s16 pad_2;
+    u16 h4;
+    u16 h6;
+    evtFadePair_t d8;
+} evtFadeRec16_t;  /* 0x10 */
+typedef struct evtFadeRec16B_tag {  /* lists 4, 6 */
+    s16 i[4];
+    evtFadePair_t d8;
+} evtFadeRec16B_t;  /* 0x10 */
+#endif
+typedef struct evtFadeFileList_tag {
+    s32 count;
+    s32 offset;  /* from the file start */
+} evtFadeFileList_t;  /* 0x8 */
+typedef struct evtFadeFile_tag {
+    evtFadeFileList_t lists[7];
+} evtFadeFile_t;  /* 0x38, records follow */
 #ifndef P2_EP
 typedef struct evtInitFadeWorkB_tag {
     evtInitFadeWork_t *p0;
     evtInitFadeWork_t *p1;
-    evtStartScriptsWorkB_t d8;
-    evtStartScriptsWorkB_t dc;
+    evtFadePair_t d8;  /* script id, mask, on; +0xd = kind - 1 */
     u8 flag;
     u8 pad_11[0x3];
     struct evtInitFadeWorkB_tag *next;
@@ -4799,8 +4833,7 @@ typedef struct evtInitFadeWorkB_tag {
 typedef struct evtInitFadeWorkC_tag {
     evtInitFadeWork_t *p0;
     s32 radius;  /* hit box half size */
-    evtStartScriptsWorkB_t d8;
-    evtStartScriptsWorkB_t dc;
+    evtFadePair_t d8;
     u8 flag;
     u8 pad_11[0x3];
     struct evtInitFadeWorkC_tag *next;
@@ -4808,29 +4841,25 @@ typedef struct evtInitFadeWorkC_tag {
 typedef struct evtInitFadeWorkD_tag {
     evtInitFadeWork_t *p0;
     evtStartScriptsWorkB_t d4;
-    evtStartScriptsWorkB_t d8;
-    evtStartScriptsWorkB_t dc;
+    evtFadePair_t d8;
     u8 flag;
     u8 pad_11[0x3];
     struct evtInitFadeWorkD_tag *next;
 } evtInitFadeWorkD_t;  /* 0x18 */
 typedef struct evtInitFadeWorkE_tag {
     evtInitFadeWork_t *p[4];
-    evtStartScriptsWorkB_t d10;
-    evtStartScriptsWorkB_t d14;
+    evtFadePair_t d10;  /* +0x15 = kind - 1 */
     struct evtInitFadeWorkE_tag *next;
 } evtInitFadeWorkE_t;  /* 0x1c */
 typedef struct evtInitFadeWorkF_tag {
     evtInitFadeWork_t *p0;
-    evtStartScriptsWorkB_t d4;
-    evtStartScriptsWorkB_t d8;
-    evtStartScriptsWorkB_t dc;
+    s32 radius;
+    evtFadePair_t d8;
     struct evtInitFadeWorkF_tag *next;
 } evtInitFadeWorkF_t;  /* 0x14 */
 typedef struct evtInitFadeWorkG_tag {
-    SVECTOR *p[4];
-    evtStartScriptsWorkB_t d10;
-    evtStartScriptsWorkB_t d14;
+    evtInitFadeWork_t *p[4];
+    evtFadePair_t d10;
     struct evtInitFadeWorkG_tag *next;
 } evtInitFadeWorkG_t;  /* 0x1c */
 /* Per kind k: headK[buf] are list sentinels, curK[buf] the tail being appended, freeK the free list over

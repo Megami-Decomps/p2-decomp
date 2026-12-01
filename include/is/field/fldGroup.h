@@ -47,7 +47,7 @@ s32 evtClearStartScriptsFlag(void);
 void evtClearStartScriptsFlagCalc(s32 a1);
 void evtClearStartScriptsFlagCalcB(s32 a1);
 void evtFadeLoadListsCalc(s32 a1);
-void evtFadeLoadLists(s32 *a1, s32 a2);
+void evtFadeLoadLists(evtFadeFile_t *file, s32 buf);
 evtFadeWork_t *evtGetFadeWork(void);
 s32 evtGetFadeWorkProc(s16 *, s16 *);
 s32 evtGetFadeWorkProcB(evtInitFadeWorkB_t *seg, SVECTOR *pos);
