@@ -108,7 +108,7 @@ record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts
 }
 
 /// The game functions a list of runtime addresses falls in; Excluded counts addresses in a library or in no unit.
-record Profile(string Name, Totals Totals, int Excluded);
+record Profile(string Name, Totals Totals, int Excluded, List<string> Asm);
 
 record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles)
 {
@@ -210,7 +210,8 @@ static class Measure
                     excluded++;
             }
             string name = Path.GetFileNameWithoutExtension(file)["profile_".Length..];
-            result.Add(new Profile(name, Totals.Of(hit), excluded));
+            result.Add(new Profile(name, Totals.Of(hit), excluded,
+                hit.Where(f => f.State == "asm").OrderBy(f => f.Addr).Select(f => f.Name).ToList()));
         }
         return result;
     }
@@ -291,6 +292,10 @@ static class Report
                     w.WriteString("name", p.Name);
                     WriteTotals(w, p.Totals);
                     w.WriteNumber("excluded", p.Excluded);
+                    w.WriteStartArray("asm");
+                    foreach (string n in p.Asm)
+                        w.WriteStringValue(n);
+                    w.WriteEndArray();
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
