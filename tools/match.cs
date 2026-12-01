@@ -265,7 +265,7 @@ static class Build
         var (code, output) = Run("/bin/sh", ["-c", line], quiet: true);
         if (code != 0 || !File.Exists(obj))
         {
-            foreach (var l in output.Split('\n').Where(l => l != "").Take(30))
+            foreach (var l in output.Split('\n').Where(l => l != "").Take(func is null ? 400 : 30))
                 Console.WriteLine(l);
             return null;
         }
