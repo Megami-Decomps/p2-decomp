@@ -863,7 +863,16 @@ static class Feedback
                     say($"header_gaps.tsv: {id}: {name}: decl is not one C declaration, moved to the note: {raw}");
                     decl = "";
                 }
+                string key = name;
+                if (!isProto && decl != "" && Regex.Match(decl, @"^extern\b.*?(\w+)\s*(\[[^\]]*\]\s*)*;$") is { Success: true } dm && dm.Groups[1].Value != name)
+                {
+                    // the export applies a row by the name it declares and rejects one keyed by the function that needs it
+                    name = dm.Groups[1].Value;
+                    say($"header_gaps.tsv: {id}: {key}: declares {name}, recorded under {name}");
+                }
                 string note = string.Join("; ", c.Skip(1).Where((_, i) => i + 1 != declCol || decl == "").Select(x => x.Trim()).Where(x => x != ""));
+                if (key != name)
+                    note = $"from {key}: " + note;
                 rows.Add(new() { ["name"] = name, ["decl"] = decl, ["batch"] = id, ["note"] = note });
             }
             added += Add(target, rows, say);
@@ -905,18 +914,14 @@ static class Feedback
             Tsv.Write(cfg.HeaderGapsTsv, Head, all);
     }
 
-    /// TEXT as a declaration of NAME: "void(s32 a)" and "void name(s32 a)" both give "void name(s32 a);". "" when
-    /// it does not declare NAME.
+    /// TEXT plus its `;`, as written: a proto_fixes row may declare another name than its key. For header_gaps
+    /// rows "" when TEXT does not mention NAME.
     static string GetDeclaration(string name, string text, bool isProto)
     {
         text = text.Trim().TrimEnd(';').Trim();
         if (text == "" || !Regex.IsMatch(name, @"^[A-Za-z_]\w*$"))
             return "";
-        if (Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b"))
-            return text + ";";
-        if (isProto && text.Contains('(') && !text.Contains('{'))
-            return Snapshot.Declare(name, text);
-        return "";
+        return isProto || Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b") ? text + ";" : "";
     }
 
     /// Appends ROWS to the TSV at PATH unless a row with the same name and declaration (or note) is there.
