@@ -1,8 +1,12 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "lib/sceGum/sceGum.h"
+#include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(fldDrawEncounterBars);
 INCLUDE_ASM(fldInitEncounterShards);
@@ -133,7 +137,34 @@ void cmbClearZoom(void)
     cmbZoomStatus = 0;
 }
 
+#ifdef NON_MATCHING
+/* 20 of 67 words differ: 6 float literal relocs (lit_F* vs .rodata.cst4) and 4096 - cmbZoom gives li/subu, retail negu/addiu (tried -cmbZoom + 4096) */
+void cmbUpdateZoom(void)
+{
+    ScePspFVector3 scale;
+
+    if (cmbZoomStatus == NULL)
+        return;
+    sceGumMatrixMode(GU_PROJECTION);
+    sceGumPushMatrix();
+    sceGumLoadIdentity();
+    scale.z = (f32)(-cmbZoom + 4096) * 0.00024414062f;
+    scale.x = scale.z;
+    scale.y = scale.z;
+    sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
+    sceGumScale(&scale);
+    sceGumStoreMatrix(&sysGuProjMatrix);
+    sceGumPopMatrix();
+    sceGumMatrixMode(GU_MODEL);
+    sceGumLoadIdentity();
+    if (--cmbZoomFrames <= 0) {
+        *cmbZoomStatus = 3;
+        cmbZoomStatus = NULL;
+    }
+}
+#else
 INCLUDE_ASM(cmbUpdateZoom);
+#endif
 
 s32 cmbGetZoom(void)
 {
@@ -285,7 +316,39 @@ INCLUDE_ASM(cmbStartPoisonSpr);
 INCLUDE_ASM(cmbSetPlayerAnim);
 INCLUDE_ASM(cmbClearCharas);
 INCLUDE_ASM(cmbInitPlayerSpr);
+
+#ifdef NON_MATCHING
+/* 2 of 54 words differ: only the loop end symbol differs: &cmbMapCharaSlots[64] is named cmbBanks in retail (next global), code identical */
+void cmbFreeMapCharas(void)
+{
+    cmbMapCharaSlot_t *slot;
+    cmbChara_t *chara;
+    u16 rec;
+
+    for (slot = cmbMapCharaSlots; slot != &cmbMapCharaSlots[64]; slot++) {
+        rec = slot->rec;
+        if (rec != 0x3FFF) {
+            if (rec & 0x8000) {
+                slot->rec = rec & 0x7FFF;
+            } else {
+                chara = &cmbCharas[rec];
+                if (chara->sprite != -1) {
+                    sprObjFree(chara->sprite);
+                    chara->sprite = -1;
+                    fldObjShadowReset(chara->shadow);
+                }
+                slot->rec = 0x3FFF;
+                slot->id = -1;
+                slot->bank = -1;
+                slot->anim = -1;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmbFreeMapCharas);
+#endif
+
 INCLUDE_ASM(cmbResetPlayerSpr);
 INCLUDE_ASM(cmbDrawPlayerMark);
 INCLUDE_ASM(cmbUpdatePlayerSpr);

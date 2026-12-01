@@ -65,7 +65,12 @@ INCLUDE_ASM(fldApplyTexPageFT4);
 INCLUDE_ASM(fldApplyTexPageGT4);
 INCLUDE_ASM(fldApplyTexPageFT3);
 INCLUDE_ASM(fldApplyTexPageGT3);
-INCLUDE_ASM(fldGetTexture);
+
+s32 fldGetTexture(u16 index)
+{
+    return fldTextureTable[index];
+}
+
 INCLUDE_ASM(fldSetTexture);
 INCLUDE_ASM(fldFreeTextures);
 INCLUDE_ASM(fldInvertTexPages);

@@ -321,7 +321,96 @@ void sndFadeNopB(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 43 of 191 words differ: first 0x248 bytes match; the final OR of the 16 state bytes schedules differently and is 2 words longer (tried dirs local s32/u8, result first/after [14]) */
+s32 btlUpdatePadKeyState(void)
+{
+    s32 rep;
+    s32 trig;
+    s32 result;
+    u8 dirs;
+
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x10))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x10))
+        trig = -128;
+    btlPadKeyState[2] = rep | trig | (sysPadCheckHeld(0x10) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x40))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x40))
+        trig = -128;
+    btlPadKeyState[3] = rep | trig | (sysPadCheckHeld(0x40) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x80))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x80))
+        trig = -128;
+    btlPadKeyState[4] = rep | trig | (sysPadCheckHeld(0x80) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x20))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x20))
+        trig = -128;
+    btlPadKeyState[5] = rep | trig | (sysPadCheckHeld(0x20) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x2000))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x2000))
+        trig = -128;
+    btlPadKeyState[6] = rep | trig | (sysPadCheckHeld(0x2000) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x4000))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x4000))
+        trig = -128;
+    btlPadKeyState[7] = rep | trig | (sysPadCheckHeld(0x4000) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x100))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x100))
+        trig = -128;
+    btlPadKeyState[10] = rep | trig | (sysPadCheckHeld(0x100) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x200))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x200))
+        trig = -128;
+    btlPadKeyState[12] = rep | trig | (sysPadCheckHeld(0x200) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x8))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x8))
+        trig = -128;
+    btlPadKeyState[14] = rep | trig | (sysPadCheckHeld(0x8) != 0);
+    rep = 0;
+    if (sysPadCheckTriggerBits(0x1))
+        rep = 6;
+    trig = 0;
+    if (sysPadCheckTrigger(0x1))
+        trig = -128;
+    result = rep | trig | (sysPadCheckHeld(0x1) != 0);
+    dirs = btlPadKeyState[2] | btlPadKeyState[3] | btlPadKeyState[4] | btlPadKeyState[5];
+    btlPadKeyState[0] = dirs | btlPadKeyState[6] | btlPadKeyState[7] | btlPadKeyState[10]
+        | btlPadKeyState[12] | btlPadKeyState[14] | result | btlPadKeyState[8] | btlPadKeyState[9]
+        | btlPadKeyState[11] | btlPadKeyState[13] | btlPadKeyState[16] | btlPadKeyState[1];
+    btlPadKeyState[1] = dirs;
+    btlPadKeyState[15] = result;
+    return result;
+}
+#else
 INCLUDE_ASM(btlUpdatePadKeyState);
+#endif
 
 s32 btlUpdatePadKeyStateRet0(void)
 {
@@ -594,7 +683,12 @@ s32 sndFadeOutRet0P(void)
     return 0;
 }
 
-INCLUDE_ASM(btlWaitOneFrame);
+s32 btlWaitOneFrame(s32 a1)
+{
+    sysWaitFrame(0);
+    return 0;
+}
+
 INCLUDE_ASM(btlWaitOneFrameSet);
 INCLUDE_ASM(btlWaitOneFrameSetB);
 INCLUDE_ASM(btlWaitOneFrameSetC);

@@ -164,7 +164,39 @@ s32 sysClearMusicFlagGetValue()
   return sysClearMusicFlagValue;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 54 words differ: only the switch jump table reloc (lit_JtblGetConfig vs .rodata): needs sysBoot as a data unit */
+s32 sysGetConfig(s32 opt)
+{
+    switch (opt) {
+    case 0:
+        return sysGameWork.mesMode;
+    case 1:
+        return sysGameWork.savedConfig;
+    case 2:
+        return sysGameWork.bgmVolume;
+    case 3:
+        return sysGameWork.seVolume;
+    case 4:
+        return sysGameWork.streamVolume;
+    case 5:
+        return sysGameWork.cursorReset;
+    case 6:
+        return sysGameWork.skipCutIn;
+    case 7:
+        return sysGameWork.cameraInvert;
+    case 8:
+        return sysGameWork.menuState;
+    case 9:
+        return sysGameWork.subCursor;
+    case 10:
+        return sysGameWork.installed;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(sysGetConfig);
+#endif
 
 void sysSetDifficulty(s32 a1)
 {

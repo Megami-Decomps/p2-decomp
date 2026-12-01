@@ -4,6 +4,7 @@
 #include "event/evtModelList.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "sound/sndControl.h"
@@ -144,7 +145,32 @@ INCLUDE_ASM(evtGetFadeWorkProcB);
 INCLUDE_ASM(fldObjCheckHitInRangeProc);
 INCLUDE_ASM(fldObjCheckHitInRangeProcB);
 INCLUDE_ASM(fldObjCheckHitInRange);
-INCLUDE_ASM(fldObjSetWalkOnHitProc);
+
+s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
+{
+    s32 xz[4];
+    s32 i;
+    s16 *v = a1[0];
+
+    if (v[1] < a3 || a3 < v[1] - 170)
+        return 0;
+    xz[0] = (v[2] << 16) | (u16)v[0];
+    xz[1] = (a1[1][2] << 16) | (u16)a1[1][0];
+    xz[2] = (a1[2][2] << 16) | (u16)a1[2][0];
+    xz[3] = (a1[3][2] << 16) | (u16)a1[3][0];
+    for (i = 0; i < 4; i++) {
+        if (NormalClip(xz[(i + 1) % 4], xz[i], a2) < 0)
+            break;
+    }
+    if (i == 4)
+        return 1;
+    for (i = 0; i < 4; i++) {
+        if (NormalClip(xz[(i + 1) % 4], a2, xz[i]) < 0)
+            return 0;
+    }
+    return 1;
+}
+
 INCLUDE_ASM(dbgEditorCheckPictureHitProc);
 INCLUDE_ASM(fldCreateCharaObjSet);
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);

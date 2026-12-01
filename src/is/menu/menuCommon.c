@@ -40,7 +40,21 @@ INCLUDE_ASM(menuGetBlinkColor);
 INCLUDE_ASM(menuGetBlinkColorCalc);
 INCLUDE_ASM(menuGetBlinkColorWait);
 INCLUDE_ASM(mmpDrawNameFrameWait);
+
+#ifdef NON_MATCHING
+/* 3 of 87 words differ: only the float literal relocs (lit_F12/F21/F11 vs .rodata.cst4); code identical */
+u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
+{
+    s32 color = ((a6 * 204 / 100) << 24) | 0xFFFFFF;
+
+    drawCmdCreateSprite(55, a1, color, 0.0f, 0.0f, 12.0f, 21.0f, a2, a3);
+    drawCmdCreateSprite(55, a1, color, 12.0f, 0.0f, 12.0f, 21.0f, a2 + a4 - 12, a3);
+    drawCmdCreateSpriteRotAt(55, a1, color, 11.0f, 0.0f, mmpDrawNameFrameValueB, 21.0f, a2 + 12, a3, a4 - 24, 21.0f);
+    return a1;
+}
+#else
 INCLUDE_ASM(mmpDrawNameFrame);
+#endif
 
 #ifdef NON_MATCHING
 /* 13 of 21 words differ */
@@ -348,7 +362,12 @@ INCLUDE_ASM(menuWinCheckDecide);
 INCLUDE_ASM(menuWinCheckDecideFlash);
 INCLUDE_ASM(menuDrawFrameLines);
 INCLUDE_ASM(menuDrawFrameDstAlpha);
-INCLUDE_ASM(menuDrawFrame);
+
+drawCmd_t *menuDrawFrame(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
+{
+    return menuDrawFrameLines(a1, a2, a3, a4, a5, a6, 0);
+}
+
 INCLUDE_ASM(menuDrawFrameDraw);
 INCLUDE_ASM(menuDrawFilledFrame);
 INCLUDE_ASM(menuDrawCardFrame);

@@ -3,6 +3,7 @@
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libm/libm.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(shopBuildCardList);
@@ -292,7 +293,36 @@ void gteGetHNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 11 of 40 words differ: register-only (x0/y0/y1 in t0/t2/t1 vs t2/t1/t0); sum order x0*y1+x1*y2+x2*y0-... fixed the madd order; tried decl orders */
+s32 NormalClip(s32 flags, s32 flags2, s32 flags3)
+{
+    s32 x0, y0, x1, y1, x2, y2;
+
+    x0 = flags & 0xFFFF;
+    y0 = (flags >> 16) & 0xFFFF;
+    y1 = (flags2 >> 16) & 0xFFFF;
+    x1 = flags2 & 0xFFFF;
+    y2 = (flags3 >> 16) & 0xFFFF;
+    x2 = flags3 & 0xFFFF;
+    if (x0 & 0x8000)
+        x0 |= 0xFFFF0000;
+    if (x1 & 0x8000)
+        x1 |= 0xFFFF0000;
+    if (x2 & 0x8000)
+        x2 |= 0xFFFF0000;
+    if (y0 & 0x8000)
+        y0 |= 0xFFFF0000;
+    if (y1 & 0x8000)
+        y1 |= 0xFFFF0000;
+    if (y2 & 0x8000)
+        y2 |= 0xFFFF0000;
+    return x0 * y1 + x1 * y2 + x2 * y0 - x0 * y2 - x1 * y0 - x2 * y1;
+}
+#else
 INCLUDE_ASM(NormalClip);
+#endif
+
 INCLUDE_ASM(OuterProduct0);
 
 s32 gteGetHRet0(void)
@@ -307,7 +337,11 @@ s32 gteGetHRet0B(void)
 
 INCLUDE_ASM(VectorNormal);
 INCLUDE_ASM(VectorNormalSS);
-INCLUDE_ASM(SquareRoot0);
+
+s32 SquareRoot0(s32 a)
+{
+    return sqrt(a);
+}
 
 u16 rcosRaw(s16 angle)
 {
@@ -390,7 +424,12 @@ void gteInitDepthScalePreNop(void)
 }
 
 INCLUDE_ASM(gte_nclip);
-INCLUDE_ASM(gte_avsz3);
+
+void gte_avsz3(void)
+{
+    gteOtz[0] = (gteSz0 + gteSz1 + gteSz2) / 12;
+}
+
 INCLUDE_ASM(gte_avsz4);
 
 void gte_stsxy0(s16 *sxy)
@@ -480,7 +519,12 @@ INCLUDE_ASM(gte_stflg);
 INCLUDE_ASM(gte_stsz3);
 INCLUDE_ASM(gte_stsz3c);
 INCLUDE_ASM(gte_stsz4c);
-INCLUDE_ASM(gte_stszotz);
+
+void gte_stszotz(s32 *otz)
+{
+    *otz = gteOtz[0];
+}
+
 INCLUDE_ASM(gte_stotz);
 INCLUDE_ASM(gte_stopz);
 INCLUDE_ASM(gte_stlvl);

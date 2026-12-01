@@ -19,7 +19,12 @@ void fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s
 }
 
 INCLUDE_ASM(fontDrawStrDrawB);
-INCLUDE_ASM(fontDrawStr);
+
+s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
+{
+    return fontDrawStrChars(a1, a2, a3, a4, a5, a6, a7, a8, a9, 0, 0);
+}
+
 INCLUDE_ASM(fontDrawStrCenter);
 INCLUDE_ASM(fontDrawStrRight);
 INCLUDE_ASM(fontDrawMesStr);

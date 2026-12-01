@@ -1,7 +1,12 @@
 #include "common.h"
+#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGiq/sceGiq.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceGu/sceGuSwapBuffers.h"
 #include "lib/sceGu/sceGuTerm.h"
+#include "lib/sceGum/sceGum.h"
+#include "lib/sceGum/sceGumScale.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
@@ -9,7 +14,12 @@
 #include "system/sysMain.h"
 
 INCLUDE_ASM(sysPowerTick);
-INCLUDE_ASM(sysIncPowerTickDelay);
+
+void sysIncPowerTickDelay(void)
+{
+    if (++sysPowerTickDelay > 60)
+        sysPowerTickDelay = 60;
+}
 
 void sysClearPowerTickDelay(void)
 {
@@ -183,8 +193,28 @@ void sysSetPadFlag(s32 a1)
 
 INCLUDE_ASM(sysPadUpdateTrigger);
 INCLUDE_ASM(sysPadRead);
+
+#ifdef NON_MATCHING
+/* 3 of 5 words differ: and operand order a0,v1 vs v1,a0 (3 reg-only); tried operand swap, local, if/return */
+s32 sysPadCheckHeld(s32 a1)
+{
+    if (a1 & sysPadHeld)
+        return 1;
+    return 0;
+}
+#else
 INCLUDE_ASM(sysPadCheckHeld);
+#endif
+
+#ifdef NON_MATCHING
+/* 1 of 15 words differ: 1 reg-only: and a0,v1 operand order; same cause as sysPadCheckHeld */
+s32 sysPadCheckTrigger(u32 mask)
+{
+    return (sysPadHeld & mask) != 0 && (mask & sysPadHeldPrev) == 0;
+}
+#else
 INCLUDE_ASM(sysPadCheckTrigger);
+#endif
 
 #ifdef NON_MATCHING
 /* 21 of 17 words differ: 21 of 17 words: our loop addresses sysPadUpdateTriggerCountB with no lo part; asm loop compares addresses in registers */
@@ -276,10 +306,91 @@ void sysReadFrameVcountNop(s32 a1)
 {
 }
 
+#ifdef NON_MATCHING
+/* 37 of 64 words differ: mapGetViewEye/Center return ScePspFVector3 by value (proto_fixes): retail copies 16-aligned return temps; float literals and up vector need lit_ names (sysMain not data unit) */
+void sysGuSetView(s32 a1)
+{
+    ScePspFVector3 eye;
+    ScePspFVector3 center;
+    ScePspFVector3 viewEye;
+    ScePspFVector3 viewCenter;
+
+    sceGumMatrixMode(GU_VIEW);
+    sceGumLoadIdentity();
+    mapGetViewEye(&viewEye.x);
+    eye = viewEye;
+    mapGetViewCenter(&viewCenter.x);
+    center = viewCenter;
+    {
+        ScePspFVector3 up = { 0.0f, 1.0f, 0.0f };
+
+        sceGumLookAt(&eye, &center, &up);
+    }
+    sceGumStoreMatrix(&sysGuViewMatrix);
+    sceGumMatrixMode(GU_PROJECTION);
+    sceGumLoadIdentity();
+    sceGumPerspective(sysGuFovDeg * 3.1415927f / 180.0f, 480.0f / 272.0f, 1.0f, 1000.0f);
+    sceGumStoreMatrix(&sysGuProjMatrix);
+    sceGumMatrixMode(GU_MODEL);
+}
+#else
 INCLUDE_ASM(sysGuSetView);
+#endif
+
 INCLUDE_ASM(sysGuBeginFrame);
 INCLUDE_ASM(sysGuInit);
+
+#ifdef NON_MATCHING
+/* 34 of 110 words differ: 30 of 34 register-only (retail one more temp around the load pct block); n == 0 early return fixed the size; inner loop is sysUpdateVcount inlined */
+void sysGuSwapBuffers(void)
+{
+    s32 cpuEnd;
+    s32 gpuEnd;
+    s32 now;
+    s32 vcount;
+    s32 n;
+    s32 i;
+    s32 v;
+    s32 prev;
+
+    cpuEnd = sceKernelGetSystemTimeLow();
+    sceGuSync(0, 0);
+    gpuEnd = sceKernelGetSystemTimeLow();
+    sceDisplayWaitVblankCB();
+    sceGuSwapBuffers();
+    sysFrameCount++;
+    now = sceKernelGetSystemTimeLow();
+    vcount = sceDisplayGetVcount();
+    if (sysGuSwapLastVcount >= 0) {
+        sysGuSwapVblanks = vcount - sysGuSwapLastVcount;
+        sysCpuLoadPct = 100 * (cpuEnd - sysFrameStartTime) / 16667;
+        sysGpuLoadPct = 100 * (gpuEnd - sysFrameStartTime) / 16667;
+    }
+    sysFrameStartTime = now;
+    sysGuSwapLastVcount = vcount;
+    if (sysFrameInterval != 0 && !sysGetFlushPending()) {
+        v = sceDisplayGetVcount();
+        prev = sysFrameVcount;
+        sysFrameVcount = v;
+        sysFrameVblanks = v - prev;
+        n = (v - prev == 1) ? sysFrameInterval : sysFrameInterval - 1;
+        if (n == 0)
+            return;
+        for (i = 0; i < n; i++) {
+            do {
+                v = sceDisplayGetVcount();
+                prev = sysFrameVcount;
+                sysFrameVcount = v;
+                sysFrameVblanks = v - prev;
+            } while (v - prev != 1);
+            sysAddPlayTime(1);
+        }
+    }
+}
+#else
 INCLUDE_ASM(sysGuSwapBuffers);
+#endif
+
 INCLUDE_ASM(dbgOverlayDraw);
 INCLUDE_ASM(sysMemInitTables);
 
@@ -448,7 +559,27 @@ INCLUDE_ASM(drawSetScreenScalePct);
 INCLUDE_ASM(drawGetScreenScalePct);
 INCLUDE_ASM(drawSetScreenScale);
 INCLUDE_ASM(drawScaleScreenPos);
+
+#ifdef NON_MATCHING
+/* 2 of 21 words differ: loop end &drawCmdLayerTail[4096] is named drawCmdCursor in retail: same address, symbol only (idiom lui/addiu [next symbol]) */
+void drawCmdClearLayers(void)
+{
+    drawCmd_t **tail = drawCmdLayerTail;
+    drawCmd_t **head = drawCmdLayerHead;
+
+    drawCmdCount = 0;
+    drawCmdClearLayersUnreadC = 0;
+    drawCmdClearLayersUnreadB = 0;
+    drawCmdClearLayersUnread = 0;
+    do {
+        *tail++ = NULL;
+        *head++ = NULL;
+    } while (tail != &drawCmdLayerTail[4096]);
+}
+#else
 INCLUDE_ASM(drawCmdClearLayers);
+#endif
+
 INCLUDE_ASM(drawFreePicture);
 INCLUDE_ASM(drawSetPictureClut);
 
