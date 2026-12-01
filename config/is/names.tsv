@@ -6111,7 +6111,7 @@ func	08989cc4	fldBuildMapTiles	reader	refs=fldFindFloorEntry,fldSelectFloorStep,
 func	0898a4e4	fldSaveFloorState	reader	refs=fldEnterMap,fldMarkPlayerCell,qstTriggerPosExit
 func	0898a560	fldInitFloorState	reader	refs=fldLoadMap,fldEnterMap,floor
 func	0898a630	fldUpdateMapVisitProc	caller	caller=fldUpdateMapVisit;role=proc
-func	0898aa50	fldCalcMarkedCell	reader	refs=fldMarkPlayerCell,fldMarkedCellX
+func	0898aa50	fldCalcMarkedCell	reader	refs=fldMarkPlayerCell,sysModeFieldIndex
 func	0898ab7c	fldUnpackVisitBits	reader	refs=fldFindFloorEntry,fldSelectFloorStep,floor
 func	0898ad94	cmbLoadExitRoom	reader	refs=cmbGetExitEvent,cmbGetExitTarget,fldAllocMapWorkSmall
 func	0898b23c	cmbGetMapWork	stub	refs=cmbMapWork,cmbSetMapCellBits,cmbCheckWallExit
@@ -6125,7 +6125,7 @@ func	0898b354	menuDrawAreaMapCalc	caller	caller=menuDrawAreaMap;role=calc
 func	0898b3b8	fldGetFloorInfo	reader	refs=fldSelectFloorStep,fldSetFloor,menuWinUpdateMap
 func	0898b6ac	fldUpdateFloorVisited	reader	refs=fldStartEditPos,floor,fldCurMapBuf
 func	0898b888	fldFindFloorEntry	reader	refs=fldSetFloor,fldStepFloor,cmbMapWork
-func	0898b9e4	fldUpdateMapVisit	reader	refs=fldLoadMap,fldEnterMap,fldMarkedCellX
+func	0898b9e4	fldUpdateMapVisit	reader	refs=fldLoadMap,fldEnterMap,sysModeFieldIndex
 func	0898c138	sysRunRequestLoad	caller	caller=sysRunRequest;role=load
 func	0898c15c	fldSelectFloorStep	reader	refs=fldSelectFloorInput,cmbMapWork,floor
 func	0898c428	fldBuildCurFloor	reader	refs=fldStartEditPos,fldGetFloorInfo,cmbMapWork
@@ -25499,6 +25499,7 @@ data	08c998e2	fldBuildMapTilesBufUnused	unused	prev=fldBuildMapTilesBuf
 data	08c998e4	fldBuildMapTilesBufUnusedB	unused	prev=fldBuildMapTilesBufUnused
 data	08c998ea	fldBuildMapTilesBufUnusedC	unused	prev=fldBuildMapTilesBufUnusedB
 data	08c998ec	fldCalcMarkedCellBuf	accessor	accessor=fldCalcMarkedCell;role=buf
+data	08c99904	fldMarkedCellOffsets	reader	refs=fldCalcMarkedCell
 data	08c99964	cmbLoadExitRoomBufC	accessor	accessor=cmbLoadExitRoom;role=buf
 data	08c9996c	cmbLoadExitRoomBufD	accessor	accessor=cmbLoadExitRoom;role=buf
 data	08c99974	fldUpdateMapVisitBufB	accessor	accessor=fldUpdateMapVisit;role=buf
@@ -28038,10 +28039,6 @@ data	08d00cbc	fldFindFloorEntryUnread	unread	writer=fldFindFloorEntry
 data	08d00cc0	cmbMapWorkBackup	reader	refs=cmbSaveMapWork,cmbMapWork,cmbRestoreMapWork
 data	08d00cec	cmbMapWork	accessor	accessor=cmbGetMapWork
 data	08d00d18	sysModeFieldIndex	reader	refs=sysModeField
-data	08d00d1c	fldMarkedCellX	reader	refs=sysModeFieldIndex,fldMarkPlayerCell,fldGetMarkedCellX
-data	08d00d1d	fldMarkedCellY	reader	refs=sysModeFieldIndex,fldGetMarkedCellY
-data	08d00d24	fldFloorEntryTable	reader	refs=cmbLoadExitRoom,cmbMapWork,fldFindFloorEntry
-data	08d00d3c	cmbLoadExitRoomValueH	accessor	accessor=cmbLoadExitRoom;role=value
 data	08d00d48	fldPlayEncounterTransitionUnread	unread	writer=fldPlayEncounterTransition
 data	08d00d4c	fldPlayEncounterTransitionCountC	accessor	role=count
 data	08d00d54	fldPlayEncounterTransitionUnreadB	unread	writer=fldPlayEncounterTransition
@@ -32430,6 +32427,7 @@ data	08e93e64	fldPlayerTurnCount	reader	refs=fldCheckTurnInput,fldUpdatePlayerTu
 data	08e93e68	cmbScriptMode	reader	refs=cmbRunObjChain
 data	08e93e70	fldMapBits	reader	refs=fldCheckMapBit,cmbSetMapBit
 data	08e93e74	cmbRunMemberScriptFlagB	accessor	accessor=cmbRunMemberScript;role=flag
+data	08e93e84	fldMapTiles	reader	refs=fldBuildMapTiles
 data	08e99d04	sysModeCurrentBuf	reader	
 data	08e9a148	cmbResetRoomValueB	accessor	accessor=cmbResetRoom;role=value
 data	08e9a150	cmbBankLoadId	reader	
@@ -35447,7 +35445,6 @@ type	fldFadeSetParamsPtrD_t	fldFadeSetParamsPtrD_t	global	global=fldFadeSetParam
 type	fldFadeSetTargetWorkB_t	fldFadeSetTargetWorkB_t	accessor	accessor=fldFadeSetTarget
 type	fldFadeSetTargetWork_t	fldFadeSetTargetWork_t	accessor	accessor=fldFadeSetTarget
 type	fldFloorData_t	fldFloorData_t	layout	
-type	fldGetFloorInfoWorkB_t	fldGetFloorInfoWorkB_t	accessor	accessor=fldGetFloorInfo
 type	fldGetFloorInfoWorkC_t	fldGetFloorInfoWorkC_t	accessor	accessor=fldGetFloorInfo
 type	fldGetFloorInfoWorkD_t	fldGetFloorInfoWorkD_t	accessor	accessor=fldGetFloorInfo
 type	fldGetFloorInfoWork_t	fldGetFloorInfoWork_t	accessor	accessor=fldGetFloorInfo

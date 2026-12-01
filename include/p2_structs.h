@@ -147,21 +147,7 @@ typedef struct criFsGroupLoaderFinalizeWork_tag {
 
 #ifndef P2_EP
 #endif
-#ifndef P2_EP
-typedef struct cmbGetMapWork_tag {
-    u8 floor;
-    u8 pad_1[0x3];
-    s16 *tileAttrs;
-    u16 *cellBits;
-    u8 pad_c[0x4];
-    s32 areaMap;
-    u8 pad_14[0x8];
-    s32 *debugPosSelectPtr;
-    u8 width;
-    u8 height;
-    u8 pad_22[0x2];
-} cmbGetMapWork_t;  /* 0x24 */
-#else
+#ifdef P2_EP
 typedef struct cmbGetMapWork_tag {  /* EP cmbMapWork 8d91494 */
     u8 pad_0[0x4];
     s16 *tileAttrs;
@@ -3953,19 +3939,28 @@ typedef struct cmbSetRoomNameWork_tag {  /* record of unkWork8E9311C.field_24 */
     u8 pad_18[0x8];
 } cmbSetRoomNameWork_t;  /* 0x20 */
 #ifndef P2_EP
-typedef struct fldMapEvents_tag {  /* IS ptr 8e9311c */
+/* File offset in a map file until fldSetupFloor adds the map base (values below 0x08000000). */
+typedef u32 fldMapLink_t;
+#define FLD_MAP_LINK_IS_OFFSET(l) ((l) <= 0x08000000)
+#define FLD_MAP_LINK_FROM_PTR(p) ((fldMapLink_t)(p))
+#define FLD_EXITS_FROM_LINK(l) ((struct cmbExit_tag *)(l))
+#define FLD_EVENTS_FROM_LINK(l) ((fldMapEventsHdr_t *)(l))
+#define FLD_ROOMS_FROM_LINK(l) ((cmbSetRoomNameWork_t *)(l))
+
+typedef struct fldMapEvents_tag {  /* IS ptr 8e9311c; also the 0x28 byte floor record */
     u16 w;  /* 3 */
     u16 h;  /* 2 */
-    s16 valueC;
-    s16 flags;
+    u16 flagId;      /* 0x4 fldGetFloorInfo: sysGameWork flag bit; set means go to nextFloor */
+    u8 nextFloor;    /* 0x6 */
+    u8 pad_7;
     u8 pad_8[0x4];
     s32 indexB;  /* 2 */
     s32 index;  /* 2 */
     s32 cellInfo;  /* 5 */
     s32 valueD;  /* 3 */
-    struct cmbExit_tag *cmbExit;  /* 7 */
-    fldMapEventsHdr_t *hdr;  /* 20 */
-    cmbSetRoomNameWork_t *rooms;  /* 5 */
+    fldMapLink_t cmbExit;  /* 0x1c cmbExit_t records */
+    fldMapLink_t hdr;      /* 0x20 fldMapEventsHdr_t records */
+    fldMapLink_t rooms;    /* 0x24 cmbSetRoomNameWork_t records */
 } fldMapEvents_t;  /* 0x28 */
 #endif
 #ifdef P2_EP
@@ -4792,7 +4787,10 @@ typedef struct evtFadePair_tag {
     evtFadeWord_t w[2];
 } evtFadePair_t;  /* 0x8 */
 typedef struct evtInitFadeWork_tag {  /* point x, y, z */
-    evtFadePair_t d0;
+    union {
+        evtFadePair_t d0;
+        SVECTOR pos;
+    };
     struct evtInitFadeWork_tag *next;
 } evtInitFadeWork_t;  /* 0xc */
 /* evtFadeLoadLists file: 7 {count, offset} pairs, then the records of each list. List 0 records are a bare
@@ -6156,6 +6154,13 @@ typedef struct menuAreaMapWork_tag {
 } menuAreaMapWork_t;  /* 0xa0, dbgEditorFlag follows at 08d03ea8 */
 
 /* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
+typedef struct fldVisitBits_tag {  /* fldSetupFloor: fldSetupFloorValueD, &fldSetupFloorValueC, fldFloorPartSize, fldFloorPartOffset */
+    s32 offset;      /* 0x0 added to fldCurMapBuf */
+    u8 *flags;       /* 0x4 */
+    s32 *partSize;   /* 0x8 */
+    s32 *partOffset; /* 0xc fldBuildCurFloor: lw [floor] */
+} fldVisitBits_t;  /* 0x10; also fldLocation_t 0x1050 */
+
 typedef struct fldFloorState_tag {
     union {
         struct {
@@ -6166,16 +6171,24 @@ typedef struct fldFloorState_tag {
         };
         s32 id;  /* fldCalcMarkedCell: lw, xor 0x122A000A */
     };
-    s8 xB;
-    s8 yB;
-    u8 dir;
-    u8 pad_7[0x5];
-    fldMapHdr_t *floorEntryTable;
-    u8 *layerKind;
-    s32 pos[4];
-    u8 exitRoomValueH;
-    u8 pad_25[0x3];
-} fldFloorState_t;  /* 0x28 */
+    s8 xB;                     /* 0x04 marked cell */
+    s8 yB;                     /* 0x05 */
+    u8 dir;                    /* 0x06 */
+    u8 grid[4];                /* 0x07 lbu in fldUpdateMapVisitProc; [2], [3] are cell counts (x 100) */
+    u8 pad_b;
+    fldMapHdr_t *floorEntryTable;  /* 0x0c file base: record offsets are added to it */
+    fldMapEvents_t *floors;    /* 0x10 hdr + 0x34, stride 0x28 */
+    fldVisitBits_t visit;      /* 0x14 */
+    u8 floorCount;             /* 0x24 loop bound in fldGetFloorInfo */
+    u8 pad_25;
+    u16 view[4];               /* 0x26 0x120, 0x1f0, 0x16, 0xf from fldInitFloorState and cmbLoadExitRoom */
+    u8 pad_2e[0x2];
+} fldFloorState_t;  /* 0x30 */
+
+typedef struct fldCurMap_tag {  /* fldSetupFloor: hdr, then hdr + 0x34 */
+    fldMapHdr_t *hdr;
+    fldMapEvents_t *floors;
+} fldCurMap_t;  /* 0x8 */
 
 /* sceSs voice records, static IS 08d46da8 / EP 08dd0da4 [32] (_sceSsVoice_* index). */
 typedef struct ssVoice_tag {
@@ -7692,35 +7705,23 @@ typedef struct fldGetFloorInfoWork_tag {
     s32 heightValue;  /* 3 */
 } fldGetFloorInfoWork_t;  /* 0x30 */
 #else
-typedef struct fldGetFloorInfoWorkB_tag {
-    u8 w;  /* 1 */
-    u8 pad_1[0x1];
-    u8 h;  /* 1 */
-    u8 pad_3[0x9];
-    s32 index;  /* 1 */
-    s32 cellAttrs;  /* 1 */
-    u8 pad_14[0x8];
-    s32 indexC;  /* 1 */
-    s32 indexD;  /* 1 */
-    s32 indexE;  /* 1 */
-} fldGetFloorInfoWorkB_t;  /* 0x28 */
-
+/* fldGetFloorInfo(work, floor): record offsets + floorEntryTable (raw when negative); cmbMapWork, cmbMapWorkBackup. */
 typedef struct fldGetFloorInfoWork_tag {
-    u8 pad_0[0x1];
-    u8 floor;  /* 1 */
+    u8 request;          /* 0x00 floor asked for */
+    u8 floor;            /* 0x01 */
     u8 pad_2[0x2];
-    s16 *cellTiles;  /* 2 */
-    u16 *cellAttrs;  /* 2 */
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 2 */
-    fldGetFloorInfoWorkB_t * rec;  /* 2 */
-    u8 flags;  /* 1 */
-    u8 count;  /* 1 */
+    u16 *cellTiles;      /* 0x04 record +0x14; & 0x3f */
+    u16 *cellAttrs;      /* 0x08 record +0x10 */
+    u8 *floorValue;      /* 0x0c record +0x24 */
+    u8 *value;           /* 0x10 record +0x0c */
+    u8 *floorState;      /* 0x14 record +0x20 */
+    u8 *index;           /* 0x18 record +0x1c */
+    fldMapEvents_t *rec; /* 0x1c */
+    u8 width;            /* 0x20 */
+    u8 height;           /* 0x21 */
     u8 pad_22[0x2];
-    s32 unvisitedBelow;  /* 1 */
-    s32 unvisitedAbove;  /* 3 */
+    s32 unvisitedBelow;  /* 0x24 */
+    s32 unvisitedAbove;  /* 0x28 */
 } fldGetFloorInfoWork_t;  /* 0x2c */
 #endif
 
@@ -33499,10 +33500,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 field_48;  /* 0x48 sw10 */
     u8 fldMapBufStorage[0x1000];  /* 0x4c */
     s32 field_104c;  /* 0x104c sw2 */
-    s32 field_1050;  /* 0x1050 lw4 sw2 */
-    s32 field_1054;  /* 0x1054 lw4 sw2 */
-    s32 field_1058;  /* 0x1058 lw4 sw2 */
-    s32 field_105c;  /* 0x105c lw4 sw2 */
+    fldVisitBits_t visit;  /* 0x1050 */
     u8 *fldCurMapBuf;  /* 0x1060 lw16 sw8 */
     s32 field_1064;  /* 0x1064 sw4 */
     u8 cmbNameWork;  /* 0x1068 lbu6 sb2 */

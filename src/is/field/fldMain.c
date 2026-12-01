@@ -71,7 +71,7 @@ INCLUDE_ASM(fldSetupTempMapBuf);
 /* 18 of 20 words differ: 2D cell[layer][...] folds the -1 into the lhu offset; flat u16 cell with u32 layer local matches (header gap row, tmp/fldGetCellRoom.flat.c) */
 s32 fldGetCellRoom(s32 floor, s32 x, s32 y)
 {
-    u32 layer = fldCurMapHdr->layerCount - floor - 1;
+    u32 layer = fldCurMapHdr.hdr->layerCount - floor - 1;
 
     return fldFloorData->cell[layer][y * 96 + x] & 0x1F;
 }
@@ -773,18 +773,18 @@ void fldMapMarkCell(s32 x, s32 y)
         test = cell;
     }
     if ((test & 0x7FFF) == 0) {
-        bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+        bits = &fldMapBits[x / 8 + y * fldMapBitsStride];
         *bits |= fldCellBitMask[x % 8];
         return;
     }
     if ((cell & 0x6000) != 0) {
         if ((cell & 0x6000) != 0x2000) {
-            bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+            bits = &fldMapBits[x / 8 + y * fldMapBitsStride];
             *bits |= fldCellBitMask[x % 8];
             return;
         }
         if ((cell & 0x1C00) != 0x1400 && (cell & 0x1C00) != 0x1800) {
-            bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+            bits = &fldMapBits[x / 8 + y * fldMapBitsStride];
             *bits |= fldCellBitMask[x % 8];
         }
     }
@@ -963,7 +963,7 @@ void fldUpdateSceneUpdate(void)
                     if (cell & 0x6000) {
                         continue;
                     }
-                    if ((cell & 0x1000) && (fldMapBits[(x / 8) + (s8)y * fldMapBitsStride[0]] & fldBitMaskTable[x % 8])) {
+                    if ((cell & 0x1000) && (fldMapBits[(x / 8) + (s8)y * fldMapBitsStride] & fldBitMaskTable[x % 8])) {
                         fldMapWork->sceneCount[by * fldLocation.field_5 + bx + 44]++;
                         goto next_block;
                     }
@@ -1052,18 +1052,15 @@ INCLUDE_ASM(fldBuildMapTiles);
 /* 26 of 31 words differ: register allocation/load order differs; fldPlayerDir is its own symbol at 08e90368 (= cmbPlayerSprPos+0x3c), draft uses cmbPlayerSprPos.fldPlayerDir */
 void fldSaveFloorState(void)
 {
-    sysModeFieldIndex.layerKind = fldCurMapHdr->layerKind;
+    sysModeFieldIndex.floors = (fldMapEvents_t *)fldCurMapHdr.hdr->layerKind;
     sysModeFieldIndex.map = fldLocation.map;
     sysModeFieldIndex.floor = fldLocation.floor;
     sysModeFieldIndex.x = fldLocation.x;
     sysModeFieldIndex.y = fldLocation.y;
-    sysModeFieldIndex.pos[0] = fldLocation.field_1050;
-    sysModeFieldIndex.pos[1] = fldLocation.field_1054;
-    sysModeFieldIndex.pos[2] = fldLocation.field_1058;
-    sysModeFieldIndex.pos[3] = fldLocation.field_105c;
-    sysModeFieldIndex.exitRoomValueH = fldLocation.field_a;
+    sysModeFieldIndex.visit = fldLocation.visit;
+    sysModeFieldIndex.floorCount = fldLocation.field_a;
     sysModeFieldIndex.dir = cmbPlayerSprPos.fldPlayerDir;
-    sysModeFieldIndex.floorEntryTable = fldCurMapHdr;
+    sysModeFieldIndex.floorEntryTable = fldCurMapHdr.hdr;
 }
 #else
 INCLUDE_ASM(fldSaveFloorState);
@@ -1091,8 +1088,8 @@ void fldUnpackVisitBits(s32 a1)
     u8 *src;
 
     memset(fldVisitGrid, 0, 0x3400);
-    bytesPerRow = (cmbMapWork.flags >> 3) + ((cmbMapWork.flags & 7) != 0);
-    for (y = 0; y < cmbMapWork.count; y++) {
+    bytesPerRow = (cmbMapWork.width >> 3) + ((cmbMapWork.width & 7) != 0);
+    for (y = 0; y < cmbMapWork.height; y++) {
         src = (u8 *)a1 + y * bytesPerRow;
         for (i = 0; i < bytesPerRow; i++) {
             for (b = 0; b < 8; b++) {
@@ -1102,16 +1099,16 @@ void fldUnpackVisitBits(s32 a1)
             }
         }
     }
-    for (y = 0; y < cmbMapWork.count; y++) {
-        for (x = 0; x < cmbMapWork.flags; x++) {
-            if ((fldVisitGrid[y][x] & 1) && (cmbMapWork.cellTiles[x + y * cmbMapWork.flags] & 0x3F) != 0x3D) {
+    for (y = 0; y < cmbMapWork.height; y++) {
+        for (x = 0; x < cmbMapWork.width; x++) {
+            if ((fldVisitGrid[y][x] & 1) && (cmbMapWork.cellTiles[x + y * cmbMapWork.width] & 0x3F) != 0x3D) {
                 y1 = y + 4;
-                if (y1 >= cmbMapWork.count) {
-                    y1 = cmbMapWork.count - 1;
+                if (y1 >= cmbMapWork.height) {
+                    y1 = cmbMapWork.height - 1;
                 }
                 x1 = x + 4;
-                if (x1 >= cmbMapWork.flags) {
-                    x1 = cmbMapWork.flags - 1;
+                if (x1 >= cmbMapWork.width) {
+                    x1 = cmbMapWork.width - 1;
                 }
                 y0 = y - 4;
                 if (y0 < 0) {
@@ -1136,7 +1133,7 @@ INCLUDE_ASM(fldUnpackVisitBits);
 
 INCLUDE_ASM(cmbLoadExitRoom);
 
-cmbGetMapWork_t *cmbGetMapWork(void)
+fldGetFloorInfoWork_t *cmbGetMapWork(void)
 {
     return &cmbMapWork;
 }
@@ -1148,12 +1145,12 @@ fldFloorState_t *sysGetModeFieldIndex(void)
 
 s32 fldGetMarkedCellX(void)
 {
-    return fldMarkedCellX;
+    return sysModeFieldIndex.xB;
 }
 
 s32 fldGetMarkedCellY(void)
 {
-    return fldMarkedCellY[0];
+    return sysModeFieldIndex.yB;
 }
 
 void cmbSaveMapWork(void)
@@ -1170,14 +1167,14 @@ INCLUDE_ASM(fldClearFloorVisited);
 
 s32 menuDrawAreaMapCalc(u16 a1)
 {
-    u32 indexD;
+    fldMapLink_t link;
     u16 id;
 
-    indexD = cmbMapWork.rec->indexD;
-    if (indexD <= 0x8000000) {
-        indexD += (u32)fldFloorEntryTable;
+    link = cmbMapWork.rec->hdr;
+    if (FLD_MAP_LINK_IS_OFFSET(link)) {
+        link += FLD_MAP_LINK_FROM_PTR(sysModeFieldIndex.floorEntryTable);
     }
-    id = *(u16 *)(16 * (a1 & 0x3FF) + indexD);
+    id = FLD_EVENTS_FROM_LINK(link)[a1 & 0x3FF].flag;
     return (sysGameWork.flags[id >> 5] & (1 << id)) == 0;
 }
 

@@ -67,7 +67,7 @@ s32 sysClockGetElapsedSec(void);
 s32 sysClockGetElapsedFrames(void);
 char *sysGetGameBufEntry(s32 a1);
 char *sysGetGameBufEntryGet(s32 index);
-void *sysGetGameBufEntryLoad(s16 *);
+void sysGetGameBufEntryLoad(s16 *a1);
 void sysGameInit(void);
 void sysInitPlayClock(void);
 void sysPadInit(void);
@@ -259,7 +259,7 @@ void drawCmdCreateSpriteDstAlphaInit(s32 type, u32 layer, u32 color, u8 flip, f3
 s32 drawFreeAllPicturesProc(drawFreeAllPicturesWork_t *, u32, char, float, float);
 s32 drawFreeAllPicturesProcB(s32 p0, u32 p1, u32 p2, s32 p3, float p4, float p5, float p6, float p7, float p8, float p9);
 void drawFreeAllPictures(void);
-s32 drawFreeScenePictures(void);
+void drawFreeScenePictures(void);
 s32 drawLoadPicture(s32 index, const char *name, u32 size);
 s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3);
 void sndInitStreams(void);
@@ -297,6 +297,7 @@ s32 sndThreadBgm(SceSize args, s32 *argp);
 void dbgClearCharViewMode(void);
 s32 sndThreadBgmRet0(void);
 void sndThreadBgmNop(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+extern u8 sysGimTemplate_1[64];
 extern u32 sndStreamTable[1024];
 extern u32 sndStreamFuncTable[1024];
 extern u8 saveGzipData[328960];
@@ -368,7 +369,6 @@ extern saveData_t saveAutoBuf;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 sysGimTemplate_0[64];
-extern u8 sysGimTemplate_1[64];
 extern u8 fileDrmKey[16];
 extern f32 sysFlushDrawValueC;
 extern f32 D_08C11430[2];

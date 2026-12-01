@@ -514,10 +514,10 @@ INCLUDE_ASM(evtGetFadeWorkProc);
 
 #ifdef NON_MATCHING
 /* 43 of 108 words differ: 43 off: first 0x130 match (reg-only), projection t: retail computes dz*pz, then denominator, then madd dx*px; ours numerator first; len local and sum orders tried; proto fix SVECTOR */
-s32 evtGetFadeWorkProcB(SVECTOR **seg, SVECTOR *pos)
+s32 evtGetFadeWorkProcB(evtInitFadeWorkB_t *seg, SVECTOR *pos)
 {
-    SVECTOR *start = seg[0];
-    SVECTOR *end = seg[1];
+    SVECTOR *start = &seg->p0->pos;
+    SVECTOR *end = &seg->p1->pos;
     s32 y = pos->vy;
     s32 startDist, endDist;
     s32 dx, dz, len, t;
@@ -720,7 +720,7 @@ s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
     s32 pri;
 
     for (next = evtFadeWork->head1[a3].next; next != NULL; next = next->next) {
-        if (next->flag == 0 && evtGetFadeWorkProcB((SVECTOR **)next, (SVECTOR *)a1)) {
+        if (next->flag == 0 && evtGetFadeWorkProcB(next, (SVECTOR *)a1)) {
             break;
         }
     }
@@ -818,7 +818,7 @@ INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);
 
 #ifdef NON_MATCHING
 /* 92 of 99 words differ: same tail as fldObjCheckHitInRangeProcC; 92 off, retail computes head2[a3] offset before loading evtFadeWork, loop shape untried (do-while) */
-s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
+s32 dbgEditorMoveCharaProc(SVECTOR *a1, u8 a2, s32 a3)
 {
     evtInitFadeWorkC_t *next;
     evtInitFadeWork_t *p0;
@@ -834,11 +834,11 @@ s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3)
             continue;
         }
         p0 = next->p0;
-        if (p0->d0.w[0].h[1] < a1->y || a1->y < p0->d0.w[0].h[1] - 170) {
+        if (p0->pos.vy < a1->vy || a1->vy < p0->pos.vy - 170) {
             continue;
         }
-        dz = a1->z - p0->d0.w[1].h[0];
-        dx = a1->x - p0->d0.w[0].h[0];
+        dz = a1->vz - p0->pos.vz;
+        dx = a1->vx - p0->pos.vx;
         if (SquareRoot0(dz * dz + dx * dx) < next->radius + 32) {
             break;
         }
@@ -898,9 +898,9 @@ s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         }
         p0 = seg->p0;
         radius = seg->radius;
-        x = p0->d0.w[0].h[0];
-        z = p0->d0.w[1].h[0];
-        y = p0->d0.w[0].h[1];
+        x = p0->pos.vx;
+        z = p0->pos.vz;
+        y = p0->pos.vy;
         minX = (s16)(x + radius);
         maxX = (s16)(x - radius);
         if ((s16)(minX + 32) >= (s16)(maxX - 32)) {
@@ -991,9 +991,9 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         if (rect->flag) {
             continue;
         }
-        x0 = rect->p0->d0.w[0].h[0];
-        z0 = rect->p0->d0.w[1].h[0];
-        y = rect->p0->d0.w[0].h[1];
+        x0 = rect->p0->pos.vx;
+        z0 = rect->p0->pos.vz;
+        y = rect->p0->pos.vy;
         x1 = x0 + rect->d4.h[0];
         z1 = (s16)(z0 + rect->d4.h[1]);
         if (x0 <= x1) {
@@ -1095,7 +1095,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         count = work->count;
         while (next != NULL && count < 8) {
             for (i = 0; i < 4; i++) {
-                quad[i] = (next->p[i]->d0.w[1].h[0] << 16) | (u16)next->p[i]->d0.w[0].h[0];
+                quad[i] = (next->p[i]->pos.vz << 16) | (u16)next->p[i]->pos.vx;
             }
             ok = 1;
             for (i = 1; i <= 4; i++) {
@@ -1131,11 +1131,11 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     for (idx = 0; idx < work->count; idx++) {
         obj = work->charaObjPtr[idx];
         for (i = 0; i < 4; i++) {
-            tri[i] = (obj->p[i]->d0.w[1].h[0] << 16) | (u16)obj->p[i]->d0.w[0].h[0];
+            tri[i] = (obj->p[i]->pos.vz << 16) | (u16)obj->p[i]->pos.vx;
         }
-        bx = obj->p[0]->d0.w[0].h[0];
-        by = obj->p[0]->d0.w[0].h[1];
-        bz = obj->p[0]->d0.w[1].h[0];
+        bx = obj->p[0]->pos.vx;
+        by = obj->p[0]->pos.vy;
+        bz = obj->p[0]->pos.vz;
         pa = (s16 *)obj->p[1];
         pb = (s16 *)obj->p[2];
         ok = 1;
@@ -1231,10 +1231,10 @@ evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 
     for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
         p = node->p0;
-        if (p->d0.w[0].h[1] < a1->vy || a1->vy < p->d0.w[0].h[1] - 170)
+        if (p->pos.vy < a1->vy || a1->vy < p->pos.vy - 170)
             continue;
-        dz = a1->vz - p->d0.w[1].h[0];
-        dx = a1->vx - p->d0.w[0].h[0];
+        dz = a1->vz - p->pos.vz;
+        dx = a1->vx - p->pos.vx;
         dist = SquareRoot0(dz * dz + dx * dx);
         if (node->radius >= dist)
             break;

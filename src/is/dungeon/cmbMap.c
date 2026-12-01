@@ -399,7 +399,7 @@ INCLUDE_ASM(fldTexAnimApply);
 
 #ifdef NON_MATCHING
 /* 48 of 56 words differ: retest */
-void fldUpdateWarpFade(s32 a1)
+void fldUpdateWarpFade(fldPrimList_t *a1)
 {
     s32 active;
     s32 v;
@@ -1013,7 +1013,7 @@ INCLUDE_ASM(cmbSetMapBitRect);
 /* 18 of 158 words differ: (fldMapBits + i)[row*stride] shape fixes addr order; last block width/result reg, 18 words */
 s32 cmbSetMapCellBits(s16 *pos)
 {
-    cmbGetMapWork_t *work;
+    fldGetFloorInfoWork_t *work;
     s32 x;
     s32 y;
     s32 cx;
@@ -1027,20 +1027,20 @@ s32 cmbSetMapCellBits(s16 *pos)
     work = cmbGetMapWork();
     cx = x * 2;
     cy = y * 2;
-    cells = work->cellBits;
+    cells = work->cellAttrs;
     if (cells[cx + cy * work->width] != 0x8000) {
-        (fldMapBits + cx / 8)[cy * fldMapBitsStride[0]] |= cmbMapBitMaskCell[cx % 8];
+        (fldMapBits + cx / 8)[cy * fldMapBitsStride] |= cmbMapBitMaskCell[cx % 8];
     }
     row = &cells[cx];
     if (row[cy * work->width + 1] != 0x8000) {
-        (fldMapBits + (cx + 1) / 8)[cy * fldMapBitsStride[0]] |= cmbMapBitMaskCell[(cx + 1) % 8];
+        (fldMapBits + (cx + 1) / 8)[cy * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
     }
     if (row[(cy + 1) * work->width] != 0x8000) {
-        (fldMapBits + cx / 8)[(cy + 1) * fldMapBitsStride[0]] |= cmbMapBitMaskCell[cx % 8];
+        (fldMapBits + cx / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[cx % 8];
     }
     result = work->width;
     if (row[(cy + 1) * work->width + 1] != 0x8000) {
-        result = (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride[0]] |= cmbMapBitMaskCell[(cx + 1) % 8];
+        result = (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
     }
     return result;
 }
@@ -1084,7 +1084,7 @@ INCLUDE_ASM(cmbRunExitEntry);
 
 #ifdef NON_MATCHING
 /* 331 of 344 words differ: nonmatch 331 (15 reg-only): compiles on current headers but fldPlayerMove writes use a separate base: header gap proposal 31 (fldInitPlayerValueB members); cmbHitWork.w/h/areaA hold flags/area words (proposal 21 renames). Retail tests corner[3] with blez (<= 0), keeps dir as s8 plus an s32 index, and the kind 0x800 branch calls cmbGetMapWork twice; layout of the first dir decision differs (retail beqz vz with li s0,2 in the delay slot, ours bnez) */
-void cmbCheckWallExit(s32 arg)
+void cmbCheckWallExit(fldPlayerMove_t *a1)
 {
     s8 dir;
     s32 idx;
@@ -1099,7 +1099,7 @@ void cmbCheckWallExit(s32 arg)
     s32 px;
     s32 py;
     u8 *corner;
-    cmbGetMapWork_t *map;
+    fldGetFloorInfoWork_t *map;
 
     if (cmbHitWork.pos3.vx) {
         dir = 2;
@@ -1200,11 +1200,11 @@ void cmbCheckWallExit(s32 arg)
         if (py >= map->height) {
             py = (s16)(py - 1);
         }
-        if (map->cellBits[px + map->width * py] != 0x8000) {
-            fldMapBits[(s16)(px / 8) + fldMapBitsStride[0] * py] |= cmbMapBitMask[px % 8];
+        if (map->cellAttrs[px + map->width * py] != 0x8000) {
+            fldMapBits[(s16)(px / 8) + fldMapBitsStride * py] |= cmbMapBitMask[px % 8];
         }
         cmbExitByWall[0] = 1;
-        cmbRunExitEntry(&fldMapEvents->cmbExit[flags & 0x3FF], 2);
+        cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[flags & 0x3FF], 2);
         fldPlayerMove.z = 0;
         fldPlayerMove.pos = 0;
         fldPlayerMove.count = 0;
@@ -1256,11 +1256,11 @@ void cmbCheckWallExit(s32 arg)
         if (py >= map->height) {
             py = (s16)(py - 1);
         }
-        if (map->cellBits[px + map->width * py] != 0x8000) {
-            fldMapBits[(s16)(px / 8) + fldMapBitsStride[0] * py] |= cmbMapBitMask[px % 8];
+        if (map->cellAttrs[px + map->width * py] != 0x8000) {
+            fldMapBits[(s16)(px / 8) + fldMapBitsStride * py] |= cmbMapBitMask[px % 8];
         }
         cmbExitByWall[0] = 1;
-        cmbRunExitEntry(&fldMapEvents->cmbExit[flags & 0x3FF], 0);
+        cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[flags & 0x3FF], 0);
         fldPlayerMove.z = 0;
         fldPlayerMove.pos = 0;
         fldPlayerMove.count = 0;
@@ -1787,7 +1787,7 @@ void cmbLoadMapBanks(void)
             if ((cell & 0x1C00) != 0xC00) {
                 continue;
             }
-            bank = (u16)fldMapEvents->hdr[cell & 0x3FF].bank;
+            bank = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[cell & 0x3FF].bank;
             if (count > 0 && bank != (u16)cmbBanks[0]) {
                 i = 0;
                 if ((u16)cmbBanks[0] != 0xFFFF) {
@@ -1867,7 +1867,7 @@ void cmbSetMapChara(u8 index, s8 x, s8 z)
         rec = slot->rec;
         chara = &cmbCharas[rec];
         if (!chara->flag) {
-            cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)fldMapEvents->hdr[index].dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+            cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].dir, slot->bank, HIWORD(FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank), anim);
             slot = &cmbMapCharaSlots[index];
             slot->timer = 90;
             if (!fldLocation.sndEventSoundOn) {
@@ -1875,9 +1875,9 @@ void cmbSetMapChara(u8 index, s8 x, s8 z)
             }
             goto check;
         }
-        cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), chara->dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+        cmbSetChara(rec, slot->id, (x << 8) - 128, 128 - (z << 8), chara->dir, slot->bank, HIWORD(FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank), anim);
     } else {
-        cmbSetChara(slot->rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)fldMapEvents->hdr[index].dir, slot->bank, HIWORD(fldMapEvents->hdr[index].bank), anim);
+        cmbSetChara(slot->rec, slot->id, (x << 8) - 128, 128 - (z << 8), (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].dir, slot->bank, HIWORD(FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank), anim);
     }
     slot = &cmbMapCharaSlots[index];
     slot->timer = 90;
@@ -1912,7 +1912,7 @@ void cmbUpdateMapChara(u8 index, s8 x, s8 z)
 
     slot = &cmbMapCharaSlots[index];
     rec = slot->rec;
-    hdr = &fldMapEvents->hdr[index];
+    hdr = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index];
     flag = (u16)hdr->flag;
     if (rec == 0x3FFF) {
         if (flag == 0xFFFF || (sysGameWork.flags[flag >> 5] & (1 << flag)) == 0) {
