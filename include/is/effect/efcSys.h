@@ -87,7 +87,7 @@ s32 efcStartFieldEffectProcB(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6);
 s32 efcStartFieldEffectProcC(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, const char *a6);
 void efcStartFieldEffectProcD(s16 index);
 efcSlot_t *efcStartFieldEffect(s32 index, s32 a2, u8 a3, u8 *a4);
-void efcFieldPoolInit(efcFieldPoolInitWork_t *a1, s32 a2, s16 a3);
+void efcFieldPoolInit(efcFieldBlock_t *block, s32 a2, s16 a3);
 void efcFieldPoolInitUpdate(s16 a1, s16 a2);
 void efcFieldUpdateNodesProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *efcFieldPoolInitRun(efcField47Nodes_t *p0, s16 p1, s32 p2, s32 p3, s32 p4, u32 p5);

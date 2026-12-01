@@ -7244,74 +7244,6 @@ typedef struct efcWork89D2148P1C734_tag {
     u8 unused[0xd4c];
 } efcWork89D2148P1C734_t;  /* 0xd4c */
 
-typedef struct efcFieldPoolInitWork_tag {
-    s32 flags;
-    s32 selectValue;
-    s32 selectValueB;
-    u8 pad_c[0x5c];
-    s32 editorValue;
-    s32 editorValueB;
-    s32 editorValueC;
-    u8 pad_74[0x10];
-    s32 editorValueD;
-    s32 editorValueE;
-    s32 editorValueF;
-    s32 cameraMode;
-    s32 editorValueG;
-    u8 pad_98[0x4];
-    s32 editorValueH;
-    u8 pad_a0[0x24];
-    s32 editorValueI;
-    s32 editorValueJ;
-    u8 pad_cc[0x40];
-    s32 fieldPoolValue;  /* 2 */
-    struct efcFieldPoolInitWork_tag * fieldPoolValueB;  /* 2 */
-    s32 fieldPoolValueC;  /* 2 */
-    u8 pad_118[0xb8];
-    s32 editorValueK;
-    s32 editorValueL;
-    u8 editorValueLUnused[0x1c554];
-    s32 fieldPoolBuf;  /* 1 */
-    u8 fieldPoolBufUnused[0xda0];
-    void * screen;  /* 2 */
-    void * initScreen;  /* 2 */
-    void * projectToScreen;  /* 2 */
-    void * initProjectToScreen;  /* 2 */
-    void * nop;  /* 2 */
-    void * preNopX;  /* 2 */
-    void * preNopY;  /* 2 */
-    u8 preNopYUnused[0x2e];
-    u16 fieldPoolValueD;  /* 2 */
-    u16 fieldPoolValueE;  /* 2 */
-    u8 valueEUnused[0x28a];
-    u16 scale;  /* 1 */
-    u16 fieldPoolValueF;  /* 1 */
-    u16 fieldPoolValueG;  /* 1 */
-    u16 fieldPoolValueH;  /* 1 */
-    u8 pad_1d7b0[0x8];
-    s32 scaleB;  /* 1 */
-    s32 fieldPoolValueI;  /* 1 */
-    s32 scaleC;  /* 1 */
-    s32 fieldPoolValueJ;  /* 1 */
-    s32 scaleD;  /* 1 */
-    s32 fieldPoolValueK;  /* 1 */
-    s32 fieldPoolValueL;  /* 1 */
-    s32 fieldPoolValueM;  /* 1 */
-    s32 fieldPoolValueX;  /* 1 */
-    s32 fieldPoolValueY;  /* 1 */
-    s32 scaleF;  /* 1 */
-    s32 fieldPoolValueN;  /* 1 */
-    s32 scaleE;  /* 1 */
-    s32 fieldPoolValueO;  /* 1 */
-    s32 fieldPoolValueP;  /* 1 */
-    s32 fieldPoolValueQ;  /* 1 */
-    void * fieldPoolValueR;  /* 2 */
-    s32 valueBG;  /* 1 */
-    u8 pad_1d800[0x1010];
-    s32 fieldPoolInitBuf;  /* 1 */
-    u8 initBufUnused[0x5bd0];
-} efcFieldPoolInitWork_t;  /* 0x243e4 */
-
 typedef struct cmbDrawSprObjWorkC_tag {
     s32 value;  /* 4 */
     u8 pad_4[0xa];
@@ -42076,7 +42008,28 @@ typedef struct efcFieldList_tag {
     efcFieldXform_t xforms[2][16];  /* 0x1c: efcCheckRunningRetProc [a2][a1], per slot index */
     efcFieldXform_t xformsB[16];  /* 0x41c: efcField39UpdateTrail, efcField02Update */
     u8 states[16];  /* 0x61c lbu: efcField01UpdateSprite, per slot index */
-} efcFieldList_t;  /* 0x62c, at +0x100 of the 0x2ac74 efc block; the efcInitFieldSys areas after it are not modeled */
+} efcFieldList_t;  /* 0x62c */
+#endif
+#ifndef P2_EP
+/* efc block from evtWorkInit, set up by efcFieldPoolInit; field47 is efcField47Work (a header and 16 records of
+   0x54, whose +0x50 points at field47Recs); recPoolData and workPoolData are laid out by efcInitRecPool and
+   efcInitWorkPool. */
+typedef struct efcFieldBlock_tag {
+    efcFieldNode_t nodes[16];
+    efcFieldList_t list;  /* 0x100 efcFieldPool */
+    u8 pad_72c[0xc000];
+    u8 sysBuf[0x10000];  /* efcInitFieldSys a1, 16 entries */
+    efcSys_t sys;  /* 0x1c72c */
+    u8 pad_1d550[0x258];
+    u8 field47[17][0x54];  /* 0x1d7a8 */
+    u8 field47Recs[16][0xa8];
+    u8 pad_1e7bc[0x54];
+    efcRecPool_t recPool;  /* 0x1e810 */
+    u8 recPoolData[8 * 0x7c + 0x100 * 0x50];
+    efcWorkPool_t workPool;  /* 0x23c1c */
+    u8 workPoolData[0x40 * 0x70 + 0x100 * 0x1c];
+    u8 tail[0x382c];
+} efcFieldBlock_t;  /* 0x2ac74 */
 #endif
 
 #ifndef P2_EP
