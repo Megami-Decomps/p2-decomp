@@ -7724,13 +7724,22 @@ typedef struct qstDrawSceneSummaryWork_tag {
     u16 bufB;  /* 2 */
 } qstDrawSceneSummaryWork_t;  /* 0x14 */
 
+/* Message lists link blocks through integer words (retail reloads list tails after link stores, so the links
+   are not pointers to gcc's alias analysis). A tail word holds the address of the last link word. */
+typedef u32 evtMesLink_t;  /* -1 ends a list */
+#define EVTMES_LINK_END ((evtMesLink_t)-1)
+#define EVTMES_LINK_FROM_BLOCK(p) ((evtMesLink_t)(p))
+#define EVTMES_LINK_FROM_SLOT(p) ((evtMesLink_t)(p))
+#define EVTMES_BLOCK_FROM_LINK(l) ((evtMesBlock_t *)(l))
+#define EVTMES_SLOT_FROM_LINK(l) ((evtMesLink_t *)(l))
+
 typedef struct evtMesBlock_tag {
-    struct evtMesBlock_tag *next;  /* 0x0; -1 ends the free list */
+    evtMesLink_t next;  /* 0x0 */
 } evtMesBlock_t;  /* 0x4, first word of every pooled block */
 
 
 typedef struct cmbTextWork_tag {
-    struct cmbTextWork_tag *next;  /* 0x0 evtMesTextList or window command list link */
+    evtMesLink_t next;  /* 0x0 evtMesTextList or window command list link */
     u8 kind;  /* 0x4 sb 0 when linked into a window */
     u8 pad_5[0x3];
     u16 count;  /* 0x8 glyphs; evtMesTextAppend adds */
@@ -7739,11 +7748,11 @@ typedef struct cmbTextWork_tag {
     u16 speed;  /* 0xe countdown reload, evtMesTextSetSpeed */
     u16 x;  /* 0x10 */
     u16 y;  /* 0x12 */
-    evtMesBlock_t *head[2];  /* 0x14 per evtMesBufIndex */
-    evtMesBlock_t **tail[2];  /* 0x1c */
-    evtMesBlock_t *glyphHead[2];  /* 0x24 */
-    evtMesBlock_t **glyphTail[2];  /* 0x2c */
-    evtMesBlock_t *block[2];  /* 0x34 freed with the text */
+    evtMesLink_t head[2];  /* 0x14 per evtMesBufIndex */
+    evtMesLink_t tail[2];  /* 0x1c address of the last link word */
+    evtMesLink_t glyphHead[2];  /* 0x24 */
+    evtMesLink_t glyphTail[2];  /* 0x2c */
+    evtMesLink_t block[2];  /* 0x34 freed with the text */
     s32 active;  /* 0x3c sw 1: evtMesTextAdd; 0 frees in evtMesUpdateTexts */
     u8 pad_40[0x8];
 } cmbTextWork_t;  /* 0x48 */
@@ -10518,7 +10527,7 @@ typedef struct emtSpot_tag {
 typedef void (*emtSpotFunc)(emtSpot_t *);
 
 typedef struct evtMesWin_tag {
-    evtMesBlock_t *next;  /* 0x0 first node of the window's command list, -1 ends */
+    evtMesLink_t next;  /* 0x0 first node of the window's command list */
     u8 kind;  /* 0x4 sb -1: evtMesWinCreate */
     u8 pad_5[0x3];
     s32 ot;  /* 0x8 evtMesWinMem[0] */
@@ -10544,7 +10553,7 @@ typedef struct evtMesWin_tag {
 } evtMesWin_t;  /* 0x48 */
 
 typedef struct evtMesCmd_tag {
-    evtMesBlock_t *next;  /* 0x0 */
+    evtMesLink_t next;  /* 0x0 */
     u8 kind;  /* 0x4 control code: 2 NewPage, 3 End, 5 Wait */
     u8 pad_5[0x3];
     s32 value;  /* 0x8 code argument (wait frames) or 0 */
@@ -22595,7 +22604,7 @@ typedef struct unkWork88D846CP14_tag {
 #endif
 
 typedef struct evtMesPoolInitWork_tag {  /* IS evtMesPool 08cede5c: message block pool head */
-    evtMesBlock_t *next;  /* 0x0 lw/sw: Init, Alloc, Free; -1 ends */
+    evtMesLink_t next;  /* 0x0 lw/sw: Init, Alloc, Free */
     s32 count;  /* 0x4 lw/sw: free blocks */
     u32 blockSize;  /* 0x8 sw: Init */
 } evtMesPoolInitWork_t;  /* 0xc */
