@@ -1,6 +1,8 @@
 #include "common.h"
 #include "dungeon/cmbMap.h"
+#include "event/evtModelList.h"
 #include "field/fldBg.h"
+#include "lib/libc/libc.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "section/bss_0001.h"
@@ -14,7 +16,16 @@ INCLUDE_ASM(dbgEditSaveEmkProc);
 INCLUDE_ASM(mapDrawBgObj);
 INCLUDE_ASM(evtDrawBgObjs);
 INCLUDE_ASM(evtInitBgEntries);
-INCLUDE_ASM(evtInitBgEntriesProc);
+
+void evtInitBgEntriesProc(void)
+{
+    s32 i;
+
+    for (i = 0; i < 10; i++) {
+        evtFindPoolObjDraw(i, 0, i + 480, 256, 1);
+    }
+}
+
 INCLUDE_ASM(evtInitBgEntriesProcB);
 INCLUDE_ASM(evtInitBgEntriesProcC);
 INCLUDE_ASM(fldStartRasterDraw);
@@ -23,7 +34,12 @@ INCLUDE_ASM(fldStartRasterProcB);
 INCLUDE_ASM(fldStartRasterSet);
 INCLUDE_ASM(fldStartRasterProcC);
 INCLUDE_ASM(fldStartRasterProcD);
-INCLUDE_ASM(evtWorkInitInit);
+
+void evtWorkInitInit(void)
+{
+    memset(&fldRasterOn, 0, 0xC08u);
+    fldRasterOn[0] = 0;
+}
 
 void evtDrawProc(void)
 {

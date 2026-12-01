@@ -71,10 +71,52 @@ void fldCmd_MOVIE2MMP_t3(u32 *a1, u8 *a2)
   *a2 = 3;
 }
 
-INCLUDE_ASM(fldFadeInitWork);
+void fldFadeInitWork(fldFadeSetParamsPtrC_t *fadeWork8CEDF08, s32 a2, s32 a3)
+{
+    fldFadeSetParamsPtrC = fadeWork8CEDF08;
+    fldFadeSetParamsPtrD = (fldFadeSetParamsPtrD_t *)fadeWork8CEDF08;
+    fadeWork8CEDF08->value = 0;
+    fadeWork8CEDF08->buf = a2;
+    fadeWork8CEDF08->bufEnd = a2 + 4 * a3;
+}
+
 INCLUDE_ASM(dbgEventSelectInitDraw);
+
+#ifdef NON_MATCHING
+/* 1 of 5 words differ: 1 word: tail j goes to func_0880B498 (alabel in drawFadeSetParams, not the function symbol); draft otherwise exact */
+s32 fldFadeSetParamsProc(s32 a1)
+{
+    return drawFadeSetParams(0, 255, a1, 0x21);
+}
+#else
 INCLUDE_ASM(fldFadeSetParamsProc);
+#endif
+
+#ifdef NON_MATCHING
+/* 23 of 25 words differ: proto per proof row */
+void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
+{
+    fldFadeSetTargetWork_t *target;
+
+    target = (fldFadeSetTargetWork_t *)fldFadeSetParamsPtrC->pad_c;
+    fldFadeSetParamsPtrD->target = target;
+    target->g = (u32)a3 >> 8;
+    target->b = (u32)a3 >> 16;
+    target->outsideG = (u32)a4 >> 8;
+    target->outsideB = (u32)a4 >> 16;
+    target->r = a3;
+    target->outsideR = a4;
+    target->flags = a5;
+    fldFadeSetParamsPtrC->valueD = a1;
+    fldFadeSetParamsPtrC->valueE = a2;
+    target->outsideFade = 0;
+    fldFadeSetParamsValueB = a5;
+    target->fade = 0;
+}
+#else
 INCLUDE_ASM(fldFadeSetParams);
+#endif
+
 INCLUDE_ASM(fldFadeCheckBusy);
 INCLUDE_ASM(fldFadeSetTargetProc);
 INCLUDE_ASM(fldFadeSetTarget);
@@ -301,7 +343,54 @@ INCLUDE_ASM(fldSpriteFind);
 INCLUDE_ASM(fldSpriteSet);
 INCLUDE_ASM(fldSpriteStartBlink);
 INCLUDE_ASM(fldSpriteStopBlink);
-INCLUDE_ASM(evtInitFadeWork);
+
+void evtInitFadeWork(evtFadeWork_t *fadeWork8CEDF28)
+{
+
+  evtFadeWork = fadeWork8CEDF28;
+  fadeWork8CEDF28->free0 = evtPoolInit(fadeWork8CEDF28->pool0, 0x1800u, 12);
+  fadeWork8CEDF28->cur0[1] = &fadeWork8CEDF28->head0[1];
+  fadeWork8CEDF28->head0[0].next = 0;
+  fadeWork8CEDF28->cur0[0] = fadeWork8CEDF28;
+  fadeWork8CEDF28->head0[1].next = 0;
+  fadeWork8CEDF28->free1 = evtPoolInit(fadeWork8CEDF28->pool1, 0x900u, 24);
+  fadeWork8CEDF28->cur1[0] = fadeWork8CEDF28->head1;
+  fadeWork8CEDF28->cur1[1] = &fadeWork8CEDF28->head1[1];
+  fadeWork8CEDF28->head1[0].next = 0;
+  fadeWork8CEDF28->head1[1].next = 0;
+  fadeWork8CEDF28->free2 = evtPoolInit(fadeWork8CEDF28->pool2, 0x600u, 24);
+  fadeWork8CEDF28->cur2[0] = fadeWork8CEDF28->head2;
+  fadeWork8CEDF28->cur2[1] = &fadeWork8CEDF28->head2[1];
+  fadeWork8CEDF28->head2[0].next = 0;
+  fadeWork8CEDF28->head2[1].next = 0;
+  fadeWork8CEDF28->free3 = evtPoolInit(fadeWork8CEDF28->pool3, 0x600u, 24);
+  fadeWork8CEDF28->cur3[0] = fadeWork8CEDF28->head3;
+  fadeWork8CEDF28->cur3[1] = &fadeWork8CEDF28->head3[1];
+  fadeWork8CEDF28->head3[0].next = 0;
+  fadeWork8CEDF28->head3[1].next = 0;
+  fadeWork8CEDF28->free4 = evtPoolInit(fadeWork8CEDF28->pool4, 0x380u, 28);
+  fadeWork8CEDF28->cur4[0] = fadeWork8CEDF28->head4;
+  fadeWork8CEDF28->cur4[1] = &fadeWork8CEDF28->head4[1];
+  fadeWork8CEDF28->head4[0].next = 0;
+  fadeWork8CEDF28->head4[1].next = 0;
+  fadeWork8CEDF28->count = 0;
+  fadeWork8CEDF28->free5 = evtPoolInit(fadeWork8CEDF28->pool5, 0x280u, 20);
+  fadeWork8CEDF28->cur5[0] = fadeWork8CEDF28->head5;
+  fadeWork8CEDF28->cur5[1] = &fadeWork8CEDF28->head5[1];
+  fadeWork8CEDF28->head5[0].next = 0;
+  fadeWork8CEDF28->head5[1].next = 0;
+  fadeWork8CEDF28->free6 = evtPoolInit(
+                                                   fadeWork8CEDF28->pool6,
+                                                   0x380u,
+                                                   28);
+  fadeWork8CEDF28->cur6[0] = fadeWork8CEDF28->head6;
+  fadeWork8CEDF28->cur6[1] = &fadeWork8CEDF28->head6[1];
+  fadeWork8CEDF28->head6[0].next = 0;
+  fadeWork8CEDF28->head6[1].next = 0;
+  fadeWork8CEDF28->buf[1] = 0;
+  fadeWork8CEDF28->buf[0] = 0;
+  fadeWork8CEDF28->workBufIndex = 0;
+}
 
 void evtStartScriptsSet(void)
 {
