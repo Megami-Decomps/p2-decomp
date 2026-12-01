@@ -55,7 +55,7 @@ drawCmd_t *mapInitModelWorkGet(s16 flags);
 void mapInitModelWork(mapInitModelWork_t *a1, mapModelData_t *a2);
 void mapInitModelWorkNop(void);
 void mapMakeRotMatrixPreNop(void);
-void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, s32 a5);
+void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, ScePspFMatrix4 *a5);
 void mapModelStartMove(mapModelStartMoveWork_t *a1, s32 a2, s32 a3, s32 a4, s32 a5, u8 *a6);
 void fldMdlStopMove(fldMdlStopRotWork_t *a1);
 void mapModelStartRot(mapModelStartRotWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, u8 *a7);
@@ -160,6 +160,7 @@ extern u32 mapTexSize;
 extern void *mapEmkData;
 extern s32 mapMarkerState;
 extern s32 mapCursorState;
+extern mapPrimCtx_t mapPrimCtx;
 extern u8 *mapModelWorkPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -203,7 +204,6 @@ extern u16 mapCursorNextPos[4];
 extern s32 mapCursorVisible;
 extern s32 mapBgId;
 extern s32 mapRoomId;
-extern s16 mapPrimCtx[2048];
 extern s32 mapPrimPoolReady;
 extern s32 mapPrimPoolSize;
 extern s32 mapPrimPoolNext;

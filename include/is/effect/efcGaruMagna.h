@@ -32,7 +32,7 @@ s32 efcMagnaraUpdateShard(efcMagnaraUpdateShardWork_t *);
 s32 efcSkillMagnara(efcSys_t *);
 s32 efcMagnaraUpdateHit(efcObj_t *);
 void efcMagnadyneRotateVec(s32 len, s32 height, s16 *rot, s16 *out);
-s32 efcMagnadyneInitHit(efcMagnadyneHit_t *);
+s32 efcMagnadyneInitHit(efcMagnadyneHit_t *a1);
 s32 efcMagnadyneInitShard(efcMagnadyneInitShardWork_t *);
 s32 efcMagnadyneUpdateShard(efcMagnadyneUpdateShardWork_t *);
 s32 efcSkillMagnadyne(efcSys_t *);

@@ -88,7 +88,7 @@ void fldCmdTableProcId54(s32 *a1, u8 *a2);
 void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2);
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2);
 void fldCmd_ANIMEOFF(s32 *a1, u8 *a2);
-void fldCmd_MUKI(fldCmdMUKIWork_t *, u8 *);
+void fldCmd_MUKI(fldCmdMUKIWork_t *a1, u8 *a2);
 void fldCmd_MUKI8(s32 *a1, u8 *a2);
 void fldCmd_KAO(s32 *a1, u8 *a2);
 void fldCmd_ALLMUKI(s32 *a1, u8 *a2);

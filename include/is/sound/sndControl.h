@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 sndThreadSndp(SceSize args, void *argp);
+s32 sndThreadSndp(void);
 void sndInit(void);
 s32 sndInitRet0(void);
 s32 sndResetSeVolumePreRet0(void);

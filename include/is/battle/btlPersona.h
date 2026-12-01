@@ -51,7 +51,7 @@ void btlOptionInitLayout(void);
 s32 btlOptionShow(void);
 s32 btlOptionSetRow(s32 row, s32 choice);
 s32 btlOptionHide(void);
-s32 btlPersonaPicLoadCallback(btlPersonaPicLoadCallbackWorkB_t *, btlPersonaPicLoadCallbackWork_t *);
+s32 btlPersonaPicLoadCallback(btlPersonaPicLoadCallbackWorkB_t *a1, btlPersonaPicLoadCallbackWork_t *a2);
 void btlPersonaPicRequestLoad(s16 x, s16 y, s16 clutX, s16 clutY, s16 persona);
 s32 btlDrawResetPrimPtr(void);
 s32 btlCmdListCheck_NoFilteredUnits();

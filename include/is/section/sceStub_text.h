@@ -155,7 +155,7 @@ s32 sceMpegAvcCsc(SceMpeg *mpeg, void *sourceAddr, void *rangeAddr, s32 frameWid
 SceInt32 sceMpegRingbufferConstruct(SceMpegRingbuffer *Ringbuffer, SceInt32 iPackets, ScePVoid pData, SceInt32 iSize, sceMpegRingbufferCB Callback, ScePVoid pCBparam);
 SceMpegStream *sceMpegRegistStream(SceMpeg *Mpeg, SceInt32 iStreamID, SceInt32 iUnk);
 u32 sceMpegAvcDecodeFlush(u32 mpeg);
-SceVoid sceMpegUnRegistStream(SceMpeg Mpeg, SceMpegStream *pStream);
+SceVoid sceMpegUnRegistStream(SceMpeg *Mpeg, SceMpegStream *pStream);
 SceVoid sceMpegDelete(SceMpeg *Mpeg);
 SceInt32 sceMpegQueryStreamSize(ScePVoid pBuffer, SceInt32 *iSize);
 u32 sceMpegAvcInitYCbCr(u32 mpeg, s32 mode, s32 width, s32 height, void *ycbcr_addr);

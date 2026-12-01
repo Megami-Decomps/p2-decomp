@@ -43,7 +43,7 @@ s32 fldGetMapReady(void);
 s32 *qstGetEditPos(void);
 void fldSetCursorDrawMode(s32 a1);
 void qstDrawInfoPanelDraw(u32 a1, u32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
-s32 *qstSetMapCursor(s32 a1, s32 a2);
+void qstSetMapCursor(s32 x, s32 y);
 void qstGetPos(u32 *a1, u32 *a2);
 s32 *qstSetPos(u16, s16);
 void qstSetPosSet(s32 a1, s32 a2, s32 a3, s32 a4);
@@ -90,6 +90,7 @@ s32 fldDrawAutoMap(void);
 void menuDrawAreaInfo(void);
 extern menuAreaInfoLayout_t menuAreaInfoLayout;
 extern s32 menuAreaInfoTitleLayout[18];
+extern s32 menuDrawAreaMapValueD[10][6];
 extern u8 fldMapBitMasks[8];
 extern u32 fldPlaceNameGlyphs[256];
 extern char menuAreaInfoText_CurrentArea[24];
@@ -114,13 +115,12 @@ extern s32 (*fldLeaveMapFunc)(void);
 extern s32 qstPosCount;
 extern menuPlaceName_t menuPlaceNameShown;
 extern s32 menuPlaceNameX;
-extern s32 menuWinModes[][4];
+extern s32 menuWinModes[3][4];
+extern menuAreaMarker_t menuAreaMarkers[7];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 menuDrawAreaInfoValueB[10];
 extern s32 menuDrawAreaMapValueC[85];
-extern s32 menuDrawAreaMapValueD[6];
-extern u8 menuDrawAreaMapBuf[216];
 extern s32 fldGetMapTileKindValue[6];
 extern u8 fldGetMapTileKindBuf[72];
 extern u8 menuDrawAreaMapIconBuf[216];
@@ -146,6 +146,5 @@ extern f32 fldDebugWarpX;
 extern s32 menuResetWinModesFlagD;
 extern s32 menuResetWinModesFlagE;
 extern s8 fldDebugWarpFlag[4];
-extern u8 menuResetWinModesFlagF[104];
 
 #endif

@@ -6,10 +6,10 @@
 
 void evtTkEffectPoolInit(evtTkEffectPool_t *a1);
 void evtDrawTkEffects(void);
-s32 evtTkEffectFind(s16 a1);
+fldCmdWaitTkEffectWork_t *evtTkEffectFind(s16 a1);
 s32 evtTkEffectLoadFile(u32 a1, u32 a2);
 void evtTkEffectStartLoad(s32 index, s32 (*a2)(u32, u32));
-s32 evtTkEffectStart(s16 a1, s16 a2, s16 a3, s16 a4, char a5, u8 *a6);
+s32 evtTkEffectStart(s32 a1, s16 a2, s16 a3, s16 a4, s32 a5, u8 *a6);
 void evtTkEffectStop(s16 a1);
 s32 evtTkEffectLoad(s32 index, u8 *a2);
 s32 evtTkEffectCreate(void);

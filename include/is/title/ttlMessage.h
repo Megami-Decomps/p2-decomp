@@ -11,9 +11,9 @@ void ttlMessageInit(s32 a1, char *a2);
 s32 ttlGetMessageWork();
 void ttlMessageDrawPrompts(s32 a1);
 void *ttlMessageFree(void);
-void ttlTextListBuild(s32 a1, s32 a2);
+void ttlTextListBuild(void);
 void ttlNameEntryConfirm(void);
-void ttlMessageSetKeyText(s32 a1, s32 a2);
+void ttlMessageSetKeyText(u8 *a1, s32 a2);
 void ttlMessageUpdateInput(void);
 void ttlMessageEnd(void);
 s32 ttlMessageRun(s32, char *);
@@ -33,7 +33,7 @@ extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
 extern u8 ttlEntryBuf;
 extern ttlMessageWork_t ttlMessageWork;
-extern u32 ttlBufTimer;
+extern s32 ttlBufTimer;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 ttlMessageDrawValueB[5];

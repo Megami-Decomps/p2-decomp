@@ -12,7 +12,7 @@ s32 sceVfpuMatrix4GetTransfer(sceVfpuMatrix4GetTransferWork_t *a1, sceVfpuMatrix
 s32 sceVfpuMatrix4Apply(s32 a1, ScePspFMatrix4 *a2, s32 a3);
 ScePspFMatrix4 *sceVfpuMatrix4Mul(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, const ScePspFMatrix4 *pm2);
 s32 sceVfpuMatrix4HomogeneousTransform(s32 a1, s32 a2, s32 a3);
-void sceVfpuMatrix4Mul3(s32 a1, s32 a2, ScePspFMatrix4 *scePspFMatrix4);
+void sceVfpuMatrix4Mul3(ScePspFMatrix4 *a1, ScePspFMatrix4 *a2, ScePspFMatrix4 *a3);
 ScePspFMatrix4 *sceVfpuMatrix4Scale(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, float s);
 s32 sceVfpuMatrix4Transpose(s32 a1, s32 a2);
 s32 sceVfpu_Matrix4InverseOrtho(s32 a1, s32 a2);

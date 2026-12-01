@@ -218,9 +218,9 @@ void fldCmdGETDISTANSGet(s32 a1, s32 a2)
 
 #ifdef NON_MATCHING
 /* 158 of 188 words differ: branchy: Hex-Rays gotos (animeDirLock odd-dir flip) merged into one structure; word count 155 off, shape not tuned */
-void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
+void fldObjSetAnimeDir(fldDrawObjsWork_t *a1)
 {
-    fldObjSetAnimeDirWork_t *parent;
+    fldObjSprites_t *parent;
     sprObj_t *obj;
     sprObj_t *sub;
     s32 rot;
@@ -235,13 +235,13 @@ void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
         return;
     }
     parent = a1->parent;
-    obj = &fldCharaSprPool->obj[(s16)a1->index];
+    obj = &fldCharaSprPool->obj[(s16)a1->objIndex];
     rot = dbgCameraMode.fldCameraRotY;
     anime = a1->anime;
     if (parent) {
         rot = (s16)(dbgCameraMode.fldCameraRotY - parent->flags);
     }
-    dir = (a1->dirFromVector - (((rot + 128) / 512) % 8) + 8) % 8;
+    dir = (a1->dir - (((rot + 128) / 512) % 8) + 8) % 8;
     if (a1->fixedDir != -1) {
         dir = a1->fixedDir;
     }
@@ -264,7 +264,7 @@ void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
         obj->flags &= ~8;
     }
     if (a1->animeSet == -1) {
-        if (a1->bankSlot && a1->bankSlot->value == 1) {
+        if (a1->bankSlot && a1->bankSlot->common == 1) {
             anime = (u8)anime % 36;
         }
         entry = 2 * anime + fldObjAnimeDirOffsets[half];
@@ -273,7 +273,7 @@ void fldObjSetAnimeDir(fldLoadCharaBankWork_t *a1)
     } else {
         v = fldObjAnimeTable[8 * a1->animeSet + dir];
         obj->flags = (obj->flags & ~8) | ((v >> 8) & 8);
-        if (a1->bankSlot && a1->bankSlot->value == 1) {
+        if (a1->bankSlot && a1->bankSlot->common == 1) {
             v = (u8)v % 36;
         }
         entry = 2 * v + ((fldObjAnimeTable[8 * a1->animeSet + dir] >> 8) & 1);
@@ -624,9 +624,9 @@ void fldCmdKAOProc(char *a1, s32 index)
 
     if (a1) {
         v = dir[index];
-        fldObjSetAnime((fldLoadCharaBankWork_t *)a1, v, 1);
+        fldObjSetAnime((fldDrawObjsWork_t *)a1, v, 1);
         a1[1] = v;
-        fldObjSetAnimeDir((fldLoadCharaBankWork_t *)a1);
+        fldObjSetAnimeDir((fldDrawObjsWork_t *)a1);
     }
 }
 #else

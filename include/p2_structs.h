@@ -128,7 +128,8 @@ typedef struct criFsGroupLoaderFinalizeWork_tag {
 #endif
 #ifndef P2_EP
 typedef struct cmbGetMapWork_tag {
-    u8 pad_0[0x4];
+    u8 floor;
+    u8 pad_1[0x3];
     s16 *tileAttrs;
     u16 *cellBits;
     u8 pad_c[0x4];
@@ -136,7 +137,8 @@ typedef struct cmbGetMapWork_tag {
     u8 pad_14[0x8];
     s32 *debugPosSelectPtr;
     u8 width;
-    u8 pad_21[0x3];
+    u8 height;
+    u8 pad_22[0x2];
 } cmbGetMapWork_t;  /* 0x24 */
 #else
 typedef struct cmbGetMapWork_tag {  /* EP cmbMapWork 8d91494 */
@@ -1364,7 +1366,7 @@ typedef struct sysGameWork_tag {
    y 248..255). IS stores the slot data inline; EP stores a pointer per slot. Shared fields keep
    their IS name; EP has no second pool (IS 0x74..0x8f). */
 typedef struct fldDrawObjsWorkC_tag { s16 id; u8 used; u8 pad; u8 data[0x2a00]; } fldDrawObjsWorkC_t;
-typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 pad; u8 data[0x1000]; } fldDrawObjsWorkD_t;
+typedef struct fldDrawObjsWorkD_tag { s16 id; u8 used; u8 common; u8 data[0x1000]; } fldDrawObjsWorkD_t;
 typedef struct unkSlotEP_tag { s16 id; u8 used; u8 pad; void *data; } unkSlotEP_t;  /* EP form of both */
 typedef struct fldDrawObjsWorkE_tag { s16 id; u8 used; u8 pad; u16 x; u16 field_6; u32 field_8; } fldDrawObjsWorkE_t;
 typedef struct fldVram8_tag { s16 id; u8 used; u8 pad; u16 x; u16 y; } fldVram8_t;
@@ -5934,13 +5936,21 @@ typedef struct fldMapHdr_tag {
     u8 data107A78[0x1000];  /* 0x107a78 */
     u8 data108A78[0x900];  /* 0x108a78 */
 } fldMapHdr_t;  /* 0x109378 */
+typedef struct menuAreaMarker_tag {
+    s32 x;
+    s32 y;
+    s32 alpha;
+    float u;
+} menuAreaMarker_t;  /* 0x10 */
+
 /* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
 typedef struct fldFloorState_tag {
     u8 map;
     u8 floor;
     s8 x;
     u8 y;
-    u8 pad_4[0x2];
+    s8 xB;
+    s8 yB;
     u8 dir;
     u8 pad_7[0x5];
     fldMapHdr_t *floorEntryTable;
@@ -6795,33 +6805,7 @@ typedef struct fldLoadCharaBankWork_tag {
     s32 animeValue;  /* 2 */
 } fldLoadCharaBankWork_t;  /* 0x6c, merged 3 */
 #else
-typedef struct fldObjSetAnimeValueF_tag {
-    u8 unused[0xc];
-} fldObjSetAnimeValueF_t;  /* 0xc */
-
-typedef struct fldObjSetAnimeWork_tag {
-    u8 pad_0[0x4];
-    s16 anim;  /* 3 */
-    u8 pad_6[0x2];
-} fldObjSetAnimeWork_t;  /* 0x8 */
-
-typedef struct fldObjSetAnimeDirWork_tag {  /* fldLoadCharaBankWork_t.pad_24 */
-    u8 pad_0[0x4];
-    s32 posX;  /* 7 */
-    s16 posY;  /* 4 */
-    u8 pad_a[0x2];
-    s32 posZ;  /* 7 */
-    u8 pad_10[0x2];
-    u16 flags;  /* 1 */
-} fldObjSetAnimeDirWork_t;  /* 0x14 */
-
-typedef struct fldLoadCharaBankStack_tag {  /* embedded in fldLoadCharaBankWork_t at 0x30 */
-    s16 w;  /* 3 */
-    s16 count;  /* 17 */
-    s16 y;  /* 3 */
-} fldLoadCharaBankStack_t;  /* 0x6 */
-
-typedef struct fldCmdANIMEWorkB_tag {  /* fldLoadCharaBankWork_t.field_60 */
+typedef struct fldCmdANIMEWorkB_tag {
     u8 used;  /* 1 */
     u8 pad_1[0x3];
     s16 holdTimer;  /* 5 */
@@ -6829,7 +6813,7 @@ typedef struct fldCmdANIMEWorkB_tag {  /* fldLoadCharaBankWork_t.field_60 */
     u8 *status;  /* 2 */
 } fldCmdANIMEWorkB_t;  /* 0xc */
 
-typedef struct fldObjStartMoveWork_tag {  /* fldLoadCharaBankWork_t.field_54 */
+typedef struct fldObjStartMoveWork_tag {
     s32 flags;  /* 4 */
     s16 frames;  /* 2 */
     u8 pad_6[0x2];
@@ -6847,17 +6831,7 @@ typedef struct fldObjStartMoveWork_tag {  /* fldLoadCharaBankWork_t.field_54 */
     u8 *status;  /* 1 */
 } fldObjStartMoveWork_t;  /* 0x38 */
 
-typedef struct fldAnime_tag {  /* fldLoadCharaBankWork_t.field_44 */
-    u8 pad_0[0x3];
-    s8 value;  /* 1 */
-} fldAnime_t;  /* 0x4 */
-
-typedef struct fldObjSetAnimeWorkB_tag {  /* fldLoadCharaBankWork_t.field_4c */
-    u8 pad_0[0x8];
-    s32 slot;  /* 1 */
-} fldObjSetAnimeWorkB_t;  /* 0xc */
-
-typedef struct evtMainWorkB_tag {  /* fldLoadCharaBankWork_t.field_58 */
+typedef struct evtMainWorkB_tag {
     s32 flags;  /* 3 */
     s16 originX;  /* 1 */
     s16 originY;  /* 1 */
@@ -6871,7 +6845,7 @@ typedef struct evtMainWorkB_tag {  /* fldLoadCharaBankWork_t.field_58 */
     u8 *moveStatus;  /* 3 */
 } evtMainWorkB_t;  /* 0x20 */
 
-typedef struct evtMainWorkC_tag {  /* fldLoadCharaBankWork_t.field_5c */
+typedef struct evtMainWorkC_tag {
     u8 value;  /* 1 */
     u8 valueB;  /* 1 */
     u8 pad_2[0x2];
@@ -6890,46 +6864,6 @@ typedef struct evtMainWorkC_tag {  /* fldLoadCharaBankWork_t.field_5c */
     u8 *fadeStatus;  /* 1 */
 } evtMainWorkC_t;  /* 0x2c */
 
-typedef struct fldLoadCharaBankWork_tag {
-    s8 anime;  /* 4 */
-    s8 animeDirLock;  /* 2 */
-    u8 pad_2[0x1];
-    s8 pictureAttr;  /* 6 */
-    u16 pictureId;  /* 4 */
-    u8 pad_6[0x1];
-    s8 animeSet;  /* 4 */
-    s16 walkSe;  /* 14 */
-    s8 idleState;  /* 2 */
-    u8 pad_b[0x2];
-    s8 animEntryIndex;  /* 2 */
-    u16 idleTimer;  /* 1 */
-    u16 index;  /* 4 */
-    u16 shadow;  /* 1 */
-    u16 *ptr;  /* 1 */
-    fldObjSetAnimeValueF_t * tint;  /* 12 */
-    u8 objValueEUnused[0x2];
-    s8 dirFromVector;  /* 2 */
-    u8 shownDir;  /* 1 */
-    s8 shadowSize;  /* 1 */
-    s8 fixedDir;  /* 4 */
-    s16 speed;  /* 1 */
-    fldObjSetAnimeDirWork_t *parent;  /* 1 */
-    u8 pad_28[0x8];
-    fldLoadCharaBankStack_t pos;  /* 6 */
-    u8 pad_36[0x2];
-    s32 w;  /* 7 */
-    s32 localPosZ;  /* 7 */
-    fldObjSetAnimeWork_t * slotA;  /* 4 */
-    fldAnime_t *bankSlot;  /* 1 */
-    struct fldAnime_tag * bank0;  /* 4 */
-    fldObjSetAnimeWorkB_t *vram;  /* 1 */
-    void * clutSlot;  /* 2 */
-    fldObjStartMoveWork_t *move;  /* 1 */
-    evtMainWorkB_t *jump;
-    evtMainWorkC_t *tintFade;
-    fldCmdANIMEWorkB_t *animeCmd;  /* 4 */
-    s16 * subSpr;  /* 2 */
-} fldLoadCharaBankWork_t;  /* 0x68, merged 3 */
 #endif
 
 typedef struct evtMesCtrlSelectWorkB_tag {
@@ -7840,13 +7774,6 @@ typedef struct criFsBinderCheckInitializedWork_tag {
 } criFsBinderCheckInitializedWork_t;  /* 0x20 */
 
 
-typedef struct fldObjCheckHitInRangeWorkB_tag {
-    s16 buf;  /* 1 */
-    s16 count;  /* 2 */
-    s16 value;  /* 2 */
-    u8 pad_6[0x2];
-} fldObjCheckHitInRangeWorkB_t;  /* 0x8 */
-
 #ifdef P2_EP
 
 typedef struct fldSummonEffect_tag {  /* fldDrawObjsWork_t.field_64 */
@@ -7910,8 +7837,8 @@ typedef struct fldDrawObjsWork_tag {  /* node of the unkWork7.field_68 list, EP 
     s16 fade;
     struct fldObjSprites_tag *sprites;
     u8 pad_2c[0x8];
-    fldObjCheckHitInRangeWorkB_t pos;
-    fldObjCheckHitInRangeWorkB_t dest;   /* copy of field_34 */
+    SVECTOR pos;
+    SVECTOR dest;   /* copy of field_34 */
     fldDrawObjsWorkH_t *bankSlot;  /* 1 */
     fldDrawObjsWorkI_t *charaBank0;  /* 1 */
     s32 texSlot;  /* 1 */
@@ -7924,91 +7851,53 @@ typedef struct fldDrawObjsWork_tag {  /* node of the unkWork7.field_68 list, EP 
     u8 pad_68[0x4];
     struct fldDrawObjsWork_tag * next;  /* next */
 } fldDrawObjsWork_t;  /* 0x70 */
+
 #else
-typedef struct fldDrawObjsWorkN_tag {
-    u8 value;
-    u8 pad_1[0x33];
-    u8 *ptr;
-} fldDrawObjsWorkN_t;  /* 0x38 */
-
-typedef struct fldDrawObjsWorkO_tag {
-    u8 value;
-    u8 pad_1[0x27];
-    u8 *ptr;
-} fldDrawObjsWorkO_t;  /* 0x2c */
-
-typedef struct fldSummonEffect_tag {  /* fldDrawObjsWork_t.field_60 */
-    u8 value;  /* 1 */
-    u8 pad_1[0x7];
-    u8 *ptr;  /* 1 */
-} fldSummonEffect_t;  /* 0xc */
-
-typedef struct fldDrawObjsWorkH_tag {  /* fldDrawObjsWork_t.field_40 */
-    u8 pad_0[0x2];
-    u8 used;  /* 1 */
-    u8 pad_3[0x1];
-} fldDrawObjsWorkH_t;  /* 0x4 */
-
-typedef struct fldDrawObjsWorkI_tag {  /* fldDrawObjsWork_t.field_44 */
-    u8 pad_0[0x2];
-    u8 used;  /* 1 */
-    u8 pad_3[0x1];
-} fldDrawObjsWorkI_t;  /* 0x4 */
-
-typedef struct fldDrawObjsWorkJ_tag {  /* fldDrawObjsWork_t.field_4c */
-    u8 pad_0[0x2];
-    u8 used;  /* 1 */
-    u8 pad_3[0x1];
-} fldDrawObjsWorkJ_t;  /* 0x4 */
-
-typedef struct fldDrawObjsWorkK_tag {  /* fldDrawObjsWork_t.field_50 */
-    u8 pad_0[0x2];
-    u8 used;  /* 1 */
-    u8 pad_3[0x1];
-} fldDrawObjsWorkK_t;  /* 0x4 */
-
-typedef struct fldDrawObjsWork_tag {  /* node of the unkWork7.field_68 list, IS pool of 65 x 0x6c */
-    u8 pad_0[0x2];
+typedef struct fldDrawObjsWork_tag {  /* node of the unkWork7.charaList list, IS pool of 65 x 0x6c */
+    s8 anime;
+    s8 animeDirLock;
     u8 hidden;
-    u8 pad_3;
+    s8 pictureAttr;
     u16 pictureId;
-    u8 pad_6[0x2];
-    u8 walkSe;
+    u8 pad_6;
+    s8 animeSet;
+    s8 walkSe;
     u8 idleAnime;
-    u8 idleState;
+    s8 idleState;
     u8 editorFlag;
     u8 cmdCHARADELFlags;
-    u8 pad_d;
+    s8 animEntryIndex;
     s16 idleTimer;
     u16 objIndex;
-    u16 index;
-    s16 id;                 /* id, func_is_089ac8ec looks it up */
+    u16 shadowIndex;
+    s16 id;
     u8 hitRadius;
-    u8 pad_17;
+    s8 depthBias;
     u8 tintR;
     u8 tintG;
-    u8 objSetShadowSizeValue;
-    u8 pad_1b[0x3];
+    u8 tintB;
+    u8 blend;
+    u8 pad_1c[0x2];
     u8 dir;
     u8 shownDir;
-    u8 shadowSize;
-    u8 pad_21;
+    s8 shadowSize;
+    s8 fixedDir;
     s16 floorY;
     struct fldObjSprites_tag *parent;
     u8 pad_28[0x8];
-    fldObjCheckHitInRangeWorkB_t pos;
-    fldObjCheckHitInRangeWorkB_t localPos;   /* copy of fldCmdFOCUSBuf */
-    fldDrawObjsWorkH_t *animSlot;  /* 1 */
-    fldDrawObjsWorkI_t *bankSlot;  /* 1 */
-    s32 charaBank0;  /* 1 */
-    fldDrawObjsWorkJ_t *texSlot;  /* 1 */
-    fldDrawObjsWorkK_t *clutSlot;  /* 1 */
-    fldDrawObjsWorkN_t *move;  /* 1 */
-    u8 pad_58[0x4];
-    fldDrawObjsWorkO_t *tintFade;  /* 1 */
-    fldSummonEffect_t *summonEffectPtr;  /* 2 */
+    SVECTOR pos;
+    SVECTOR localPos;
+    fldDrawObjsWorkC_t *animSlot;
+    fldDrawObjsWorkD_t *bankSlot;
+    void *bank;
+    fldDrawObjsWorkE_t *texSlot;
+    fldVram8_t *clutSlot;
+    fldObjStartMoveWork_t *move;
+    evtMainWorkB_t *jump;
+    evtMainWorkC_t *tintFade;
+    fldCmdANIMEWorkB_t *animeCmd;
     s16 *subSpr;
-    struct fldDrawObjsWork_tag * next;  /* next */
+    struct fldDrawObjsWork_tag *next;
 } fldDrawObjsWork_t;  /* 0x6c */
 #endif
 
@@ -42620,16 +42509,12 @@ typedef struct dbgEditorMoveCharaWorkF_tag {
 } dbgEditorMoveCharaWorkF_t;
 #ifndef P2_EP
 #endif
-typedef struct fldObjCheckHitInRangeWorkD_tag {
-    u8 pad_0[0x2];
-    s16 value;
-} fldObjCheckHitInRangeWorkD_t;
 #ifndef P2_EP
 #endif
-typedef struct fldObjCheckHitInRangeWorkC_tag {
-    fldObjCheckHitInRangeWorkD_t * ptr;
-    u32 value;
-} fldObjCheckHitInRangeWorkC_t;
+typedef struct fldObjHitRange_tag {
+    SVECTOR *pos;
+    s32 radius;
+} fldObjHitRange_t;
 #ifndef P2_EP
 #endif
 typedef struct efcBlackHoleDrawSpriteWorkD_tag {

@@ -265,7 +265,7 @@ void fldCmd_FOCUS(fldCmdFOCUSWork_t *a1, u8 *a2)
     fldDrawObjsWork_t *obj;
 
     obj = fldFindCharaObj(a1->id);
-    fldCameraFocus(obj->pos.buf, obj->pos.count, obj->pos.value, a1->offset, a1->frames, a2);
+    fldCameraFocus(obj->pos.vx, obj->pos.vy, obj->pos.vz, a1->offset, a1->frames, a2);
 }
 
 void fldCmd_SETVIEW(fldCmdSETVIEWWork_t *a1, u8 *a2)
@@ -284,7 +284,7 @@ INCLUDE_ASM(fldCmd_CHARACAMERA);
 
 void fldCmd_BANKSET(s32 *a1, u8 *a2)
 {
-    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(*a1);
+    fldDrawObjsWork_t *obj = fldFindCharaObj(*a1);
 
     if (obj) {
         fldLoadCharaBank(obj, a1[1]);
@@ -306,9 +306,9 @@ INCLUDE_ASM(fldCmd_CHARAPAL);
 
 void fldCmd_MOVE(fldCmdMOVEWork_t *a1, u8 *a2)
 {
-    fldLoadCharaBankWork_t *obj;
+    fldDrawObjsWork_t *obj;
 
-    obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+    obj = fldFindCharaObj(a1->id);
     if (obj) {
         fldObjStartMove(obj, a1->dstX, a1->dstZ, a1->mode, a1->speed, a2);
     }
@@ -321,7 +321,7 @@ INCLUDE_ASM(fldCmdTableProcId54);
 /* 2 of 24 words differ: nonmatch 2: lhu vs lh on loops (header gap: s16) and callee name fldStartCharaAnime (header gap, func_089AED3C) */
 void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
 {
-    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+    fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
 
     fldObjSetAnime(obj, a1->anime, 1);
     fldStartCharaAnime(obj, a1->loops, 0, a2);
@@ -334,7 +334,7 @@ INCLUDE_ASM(fldCmd_ANIME);
 /* 2 of 24 words differ: retest */
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
 {
-    fldLoadCharaBankWork_t *obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+    fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
 
     fldObjSetAnime(obj, a1->anime, 1);
     fldStartCharaAnime(obj, 0, a1->loops, a2);

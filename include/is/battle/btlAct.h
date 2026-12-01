@@ -107,7 +107,7 @@ s32 btlGetSkillTargetTypeRet2(void);
 s32 btlGetEnemyAffinity(s16 flags, s32 a2);
 s32 btlGetEnemyAffinityProc(s16 flags);
 s32 btlGetEnemyAffinityProcB(s16 flags);
-s32 btlGetEnemyAffinityCalc(s16, s16);
+s32 btlGetEnemyAffinityCalc(s16 a1, s16 a2);
 s32 btlGetPersonaCompatRateCalc(datSkill skillId);
 s32 btlGetPersonaCompatRateGet(s16 a1, s16 a2);
 s32 btlGetPersonaCompatRate(s16 a1, s16 a2);
