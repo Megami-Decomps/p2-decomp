@@ -3754,7 +3754,54 @@ INCLUDE_ASM(drawFreeAllPicturesProcB);
 #endif
 
 INCLUDE_ASM(drawFreeAllPictures);
-INCLUDE_ASM(drawFreeScenePictures);
+
+void drawFreeScenePictures(void)
+{
+  s32 i;
+
+  for (i = 318; i < 415; i++)
+  {
+    if (drawPictureTable[i])
+    {
+      sceGiqPictureUnload(drawPictureTable[i]);
+      sceGiqPictureDelete(drawPictureTable[i]);
+      drawPictureTable[i] = NULL;
+    }
+    if (drawPictureClutBuf[i])
+    {
+      sysMemFree(drawPictureClutBuf[i]);
+      drawPictureClutBuf[i] = NULL;
+      drawPictureTintFlags[i] = 0;
+      drawPictureSizes[i] = 0;
+    }
+    if (drawInvertClutBuf[i])
+    {
+      sysMemFree(drawInvertClutBuf[i]);
+      drawInvertClutBuf[i] = NULL;
+    }
+  }
+  for (i = 242; i < 275; i++)
+  {
+    if (drawPictureTable[i])
+    {
+      sceGiqPictureUnload(drawPictureTable[i]);
+      sceGiqPictureDelete(drawPictureTable[i]);
+      drawPictureTable[i] = NULL;
+    }
+    if (drawPictureClutBuf[i])
+    {
+      sysMemFree(drawPictureClutBuf[i]);
+      drawPictureClutBuf[i] = NULL;
+      drawPictureTintFlags[i] = 0;
+      drawPictureSizes[i] = 0;
+    }
+    if (drawInvertClutBuf[i])
+    {
+      sysMemFree(drawInvertClutBuf[i]);
+      drawInvertClutBuf[i] = NULL;
+    }
+  }
+}
 
 #ifdef NON_MATCHING
 /* 3 of 69 words differ: header prototype (const char *name); 3 register-only words, move order of a0 vs a1/a2 before LoadFile */
