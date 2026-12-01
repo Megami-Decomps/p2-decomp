@@ -38,7 +38,7 @@ s32 itemRemovePersona(s32 a1, sysGameRec_t *sysGameRec);
 u32 itemFindPersonaIndex(s32 a1, sysGameRec_t *a2);
 sysGameRec_t *itemFindFreePersona(sysGameRec_t *sysGameRec, s32 a2, u32 is_088ea6fc);
 void itemAddPersona(s16 flags, s16 a2, u32 a3);
-void MulMatrix(u16 *flags, s32 a2);
+MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1);
 void ApplyMatrix(s16 *a1, s16 *a2, s32 *a3);
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
 void ApplyMatrixSV(efcField06Particle_t *a1, s16 *a2, efcAsteroidBombShard_t *a3);

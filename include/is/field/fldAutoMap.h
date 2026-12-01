@@ -88,10 +88,12 @@ void menuDrawAutoMapCells(s32 p0, s32 p1);
 void menuDrawAreaMap(s32 a1, s32 a2, s32 a3);
 s32 fldDrawAutoMap(void);
 void menuDrawAreaInfo(void);
+extern menuAreaInfoLayout_t menuAreaInfoLayout;
 extern s32 menuAreaInfoTitleLayout[18];
 extern u8 fldMapBitMasks[8];
 extern u32 fldPlaceNameGlyphs[256];
 extern char menuAreaInfoText_CurrentArea[24];
+extern char *menuAreaInfoTexts[17];
 extern s32 menuAreaMarkPos[66];
 extern s16 sysFileTable[][4];
 extern s16 cmbCharaTable[24];
@@ -115,14 +117,12 @@ extern s32 menuPlaceNameX;
 extern s32 menuWinModes[][4];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 menuAreaInfoLayout[60];
 extern s32 menuDrawAreaInfoValueB[10];
 extern s32 menuDrawAreaMapValueC[85];
 extern s32 menuDrawAreaMapValueD[6];
 extern u8 menuDrawAreaMapBuf[216];
 extern s32 fldGetMapTileKindValue[6];
 extern u8 fldGetMapTileKindBuf[72];
-extern u8 menuAreaInfoTexts[68];
 extern u8 menuDrawAreaMapIconBuf[216];
 extern s32 fldCursorDrawMode;
 extern s32 menuResetWinModesCountB;

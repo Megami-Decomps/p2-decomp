@@ -8,7 +8,7 @@ INCLUDE_ASM(ttlMessageInit);
 
 s32 ttlGetMessageWork()
 {
-    return ttlMessageWork;
+    return ttlMessageWork[0];
 }
 
 INCLUDE_ASM(ttlMessageDrawPrompts);

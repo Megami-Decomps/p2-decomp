@@ -32,7 +32,7 @@ extern u16 ttlMessageTable;
 extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
 extern u8 ttlEntryBuf;
-extern s32 ttlMessageWork;
+extern s32 ttlMessageWork[17];
 extern char ttlStrWork[3];
 extern char ttlCursorBuf;
 extern char ttlCancelBuf;

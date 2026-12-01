@@ -25,7 +25,7 @@ s32 mapGetViewEyeSet(float f1, float f2, float f3);
 ScePspFVector3 mapGetViewEye(void);
 ScePspFVector3 mapGetViewCenter(void);
 void mapMoveViewEye(float f1, float f2, float f3);
-s32 mapMoveViewCenter(float f1, float f2, float f3);
+void mapMoveViewCenter(float f1, float f2, float f3);
 s32 casHelpUpdateRetGet(s32 index);
 s32 *casHelpUpdateRetSet(s32 index);
 s32 casHelpUpdateRet0(void);

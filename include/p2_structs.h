@@ -564,7 +564,7 @@ typedef struct efcGrandCrossWorkP_tag {
 
 /* sceGuDrawArray vertex formats used by the sprite renderer (GU_TRANSFORM_2D, 16-bit coords) */
 typedef struct GuVertexTV16 {   /* vtype 0x800102: GU_TEXTURE_16BIT | GU_VERTEX_16BIT */
-    s16 u, v;
+    u16 u, v;
     s16 x, y, z;
 } GuVertexTV16;
 
@@ -901,7 +901,7 @@ typedef struct sysGameRec_tag {
     u32 flags;  /* 0x0 bit 0 tested before id matches (24 sites), also 0x10, 0x20 */
     s16 id;  /* 0x04 key that 0885a648 searches the party slots for */
     u16 personaChangeOldId;  /* 0x06 EP only seen */
-    u8 cmdMaskTableIndex;  /* 0x08 */
+    s8 cmdMaskTableIndex;  /* 0x08 */
     u8 level;  /* 0x09 */
     u8 stats[5];  /* 0x0a St Ma En Ag Lu */
     u8 statusUnitFlags;  /* 0x0f read separately */
@@ -1985,7 +1985,7 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     u8 pad_18[0x1];
     u8 sprObjCreateFlag;  /* 4 */
     u8 baseSpeed;  /* 2 */
-    u8 pad_1b[0x1];
+    u8 timer;
     s16 prio;  /* 1 */
     u8 pad_1e[0x2];
     s32 firstOt;  /* 8 */
@@ -2016,8 +2016,7 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
 typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
     s32 count;  /* 36 */
     s32 speed;  /* 26 */
-    s32 texOffsets;  /* 2 */
-    u8 pad_c[0xc];
+    s32 texOffsets[4];
     s32 firstOt;  /* 2 */
     s32 secondOt;  /* 2 */
     s32 nop;  /* 2 */
@@ -4679,7 +4678,7 @@ typedef struct evtInitFadeWorkF_tag {
     struct evtInitFadeWorkF_tag *next;
 } evtInitFadeWorkF_t;  /* 0x14 */
 typedef struct evtInitFadeWorkG_tag {
-    evtInitFadeWork_t *p[4];
+    SVECTOR *p[4];
     evtStartScriptsWorkB_t d10;
     evtStartScriptsWorkB_t d14;
     struct evtInitFadeWorkG_tag *next;
@@ -4711,8 +4710,8 @@ typedef struct evtFadeWork_tag {  /* IS ptr 8cedf28 */
     evtInitFadeWorkG_t *cur6[2];
     evtInitFadeWorkG_t *free6;
     s32 buf[2];
-    evtStartScriptsWork_t *scriptsPtr[2][4];
-    s32 scriptsBuf[2][4];
+    void *scriptsPtr[2][4];
+    void *scriptsBuf[2][4];
     s32 workBufIndex;  /* current buf */
     evtGetFadeWork_t *hits;  /* 7 */
     u8 pad_208[0x3fc];
@@ -5153,7 +5152,7 @@ typedef struct fldCmdHitlinkWork_tag {
     struct fldCmdHitlinkWork_tag *next;
 } fldCmdHitlinkWork_t;  /* 0x20 */
 typedef struct evtInitFadeWorkG_tag {
-    evtInitFadeWork_t *p[4];
+    SVECTOR *p[4];
     evtStartScriptsWorkB_t d10;
     evtStartScriptsWorkB_t d14;
     evtStartScriptsWorkB_t d18;
@@ -5218,8 +5217,8 @@ typedef struct evtFadeWork_tag {  /* EP ptr 8d7db48 */
     dbgEditorCharaWork_t *freeB7;
     evtHitRec_t fadeValue[64];
     s32 buf[2];
-    evtStartScriptsWork_t *scriptsPtr[2][4];
-    s32 scriptsBuf[2][4];
+    void *scriptsPtr[2][4];
+    void *scriptsBuf[2][4];
     s32 workBufIndex;  /* current buf */
     fadeWork8D7DB48P584Rec_t *hits;
     u8 pad_208[0x3fc];
@@ -6945,33 +6944,13 @@ typedef struct evtMesCtrlSelectWork_tag {
     u8 pad_35[0x3];
 } evtMesCtrlSelectWork_t;  /* 0x38 */
 
-typedef struct cmbAddPrimWork_tag {
-    s32 tag;  /* 36 */
-    u8 objPolyFTBuf;  /* 4 */
-    u8 objPolyFTValue;  /* 4 */
-    u8 objPolyFTValueB;  /* 4 */
-    u8 objPolyFTFlags;  /* 2 */
-    u16 sxy0;  /* 8 */
-    u16 y;  /* 8 */
-    u8 x;  /* 8 */
-    u8 value;  /* 4 */
-    u16 yB;  /* 4 */
-    u16 sxy1;  /* 8 */
-    u16 y1;  /* 8 */
-    u8 xB;  /* 6 */
-    u8 valueB;  /* 4 */
-    u16 yD;  /* 10 */
-    u16 sxy2;  /* 4 */
-    u16 y2;  /* 4 */
-    u8 objPolyFTValueC;  /* 4 */
-    u8 valueC;  /* 4 */
-    u8 pad_1e[0x2];
-    u16 x3;  /* 2 */
-    u16 y3;  /* 2 */
-    u8 objPolyFTValueD;  /* 2 */
-    u8 valueD;  /* 2 */
-    u8 pad_26[0x2];
-} cmbAddPrimWork_t;  /* 0x28, merged 3 */
+/* PsyQ prim chosen by code: 0x20 F3, 0x28 F4, 0x24 FT3, 0x2C FT4 */
+typedef union cmbAddPrimWork_tag {
+    POLY_F3 f3;
+    POLY_F4 f4;
+    POLY_FT3 ft3;
+    POLY_FT4 ft4;
+} cmbAddPrimWork_t;  /* 0x28 */
 
 #ifdef P2_EP
 typedef struct dbgEditorMoveCharaWorkE_tag {
@@ -7799,14 +7778,7 @@ typedef struct efcExtremeMelodySprite_tag {
 
 typedef struct fldObjCalcMatrixWork_tag {
     s32 flg;  /* 4 */
-    s32 coord;  /* 8 */
-    s32 valueB;  /* 8 */
-    s32 scale;  /* 8 */
-    s32 valueC;  /* 8 */
-    s32 scaleC;  /* 8 */
-    s32 playerPosValue;  /* 10 */
-    s32 playerPosValueB;  /* 10 */
-    s32 playerPosValueC;  /* 10 */
+    MATRIX coord;
     s32 workm;  /* 2 */
     s32 playerValueB;  /* 2 */
     s32 playerValueC;  /* 2 */
@@ -10636,11 +10608,11 @@ typedef struct fldWork8D00474P0_tag {  /* fldMapWork_t.pad_0 */
 } fldWork8D00474P0_t;  /* 0x18 */
 
 typedef struct fldDrawObjPrimsWork_tag {  /* fldMapObj_t.field_8 */
-    s32 verts;  /* 1 */
+    SVECTOR *verts;
     s32 frame;  /* 2 */
     s32 objValue;  /* 1 */
     u8 pad_c[0x4];
-    cmbDrawRotPolyF4Work_t *polys;  /* 4 */
+    u8 *polys;  /* prim records of 16 (F3), 20 (F4), 24 (FT3), 32 (FT4) bytes, kind in byte 3 */
     s32 timer;  /* 1 */
     s32 flags;
 } fldDrawObjPrimsWork_t;  /* 0x1c */
@@ -10650,15 +10622,8 @@ typedef struct fldMapObj_tag {  /* element of fldMapWork_t at 0x3868 */
     struct cmbDrawMatPolyFT4Work_tag * coord;  /* 2 */
     fldDrawObjPrimsWork_t *prims;  /* 4 */
     u8 pad_c[0x4];
-    s32 matrix;  /* 2 */
-    u8 mapObjsBufBUnused[0x10];
-    s32 transX;  /* 4 */
-    s32 transY;  /* 4 */
-    s32 transZ;  /* 4 */
-    u16 rot;  /* 8 */
-    u16 rotY;  /* 12 */
-    u16 rotZ;  /* 8 */
-    u8 mapObjsValueEUnused[0x2];
+    MATRIX matrix;
+    SVECTOR rot;
     s32 pos;  /* 4 */
     s32 posY;  /* 4 */
     s32 posZ;  /* 4 */
@@ -42646,6 +42611,78 @@ typedef struct efcSprParticle_tag {  /* 24-byte records after efcObj_t (efcField
 } efcSprParticle_t;  /* 0x18 */
 #endif
 
+typedef struct encAreaEntry_tag {  /* encAreaTable entry, indexed by area */
+    u8 rate;
+    u8 flagAHi;
+    u8 flag;
+    u8 flagBLo;
+    u8 set[4];
+} encAreaEntry_t;  /* 0x8 */
+typedef struct encAreaSet_tag {  /* encGetAreaSet result */
+    u8 rate;
+    u8 pad_1;
+    s16 flagA;
+    s16 flagB;
+    u8 set[4];
+} encAreaSet_t;  /* 0xa */
+typedef struct evtInitObj_tag {  /* evtDrawInit pool node */
+    u8 pad_0;
+    u8 state;
+    u8 pad_2[0x20e];
+    struct evtInitObj_tag *next;
+} evtInitObj_t;  /* 0x214 */
+typedef struct evtInitObjPool_tag {  /* list holder; doubles as the first prev node (next at 0x210) */
+    u8 pad_0[0x210];
+    evtInitObj_t *head;
+    evtInitObj_t *tail;
+    evtInitObj_t *free;
+} evtInitObjPool_t;  /* 0x21c */
+typedef struct fldSpriteList_tag {  /* list holder; doubles as the first prev node (next at 0x1c) */
+    u8 pad_0[0x1c];
+    fldSpriteAllLocal_t *head;
+    fldSpriteAllLocal_t *tail;
+    fldSpriteAllLocal_t *free;
+} fldSpriteList_t;  /* 0x28 */
+typedef struct menuAreaInfoLayout_tag {  /* 3 columns of 5 text indexes */
+    s32 index[15];
+} menuAreaInfoLayout_t;  /* 0x3c */
+typedef struct menuPartyMoveLayout_tag {
+    s32 sprite[6][2];
+} menuPartyMoveLayout_t;  /* 0x30 */
+typedef struct cmpConfigRows_tag {  /* 11 rows of text, x */
+    char *text[22];
+} cmpConfigRows_t;  /* 0x58 */
+typedef struct cmpConfigTexts_tag {  /* pairs of strings per option box */
+    char *text[44];
+} cmpConfigTexts_t;  /* 0xb0 */
+typedef struct menuPromptSprite_tag {
+    s32 tex;
+    s32 u;
+    s32 v;
+    s32 w;
+    s32 h;
+    s32 x;
+} menuPromptSprite_t;  /* 0x18 */
+typedef struct efcDashingStrikeBurst_tag {  /* Dashing Strike pool memory (slot->pool) */
+    utlPoolElem_t hdr;
+    efcSlot_t *slot;
+    utlPool_t model;
+    u8 modelElems[0x10];
+    utlPool_t dust;
+    u8 dustElems[0x2f8];
+    MATRIX mat;
+} efcDashingStrikeBurst_t;  /* 0x364 */
+typedef struct sysRequest_tag {  /* sysRequestKind block */
+    s8 kind;
+    s8 subKind;
+    s8 shopDone;
+    s8 shopArg;
+    s8 exitDisabled;
+    u8 pad_5[0x3];
+    s32 args;
+    u8 *shopMode;
+    s32 saveArg;
+} sysRequest_t;  /* 0x14 */
 #ifdef P2_EP
 typedef struct shopMemberSlots_tag {  /* 8d95e78: per-member shop rows, count at 0x70 */
     s32 state[7];

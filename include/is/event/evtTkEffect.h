@@ -5,7 +5,7 @@
 #include "common.h"
 
 void evtTkEffectPoolInit(evtTkEffectPool_t *a1);
-efcFieldPool_t *evtDrawTkEffects(float, float, f32);
+void evtDrawTkEffects(void);
 s32 evtTkEffectFind(s16 a1);
 s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_t *a2);
 void evtTkEffectStartLoad(s32 index, s32 (*a2)(u32, u32));

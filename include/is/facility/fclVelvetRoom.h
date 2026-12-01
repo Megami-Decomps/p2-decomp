@@ -31,7 +31,7 @@ void fclSummonBuildStatItemList(void);
 void fclSummonDrawLists(s32 arg);
 void fclSummonResetWork(void);
 void fclSummonInit(void);
-s32 fclSummonMain(void);
+void fclSummonMain(void);
 s32 fclSummonStartInit(void);
 s32 fclSummonStartUpdate(void);
 void fclSummonExitUpdate(void);

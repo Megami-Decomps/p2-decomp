@@ -92,7 +92,7 @@ void fldCmd_MUKI(fldCmdMUKIWork_t *, u8 *);
 void fldCmd_MUKI8(s32 *a1, u8 *a2);
 void fldCmd_KAO(s32 *a1, u8 *a2);
 void fldCmd_ALLMUKI(s32 *a1, u8 *a2);
-s32 fldCmd_CHARAWAIT(s32 *a1, u8 *a2);
+void fldCmd_CHARAWAIT(s32 *a1, u8 *a2);
 void fldCmd_MUKI2CHAR(s32 *a1, u8 *a2);
 void fldCmd_MUKI4CHAR(s32 *a1, u8 *a2);
 void fldCmd_SETFREE(s16 *a1, u8 *a2);

@@ -23,11 +23,13 @@ s32 btlExitLoadMap(void);
 extern u8 btlFieldIdTable[256];
 extern u16 encGroupTable[144][6];
 extern u8 encSetTable[146][8][8];
-extern u32 encRollEncounterTable[4];
+extern encAreaEntry_t encAreaTable[228];
+extern u32 encRollEncounterTable[5];
 extern u32 encRateTable[8];
 extern btlLoadDispWork_t *btlLoadDispWork;
 extern s32 efcPegasusStrikeEmitter;
-u8 fldBattleFieldId;
+extern u8 fldBattleFieldId;
+extern encAreaSet_t encAreaSetWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 btlEcmFormationTable[460];

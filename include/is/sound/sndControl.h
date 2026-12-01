@@ -75,7 +75,7 @@ void sndPlayEventSound(s32 id);
 void sndControlEventSound(s32 id, s32 fade, s32 vol, s32 time);
 void sndFadeEventSound(s32 id, s32 vol, s32 time);
 void sndStopEventSound(s32 id);
-void sndFreeSeBank(void);
+void sndFreeSeBank();
 void *sndLoadEventBank(s32 slot, s16 id);
 void sndLoadCommonEventBanks(void);
 extern char *dbgTimFileTable;

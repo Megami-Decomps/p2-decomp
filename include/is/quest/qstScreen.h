@@ -18,7 +18,7 @@ void qstScreenUpdateNopId4(void);
 s32 qstScreenRunWidgetsRet0Id4(void);
 void qstScreenDrawNopId4(void);
 void qstEditorMain(void);
-extern qstScreenInfo_t qstScreenInfo;
+extern qstScreenInfo_t qstScreenInfo[20];
 extern qstScreen_t qstScreenTable[20];
 extern u8 qstMsgTypeButtons[20];
 

@@ -33,8 +33,8 @@ s32 fldGroupSet(s16 a1, s16 a2, char a3, s16 a4, s32 a5, char flags, char flags2
 void fldGroupDelete(s32 a1);
 s32 fldGroupBlit(s16 a1, s32 a2, s16 a3, s32 a4, u8 *a5);
 void fldGroupDrawPictures(s32 a1);
-void fldSpriteInitWork(efcFieldPool_t *unkWork8E9D59C);
-s32 fldSpriteDrawAll(void);
+void fldSpriteInitWork(fldSpriteList_t *list);
+void fldSpriteDrawAll(void);
 char *fldSpriteFind(s16 a1);
 void fldSpriteSet(s16 a1, s16 a2, s16 a3, s16 a4, s16 a5, char a6, char a7, s16 a8, s16 a9, s32 a10, char a11, s16 a12);
 s32 fldSpriteStartBlink(s16 a1, s16 a2);
@@ -58,7 +58,7 @@ s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3);
 void dbgEditorCheckPictureHitProc(u8 *a1, char a2, s32 a3);
 void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1);
 s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3);
-s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, char a4, s32 a5);
+s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 s32 dbgEditorMoveCharaProc(dbgEditorMoveCharaWorkC_t *a1, u8 a2, s32 a3);
 s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, char a4, s32 a5);
 s16 **fldObjCheckHitInRangeUpdate(s16 *a1, u8 a2, s32 a3);
@@ -99,9 +99,9 @@ extern s32 evtFadeFrames;
 extern fldFadeSetParamsPtrC_t *fldFadeSetParamsPtrC;
 extern fldFadeSetParamsPtrD_t *fldFadeSetParamsPtrD;
 extern efcFieldPool_t *fldGroupWork;
-extern efcFieldPool_t *fldSpriteWork;
+extern fldSpriteList_t *fldSpriteWork;
 extern evtFadeWork_t *evtFadeWork;
-extern s32 sysRequestArgs;
+extern sysRequest_t sysRequestKind;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 eflwBranchTable[2460];
@@ -120,7 +120,5 @@ extern s32 fldSpriteFlag;
 extern s32 shopEventFileFlag2c;
 extern s32 shopEventFileFlag30;
 extern s32 shopEventFileFlag34;
-extern s8 sysRequestKind[4];
-extern u8 sysRequestClearFlagB[4];
 
 #endif

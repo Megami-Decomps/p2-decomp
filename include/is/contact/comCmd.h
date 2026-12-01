@@ -348,7 +348,7 @@ extern s16 comInitForBattleValueB[44];
 extern comCmdScriptWork_t *comCmdScriptWork;
 extern u32 comPlayerAnimWork[56];
 extern comUnitMove_t comUnitMoves[10];
-comCurSelWin_t comSelWinBuf;
+extern comCurSelWin_t comSelWinBuf;
 extern comSelWinState_t comSelWinState;
 
 /* no IDA type: inferred from the load and store widths in the asm */

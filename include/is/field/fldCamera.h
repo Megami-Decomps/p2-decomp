@@ -8,7 +8,7 @@ void fldCameraInit(void);
 void fldCameraUpdateSet(s32 *a1);
 void fldCameraUpdate(void);
 void fldCameraCalcRotY(void);
-s32 fldGetCameraRotY(s32 a1, s32 a2, s32 a3, s32 a4);
+s32 fldGetCameraRotY(void);
 s32 fldCameraStepTurn(void);
 void fldCameraSetCenter(s32, s32, s32, s32, u8 *);
 void fldCameraFocus(s32 a1, s32 a2, s32 a3, s16 a4, s32 a5, u8 *a6);

@@ -310,7 +310,7 @@ void cmpSetConfigWin(u32 *a1)
 
 s32 cmpGetConfigWork()
 {
-  return cmpConfigWork;
+  return cmpConfigWork[0];
 }
 
 s32 cmpConfigApplyBgmRet1(void)

@@ -54,7 +54,7 @@ s32 btlOptionHide(void);
 s32 btlPersonaPicLoadCallback(btlPersonaPicLoadCallbackWorkB_t *, btlPersonaPicLoadCallbackWork_t *);
 void btlPersonaPicRequestLoad(s16 x, s16 y, s16 clutX, s16 clutY, s16 persona);
 s32 btlDrawResetPrimPtr(void);
-s32 btlCmdListCheck_NoFilteredUnits(void);
+s32 btlCmdListCheck_NoFilteredUnits();
 s32 btlCheckLoadBusy(void);
 void btlPersonaViewInit(void);
 s32 btlPersonaViewCheckIdle(void);

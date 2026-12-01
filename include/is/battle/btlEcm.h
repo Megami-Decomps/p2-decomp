@@ -27,7 +27,7 @@ void btlEcmSetLoadBuffer(s32 a1, btlEcmWorkScrBuf_t *btlWork8E921B4PC);
 s32 btlEcmRequestLoad(s32 flags, s16 index);
 s32 btlEcmUpdateLoad(void);
 s32 btlEcmCheckLoading(void);
-u16 *btlEcmGetPartyFormation(void);
+u16 *btlEcmGetPartyFormation();
 u32 *btlEcmGetEnemyFormation(void);
 u8 *btlEcmGetEventEnemy(void);
 void btlEcmGetEventEnemyNop(void);

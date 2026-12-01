@@ -13,7 +13,7 @@ void shopFeeStateInitNopId7(void);
 s32 shopFeeInputInit(void);
 s32 shopFeeInput(void);
 s32 shopFeeInputMesInit(void);
-s32 shopFeeListMesUpdate(void);
+void shopFeeListMesUpdate(void);
 s32 shopFeeStartDecide(void);
 s32 shopFeeMain(void);
 s32 shopFeeWaitDecide(void);

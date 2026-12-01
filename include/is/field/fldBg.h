@@ -9,7 +9,7 @@ s32 dbgModelEditUpdateInit(s16 a1, s16 a2, s16 a3, char a4, char a5, char a6, ch
 evtCModelEdit_t *dbgModelEditUpdateProc(s16 p0, s16 p1, s16 p2);
 void mapDrawBgObjCalc(char a1);
 s32 dbgEditSaveEmkProc(u32 *a1);
-drawCmd_t *mapDrawBgObj(mapDrawBgObjWork_t *a1, s16 a2);
+drawCmd_t *mapDrawBgObj(evtCModelEdit_t *obj, s16 scale);
 void evtDrawBgObjs(void);
 void evtInitBgEntries(s32 *a1);
 void evtInitBgEntriesProc(s32 a1);
@@ -22,7 +22,7 @@ s32 fldStartRasterSet(fldStartRasterWork_t *a1);
 s32 fldStartRasterProcC(void);
 s32 fldStartRasterProcD(s32 *a1, s32 a2, u8 *a3);
 void evtWorkInitInit(s32 a1);
-s32 evtDrawProc(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4, s32 p5, s32 p6);
+void evtDrawProc(void);
 s32 fldStartRaster(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void mapSetProjection(void);
 void dbgBattleInit(void);

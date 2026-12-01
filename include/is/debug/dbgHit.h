@@ -12,7 +12,7 @@ void dbgHitDrawRectUpdate(void);
 drawCmd_t *dbgHitDrawRect(dbgHitEditBoxWorkB_t *a1, s32 a2);
 void dbgHitDrawRectList(s32 index);
 void dbgHitDrawBox(s16 **a1, s32 a2, s32 a3);
-void dbgHitDrawCursorUpdate(void);
+void dbgHitDrawCursorUpdate();
 void dbgHitDrawCursorUpdateB(void);
 void dbgHitDrawCursorUpdateC(void);
 void dbgHitDrawCursorUpdateD(void);

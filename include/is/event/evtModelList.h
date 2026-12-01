@@ -7,8 +7,8 @@
 void evtPoolAllocPreNop(void);
 void evtPoolAllocPreNopB(void);
 s32 evtPoolAlloc(s32 a1, s32 *a2, s32 a3);
-void *evtPoolInit(efcFieldPoolInitWork_t *a1, u32 a2, s32 a3);
-s32 evtPoolFree(s32 *, u32 *, s32 *, efcFieldPool_t *, s32);
+void *evtPoolInit(void *buf, u32 count, s32 size);
+void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size);
 s32 dbgEditCollectHitsCalc(dbgEditCollectHitsWorkB_t *a1, s32 a2);
 s32 evtInitObjPoolCalc(evtInitObjPoolWork_t *a1, s32 a2);
 s32 evtInitObjPoolCalcB(s32 a1, s32 a2, s32 a3);
@@ -24,9 +24,9 @@ s16 *evtModelListFind(s16 a1);
 void evtModelListAdd(s16 a1);
 void evtModelListSetPos(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *evtModelListDrawEntry(evtModelListSetPosWork_t *a1, s32 a2);
-void evtModelListDraw(s32 a1);
+void evtModelListDraw(void);
 extern u8 evtMesAsciiKernIndex[96];
-extern evtInitObjPoolPtr_t *evtInitObjPoolPtr;
+extern evtInitObjPool_t *evtInitObjPoolPtr;
 extern evtModelList_t *evtModelList;
 
 /* no IDA type: inferred from the load and store widths in the asm */

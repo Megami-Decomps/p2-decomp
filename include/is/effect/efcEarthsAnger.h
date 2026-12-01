@@ -43,7 +43,7 @@ extern efcSys_t *efcCrossFortuneSys;
 extern struct efcSlot_tag *efcCrossFortuneMainSlotCur;
 extern struct efcSys_tag *efcCrossFortuneMainSys;
 extern s32 efcRockfallPool;
-efcSlot_t *efcRockfallSlotCur;
+extern efcSlot_t *efcRockfallSlotCur;
 extern efcSys_t *efcRockfallHitSys;
 extern s32 efcRockfallSlotCurB;
 extern efcSys_t *efcRockfallSys;

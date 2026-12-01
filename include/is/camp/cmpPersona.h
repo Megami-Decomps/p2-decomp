@@ -13,7 +13,7 @@ void cmpPersonaSetMenuWin(menuWin_t *mmpWork8CEC10C);
 void cmpPersonaSetMenuWinNop(void);
 void cmpSetPersonaWinShown(s32 a1);
 s32 cmpGetPersonaField25c();
-void cmpPersonaDrawCardStats(s32 a1);
+void cmpPersonaDrawCardStats(void);
 s32 cmpPersonaDrawCardInfo(s32);
 s32 cmpGetPersonaSubMode(void);
 s32 cmpPersonaMoveUpdate(s32 unused);

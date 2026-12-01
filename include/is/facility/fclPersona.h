@@ -22,7 +22,7 @@ s32 fclPersonaMutateEffectStartMes(void);
 s32 fclPersonaMutateEffectFadeOut(void);
 s32 fclPersonaMutateEffectStartAnime(void);
 s32 fclPersonaMutateEffectResetAnime(void);
-void fclPersonaMutateEffectResetFade(void);
+s64 *fclPersonaMutateEffectResetFade(void);
 s32 fclPersonaMutateEffectWaitLoad(void);
 void fclPersonaMutateEffectWaitInput(void);
 s32 fclPersonaMutateEffectWaitMes(void);

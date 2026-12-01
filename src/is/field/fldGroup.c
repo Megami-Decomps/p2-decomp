@@ -82,13 +82,13 @@ INCLUDE_ASM(fldGroupDelete);
 INCLUDE_ASM(fldGroupBlit);
 INCLUDE_ASM(fldGroupDrawPictures);
 
-void fldSpriteInitWork(efcFieldPool_t *unkWork8E9D59C)
+void fldSpriteInitWork(fldSpriteList_t *list)
 {
-    fldSpriteWorkPtr = (s32)unkWork8E9D59C;
-    fldSpriteWork = unkWork8E9D59C;
-    unkWork8E9D59C->animData[0].scaleB = evtPoolInit((efcFieldPoolInitWork_t *)&unkWork8E9D59C->animData[0].pos, 0x100u, 32);
-    unkWork8E9D59C->animData[0].scale = NULL;
-    unkWork8E9D59C->animData[0].flags = (s32)unkWork8E9D59C;
+    fldSpriteWorkPtr = (s32)list;
+    fldSpriteWork = list;
+    list->free = evtPoolInit(list + 1, 0x100u, 32);
+    list->head = NULL;
+    list->tail = (fldSpriteAllLocal_t *)list;
 }
 
 INCLUDE_ASM(fldSpriteDrawAll);
@@ -336,12 +336,12 @@ INCLUDE_ASM(sysRequestMode3);
 
 void mapRequestExitSet(s32 a1, s32 a2)
 {
-    sysRequestKind[0] = 17;
+    sysRequestKind.kind = 17;
 }
 
 void sysSetRequestArgs(s32 a1)
 {
-  sysRequestArgs = a1;
+  sysRequestKind.args = a1;
 }
 
 INCLUDE_ASM(sysRequestBattle);
@@ -384,7 +384,7 @@ INCLUDE_ASM(sysRequestCasinoSet);
 
 void eflwDisableExitMap(void)
 {
-    sysRequestClearFlagB[0] = 1;
+    sysRequestKind.exitDisabled = 1;
 }
 
 INCLUDE_ASM(eflwRequestExitMap);
