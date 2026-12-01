@@ -6885,7 +6885,7 @@ typedef struct evtMesCtrlSelectWorkB_tag {
 typedef struct evtMesCtrlSelectWork_tag {
     u8 pad_0[0x10];
     evtMesCtrlSelectWorkB_t * code;  /* 100 */
-    struct evtMesPool_tag * evtMesPool;  /* 16 */
+    struct evtMesBlock_tag *tail;  /* 0x14 */
     u8 pad_18[0x10];
     u16 x;  /* 20 */
     u16 y;  /* 18 */
@@ -7627,18 +7627,29 @@ typedef struct qstDrawSceneSummaryWork_tag {
     u16 bufB;  /* 2 */
 } qstDrawSceneSummaryWork_t;  /* 0x14 */
 
+typedef struct evtMesBlock_tag {
+    struct evtMesBlock_tag *next;  /* 0x0; -1 ends the free list */
+} evtMesBlock_t;  /* 0x4, first word of every pooled block */
+
+
 typedef struct cmbTextWork_tag {
-    struct cmbTextWork_tag * mesPool;  /* 2 */
-    u8 mesPoolUnused[0x6];
-    u16 count;  /* 2 */
-    u16 wait;  /* 8 */
-    u16 speed;  /* 4 */
-    u16 x;  /* 2 */
-    u16 y;  /* 2 */
-    ScreenChar *screenCharTable[4];
-    ScreenChar *screenCharTableB[6];
-    s32 flag;  /* 2 */
-} cmbTextWork_t;  /* 0x40, merged 4 */
+    struct cmbTextWork_tag *next;  /* 0x0 evtMesTextList or window command list link */
+    u8 kind;  /* 0x4 sb 0 when linked into a window */
+    u8 pad_5[0x3];
+    u16 count;  /* 0x8 glyphs; evtMesTextAppend adds */
+    u16 shown;  /* 0xa evtMesTextDraw counts up; done when equal to count */
+    u16 delay;  /* 0xc countdown, evtMesTextSetDelay */
+    u16 speed;  /* 0xe countdown reload, evtMesTextSetSpeed */
+    u16 x;  /* 0x10 */
+    u16 y;  /* 0x12 */
+    evtMesBlock_t *head[2];  /* 0x14 per evtMesBufIndex */
+    evtMesBlock_t **tail[2];  /* 0x1c */
+    evtMesBlock_t *glyphHead[2];  /* 0x24 */
+    evtMesBlock_t **glyphTail[2];  /* 0x2c */
+    evtMesBlock_t *block[2];  /* 0x34 freed with the text */
+    s32 active;  /* 0x3c sw 1: evtMesTextAdd; 0 frees in evtMesUpdateTexts */
+    u8 pad_40[0x8];
+} cmbTextWork_t;  /* 0x48 */
 
 typedef struct comReqText_tag {
     s32 flags;  /* 38 */
@@ -8195,7 +8206,8 @@ typedef struct evtDrawModelWork_tag {
 } evtDrawModelWork_t;  /* 0x244 */
 
 typedef struct evtMesCode_tag {
-    u8 unused[0x2];
+    u8 op;  /* 0x0 control code */
+    u8 pad_1[0x1];
     u16 regsIndex;
     u8 pad_4[0x2];
     u8 value;
@@ -10397,34 +10409,39 @@ typedef struct emtSpot_tag {
 
 typedef void (*emtSpotFunc)(emtSpot_t *);
 
-typedef struct evtMesPool_tag {
-    s32 next;  /* 56 */
-    u8 pad_4[0x1];
-    u8 mesTextValue;  /* 78 */
-    u8 mesTextValueB;  /* 76 */
-    u8 mesTextValueC;  /* 66 */
-    u16 mem;  /* 40 */
-    u16 mesCtrlSelectValue;  /* 8 */
-    u16 mesCtrlSelectValueB;  /* 32 */
-    u16 mesCtrlSelectValueC;  /* 24 */
-    u16 x;  /* 18 */
-    u16 y;  /* 10 */
-    u8 pad_14[0x2];
-    u16 mesTextValueD;  /* 10 */
-    s32 mesWinValue;  /* 2 */
-    struct evtMesPool_tag * evtMesPoolB;  /* 8 */
-    u8 mesWindowValue;  /* 6 */
-    u8 pad_21[0x3];
-    s16 mesWinBuf;  /* 2 */
-    s16 mesWinValueB;  /* 2 */
-    s16 mesWinValueC;  /* 2 */
-    s16 mesWinValueD;  /* 2 */
-    s32 mesTextBuf;  /* 8 */
-    u8 pad_30[0x4];
-    struct evtMesPool_tag * pool;  /* 2 */
-    s32 mesTextValueE;  /* 2 */
-    s32 mesTextCount;  /* 8 */
-} evtMesPool_t;  /* 0x40, merged 3 */
+typedef struct evtMesWin_tag {
+    evtMesBlock_t *next;  /* 0x0 first node of the window's command list, -1 ends */
+    u8 kind;  /* 0x4 sb -1: evtMesWinCreate */
+    u8 pad_5[0x3];
+    s32 ot;  /* 0x8 evtMesWinMem[0] */
+    s32 otB;  /* 0xc evtMesWinMem[1] */
+    evtMesCode_t *code;  /* 0x10 script position: lbu op, lhu +2 arg */
+    evtMesBlock_t *tail;  /* 0x14 last node, evtMesCtrl_* append after it */
+    u32 flags;  /* 0x18 evtMesWinCheckFlag tests bit n; NewPage |= 4 */
+    u32 setFlags;  /* 0x1c evtMesWinSetFlags |= a1 */
+    u8 pad_20[0x4];
+    u16 originX;  /* 0x24 line start, NewLine/NewPage reset x to it */
+    u16 originY;  /* 0x26 page start */
+    u16 x;  /* 0x28 */
+    u16 y;  /* 0x2a */
+    u16 lineHeight;  /* 0x2c sh 0x12 */
+    u16 speed;  /* 0x2e evtMesCtrl_Speed; passed to evtMesTextSetSpeed */
+    u8 color;  /* 0x30 text mode for evtMesTextCreate */
+    u8 r;  /* 0x31 sb 0x80 */
+    u8 g;  /* 0x32 */
+    u8 b;  /* 0x33 */
+    u8 attr;  /* 0x34 text flags for evtMesTextCreate */
+    u8 flag35;  /* 0x35 sb 1 */
+    u8 pad_36[0x12];
+} evtMesWin_t;  /* 0x48 */
+
+typedef struct evtMesCmd_tag {
+    evtMesBlock_t *next;  /* 0x0 */
+    u8 kind;  /* 0x4 control code: 2 NewPage, 3 End, 5 Wait */
+    u8 pad_5[0x3];
+    s32 value;  /* 0x8 code argument (wait frames) or 0 */
+    u8 pad_c[0x3c];
+} evtMesCmd_t;  /* 0x48 */
 
 #ifdef P2_EP
 typedef struct bjUpdatePayoutWork_tag {
@@ -22472,10 +22489,6 @@ typedef struct unkWork88D846CP14_tag {
 } unkWork88D846CP14_t;  /* 0x18 */
 
 #endif
-
-typedef struct evtMesBlock_tag {
-    struct evtMesBlock_tag *next;  /* 0x0; -1 ends the free list */
-} evtMesBlock_t;  /* 0x4, first word of every pooled block */
 
 typedef struct evtMesPoolInitWork_tag {  /* IS evtMesPool 08cede5c: message block pool head */
     evtMesBlock_t *next;  /* 0x0 lw/sw: Init, Alloc, Free */

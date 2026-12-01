@@ -591,20 +591,20 @@ s32 evtMesGetFlag(void)
 
 #ifdef NON_MATCHING
 /* 24 of 40 words differ: nonmatch: returns the new y (v0 = y+lineHeight, no extend); target duplicates the tail per path, ours shares it; proto probably returns u16/void-ish */
-s32 evtMesCtrl_NewLine(evtMesCtrlNewLineWork_t *a1, u32 *a2)
+s32 evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2)
 {
     if (sysGameWork.mesMode != 2) {
         *a2 = 1;
     }
-    if (a1->color == 0x32) {
-        a1->color = 0x12;
-        a1->x += 8;
+    if (win->color == 0x32) {
+        win->color = 0x12;
+        win->x += 8;
         evtMesSetColor(0x12);
     }
-    s32 y = a1->lineHeight + a1->y;
+    s32 y = win->lineHeight + win->y;
 
-    a1->y = y;
-    a1->x = a1->lineX;
+    win->y = y;
+    win->x = win->originX;
     return y;
 }
 #else
@@ -620,34 +620,34 @@ INCLUDE_ASM(evtMesCtrl_RegStr);
 
 #ifdef NON_MATCHING
 /* 67 of 76 words differ: best variant earlier was 23 words (no return); retail returns *tail loaded before store; branch polarity/Create vs Swap block layout and x+width order differ; name is sysGameWork+0x4170+id*0xA8 via table[2*id+7].battleStats[2] */
-s32 evtMesCtrl_PartyName(evtMesCtrlPartyNameWork_t *a1, s32 a2, u32 *a3)
+s32 evtMesCtrl_PartyName(evtMesWin_t *win, s32 a2, u32 *a3)
 {
     s32 arg;
     s32 id;
     u16 *name;
-    evtMesPool_t *text;
-    s32 *tail;
+    cmbTextWork_t *text;
+    evtMesBlock_t *tail;
     u16 x;
 
     arg = fldLocation.evtMesArg;
-    id = *a1->code;
+    id = win->code->op;
     *a3 = 1;
     name = &sysGameWork.table[2 * id + 7].battleStats[2];
     if (arg) {
-        text = evtMesTextCreate(name, a1->x, a1->y, a1->mode, a1->flags);
+        text = evtMesTextCreate(name, win->x, win->y, win->color, win->attr);
     } else {
-        text = evtMesTextCreateSwap(name, a1->x, a1->y, a1->mode, a1->flags);
+        text = evtMesTextCreateSwap(name, win->x, win->y, win->color, win->attr);
     }
-    evtMesTextSetSpeed(text, a1->n);
-    x = a1->x;
+    evtMesTextSetSpeed(text, win->speed);
+    x = win->x;
     x += fontGetStrWidth2(name);
-    tail = a1->tail;
-    a1->tail = &text->next;
-    a1->x = x;
-    text->next = *tail;
-    text->pad_4[0] = 0;
-    *tail = (s32)text;
-    return text->next;
+    tail = win->tail;
+    win->tail = (evtMesBlock_t *)text;
+    win->x = x;
+    text->next = (cmbTextWork_t *)tail->next;
+    text->kind = 0;
+    tail->next = (evtMesBlock_t *)text;
+    return (s32)text->next;
 }
 #else
 INCLUDE_ASM(evtMesCtrl_PartyName);
@@ -724,20 +724,15 @@ s32 evtMesGetRunLength(u16 *str)
 INCLUDE_ASM(evtMesGetStrLength);
 INCLUDE_ASM(evtMesSetTextMode);
 
-void evtMesTextSetSpeed(evtMesPool_t *text, s16 n)
+void evtMesTextSetSpeed(cmbTextWork_t *text, s16 n)
 {
-    text->mesCtrlSelectValueC = n;
+    text->speed = n;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 2 words differ: retest */
-void evtMesTextSetDelay(evtMesPool_t *text, s16 n)
+void evtMesTextSetDelay(cmbTextWork_t *text, s16 n)
 {
-    text->mesCtrlSelectValueC = n;
+    text->delay = n;
 }
-#else
-INCLUDE_ASM(evtMesTextSetDelay);
-#endif
 
 INCLUDE_ASM(evtMesTextAppend);
 INCLUDE_ASM(evtMesTextCheckDone);
@@ -750,9 +745,9 @@ INCLUDE_ASM(evtMesPoolFree);
 void evtMesTextAdd(cmbTextWork_t *text)
 {
     if (text != NULL) {
-        text->flag = 1;
-        text->mesPool = (cmbTextWork_t *)evtMesTextList;
-        evtMesTextList = (evtMesPool_t *)text;
+        text->active = 1;
+        text->next = (cmbTextWork_t *)evtMesTextList;
+        evtMesTextList = (s32)text;
     }
 }
 #else
@@ -830,10 +825,10 @@ INCLUDE_ASM(evtMesTextCreateSwap);
 s32 evtMesWinCheckFlag(s32 win, u8 bit)
 {
     s32 mask = 1 << bit;
-    evtMesPool_t **p = &evtMesWinTable[win];
+    evtMesWin_t **p = &evtMesWinTable[win];
 
     if (bit < 32) {
-        return ((*p)->mesWinValue & mask) != 0;
+        return ((*p)->flags & mask) != 0;
     }
     return -1;
 }
