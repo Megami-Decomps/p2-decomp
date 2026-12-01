@@ -5921,7 +5921,19 @@ typedef struct fldMapHdr_tag {
     fldMapHdrP3CRec_t *fldMapHdrP3CRec;  /* 22 */
     fldMapHdrP40Rec_t *fldMapHdrP40Rec;  /* 3 */
     u8 events[4];               /* address taken */
-} fldMapHdr_t;                  /* 0x48 (block continues) */
+    u8 hdrData[0x40000 - 0x48];  /* 0x48 rest of the entry copied to +0 */
+    u8 objData[0x40000];  /* 0x40000 */
+    u8 scriptBuf[0x8000];  /* 0x80000 */
+    u8 startScriptBuf[0x8658];  /* 0x88000; cmbInitPlayerSpr reads +0x4870 and +0x6234 */
+    union {
+        s32 texPageOffsets[32];  /* 0x90658 offsets from here; record at +off+4 */
+        u8 texPageData[0x53000];
+    };  /* 0x90658 */
+    u8 dataE3658[0x10000];  /* 0xe3658 */
+    u8 texAnimPixels[0x14420];  /* 0xf3658 */
+    u8 data107A78[0x1000];  /* 0x107a78 */
+    u8 data108A78[0x900];  /* 0x108a78 */
+} fldMapHdr_t;  /* 0x109378 */
 /* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
 typedef struct fldFloorState_tag {
     u8 map;
@@ -22578,10 +22590,15 @@ typedef struct unkWork88D846CP14_tag {
 
 #endif
 
-typedef struct evtMesPoolInitWork_tag {
-    s32 blockSize;  /* 6 */
-    u8 pad_4[0x4];
-} evtMesPoolInitWork_t;  /* 0x8 */
+typedef struct evtMesBlock_tag {
+    struct evtMesBlock_tag *next;  /* 0x0; -1 ends the free list */
+} evtMesBlock_t;  /* 0x4, first word of every pooled block */
+
+typedef struct evtMesPoolInitWork_tag {  /* IS evtMesPool 08cede5c: message block pool head */
+    evtMesBlock_t *next;  /* 0x0 lw/sw: Init, Alloc, Free */
+    s32 count;  /* 0x4 lw/sw: free blocks */
+    u32 blockSize;  /* 0x8 sw: Init */
+} evtMesPoolInitWork_t;  /* 0xc */
 
 #ifdef P2_EP
 typedef struct criFsAllocWork2Value_tag {
@@ -31371,10 +31388,9 @@ typedef struct ttlTextListBuildWorkB_tag {  /* sysTaskWork_t.field_0[] */
     s8 buf[20];
 } ttlTextListBuildWorkB_t;  /* 0x14 */
 
-typedef struct sysTaskWork_tag {  /* IS 8d27314 data_is_08d27314, modules opn */
-    ttlTextListBuildWorkB_t tasks[155];
-    u8 pad_c1c[0x4];
-} sysTaskWork_t;  /* 0xc20 */
+typedef struct sysTaskWork_tag {  /* IS 8d27314, inside ttlMessageWork (+0x1c8) */
+    ttlTextListBuildWorkB_t tasks[512];
+} sysTaskWork_t;  /* 0x2800 */
 
 #endif
 
@@ -39398,12 +39414,23 @@ typedef struct ttlMessageWork_tag {  /* IS ttlMessageWork 08d2714c: name entry a
     u8 field_97;  /* 0x97 sb4 */
     u8 pad_98[0x2];
     u8 ttlSlotBuf[22];  /* 0x9a */
-    u8 ttlSlotWork[0x10c];  /* 0xb0 */
+    u8 ttlSlotWork[0xd8];  /* 0xb0 memset -1, 0xd8 by ttlMessageInit */
+    menuMove_t move;  /* 0x188 menuMoveStart arg in ttlMessageInit (D_08D272D4); ttlMessageDraw lh 0x18a/0x18e/0x1b6 = x, y, alpha high halves */
     s16 sysTaskCount;  /* 0x1bc lh12 lhu6 sh20 */
     s16 sysTaskBuf;  /* 0x1be lh14 sh10 */
     s32 field_1c0;  /* 0x1c0 lw22 sw4 */
     u32 ttlMessageCursorBlink;  /* 0x1c4 lw2 */
-} ttlMessageWork_t;  /* 0x1c8 */
+    sysTaskWork_t sysTaskWork;  /* 0x1c8 memset -1 by ttlTextListBuild */
+    u8 *textData;  /* 0x29c8 lw12 sw4: file loaded by fileLoadByIdWait, freed by ttlMessageFree/End */
+    s32 textPos;  /* 0x29cc lw12 sw14: read offset into textData (ttlTextListBuild) */
+    s32 textSize;  /* 0x29d0 lw4 sw4: compared with textPos */
+    s32 savedPartyMoveState;  /* 0x29d4 lw4 sw2: evtGetPartyMoveState() in Init, restored in End/Free */
+    s32 savedBgOn;  /* 0x29d8 lw4 sw2: menuGetBgOn() in Init, menuSetBgOn in End/Free */
+    u8 pad_29dc[0x8];
+    s32 mode;  /* 0x29e4 lw6 sw11 */
+    u8 *text;  /* 0x29e8 lw12 sw8: a2 of ttlMessageInit or qstGetTextBuf() */
+    u8 *speaker;  /* 0x29ec lw2 sw2: qstGetSpeakerBuf() */
+} ttlMessageWork_t;  /* 0x29f0 */
 #ifndef P2_EP
 #endif
 typedef struct qstCalcPriceWork_tag {

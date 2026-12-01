@@ -33,7 +33,6 @@ extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
 extern u8 ttlEntryBuf;
 extern ttlMessageWork_t ttlMessageWork;
-extern sysTaskWork_t sysTaskWork;
 extern u32 ttlBufTimer;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -45,7 +44,7 @@ extern s32 ttlDoneFlag;
 extern s32 ttlMessageResult;
 extern u8 D_08D27198[4];
 extern u8 D_08D2719C[312];
-extern u8 D_08D272D4[64];
+extern u8 D_08D272D4[10336];
 extern s32 D_08D29B34[2];
 
 #endif

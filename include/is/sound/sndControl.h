@@ -78,6 +78,7 @@ void sndStopEventSound(s32 id);
 void sndFreeSeBank();
 void *sndLoadEventBank(s32 slot, s16 id);
 void sndLoadCommonEventBanks(void);
+extern s32 sndEventSeFileTable[512][2];
 extern s32 sndFieldFileTable[][2];
 extern char *dbgTimFileTable;
 extern s16 sndVoiceTable[88];
@@ -88,7 +89,7 @@ extern s16 sndUnitIdList[];
 extern sndSeFade_t sndSeFadeList[16];
 extern s32 sndNoteKey;
 extern SceUID sndThreadId;
-extern sceSsBindSoundDataWork_t sndBankSsData;
+extern sceSsBindSoundDataWork_t sndBankSsData[66];
 extern sceSsBindSoundDataWork_t sndSystemSeWork;
 extern sceSsBindSoundDataWork_t sndLoadWork;
 extern s32 sndBankBody[66];
@@ -103,7 +104,6 @@ extern u32 sndBankBodySize;
 extern u32 sndBankHeadSize[3];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 sndEventSeFileTable[4096];
 extern u8 sndBtlBankFileTable[8192];
 extern u8 sndUnitBankFileTable[4096];
 extern u8 sndVoiceFileTable[2048];

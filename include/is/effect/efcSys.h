@@ -80,7 +80,7 @@ void efcCalcNodeMatrixArgInit(s16 index, s16 a2);
 void efcCalcNodeMatrixArgProc(s16 index, s16 a2);
 void efcInitFieldSysUpdate(s16 index, s16 a2);
 s32 efcInitFieldSysProc(s16, s16, s16);
-s32 efcInitFieldSys(efcSys_t *, s32, s16, s32, s16);
+s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5);
 s16 efcInitFieldSysBuild(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6, s32 a7, s32 a8);
 s32 efcStartFieldEffectProc(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6);
 s32 efcStartFieldEffectProcB(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6);

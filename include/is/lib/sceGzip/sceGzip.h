@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 sceGzipDecompress(char *a1, s32 a2, u8 *a3, s32 *a4);
+s32 sceGzipDecompress(void *dst, s32 size, const void *src, s32 *crc);
 s32 sceGzipGetInfo(u8 *a1, sceGzipGetInfoWork_t *a2, sceGzipGetInfoWorkB_t *a3, sceGzipGetInfoWorkC_t *a4, sceGzipGetInfoWorkD_t *a5, sceGzipGetInfoWorkE_t *a6);
 s32 sceGzipGetCompressedData(void *a1);
 s32 sceGzipIsValid(sceGzipIsValidWork_t *a1);

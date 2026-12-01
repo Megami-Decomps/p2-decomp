@@ -14,7 +14,7 @@ void fldCmd_DELGRP(s32 *a1, u8 *a2);
 void fldCmd_FADESET(fldCmdFADESETWork_t *a1, u8 *a2);
 void fldCmdTableProcId147(fldCmdTableWorkE_t *a1, u8 *a2);
 void fldCmd_FADEOUTSIDE(fldCmdFADEOUTSIDEWork_t *a1, u8 *a2);
-s32 fldCmd_FADEWAIT(s32 *a1, u8 *a2);
+void fldCmd_FADEWAIT(s32 *a1, u8 *a2);
 void fldCmd_PlayEventSe(s32 *a1, u8 *a2);
 void fldCmd_PlayEventSoundVol(s32 *a1, u8 *a2);
 void fldCmd_LoadEventBanks(s32 a1, u8 *a2);
