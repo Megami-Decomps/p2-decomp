@@ -74,6 +74,11 @@ words whose first draft is more than 30% off is recorded at once and named in th
 - No fakematches: no raw pointer offsets or pad structs, no dummy statements or dead stores, no casts
   that hide a wrong type, no `asm`. A raw offset means a struct is wrong: write the access as the
   header allows, record the nonmatch and name the struct and offset in the note.
+- A header type that forces a cast, a raw offset, an int holding a pointer or an index where a member
+  belongs is a header gap, even when the cast matches. Write the access as the real type would, record
+  the row (D/proto_fixes.tsv or D/header_gaps.tsv) with the asm evidence, and record the function
+  `error` or `nonmatch` until the header is fixed. Example: `s32 *a1` advanced by `*a1 + 24` is a
+  record cursor (`++a1->ptr`), not an int.
 - `break 7` after a `div` is the compiler's divide-by-zero check: write a plain `/` or `%`, never a
   call to `_break`.
 - A prototype differs from the header's only when the asm proves it (an argument register, a seh, the
