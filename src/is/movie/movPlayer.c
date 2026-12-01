@@ -267,7 +267,33 @@ s32 movOpenFileCBProcB(movOpenFileCBWorkB_t *a1)
 }
 
 INCLUDE_ASM(movOpenFileCBProcC);
-INCLUDE_ASM(movOpenFileCB);
+
+SceUID movOpenFileCB(const char *path, s32 a2, SceMode a3)
+{
+    SceUID ret;
+
+    if (!movFromMemory) {
+        do {
+            if ((sceUmdGetDriveStat() & 0x20) == 0) {
+                ret = sceUmdWaitDriveStatCB(0x20, 0);
+                if (ret < 0) {
+                    break;
+                }
+            }
+            ret = sceKernelWaitSemaCB(movIoSema, 1, NULL);
+            if (ret < 0) {
+                break;
+            }
+            ret = fileOpen(path, a2, a3);
+            sceKernelSignalSema(movIoSema, 1);
+        } while (ret < 0);
+    } else {
+        movReadPos = 0;
+        ret = 0;
+    }
+    return ret;
+}
+
 INCLUDE_ASM(movOpenPath);
 
 #ifdef NON_MATCHING

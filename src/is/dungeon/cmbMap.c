@@ -6,6 +6,7 @@
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -112,7 +113,61 @@ void fldInitProjectionSteps(void)
     fldInitProjectionStepsValueB = -(rand() % 8) - 8;
 }
 
+#ifdef NON_MATCHING
+/* 156 of 207 words differ: compiles against current headers; 156 words differ, not tuned */
+s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
+{
+    s32 result;
+
+    cmbProjectionPos[2] += cmbProjectionStep[2];
+    cmbProjectionPos[1] += cmbProjectionStep[1];
+    cmbProjectionPos[0] += cmbProjectionStep[0];
+    if (cmbProjectionPos[0] >= 4225) {
+        cmbProjectionStep[0] = -(rand() % 4) - 4;
+        cmbProjectionPos[0] = 4224;
+    } else if (cmbProjectionPos[0] < 4096) {
+        cmbProjectionStep[0] = rand() % 4 + 4;
+        cmbProjectionPos[0] = 4096;
+    }
+    if (cmbProjectionPos[1] >= 4225) {
+        cmbProjectionStep[1] = -(rand() % 4) - 4;
+        cmbProjectionPos[1] = 4224;
+    } else if (cmbProjectionPos[1] < 4096) {
+        cmbProjectionStep[1] = rand() % 4 + 4;
+        cmbProjectionPos[1] = 4096;
+    }
+    if (cmbProjectionPos[2] >= 4225) {
+        cmbProjectionStep[2] = -(rand() % 4) - 4;
+        cmbProjectionPos[2] = 4224;
+    } else if (cmbProjectionPos[2] < 4096) {
+        cmbProjectionStep[2] = rand() % 4 + 4;
+        cmbProjectionPos[2] = 4096;
+    }
+    p0->projectionPos = cmbProjectionPos[0];
+    p0->scaleY = cmbProjectionPos[1];
+    p0->scaleZ = cmbProjectionPos[2];
+    p0->mapValue = cmbProjectionPos[3];
+    cmbSelectDrawPromptProc((SVECTOR *)&p0->rotate, (VECTOR *)&p0->projectionPos, p0);
+    D_08E93E08[2] += fldInitProjectionStepsValueB;
+    D_08E93E08[1] = D_08E93E08[2];
+    if (D_08E93E08[2] < 1024) {
+        fldInitProjectionStepsValueB = rand() % 8 + 8;
+        D_08E93E08[1] = 1024;
+        D_08E93E08[2] = 1024;
+    }
+    result = D_08E93E08[1] < 2049;
+    if (D_08E93E08[1] >= 2049) {
+        fldInitProjectionStepsValueB = -(rand() % 8) - 8;
+        result = 2048;
+        D_08E93E08[1] = 2048;
+        D_08E93E08[2] = 2048;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(cmbDrawMapUpdate);
+#endif
+
 INCLUDE_ASM(cmbSetProjection);
 INCLUDE_ASM(func_0898DED8);
 INCLUDE_ASM(fldFadeInsideSet);
@@ -285,7 +340,12 @@ INCLUDE_ASM(cmbGetMemberTimerLeft);
 INCLUDE_ASM(cmbRunWarpSelect);
 INCLUDE_ASM(fldObjCalcMatrix);
 INCLUDE_ASM(cmbSetRoomName);
-INCLUDE_ASM(fldInitMes);
+
+void fldInitMes(fldInitMesWork_t *a1)
+{
+    evtMesInit(fldGetMapWork()->mem, 0x15000, 0x130, 496);
+    evtMesWinInit(a1->mem, a1->size, 2);
+}
 
 void cmbInitScript(void *ctx)
 {
@@ -301,7 +361,70 @@ void cmbInitScript(void *ctx)
 }
 
 INCLUDE_ASM(cmbSaveMesArg);
+
+#ifdef NON_MATCHING
+/* 125 of 129 words differ: target tests mode==0 before id==cmbScriptId and keeps state stores in a different order; switch of mode/id branch shapes not matched (1 check) */
+void cmbLoadScript(void *buf, s32 id, u8 mode, s32 startMode)
+{
+    u32 *pack;
+    void *data;
+    s32 unused;
+    u32 size;
+
+    if (id == 0xFFFFFFF) {
+        id = 14;
+    }
+    cmbPlayerBusy[0] = 1;
+    cmbScriptMode = startMode;
+    fldLocation.cmbScriptBuf = buf;
+    cmbScriptRegMask = 0;
+    cmbScriptSpecial = 0;
+    if (!cmbMesArgSaved && cmbLoadScriptProc(id, buf)) {
+        cmbScriptState = 3;
+        return;
+    }
+    if (id == 74) {
+        sysRequestClear();
+        cmbScriptSpecial = 1;
+    }
+    if (mode == 0) {
+        if (id == cmbScriptId) {
+            cmbScriptState = 3;
+            return;
+        }
+        cmbScriptId = id;
+        cmbScriptState = 1;
+        if (id == 74) {
+            cmbScriptState = 3;
+            size = 12208;
+            fileLoadByIdWait(0x2712, &pack, &unused, 0, 12208);
+            packGetEntry(pack, 0, &data, &size);
+            memcpy(fldLocation.cmbScriptBuf, data, size);
+            fileFreeBuf(pack);
+            return;
+        }
+        fileBnpStartLoadAlloc(5001, &cmbScriptFileTable[id], 1, cmbLoadScriptCb);
+        return;
+    }
+    if (mode == 1 && id != cmbScriptId) {
+        cmbScriptId = id;
+        cmbScriptState = 2;
+        if (id == 74) {
+            cmbScriptState = 0;
+            size = 12208;
+            fileLoadByIdWait(0x2712, &pack, &unused, 0, 12208);
+            packGetEntry(pack, 0, &data, &size);
+            memcpy(fldLocation.cmbScriptBuf, data, size);
+            fileFreeBuf(pack);
+            return;
+        }
+        fileBnpStartLoadAlloc(5001, &cmbScriptFileTable[id], 1, cmbLoadScriptCb);
+    }
+}
+#else
 INCLUDE_ASM(cmbLoadScript);
+#endif
+
 INCLUDE_ASM(cmbSetScript);
 
 s32 cmbWaitFade(void)
@@ -651,7 +774,40 @@ void cmbStartPoisonSpr(void)
 INCLUDE_ASM(cmbStartPoisonSpr);
 #endif
 
+#ifdef NON_MATCHING
+/* 105 of 124 words differ: pos/attr are halves of cmbPlayerSpr_t at 0x18/0x1c passed as s32* /u32* (callee reads word via lwl/lwr); regalloc and schedule differ; not tuned */
+void cmbSetPlayerAnim(s32 index)
+{
+    u8 *def = &cmbPlayerAnimDefs[4 * index];
+    s32 v = def[2] << 6;
+    s32 slot;
+
+    cmbPlayerSprPos.animId = def[0];
+    cmbPlayerSprPos.animFlag = 0;
+    cmbPlayerSprPos.cmbPlayerSprPosArg = v % 704 + 320;
+    cmbPlayerSprPos.cmbPlayerSprAttr = 16712000;
+    sprObjFree(cmbPlayerSprPos.sprIndex);
+    slot = cmbCreateSprObj(&cmbPlayerSprPos.cmbPlayerSprPosArg, &cmbPlayerSprPos.cmbPlayerSprAttr, cmbPlayerSprPos.animTable, cmbPlayerSprPos.animData);
+    cmbPlayerSprPos.sprIndex = slot;
+    fldCharaSprPool->obj[slot].x = cmbPlayerSprPos.screenX;
+    fldCharaSprPool->obj[cmbPlayerSprPos.sprIndex].y = cmbPlayerSprPos.screenY;
+    fldCharaSprPool->obj[cmbPlayerSprPos.sprIndex].scale = 4096;
+    fldCharaSprPool->obj[slot].flags |= def[1] << 3;
+    sprObjSetAnim(cmbPlayerSprPos.sprIndex, cmbPlayerSprPos.animId, cmbPlayerSprPos.depth);
+    fldCharaSprPool->obj[cmbPlayerSprPos.sprIndex].pad_18[0] = 1;
+    if (cmbPoisonSprAnim.active) {
+        sprObjFree(cmbPoisonSprAnim.sprIndex);
+        cmbCreatePoisonSpr();
+    }
+    if (cmbAilmentSprAnim.active) {
+        sprObjFree(cmbAilmentSprAnim.sprIndex);
+        cmbCreateAilmentSpr();
+    }
+}
+#else
 INCLUDE_ASM(cmbSetPlayerAnim);
+#endif
+
 INCLUDE_ASM(cmbClearCharas);
 INCLUDE_ASM(cmbInitPlayerSpr);
 

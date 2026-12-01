@@ -108,7 +108,44 @@ void evtClearMesBandActive(void)
     fldLocation.evtMesBandActive = 0;
 }
 
+#ifdef NON_MATCHING
+/* 78 of 90 words differ: struct copy codegen differs (lwl/lwr vs target lw), regalloc; not tuned */
+s32 evtMesAddChar(ScreenChar *a1)
+{
+    s32 i;
+    s32 col;
+    u8 *row;
+
+    if (fldLocation.evtSelectOn != 1) {
+        for (i = 0; i < 255; i++) {
+            if (evtWork->chars[i].code == 0xFFFF) {
+                evtWork->chars[i] = *a1;
+                return 0;
+            }
+        }
+        return 0;
+    }
+    if (fldLocation.evtSelectTextRow == 0 && fldLocation.evtSelectTextY == 0) {
+        fldLocation.evtSelectTextY = a1->y;
+    } else if (fldLocation.evtSelectTextY < a1->y) {
+        fldLocation.evtSelectTextY = a1->y;
+        fldLocation.evtSelectTextRow++;
+    }
+    row = fldLocation.evtSelectTexts[fldLocation.evtSelectTextRow];
+    for (col = 0; col < 128; col += 2) {
+        if (row[col] == 0xFF && row[col + 1] == 0xFF) {
+            row[col] = a1->code >> 8;
+            row[col + 1] = a1->code;
+            break;
+        }
+    }
+    fldLocation.evtSelectTextX = a1->x;
+    return 0;
+}
+#else
 INCLUDE_ASM(evtMesAddChar);
+#endif
+
 INCLUDE_ASM(evtSelectOpenMesBox);
 INCLUDE_ASM(evtPicAlloc);
 INCLUDE_ASM(evtWorkFree);
@@ -122,7 +159,13 @@ void evtWorkFreeMes(void)
 }
 
 INCLUDE_ASM(eflwRunBranchEvent);
-INCLUDE_ASM(evtMesResetFadeOut);
+
+void evtMesResetFadeOut(void)
+{
+    fldLocation.evtMesFadeOut = 0;
+    fldLocation.evtMesFadeOutCount = 0;
+    fldLocation.evtMesFadeOutAlpha = 0;
+}
 
 void evtResetPartyPanelDelay(void)
 {

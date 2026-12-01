@@ -1603,7 +1603,37 @@ INCLUDE_ASM(cpkOpenPack);
 #endif
 
 INCLUDE_ASM(fileInitCri);
+
+#ifdef NON_MATCHING
+/* 11 of 47 words differ: header protos now fit; remaining: store scheduling of cfg[] vs fileBnpBusy and the string literal reloc (lit_SDisc0_08c14130 vs .rodata) */
+void fileInit(void)
+{
+    char *buf;
+    u32 size;
+    s32 cfg[11];
+
+    while (sceUmdActivate(1, "disc0:") < 0) {
+        sceKernelDelayThreadCB(200000);
+    }
+    fileUmdState = 0;
+    cfg[3] = 2;
+    fileBnpBusy = 0;
+    cfg[7] = 16;
+    cfg[1] = 16;
+    cfg[2] = 16;
+    cfg[4] = 16;
+    cfg[6] = 16;
+    cfg[8] = 256;
+    cfg[0] = 0;
+    cfg[5] = 0;
+    criFs_CalculateWorkSizeForLibrary(cfg, &size);
+    buf = sysMemZalloc(size);
+    criFs_Initialize(cfg, buf, size);
+    fileInitCri();
+}
+#else
 INCLUDE_ASM(fileInit);
+#endif
 
 #ifdef NON_MATCHING
 /* 2 of 39 words differ: 2 reg-only: cpkBinderHn lui into v1 (ours v0); decl order swap worse */
@@ -1657,16 +1687,107 @@ INCLUDE_ASM(fileWaitUmdReady);
 INCLUDE_ASM(fileLoad);
 INCLUDE_ASM(fileLoadRetry);
 INCLUDE_ASM(packLoad);
-INCLUDE_ASM(fileOpenUmd);
 
 #ifdef NON_MATCHING
-/* 99 of 103 words differ: correct C; retail reads sysCheckPspFileCountB first and shares one epilogue (func_0880A1E0 alabel: v0=a0); not tuned */
-s32 sysCheckPspFile(const char *a1, char **a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+/* 172 of 195 words differ: correct C; frame/jump table placement differs, regalloc (s0/s2 swap); not tuned */
+s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+{
+    s32 ret = 0;
+    char path[256];
+    char **p;
+    s32 fd;
+    char *buf;
+
+    switch (fileUmdState) {
+    case 0:
+        *a2 = NULL;
+        fileLoadSize = 0;
+        if (sceUmdCheckMedium() == 1 && (sceUmdGetDriveStat() & 0x20) != 0) {
+            fileUmdState = 2;
+            return 0;
+        }
+        if (!sceUmdWaitDriveStatCB(32, 200000)) {
+            fileUmdState = 2;
+            return 0;
+        }
+        ret = 0;
+        fileUmdState = 1;
+        return ret;
+    case 1:
+        if (sceUmdActivate(1, "disc0:") >= 0) {
+            fileUmdState = 2;
+            return 0;
+        }
+        sceKernelDelayThreadCB(200000);
+        return 0;
+    case 2:
+        sprintf(path, "disc0:/PSP_GAME/USRDIR/%s", a1);
+        for (p = fileLbnTable; strcmp(*p, path); p += 2) {
+        }
+        fd = sceIoOpen(p[1], 1, 511);
+        if (fd < 0) {
+            ret = -1;
+            if (fileCurrentFd != -1) {
+                ret = 0;
+                fileUmdState = 3;
+            }
+        } else {
+            fileCurrentFd = fd;
+            ret = 0;
+            fileUmdState = 3;
+        }
+        return ret;
+    case 3:
+        fileLoadSize = sceIoLseek(fileCurrentFd, 0, 2);
+        if ((s32)fileLoadSize > 0 && ((sceIoLseek(fileCurrentFd, 0, 0) >> 32) & 0x80000000) == 0 &&
+            (buf = sysMemZalloc2(fileLoadSize, 1), *a2 = buf, buf != NULL)) {
+            fileUmdState = 4;
+            ret = 0;
+            fileOpenUmdValueB = (s32)buf;
+            fileReadChunkCount = 0;
+            fileReadChunkBuf = buf;
+        } else {
+            sceIoClose(fileCurrentFd);
+            ret = -1;
+            fileCurrentFd = -1;
+            fileUmdState = 0;
+        }
+        return ret;
+    case 4:
+        if (fileReadChunkCount < (s32)fileLoadSize / 0x10000 + 0x10000 &&
+            (++fileReadChunkCount, sceIoRead(fileCurrentFd, fileReadChunkBuf, 0x10000) == 0x10000)) {
+            fileReadChunkBuf = (char *)fileReadChunkBuf + 0x10000;
+            sceKernelDelayThreadCB(1000);
+            return 0;
+        }
+        ret = 0;
+        fileUmdState = 5;
+        return ret;
+    case 5:
+        sceIoClose(fileCurrentFd);
+        fileCurrentFd = -1;
+        sceKernelDcacheWritebackAll();
+        ret = 1;
+        fileUmdState = 0;
+        *a2 = (char *)fileOpenUmdValueB;
+        *a3 = fileLoadSize;
+        return ret;
+    default:
+        return ret;
+    }
+}
+#else
+INCLUDE_ASM(fileOpenUmd);
+#endif
+
+#ifdef NON_MATCHING
+/* 102 of 103 words differ: header form s32(const char*,u32**,s32,s32); 102/103 differ, retail reads CountB first, shared epilogue; not tuned */
+s32 sysCheckPspFile(const char *a1, u32 **a2, s32 a3, s32 a4)
 {
     s32 r;
-    s32 *p;
+    u32 *p;
     s32 off;
-    s32 *sz;
+    u32 *sz;
     s32 i;
     u32 n;
     char key[16];
@@ -1675,7 +1796,7 @@ s32 sysCheckPspFile(const char *a1, char **a2, s32 a3, s32 a4, s32 a5, s32 a6, s
         if (sysCheckPspFileCountB != 1) {
             return 0;
         }
-        p = (s32 *)*a2;
+        p = *a2;
         strcpy(key, "PSPCHECK");
         if (p) {
             off = 4 * *p + 4;
@@ -1707,7 +1828,7 @@ s32 sysCheckPspFile(const char *a1, char **a2, s32 a3, s32 a4, s32 a5, s32 a6, s
         sceKernelDelayThreadCB(200000);
         return 0;
     }
-    r = fileOpenUmd(a1, a2, &sysCheckPspFileValueB, a4, a3, a6, a7, a8);
+    r = fileOpenUmd(a1, a2, &sysCheckPspFileValueB, a4, a3, 0, 0, 0);
     if (r < 0) {
         return -1;
     }
@@ -1721,8 +1842,89 @@ s32 sysCheckPspFile(const char *a1, char **a2, s32 a3, s32 a4, s32 a5, s32 a6, s
 INCLUDE_ASM(sysCheckPspFile);
 #endif
 
+#ifdef NON_MATCHING
+/* 175 of 164 words differ: nonmatch: correct C with res var as pseudocode; register assignment off (retail s6=a1, 7 saved regs), proto a1 s32 per proto_fixes */
+s32 fileUpdateLoadById(s32 a1, void **a2, u32 *a3, s32 a4, s32 a5, s32 a6)
+{
+    u32 info[4];
+    s32 state;
+    s32 res;
+
+    info[0] = 0;
+    if (sndGetStreamField5c()) {
+        res = fileUmdState;
+        if (res) {
+            return 0;
+        }
+        state = 0;
+    } else {
+        state = fileUmdState;
+        res = 0;
+    }
+    switch (state) {
+    case 0:
+        if (a6) {
+            *a2 = 0;
+        }
+        fileLoadSize = 0;
+        if (sceUmdCheckMedium() == 1 && (sceUmdGetDriveStat() & 0x20)) {
+            fileUmdState = 2;
+            return 0;
+        }
+        if (!sceUmdWaitDriveStatCB(32, 200000)) {
+            fileUmdState = 2;
+            return 0;
+        }
+        res = 0;
+        fileUmdState = 1;
+        break;
+    case 1:
+        if (sceUmdActivate(1, "disc0:") >= 0) {
+            fileUmdState = 2;
+            return 0;
+        }
+        sceKernelDelayThreadCB(200000);
+        return 0;
+    case 2:
+        fileLoadSize = a5;
+        if (a6) {
+            *a2 = sysMemZalloc2(a5, 1);
+        }
+        fileLoadHandle[0] = criFsLoader_CreateHn((criFsLoaderDestroyWork_t **)&fileByIdWork);
+        fileLoadHandle[0] = criFsLoader_LoadById((criFsLoaderDestroyWork_t *)fileByIdWork, (u32)cpkBinderHn, a1, a4, a5, a5 >> 31, (s32)*a2, 0, a5, a5 >> 31);
+        res = 0;
+        fileUmdState = 3;
+        return res;
+    case 3:
+        criFsLoader_GetStatus(fileByIdWork, (u32 *)fileLoadHandle);
+        if (fileLoadHandle[0] == 2) {
+            res = 0;
+            fileUmdState = 4;
+            return res;
+        }
+        if (fileLoadHandle[0] != 3) {
+            criFs_ExecuteMain();
+            sceKernelDelayThreadCB(10000);
+        }
+        return 0;
+    case 4:
+        criFsLoader_Destroy((criFsLoaderDestroyWork_t *)fileByIdWork);
+        fileUmdState = 0;
+        *a3 = fileLoadSize;
+        mfci_get_adr_size(cpkBinderId, info);
+        return 1;
+    }
+    return res;
+}
+#else
 INCLUDE_ASM(fileUpdateLoadById);
-INCLUDE_ASM(fileUpdateLoadByIdAlloc);
+#endif
+
+s32 fileUpdateLoadByIdAlloc(s32 a1, void **a2, u32 *a3, s32 a4, s32 a5)
+{
+    return fileUpdateLoadById(a1, a2, a3, a4, a5, 1);
+}
+
 INCLUDE_ASM(fileLoadByIdWait);
 INCLUDE_ASM(fileLoadDrmFile);
 INCLUDE_ASM(fileSetupDrmKey);
@@ -1772,7 +1974,26 @@ void drawCmdClearLayers(void)
 INCLUDE_ASM(drawCmdClearLayers);
 #endif
 
-INCLUDE_ASM(drawFreePicture);
+void drawFreePicture(s32 slot)
+{
+    sceGiqPicture_t **pic = &drawPictureTable[slot];
+
+    if (*pic) {
+        sceGiqPictureUnload(*pic);
+        sceGiqPictureDelete(*pic);
+        *pic = NULL;
+    }
+    if (drawPictureClutBuf[slot]) {
+        sysMemFree(drawPictureClutBuf[slot]);
+        drawPictureClutBuf[slot] = NULL;
+        drawPictureTintFlags[slot] = 0;
+        drawPictureSizes[slot] = 0;
+    }
+    if (drawInvertClutBuf[slot]) {
+        sysMemFree(drawInvertClutBuf[slot]);
+        drawInvertClutBuf[slot] = NULL;
+    }
+}
 
 #ifdef NON_MATCHING
 /* 14 of 17 words differ: store order and a3*a4 operand order tried; target mult a3,a4 then lui order differs */
@@ -2111,7 +2332,36 @@ s32 drawFadeWait(void)
 }
 
 INCLUDE_ASM(drawTintPicturePalette);
+
+#ifdef NON_MATCHING
+/* 10 of 55 words differ: index loops over the declared 242/4096; target ends loops at next symbol (sndAtracWritableBytes, drawCmdCursor) and orders UnreadC/B lui differently */
+void drawCmdInit(void)
+{
+    s32 i;
+
+    drawCmdPool = sysMemZalloc(0x56000);
+    for (i = 0; i < 242; i++) {
+        drawPictureTable[i] = 0;
+        drawPictureClutBuf[i] = NULL;
+        drawInvertClutBuf[i] = NULL;
+        drawPictureTintFlags[i] = 0;
+        drawPictureSizes[i] = 0;
+    }
+    drawCmdCount = 0;
+    drawCmdClearLayersUnreadC = 0;
+    drawCmdClearLayersUnreadB = 0;
+    drawCmdClearLayersUnread = 0;
+    for (i = 0; i < 4096; i++) {
+        drawCmdLayerTail[i] = NULL;
+        drawCmdLayerHead[i] = NULL;
+    }
+    drawCmdClearLayersUnreadC = 0;
+    drawCmdClearLayersUnreadB = 0;
+    drawCmdClearLayersUnread = 0;
+}
+#else
 INCLUDE_ASM(drawCmdInit);
+#endif
 
 #ifdef NON_MATCHING
 /* 256 of 277 words differ: 256 off, size 278 vs 277: block layout differs (retail jumps into the loop with the flags&1 tcv draw block first; ours falls into the type test); retail compares the layer pointer against drawFadeScaleY (&head[-1]), ours an index; clut table address via rodata literal both */
@@ -2986,7 +3236,39 @@ INCLUDE_ASM(drawFreeAllPicturesProcB);
 
 INCLUDE_ASM(drawFreeAllPictures);
 INCLUDE_ASM(drawFreeScenePictures);
+
+#ifdef NON_MATCHING
+/* 3 of 69 words differ: header prototype (const char *name); 3 register-only words, move order of a0 vs a1/a2 before LoadFile */
+s32 drawLoadPicture(s32 index, const char *name, u32 size)
+{
+    sceGiqPicture_t **pic = &drawPictureTable[index];
+    void **invert;
+    sceGiqPicture_t *created;
+
+    if (*pic) {
+        sceGiqPictureUnload(*pic);
+        sceGiqPictureDelete(*pic);
+        *pic = NULL;
+    }
+    if (drawPictureClutBuf[index]) {
+        sysMemFree(drawPictureClutBuf[index]);
+        drawPictureClutBuf[index] = NULL;
+        drawPictureTintFlags[index] = 0;
+        drawPictureSizes[index] = 0;
+    }
+    invert = &drawInvertClutBuf[index];
+    if (*invert) {
+        sysMemFree(*invert);
+        *invert = NULL;
+    }
+    created = sceGiqPictureCreate(0);
+    sceGiqPictureLoadFile(created, name, size, 0);
+    *pic = created;
+    return 1;
+}
+#else
 INCLUDE_ASM(drawLoadPicture);
+#endif
 
 s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3)
 {

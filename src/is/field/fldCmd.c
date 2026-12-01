@@ -279,7 +279,17 @@ void fldCmd_BANKPARG(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_CHARADEL);
 INCLUDE_ASM(fldCmd_CHARAPAL);
-INCLUDE_ASM(fldCmd_MOVE);
+
+void fldCmd_MOVE(fldCmdMOVEWork_t *a1, u8 *a2)
+{
+    fldLoadCharaBankWork_t *obj;
+
+    obj = (fldLoadCharaBankWork_t *)fldFindCharaObj(a1->id);
+    if (obj) {
+        fldObjStartMove(obj, a1->dstX, a1->dstZ, a1->mode, a1->speed, a2);
+    }
+}
+
 INCLUDE_ASM(fldCmdTableProcId53);
 INCLUDE_ASM(fldCmdTableProcId54);
 

@@ -1315,7 +1315,14 @@ s32 fldObjShadowAdd(s32 a1, s32 a2)
 INCLUDE_ASM(fldObjShadowAdd);
 #endif
 
-INCLUDE_ASM(fldObjShadowSetFlags);
+void fldObjShadowSetFlags(s16 index, s16 flags)
+{
+    fldObjShadow_t *rec;
+
+    rec = fldObjShadows->rec;
+    rec[index].flags |= flags;
+}
+
 INCLUDE_ASM(fldObjShadowClearFlags);
 
 void fldObjShadowReset(s16 index)

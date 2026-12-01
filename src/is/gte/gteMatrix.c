@@ -155,7 +155,13 @@ INCLUDE_ASM(gteLoadRotMatrix);
 
 INCLUDE_ASM(gteLoadRotMatrixProc);
 INCLUDE_ASM(fldSetRotMatrixYXZ);
-INCLUDE_ASM(gteLoadRotMatrixZYX);
+
+MATRIX *gteLoadRotMatrixZYX(s16 *p0, MATRIX *p1)
+{
+    RotMatrixZYX(p0, p1);
+    gteRotMatrix = *p1;
+    return p1;
+}
 
 #ifdef NON_MATCHING
 /* 14 of 29 words differ: gteRotMatrix[0..7] stores (pseudocode dword_8E62170.. as indices 1-6, 7=188); only load order differs (target 0,7,1..6, ours 0,6,7..); temps and direct forms tried */
@@ -198,7 +204,26 @@ u32 *TransMatrix(u32 *a1, u32 *a2)
 }
 
 INCLUDE_ASM(ScaleMatrix);
+
+#ifdef NON_MATCHING
+/* 49 of 50 words differ: 49/50 off; sequential a1[i]=(a2[k]*a1[i])>>12 in asm store order 2,5,8,0,3,6,1,4,7 schedules loads differently; hex-rays temp form also off */
+s16 *ScaleMatrixL(s16 *a1, s32 *a2)
+{
+    a1[2] = (a2[0] * a1[2]) >> 12;
+    a1[5] = (a2[1] * a1[5]) >> 12;
+    a1[8] = (a2[2] * a1[8]) >> 12;
+    a1[0] = (a1[0] * a2[0]) >> 12;
+    a1[3] = (a1[3] * a2[1]) >> 12;
+    a1[6] = (a1[6] * a2[2]) >> 12;
+    a1[1] = (a2[0] * a1[1]) >> 12;
+    a1[4] = (a2[1] * a1[4]) >> 12;
+    a1[7] = (a2[2] * a1[7]) >> 12;
+    return a1;
+}
+#else
 INCLUDE_ASM(ScaleMatrixL);
+#endif
+
 INCLUDE_ASM(SetRotMatrix);
 
 #ifdef NON_MATCHING
@@ -313,7 +338,11 @@ void gteReadTransNop(void)
 {
 }
 
-INCLUDE_ASM(SetGeomOffset);
+void SetGeomOffset(s32 a1, s32 a2)
+{
+    gteOfx = a1;
+    gteOfy = a2;
+}
 
 void gteSetH(s32 h)
 {

@@ -161,7 +161,58 @@ void fldSetTexture(u16 index, s32 picture)
 }
 
 INCLUDE_ASM(fldFreeTextures);
+
+#ifdef NON_MATCHING
+/* 69 of 71 words differ: table walk with row ptr + col switch; frame/regalloc differs from target (s8/s7 loop counters), shape of switch not found */
+void fldInvertTexPages(s32 arg)
+{
+    s32 row;
+    s32 col;
+    u32 *head;
+    u32 *p;
+    u32 next;
+
+    head = fldTexPageTable;
+    for (row = 0; row < 64; row++, head += 12) {
+        p = head;
+        col = 0;
+        do {
+            if (*p == 0) {
+                col++;
+            } else {
+                switch (col) {
+                case 1:
+                    if (*head == head[3]) {
+                        col = 2;
+                        goto next_slot;
+                    }
+                    break;
+                case 2:
+                    if (*head == head[6]) {
+                        col = 3;
+                        goto next_slot;
+                    }
+                    break;
+                case 3:
+                    next = head[9];
+                    if (*head == next || next == head[3]) {
+                        col = 4;
+                        goto next_slot;
+                    }
+                    break;
+                }
+                col++;
+                drawInvertPicturePalette(*p);
+            }
+        next_slot:
+            p += 3;
+        } while (col != 4);
+    }
+}
+#else
 INCLUDE_ASM(fldInvertTexPages);
+#endif
+
 INCLUDE_ASM(fldTintTexPages);
 INCLUDE_ASM(fldGetMapBgm);
 INCLUDE_ASM(fldSetBattleField);
@@ -432,7 +483,42 @@ INCLUDE_ASM(fldTimerDraw);
 
 INCLUDE_ASM(encGetStepRate);
 INCLUDE_ASM(fldInitPlayerPos);
+
+#ifdef NON_MATCHING
+/* 87 of 102 words differ: correct C incl. 0x316/13/25 special case; target tail-duplicates the bit-set code 3 times, ours merges (87 vs 102 words) */
+void fldMapMarkCell(s32 x, s32 y)
+{
+    s32 cell;
+    s32 test;
+    u8 *bits;
+
+    cell = fldMapWork->cells[x + y * fldLocation.cellWidth];
+    if (fldLocation.mapFloor == 0x316 && x == 13 && y == 25) {
+        test = 0;
+    } else {
+        test = cell;
+    }
+    if ((test & 0x7FFF) == 0) {
+        bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+        *bits |= fldCellBitMask[x % 8];
+        return;
+    }
+    if ((cell & 0x6000) != 0) {
+        if ((cell & 0x6000) != 0x2000) {
+            bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+            *bits |= fldCellBitMask[x % 8];
+            return;
+        }
+        if ((cell & 0x1C00) != 0x1400 && (cell & 0x1C00) != 0x1800) {
+            bits = &fldMapBits[x / 8 + y * fldMapBitsStride[0]];
+            *bits |= fldCellBitMask[x % 8];
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldMapMarkCell);
+#endif
+
 INCLUDE_ASM(fldMarkPlayerCell);
 INCLUDE_ASM(cmbDrawMap);
 INCLUDE_ASM(fldSwapPrimBuf);
