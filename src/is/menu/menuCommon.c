@@ -367,7 +367,11 @@ INCLUDE_ASM(menuDialogDrawMessage);
 INCLUDE_ASM(menuWinCheckDecide);
 INCLUDE_ASM(menuWinCheckDecideFlash);
 INCLUDE_ASM(menuDrawFrameLines);
-INCLUDE_ASM(menuDrawFrameDstAlpha);
+
+void menuDrawFrameDstAlpha(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
+{
+    menuDrawFrameLines(a1, a2, a3, a4, a5, a6, 1);
+}
 
 drawCmd_t *menuDrawFrame(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
 {

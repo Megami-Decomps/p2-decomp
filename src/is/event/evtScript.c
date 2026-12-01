@@ -248,7 +248,23 @@ INCLUDE_ASM(evtMesTextDraw);
 INCLUDE_ASM(evtMesTextCreate);
 INCLUDE_ASM(evtMesTextCreateEvent);
 INCLUDE_ASM(evtMesTextCreateSwap);
+
+#ifdef NON_MATCHING
+/* 10 of 16 words differ: retail computes 1<<bit before the table address and the range check; hoisted mask and &table[win] locals gave 10 (scheduling order); early-return form 15 */
+s32 evtMesWinCheckFlag(s32 win, u8 bit)
+{
+    s32 mask = 1 << bit;
+    evtMesPool_t **p = &evtMesWinTable[win];
+
+    if (bit < 32) {
+        return ((*p)->mesWinValue & mask) != 0;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(evtMesWinCheckFlag);
+#endif
+
 INCLUDE_ASM(evtMesWinInit);
 INCLUDE_ASM(evtMesWinSetPos);
 INCLUDE_ASM(evtMesWinCreate);

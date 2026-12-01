@@ -8,6 +8,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "movie/movPlayer.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -28,7 +29,52 @@ s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8
 INCLUDE_ASM(fontDrawStrCenter);
 INCLUDE_ASM(fontDrawStrRight);
 INCLUDE_ASM(fontDrawMesStr);
+
+#ifdef NON_MATCHING
+/* 88 of 111 words differ: loop shape close; retail spills a5 (line height) and keeps a6 (clut) in s8, ours the reverse; retail returns literal 0 on early exits (separate epilogue); s16 table read gave 91; float lits as .rodata.cst4 */
+s32 fontDrawEventStr(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u16 a8, s32 a9)
+{
+    drawCmdCreateSpriteRecWork_t work;
+    s32 x;
+    s32 i;
+    u16 ch;
+    u16 code;
+    s16 scode;
+
+    x = a2;
+    for (i = 0; i < a9; i++, a1++) {
+        ch = *a1;
+        if (ch == a8) {
+            return i;
+        }
+        if (ch & 0x1000) {
+            if (ch == 0x1101) {
+                x = a2;
+                a3 += a5;
+            }
+        } else {
+        code = saveCodeMapTable[ch];
+        if (code != 0x8140) {
+            scode = code;
+            if (ch != 0) {
+                work.picture = scode / 256 + 13;
+                work.u = (code & 0xF) * 16 + 1;
+                work.w = 14.0f;
+                work.clut = a6;
+                work.v = code & 0xF0;
+                work.h = 16.0f;
+                drawCmdCreateSpriteRec(&work, a7, x, a3);
+            }
+        }
+            x += 14;
+        }
+    }
+    return i;
+}
+#else
 INCLUDE_ASM(fontDrawEventStr);
+#endif
+
 INCLUDE_ASM(shopFeeDrawDraw);
 INCLUDE_ASM(fontDrawIconStr);
 INCLUDE_ASM(fontDrawIconStrCenter);

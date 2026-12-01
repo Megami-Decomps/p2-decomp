@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void sceSsVoiceGetSendLevel(void *a1, s32 *a2, s32 *a3);
+void sceSsVoiceGetSendLevel(s32 voice, s32 *l, s32 *r);
 s32 sceSsInit(s32 a1, s32 a2, s32 a3);
 void sceSsSynthesis(void *a1, s32 a2);
 s32 sceSsSynthesisWithMix(SceSasCore *core, void *dst, s32 leftvol);

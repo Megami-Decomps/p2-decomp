@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 gteSinCos(s32 p0, s32 p1, s32 *p2);
+void gteSinCos(s32 axis, s32 angle, MATRIX *m);
 s32 gteRotMatrixOrder(s32 p0, s16 *p1, u16 *p2);
 u16 *RotMatrixZYX(s16 *p0, u16 *p1);
 u16 *RotMatrixZXY(s16 *p0, u16 *p1);
@@ -15,5 +15,8 @@ u16 *RotMatrix(s16 *p0, u16 *p1);
 s32 *RotMatrixZ(s32 p0, s32 *p1);
 s32 *RotMatrixY(s32 p0, s32 *p1);
 s32 *RotMatrixX(s32 p0, s32 *p1);
+extern const f32 lit_F11p377778_08c11c34;
+extern const f32 lit_F0p017453292_08c11c38;
+extern const f32 lit_F4096_08c11c3c;
 
 #endif

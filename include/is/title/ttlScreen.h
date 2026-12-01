@@ -71,7 +71,7 @@ void ttlQuestNetWaitSearch(void);
 void ttlQuestNetRequestFrom(void);
 void ttlQuestNetWaitSend(void);
 s32 ttlQuestNetWaitReceive(s32);
-void *j_memset(evtQuakeWork_t *s, s32 c, size_t n);
+void *j_memset(void *s, s32 c, size_t n);
 void *j_memcpy(void *a1, const void *a2, size_t a3);
 s32 ttlQuestNetRequestFromRet0(s32 a1);
 void ttlQuestNetRequestFromNop(void);

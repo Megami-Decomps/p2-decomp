@@ -75,7 +75,31 @@ INCLUDE_ASM(cmbInflictPoison);
 INCLUDE_ASM(cmbUpdatePoison);
 INCLUDE_ASM(cmbRunMemberScript);
 INCLUDE_ASM(cmbUpdateMemberTimers);
+
+#ifdef NON_MATCHING
+/* 6 of 34 words differ: loop matches; lbu vs lb at +8 is a header gap (s8 member); tail if/else block order: found-first form 8 off, !found-first 6 off (branch senses swapped) */
+void cmbRefreshAilmentSpr(void)
+{
+    sysGameRec_t *member;
+    s32 found = 0;
+
+    for (member = sysGameWork.member; member != &sysGameWork.member[6]; member++) {
+        if ((member->flags & 0x11) == 0x11 && member->cmdMaskTableIndex == 3) {
+            found = 1;
+        }
+    }
+    if (!found) {
+        if (cmbAilmentSprAnim.active) {
+            cmbFreeAilmentSpr();
+        }
+    } else if (!cmbAilmentSprAnim.active) {
+        cmbStartAilmentSpr();
+    }
+}
+#else
 INCLUDE_ASM(cmbRefreshAilmentSpr);
+#endif
+
 INCLUDE_ASM(fldEndEncAvoid);
 INCLUDE_ASM(fldEndEncRate);
 INCLUDE_ASM(cmbGetMemberTimerLeft);

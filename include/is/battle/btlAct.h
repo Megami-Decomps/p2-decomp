@@ -210,7 +210,7 @@ u8 *btlSeqAddCheckEffectSkip(char a1);
 void btlSeqAddCheckEffectSkipProc(void);
 void btlActCmdSkillProcF(s16 a1);
 void btlActCmdSkillProcG(char a1);
-void btlSeqAddAddItemProc(char a1);
+void btlSeqAddAddItemProc(u8 a1);
 u8 *btlSeqAddAddItemProcB(s16 a1);
 btlActRecoverHpSpWork_t *btlSeqAddAddItemProcC(char);
 void btlSeqAddAddItem(s16 a1, s16 a2);

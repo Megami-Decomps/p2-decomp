@@ -959,16 +959,26 @@ INCLUDE_ASM(drawCmdCreateLineG2);
 INCLUDE_ASM(drawCmdCreateQuad);
 INCLUDE_ASM(menuDrawPartyStatusSlotDraw);
 
-drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float a6, float a7, float a8, float a9, float a10, float a11, float a12, float a13)
+drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float a6, float a7, float a8, float a9, float a10, float a11, float a12, float a13, float a14)
 {
-    return drawCmdCreateQuad(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
+    return drawCmdCreateQuad(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
 }
 
 INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
 INCLUDE_ASM(drawCmdCreateSpriteRot);
 INCLUDE_ASM(drawCmdCreateSpriteRotAt);
 INCLUDE_ASM(drawCmdCreateSpriteRotAtInit);
-INCLUDE_ASM(drawCmdCreateSpriteScaledProc);
+
+drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
+{
+    drawCmd_t *cmd = drawCmdCreateSpriteRotAtInit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+
+    cmd->blend_dst = 5;
+    cmd->blend_src = 2;
+    cmd->blend_op = 0;
+    return cmd;
+}
+
 INCLUDE_ASM(drawCmdCreateSpriteScaled);
 INCLUDE_ASM(drawFadeUpdate);
 INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);

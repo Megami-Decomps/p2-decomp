@@ -144,7 +144,6 @@ extern f32 fldDebugWarpY;
 extern f32 fldDebugWarpX;
 extern s32 menuResetWinModesFlagD;
 extern s32 menuResetWinModesFlagE;
-extern s32 menuPlaceNameShown[2];
 extern s8 fldDebugWarpFlag[4];
 extern u8 menuResetWinModesFlagF[104];
 

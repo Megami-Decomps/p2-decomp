@@ -4,8 +4,8 @@
 
 #include "common.h"
 
-s32 fldObjShadowSetPosDraw(s32 a1, btlDrawSceneWork_t *a2, s32 a3);
-s32 btlClearEncounterProc(s32 a1, s32 a2);
+void *fldObjShadowSetPosDraw(s32 index, void *prim, s32 a3);
+void *btlClearEncounterProc(void *prim, s32 a2);
 u32 *btlClearEncounter(void);
 void *btlSetEffectSeenProc(void);
 void *btlSetEffectSeenProcB(void);

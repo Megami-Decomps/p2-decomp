@@ -117,7 +117,6 @@ extern s16 D_08C24744[32];
 extern s32 sndInitWorkUnread;
 extern s16 sndUnitIdCount[2];
 extern s32 sndSeVolume;
-extern u8 sndSeFadeList[320];
 extern u8 playSeWork[8];
 extern u8 D_08CE42A8[4];
 extern u8 sndOutBuf[2048];

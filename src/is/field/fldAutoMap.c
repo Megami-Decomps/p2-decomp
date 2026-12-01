@@ -46,7 +46,12 @@ INCLUDE_ASM(func_089A3944);
 INCLUDE_ASM(func_089A3980);
 INCLUDE_ASM(fldDrawPlaceNameDraw);
 INCLUDE_ASM(fldGetDebugWarpFlagProc);
-INCLUDE_ASM(fldGetDebugWarpFlag);
+
+s32 fldGetDebugWarpFlag(void)
+{
+    return fldDebugWarpFlag[0];
+}
+
 INCLUDE_ASM(fldBuildVisitGrid);
 INCLUDE_ASM(fldEnterMap);
 INCLUDE_ASM(fldStartAutoMapDraw);

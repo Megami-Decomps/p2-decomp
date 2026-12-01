@@ -42,6 +42,8 @@ typedef struct POLY_GT3_tag {
     u32 tag; u8 r0, g0, b0, code; s16 x0, y0; u8 u0, v0; u16 clut; u8 r1, g1, b1, p1; s16 x1, y1; u8 u1, v1; u16 tpage;
     u8 r2, g2, b2, p2; s16 x2, y2; u8 u2, v2; u16 pad2;
 } POLY_GT3;  /* 0x28 */
+/* field prim buffer state: a matrix and one word, copied as a 0x24 block */
+typedef struct fldPrimBufState_tag { MATRIX mat; s32 value; } fldPrimBufState_t;  /* 0x24 */
 /* Battle floor tile file in battle work memory (offset from the pack table): cell size, then POLY_FT4 prims. */
 #ifdef P2_EP
 typedef struct btlBgTileFile_tag {
@@ -4863,9 +4865,7 @@ typedef struct unkWork8E65DF8P0_tag {  /* btlEcmWorkScrBuf_t.pad_0 */
 } unkWork8E65DF8P0_t;  /* 0x8 */
 
 typedef struct evtQuakeWork_tag {  /* casSlotZallocWork_t.pad_c */
-    s16 level;  /* 10 */
-    u8 flag;  /* 6 */
-    u8 pad_3[0x1];
+    s32 level;
     struct evtQuakeData_tag * data;  /* 6 */
     u8 pad_8[0x4];
     struct evtQuakeWork_tag * ptr;  /* 2 */
@@ -5926,6 +5926,21 @@ typedef struct fldMapHdr_tag {
     fldMapHdrP40Rec_t *fldMapHdrP40Rec;  /* 3 */
     u8 events[4];               /* address taken */
 } fldMapHdr_t;                  /* 0x48 (block continues) */
+/* saved floor position (IS sysModeFieldIndex 08d00d18), written by fldSaveFloorState */
+typedef struct fldFloorState_tag {
+    u8 map;
+    u8 floor;
+    s8 x;
+    u8 y;
+    u8 pad_4[0x2];
+    u8 dir;
+    u8 pad_7[0x5];
+    fldMapHdr_t *floorEntryTable;
+    u8 *layerKind;
+    s32 pos[4];
+    u8 exitRoomValueH;
+    u8 pad_25[0x3];
+} fldFloorState_t;  /* 0x28 */
 
 /* sceSs voice records, static IS 08d46da8 / EP 08dd0da4 [32] (_sceSsVoice_* index). */
 typedef struct ssVoice_tag {
@@ -6766,8 +6781,8 @@ typedef struct fldLoadCharaBankWork_tag {
     fldObjSetAnimeWorkB_t *clutSlot;  /* 2 */
     void * move;  /* 2 */
     fldObjStartMoveWork_t *jump;  /* 1 */
-    s32 tintFade;  /* 6 */
-    s32 animeCmd;  /* 2 */
+    struct fldJumpTaskEp_tag *tintFade;  /* 6 */
+    struct fldObjStateRef_tag *animeCmd;  /* 2 */
     fldCmdANIMEWorkB_t *subSpr;  /* 4 */
     s32 animeValue;  /* 2 */
 } fldLoadCharaBankWork_t;  /* 0x6c, merged 3 */
@@ -7160,18 +7175,6 @@ typedef struct criGetContentsFileInfo_tag {
     s32 valueJ;  /* 2 */
 } criGetContentsFileInfo_t;  /* 0x28 */
 
-typedef struct btlDrawSceneWork_tag {
-    u8 pad_0[0x4];
-    s32 value;  /* 6 */
-    u16 x;  /* 9 */
-    u16 y;  /* 6 */
-    s32 valueB;  /* 3 */
-    u16 xB;  /* 9 */
-    u16 yB;  /* 6 */
-    s32 valueC;  /* 3 */
-    u16 xC;  /* 12 */
-    u16 yC;  /* 6 */
-} btlDrawSceneWork_t;  /* 0x1c */
 
 typedef struct efcWork89D2148P1AF34_tag {
     u8 unused[0xd4c];
@@ -10374,6 +10377,7 @@ typedef struct frmCmdArgs_tag {
 #endif
 
 /* t_map primitive draw context (IS 08cecd88, EP 08d7c944). flags: bit 1 double sided, bit 2 blend. */
+#ifdef P2_EP
 typedef struct mapPrimCtxPrim_tag {  /* mapPrimCtx_t.prim */
     u8 pad_0[0x4];
     u8 red;  /* 18 */
@@ -10408,7 +10412,6 @@ typedef struct mapPrimCtxPrim_tag {  /* mapPrimCtx_t.prim */
     u8 polyGTU3;  /* 3 */
     u8 polyGTV3;  /* 2 */
     u16 polyGT4Flags;  /* 11 */
-#ifdef P2_EP
     /* EP keeps vertex pointers where IS keeps u16 vertex indices */
     struct mapPrimCtxVerticesRec_tag *field_34;
     struct mapPrimCtxVerticesRec_tag *field_38;
@@ -10430,30 +10433,28 @@ typedef struct mapPrimCtxPrim_tag {  /* mapPrimCtx_t.prim */
     u16 polyGTIndexC;
     struct mapPrimCtxVerticesRec_tag *field_70;
     struct mapPrimCtxVerticesRec_tag *field_74;
-#else
-    u8 polyGT4FlagsUnused[0xc];
-    void * polyFT3Value;  /* 3 */
-    u16 polyFT3Index;  /* 2 */
-    u8 pad_46[0x2];
-    void * polyGDrawPolyG4Value;  /* 3 */
-    u16 polyG4Index;  /* 2 */
-    u16 polyGIndex;  /* 2 */
-    void * polyGT3Value;  /* 5 */
-    void * polyGT3ValueB;  /* 8 */
-    u8 polyGT3ValueBUnused[0x10];
-    u16 polyGT4Index;  /* 2 */
-    u16 polyGTIndex;  /* 1 */
-    u16 polyGTIndexB;  /* 2 */
-    u16 polyGTIndexC;  /* 2 */
-    u8 polyGTIndexCUnused[0x8];
-#endif
 } mapPrimCtxPrim_t;  /* 0x78 */
+#else
+/* per kind: the PS1 prim pair, then the vertex indices into mapPrimCtx_t.vertices */
+typedef struct mapPrimG4_tag { POLY_G4 poly[2]; u16 verts[4]; } mapPrimG4_t;  /* 0x50 */
+typedef struct mapPrimFT3_tag { POLY_FT3 poly[2]; u16 verts[3]; } mapPrimFT3_t;  /* 0x48 */
+typedef struct mapPrimGT3_tag { POLY_GT3 poly[2]; u16 verts[3]; } mapPrimGT3_t;  /* 0x58 */
+typedef struct mapPrimFT4_tag { POLY_FT4 poly[2]; u16 verts[4]; } mapPrimFT4_t;  /* 0x58 */
+typedef struct mapPrimGT4_tag { POLY_GT4 poly[2]; u16 verts[4]; } mapPrimGT4_t;  /* 0x70 */
+typedef union mapPrimCtxPrim_tag {  /* mapPrimCtx_t.prim */
+    mapPrimG4_t g4;
+    mapPrimFT3_t ft3;
+    mapPrimGT3_t gt3;
+    mapPrimFT4_t ft4;
+    mapPrimGT4_t gt4;
+} mapPrimCtxPrim_t;  /* 0x70 */
+#endif
 
 typedef struct mapPrimCtxVerticesRec_tag {  /* element of mapPrimCtx_t.vertices */
-    s16 x;  /* 21 */
-    u8 pad_2[0x2];
-    s16 y;  /* 21 */
-    u8 pad_6[0x2];
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
 } mapPrimCtxVerticesRec_t;  /* 0x8 */
 
 #ifdef P2_EP
@@ -10816,39 +10817,41 @@ typedef struct bjBetEntries_tag {
 } bjBetEntries_t;  /* 0x1c */
 
 #ifdef P2_EP
-typedef struct fldObjShadows_tag {
-    s32 count;  /* 7 */
+typedef struct fldObjShadow_tag {
+    u16 flags;
+    u16 value;
+    u16 shade;
+    u16 valueC;
+    SVECTOR pos;
+    u16 bufC;
+    u16 valueF;
+    u16 valueG;
+    u8 pad_16[0xfa];
+    s32 param[2];
+} fldObjShadow_t;  /* 0x118 */
+typedef struct fldObjShadowTable_tag {
+    s32 count;
     s32 *buf[2];
-    u16 flags;  /* 37 */
-    u16 value;  /* 8 */
-    u16 shade;  /* 19 */
-    u16 valueC;  /* 13 */
-    u16 pos;  /* 6 */
-    u16 valueD;  /* 4 */
-    u16 valueE;  /* 6 */
-    u8 pad_1a[0x2];
-    u16 bufC;  /* 2 */
-    u16 valueF;  /* 2 */
-    u16 valueG;  /* 2 */
-    u8 pad_22[0xf6];
-} fldObjShadows_t;  /* 0x118 */
+    fldObjShadow_t rec[];
+} fldObjShadowTable_t;  /* 0xc */
 #else
-typedef struct fldObjShadows_tag {
-    s32 count;  /* 7 */
+typedef struct fldObjShadow_tag {
+    u16 flags;
+    u16 value;
+    u16 shade;
+    u16 valueC;
+    SVECTOR pos;
+    u16 bufC;
+    u16 valueF;
+    u16 valueG;
+    u8 pad_16[0xfa];
+    s32 param[2];
+} fldObjShadow_t;  /* 0x118 */
+typedef struct fldObjShadowTable_tag {
+    s32 count;
     s32 buf[2];
-    u16 flags;  /* 35 */
-    u16 value;  /* 6 */
-    u16 shade;  /* 16 */
-    u16 valueC;  /* 10 */
-    u16 pos;  /* 6 */
-    u16 valueD;  /* 4 */
-    u16 valueE;  /* 6 */
-    u8 pad_1a[0x2];
-    u16 bufC;  /* 2 */
-    u16 valueF;  /* 2 */
-    u16 valueG;  /* 2 */
-    u8 pad_22[0xf6];
-} fldObjShadows_t;  /* 0x118 */
+    fldObjShadow_t rec[];
+} fldObjShadowTable_t;  /* 0xc */
 #endif
 
 typedef struct bjEvalHandWork_tag {

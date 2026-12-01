@@ -165,7 +165,12 @@ INCLUDE_ASM(fldObjSetFlags);
 INCLUDE_ASM(fldObjClearFlags);
 INCLUDE_ASM(sysRunRequestSet);
 INCLUDE_ASM(sysRunRequestSetB);
-INCLUDE_ASM(fldObjClearFlagsGet);
+
+s32 fldObjClearFlagsGet(void)
+{
+    return unkWork7->objFlags & 1;
+}
+
 INCLUDE_ASM(evtMainSet);
 INCLUDE_ASM(fldObjClearFlagsCalc);
 INCLUDE_ASM(dbgEditorMoveCharaRun);

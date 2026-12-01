@@ -3,6 +3,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(fldAllocMapWork);
@@ -24,7 +25,12 @@ INCLUDE_ASM(fldGetFloorRooms);
 INCLUDE_ASM(fldClearTexPages);
 INCLUDE_ASM(fldSaveTexPages);
 INCLUDE_ASM(fldRestoreTexPages);
-INCLUDE_ASM(fldGetTexPagePicture);
+
+s32 fldGetTexPagePicture(u16 page, u32 flags, u16 v)
+{
+    return fldTexPageTable[(((v - 256) / 128) * 2 + ((flags >> 5) & 1)) * 3 + page * 12];
+}
+
 INCLUDE_ASM(fldSetTexPage);
 
 #ifdef NON_MATCHING
@@ -216,7 +222,16 @@ s32 fldGetTimerFrames()
 }
 
 INCLUDE_ASM(fldTimerStartMove);
-INCLUDE_ASM(fldTimerUpdateMove);
+
+void fldTimerUpdateMove(void)
+{
+    if (fldTimerRunning && fldTimerFlag) {
+        if (menuMoveUpdate(5, &fldTimerMove) == 0) {
+            fldTimerFlag = 0;
+        }
+    }
+}
+
 INCLUDE_ASM(fldTimerDraw);
 INCLUDE_ASM(encGetStepRate);
 INCLUDE_ASM(fldInitPlayerPos);
@@ -287,7 +302,7 @@ cmbGetMapWork_t *cmbGetMapWork(void)
     return &cmbMapWork;
 }
 
-s32 *sysGetModeFieldIndex(void)
+fldFloorState_t *sysGetModeFieldIndex(void)
 {
     return &sysModeFieldIndex;
 }
@@ -297,7 +312,10 @@ s32 fldGetMarkedCellX(void)
     return fldMarkedCellX;
 }
 
-INCLUDE_ASM(fldGetMarkedCellY);
+s32 fldGetMarkedCellY(void)
+{
+    return fldMarkedCellY[0];
+}
 
 void cmbSaveMapWork(void)
 {

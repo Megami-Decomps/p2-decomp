@@ -44,6 +44,12 @@ s32 drawCmdDrawBankTexFlat(drawCmd_t *a1);
 s32 drawCmdDrawBankTexGouraud(drawCmd_t *a1);
 s32 drawCmdDrawPictureTex(drawCmd_t *);
 s32 btlFreeBnpEntryCalc(s32);
+extern const f32 lit_F0p00024414062_08c128d8;
+extern const f32 lit_F3p1415927_08c128dc;
+extern const f32 lit_F180_08c128e0;
+extern const f32 lit_F1p7647059_08c128e4;
+extern const f32 lit_F1_08c128e8;
+extern const f32 lit_F1000000_08c128ec;
 extern evtBgWork_t *evtBgWork;
 extern fldObjCalcMatrixWork_t mapProjection;
 
