@@ -12,13 +12,13 @@ s32 efcEstomaUpdateHit(efcObj_t *);
 s32 efcAquaInitHit(efcAquaHit_t *a1);
 s32 efcSkillAqua(efcSys_t *);
 s32 efcAquaUpdateHit(efcObj_t *);
+efcSlot_t *D_08D38204;
+efcSys_t *D_08D38208;
+efcSlot_t *D_08D3820C;
+efcSys_t *D_08D38210;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcAquaTable[4];
-extern s32 D_08D38204;
-extern s32 D_08D38208;
-extern s32 D_08D3820C;
-extern s32 D_08D38210;
 extern s32 D_08D38214;
 extern s32 D_08D38218;
 extern s32 D_08D3821C;

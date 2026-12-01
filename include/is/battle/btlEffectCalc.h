@@ -25,7 +25,7 @@ void btlSetCmdWindowCursorNopC(void);
 void btlSetCmdWindowCursorNopCRun(void);
 s32 btlResultDrawTimeCalc(void);
 void btlResultDrawTime(btlResultTime_t *a1, s32 a2, s32 a3);
-s32 btlInitEffectTable(fclSummonEffectMdlTable_t *a1, s32 a2, s32 a3);
+void btlInitEffectTable(fclSummonEffectMdlTable_t *table, s32 objCount, s32 dataCount);
 btlInitEffectTableWork_t *btlGetEffectRec(s16 index);
 void btlGetEffectRecSet(s32 a1, s32 a2);
 void btlGetEffectRecSetB(s16 index, s16 a2);

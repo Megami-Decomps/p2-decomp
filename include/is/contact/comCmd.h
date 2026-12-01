@@ -99,7 +99,7 @@ s32 comCmd_LVJMP(void);
 s32 comCmd_INTJMP(void);
 s32 comCmd_JOYJMP(void);
 void comCmd_ANGJMP(void);
-s32 comCmd_FEARJMP(void);
+void comCmd_FEARJMP(void);
 s32 comCmd_DVLJMP(void);
 s32 comCmd_CONTJMP(void);
 s32 comCmd_MXCRDJMP(void);
@@ -264,7 +264,7 @@ s32 comEndUnitWalk(comEndUnitWalkWork_t *a1);
 void comClearUnitMoves(void);
 s32 comAddSpotEffect(s16 a1, s16 a2, s16 a3, s16 a4, s32 a5, s16 a6);
 s32 comResetSelWinProc(s32 a1, s16 a2);
-void *comResetSelWin(void);
+void comResetSelWin(void);
 s32 comClearSelWin(void);
 s32 comUpdateSelWin(void);
 void comSelWinRunEntryProc(comOpenEselWinWork_t *a1);
@@ -348,6 +348,7 @@ extern s16 comInitForBattleValueB[44];
 extern comCmdScriptWork_t *comCmdScriptWork;
 extern u32 comPlayerAnimWork[56];
 extern comUnitMove_t comUnitMoves[10];
+comCurSelWin_t comSelWinBuf;
 extern comSelWinState_t comSelWinState;
 
 /* no IDA type: inferred from the load and store widths in the asm */
@@ -386,6 +387,5 @@ extern s32 comUnitMoveSpeed;
 extern s16 comUnitMovesWork[4];
 extern u8 comCselWinSetChoicesValueB[4];
 extern u8 comCselWinSetChoicesBuf[500];
-extern u8 comSelWinBuf[96];
 
 #endif

@@ -24,7 +24,7 @@ s32 efcBloodyHoneymoonUpdateHit2(efcObj_t *a1)
     if (a1->hdr.frame < 4) {
         obj->fade += 0x400;
     }
-    sys->checkRunningNopB(obj, &(sys->rec + a1->slot->group * 16)[a1->slot->index].efcRec44S24, 0);
+    sys->checkRunningNopB(obj, &(sys->rec[a1->slot->group] + a1->slot->index)->efcRec44S24, 0);
     return 0;
 }
 #else

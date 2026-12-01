@@ -36,7 +36,7 @@ s32 efcGaruUpdateHit(efcObj_t *a1)
         sprObjFree(index);
         return -1;
     }
-    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec + a1->slot->group * 16 + a1->slot->index)->efcRec44P4, NULL);
+    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec[a1->slot->group] + a1->slot->index)->efcRec44P4, NULL);
     return 0;
 }
 
@@ -53,7 +53,7 @@ s32 efcGaruUpdateShard(efcObj_t *a1)
         sprObjFree(index);
         return -1;
     }
-    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec + a1->slot->group * 16 + a1->slot->index)->efcRec44P4, &a1->sprObj);
+    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec[a1->slot->group] + a1->slot->index)->efcRec44P4, &a1->sprObj);
     return 0;
 }
 
@@ -110,7 +110,7 @@ s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
     a1->buf = x;
     a1->valueC = y;
     obj->scale = a1->scale;
-    sys->checkRunningNop(obj, &(sys->rec + ptr->group * 16)[ptr->index].efcRec44P4, &a1->buf);
+    sys->checkRunningNop(obj, &(sys->rec[ptr->group] + ptr->index)->efcRec44P4, &a1->buf);
     return 0;
 }
 #else

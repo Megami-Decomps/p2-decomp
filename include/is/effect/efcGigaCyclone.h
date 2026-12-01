@@ -38,7 +38,7 @@ s32 efcGigaCycloneInitHit(efcObj_t *a1);
 s32 efcGigaCycloneUpdateUnit(efcObj_t *);
 s32 efcGigaCycloneHitMain(efcSys_t *);
 s32 efcGigaCycloneInitShard(efcGigaCycloneShard_t *a1);
-s32 efcHellishDesertInitModel(efcHellishDesertModel_t *a1);
+s32 efcHellishDesertInitModel(efcObj_t *obj);
 s32 efcHellishDesertUpdateModel(efcHellishDesertModel_t *a1);
 s32 efcSkillHellishDesert(efcSys_t *);
 s32 efcHellishDesertInitHit(efcHellishDesertHit_t *a1);

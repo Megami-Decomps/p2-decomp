@@ -7,7 +7,7 @@
 s32 efcSkillFoamyLover(efcSys_t *);
 s32 efcFoamyLoverInitModel(efcFoamyLoverModel_t *);
 s32 efcFoamyLoverUpdateModel(efcFoamyLoverModel_t *a1);
-s32 efcFoamyLoverUpdateShard(efcFoamyLoverShard_t *);
+s32 efcFoamyLoverUpdateShard(efcFoamyLoverShard_t *a1);
 s32 efcFoamyLoverHitMain(efcSys_t *);
 s32 efcFoamyLoverInitShard(efcObj_t *);
 extern struct utlPool_tag *efcFoamyLoverPool;

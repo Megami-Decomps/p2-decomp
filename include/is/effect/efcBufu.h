@@ -7,7 +7,7 @@
 s32 efcBufuInitHit(efcBufuHit_t *);
 s32 efcBufuUpdateHit(efcBufuHit_t *);
 s32 efcBufuInitShard(efcBufuShard_t *);
-s32 efcBufuUpdateShard(efcObj_t *);
+s32 efcBufuUpdateShard(efcObj_t *a1);
 s32 efcSkillBufu(efcSys_t *);
 extern u16 efcBufuHitScales[6];
 extern s32 efcBufuPool;

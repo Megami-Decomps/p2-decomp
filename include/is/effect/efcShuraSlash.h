@@ -9,7 +9,7 @@ s32 efcLightSmasherUpdateModel(efcHamaModel_t *a1);
 s32 efcLightSmasherInitHit(efcObj_t *);
 s32 efcSkillLightSmasher(efcSys_t *);
 s32 efcLightSmasherUpdateHit(efcObj_t *);
-s32 efc4ShuraSlashInitModel(efc4ShuraSlashModel_t *a1);
+s32 efc4ShuraSlashInitModel(efcObj_t *obj);
 s32 efc4ShuraSlashUpdateModel(efc4ShuraSlashModel_t *a1);
 s32 efc4ShuraSlashInitSprite(efc4ShuraSlashSprite_t *a1);
 s32 efc4ShuraSlashUpdateSprite(efc4ShuraSlashSprite_t *a1);

@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 efcSkillHurricane(efcSys_t *);
-s32 efcHurricaneInitHit(efcHurricaneHit_t *);
+s32 efcHurricaneInitHit(efcHurricaneHit_t *a1);
 s32 efcHurricaneUpdateHit(efcObj_t *);
 s32 efcHurricaneInitShard(efcHurricaneShard_t *);
 s32 efcHurricaneUpdateShard(efcObj_t *);
@@ -26,7 +26,7 @@ void efcEarthsAngerRotateVec(s32 a1, s32 a2, s16 *a3, s16 *a4);
 s32 efcSkillEarthsAnger(efcSys_t *);
 s32 efcEarthsAngerInitHit(efcEarthsAngerInitHitWork_t *);
 s32 efcEarthsAngerInitShard(efcEarthsAngerShard_t *);
-s32 efcEarthsAngerUpdateShard(efcEarthsAngerShard_t *);
+s32 efcEarthsAngerUpdateShard(efcEarthsAngerShard_t *a1);
 s32 efcEarthsAngerHitMain(efcSys_t *);
 s32 efcEarthsAngerUpdateHit(efcObj_t *);
 extern efcCrossFortuneWork_t *efcCrossFortuneWork;
@@ -36,14 +36,14 @@ extern efcSlot_t *efcHurricaneSlotCur;
 extern efcSys_t *efcHurricaneHitSys;
 extern struct efcSlot_tag *efcHurricaneMainSlotCur;
 extern struct efcSys_tag *efcHurricaneSys;
-extern s32 efcCrossFortuneMainPool;
+extern utlPool_t *efcCrossFortuneMainPool;
 extern s32 efcCrossFortunePool;
-extern efcCrossFortuneSlotCur_t *efcCrossFortuneSlotCur;
+extern efcSlot_t *efcCrossFortuneSlotCur;
 extern efcSys_t *efcCrossFortuneSys;
 extern struct efcSlot_tag *efcCrossFortuneMainSlotCur;
 extern struct efcSys_tag *efcCrossFortuneMainSys;
 extern s32 efcRockfallPool;
-extern efcRockfallSlotCur_t *efcRockfallSlotCur;
+efcSlot_t *efcRockfallSlotCur;
 extern efcSys_t *efcRockfallHitSys;
 extern s32 efcRockfallSlotCurB;
 extern efcSys_t *efcRockfallSys;

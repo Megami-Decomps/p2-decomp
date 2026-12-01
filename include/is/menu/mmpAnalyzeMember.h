@@ -94,7 +94,7 @@ s32 mmpDistrictWinDecide(u32 *a1);
 s32 mmpDrawFacilitySelect(void);
 s32 mmpModeInit(void);
 s32 mmpModeLoadDistrict(void);
-s32 mmpInitWork(void);
+s32 mmpInitWork(s32 arg);
 void mmpEnterDebug(void);
 void mmpEnter(void);
 void mmpModeWinInitProcB(s32 a1);

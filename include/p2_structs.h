@@ -1840,7 +1840,8 @@ typedef struct efcSys_tag {
     s32 pool;
     s16 slotCount;
     u8 slotCountUnused[0x2];
-    efcRec44_t rec[51];  /* 3 x 16 + 3 terminators (field_2 byte 0xff) */
+    efcRec44_t rec[3][16];  /* [group][index] */
+    efcRec44_t recEnd[3];  /* per group, unit 0xff */
     efcSlot_t *slotCur;
     efcSlot_t *slotList;  /* = slot */
     s32 (*alloc)(s32 size);

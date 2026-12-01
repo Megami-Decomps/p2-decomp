@@ -62,7 +62,7 @@ s32 efcDynamicAgilaoUpdateCore_370(efcObj_t *);
 s32 efcAtomicBufulaInitCore_371(efcAtomicBufulaInitCore371Work_t *a1);
 s32 efcAtomicBufulaUpdateCore_371(efcAtomicBufulaUpdateCore371Work_t *a1);
 s32 efcAtomicBufulaInitShard_371(efcAtomicBufulaInitShard371Work_t *a1);
-s32 efcAtomicBufulaUpdateShard_371(efcBufulaUpdateShard371Work_t *a1);
+s32 efcAtomicBufulaUpdateShard_371(efcObj_t *obj);
 s32 efcAtomicBufulaInitBlast_371(efcObj_t *obj);
 s32 efcAtomicBufulaUpdateBlast_371(efcObj_t *obj);
 s32 efcSkillAtomicBufula_371(efcSys_t *);
@@ -118,6 +118,7 @@ extern efcSlot_t *efcDynamicAgilaoSlot_370;
 extern efcSys_t *efcDynamicAgilaoSys_370;
 extern efcSlot_t *efcDynamicAgilaoSlotCopy_370;
 extern efcSys_t *efcDynamicAgilaoSysCopy_370;
+extern void *efcAtomicBufulaBlast_371;
 extern utlPool_t *efcAtomicBufulaPools_371;
 extern efcSlot_t *efcAtomicBufulaSlot_371;
 extern efcSys_t *efcAtomicBufulaSys_371;
@@ -142,6 +143,5 @@ extern u8 efcSkillDynamicAgilaoTable_370[8];
 extern s32 efcDynamicAgilaoBlast_368;
 extern s32 efcDynamicAgilaoBlast_369;
 extern s32 efcDynamicAgilaoBlast_370;
-extern s32 efcAtomicBufulaBlast_371;
 
 #endif

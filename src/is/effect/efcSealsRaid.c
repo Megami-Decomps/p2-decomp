@@ -23,7 +23,7 @@ s32 efcSealsRaidUpdateSprite(efcSealsRaidSprite_t *a1)
     }
     obj->scale = a1->scale;
     slot = a1->slot;
-    efcSealsRaidSys->checkRunningNopB(obj, &(efcSealsRaidSys->rec + slot->group * 16 + slot->index)->efcRec44S24, NULL);
+    efcSealsRaidSys->checkRunningNopB(obj, &(efcSealsRaidSys->rec[slot->group] + slot->index)->efcRec44S24, NULL);
     return 0;
 }
 

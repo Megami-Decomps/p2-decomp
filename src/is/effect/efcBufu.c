@@ -18,7 +18,7 @@ s32 efcBufuUpdateShard(efcObj_t *a1)
         sprObjFree(index);
         return -1;
     }
-    efcBufuHitSys->checkRunningNop(obj, &(efcBufuHitSys->rec + a1->slot->group * 16 + a1->slot->index)->efcRec44P4, &a1->sprObj);
+    efcBufuHitSys->checkRunningNop(obj, &(efcBufuHitSys->rec[a1->slot->group] + a1->slot->index)->efcRec44P4, &a1->sprObj);
     return 0;
 }
 

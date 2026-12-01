@@ -107,7 +107,7 @@ s32 efcEarthsAngerUpdateShard(efcEarthsAngerShard_t *a1)
     }
     obj->scale = a1->scale;
     slot = a1->slotCur;
-    efcEarthsAngerHitSys->checkRunningNop(obj, &(efcEarthsAngerHitSys->rec + slot->group * 16 + slot->index)->efcRec44P4, &a1->offset);
+    efcEarthsAngerHitSys->checkRunningNop(obj, &(efcEarthsAngerHitSys->rec[slot->group] + slot->index)->efcRec44P4, &a1->offset);
     return 0;
 }
 

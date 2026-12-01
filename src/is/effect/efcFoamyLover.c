@@ -32,7 +32,7 @@ s32 efcFoamyLoverUpdateShard(efcFoamyLoverShard_t *a1)
     a1->count += a1->speed;
     ptr = a1->ptr;
     obj->scale = a1->scale;
-    efcFoamyLoverSys->checkRunningNop(obj, &(efcFoamyLoverSys->rec + ptr->group * 16)[ptr->index].efcRec44P4, a1->pad_10);
+    efcFoamyLoverSys->checkRunningNop(obj, &(efcFoamyLoverSys->rec[ptr->group] + ptr->index)->efcRec44P4, a1->pad_10);
     return 0;
 }
 

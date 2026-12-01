@@ -68,7 +68,7 @@ s32 frmFindUnitByPersona(s16 persona);
 s32 frmGetEnemySkillRank(frmCmdArgs_t *args);
 s32 frmGetEnemySkillParam(frmCmdArgs_t *args);
 s32 frmGetSkillRankBySlot(frmCmdArgs_t *args);
-s32 frmGetPersonaSpCost(u8 unit);
+s32 frmGetPersonaSpCost(s8 unit);
 s32 frmCheckSpItem(u8 unit);
 s32 frmCheckUnitSpEnough(frmCmdArgs_t *args);
 s32 frmCheckItemCmd(frmCmdArgs_t *args);

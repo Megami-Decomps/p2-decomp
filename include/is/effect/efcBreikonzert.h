@@ -61,7 +61,7 @@ s32 efcMyriadArrowsInitSprite(efcMyriadArrowsSprite_t *a1);
 void efcBreikonzertRotateVec(s32 a1, s32 a2, s16 *a3, s16 *a4);
 s32 efcBreikonzertInitAttack(efcObj_t *obj);
 s32 efcBreikonzertUpdateAttack(efcBreikonzertAttack_t *);
-s32 efcBreikonzertUpdateShot(efcBreikonzertShot_t *);
+s32 efcBreikonzertUpdateShot(efcBreikonzertShot_t *a1);
 s32 efcBreikonzertUpdateShard(efcBreikonzertShard_t *);
 s32 efcSkillBreikonzert(efcSys_t *);
 s32 efcBreikonzertInitHit(efcBreikonzertHit_t *);

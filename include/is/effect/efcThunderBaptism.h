@@ -10,7 +10,7 @@ s32 efcThunderBaptismInitLight(efcThunderBaptismLight_t *a1);
 s32 efcThunderBaptismUpdateLight(efcThunderBaptismLight_t *a1);
 s32 efcThunderBaptismHitMain(efcSys_t *);
 s32 efcThunderBaptismUpdateHit(efcObj_t *);
-s32 efcAsteroidBombInitModel(efcAsteroidBombModel_t *a1);
+s32 efcAsteroidBombInitModel(efcObj_t *obj);
 s32 efcAsteroidBombUpdateModel(efcAsteroidBombModel_t *a1);
 s32 efcAsteroidBombInitHit(efcAsteroidBombHit_t *);
 s32 efcAsteroidBombInitShard(efcAsteroidBombShard_t *);

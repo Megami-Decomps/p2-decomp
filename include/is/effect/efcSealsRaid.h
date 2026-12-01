@@ -9,7 +9,7 @@ s32 efcSealsRaidInitShard(efcSealsRaidInitShardWork_t *);
 s32 efcSealsRaidUpdateShard(efcSealsRaidUpdateShardWork_t *p0);
 s32 efcSealsRaidInitHit(efcSealsRaidHit_t *);
 s32 efcSealsRaidInitSprite(efcSealsRaidSprite_t *);
-s32 efcSealsRaidUpdateSprite(efcSealsRaidSprite_t *);
+s32 efcSealsRaidUpdateSprite(efcSealsRaidSprite_t *a1);
 s32 efcSealsRaidHitMain(efcSys_t *, s32, s32, s32, s32, s32, s32);
 s32 efcSealsRaidUpdateHit(efcObj_t *);
 s32 efcToweringInfernoInitSprite(efcToweringInfernoSprite_t *a1);
