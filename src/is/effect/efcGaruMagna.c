@@ -4,13 +4,59 @@
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(efcSkillMalaqua);
-INCLUDE_ASM(efcMalaquaInitHit);
+
+s32 efcMalaquaInitHit(efcMalaquaHit_t *a1)
+{
+    efcSlot_t *slot;
+    s16 sprObj;
+
+    slot = efcMalaquaSlot;
+    a1->slot = slot;
+    sprObj = sprObjCreate(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
+    a1->sprObj = sprObj;
+    sprObjSetAnim(sprObj, 0, 0);
+    efcMalaquaSys->checkRunningNopCB(efcMalaquaSlotCopy->group, efcMalaquaSlotCopy->index);
+    efcMalaquaSys->playSe(0);
+    a1->scale = 4096;
+    return 0;
+}
+
 INCLUDE_ASM(efcMalaquaHitMain);
 INCLUDE_ASM(efcMalaquaUpdateHit);
 INCLUDE_ASM(efcGaruInitHit);
-INCLUDE_ASM(efcGaruUpdateHit);
+
+s32 efcGaruUpdateHit(efcObj_t *a1)
+{
+    s16 index;
+    sprObj_t *obj;
+
+    index = a1->sprObjB;
+    obj = &fldCharaSprPool->obj[index];
+    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
+        sprObjFree(index);
+        return -1;
+    }
+    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec + a1->slot->group * 16 + a1->slot->index)->efcRec44P4, NULL);
+    return 0;
+}
+
 INCLUDE_ASM(efcGaruInitShard);
-INCLUDE_ASM(efcGaruUpdateShard);
+
+s32 efcGaruUpdateShard(efcObj_t *a1)
+{
+    s16 index;
+    sprObj_t *obj;
+
+    index = a1->sprObjB;
+    obj = &fldCharaSprPool->obj[index];
+    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
+        sprObjFree(index);
+        return -1;
+    }
+    efcGaruSys->checkRunningNop(obj, &(efcGaruSys->rec + a1->slot->group * 16 + a1->slot->index)->efcRec44P4, &a1->sprObj);
+    return 0;
+}
+
 INCLUDE_ASM(efcSkillGaru);
 INCLUDE_ASM(efcMagaruInitHit);
 INCLUDE_ASM(efcMagaruUpdateHit);

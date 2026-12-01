@@ -151,7 +151,7 @@ s32 efcBinalStrikeUpdateSprite(efcObj_t *obj)
         return -1;
     }
     ((void (*)(sprObj_t *, efcRec44S24_t *, u32))efcBinalStrikeSys->checkRunningNopB)(
-        p, &efcBinalStrikeSys->rec[0].efcRec44S24, 0);
+        p, &efcBinalStrikeSys->rec[0][0].efcRec44S24, 0);
     return 0;
 }
 
@@ -207,7 +207,7 @@ s32 efcLastResortUpdateSprite(efcObj_t *obj)
         sprObjFree(idx);
         return -1;
     }
-    efcLastResortSys->checkRunningNopB(p, &efcLastResortSys->rec[0].efcRec44S24, NULL);
+    efcLastResortSys->checkRunningNopB(p, &efcLastResortSys->rec[0][0].efcRec44S24, NULL);
     return 0;
 }
 

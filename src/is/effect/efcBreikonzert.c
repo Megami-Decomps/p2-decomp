@@ -3,6 +3,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcBreikonzert.h"
 #include "section/bss_0001.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcSkillPralaya);
 INCLUDE_ASM(efcPralayaInitSprite);
@@ -48,7 +49,7 @@ s32 efcTripleDownUpdateSprite(efcTripleDownSprite_t *a1)
         return -1;
     }
     ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcTripleDownSys->checkRunningNopB)(
-        obj, &efcTripleDownSys->rec[0].efcRec44S24, &a1->valueC);
+        obj, &efcTripleDownSys->rec[0][0].efcRec44S24, &a1->valueC);
     return 0;
 }
 
@@ -72,7 +73,7 @@ s32 efcSharpshootUpdateSprite(efcSharpshootSprite_t *a1)
         return -1;
     }
     ((void (*)(sprObj_t *, efcRec44S24_t *, s32 *))efcSharpshootSys->checkRunningNopB)(
-        obj, &efcSharpshootSys->rec[0].efcRec44S24, &a1->valueC);
+        obj, &efcSharpshootSys->rec[0][0].efcRec44S24, &a1->valueC);
     return 0;
 }
 
@@ -131,7 +132,33 @@ INCLUDE_ASM(efcMyriadArrowsRotateVec);
 INCLUDE_ASM(efcSkillMyriadArrows);
 INCLUDE_ASM(efcMyriadArrowsInitHit);
 INCLUDE_ASM(efcMyriadArrowsUpdateSprite);
+
+#ifdef NON_MATCHING
+/* 6 of 46 words differ: 6 off: only the slot store vs anim/animData load order at the top; header gap slotCur void * should be efcSlot_t * (locals before the store: same 6). s16 serial = hdr.serial << 10 gives the seh */
+s32 efcMyriadArrowsInitShard(efcMyriadArrowsShard_t *a1)
+{
+    efcSlot_t *slot;
+    s16 index;
+    s16 serial;
+    s16 rot[8];
+
+    slot = efcMyriadArrowsSlot;
+    a1->slotCur = slot;
+    index = sprObjCreate(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
+    a1->sprObj = index;
+    sprObjSetAnim(index, 2, 0);
+    a1->scale = 3072;
+    serial = a1->hdr.serial << 10;
+    rot[0] = 0;
+    rot[1] = (serial + sysRand() % 1024 - 512) & 0xFFF;
+    rot[2] = 0;
+    efcMyriadArrowsRotateVec(24, 8, rot, &a1->offset);
+    return 0;
+}
+#else
 INCLUDE_ASM(efcMyriadArrowsInitShard);
+#endif
+
 INCLUDE_ASM(efcMyriadArrowsUpdateShard);
 INCLUDE_ASM(efcMyriadArrowsHitMain);
 INCLUDE_ASM(efcMyriadArrowsUpdateHit);
@@ -151,7 +178,7 @@ s32 efcBreikonzertUpdateShot(efcBreikonzertShot_t *a1)
         sprObjFree(idx);
         return -1;
     }
-    efcBreikonzertSys->checkRunningNop(obj, &efcBreikonzertSys->rec[0].efcRec44S24, &a1->vx);
+    efcBreikonzertSys->checkRunningNop(obj, &efcBreikonzertSys->rec[0][0].efcRec44S24, &a1->vx);
     return 0;
 }
 

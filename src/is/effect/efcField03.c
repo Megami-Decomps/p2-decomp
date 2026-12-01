@@ -29,7 +29,22 @@ INCLUDE_ASM(efcField04Update);
 INCLUDE_ASM(efcField05InitSprite);
 INCLUDE_ASM(efcField_05);
 INCLUDE_ASM(efcField05Update);
-INCLUDE_ASM(efcField06InitSprite);
+
+s32 efcField06InitSprite(efcField06Sprite_t *a1)
+{
+    efcSlot_t *slot;
+    s32 sprObj;
+
+    slot = efcField06Slot;
+    a1->slot = slot;
+    sprObj = cmbCreateSprObj(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
+    a1->sprObj = sprObj;
+    fldCharaSprPool->obj[sprObj].slot = 263;
+    sprObjSetAnim(a1->sprObj, 0, 0);
+    a1->scale = 4096;
+    return 0;
+}
+
 INCLUDE_ASM(efcField_06);
 INCLUDE_ASM(efcField06EmitParticle);
 INCLUDE_ASM(efcField06Update);

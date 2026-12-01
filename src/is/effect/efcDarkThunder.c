@@ -32,7 +32,28 @@ INCLUDE_ASM(efcFaerieWindInitShard);
 INCLUDE_ASM(efcFaerieWindUpdateShard);
 INCLUDE_ASM(efcSkillFaerieWind);
 INCLUDE_ASM(efcFaerieWindUpdateSprite);
+
+#ifdef NON_MATCHING
+/* 26 of 40 words differ: 26 off: header gap efcBloomModel_t.slot s32 should be efcSlot_t * (s32 store aliases slot->valueB/ptrC so gcc stores first, retail loads first); draft is the matched efcFrenzyInitModel shape; locals before the store reach 29 off (a0 reuse) */
+s32 efcUnseasonableBloomInitModel(efcBloomModel_t *a1)
+{
+    efcSlot_t *slot;
+    s16 index;
+
+    slot = efcUnseasonableBloomSlot;
+    a1->slot = slot;
+    index = btlDebugFuncTableProcId0(slot->valueB, (u32 *)slot->ptrC,
+        ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0,
+        (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F), &efcUnseasonableBloomSys->rec[0][0].efcRec44S24.p4, 0);
+    a1->scale = index;
+    btlCheckEffectSlotUsedSet(index);
+    a1->sprObj = 4096;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcUnseasonableBloomInitModel);
+#endif
+
 INCLUDE_ASM(efcSkillUnseasonableBloom);
 
 s32 efcUnseasonableBloomInitHit(efcObj_t *obj)

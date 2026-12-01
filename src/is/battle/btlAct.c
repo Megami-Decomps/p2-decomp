@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlMain.h"
 #include "battle/btlPreload.h"
@@ -624,7 +625,22 @@ void btlActCmdSkillProcD(s32 a1)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
 }
 
-INCLUDE_ASM(btlActCmdAttackProc);
+void btlActCmdAttackProc(char a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 15;
+  p->seqValue = 1;
+  p->index = a1;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+}
 
 #ifdef NON_MATCHING
 /* 6 of 26 words differ: 6 of 26 words; store order and reg differ */
@@ -746,7 +762,22 @@ void btlSeqAddReviveUnitProcB(signed char a1)
 INCLUDE_ASM(btlSeqAddReviveUnitProcB);
 #endif
 
-INCLUDE_ASM(btlSeqAddReviveUnit);
+void btlSeqAddReviveUnit(s32 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 29;
+  p->seqValue = 1;
+  p->index = a1;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+}
 
 void btlSeqAddRemoveUnit(s32 a1)
 {
@@ -794,7 +825,24 @@ void btlSeqAddAddPersonaRankExp(s16 a1)
 INCLUDE_ASM(btlSeqAddAddPersonaRankExp);
 #endif
 
-INCLUDE_ASM(btlSeqAddSelectQuoteUnitProc);
+btlActRecoverHpSpWork_t *btlSeqAddSelectQuoteUnitProc(u8 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->mode >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 39;
+  p->seqValue = 1;
+  p->index = a1;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->mode;
+  return btlUnitWork->work8E8B104P14;
+}
+
 INCLUDE_ASM(btlSeqAddSelectQuoteUnit);
 INCLUDE_ASM(btlActCmdSkillProcE);
 INCLUDE_ASM(btlSeqAddCheckEffectSkip);
@@ -885,8 +933,42 @@ void btlSeqAddSetUnitPos(signed char a1, signed char a2)
 INCLUDE_ASM(btlSeqAddSetUnitPos);
 #endif
 
-INCLUDE_ASM(btlSeqAddSetStatMod);
-INCLUDE_ASM(btlSeqAddFusionEnd);
+void btlSeqAddSetStatMod(char a1, char a2)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 49;
+  p->seqValue = 2;
+  p->index = a1;
+  p->mode = a2;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 4);
+}
+
+void btlSeqAddFusionEnd(s16 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqCmdTableIndex = 50;
+  p->seqValue = 2;
+  p->index = a1;
+  p->mode = (u8)(a1 >> 8);
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 4);
+}
+
 INCLUDE_ASM(btlSeqAddSetUnitState);
 
 void btlSeqAddSetFusionSpell(s16 queue)
@@ -1012,7 +1094,30 @@ void btlSeqAddPlayEffect(s16 a1)
 INCLUDE_ASM(btlSeqAddPlayEffect);
 #endif
 
+#ifdef NON_MATCHING
+/* 2 of 26 words differ: 2 off: only sb zero,4 and sb a0,2 swapped at the end. Source value, mode, count, index, cmd gives cmd, value, mode, index, count; retail order in source rotates (index first). Tried count first/last, index before count */
+void btlSeqAddSkill(s16 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->skillId >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqValue = 3;
+  p->mode = (u8)(a1 >> 8);
+  p->count = 0;
+  p->index = a1;
+  p->seqCmdTableIndex = 19;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 5);
+}
+#else
 INCLUDE_ASM(btlSeqAddSkill);
+#endif
+
 INCLUDE_ASM(btlSeqAddHpSpRecoverProc);
 
 #ifdef NON_MATCHING
@@ -1041,7 +1146,29 @@ void btlSeqAddHpSpRecover(s16 a1)
 INCLUDE_ASM(btlSeqAddHpSpRecover);
 #endif
 
+#ifdef NON_MATCHING
+/* 6 of 26 words differ: 6 off: store order around the u8 global load. Retail: load at the join, then mode, cmd, value, index. cmd first in source (rotation idiom) hoists the load above the if (18 off); retail order puts the mode store before the load (7); value, cmd, index, mode: 6 */
+void btlActRunSkillProc(s16 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqValue = 2;
+  p->seqCmdTableIndex = btlActRunSkillProcValue;
+  p->index = a1;
+  p->mode = (u8)(a1 >> 8);
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 4);
+}
+#else
 INCLUDE_ASM(btlActRunSkillProc);
+#endif
+
 INCLUDE_ASM(btlSeqAddHpSpCost);
 INCLUDE_ASM(btlSeqCmdTableProcId36);
 INCLUDE_ASM(btlSeqCmdStartHpChangeProc);
@@ -1108,7 +1235,30 @@ u8 *btlSeqCmdStartHpChangeProcC(s16 a1)
 INCLUDE_ASM(btlSeqCmdStartHpChangeProcC);
 #endif
 
+#ifdef NON_MATCHING
+/* 2 of 28 words differ: 2 off: only sb zero,5 and sb a0,2 swapped at the end, the btlSeqAddSkill problem (zero store and index); source value, mode, count, skillId, index, cmd */
+void btlSeqCmdStartHpChangeProcD(s16 a1)
+{
+  btlActRecoverHpSpWork_t *p;
+
+  p = btlUnitWork->work8E8B104P14;
+  if ((s32)&p->seqBuf >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)
+  {
+    btlUnitWork->valueD = (s32)p;
+    p = btlUnitWork->work8E8B104P14D;
+    btlUnitWork->work8E8B104P14 = p;
+  }
+  p->seqValue = 4;
+  p->mode = (u8)(a1 >> 8);
+  p->count = 1;
+  p->skillId = 0;
+  p->index = a1;
+  p->seqCmdTableIndex = 63;
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 6);
+}
+#else
 INCLUDE_ASM(btlSeqCmdStartHpChangeProcD);
+#endif
 
 #ifdef NON_MATCHING
 /* 3 of 47 words differ: nonmatch 2: btlUnitWork.index read as s8 (lb, header u8); frmUnit.unitsFlags read as u16 (lhu, header word); fix those types */
@@ -1127,7 +1277,21 @@ s32 btlSeqCmd_StartHpChange(void)
 INCLUDE_ASM(btlSeqCmd_StartHpChange);
 #endif
 
-INCLUDE_ASM(btlSeqCmd_AddHpMax);
+s32 btlSeqCmd_AddHpMax(void)
+{
+    frmUnit_t *unit;
+    s16 value;
+    btlPartyRec_t *rec;
+
+    unit = &frmUnitWork->unit[(u8)btlUnitWork->index];
+    value = (btlUnitWork->work8E8B104P14C->mode << 8) | btlUnitWork->work8E8B104P14C->index;
+    rec = btlGetUnitRec(unit->index);
+    btlGetUnitStatus(unit->index);
+    unit->hpMax += value;
+    rec->hpMax += value;
+    return 1;
+}
+
 INCLUDE_ASM(btlSeqCmdTableProcId2);
 
 s32 btlSeqCmd_Ret1Id12(void)
@@ -1762,7 +1926,27 @@ u8 *btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1)
 INCLUDE_ASM(btlAilmentTurn_R146);
 #endif
 
+#ifdef NON_MATCHING
+/* 4 of 27 words differ: 4 off, register-only (ptr v1/v0 swap in the decrement); draft uses pad_c[1]: header gap s8 turns at 0xD, retry with the real member type */
+u8 *btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1)
+{
+    btlAilmentTurnNornsBlinkWork_t *ptr;
+    s32 turns;
+
+    a1->ptr->pad_c[1]--;
+    btlSeqAddSetAilmentTurns(9, -1);
+    ptr = a1->ptr;
+    turns = (s8)ptr->pad_c[1];
+    if (turns <= 0) {
+        ptr->flags &= ~0x200;
+        return btlSeqAddClearAilment(a1->value, 9);
+    }
+    return (u8 *)turns;
+}
+#else
 INCLUDE_ASM(btlAilmentTurn_HolyGrail);
+#endif
+
 INCLUDE_ASM(btlAilmentTurn_DespairingDream);
 INCLUDE_ASM(btlAilmentTurn_LonginusCopy);
 INCLUDE_ASM(btlCalcPhysSkillAttack);

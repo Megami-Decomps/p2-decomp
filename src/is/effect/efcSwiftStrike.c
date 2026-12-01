@@ -71,7 +71,7 @@ s32 efcSwiftStrikeInitHideUnit(efcSwiftStrikeHideUnit_t *a1)
     frmSprObj_t *sprObj;
     frmSprObj_t *subSprObj;
 
-    unit = &frmUnitWork->unit[(u8)efcSwiftStrikeSys->rec[efcSwiftStrikePool->lastIndex].unit];
+    unit = &frmUnitWork->unit[(u8)efcSwiftStrikeSys->rec[0][efcSwiftStrikePool->lastIndex].unit];
     sprObj = unit->sprObj[0].sprObj;
     subSprObj = unit->sprObj[0].subSprObj;
     a1->slotCur = efcSwiftStrikeSlot;

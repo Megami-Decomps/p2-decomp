@@ -62,7 +62,7 @@ s32 efcSalamanderInitHit(efcSalamanderHit_t *a1)
     slot = (s16 *)a1->slot;
     a1->scale = 4096;
     ((void (*)(u32, u32, s32, s32, s64 *, efcRec44P4_t **, s32))efcSalamanderSys->ret0)(
-        0, 0, 8, 32, &efcSalamanderLightColor, &efcSalamanderSys->rec[16 * slot[2] + slot[3]].efcRec44P4, 128);
+        0, 0, 8, 32, &efcSalamanderLightColor, &efcSalamanderSys->rec[slot[2]][slot[3]].efcRec44P4, 128);
     return 0;
 }
 #else

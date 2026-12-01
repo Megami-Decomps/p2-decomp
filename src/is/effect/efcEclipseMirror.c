@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcEclipseMirror.h"
+#include "section/bss_0001.h"
 
 INCLUDE_ASM(efcOmniDimensionDrawTarget);
 
@@ -44,7 +45,30 @@ s32 efcEclipseMirrorUpdateModel(efcObj_t *a1)
     return v2;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 40 words differ: 1 off: header gap efcEclipseMirrorMirror_t.index u16 should be s16 (lh as obj index); expected match after the fix */
+s32 efcEclipseMirrorInitMirror(efcEclipseMirrorMirror_t *a1)
+{
+    efcSlot_t *slot;
+    s16 index;
+
+    slot = efcEclipseMirrorSlot;
+    a1->slot = slot;
+    index = sprObjCreate(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
+    a1->index = index;
+    sprObjSetAnimPreNopSet(index, 4);
+    sprObjSetAnim(a1->index, 1, 0);
+    fldCharaSprPool->obj[a1->index].fade = 0;
+    a1->scale = 4096;
+    a1->vx = 0;
+    a1->vy = 0;
+    a1->vz = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcEclipseMirrorInitMirror);
+#endif
+
 INCLUDE_ASM(efcEclipseMirrorUpdateMirror);
 INCLUDE_ASM(efcEclipseMirrorUpdateShardSlow);
 INCLUDE_ASM(efcEclipseMirrorUpdateShardFast);

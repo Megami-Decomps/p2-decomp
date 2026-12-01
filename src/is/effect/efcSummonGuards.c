@@ -65,7 +65,7 @@ INCLUDE_ASM(efcChillDrillInitAttack);
 
 s32 efcChillDrillUpdateAttack(efcObj_t *obj)
 {
-    frmUnit_t *unit = &frmUnitWork->unit[(u8)efcChillDrillSys->rec[0].unit];
+    frmUnit_t *unit = &frmUnitWork->unit[(u8)efcChillDrillSys->rec[0][0].unit];
 
     if (unit->sprObj[0].sprObj->ecmState == 0 || unit->sprObj[0].sprObj->ecmState == 3) {
         return -1;

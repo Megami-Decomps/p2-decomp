@@ -5,7 +5,22 @@
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(efcSkillHurricane);
-INCLUDE_ASM(efcHurricaneInitHit);
+
+s32 efcHurricaneInitHit(efcHurricaneHit_t *a1)
+{
+    efcSlot_t *slot;
+    s16 index;
+
+    slot = efcHurricaneSlotCur;
+    a1->slot = slot;
+    index = sprObjCreate(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
+    a1->sprObj = index;
+    sprObjSetAnim(index, 0, 0);
+    a1->scale = 4096;
+    efcHurricaneHitSys->checkRunningNopCB(efcHurricaneSlotCur->group, efcHurricaneSlotCur->index);
+    return 0;
+}
+
 INCLUDE_ASM(efcHurricaneUpdateHit);
 INCLUDE_ASM(efcHurricaneInitShard);
 INCLUDE_ASM(efcHurricaneUpdateShard);
@@ -62,7 +77,7 @@ s32 efcRockfallUpdateShard(efcRockfallShard_t *a1)
         fldCharaSprPool->obj[sprObj].scale = scale;
         ((void (*)(sprObj_t *, efcRec44P4_t **, s16 *))efcRockfallHitSys->checkRunningNop)(
             v3,
-            &efcRockfallHitSys->rec[16 * slotCur[2] + slotCur[3]].efcRec44P4,
+            &efcRockfallHitSys->rec[slotCur[2]][slotCur[3]].efcRec44P4,
             p_offset);
         return 0;
     }

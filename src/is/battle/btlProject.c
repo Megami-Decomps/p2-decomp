@@ -82,7 +82,25 @@ INCLUDE_ASM(btlSetEffectBufsSet);
 INCLUDE_ASM(btlSetEffectBufsProc);
 INCLUDE_ASM(btlSetEffectBufsSetB);
 INCLUDE_ASM(btlSetEffectBufs);
+
+#ifdef NON_MATCHING
+/* 8 of 9 words differ: 8 off (4 reg-only, one extra move v0): btlEffectPool now efcSys_t * (gap closed); s32 heapCur stored into slotCur->pool (utlPool_t *) is an int to pointer conversion, header gap; tried no locals, reversed stores */
+s32 efcResetEmittersPreNopSet(s32 size)
+{
+    efcSys_t *sys;
+    efcSlot_t *slot;
+    s32 heap;
+
+    sys = btlEffectPool;
+    slot = sys->slotCur;
+    heap = sys->heapCur - (size & ~3);
+    sys->heapCur = heap;
+    slot->pool = heap;
+    return heap;
+}
+#else
 INCLUDE_ASM(efcResetEmittersPreNopSet);
+#endif
 
 void efcResetEmittersPreNop(void)
 {

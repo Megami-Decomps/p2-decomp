@@ -45,7 +45,7 @@ s32 efcDeathSpiritInitModel(efcObj_t *obj)
     tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0;
     clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
     obj->slot = slot;
-    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage, clut, &efcDeathSpiritSys->rec[50].efcRec44P4, 0);
+    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage, clut, &efcDeathSpiritSys->recEnd[2].efcRec44P4, 0);
     obj->sprObjB = index;
     btlCheckEffectSlotUsedSet(index);
     obj->index = 0x1000;
