@@ -8,8 +8,8 @@
 //                                       claims the functions for WHO (a GitHub user name); refuses a function in C or
 //                                       claimed by someone else, unless that claim is stale
 //     claim drop FUNC...                removes the claims of the functions
-//     claim batches [--work DIR]        sets the batch:ID claims to the agent batch rows whose function is not in C yet
-//                                       (WORK/batches.tsv; default work dir .agents/match)
+//     claim batches [--work DIR]        sets the batch:ID claims to the agent batch rows in work: todo, skip, or a draft
+//                                       a retest of the last 30 days made compile (WORK/batches.tsv; default .agents/match)
 //     claim check [--fix]               lists claims of functions that are in C or unknown and bad rows, exit 1 when it
 //                                       finds one; --fix removes them
 //
@@ -180,6 +180,48 @@ static class Source
     }
 }
 
+/// One batch's results.tsv rows and the time of each function's last record (history.tsv).
+class BatchResults
+{
+    public record Row(string Result, string Note, string Landed);
+
+    public Dictionary<string, Row> Rows = new();
+    public Dictionary<string, DateTime> Recorded = new();
+    public DateTime Changed;
+
+    public static BatchResults Read(string dir, string batchesTsv)
+    {
+        var b = new BatchResults();
+        string results = Path.Combine(dir, "results.tsv"), history = Path.Combine(dir, "history.tsv");
+        b.Changed = File.GetLastWriteTimeUtc(File.Exists(results) ? results : batchesTsv);
+        if (File.Exists(results))
+        {
+            var lines = File.ReadLines(results).Select(l => l.Split('\t')).ToList();
+            var head = lines[0].Select((h, i) => (h, i)).ToDictionary(x => x.h, x => x.i);
+            string Get(string[] r, string col) => head.TryGetValue(col, out int i) && i < r.Length ? r[i] : "";
+            foreach (var r in lines.Skip(1).Where(r => r.Length > 1))
+                b.Rows[Get(r, "name")] = new Row(Get(r, "result"), Get(r, "note"), Get(r, "landed"));
+        }
+        if (File.Exists(history))
+            foreach (var h in File.ReadLines(history).Select(l => l.Split('\t')).Where(h => h.Length >= 2))
+                if (long.TryParse(h[0], out long t))
+                    b.Recorded[h[1]] = DateTimeOffset.FromUnixTimeSeconds(t).UtcDateTime;
+        return b;
+    }
+
+    /// The claim date of an active row, null for a row nobody works on. A row not in results.tsv is planned, not drafted.
+    public string? GetActiveDate(string name, Row? row)
+    {
+        static string Day(DateTime t) => t.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (row is null || row.Result is "todo" or "skip")
+            return Day(Changed);
+        if (row.Result.StartsWith("nonmatch") && row.Note == "retest" && row.Landed == "" &&
+            Recorded.TryGetValue(name, out var t) && (DateTime.UtcNow - t).TotalDays <= Claim.StaleDays)
+            return Day(t);
+        return null;
+    }
+}
+
 static class PullRequests
 {
     static readonly Regex FileHead = new(@"^diff --git a/(\S+) b/(\S+)");
@@ -292,7 +334,8 @@ static class Commands
         return 0;
     }
 
-    /// The batch rows whose function is not in C yet; a row pooled or propagated into a later batch is left to that batch.
+    /// The batch rows an agent is working on: todo or skip, or a draft a retest of the last 30 days made compile. A row
+    /// pooled or propagated into a later batch is left to that batch; header-gap errors and NON_MATCHING drafts are free.
     public static int SetBatches(Options opt)
     {
         string batchesTsv = Path.Combine(opt.Work, "batches.tsv");
@@ -300,29 +343,29 @@ static class Commands
             throw new FileNotFoundException($"no {batchesTsv}");
         var funcs = Source.ReadAsmFuncs();
         string game = "is";    // batch matching plans IS functions only
-        var latest = new Dictionary<string, Claim>();
-        var results = new Dictionary<string, Dictionary<string, string>>();
+        var latest = new Dictionary<string, Claim?>();
+        var batches = new Dictionary<string, BatchResults>();
         foreach (var f in File.ReadLines(batchesTsv).Skip(1).Select(l => l.Split('\t')).Where(f => f.Length >= 5))
         {
             string id = f[0], name = f[1];
-            string dir = Path.Combine(opt.Work, "batches", id), resultsTsv = Path.Combine(dir, "results.tsv");
-            if (!results.TryGetValue(id, out var byName))
-                results[id] = byName = File.Exists(resultsTsv)
-                    ? File.ReadLines(resultsTsv).Skip(1).Select(l => l.Split('\t')).Where(r => r.Length >= 4).GroupBy(r => r[0]).ToDictionary(g => g.Key, g => g.Last()[3])
-                    : [];
-            if (byName.TryGetValue(name, out var result) && (result.StartsWith("pooled") || result.StartsWith("propagated")))
+            if (!batches.TryGetValue(id, out var batch))
+                batches[id] = batch = BatchResults.Read(Path.Combine(opt.Work, "batches", id), batchesTsv);
+            var row = batch.Rows.GetValueOrDefault(name);
+            if (row is not null && (row.Result.StartsWith("pooled") || row.Result.StartsWith("propagated")))
                 continue;
             if (!funcs.ContainsKey(name))
                 continue;
-            string date = (File.Exists(resultsTsv) ? File.GetLastWriteTimeUtc(resultsTsv) : File.GetLastWriteTimeUtc(batchesTsv)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            latest[name] = new Claim(name, $"{game}/{f[4]}", $"batch:{id}", date, "");
+            string? date = batch.GetActiveDate(name, row);
+            latest[name] = date is null ? null : new Claim(name, $"{game}/{f[4]}", $"batch:{id}", date, "");
         }
         var claims = Claims.Read();
         var others = claims.Where(c => !c.IsBatch).ToList();
         var taken = others.Where(c => !c.IsStale).Select(c => c.Name).ToHashSet();
-        var mine = latest.Values.Where(c => !taken.Contains(c.Name)).ToList();
+        var active = latest.Values.OfType<Claim>().ToList();
+        var mine = active.Where(c => !taken.Contains(c.Name)).ToList();
         Claims.Write(others.Concat(mine));
-        Console.WriteLine($"{mine.Count} batch claims ({claims.Count(c => c.IsBatch)} before); {latest.Count - mine.Count} left to other claims");
+        Console.WriteLine($"{mine.Count} batch claims ({claims.Count(c => c.IsBatch)} before); {active.Count - mine.Count} left to other claims, " +
+                          $"{latest.Count - active.Count} released (not active)");
         return 0;
     }
 
