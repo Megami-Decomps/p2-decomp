@@ -63,6 +63,13 @@ jobs:
       - name: Fetch and publish tools
         run: dotnet configure.cs -- --tools-only
 
+      # claim --prs against gh output fixtures; needs only src/, not the split.
+      - name: Tool tests
+        run: |
+          for test in tools/tests/*.cs; do
+            dotnet "$test"
+          done
+
       # The retail PRXs are copyrighted and never committed here. Without
       # them the split, build and checks are skipped. To run them, provide a
       # private repository holding orig/is/EBOOT.elf and orig/ep/EBOOT.elf

@@ -83,10 +83,11 @@ The asm build does not need the compiler.
 `.github/workflows/build.yml` runs on every push and pull request. It sets up .NET 11 and Python, restores
 the downloaded tools (keyed on `configure.cs`) and the NuGet packages, and runs
 `dotnet configure.cs -- --tools-only`, which publishes every `tools/<name>.cs`, so a tool that does not
-compile fails the run.
+compile fails the run. It then runs the tool tests in `tools/tests/` (`dotnet tools/tests/<name>.cs`,
+exit 0 on a pass).
 
 The originals are never committed. With the `ORIG_REPO` and `ORIG_DEPLOY_KEY` secrets set, the job checks
-out that private repository, copies its `orig/is/EBOOT.elf` and `orig/ep/EBOOT.elf`, runs configure and
-`tools/bin/ninja` (both games: `prx check` and `prx check-prx`), then `tools/bin/progress report`, uploaded
+out that private repository, copies its `orig/is/EBOOT.elf` and `orig/ep/EBOOT.elf`, runs configure,
+`tools/bin/claim check` (its findings are warnings, never a failure) and `tools/bin/ninja` (both games: `prx check` and `prx check-prx`), then `tools/bin/progress report`, uploaded
 as the `progress` artifact. Without the secrets those steps are skipped with a notice. Pushes to `main`
 also publish the progress site: see [Progress](progress.md).
