@@ -185,8 +185,16 @@ typedef struct cmbGetMapWork_tag {  /* EP cmbMapWork 8d91494 */
 #endif
 typedef struct datGetEnemyRecWork_tag {
     s16 flags;
-    s16 level;
-    u8 pad_4[0x14];
+    s16 hp;
+    u8 level;
+    u8 stats[5];        /* St Ma En Ag Lu */
+    u8 field_a;         /* lbu in item drop and contract list code */
+    u8 resist;          /* btlGetResistLevel, stsDrawStatusResist */
+    s8 affinity;
+    s8 affinityB;
+    u8 skillHigh;       /* bit i is bit 8 of skill[i] */
+    u8 skill[8];
+    u8 pad_17;
     u16 exp;
     u16 money;
     s16 id;
@@ -943,12 +951,10 @@ typedef struct sysGameRec_tag {
     u8 rates[3];
     s8 persona;  /* 0x3b equipped persona: index into sysGameWork.field_3f00 (IS), btlGetPersonaRec in battle */
     u16 equipPower;
-    u8 pad_3e[0x4];
+    s16 rateBonus;  /* 0x3e (stats[3] + stats[4] / 2) * rateBonus / 100 */
+    u16 equipPowerB;  /* 0x40 */
     u16 refreshMemberStatsCount;
-    s16 countIndex;
-    u8 pad_46[0x2];
-    u32 equipBody;  /* 0x48 EP only seen */
-    u32 equipAccessory;
+    s16 equip[6];  /* 0x44 item ids */
     u8 statusUnitBuf[4];  /* 0x50 mostly byte reads */
 } sysGameRec_t;  /* 0x54, merged 4 */
 

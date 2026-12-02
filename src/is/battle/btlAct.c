@@ -286,15 +286,10 @@ s32 btlGetSkillTargetTypeRet2(void)
 
 INCLUDE_ASM(btlGetEnemyAffinity);
 
-#ifdef NON_MATCHING
-/* 1 of 8 words differ: retest */
 s32 btlGetEnemyAffinityProc(s16 flags)
 {
-    return datGetEnemyRec(flags & 0x1FF)->pad_4[8];
+    return datGetEnemyRec(flags & 0x1FF)->affinity;
 }
-#else
-INCLUDE_ASM(btlGetEnemyAffinityProc);
-#endif
 
 INCLUDE_ASM(btlGetEnemyAffinityProcB);
 
