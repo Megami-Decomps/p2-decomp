@@ -43392,5 +43392,6 @@ typedef s32 (*btlSeqCmdFn)(void);
 typedef s32 (*bjStateFn)(void);
 typedef void (*emtSpotUpdateFn)(emtSpot_t *spot);
 typedef void (*emtSpotFreeFn)(emtSpot_t *spot);
+typedef s32 (*qstWidgetFn)(void);
 
 #endif /* P2_STRUCTS_H */

@@ -39,10 +39,10 @@ s32 qstOverviewDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32
 extern utlState_t qstLoadStateTable[4];
 extern utlState_t qstOverviewStateTable[8];
 extern s32 qstOverviewPrevState;
-extern s32 (*qstLoadWidgets[3])();
+extern qstWidgetFn qstLoadWidgets[3];
 extern s32 qstOverviewMapMoveStartFlagB;
 extern menuMove_t qstOverviewMapMove;
-extern s32 (*qstOverviewWidgets)(void);
+extern qstWidgetFn qstOverviewWidgets[3];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 qstLoadPrevState;

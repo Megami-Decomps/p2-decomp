@@ -313,7 +313,7 @@ s32 qstNpcMenuUpdatePanels(void)
     v0 = menuMoveUpdate(5, &qstNpcListPanel);
     v1 = v0 | menuMoveUpdate(5, &qstNpcCountPanel);
     if (!v1)
-        qstNpcMenuWidgets = 0;
+        qstNpcMenuWidgets[0] = NULL;
     return v1;
 }
 
