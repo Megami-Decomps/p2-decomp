@@ -69,7 +69,6 @@ extern fileBnpLoad_t fileBnpUnpackFunc;
 extern void *fileZallocBuf;
 extern u32 evtTkEffectBuf[200][4];
 extern fldLocation_t fldLocation;
-extern s16 eflwEventId;
 extern s32 sndEventSoundOn;
 extern saveSysData_t sysFlags;
 extern s32 sysClearMusicFlagValue;

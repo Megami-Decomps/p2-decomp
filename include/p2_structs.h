@@ -3961,6 +3961,7 @@ typedef struct cmbSetRoomNameWork_tag {  /* record of unkWork8E9311C.field_24 */
 typedef u32 fldMapLink_t;
 #define FLD_MAP_LINK_IS_OFFSET(l) ((l) <= 0x08000000)
 #define FLD_MAP_LINK_FROM_PTR(p) ((fldMapLink_t)(p))
+#define FLD_MAP_LINK_IS_NONE(l) ((s32)(l) < 0)
 #define FLD_EXITS_FROM_LINK(l) ((struct cmbExit_tag *)(l))
 #define FLD_EVENTS_FROM_LINK(l) ((fldMapEventsHdr_t *)(l))
 #define FLD_ROOMS_FROM_LINK(l) ((cmbSetRoomNameWork_t *)(l))
@@ -6124,16 +6125,19 @@ typedef struct fldMapHdrP40Rec_tag {  /* element of fldMapHdr_t.field_40 */
 } fldMapHdrP40Rec_t;  /* 0x4 */
 
 typedef struct fldMapHdr_tag {
-    u8 unused[0x20];
+    u16 name[16];               /* event string, fldDrawPlaceName */
     s32 layerCount;             /* map rows are addressed from the end: count - i - 1 */
-    u8 pad_24[0x4];
-    u8 buf;  /* 2 */
-    u8 pad_29[0xb];
-    u8 layerKind[8];            /* indexed by (attr >> 10) & 7; 3 tested */
-    fldMapHdrP3CRec_t *fldMapHdrP3CRec;  /* 22 */
-    fldMapHdrP40Rec_t *fldMapHdrP40Rec;  /* 3 */
-    u8 events[4];               /* address taken */
-    u8 hdrData[0x40000 - 0x48];  /* 0x48 rest of the entry copied to +0 */
+    u8 floorEntry[0x10];        /* 0x24 floor -> index into floors */
+    union {
+        fldMapEvents_t floors[1];  /* 0x34 floor records, 0x28 each (fldSetupFloor, fldGetFloorInfo) */
+        struct {
+            u8 layerKind[8];            /* indexed by (attr >> 10) & 7; 3 tested */
+            fldMapHdrP3CRec_t *fldMapHdrP3CRec;  /* 22 */
+            fldMapHdrP40Rec_t *fldMapHdrP40Rec;  /* 3 */
+            u8 events[4];               /* address taken */
+            u8 hdrData[0x40000 - 0x48];  /* 0x48 rest of the entry copied to +0 */
+        };
+    };
     u8 objData[0x40000];  /* 0x40000 */
     u8 scriptBuf[0x8000];  /* 0x80000 */
     u8 startScriptBuf[0x8658];  /* 0x88000; cmbInitPlayerSpr reads +0x4870 and +0x6234 */
@@ -33510,7 +33514,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 field_104c;  /* 0x104c sw2 */
     fldVisitBits_t visit;  /* 0x1050 */
     u8 *fldCurMapBuf;  /* 0x1060 lw16 sw8 */
-    s32 field_1064;  /* 0x1064 sw4 */
+    u8 *mapWorkMem;  /* 0x1064 fldInitFloorState: &fldGetMapWork()->mem */
     u8 cmbNameWork;  /* 0x1068 lbu6 sb2 */
     u8 field_1069;  /* 0x1069 lbu2 sb2 */
     u16 field_106a;  /* 0x106a sh2 */
@@ -33520,7 +33524,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     u16 field_1072;  /* 0x1072 lhu2 sh2 */
     u16 field_1074;  /* 0x1074 lhu2 sh2 */
     u8 pad_1076[0x2];
-    s32 field_1078;  /* 0x1078 lw5 sw4 */
+    fldMapHdr_t *mapHdr;  /* 0x1078 fldUpdateMapVisit: copied to fldCurMapHdr.hdr */
     u8 pad_107c[0x4];
     btlEcmWorkScrBuf_t *cmbScriptBuf;  /* 0x1080 lw4 sw4 */
     s32 id;  /* 0x1084 lw6 sw8 */

@@ -1052,7 +1052,7 @@ INCLUDE_ASM(fldBuildMapTiles);
 /* 26 of 31 words differ: register allocation/load order differs; fldPlayerDir is its own symbol at 08e90368 (= cmbPlayerSprPos+0x3c), draft uses cmbPlayerSprPos.fldPlayerDir */
 void fldSaveFloorState(void)
 {
-    sysModeFieldIndex.floors = (fldMapEvents_t *)fldCurMapHdr.hdr->layerKind;
+    sysModeFieldIndex.floors = fldCurMapHdr.hdr->floors;
     sysModeFieldIndex.map = fldLocation.map;
     sysModeFieldIndex.floor = fldLocation.floor;
     sysModeFieldIndex.x = fldLocation.x;

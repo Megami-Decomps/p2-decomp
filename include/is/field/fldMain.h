@@ -180,7 +180,7 @@ extern fldPrimList_t fldWarpFadePrims0[2];
 extern u32 cmbExitRoomOffsets[16];
 extern u32 cmbExitRoomCounts[16];
 extern char cmbLoadExitRoomValueE[];
-extern char fldFloorVisited[];
+extern u8 fldFloorVisited[];
 extern fldGetFloorInfoWork_t cmbMapWorkBackup;
 extern fldGetFloorInfoWork_t cmbMapWork;
 extern fldFloorState_t sysModeFieldIndex;
