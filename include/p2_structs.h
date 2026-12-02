@@ -1439,7 +1439,7 @@ typedef struct fldObjCreateSpriteWork_tag {
     fldDrawObjsWorkE_t *ptr;
     fldVram8_t *ptrB;
     struct fldObjCreateSpriteWork_tag *ptrC;
-} fldObjCreateSpriteWork_t;  /* 0x10 */
+} fldObjCreateSpriteWork_t;  /* 0x14 */
 typedef struct fldObjTurnDirWorkB_tag {
     u8 pad_0[0x6];
     s16 value;
@@ -1828,14 +1828,22 @@ typedef struct qstSceneItemWork_tag {
 /* sceUtility wrapper unit (savedata, dialogs, install) */
 #define SAVE_DATA_MAGIC 0x12345678
 
-typedef s32 (*sysTaskFunc_t)(void);  /* main task, sysTaskGetMain */
+typedef void (*sysTaskFunc_t)(void);  /* main task, sysTaskGetMain */
 typedef s32 (*saveProcFunc)(void);
 
-typedef struct {
-    void (*set)(void *proc, s32 idx, saveProcFunc fn);
-    saveProcFunc (*get)(void *proc, s32 idx);
-    void (*clear)(void *proc, s32 idx);
-    void (*setMain)(void *proc, saveProcFunc fn);
+/* sysGameMainLoop calls the function with no arguments and ignores the result */
+typedef void (*sysModeFunc_t)(void);
+
+typedef struct sysModeEntry_tag {
+    s32 id;
+    sysModeFunc_t run;
+} sysModeEntry_t;  /* 0x8 */
+
+typedef struct saveProc_tag {
+    void (*set)(struct saveProc_tag *proc, s32 idx, saveProcFunc fn);
+    saveProcFunc (*get)(struct saveProc_tag *proc, s32 idx);
+    void (*clear)(struct saveProc_tag *proc, s32 idx);
+    void (*setMain)(struct saveProc_tag *proc, saveProcFunc fn);
     saveProcFunc slot[2];
 } saveProc_t;  /* 0x18 */
 #ifndef P2_EP
@@ -5489,7 +5497,7 @@ typedef struct sprTrailSprt_tag {  /* sprTrailWork_t.pad_24 */
     u8 r;  /* 4 */
     u8 g;  /* 4 */
     u8 b;  /* 4 */
-    u8 bUnused[0x4];
+    u8 bUnused[0x2];
     s16 field_a;
     u16 y;  /* 8 */
     u8 u;  /* 5 */
@@ -10214,7 +10222,7 @@ typedef struct criGetContentsFileInfoMainWorkB_tag {
     u8 pad_c[0x4];
     s64 field_10;  /* 8 */
     s32 valueD;  /* 7 */
-} criGetContentsFileInfoMainWorkB_t;  /* 0x1c */
+} criGetContentsFileInfoMainWorkB_t;  /* 0x20 */
 
 #ifdef P2_EP
 typedef struct efcPoisonBreathWork_tag {
@@ -11718,7 +11726,7 @@ typedef struct bjDealerHand_tag {
     u16 total;
     u16 rankMask;
     bjCard_t bjCardTable[12];
-} bjDealerHand_t;  /* 0x48 */
+} bjDealerHand_t;  /* 0x1e8 */
 
 typedef struct casSlotRollSpinWork_tag {
     s32 frame;
@@ -12074,7 +12082,7 @@ typedef struct btlItemWork_tag {
     s32 valueD;
     s32 flags;
     u8 buf[0x200];
-} btlItemWork_t;  /* 0x10 */
+} btlItemWork_t;  /* 0x218 */
 
 typedef struct cmbWarpEntry_tag {
     u8 map;  /* 4 */
@@ -15047,7 +15055,7 @@ typedef struct criGetContentsFileInfoMainWorkC_tag {
     s32 valueE;  /* 2 */
     s32 valueF;  /* 2 */
     s32 valueG;  /* 2 */
-} criGetContentsFileInfoMainWorkC_t;  /* 0x24 */
+} criGetContentsFileInfoMainWorkC_t;  /* 0x28 */
 
 typedef struct criCHeapFreeWork_tag {
     u8 pad_0[0x4];
@@ -19101,7 +19109,7 @@ typedef struct criFsStdioGetReadStatusWork_tag {
     u8 pad_4[0x1c];
     s64 field_20;  /* 2 */
     s32 value;  /* 2 */
-} criFsStdioGetReadStatusWork_t;  /* 0x2c */
+} criFsStdioGetReadStatusWork_t;  /* 0x30 */
 
 typedef struct efcZioHit_tag {
     utlPoolElem_t hdr;
@@ -33592,7 +33600,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 sysModePrev;  /* 0x10a4 lw20 sw18 */
     s32 field_10a8;  /* 0x10a8 sw6 */
     s32 field_10ac;  /* 0x10ac sw45 */
-    s32 field_10b0;  /* 0x10b0 sw33 */
+    sysModeFunc_t field_10b0;  /* 0x10b0 called by sysGameMainLoop while field_10ac >= 0 */
     s32 field_10b4;  /* 0x10b4 sw10 */
     s32 field_10b8;  /* 0x10b8 sw10 */
     s32 field_10bc;  /* 0x10bc sw10 */
@@ -33968,7 +33976,7 @@ typedef struct evtMesCtrlLineSpaceWork_tag {
     u8 evtMesCodeUnused[0x18];
     u16 regsIndex;
     u8 pad_2e[0xa];
-} evtMesCtrlLineSpaceWork_t;  /* 0x18 */
+} evtMesCtrlLineSpaceWork_t;  /* 0x38 */
 
 typedef struct evtMesCtrlColorWork_tag {
     u8 unused[0x10];
@@ -38725,7 +38733,7 @@ typedef struct drawCmdTable_tag {
     s16 waveSpeedX;
     s16 waveSpeedY;
     u8 pad_8[0x4];
-} drawCmdTable_t;  /* 0x8 */
+} drawCmdTable_t;  /* 0xc */
 #ifndef P2_EP
 #endif
 typedef struct btlLoadBgWork_tag {
@@ -39688,7 +39696,7 @@ typedef struct mmpSpotRecs_tag {
     u8 spotsIndex;
     u8 index;
     u8 pad_6[0x2];
-} mmpSpotRecs_t;  /* 0x6 */
+} mmpSpotRecs_t;  /* 0x8 */
 #ifndef P2_EP
 #endif
 typedef struct bngCallOrderRec_tag {

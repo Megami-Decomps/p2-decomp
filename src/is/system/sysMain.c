@@ -799,9 +799,9 @@ INCLUDE_ASM(sysCreateGimFromTex);
 INCLUDE_ASM(sysCreateGimAlloc);
 INCLUDE_ASM(sysCreateGimAllocInit);
 
-void sysTaskSetMain(s32 (*a1)())
+void sysTaskSetMain(sysTaskFunc_t task)
 {
-    sysMainTask = a1;
+    sysMainTask = task;
 }
 
 #ifdef NON_MATCHING
@@ -1652,13 +1652,13 @@ void *sysMemZalloc3(size_t size)
   return v3;
 }
 
-char *sysMemZallocGiq(size_t a1)
+void *sysMemZallocGiq(size_t size)
 {
-  char *v3;
-  v3 = memalign(0x10, a1);
-  if (v3)
-    memset(v3, 0, a1);
-  return v3;
+  void *p;
+  p = memalign(0x10, size);
+  if (p)
+    memset(p, 0, size);
+  return p;
 }
 
 #ifdef NON_MATCHING

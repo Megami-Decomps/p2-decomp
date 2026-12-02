@@ -28,7 +28,7 @@ void mapSetProjection(void);
 void dbgBattleInit(void);
 s32 dbgBattleFindFormation(s32);
 s32 dbgBattleMenu(void);
-s32 dbgBattleStart(void);
+void dbgBattleStart(void);
 void frmConvertModelClutSet(s32 a1, s32 a2, char a3);
 s32 *frmConvertModelClutSetB(s32, s32, u8);
 void frmConvertModelClutSetC(s32 a1, s32 a2);

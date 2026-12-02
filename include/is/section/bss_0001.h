@@ -9,7 +9,7 @@ extern s32 sysRunning;
 extern SceUID sysExitCallbackId;
 extern crtCallback_t sysCallbackTable[16];
 extern crtCallback_t *sysCallbackRunPostUnreadB;
-extern s32 (*sysMainTask)(void);
+extern sysTaskFunc_t sysMainTask;
 extern u64 sysClockStartTick;
 extern ScePspDateTime sysClockDateTime;
 extern u8 sysPadTrigger[12];

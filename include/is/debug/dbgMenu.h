@@ -25,7 +25,7 @@ void dbgMenuUpdateLoad(void);
 void dbgEditorUpdateDraw(void);
 s32 dbgEditorUpdate(void);
 s32 dbgLoadMenuPicture(void);
-s32 dbgMenuInit(void);
+void dbgMenuInit(void);
 void drawLoadPictureFileRetry(const char *path, s32 size, s32 sig, s32 index, s32 a5);
 s32 dbgBgmVoiceUpdate(void);
 s32 dbgCharViewUpdate(void);
