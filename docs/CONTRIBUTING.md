@@ -19,6 +19,8 @@ tools/bin/ninja                                                # must stay green
 Open a pull request with the claim early (a draft pull request is fine) so others see it, and push the
 matched functions to it. [AGENTS.md](../AGENTS.md) has the matching rules (no fakematches, project types, no
 local declarations) and [matching-idioms.md](matching-idioms.md) the compiler shapes seen so far.
+`tools/ida_import.py` applies the repo's names, types and prototypes to your own IDA 9 database of the
+game (usage at its top; `--dry-run` changes nothing).
 
 The headers in `include/` are written by the maintainers' export from their IDA database. When a
 prototype, global or struct member is wrong or missing, change the header in your pull request and say

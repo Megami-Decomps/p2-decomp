@@ -21,6 +21,8 @@ tools/bin/ninja                # builds both games, fails if either PRX differs
 tools/bin/match check is/<dir>/<unit> <func> [--draft f.c] [--side 40]   # one function, no link
 tools/bin/match unit is/<dir>/<unit>                                      # every function, TSV
 tools/bin/match splice is/<dir>/<unit> <func> f.c [--nonmatching "why"]
+tools/bin/match m2c is/<dir>/<unit> <func>...                             # m2c's C, a starting point
+tools/bin/claim free | list | add WHO <func>... | drop <func>...          # claims.tsv
 tools/bin/objdiff-cli diff -p . -u is/<dir>/<unit> <func>
 ```
 
@@ -52,6 +54,9 @@ Two inputs come from the maintainer's IDA database and are not in git: the pseud
 (`.agents/match/snapshot/`, read by `batch clusters` and `batch init`) and the header export
 (`.agents/match/repo_export.cs`, run by the IS writer, or by `batch land --export` when the fix records
 changed). Without them init writes no pseudocode and `land --export` stops at a header export.
+
+`claims.tsv` lists who works on which function. With the default work dir, `batch` writes its open rows
+there as `batch:ID` claims (`claim batches`), and `plan` and `propagate` skip functions others claim.
 
 ## Roles
 
