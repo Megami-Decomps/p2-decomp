@@ -95,7 +95,7 @@ void fldCameraFocus(s32 a1, s32 a2, s32 a3, s16 a4, s32 a5, u8 *a6)
     m.m[2][1] = 0;
     m.m[2][2] = 4096;
     PushMatrix();
-    SetRotMatrixY(fldCameraRotY, &m);
+    SetRotMatrixY(dbgCameraMode.fldCameraRotY, &m);
     ApplyMatrixLV(&m, &cmbFocusOffsetTable[a4], &offset);
     PopMatrix();
     fldCameraSetCenter(offset.vx + a1, offset.vy + a2, offset.vz + a3, a5, a6);

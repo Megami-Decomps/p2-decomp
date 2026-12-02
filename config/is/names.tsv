@@ -27410,21 +27410,6 @@ data	08cec128	mmpAnalyzeArrowRight	reader
 data	08cec12c	mmpAnalyzeArrowLeft	reader	
 data	08cec130	mmpAnalyzeArrowsOn	reader	
 data	08cec134	mmpAnalyzeListMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec168	mmpAnalyzeModelBoxMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec19c	mmpAnalyzeContractMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec1d0	mmpAnalyzeCardMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec204	mmpAnalyzeParamMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec238	mmpAnalyzePersonalityMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec2d4	mmpAnalyzePictureMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec308	mmpAnalyzePicture	reader	
-data	08cec310	mmpAnalyzeMode	reader	
-data	08cec314	mmpAnalyzeReturnMode	reader	
-data	08cec31c	mmpAnalyzeWin	reader	
-data	08cec334	mmpAnalyzeArcanaFocus	reader	refs=mmpAnalyzeCheckArcanaFocus
-data	08cec338	mmpAnalyzeListKind	reader	
-data	08cec538	mmpAnalyzePictureDirty	reader	
-data	08cec53c	mmpAnalyzeArrowLeftNudge	reader	
-data	08cec540	mmpAnalyzeArrowRightNudge	reader	
 data	08cec544	mmpMemberMoveInDraw	reader	
 data	08cec548	mmpMemberPictureMoving	reader	
 data	08cec54c	mmpMemberPictureState	reader	
@@ -27709,8 +27694,6 @@ data	08cf4df8	btlQuoteVoiceChar	reader
 data	08cf4dfc	btlBossMesNames	reader	refs=btlMakeBossMesNames
 data	08cf4e74	btlMesNamesLoaded	reader	refs=btlLoadMesNames,btlPlayIntro,sysModeBattle
 data	08cf4e78	btlFusionFlags	reader	refs=sysGameWork,btlFusionCopyFlags,btlFusionFlagMode
-data	08cf4ee8	btlFusionFlagMode	reader	refs=btlFusionSetUsed,btlFusionFlags,sysGameWork
-data	08cf4eec	btlFusionListCount	reader	refs=btlFusionList,btlFusionGetListCount,btlFusionInitList
 data	08cf5040	btlFusionQueue	reader	refs=btlFusionAddQueue,btlFusionClearQueue,btlFusionList
 data	08cf5190	btlFusionList	reader	refs=btlFusionGetListEntry,btlFusionListCount
 data	08cf52e0	btlActIndex	reader	refs=btlActOrder,btlPackActOrder,btlRotateActOrder
@@ -31743,13 +31726,6 @@ data	08e55434	evtPicBuf	accessor	accessor=evtPicInit;role=buf
 data	08e55f1c	evtTkEffectBuf	reader	refs=evtTkEffectStop
 data	08e56b9c	btlBgmBase	reader	refs=btlLoadBgm
 data	08e56e2c	fldLocation	reader	refs=floor,fldSaveLocation,sysGameWork
-data	08e591e4	menuGaugeAnim	reader	refs=menuGaugeAnimFinish,menuDrawSegmentGauge
-data	08e59254	cmpTacticsSavedCursor	reader	refs=cmpTacticsUpdate,cmpTacticsInit
-data	08e59274	cmpEquipSavedMemberId	reader	refs=cmpEquipUpdateList,cmpEquipInitCursor,menuGetPartyIndex
-data	08e59288	menuIndexWork	accessor	accessor=menuClearSavedCursors;role=work
-data	08e5929c	evtMesFlag	reader	refs=evtMesCtrl_Icon,evtMesGetFlag,comCmd_JMP
-data	08e592a0	sndEventSoundOn	reader	refs=sndPlayEventSe,sndCheckEventSound,sndLoadEventBanks
-data	08e592a4	evtMesArg	accessor	accessor=evtClearMesArg
 data	08e592c8	sysFlags	reader	refs=saveStoreSys
 data	08e594c8	sysClearMusicFlagValue	accessor	accessor=sysClearMusicFlagGetValue
 data	08e596d0	sysGameWork	reader	
@@ -31971,11 +31947,6 @@ data	08e65c54	mapResetDrawParamsUnreadB	unread	writer=mapResetDrawParams
 data	08e65c58	mapResetDrawParamsUnreadC	unread	writer=mapResetDrawParams
 data	08e65c5c	mapDepthScale	reader	refs=mapTransPers
 data	08e65c60	dbgCameraMode	accessor	accessor=dbgModelMenu
-data	08e65cb2	fldCameraRotY	reader	refs=fldCameraFocus,SetRotMatrixY,mapDrawModel
-data	08e65cc8	dbgHitEditMenuWork	accessor	accessor=dbgHitEditMenu;role=work
-data	08e65d0c	fldCameraUpdateValueB	accessor	accessor=fldCameraUpdate;role=value
-data	08e65d10	fldCameraInitCountB	accessor	role=count
-data	08e65d14	fldCameraOffsetPtr	reader	refs=fldCameraSetOffset,fldCameraUpdate
 data	08e65d3c	fldCameraRotYTarget	reader	refs=fldCameraStartRotate,fldCameraRotY,fldCameraStepRotate
 data	08e65d50	fldCameraRotateStatusPtr	reader	refs=fldCameraStartRotate,fldCmd_WaitCameraView
 data	08e65d54	fldCameraInitBufD	accessor	accessor=fldCameraInit;role=buf

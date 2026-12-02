@@ -923,7 +923,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         if (obj->id != a1)
             continue;
         dirBase = a6 * 2 + 1;
-        rot = fldCameraRotY;
+        rot = dbgCameraMode.fldCameraRotY;
         if (obj->parent != NULL)
             rot -= obj->parent->flags;
         obj->shownDir = -1;
@@ -962,7 +962,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     obj->animEntryIndex = 0;
     obj->idleTimer = -3600;
     dirBase = a6 * 2 + 1;
-    obj->dir = obj->baseDir = (dirBase + (fldCameraRotY + 128) / 512 % 8) % 8;
+    obj->dir = obj->baseDir = (dirBase + (dbgCameraMode.fldCameraRotY + 128) / 512 % 8) % 8;
     obj->idleState = 3;
     obj->shownDir = -1;
     obj->animeDirLock = -1;
@@ -1064,7 +1064,7 @@ loaded:
         spr->slot = obj->texSlot->index;
         spr->pictureAttr = obj->pictureAttr;
     }
-    if (sndEventSoundOn) {
+    if (fldLocation.sndEventSoundOn) {
         if ((index >= 450 && index < 453) || index == 108) {
             attr = qstGetPictureAttr(index);
             spr->pictureAttr = attr;

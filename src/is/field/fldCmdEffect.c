@@ -335,7 +335,7 @@ void fldCmd_EVENTON(fldCmdEVENTONWork_t *a1, u8 *a2)
     s32 x = a1->x;
     fldCreateCharaObjWork_t *set;
 
-    if (sndEventSoundOn != 1 || x != 0) {
+    if (fldLocation.sndEventSoundOn != 1 || x != 0) {
         set = &fldFindCharaObj(x)->charaSet;
         set->script = a1->y;
         set->triggerMask = a1->z;

@@ -563,7 +563,7 @@ void fldSetQuestMapData(void *data)
 /* 2 of 28 words differ: retest */
 s32 fldReloadQuestFloor(void)
 {
-    if (!sndEventSoundOn) {
+    if (!fldLocation.sndEventSoundOn) {
         return 0;
     }
     fldReloadQuest(fldGetQuestId(), 1);
