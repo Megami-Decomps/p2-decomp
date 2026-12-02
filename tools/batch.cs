@@ -31,6 +31,8 @@
 //     batch check-nonmatching [--out FILE]       compiles the units holding NON_MATCHING bodies with -DNON_MATCHING;
 //                                                lists the errors by unit and function, exit 1 when one fails
 //
+// With the default work dir, plan, init, land, propagate and pool update the batch claims in claims.tsv
+// (tools/bin/claim batches). plan and propagate leave out functions someone else claims there.
 // D is a batch id or directory. WORK is the local work dir, `--work DIR` (default .agents/match in the repo),
 // created when missing; it is not in git. Maintainer inputs from the IDB, read when present: WORK/snapshot/
 // (pseudocode.txt.zst, scan.tsv) for clusters and init, WORK/repo_export.cs for the header export in land --export.
@@ -48,7 +50,7 @@ try
     if (args.Length == 0)
         return Usage();
     var rest = args[1..];
-    return args[0] switch
+    int code = args[0] switch
     {
         "clusters" => Clusters.Run(cfg, rest),
         "plan" => Planner.Run(cfg, rest),
@@ -66,6 +68,9 @@ try
         "check-nonmatching" => NonMatchingCheck.Run(cfg, rest),
         _ => Usage(),
     };
+    if (args[0] is "plan" or "init" or "land" or "propagate" or "pool")
+        ClaimFile.SetBatchClaims(cfg);
+    return code;
 }
 catch (Exception e) when (e is IOException or InvalidDataException or KeyNotFoundException or ArgumentException)
 {
@@ -119,6 +124,35 @@ class Config
     public string GetBatchDir(string idOrPath) =>
         Directory.Exists(idOrPath) && File.Exists(Path.Combine(idOrPath, "results.tsv"))
             ? Path.GetFullPath(idOrPath) : Path.Combine(Work, "batches", idOrPath);
+}
+
+/// claims.tsv in the repo (tools/claim.cs): batches leave alone the functions others claim, and their own rows
+/// are claims too.
+static class ClaimFile
+{
+    /// The functions of every batch and those claimed by someone else (a claim of 30 days or less, not a batch's).
+    public static HashSet<string> GetPlanned(Config cfg, List<Dictionary<string, string>> batches)
+    {
+        var planned = batches.Select(r => r["name"]).ToHashSet();
+        foreach (var row in Tsv.Read(Path.Combine(cfg.Repo, "claims.tsv")))
+            if (!row["by"].StartsWith("batch:") && DateTime.TryParse(row["date"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                && (DateTime.UtcNow.Date - d).TotalDays <= 30)
+                planned.Add(row["name"]);
+        return planned;
+    }
+
+    /// Only for the default work dir: the claims are the maintainers' batches, not a trial work dir's.
+    public static void SetBatchClaims(Config cfg)
+    {
+        string tool = Path.Combine(cfg.Repo, "tools/bin/claim");
+        if (!File.Exists(tool) || Path.GetFullPath(cfg.Work) != Path.Combine(cfg.Repo, ".agents", "match"))
+            return;
+        var start = new ProcessStartInfo(tool, ["batches", "--work", cfg.Work]) { RedirectStandardOutput = true, RedirectStandardError = true };
+        using var p = Process.Start(start)!;
+        string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        p.WaitForExit();
+        Console.Error.Write($"claims: {output}");
+    }
 }
 
 static class Tsv
@@ -540,7 +574,7 @@ static class Planner
         if (namesFile is not null)
             return PlanNames(cfg, namesFile, count, size);
         var batches = Tsv.Read(cfg.BatchesTsv);
-        var planned = batches.Select(r => r["name"]).ToHashSet();
+        var planned = ClaimFile.GetPlanned(cfg, batches);
         var dataUnits = ReadDataUnits(cfg);
         var rows = Tsv.Read(cfg.ClustersTsv);
         if (rows.Count == 0)
@@ -614,7 +648,7 @@ static class Planner
     static int PlanNames(Config cfg, string file, int count, int size)
     {
         var batches = Tsv.Read(cfg.BatchesTsv);
-        var planned = batches.Select(r => r["name"]).ToHashSet();
+        var planned = ClaimFile.GetPlanned(cfg, batches);
         var results = Results.ReadAll(cfg);
         var clusters = Tsv.Read(cfg.ClustersTsv).ToDictionary(r => r["name"]);
         string failedPath = Path.Combine(cfg.Work, "propagate", "failed.tsv");
@@ -1839,7 +1873,7 @@ static class Propagator
         var timer = Stopwatch.StartNew();
         var clusters = Tsv.Read(cfg.ClustersTsv);
         var batches = Tsv.Read(cfg.BatchesTsv);
-        var planned = batches.Select(r => r["name"]).ToHashSet();
+        var planned = ClaimFile.GetPlanned(cfg, batches);
         var dataUnits = Planner.ReadDataUnits(cfg);
         var templates = GetTemplates(cfg);
         var headers = Headers.Read(cfg);
