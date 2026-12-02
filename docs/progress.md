@@ -47,3 +47,16 @@ and deploys it to GitHub Pages from a separate job that alone holds the Pages to
 publish one at a time so each extends the last history.
 The deploy job runs only when the repository variable `PAGES_ENABLED` is `true`: Pages on a private
 repository needs a paid plan.
+
+## Badges
+
+`progress badge DIR [--report FILE]` writes `DIR/<game>-code.svg` and `DIR/<game>-functions.svg`
+from `build/progress.json` (`--report FILE` reads another report). They are flat shields-style SVGs
+with the same percentages, rounding and color as the site's endpoint JSON. The repository keeps them
+in `badges/` and README.md shows them by relative path, so GitHub renders them from the repository:
+the badges do not depend on the progress site or on GitHub Pages.
+
+On a push to `main` with the originals available, the build job runs `progress badge badges` after
+`progress report`. If `badges/` changed, it commits them as `github-actions[bot]` and pushes with
+`[skip ci]` in the subject. A rejected push (branch protection, for example) only warns: the badges
+stay stale until someone pushes them.

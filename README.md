@@ -1,15 +1,11 @@
 # Persona 2 PSP decompilation
 
 [![Build Status]][actions]
-[![is-code]][progress] [![is-functions]][progress] [![ep-code]][progress] [![ep-functions]][progress]
+![IS code](badges/is-code.svg) ![IS functions](badges/is-functions.svg)
+![EP code](badges/ep-code.svg) ![EP functions](badges/ep-functions.svg)
 
 [Build Status]: https://github.com/Megami-Decomps/p2-decomp/actions/workflows/build.yml/badge.svg
 [actions]: https://github.com/Megami-Decomps/p2-decomp/actions/workflows/build.yml
-[is-code]: https://img.shields.io/endpoint?url=https%3A%2F%2Fmegami-decomps.github.io%2Fp2-decomp%2Fbadges%2Fis-code.json
-[is-functions]: https://img.shields.io/endpoint?url=https%3A%2F%2Fmegami-decomps.github.io%2Fp2-decomp%2Fbadges%2Fis-functions.json
-[ep-code]: https://img.shields.io/endpoint?url=https%3A%2F%2Fmegami-decomps.github.io%2Fp2-decomp%2Fbadges%2Fep-code.json
-[ep-functions]: https://img.shields.io/endpoint?url=https%3A%2F%2Fmegami-decomps.github.io%2Fp2-decomp%2Fbadges%2Fep-functions.json
-[progress]: https://megami-decomps.github.io/p2-decomp/
 
 A work-in-progress matching decompilation of the PSP releases of *Persona 2*. The C is rebuilt with the
 original compiler and checked against the retail executable byte for byte.
