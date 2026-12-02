@@ -1,0 +1,23 @@
+name: Claim request
+description: Claim functions when you cannot open a pull request with your claims.tsv rows yet.
+title: "Claim: "
+labels: ["claim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A draft pull request that adds your rows to `claims.tsv` (`tools/bin/claim add YOUR_GITHUB_NAME FUNC...`)
+        is the usual way to claim. Use this form when you cannot open one yet; a maintainer adds the rows.
+        `tools/bin/claim free` lists the functions nobody claims. A claim is stale after 30 days.
+  - type: textarea
+    id: functions
+    attributes:
+      label: Functions
+      description: One per line, as `name unit`, e.g. `btlSetHexDigits is/battle/btlAct`.
+    validations:
+      required: true
+  - type: input
+    id: note
+    attributes:
+      label: Note
+      description: Optional, goes into the note column of claims.tsv.

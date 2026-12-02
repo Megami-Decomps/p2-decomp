@@ -64,7 +64,8 @@ out `lib/` unless `--unit` names it. A claim older than 30 days is stale: `free`
 and `add` takes it over. `--prs` also reads open pull requests through `gh`: the rows they add to
 `claims.tsv` and the `INCLUDE_ASM` lines they remove. Remove your claims of functions you matched or gave
 up (`claim check --fix` drops those now in C). The maintainers' `batch` tool writes its own claims with
-`claim batches` and does not plan functions someone else claims.
+`claim batches` and does not plan functions someone else claims. When you cannot open a pull request yet, a "Claim
+request" issue asks a maintainer to add your rows.
 
 ## C units
 

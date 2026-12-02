@@ -1,0 +1,44 @@
+name: Header gap
+description: A prototype, global or struct member in include/ that is wrong or missing.
+title: "Header gap: "
+labels: ["header gap"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The headers in `include/` come from the maintainers' IDA database. If you can fix the header
+        yourself, do it in your pull request and give the evidence there instead.
+  - type: input
+    id: symbol
+    attributes:
+      label: Symbol or type
+      description: The function, global, struct or member, e.g. `sndSeFadeList` or `btlItemWork_t.count`.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Header now
+      description: The current declaration and its header file, or "missing".
+      render: c
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed declaration
+      render: c
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence from the asm
+      description: Functions and instructions that show the type (offsets, load and store widths, signedness, argument registers).
+    validations:
+      required: true
+  - type: textarea
+    id: blocked
+    attributes:
+      label: Functions it blocks
+      description: Optional. Functions that cannot match until the header changes.
