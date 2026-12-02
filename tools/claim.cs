@@ -115,7 +115,7 @@ static class Claims
         if (!File.Exists(Path_))
             return [];
         return File.ReadLines(Path_).Skip(1).Where(l => l != "").Select(l => l.Split('\t')).Select(f =>
-            f.Length == 5 ? new Claim(f[0], f[1], f[2], f[3], f[4]) : throw new InvalidDataException($"{Path_}: bad row {string.Join(' ', f)}")).ToList();
+            f.Length is 4 or 5 ? new Claim(f[0], f[1], f[2], f[3], f.Length == 5 ? f[4] : "") : throw new InvalidDataException($"{Path_}: bad row {string.Join(' ', f)}")).ToList();
     }
 
     public static void Write(IEnumerable<Claim> claims)
@@ -247,7 +247,7 @@ static class PullRequests
             {
                 if (FileHead.Match(line) is { Success: true } h)
                     file = h.Groups[2].Value;
-                else if (file == "claims.tsv" && line.StartsWith('+') && !line.StartsWith("+++") && line[1..].Split('\t') is { Length: 5 } f && f[0] != "name")
+                else if (file == "claims.tsv" && line.StartsWith('+') && !line.StartsWith("+++") && line[1..].Split('\t') is { Length: 4 or 5 } f && f[0] != "name")
                     claims.Add(new Claim(f[0], f[1], f[2], f[3], $"PR #{number}"));
                 else if (file.StartsWith("src/") && RemovedAsm.Match(line) is { Success: true } m && funcs.TryGetValue(m.Groups[1].Value, out var fn))
                     claims.Add(new Claim(fn.Name, fn.Unit, author, date, $"PR #{number}"));
