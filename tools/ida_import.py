@@ -196,6 +196,16 @@ def find_type_errors(text):
     return bad
 
 
+def check_sizes(text, til):
+    """Struct sizes IDA computes against the size comment the export writes after each typedef."""
+    bad = []
+    for m in re.finditer(r"\}\s*(\w+);\s*/\*\s*0x([0-9A-Fa-f]+)\s*\*/", text):
+        tif = ida_typeinf.tinfo_t()
+        if tif.get_named_type(til, m.group(1)) and tif.get_size() != int(m.group(2), 16):
+            bad.append("%s: 0x%X, header 0x%s" % (m.group(1), tif.get_size(), m.group(2)))
+    return bad
+
+
 def set_compiler():
     """A new database of the PRX may have no compiler set; the headers need 32-bit int and pointers."""
     if ida_ida.inf_get_cc_id() != ida_typeinf.COMP_UNK:
@@ -311,6 +321,10 @@ def main(argv):
         if errors and dry_run:
             for decl in find_type_errors(text)[:20]:
                 print("  not parsed: %s" % " ".join(decl.split())[:200])
+        sizes = check_sizes(text, til)
+        print("struct sizes: %d differ from the headers" % len(sizes))
+        for line in sizes[:10]:
+            print("  " + line)
     decls = read_declarations(os.path.join(include, game))
     addrs = {name: addr for name, addr, _ in symbols}
     counts, errors = apply_declarations([(n, pp.expand(t)) for n, t in decls], addrs, delta, til, dry_run)
