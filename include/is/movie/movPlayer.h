@@ -270,8 +270,6 @@ extern u8 saveInstallMesSleepAbort[76];
 extern u8 saveInstallMesAborted[32];
 extern u8 saveInstallMesDone[32];
 extern u8 saveInstallMesRetry[36];
-extern u8 saveInitParamEndB[12];
-extern u8 saveStartInstallEndB[8];
 extern u8 saveStartInstallEndD[32];
 extern u8 saveAutoSaveWaitEndB[1876];
 extern u8 saveDeleteSuspendMes[72];

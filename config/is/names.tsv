@@ -18070,8 +18070,6 @@ data	08c1a5f8	saveStartInstallBufC	accessor	accessor=saveStartInstall;role=buf
 data	08c1a624	saveStartInstallBufD	accessor	accessor=saveStartInstall;role=buf
 data	08c1a638	saveTitleStr	reader	
 data	08c1a650	saveConfirmDialogTable	table	refs=saveConfirmDialogUpdate
-data	08c1a658	saveInitParamEndB	accessor	accessor=saveInitParam;role=end
-data	08c1a664	saveStartInstallEndB	accessor	accessor=saveStartInstall;role=end
 data	08c1a66c	saveStartInstallEndBUnused	unused	prev=saveStartInstallEndB
 data	08c1a678	saveStartInstallEndD	accessor	accessor=saveStartInstall;role=end
 data	08c1a698	saveStartInstallBuf	accessor	accessor=saveStartInstall;role=buf
@@ -27417,26 +27415,13 @@ data	08cec19c	mmpAnalyzeContractMove	reader	refs=mmpAnalyzeStartMoves
 data	08cec1d0	mmpAnalyzeCardMove	reader	refs=mmpAnalyzeStartMoves
 data	08cec204	mmpAnalyzeParamMove	reader	refs=mmpAnalyzeStartMoves
 data	08cec238	mmpAnalyzePersonalityMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec26c	mmpAnalyzeSkillListMove	reader	refs=mmpAnalyzeStartMoves
-data	08cec2a0	mmpAnalyzeModelMove	reader	refs=mmpAnalyzeStartMoves
 data	08cec2d4	mmpAnalyzePictureMove	reader	refs=mmpAnalyzeStartMoves
 data	08cec308	mmpAnalyzePicture	reader	
-data	08cec30c	mmpAnalyzePictureId	reader	
 data	08cec310	mmpAnalyzeMode	reader	
 data	08cec314	mmpAnalyzeReturnMode	reader	
 data	08cec31c	mmpAnalyzeWin	reader	
-data	08cec320	mmpAnalyzeArcanaFlashFrame	reader	
-data	08cec324	mmpAnalyzeArcanaCursorAnim	reader	
-data	08cec328	mmpAnalyzeEntryCursorAnim	reader	
-data	08cec32c	mmpAnalyzeContractCursorAnim	reader	
 data	08cec334	mmpAnalyzeArcanaFocus	reader	refs=mmpAnalyzeCheckArcanaFocus
 data	08cec338	mmpAnalyzeListKind	reader	
-data	08cec3dc	mmpAnalyzeArcanaTop	reader	
-data	08cec3de	mmpAnalyzeArcanaCursor	reader	
-data	08cec484	mmpAnalyzeEntryTop	reader	
-data	08cec486	mmpAnalyzeEntryCursor	reader	
-data	08cec52e	mmpAnalyzeContractCursor	reader	
-data	08cec534	mmpAnalyzeCursorWrap	reader	
 data	08cec538	mmpAnalyzePictureDirty	reader	
 data	08cec53c	mmpAnalyzeArrowLeftNudge	reader	
 data	08cec540	mmpAnalyzeArrowRightNudge	reader	
@@ -27681,8 +27666,6 @@ data	08cedf2c	shopEventFileFlag2c	accessor	accessor=shopSetEventFileFlag2c
 data	08cedf30	shopEventFileFlag30	accessor	accessor=shopSetEventFileFlag30
 data	08cedf34	shopEventFileFlag34	accessor	accessor=shopSetEventFileFlag34
 data	08cedf38	sysRequestKind	reader	refs=sysRequestField,sysRequestBattle,sysRequestMode3
-data	08cedf3c	sysRequestClearFlagB	accessor	accessor=sysRequestClear;role=flag
-data	08cedf40	sysRequestArgs	reader	refs=sysRequestClear
 data	08cedf4c	evtInitBgWorkUnread	unread	writer=evtInitBgWork
 data	08cedf50	evtBgWork	type	type=bgWork8CEDF50_t
 data	08cedf58	mapProjection	type	type=x
@@ -31760,33 +31743,13 @@ data	08e55434	evtPicBuf	accessor	accessor=evtPicInit;role=buf
 data	08e55f1c	evtTkEffectBuf	reader	refs=evtTkEffectStop
 data	08e56b9c	btlBgmBase	reader	refs=btlLoadBgm
 data	08e56e2c	fldLocation	reader	refs=floor,fldSaveLocation,sysGameWork
-data	08e591d0	stsStatBonus	reader	
 data	08e591e4	menuGaugeAnim	reader	refs=menuGaugeAnimFinish,menuDrawSegmentGauge
-data	08e591e8	evtPicAltPos	reader	refs=evtWorkInit,evtPicPosTable
-data	08e59220	fontStrArg_0	reader	refs=fontDrawStrCenter,mmpMemberGetHelpText,menuGetCharName
-data	08e59224	fontStrArg_1	reader	refs=fontDrawStrCenter,qstDrawSceneSummary,qstSceneLine2
-data	08e59228	fontStrArg_2	reader	refs=fontDrawStrCenter
-data	08e5922c	fontStrArg_3	reader	refs=fontDrawStrCenter
-data	08e59230	fontDrawStrCenterValueC	accessor	accessor=fontDrawStrCenter;role=value
-data	08e59234	fontDrawStrCenterValueD	accessor	accessor=fontDrawStrCenter;role=value
-data	08e59238	fontStrArg_6	reader	refs=fontDrawStrCenter
-data	08e5923c	fontStrArg_7	reader	refs=fontDrawStrCenter
-data	08e59240	fontStrArg_8	reader	refs=fontDrawStrCenter
-data	08e59244	fontStrArg_9	reader	refs=fontDrawStrCenter
-data	08e59248	menuSavedCursors	reader	refs=menuClearSavedCursors
-data	08e5924c	cmpItemSavedCursor	reader	refs=cmpItemUpdate,cmpItemInit,menuClearSavedCursors
-data	08e59250	cmpAnalyzeSavedCursor	reader	refs=cmpAnalyzeUpdate,cmpAnalyzeInit
 data	08e59254	cmpTacticsSavedCursor	reader	refs=cmpTacticsUpdate,cmpTacticsInit
-data	08e59258	cmpSystemSavedCursor	reader	refs=cmpSystemUpdate,cmpSystemInit
-data	08e5925c	cmpConfigSavedCursor	reader	refs=cmpConfigResetWork,cmpConfigWork,menuClearSavedCursors
-data	08e59260	mmpMemberLastId	reader	
 data	08e59274	cmpEquipSavedMemberId	reader	refs=cmpEquipUpdateList,cmpEquipInitCursor,menuGetPartyIndex
-data	08e59278	menuSavedCursor	reader	refs=menuClearSavedCursors
 data	08e59288	menuIndexWork	accessor	accessor=menuClearSavedCursors;role=work
 data	08e5929c	evtMesFlag	reader	refs=evtMesCtrl_Icon,evtMesGetFlag,comCmd_JMP
 data	08e592a0	sndEventSoundOn	reader	refs=sndPlayEventSe,sndCheckEventSound,sndLoadEventBanks
 data	08e592a4	evtMesArg	accessor	accessor=evtClearMesArg
-data	08e592ac	fldQuestLoaded	reader	refs=fldSetupQuestPack,fldStartQuest,fldReloadQuest
 data	08e592c8	sysFlags	reader	refs=saveStoreSys
 data	08e594c8	sysClearMusicFlagValue	accessor	accessor=sysClearMusicFlagGetValue
 data	08e596d0	sysGameWork	reader	
@@ -32008,14 +31971,8 @@ data	08e65c54	mapResetDrawParamsUnreadB	unread	writer=mapResetDrawParams
 data	08e65c58	mapResetDrawParamsUnreadC	unread	writer=mapResetDrawParams
 data	08e65c5c	mapDepthScale	reader	refs=mapTransPers
 data	08e65c60	dbgCameraMode	accessor	accessor=dbgModelMenu
-data	08e65c84	fldCameraInitFlagD	accessor	accessor=fldCameraInit;role=flag
-data	08e65ca8	dbgModelMenuWork	accessor	accessor=dbgModelMenu;role=work
 data	08e65cb2	fldCameraRotY	reader	refs=fldCameraFocus,SetRotMatrixY,mapDrawModel
-data	08e65cb8	fldCameraInitFlagE	accessor	accessor=fldCameraInit;role=flag
 data	08e65cc8	dbgHitEditMenuWork	accessor	accessor=dbgHitEditMenu;role=work
-data	08e65cd8	dbgPadMoveVec	reader	refs=dbgGetPadMoveVec,fldCameraRotY
-data	08e65ce8	fldCameraInitBufC	accessor	accessor=fldCameraInit;role=buf
-data	08e65cf8	fldCameraInitFlagF	accessor	accessor=fldCameraInit;role=flag
 data	08e65d0c	fldCameraUpdateValueB	accessor	accessor=fldCameraUpdate;role=value
 data	08e65d10	fldCameraInitCountB	accessor	role=count
 data	08e65d14	fldCameraOffsetPtr	reader	refs=fldCameraSetOffset,fldCameraUpdate
