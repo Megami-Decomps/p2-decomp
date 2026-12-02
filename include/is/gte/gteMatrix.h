@@ -152,7 +152,7 @@ void gteRotTransPersNop(void);
 void gteSetProjectionPreNop(void);
 void gteSetProjectionPreNopUpdate(u32 *a1);
 void gteSetProjection(s32 h);
-s32 gteSetProjectionRet0(s32 a1, s32 a2);
+s32 gteSetProjectionRet0(s32 id, GsF_LIGHT *light);
 void gteSetProjectionNop(s32 a1);
 void fldSetPrimPtrPreNop(void);
 void gteSetProjectionNopB(void);

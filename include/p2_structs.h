@@ -37,6 +37,15 @@ typedef struct GsCOORDINATE2_tag {
     struct GsCOORDINATE2_tag *super;
     struct GsCOORDINATE2_tag *sub;
 } GsCOORDINATE2;  /* 0x50 */
+typedef struct GsF_LIGHT_tag {
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 pad_f;
+} GsF_LIGHT;  /* 0x10 */
 typedef struct POLY_F3_tag { u32 tag; u8 r0, g0, b0, code; s16 x0, y0, x1, y1, x2, y2; } POLY_F3;  /* 0x14 */
 typedef struct POLY_F4_tag { u32 tag; u8 r0, g0, b0, code; s16 x0, y0, x1, y1, x2, y2, x3, y3; } POLY_F4;  /* 0x18 */
 typedef struct POLY_G3_tag {

@@ -1238,7 +1238,7 @@ void gteSetProjection(s32 h)
     SetGeomOffset(240, 136);
 }
 
-s32 gteSetProjectionRet0(s32 a1, s32 a2)
+s32 gteSetProjectionRet0(s32 id, GsF_LIGHT *light)
 {
     return 0;
 }
