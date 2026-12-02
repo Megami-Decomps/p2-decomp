@@ -25,7 +25,7 @@ Every unit of both games builds and links to a byte-identical PRX. Functions not
 built from assembly split from the original, so a matching build does not mean the decompilation is
 done. Innocent Sin has C units; Eternal Punishment links from assembly only for now.
 
-The badges at the top count game functions only. The firmware and middleware libraries are separate:
+The badges at the top count game functions only. Each shows the matched share, then the share with non-matching drafts (decompiled, not yet matching). The firmware and middleware libraries are separate:
 
 ### Libraries
 

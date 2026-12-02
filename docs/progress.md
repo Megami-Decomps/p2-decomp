@@ -14,6 +14,12 @@ behind `#ifdef NON_MATCHING`; the build takes its asm, so it counts as asm. C co
 whose last build passed `prx check` (`build/<game>/check.txt`), which proves the linked image equals the
 original; `site` refuses a game without it.
 
+Two measures, for functions and for bytes:
+
+- Matched: functions compiled from C, as above. This is the main number.
+- Decompiled: matched plus the non-matching drafts (`drafts`, `draft_bytes`). A draft is correct C that
+  does not yet match, so decompiled is always at least matched.
+
 The main metric counts game functions only: units under `lib/` are not in a game's totals. The library
 functions are counted apart, by kind from `config/<game>/lib_kinds.txt` (`DIR KIND` per `lib/` directory;
 `firmware` for Sony SDK and runtime libraries, `middleware` for third party such as CRI). A `lib/`
@@ -26,7 +32,7 @@ profile, the totals of the game functions the addresses fall in, and `excluded`,
 A profile's `firmware` and `middleware` objects have the same totals for the library functions the addresses
 fall in, and `firmwareAsm` and `middlewareAsm` list those still in asm, beside `asm` for the game functions.
 
-`build/progress.json` has per game: `functions`, `c_functions`, `bytes`, `c_bytes` and `drafts` for the
+`build/progress.json` has per game: `functions`, `c_functions`, `bytes`, `c_bytes`, `drafts` and `draft_bytes` for the
 game functions only, the same fields in `firmware` and `middleware` objects for the libraries, plus
 `image_match` and `prx_match`. Per unit it has the same totals, its `category`, and per function its
 `state` (`c`, `asm` or `draft`).
@@ -37,9 +43,9 @@ game functions only, the same fields in `firmware` and `middleware` objects for 
 
 | File | Contents |
 |------|----------|
-| `index.html` | game totals with firmware and middleware lines, history chart, unit tables (filter, click a header to sort) |
+| `index.html` | matched and decompiled totals with firmware and middleware lines, history chart (bold: matched, faint: decompiled), unit tables (filter, click a header to sort) |
 | `report.json` | the report the page was made from, with the commit and date |
-| `history.json` | one entry per published commit, oldest first: the game totals |
+| `history.json` | one entry per published commit, oldest first: the game totals (entries before `draft_bytes` existed have no decompiled point) |
 | `badges/<game>-code.json`, `badges/<game>-functions.json` | shields.io endpoint badges for the game |
 | `badges/<game>-firmware-*.json`, `badges/<game>-middleware-*.json` | the same for the library kinds |
 
@@ -60,7 +66,8 @@ repository needs a paid plan.
 from `build/progress.json` (`--report FILE` reads another report), the game totals, plus
 `<game>-firmware-code.svg`, `<game>-firmware-functions.svg`, `<game>-middleware-code.svg` and
 `<game>-middleware-functions.svg` for the library kinds. They are flat shields-style SVGs with the
-same percentages, rounding and color as the site's endpoint JSON. The repository keeps them in
+same percentages, rounding and color as the site's endpoint JSON. Each badge shows both measures,
+for example `is code | 2.54% (8.69% with drafts)`: matched first, then decompiled. The repository keeps them in
 `badges/` and README.md shows them by relative path, so GitHub renders them from the repository:
 the badges do not depend on the progress site or on GitHub Pages.
 
