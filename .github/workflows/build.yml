@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
 
-# Read-only token: the job runs repository build tools.
+# Read-only by default; the build job asks for the write it needs to commit badges.
 permissions:
   contents: read
 
@@ -21,6 +21,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       publish: ${{ steps.orig.outputs.available == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
@@ -159,8 +161,27 @@ jobs:
         with:
           path: build/site
 
-  # Kept apart from the build so the job that runs repository tools never
-  # holds a token that can write anything.
+      # Static SVGs in the repository, so a private repository renders them
+      # without Pages. A rejected push only warns: the badges stay stale.
+      - name: Update progress badges
+        if: steps.orig.outputs.available == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tools/bin/progress badge badges
+          if [ -z "$(git status --porcelain -- badges)" ]; then
+            echo "badges unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add badges
+          git commit -m "Update progress badges [skip ci]"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main \
+            || echo "::warning::the badges were not pushed (branch protection?); they stay stale until someone pushes them"
+
+  # Kept apart from the build so the build job's write token only reaches the
+  # repository, never the Pages deployment.
   # Pages needs a paid plan for a private repo; set the repository variable PAGES_ENABLED=true once it is on.
   deploy:
     needs: build
