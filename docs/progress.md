@@ -14,17 +14,22 @@ behind `#ifdef NON_MATCHING`; the build takes its asm, so it counts as asm. C co
 whose last build passed `prx check` (`build/<game>/check.txt`), which proves the linked image equals the
 original; `site` refuses a game without it.
 
+The main metric counts game functions only: units under `lib/` are not in a game's totals. The library
+functions are counted apart, by kind from `config/<game>/lib_kinds.txt` (`DIR KIND` per `lib/` directory;
+`firmware` for Sony SDK and runtime libraries, `middleware` for third party such as CRI). A `lib/`
+directory without a kind is an error. `progress report` prints the game line and then one line per kind
+with the same columns.
+
 A profile is a list of runtime addresses in `config/<game>/profile_NAME.txt` (`profile_field.txt`: the IS
 functions the boot, new game and field traces executed; regenerate with `profile_field.cs` in the work dir). The report adds, per
 profile, the totals of the game functions the addresses fall in, and `excluded`, the addresses in a library or in no unit (library addresses are also counted below).
-The library functions (units under `lib/`) are counted apart, by kind from `config/<game>/lib_kinds.txt`
-(`DIR KIND` per `lib/` directory; `firmware` for Sony SDK and runtime libraries, `middleware` for third party
-such as CRI): `firmware` and `middleware` have the same totals for them and `firmwareAsm` and `middlewareAsm`
-list those still in asm, beside `asm` for the game functions. A `lib/` directory without a kind is an error.
+A profile's `firmware` and `middleware` objects have the same totals for the library functions the addresses
+fall in, and `firmwareAsm` and `middlewareAsm` list those still in asm, beside `asm` for the game functions.
 
-`build/progress.json` has per game, per unit and per function: `functions`, `c_functions`, `bytes`,
-`c_bytes`, `drafts`, and each function's `state` (`c`, `asm` or `draft`), plus `image_match` and
-`prx_match` per game.
+`build/progress.json` has per game: `functions`, `c_functions`, `bytes`, `c_bytes` and `drafts` for the
+game functions only, the same fields in `firmware` and `middleware` objects for the libraries, plus
+`image_match` and `prx_match`. Per unit it has the same totals, its `category`, and per function its
+`state` (`c`, `asm` or `draft`).
 
 ## Site
 
@@ -32,10 +37,11 @@ list those still in asm, beside `asm` for the game functions. A `lib/` directory
 
 | File | Contents |
 |------|----------|
-| `index.html` | totals per game, history chart, unit tables (filter, click a header to sort) |
+| `index.html` | game totals with firmware and middleware lines, history chart, unit tables (filter, click a header to sort) |
 | `report.json` | the report the page was made from, with the commit and date |
-| `history.json` | one entry per published commit, oldest first: the totals per game |
-| `badges/<game>-code.json`, `badges/<game>-functions.json` | shields.io endpoint badges |
+| `history.json` | one entry per published commit, oldest first: the game totals |
+| `badges/<game>-code.json`, `badges/<game>-functions.json` | shields.io endpoint badges for the game |
+| `badges/<game>-firmware-*.json`, `badges/<game>-middleware-*.json` | the same for the library kinds |
 
 `--history FILE` is the `history.json` of the previous site; this commit's entry is added to it,
 replacing one for the same commit. `--commit` and `--date` default to `HEAD` and its commit date,
@@ -51,9 +57,11 @@ repository needs a paid plan.
 ## Badges
 
 `progress badge DIR [--report FILE]` writes `DIR/<game>-code.svg` and `DIR/<game>-functions.svg`
-from `build/progress.json` (`--report FILE` reads another report). They are flat shields-style SVGs
-with the same percentages, rounding and color as the site's endpoint JSON. The repository keeps them
-in `badges/` and README.md shows them by relative path, so GitHub renders them from the repository:
+from `build/progress.json` (`--report FILE` reads another report), the game totals, plus
+`<game>-firmware-code.svg`, `<game>-firmware-functions.svg`, `<game>-middleware-code.svg` and
+`<game>-middleware-functions.svg` for the library kinds. They are flat shields-style SVGs with the
+same percentages, rounding and color as the site's endpoint JSON. The repository keeps them in
+`badges/` and README.md shows them by relative path, so GitHub renders them from the repository:
 the badges do not depend on the progress site or on GitHub Pages.
 
 On a push to `main` with the originals available, the build job runs `progress badge badges` after
