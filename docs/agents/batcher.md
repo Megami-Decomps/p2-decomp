@@ -75,6 +75,20 @@ Exit 0 is ninja green.
 A HI16/LO16 pairing difference (Sony as pairs the first LO16, binutils the last) does not change the
 PRX; `prx check-prx` is the judge (docs/matching-idioms.md: lui).
 
+## Contributor header edits
+
+The export rewrites include/ from the IDB, so a merged pull request's header edits must reach the IS
+writer first. `batch header-pr N` (`gh`, fetches the PR head when missing) or
+`batch header-pr --commit REV [--base REV]` compares each include/ header before and after the change:
+
+- a new or changed declaration of include/is becomes a row of .agents/match/proto_fixes.tsv (batch `prN`
+  or `commit-REV`, note: the PR and its title); the export applies it until the IDB has it;
+- new or changed types of p2_structs.h, p2_enums.h or psp_types.h go, as their full new text, into the
+  next numbered .agents/match/header_proposals/NN-prN.h with a README row, for the writer to apply;
+- removed declarations and types, include/ep and hand-written headers are only listed.
+
+`--dry-run` lists without writing. Run it once per merged PR that touches include/, before the next export.
+
 ## Rules
 
 Only one land runs at a time (one ninja on the repo). Kill only PIDs you started; never rm with a

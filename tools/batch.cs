@@ -30,6 +30,10 @@
 //                                                prechecks `blocked header` rows again and sets the clean ones to todo
 //     batch check-nonmatching [--out FILE]       compiles the units holding NON_MATCHING bodies with -DNON_MATCHING;
 //                                                lists the errors by unit and function, exit 1 when one fails
+//     batch header-pr PR|--commit REV [--base REV] [--dry-run]
+//                                                carries a contributor's include/ edit (a pull request through gh, or
+//                                                BASE..REV, default REV^1) into WORK: changed include/is declarations
+//                                                become proto_fixes.tsv rows, changed types a header_proposals file
 //
 // With the default work dir, plan, init, land, propagate and pool update the batch claims in claims.tsv
 // (tools/bin/claim batches). plan and propagate leave out functions someone else claims there.
@@ -66,6 +70,7 @@ try
         "retest" when rest.Length >= 1 => Drafts.Retest(cfg, rest[0], rest[1..]),
         "next" when rest.Length is 1 or 3 => Next.Run(cfg, rest[0], rest[1..]),
         "check-nonmatching" => NonMatchingCheck.Run(cfg, rest),
+        "header-pr" when rest.Length >= 1 => HeaderPr.Run(cfg, rest),
         _ => Usage(),
     };
     if (args[0] is "plan" or "init" or "land" or "propagate" or "pool")
@@ -87,7 +92,8 @@ static int Usage()
                             "       batch test D [--tier T] NAME... [-n N] | batch test D NAME --side [N]\n" +
                             "       batch land ID [--revert] [--export] | batch feedback ID|--all\n" +
                             "       batch propagate CLUSTER...|--all [--take BATCH]... [--size N] [--land] | batch pool --tier T ID... [--max N]\n" +
-                            "       batch retest ID|--all [--skip ID,ID] | batch check-nonmatching [--out FILE]");
+                            "       batch retest ID|--all [--skip ID,ID] | batch check-nonmatching [--out FILE]\n" +
+                            "       batch header-pr PR|--commit REV [--base REV] [--dry-run]");
     return 2;
 }
 
@@ -152,6 +158,236 @@ static class ClaimFile
         string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
         p.WaitForExit();
         Console.Error.Write($"claims: {output}");
+    }
+}
+
+/// A contributor's include/ edit carried into the maintainers' inputs, so the next export keeps it: changed or new
+/// declarations of include/is become WORK/proto_fixes.tsv rows, changed or new types of the type headers a
+/// numbered WORK/header_proposals file with a README row. Read from a pull request through gh, or from commits.
+static class HeaderPr
+{
+    static readonly string[] TypeHeaders = ["include/p2_structs.h", "include/p2_enums.h", "include/psp_types.h"];
+
+    public static int Run(Config cfg, string[] rest)
+    {
+        string? pr = null, commit = null, baseRev = null;
+        bool dryRun = false;
+        for (int i = 0; i < rest.Length; i++)
+        {
+            string a = rest[i];
+            string Next() => i + 1 < rest.Length ? rest[++i] : throw new ArgumentException($"{a} needs a value");
+            switch (a)
+            {
+                case "--commit": commit = Next(); break;
+                case "--base": baseRev = Next(); break;
+                case "--dry-run": dryRun = true; break;
+                default:
+                    if (a.StartsWith('-') || pr is not null)
+                        throw new ArgumentException($"unexpected {a}");
+                    pr = a;
+                    break;
+            }
+        }
+        if ((pr is null) == (commit is null))
+            throw new ArgumentException("header-pr takes a pull request number or --commit REV");
+
+        string id, source, oldRev, newRev;
+        if (pr is not null)
+        {
+            var (code, json) = Proc.Run("gh", ["pr", "view", pr, "--json", "number,state,author,title,baseRefOid,headRefOid"], cfg.Repo);
+            if (code != 0)
+                throw new IOException($"gh pr view {pr} failed:\n{json}");
+            var root = System.Text.Json.JsonDocument.Parse(json).RootElement;
+            int number = root.GetProperty("number").GetInt32();
+            string state = root.GetProperty("state").GetString() ?? "";
+            if (state != "MERGED")
+                Console.WriteLine($"PR #{number} is {state.ToLowerInvariant()}, not merged");
+            newRev = root.GetProperty("headRefOid").GetString() ?? "";
+            if (Proc.Run("git", ["cat-file", "-e", newRev + "^{commit}"], cfg.Repo).Code != 0)
+                Git(cfg, "fetch", "--quiet", "origin", $"pull/{number}/head");
+            oldRev = Git(cfg, "merge-base", root.GetProperty("baseRefOid").GetString() ?? "", newRev).Trim();
+            id = $"pr{number}";
+            source = $"PR #{number} by {root.GetProperty("author").GetProperty("login").GetString()}: {root.GetProperty("title").GetString()}";
+        }
+        else
+        {
+            newRev = Git(cfg, "rev-parse", "--short", commit!).Trim();
+            oldRev = Git(cfg, "rev-parse", "--short", baseRev ?? commit + "^1").Trim();
+            id = $"commit-{newRev}";
+            source = $"commits {oldRev}..{newRev}: {Git(cfg, "log", "-1", "--format=%s", newRev).Trim()}";
+        }
+
+        var rows = new List<Dictionary<string, string>>();
+        var types = new List<(string File, Statement Stmt)>();
+        var removed = new List<string>();
+        foreach (var line in Git(cfg, "diff", "--name-status", "--no-renames", oldRev, newRev, "--", "include/").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var f = line.Split('\t');
+            string path = f[1];
+            var before = f[0] == "A" ? [] : Parse(Git(cfg, "show", $"{oldRev}:{path}"));
+            var after = f[0] == "D" ? [] : Parse(Git(cfg, "show", $"{newRev}:{path}"));
+            var changed = after.Values.Where(s => !before.TryGetValue(s.Key, out var o) || o.Text != s.Text).ToList();
+            removed.AddRange(before.Keys.Where(k => !after.ContainsKey(k)).Select(k => $"{path}: {k}"));
+            if (path.StartsWith("include/is/"))
+                rows.AddRange(changed.Select(s => new Dictionary<string, string>
+                {
+                    ["name"] = s.Name, ["decl"] = Regex.Replace(s.Code, @"\s+", " "), ["batch"] = id, ["note"] = source,
+                }));
+            else if (TypeHeaders.Contains(path))
+                types.AddRange(changed.Select(s => (path, s)));
+            else
+                Console.WriteLine($"{path}: not recorded ({(path.StartsWith("include/ep/") ? "EP declarations have no fix file" : "written by hand, kept by git")})");
+        }
+
+        foreach (var r in rows)
+            Console.WriteLine($"proto_fixes.tsv: {r["name"]}\t{r["decl"]}");
+        foreach (var (file, s) in types)
+            Console.WriteLine($"{Path.GetFileName(file)}: {s.Key}");
+        foreach (var k in removed)
+            Console.WriteLine($"removed, not recorded (drop it in the IDB): {k}");
+        if (dryRun)
+            return 0;
+        int added = Feedback.Add(cfg.ProtoFixesTsv, rows, Console.WriteLine);
+        Console.WriteLine($"{added} new rows in {cfg.ProtoFixesTsv}");
+        if (types.Count > 0)
+            Console.WriteLine($"types: {WriteProposal(cfg, id, source, types, removed)}");
+        return 0;
+    }
+
+    /// WORK/header_proposals/NN-ID.h with the new text of each changed type, and its README row.
+    static string WriteProposal(Config cfg, string id, string source, List<(string File, Statement Stmt)> types, List<string> removed)
+    {
+        string dir = Path.Combine(cfg.Work, "header_proposals");
+        Directory.CreateDirectory(dir);
+        int number = Directory.GetFiles(dir, "*.h").Select(p => Regex.Match(Path.GetFileName(p), @"^(\d+)-"))
+                              .Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).DefaultIfEmpty(0).Max() + 1;
+        string name = $"{number:00}-{id}.h";
+        var sb = new StringBuilder($"/* {source}\n   The new text of the types it changes, to carry into the IDB. */\n");
+        foreach (var group in types.GroupBy(t => t.File))
+        {
+            sb.Append($"\n/* ---- {group.Key} ---- */\n");
+            foreach (var (_, s) in group)
+                sb.Append(s.Condition == "" ? $"\n{s.Text}\n" : $"\n#if {s.Condition}\n{s.Text}\n#endif\n");
+        }
+        if (removed.Count > 0)
+            sb.Append($"\n/* removed: {string.Join(", ", removed)} */\n");
+        File.WriteAllText(Path.Combine(dir, name), sb.ToString());
+        string readme = Path.Combine(dir, "README.md");
+        if (File.Exists(readme))
+        {
+            string text = File.ReadAllText(readme);
+            string row = $"| {number} | `{name}` | {source.Replace("|", "/")} | {string.Join(", ", types.Select(t => t.Stmt.Name).Distinct())} |\n";
+            File.WriteAllText(readme, text.EndsWith('\n') ? text + row : text + "\n" + row);
+        }
+        return Path.Combine(dir, name);
+    }
+
+    static string Git(Config cfg, params string[] args)
+    {
+        var start = new ProcessStartInfo("git", args) { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = cfg.Repo };
+        using var p = Process.Start(start)!;
+        var err = p.StandardError.ReadToEndAsync();
+        string output = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return p.ExitCode == 0 ? output : throw new IOException($"git {string.Join(' ', args)}: {err.Result.Trim()}");
+    }
+
+    /// One top-level statement: its name, the #if condition around it ("" for none), its text with the comment
+    /// just above it, and its code without comments.
+    public record Statement(string Name, string Condition, string Text, string Code)
+    {
+        public string Key => Condition == "" ? Name : $"{Name} (#if {Condition})";
+    }
+
+    /// The top-level declarations and #defines of a header by key; include guards and #include lines are left out.
+    public static Dictionary<string, Statement> Parse(string text)
+    {
+        var result = new Dictionary<string, Statement>();
+        var conditions = new List<string>();
+        var comment = new List<string>();
+        var body = new List<string>();
+        bool inComment = false;
+        int depth = 0;
+        foreach (var raw in text.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            if (body.Count == 0)
+            {
+                string t = line.Trim();
+                if (inComment || t.StartsWith("/*") && !Regex.IsMatch(t, @"\*/\s*\S"))
+                {
+                    comment.Add(line);
+                    inComment = !t.Contains("*/");
+                    continue;
+                }
+                if (t == "")
+                {
+                    comment.Clear();
+                    continue;
+                }
+                if (t.StartsWith('#'))
+                {
+                    var d = Regex.Match(t, @"^#\s*(\w+)\s*(.*?)\s*(/\*.*)?$");
+                    string directive = d.Groups[1].Value, arg = d.Groups[2].Value;
+                    switch (directive)
+                    {
+                        case "ifdef": conditions.Add($"defined({arg})"); break;
+                        case "ifndef": conditions.Add($"!defined({arg})"); break;
+                        case "if": conditions.Add(arg); break;
+                        case "elif" when conditions.Count > 0: conditions[^1] = arg; break;
+                        case "else" when conditions.Count > 0: conditions[^1] = Negate(conditions[^1]); break;
+                        case "endif" when conditions.Count > 0: conditions.RemoveAt(conditions.Count - 1); break;
+                        case "define" when Regex.Match(arg, @"^(\w+)") is { Success: true } m && !IsGuard(conditions, m.Groups[1].Value):
+                            Add(result, m.Groups[1].Value, conditions, comment, [line], t);
+                            break;
+                    }
+                    comment.Clear();
+                    continue;
+                }
+            }
+            body.Add(line);
+            string code = StripComments(line);
+            depth += code.Count(c => c == '{') - code.Count(c => c == '}');
+            if (depth == 0 && code.TrimEnd().EndsWith(';'))
+            {
+                string all = StripComments(string.Join('\n', body)).Trim();
+                if (GetName(all) is string name)
+                    Add(result, name, conditions, comment, body, all);
+                body.Clear();
+                comment.Clear();
+            }
+        }
+        return result;
+    }
+
+    static string Negate(string condition) =>
+        Regex.IsMatch(condition, @"^!?defined\(\w+\)$") ? (condition[0] == '!' ? condition[1..] : "!" + condition) : $"!({condition})";
+
+    static bool IsGuard(List<string> conditions, string name) => conditions.Contains($"!defined({name})") && name.EndsWith("_H");
+
+    static void Add(Dictionary<string, Statement> result, string name, List<string> conditions, List<string> comment, List<string> body, string code)
+    {
+        string condition = string.Join(" && ", conditions.Where(c => !Regex.IsMatch(c, @"^!defined\(\w+_H\)$")));
+        var s = new Statement(name, condition, string.Join('\n', comment.Concat(body)), code);
+        result[s.Key] = s;
+    }
+
+    static string StripComments(string text) => Regex.Replace(Regex.Replace(text, @"/\*.*?\*/", " ", RegexOptions.Singleline), @"//.*", "");
+
+    /// The name a statement declares: a function pointer's or a function's name, a struct tag, or the last word.
+    static string? GetName(string code)
+    {
+        string s = code.TrimEnd(';').Trim();
+        while (Regex.IsMatch(s, @"\{[^{}]*\}"))
+            s = Regex.Replace(s, @"\{[^{}]*\}", " ");
+        if (Regex.Match(s, @"\(\s*\*\s*(\w+)\s*\)") is { Success: true } fp)
+            return fp.Groups[1].Value;
+        if (Regex.Match(s, @"^[^(]*?(\w+)\s*\(") is { Success: true } fn)
+            return fn.Groups[1].Value;
+        if (Regex.Match(s, @"^(struct|union|enum)\s+(\w+)\s*$") is { Success: true } tag)
+            return $"{tag.Groups[1].Value} {tag.Groups[2].Value}";
+        s = Regex.Replace(s, @"(\s*\[[^\]]*\])+\s*$|\s*:\s*\w+\s*$|\s*=.*$", "", RegexOptions.Singleline);
+        return Regex.Match(s, @"(\w+)\s*$") is { Success: true } last ? last.Groups[1].Value : null;
     }
 }
 
