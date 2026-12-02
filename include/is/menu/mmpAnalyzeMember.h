@@ -150,7 +150,7 @@ extern mmpInitSpotsWork_t mmpSpotSpriteInit_1;
 extern mmpInitSpotsWork_t mmpSpotSpriteInit_0;
 extern fileBnpStartLoadWithFuncWork_t *mmpDistrictLoadTable[6];
 extern s32 mmpDistrictFileIdTable[6];
-extern s32 (*mmpModeFuncTable[21])();
+extern s32 (*mmpModeFuncTable[21])(void);
 extern u8 mmpInitSpotsBufC[8];
 extern u8 mmpInitSpotsBufD[8];
 extern s32 mmpFacilityListLayout[9];

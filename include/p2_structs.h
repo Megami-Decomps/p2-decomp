@@ -1796,7 +1796,7 @@ typedef struct ttlWork_tag {
 typedef struct qstSceneItemWork_tag {
     u32 questNetSearchState; /* 3fn rw */
     u32 questNetState; /* 19fn rw */
-    u32 callback; /* 2fn rw */
+    void (*callback)(void);
     u32 questNetFlag; /* 10fn rw */
     u32 noLoad; /* 3fn rw */
     u8 pad_14[0x8];
@@ -3068,7 +3068,7 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     u8 clearG;  /* 2 */
     u8 clearB;  /* 2 */
     u8 pad_7c[0x80];
-    s32 frameFunc;  /* 2 */
+    btlUpdateLightsWork_t *(*frameFunc)(void);
     s32 base;  /* 6 */
     s32 size;  /* 2 */
     btlUpdateLightsWork_t *primBufBuf;  /* 31 */

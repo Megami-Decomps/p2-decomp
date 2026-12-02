@@ -89,7 +89,7 @@ s32 btlRandPickUniqueProcB(char *a1, btlResetUnitPositionsWorkB_t *a2, char flag
 s32 btlRandPickUniqueProcC(char *a1, btlRandPickUniqueWorkB_t *a2, char flags, s16 a4);
 s32 btlInitEffectPoolProc(char *a1, btlFusionBuildCombosWork_t *a2, char flags, s32 a4);
 void btlFusionSetupMembersProc(char *a1, btlFusionSetupMembersWork_t *a2, char flags);
-extern s32 (*btlCmdCheckTable[8])();
+extern s32 (*btlCmdCheckTable[8])(void);
 extern s32 (*btlEffectNodeDrawFuncs[4])(s32, s8);
 extern u32 btlCalcEffectNodeMatrixArgRunBuf[28];
 extern u32 btlBossMesTable[330];
