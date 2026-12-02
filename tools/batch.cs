@@ -31,7 +31,7 @@
 //     batch check-nonmatching [--out FILE]       compiles the units holding NON_MATCHING bodies with -DNON_MATCHING;
 //                                                lists the errors by unit and function, exit 1 when one fails
 //
-// D is a batch id or directory. WORK is the local work dir, `--work DIR` (default .agent/match in the repo),
+// D is a batch id or directory. WORK is the local work dir, `--work DIR` (default .agents/match in the repo),
 // created when missing; it is not in git. Maintainer inputs from the IDB, read when present: WORK/snapshot/
 // (pseudocode.txt.zst, scan.tsv) for clusters and init, WORK/repo_export.cs for the header export in land --export.
 
@@ -75,7 +75,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or KeyNotFoun
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: batch [--work DIR] COMMAND (default work dir .agent/match)\n" +
+    Console.Error.WriteLine("usage: batch [--work DIR] COMMAND (default work dir .agents/match)\n" +
                             "       batch clusters [--near D] [--near-max W]\n" +
                             "       batch plan [--mode similarity|unit] [--count K] [--size N] [--per-cluster P] [--min-words W] [--max-words W] [--names FILE]\n" +
                             "       batch init ID [--refresh-pc] | batch next D [--tier T] | batch rec D NAME TIER [NOTE] | batch rec D NAME TIER skip|error NOTE\n" +
@@ -103,7 +103,7 @@ class Config
     public static (Config, string[]) Read(string[] args)
     {
         string repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", ".."));
-        string work = Path.Combine(repo, ".agent", "match");
+        string work = Path.Combine(repo, ".agents", "match");
         var rest = new List<string>();
         for (int i = 0; i < args.Length; i++)
             if (args[i] == "--work" && i + 1 < args.Length)

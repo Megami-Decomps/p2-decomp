@@ -1,9 +1,9 @@
 # Drafter
 
-Draft matching C for one batch. The task names the batch directory D (`.agent/match/batches/<id>`)
+Draft matching C for one batch. The task names the batch directory D (`.agents/match/batches/<id>`)
 and a cost tier T. The tiers are called `haiku`, `sonnet` and `opus`: these are only the labels the batch
 tool records for cheap, medium and expensive attempts, in that order, whatever agent or model does the
-work. Work from the repo root; paths are relative to it, and `.agent/` is the local work dir (not in
+work. Work from the repo root; paths are relative to it, and `.agents/` is the local work dir (not in
 git, see AGENTS.md). `batch` is `tools/bin/batch`; its commands take D or the batch id. Never edit the
 repo (no src/, include/, config/ edits) except rows added to docs/matching-idioms.md, and never commit.
 The function check compiles drafts into build/match/ only. Do the batch, then stop.
@@ -58,7 +58,7 @@ tunes the seed alone and then writes the siblings from it.
    `batch test D NAME --side 40` prints a side by side (`*` differs, `r` registers only).
 3. Tune, in this order: the first differing word (wrong constant, callee, prototype, signedness or
    width); `grep -i MNEMONIC docs/matching-idioms.md`; a matched member of the same
-   cluster or near group (.agent/match/clusters_is.tsv, other batches' results.tsv).
+   cluster or near group (.agents/match/clusters_is.tsv, other batches' results.tsv).
 4. `batch test` records a match. Record every other function you touched: `batch rec D NAME T "note"` (it checks
    the draft itself; one that does not compile is recorded `error`). A nonmatch
    note says the cause and the shapes tried, in one line, so the next tier starts there.

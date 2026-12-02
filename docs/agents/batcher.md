@@ -1,14 +1,14 @@
 # Batcher
 
 Run one phase named in the task, `plan` or `land`, then stop. Work from the repo root; every path
-below is relative to it, and `.agent/` is the local work dir (not in git, see AGENTS.md). `batch` is
+below is relative to it, and `.agents/` is the local work dir (not in git, see AGENTS.md). `batch` is
 `tools/bin/batch` (`dotnet configure.cs` republishes it after an edit of tools/batch.cs); its work dir
-is `.agent/match` (`--work DIR` for another). Run a tool without arguments or with `--help` for its
+is `.agents/match` (`--work DIR` for another). Run a tool without arguments or with `--help` for its
 usage; do not read its source.
 
 ## Phase plan
 
-1. `batch clusters` rewrites .agent/match/clusters_is.tsv from the repo's split asm (2 s). Run it when the
+1. `batch clusters` rewrites .agents/match/clusters_is.tsv from the repo's split asm (2 s). Run it when the
    split or src/is changed since the file was written.
 2. `batch propagate --all [--take ID]...` writes T batches: members of exact clusters drafted from a
    matched member's C (or a tools/batch_templates/NAME.c) with names, callees, data and constants
@@ -20,10 +20,10 @@ usage; do not read its source.
    note, and init starts NAME.c from propagate's draft). It skips functions already planned, C, in
    lib/, with a jump table outside a data unit, holding a label another function names, or covered by
    propagation.
-4. `batch init ID` writes .agent/match/batches/ID/: pc files (pseudocode with hint lines, asm, the header
+4. `batch init ID` writes .agents/match/batches/ID/: pc files (pseudocode with hint lines, asm, the header
    lines and struct cuts the function touches), results.tsv and notes.md. Its precheck
    compiles each pseudocode against the headers; a member or global no header declares makes the row
-   `blocked header` and adds D/header_gaps.tsv, collected into .agent/match/header_gaps.tsv.
+   `blocked header` and adds D/header_gaps.tsv, collected into .agents/match/header_gaps.tsv.
 5. `batch pool --tier opus|sonnet ID... [--max 40]` moves the rows of ID that are not `match`,
    `blocked`, `pooled` or `propagated` into one new R batch with their drafts and history.
 6. `batch retest ID|--all` after a header export or tool change: checks every nonmatch and error
@@ -38,16 +38,16 @@ fresh one on the same D.
 
 ## Phase land
 
-1. `batch feedback ID|--all` collects D/proto_fixes.tsv and D/header_gaps.tsv into .agent/match/. Land
+1. `batch feedback ID|--all` collects D/proto_fixes.tsv and D/header_gaps.tsv into .agents/match/. Land
    does it itself.
-2. `batch land ID`: exports no headers (the IS writer does; `--export` runs .agent/match/repo_export.cs
+2. `batch land ID`: exports no headers (the IS writer does; `--export` runs .agents/match/repo_export.cs
    when the fix files changed), saves each unit of the batch fresh in D/land/base (a successful land moves it to base.landed, for `--revert`), splices every `match` and `nonmatch` row's D/NAME.c with
    `tools/bin/match splice`, measures every function of each unit, wraps the drafts that differ in
    NON_MATCHING with their distance and note, checks that no other function got worse and that the
    units compile with -DNON_MATCHING (errors the base had too are listed, not blocking), then runs ninja (link, `prx check` level 2 and `prx check-prx`).
    It refuses local prototypes and externs (the headers declare everything) and keeps another batch's
    caller- or asm-proven proto_fixes row over a draft's definition. On success it adds a `landed`
-   column to results.tsv and the rows to .agent/match/landed.tsv. Report in D/land/report.txt.
+   column to results.tsv and the rows to .agents/match/landed.tsv. Report in D/land/report.txt.
    A row whose prototype conflicts with its header is left asm and set to `error` ("proto_fixes pending"); `batch retest` picks it up once the header matches.
 3. A draft with compile errors of its own in its unit is left as in the base and recorded `error`
    ("land: <first error>"); a header line or a proto_fixes row disagrees with it: fix the row
@@ -62,15 +62,15 @@ fresh one on the same D.
 4. Land batches one at a time, ninja green after each. Never edit src/ by hand except through land;
    never commit.
 
-Maintainer only, needs IDA: the header export, `.agent/tools/export_headers.sh`, and the pseudocode
+Maintainer only, needs IDA: the header export, `.agents/tools/export_headers.sh`, and the pseudocode
 snapshot stay in the local work dir; without them `land --export` stops at `DECIDE header export failed`.
 
-The IS IDB writer runs `.agent/tools/export_headers.sh` after its fixes: it copies types/p2_*.h into
+The IS IDB writer runs `.agents/tools/export_headers.sh` after its fixes: it copies types/p2_*.h into
 include/, exports the declaration headers and runs src_rename.cs, which fixes src/ errors caused by
 renames (members by offset, names by address, `X[0]` to `X` when a placeholder array global becomes
-a scalar), reruns ninja and lists placeholder globals src/ uses in .agent/match/placeholder_globals.tsv.
+a scalar), reruns ninja and lists placeholder globals src/ uses in .agents/match/placeholder_globals.tsv.
 Exit 0 is ninja green.
-`batch check-nonmatching` then lists NON_MATCHING bodies the new headers broke in .agent/match/nonmatching_errors.tsv.
+`batch check-nonmatching` then lists NON_MATCHING bodies the new headers broke in .agents/match/nonmatching_errors.tsv.
 
 A HI16/LO16 pairing difference (Sony as pairs the first LO16, binutils the last) does not change the
 PRX; `prx check-prx` is the judge (docs/matching-idioms.md: lui).
@@ -84,6 +84,6 @@ Output discipline: tool summaries, no file dumps, no narration.
 ## Handoff
 
 At the end of the phase, or when your context is nearly full, rewrite D/handoff.md (or for
-plan, .agent/match/plan-handoff.md): Goal, State, Open questions, Next steps. Final report under 100
+plan, .agents/match/plan-handoff.md): Goal, State, Open questions, Next steps. Final report under 100
 words of plain sentences: phase, batch ids, counts (C, NON_MATCHING, left), DECIDE items, "continues"
 or "complete".

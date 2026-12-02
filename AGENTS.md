@@ -45,12 +45,12 @@ tools/bin/objdiff-cli diff -p . -u is/<dir>/<unit> <func>
 `tools/bin/batch` (from tools/batch.cs) plans batches of IS functions, writes each batch's pseudocode,
 asm and header cuts, checks and records drafts, and lands them into `src/is`. Run it without arguments
 for its usage. Its work data (batches, clusters, header gap, prototype fix and landing records) lives in
-a local work dir: `--work DIR`, default `.agent/match`, created when missing, not in git. Known compiler
+a local work dir: `--work DIR`, default `.agents/match`, created when missing, not in git. Known compiler
 shapes are in [docs/matching-idioms.md](docs/matching-idioms.md).
 
 Two inputs come from the maintainer's IDA database and are not in git: the pseudocode snapshot
-(`.agent/match/snapshot/`, read by `batch clusters` and `batch init`) and the header export
-(`.agent/match/repo_export.cs`, run by the IS writer, or by `batch land --export` when the fix records
+(`.agents/match/snapshot/`, read by `batch clusters` and `batch init`) and the header export
+(`.agents/match/repo_export.cs`, run by the IS writer, or by `batch land --export` when the fix records
 changed). Without them init writes no pseudocode and `land --export` stops at a header export.
 
 ## Roles
