@@ -1704,7 +1704,7 @@ INCLUDE_ASM(evtSelectDrawBox);
 #endif
 
 #ifdef NON_MATCHING
-/* 134 of 153 words differ: retail reads the rows through separate symbols D_08E58D50 (= evtSelectBuf+0x80, s16 high halves of x/y/alpha) and evtSelectTexts, so the symbols differ from fldLocation+off; layout h picked with movn in retail, spilled with movz in ours; first draft, no tuning */
+/* 133 of 153 words differ: retail reads the rows through separate symbols D_08E58D50 (= evtSelectBuf+0x80, s16 high halves of x/y/alpha) and evtSelectTexts, so the symbols differ from fldLocation+off; layout h picked with movn in retail, spilled with movz in ours; first draft, no tuning */
 s32 evtSelectDrawList(s32 a1)
 {
     s16 h = 346;

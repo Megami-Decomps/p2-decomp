@@ -268,7 +268,7 @@ INCLUDE_ASM(ttlDrawParticles);
 #endif
 
 #ifdef NON_MATCHING
-/* 472 of 570 words differ: nonmatch 472 of 570 words (4 reg-only), size 531 vs 570, frame 64 vs retail 112 (more float call args live); compiles against current headers with fldLocation.sysModeTitleFlagD; switch (i) over layerFlags needs a jump table (data unit); not tuned (over 150 words, more than 30% off) */
+/* 470 of 570 words differ: nonmatch 472 of 570 words (4 reg-only), size 531 vs 570, frame 64 vs retail 112 (more float call args live); compiles against current headers with fldLocation.sysModeTitleFlagD; switch (i) over layerFlags needs a jump table (data unit); not tuned (over 150 words, more than 30% off) */
 void ttlDraw(void)
 {
     s32 i;

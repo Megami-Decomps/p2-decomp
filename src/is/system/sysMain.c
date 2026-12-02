@@ -719,7 +719,7 @@ void sysCallbackRunPre(void)
         sysCallbackRunPostUnreadC = cb->args[1];
         sysCallbackRunPostUnreadD = cb->args[2];
         sysCallbackRunPostUnread = cb->args[3];
-        sysCallbackRunPostUnreadB = cb;
+        sysCallbackRunPostUnreadB = (s32)cb;
         cb->func();
         if (cb->count == 0xFFFF)
             continue;
@@ -2828,7 +2828,7 @@ void drawCmdInit(void)
     s32 i;
 
     drawCmdPool = sysMemZalloc(0x56000);
-    for (i = 0; i < 512; i++) {
+    for (i = 0; i < 242; i++) {
         drawPictureTable[i] = 0;
         drawPictureClutBuf[i] = NULL;
         drawInvertClutBuf[i] = NULL;

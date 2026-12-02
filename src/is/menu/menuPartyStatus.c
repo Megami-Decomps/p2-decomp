@@ -1,5 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "camp/cmpSkill.h"
+#include "dungeon/cmbMap.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
@@ -250,7 +252,99 @@ INCLUDE_ASM(menuSetPartyStatusShownProcB);
 INCLUDE_ASM(menuSetPartyStatusShownSetD);
 INCLUDE_ASM(menuUpdatePartyStatusSlideProc);
 INCLUDE_ASM(menuUpdatePartyStatusSlide);
+
+#ifdef NON_MATCHING
+/* 149 of 185 words differ: void in retail (v0 scratch): proto fix u32 to void; menuPartyMove_t members cover every access; rotated loop placement differs (retail puts the mode 3 loop bodies in later blocks); do-while loops and separate v for state not enough */
+void menuSetPartyMoveStatusMode(s32 a1)
+{
+    menuPartyMove_t *m;
+    s32 y;
+    s32 i;
+    s32 n;
+    s32 v;
+
+    if (evtPartyMoveState == a1) {
+        return;
+    }
+    if ((u32)(a1 - 1) < 2) {
+        if (evtPartyMoveState == 1) {
+            return;
+        }
+        evtPartyMoveState = 2;
+        n = perPartyList.count;
+        y = 36 * (5 - n) + 92;
+        menuPartyStatusCount = n;
+        if (n > 0) {
+            m = menuResetPartyMoveStatusBufB;
+            i = 0;
+            do {
+                m->frames = 8;
+                m->destY = y << 16;
+                m->delay = i * 2;
+                m->x = 0x1E00000;
+                m->y = y << 16;
+                m->destX = 0x1A00000;
+                m->state = 1;
+                m->scale = 0xC0000;
+                m->value20 = -1;
+                if (sysGetFrameInterval()) {
+                    m->frames /= 2;
+                }
+                m->dx = (m->destX - m->x) / m->frames;
+                m->dy = (m->destY - m->y) / m->frames;
+                i++;
+                y += 36;
+                m++;
+            } while (i < perPartyList.count);
+        }
+    } else if (a1 == 3) {
+        if (evtPartyMoveState != 0) {
+            evtPartyMoveState = 3;
+            n = perPartyList.count;
+            if (n > 0) {
+                m = menuResetPartyMoveStatusBufB;
+                i = 0;
+                v = 1;
+                do {
+                    i++;
+                    m->state = v;
+                    v += 4;
+                    m->scale = 0xC0000;
+                    m++;
+                } while (i < n);
+            }
+        }
+        n = perPartyList.count;
+        y = 36 * (5 - n) + 92;
+        menuPartyStatusCount = n;
+        if (n > 0) {
+            m = menuResetPartyMoveStatusBufB;
+            i = 0;
+            do {
+                m->frames = 8;
+                m->destY = y << 16;
+                m->destX = 0x1E00000;
+                m->state = 1;
+                m->scale = 0xC0000;
+                m->value20 = -1;
+                m->delay = 0;
+                if (sysGetFrameInterval()) {
+                    m->frames /= 2;
+                }
+                m->dx = (m->destX - m->x) / m->frames;
+                m->dy = (m->destY - m->y) / m->frames;
+                i++;
+                y += 36;
+                m++;
+            } while (i < perPartyList.count);
+        }
+    } else {
+        evtPartyMoveState = a1;
+    }
+}
+#else
 INCLUDE_ASM(menuSetPartyMoveStatusMode);
+#endif
 
 void menuResetPartyMoveStatus(void)
 {
@@ -265,7 +359,53 @@ INCLUDE_ASM(menuGetPartyStatusPos);
 INCLUDE_ASM(menuDrawFacilityPartyStatus);
 INCLUDE_ASM(menuResetBattlePartyStatus);
 INCLUDE_ASM(menuResetBattlePartyStatusProc);
+
+#ifdef NON_MATCHING
+/* 85 of 89 words differ: void in retail (v0 scratch): proto fix s32 to void; inner IV is &BufB[i].state as retail; retail reloads perPartyList.count each inner iteration and keeps &perPartyList in s1 and s0, ours hoists the count (u16 count not aliased by the s32 stores); do-while and switch tail tried */
+void evtSelectWaitPartyMovesProc(void)
+{
+    s32 i;
+    s32 moving;
+
+    if (perPartyList.count > 0) {
+        do {
+            moving = 0;
+            for (i = 0; i < perPartyList.count; i++) {
+                if (menuResetPartyMoveStatusBufB[i].state != 1) {
+                    continue;
+                }
+                moving = 1;
+                if (menuResetPartyMoveStatusBufB[i].delay) {
+                    menuResetPartyMoveStatusBufB[i].delay--;
+                } else if (menuResetPartyMoveStatusBufB[i].frames) {
+                    menuResetPartyMoveStatusBufB[i].x += menuResetPartyMoveStatusBufB[i].dx;
+                    menuResetPartyMoveStatusBufB[i].y += menuResetPartyMoveStatusBufB[i].dy;
+                    menuResetPartyMoveStatusBufB[i].frames--;
+                } else {
+                    menuResetPartyMoveStatusBufB[i].state = 0;
+                    menuResetPartyMoveStatusBufB[i].x = menuResetPartyMoveStatusBufB[i].destX;
+                    menuResetPartyMoveStatusBufB[i].y = menuResetPartyMoveStatusBufB[i].destY;
+                }
+            }
+            if (!moving) {
+                break;
+            }
+            sysWaitFrame(0);
+        } while (perPartyList.count > 0);
+    }
+    switch (evtPartyMoveState) {
+    case 2:
+        evtPartyMoveState = 1;
+        break;
+    case 3:
+        evtPartyMoveState = 0;
+        break;
+    }
+}
+#else
 INCLUDE_ASM(evtSelectWaitPartyMovesProc);
+#endif
+
 INCLUDE_ASM(evtSelectWaitPartyMoves);
 INCLUDE_ASM(menuSetPartyStatusShownWait);
 INCLUDE_ASM(menuInitBattlePartyStatus);
@@ -321,7 +461,117 @@ INCLUDE_ASM(menuResetFacilityPartyStatus);
 #endif
 
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
+
+#ifdef NON_MATCHING
+/* 384 of 383 words differ: first draft 402 words vs 383, every word shifted (frame 144 vs 128, extra float saves); menuPartyMove_t members cover the slide state; rec is btlPartyRec_t in battle and sysGameRec_t otherwise (same layout, draft casts btlPartyRec to sysGameRec_t, header gap); float scroll and phase shape not tuned */
+void menuDrawPartyMoveStatus(void)
+{
+    menuPartyMoveLayout_t layout;
+    s32 i;
+    s32 x;
+    s32 y;
+    s32 posY;
+    s32 count;
+    s32 moving;
+    s32 color;
+    s32 phase;
+    float scroll;
+    menuPartyMove_t *move;
+    sysGameRec_t *rec;
+
+    if (!evtPartyMoveState) {
+        return;
+    }
+    count = perPartyList.count;
+    if (count != menuPartyStatusCount) {
+        menuPartyStatusCount = count;
+        if (count) {
+            posY = 36 * (5 - count) + 92;
+            for (i = 0; i < count; i++) {
+                menuResetPartyMoveStatusBufB[i].y = posY << 16;
+                posY += 36;
+                menuResetPartyMoveStatusBufB[i].x = 27262976;
+                menuResetPartyMoveStatusBufB[i].state = 1;
+                menuResetPartyMoveStatusBufB[i].scale = 786432;
+                menuResetPartyMoveStatusBufB[i].value20 = -1;
+            }
+            menuPartyStatusCount = count;
+        }
+    }
+    for (i = 0; i < perPartyList.count; i++) {
+        x = menuResetPartyMoveStatusBufB[i].x >> 16;
+        y = menuResetPartyMoveStatusBufB[i].y >> 16;
+        if (sysGameWork.modeId != 2) {
+            rec = &sysGameWork.member[perPartyList.slot[i]];
+        } else {
+            rec = (sysGameRec_t *)&btlPartyRec[i];
+        }
+        menuDrawRect(0x1B, x, y, 64, 32, 0x991010D8, 0x991010D8, 0x99000000, 0x99000000);
+        layout = menuPartyMoveStatusLayout;
+        if ((sysGameWork.flags[10] & 0x1000000) && !(sysGameWork.flags[11] & 0x100)) {
+            layout.sprite[1][0] = 35;
+            layout.sprite[1][1] = 14;
+        }
+        if (rec->cmdMaskTableIndex) {
+            color = menuGetTextColor(rec->cmdMaskTableIndex);
+            drawCmdCreateSprite(layout.sprite[rec->id - 1][1] + 58, 0x1A, color, 0.0f, 0.0f, 64.0f, 16.0f,
+                                (float)x, (float)y);
+        } else {
+            drawCmdCreateSprite(layout.sprite[rec->id - 1][0] + 58, 0x1A, -1, 0.0f, 0.0f, 64.0f, 16.0f,
+                                (float)x, (float)y);
+        }
+        menuDrawPartyMoveStatusDraw(0x19, rec->hp, rec->hpMax, x + 2, y + 18, 1, 255);
+        menuDrawPartyMoveStatusDraw(0x19, rec->sp, rec->spMax, x + 2, y + 25, 0, 255);
+        if (rec->statusUnitBuf[0]) {
+            if (sysGetFrameInterval()) {
+                phase = sysTaskFrameCount % 30;
+            } else {
+                phase = sysTaskFrameCount % 60;
+            }
+            if (sysGetFrameInterval()) {
+                scroll = (float)phase * 1.46f;
+            } else {
+                scroll = (float)phase * 0.73f;
+            }
+            if (scroll + 16.0f > 60.0f) {
+                scroll = 44.0f;
+            }
+            drawCmdCreateSpriteDstAlpha(65, 0x1A, -1, 0.0f, scroll, 78.0f, 16.0f, (float)x, (float)y);
+        }
+        menuDrawStatusIcon(rec->cmdMaskTableIndex, 0x1A, x - 3, y);
+    }
+    moving = 0;
+    for (i = 0; i < perPartyList.count; i++) {
+        move = &menuResetPartyMoveStatusBufB[i];
+        if (move->state != 1) {
+            continue;
+        }
+        moving = 1;
+        if (move->delay) {
+            move->delay--;
+        } else if (move->frames) {
+            move->frames--;
+            move->x += move->dx;
+            move->y += move->dy;
+        } else {
+            move->x = move->destX;
+            move->y = move->destY;
+            move->state = 0;
+        }
+    }
+    if (moving) {
+        return;
+    }
+    if (evtPartyMoveState == 2) {
+        evtPartyMoveState = 1;
+    } else if (evtPartyMoveState == 3) {
+        evtPartyMoveState = 0;
+    }
+}
+#else
 INCLUDE_ASM(menuDrawPartyMoveStatus);
+#endif
+
 INCLUDE_ASM(menuDrawStatusNumber);
 INCLUDE_ASM(menuDrawBattlePartyStatus);
 INCLUDE_ASM(menuDrawGauge);

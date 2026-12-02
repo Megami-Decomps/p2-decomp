@@ -180,7 +180,13 @@ s32 *SetRotMatrixX(s16 p0, s32 *p1)
 INCLUDE_ASM(SetRotMatrixX);
 #endif
 
-INCLUDE_ASM(SetRotMatrixY);
+MATRIX *SetRotMatrixY(s16 p0, MATRIX *p1)
+{
+    RotMatrixY(p0 & 0xFFF, p1);
+    gteRotMatrix = *p1;
+    return p1;
+}
+
 INCLUDE_ASM(SetRotMatrixZ);
 
 MATRIX *TransMatrix(MATRIX *m, VECTOR *v)

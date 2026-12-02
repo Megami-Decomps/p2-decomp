@@ -1,14 +1,15 @@
 #include "common.h"
-#include "battle/btlPersona.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
@@ -559,10 +560,10 @@ void fldSetQuestMapData(void *data)
 }
 
 #ifdef NON_MATCHING
-/* 2 of 28 words differ: 2 register-only words: lui of cmbCharaEventCount is v1 in retail, v0 ours; early return, result var and nested call shapes tried */
+/* 2 of 28 words differ: retest */
 s32 fldReloadQuestFloor(void)
 {
-    if (!fldLocation.sndEventSoundOn) {
+    if (!sndEventSoundOn) {
         return 0;
     }
     fldReloadQuest(fldGetQuestId(), 1);
@@ -643,7 +644,23 @@ INCLUDE_ASM(cmbLoadScriptProc);
 INCLUDE_ASM(mapGetCurFloorName);
 INCLUDE_ASM(evtGetCurPlaceLongName);
 INCLUDE_ASM(mapGetFloorName);
+
+#ifdef NON_MATCHING
+/* 2 of 32 words differ: retest */
+s16 *evtGetCurPlaceName(void)
+{
+    if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
+        return qstMapNames[mapGetRoomId()];
+    }
+    if (sysGameWork.eventId < 397) {
+        return evtPlaceNames[sysGameWork.eventId];
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM(evtGetCurPlaceName);
+#endif
+
 INCLUDE_ASM(fldGetRoomMapName);
 
 s32 qstGetMapName(u16 index)
@@ -675,8 +692,6 @@ s32 fldGetTimerFrames()
   return fldLocation.fldTimerFrames;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 79 words differ: reloc name only (2 words): fldLocation.fldTimerRunning is the fldTimerRunning symbol (same address 0x08E57EF8, fldLocation+0x10CC); landed fldPauseTimer shows the same diff and links byte-identical; bytes match */
 void fldTimerStartMove(s32 a1)
 {
     if (fldLocation.fldTimerRunning) {
@@ -704,9 +719,6 @@ void fldTimerStartMove(s32 a1)
         fldTimerMode = a1;
     }
 }
-#else
-INCLUDE_ASM(fldTimerStartMove);
-#endif
 
 void fldTimerUpdateMove(void)
 {
@@ -1068,17 +1080,56 @@ INCLUDE_ASM(fldSaveFloorState);
 
 INCLUDE_ASM(fldInitFloorState);
 INCLUDE_ASM(fldUpdateMapVisitProc);
-INCLUDE_ASM(fldCalcMarkedCell);
 
 #ifdef NON_MATCHING
-/* 128 of 134 words differ: 128 off, 132 vs 134 words: correct; retail walks pointers (src/row pointers, bit mask pointer loop to sysModeFieldBitMasks), index form ours; try pointer walks as Hex-Rays */
+/* 39 of 75 words differ: no gap now (59). 39 off (29 reg): retail andi 0xF then srl 2 and andi 3 off it; u32 cell gives ext from attr (69 off), u8 cell gives andi 0xff + ext. Need a form keeping attr&0xF live */
+void fldCalcMarkedCell(void)
+{
+    u16 attr = cmbMapWork.cellAttrs[sysModeFieldIndex.x + (s8)sysModeFieldIndex.y * cmbMapWork.width];
+    u8 cell = attr & 0xF;
+    u32 kind = cell >> 2;
+    u32 sub = cell & 3;
+    s32 row = 1;
+    u32 dz;
+    u32 dx;
+    fldCalcMarkedCellWork_t *rec;
+
+    sysModeFieldIndex.xB = sysModeFieldIndex.x;
+    sysModeFieldIndex.yB = sysModeFieldIndex.y;
+    if ((attr & 0x6000) == 0x6000) {
+        dz = (u8)((-fldInitPlayerValueB.camOffset[2] - (((s8)sysModeFieldIndex.y - 1) << 8)) / 128);
+        dx = (u8)((fldInitPlayerValueB.camOffset[0] - ((sysModeFieldIndex.x - 1) << 8)) / 128);
+        if (dx >= 2) {
+            dx = 1;
+        }
+        if (dz >= 2) {
+            dz = 1;
+        }
+        if (kind < 3 && sub < 4) {
+            if (sysModeFieldIndex.id != 0x122A000A) {
+                row = dz;
+            }
+            rec = &fldMarkedCellOffsets[kind][sub][row][dx];
+            sysModeFieldIndex.xB = sysModeFieldIndex.x + rec->value;
+            sysModeFieldIndex.yB = sysModeFieldIndex.y + rec->valueB;
+        }
+    }
+}
+#else
+INCLUDE_ASM(fldCalcMarkedCell);
+#endif
+
+#ifdef NON_MATCHING
+/* 126 of 134 words differ: proto fix a1 u8 * (cast in draft). 126 off at 134 words: retail reloads cmbMapWork height/width/cellTiles every row (stores alias them) and uses 3 saved regs; ours hoists (5 saved). Full pointer walk (tmp/fldUnpackVisitBits.ptr.c) 155 off */
 void fldUnpackVisitBits(s32 a1)
 {
     s32 bytesPerRow;
     s32 y;
     s32 x;
     s32 i;
-    s32 b;
+    u8 *dst;
+    u8 *mask;
+    u8 bits;
     s32 y0;
     s32 y1;
     s32 x0;
@@ -1091,11 +1142,14 @@ void fldUnpackVisitBits(s32 a1)
     bytesPerRow = (cmbMapWork.width >> 3) + ((cmbMapWork.width & 7) != 0);
     for (y = 0; y < cmbMapWork.height; y++) {
         src = (u8 *)a1 + y * bytesPerRow;
+        dst = fldVisitGrid[y];
         for (i = 0; i < bytesPerRow; i++) {
-            for (b = 0; b < 8; b++) {
-                if (src[i] & fldVisitBitMasks[b]) {
-                    fldVisitGrid[y][i * 8 + b] = 1;
+            bits = *src++;
+            for (mask = fldVisitBitMasks; mask != &fldVisitBitMasks[8]; mask++) {
+                if (bits & *mask) {
+                    *dst = 1;
                 }
+                dst++;
             }
         }
     }
@@ -1178,7 +1232,96 @@ s32 menuDrawAreaMapCalc(u16 a1)
     return (sysGameWork.flags[id >> 5] & (1 << id)) == 0;
 }
 
+#ifdef NON_MATCHING
+/* 117 of 189 words differ: retest */
+void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
+{
+    fldMapEvents_t *rec;
+    s32 next;
+    u8 f;
+    s32 count;
+    s32 i;
+
+    next = sysModeFieldIndex.floorEntryTable->floorEntry[floor];
+    rec = &sysModeFieldIndex.floors[next];
+    while (sysGameWork.flags[rec->flagId >> 5] & (1 << rec->flagId)) {
+        next = rec->nextFloor;
+        rec = &sysModeFieldIndex.floors[next];
+    }
+    f = next;
+    work->floor = f;
+    rec = &sysModeFieldIndex.floors[f];
+    work->rec = rec;
+    if (rec->cellInfo < 0) {
+        work->cellTiles = (u16 *)rec->cellInfo;
+    } else {
+        work->cellTiles = (u16 *)(rec->cellInfo + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    rec = work->rec;
+    if (rec->index < 0) {
+        work->cellAttrs = (u16 *)rec->index;
+    } else {
+        work->cellAttrs = (u16 *)(rec->index + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    if ((s32)rec->rooms < 0) {
+        work->floorValue = (u8 *)rec->rooms;
+    } else {
+        work->floorValue = (u8 *)(rec->rooms + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    if (rec->indexB < 0) {
+        work->value = (u8 *)rec->indexB;
+    } else {
+        work->value = (u8 *)(rec->indexB + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    if ((s32)rec->hdr < 0) {
+        work->floorState = (u8 *)rec->hdr;
+    } else {
+        work->floorState = (u8 *)(rec->hdr + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    if ((s32)rec->cmbExit < 0) {
+        work->index = (u8 *)rec->cmbExit;
+    } else {
+        work->index = (u8 *)(rec->cmbExit + (s32)sysModeFieldIndex.floorEntryTable);
+    }
+    work->width = rec->w * 2;
+    work->height = rec->h * 2;
+
+    for (i = floor - 1; i >= 0; i--) {
+        if (!fldFloorVisited[i]) {
+            break;
+        }
+    }
+    if (i >= 0) {
+        work->unvisitedBelow = i - floor;
+    } else {
+        work->unvisitedBelow = 0;
+        for (i = sysModeFieldIndex.floorCount - 1; floor - 1 < i; i--) {
+            if (!fldFloorVisited[i]) {
+                work->unvisitedBelow = i - floor;
+                break;
+            }
+        }
+    }
+
+    count = sysModeFieldIndex.floorCount;
+    for (i = floor + 1; i < count; i++) {
+        if (!fldFloorVisited[i]) {
+            work->unvisitedAbove = i - floor;
+            return;
+        }
+    }
+    for (i = 0; i < floor + 1; i++) {
+        if (!fldFloorVisited[i]) {
+            work->unvisitedAbove = i - floor;
+            return;
+        }
+    }
+    work->unvisitedAbove = 0;
+}
+#else
 INCLUDE_ASM(fldGetFloorInfo);
+#endif
+
 INCLUDE_ASM(fldUpdateFloorVisited);
 INCLUDE_ASM(fldFindFloorEntry);
 INCLUDE_ASM(fldUpdateMapVisit);

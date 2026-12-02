@@ -465,7 +465,7 @@ INCLUDE_ASM(ttlMessageCheckFieldFilled);
 #endif
 
 #ifdef NON_MATCHING
-/* 275 of 351 words differ: nonmatch 275 of 351 words (3 reg-only), size 312 vs 351: Hex-Rays gotos compile against exported ttlMessageWork_t. Retail relocs name separate symbols ttlStrWork, ttlStrWorkCopy, ttlCursorBuf, ttlCancelBuf, ttlConfirmBuf, ttlSlotBuf, ttlSlotWork, D_08D272D4 (move +0x188) where members give ttlMessageWork+off: ~16 words are that symbol difference (proposal 02/08, exported as members). Bit test (1<<idx)&0x2115 gives srav/xori where retail has sllv/andi (u16 local did not change it); control flow 39 words short */
+/* 259 of 351 words differ: nonmatch 275 of 351 words (3 reg-only), size 312 vs 351: Hex-Rays gotos compile against exported ttlMessageWork_t. Retail relocs name separate symbols ttlStrWork, ttlStrWorkCopy, ttlCursorBuf, ttlCancelBuf, ttlConfirmBuf, ttlSlotBuf, ttlSlotWork, D_08D272D4 (move +0x188) where members give ttlMessageWork+off: ~16 words are that symbol difference (proposal 02/08, exported as members). Bit test (1<<idx)&0x2115 gives srav/xori where retail has sllv/andi (u16 local did not change it); control flow 39 words short */
 void ttlMessageInit(s32 a1, char *a2)
 {
   menuStaffCreditWork_t *v4;

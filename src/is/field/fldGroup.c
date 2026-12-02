@@ -117,7 +117,20 @@ void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
 INCLUDE_ASM(fldFadeSetParams);
 #endif
 
-INCLUDE_ASM(fldFadeCheckBusy);
+s32 fldFadeCheckBusy(s32 a1)
+{
+    fldFadeSetTargetWork_t *target = fldFadeSetParamsPtrD->target;
+    evtRunFadeWork_t *fade;
+
+    if (target != NULL) {
+        fade = target->fade[a1];
+        if (fade != NULL && *fade->fadeStatus != 3) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(fldFadeSetTargetProc);
 INCLUDE_ASM(fldFadeSetTarget);
 
@@ -238,8 +251,8 @@ INCLUDE_ASM(fldGroupBlit);
 /* 308 of 306 words differ: nonmatch: target keeps cur in s0 plus a stack mirror, hoists 240/136 into s5/s6 and loads &fldLocation from a literal; ptr/cur split tried (310 vs 306 words) */
 void fldGroupDrawPictures(s32 a1)
 {
-    fldGroupWork_t *pool = fldGroupWork;
-    fldGroupDeleteWork_t *ptr = pool->head;
+    efcFieldPool_t *pool = fldGroupWork;
+    fldGroupDeleteWork_t *ptr = pool->ptr;
     fldGroupDeleteWork_t *cur = ptr;
     void *prev = pool;
     fldGroupBlitWork_t *fade;
@@ -272,7 +285,7 @@ void fldGroupDrawPictures(s32 a1)
                 ptr->fade = NULL;
             }
             cur->index = -1;
-            evtPoolFree(&cur, &pool->tail, &pool->free, prev, 28);
+            evtPoolFree(&cur, &pool->animData[0].scale, &pool->animData[0].flags, prev, 28);
             prev = cur;
             cur = cur->next;
             ptr = cur;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "field/fldCmdGroup.h"
@@ -85,7 +86,7 @@ void fldCmd_PlayEventSoundVol(s32 *a1, u8 *a2)
 }
 
 #ifdef NON_MATCHING
-/* 2 of 13 words differ: nonmatch: asm names symbol eflwEventId (separate global, 2 bytes at fldLocation+0x1166), draft uses fldLocation.eflwEventId; target lh, ours lhu (u16 param) */
+/* 1 of 13 words differ: nonmatch: asm names symbol eflwEventId (separate global, 2 bytes at fldLocation+0x1166), draft uses fldLocation.eflwEventId; target lh, ours lhu (u16 param) */
 void fldCmd_LoadEventBanks(s32 a1, u8 *a2)
 {
     sndLoadEventBanks(fldLocation.eflwEventId);

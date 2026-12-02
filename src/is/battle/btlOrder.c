@@ -1043,7 +1043,19 @@ void btlFusionOrderStartNopEProc(s32 a1)
 }
 
 INCLUDE_ASM(sprObjCreate);
+
+#ifdef NON_MATCHING
+/* 12 of 13 words differ: retest */
+sprObj_t *sprObjFree(s16 a1)
+{
+    sprObj_t *obj = &fldCharaSprPool->obj[a1];
+
+    obj->flags = 0;
+    return obj;
+}
+#else
 INCLUDE_ASM(sprObjFree);
+#endif
 
 #ifdef NON_MATCHING
 /* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */

@@ -157,8 +157,6 @@ void evtTkEffectLoad(s32 index, u8 *a2)
 
 INCLUDE_ASM(evtTkEffectCreate);
 
-#ifdef NON_MATCHING
-/* 2 of 13 words differ: only the symbol differs: asm names global btlMemberRecTable (== fldLocation.btlMemberRecTable) */
 sysGameRec_t *fldGetMemberRec(s16 a1)
 {
     sysGameRec_t *rec;
@@ -173,6 +171,3 @@ sysGameRec_t *fldGetMemberRec(s16 a1)
     }
     return NULL;
 }
-#else
-INCLUDE_ASM(fldGetMemberRec);
-#endif
