@@ -4,6 +4,47 @@ Pick an `INCLUDE_ASM` function in `src/is/`, replace it with C that compiles to 
 with `tools/bin/match`, and run `tools/bin/ninja` to confirm the PRX still matches byte for byte.
 See [Building](building.md) for setup.
 
+## Workflow
+
+```
+dotnet configure.cs && tools/bin/ninja                         # once; needs orig/is/EBOOT.elf
+tools/bin/claim free --max-words 40 | head                     # unclaimed functions, smallest first
+tools/bin/claim add YOUR_GITHUB_NAME btlSetHexDigits           # claim it in claims.tsv
+tools/bin/match m2c is/battle/btlAct btlSetHexDigits > f.c     # a starting point; edit it into a draft
+tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c
+tools/bin/match splice is/battle/btlAct btlSetHexDigits f.c    # once it matches (or --nonmatching "why")
+tools/bin/ninja                                                # must stay green
+```
+
+Open a pull request with the claim early (a draft pull request is fine) so others see it, and push the
+matched functions to it. [AGENTS.md](../AGENTS.md) has the matching rules (no fakematches, project types, no
+local declarations) and [matching-idioms.md](matching-idioms.md) the compiler shapes seen so far.
+
+The headers in `include/` are written by the maintainers' export from their IDA database. When a
+prototype, global or struct member is wrong or missing, change the header in your pull request and say
+so in its description: the maintainers carry the change into their database, or the next export
+overwrites it.
+
+## Claims
+
+`claims.tsv` (repo root) lists who works on which function: name, unit, by (a GitHub user, or `batch:ID`
+for the maintainers' agent batches), date, note. `tools/bin/claim` reads and edits it:
+
+```
+tools/bin/claim free [--unit is/battle] [--min-words N] [--max-words N] [--prs]
+tools/bin/claim list [--by NAME] [--unit is/battle] [--prs]
+tools/bin/claim add NAME FUNC... [--note TEXT]
+tools/bin/claim drop FUNC...
+tools/bin/claim check [--fix]
+```
+
+`free` lists the functions still in asm or behind `NON_MATCHING` (`draft`) that nobody claims; it leaves
+out `lib/` unless `--unit` names it. A claim older than 30 days is stale: `free` lists its function again
+and `add` takes it over. `--prs` also reads open pull requests through `gh`: the rows they add to
+`claims.tsv` and the `INCLUDE_ASM` lines they remove. Remove your claims of functions you matched or gave
+up (`claim check --fix` drops those now in C). The maintainers' `batch` tool writes its own claims with
+`claim batches` and does not plan functions someone else claims.
+
 ## C units
 
 Every IS unit builds from `src/is/<unit>.c`. EP has no C units yet and links each unit from its split asm. configure writes a missing file as a stub, with one
