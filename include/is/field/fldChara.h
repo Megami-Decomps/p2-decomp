@@ -105,7 +105,7 @@ void fldCreateCharaObjGetFieldSet(sysFlushWork_t *, s32, s32, s32);
 s32 fldCreateCharaObjGetField8(fldCreateCharaObjGetField8Work_t *a1);
 s32 fldCreateCharaObjGetField9(fldCreateCharaObjGetField9Work_t *a1);
 void fldCreateCharaObjClearField9(fldCreateCharaObjClearField9Work_t *a1);
-extern s32 (*dbgEditorMoveCharaRunTable[7])(s32 a1, void *in, void *out, s8 flag, s32 odd);
+extern dbgEditorMoveCharaFn dbgEditorMoveCharaRunTable[7];
 extern const f32 lit_F24_08c12c74;
 extern const f32 lit_F50_08c12c78;
 extern const f32 lit_F1_08c12c7c;

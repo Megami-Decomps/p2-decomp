@@ -264,6 +264,7 @@ extern void *btlQueueUpdatePtrG;
 extern btlQueue_t *btlQueue;
 extern s32 btlQueueUpdateValueJ;
 extern void *btlQueueUpdatePtrH;
+extern frmUnit_t *btlActCandList[11];
 extern s32 btlActPos;
 extern btlUnitWork_t *btlUnitWork;
 extern s32 btlDebugValues[9];

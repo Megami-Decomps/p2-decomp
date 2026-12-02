@@ -43399,5 +43399,13 @@ typedef struct efcDevilsReelsStep_tag {
     s32 (*func)(s32 arg);
     s32 arg;
 } efcDevilsReelsStep_t;
+typedef s32 (*btlActCmdFn)(frmUnit_t *unit);
+typedef s32 (*bjCpuActionFn)(bjPlayerB_t *player);
+typedef s32 (*bjSplitStepFn)(bjPlayerB_t *player, bjDealAnim_t *anim);
+typedef s32 (*comUnitMoveStartFn)(btlVoiceLoadFuncsWork_t *work);
+typedef s32 (*comUnitMoveUpdateFn)(comUnitMove_t *move);
+typedef s32 (*comUnitMoveEndFn)(comUnitMove_t *move);
+typedef s32 (*btlEnemyAiFn)(s32 unit, u8 cmd);
+typedef s32 (*dbgEditorMoveCharaFn)(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 
 #endif /* P2_STRUCTS_H */
