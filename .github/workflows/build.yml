@@ -103,6 +103,16 @@ jobs:
         if: steps.orig.outputs.available == 'true'
         run: dotnet configure.cs
 
+      # Claims of functions now in C, unknown or in another unit. Needs the
+      # split, and only warns: a merged PR may leave its claims behind.
+      - name: Check claims
+        if: steps.orig.outputs.available == 'true'
+        run: |
+          tools/bin/claim check > claim-check.txt || true
+          while IFS=$'\t' read -r name unit by why; do
+            echo "::warning file=claims.tsv::$name ($unit, $by): $why; tools/bin/claim check --fix removes it"
+          done < claim-check.txt
+
       # Fails unless each linked image equals the original (prx check) and
       # each written PRX is byte-identical to it (prx check-prx).
       - name: Build and check
