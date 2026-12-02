@@ -311,7 +311,7 @@ def main(argv):
     print("names: %s" % apply_names(symbols, delta, dry_run))
 
     til = None if dry_run else ida_typeinf.get_idati()
-    pp = Preprocessor(include, ["P2_EP", "P2_GAME_EP"] if game == "ep" else [])
+    pp = Preprocessor(include, ["P2_EP"] if game == "ep" else [])
     if opts["types"]:
         if not dry_run:
             set_compiler()
