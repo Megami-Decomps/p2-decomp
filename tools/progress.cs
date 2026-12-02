@@ -4,7 +4,7 @@
 //                                    print the totals
 //     progress site DIR [--history FILE] [--repo URL] [--commit SHA] [--date ISO-8601]
 //                                    the progress page: DIR/index.html, DIR/report.json, DIR/badges/GAME-code.json
-//                                    and GAME-functions.json (shields.io endpoints) and DIR/history.json,
+//                                    and GAME-functions.json (shields.io endpoints, "matched% (decompiled% with drafts)") and DIR/history.json,
 //                                    FILE's entries with this commit's added (replacing a rerun of the same
 //                                    commit); --repo, --commit and --date default to GitHub Actions and git
 //     progress badge DIR [--report FILE]
@@ -88,9 +88,9 @@ try
     foreach (var g in games)
     {
         File.WriteAllText(Path.Combine(dir, "badges", $"{g.Id}-code.json"),
-                          Report.WriteBadge($"{g.Id} code", g.Totals.CBytes, g.Totals.Bytes));
+                          Report.WriteBadge($"{g.Id} code", g.Totals.CBytes, g.Totals.DraftBytes, g.Totals.Bytes));
         File.WriteAllText(Path.Combine(dir, "badges", $"{g.Id}-functions.json"),
-                          Report.WriteBadge($"{g.Id} functions", g.Totals.CFunctions, g.Totals.Functions));
+                          Report.WriteBadge($"{g.Id} functions", g.Totals.CFunctions, g.Totals.Drafts, g.Totals.Functions));
     }
     File.WriteAllText(Path.Combine(dir, "index.html"), Page.Render(games, JsonDocument.Parse(history).RootElement, repo, commit, date));
     Report.PrintTotals(games);
@@ -110,13 +110,18 @@ record Unit(string Name, string Category, string? Kind, List<Func> Funcs)
     public Totals Totals => Totals.Of(Funcs);
 }
 
-record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts)
+record Totals(int Functions, int CFunctions, long Bytes, long CBytes, int Drafts, long DraftBytes)
 {
+    /// Matched plus non-matching drafts.
+    public int DecompiledFunctions => CFunctions + Drafts;
+    public long DecompiledBytes => CBytes + DraftBytes;
+
     public static Totals Of(IEnumerable<Func> funcs)
     {
         var list = funcs.ToList();
         return new(list.Count, list.Count(f => f.State == "c"), list.Sum(f => f.Size),
-                   list.Where(f => f.State == "c").Sum(f => f.Size), list.Count(f => f.State == "draft"));
+                   list.Where(f => f.State == "c").Sum(f => f.Size), list.Count(f => f.State == "draft"),
+                   list.Where(f => f.State == "draft").Sum(f => f.Size));
     }
 }
 
@@ -370,10 +375,12 @@ static class Badge
     static void WriteGame(string dir, string id, string prefix, string label, JsonElement t)
     {
         File.WriteAllText(Path.Combine(dir, $"{id}-{prefix}code.svg"),
-            Svg($"{label} code", Report.Percent(t.GetProperty("c_bytes").GetInt64(), t.GetProperty("bytes").GetInt64()) + "%"));
+            Svg($"{label} code", Report.BadgeMessage(t.GetProperty("c_bytes").GetInt64(), Count(t, "draft_bytes"), t.GetProperty("bytes").GetInt64())));
         File.WriteAllText(Path.Combine(dir, $"{id}-{prefix}functions.svg"),
-            Svg($"{label} functions", Report.Percent(t.GetProperty("c_functions").GetInt64(), t.GetProperty("functions").GetInt64()) + "%"));
+            Svg($"{label} functions", Report.BadgeMessage(t.GetProperty("c_functions").GetInt64(), Count(t, "drafts"), t.GetProperty("functions").GetInt64())));
     }
+
+    static long Count(JsonElement t, string name) => t.TryGetProperty(name, out var v) ? v.GetInt64() : 0;
 
     static double TextWidth(string text) => text.Sum(c => c < 128 && Widths[c] > 0 ? Widths[c] : 8.0);
 
@@ -495,8 +502,12 @@ static class Report
         (whole == 0 ? 0 : 100.0 * part / whole).ToString("0.00", CultureInfo.InvariantCulture);
 
     /// A shields.io endpoint badge.
-    public static string WriteBadge(string label, long part, long whole) =>
-        $"{{\"schemaVersion\": 1, \"label\": \"{label}\", \"message\": \"{Percent(part, whole)}%\", \"color\": \"blue\"}}\n";
+    public static string WriteBadge(string label, long part, long drafts, long whole) =>
+        $"{{\"schemaVersion\": 1, \"label\": \"{label}\", \"message\": \"{BadgeMessage(part, drafts, whole)}\", \"color\": \"blue\"}}\n";
+
+    /// "2.33% (4.10% with drafts)": matched, then matched plus drafts.
+    public static string BadgeMessage(long part, long drafts, long whole) =>
+        $"{Percent(part, whole)}% ({Percent(part + drafts, whole)}% with drafts)";
 
     public static void WriteTotals(Utf8JsonWriter w, Totals t)
     {
@@ -505,11 +516,12 @@ static class Report
         w.WriteNumber("bytes", t.Bytes);
         w.WriteNumber("c_bytes", t.CBytes);
         w.WriteNumber("drafts", t.Drafts);
+        w.WriteNumber("draft_bytes", t.DraftBytes);
     }
 
     public static void PrintTotals(List<Game> games)
     {
-        Console.WriteLine("game\tunits\tc_functions\tfunctions\tc_bytes\tbytes\tdrafts\timage\tprx");
+        Console.WriteLine("game\tunits\tc_functions\tfunctions\tc_bytes\tbytes\tdrafts\tdraft_bytes\tmatched_fn%\tdecompiled_fn%\tmatched_bytes%\tdecompiled_bytes%\timage\tprx");
         foreach (var g in games)
         {
             PrintLine(g.Id, g.Units.Count(u => u.Category != "lib"), g.Totals, g);
@@ -519,17 +531,23 @@ static class Report
         }
         foreach (var g in games)
             foreach (var p in g.Profiles)
-                Console.WriteLine($"{g.Id} {p.Name} profile: {p.Totals.CFunctions} of {p.Totals.Functions} functions in C, " +
-                                  $"{p.Totals.CBytes} of {p.Totals.Bytes} bytes, {p.Totals.Drafts} drafts, {p.Excluded} excluded");
+                Console.WriteLine($"{g.Id} {p.Name} profile: {Summary(p.Totals)}, {p.Excluded} excluded");
         foreach (var g in games)
             foreach (var p in g.Profiles)
                 foreach (var (key, lib) in new[] { ("firmware", p.Firmware), ("middleware", p.Middleware) })
-                    Console.WriteLine($"{g.Id} {p.Name} profile {key}: {lib.Totals.CFunctions} of {lib.Totals.Functions} functions in C, " +
-                                      $"{lib.Totals.CBytes} of {lib.Totals.Bytes} bytes, {lib.Totals.Drafts} drafts");
+                    Console.WriteLine($"{g.Id} {p.Name} profile {key}: {Summary(lib.Totals)}");
     }
 
+    static string Pct(long part, long whole) => Percent(part, whole) + "%";
+
+    static string Summary(Totals t) =>
+        $"{t.CFunctions} of {t.Functions} functions in C ({Pct(t.CFunctions, t.Functions)}, {Pct(t.DecompiledFunctions, t.Functions)} with drafts), " +
+        $"{t.CBytes} of {t.Bytes} bytes ({Pct(t.CBytes, t.Bytes)}, {Pct(t.DecompiledBytes, t.Bytes)} with drafts), " +
+        $"{t.Drafts} drafts ({t.DraftBytes} bytes)";
+
     static void PrintLine(string name, int units, Totals t, Game g) =>
-        Console.WriteLine($"{name}\t{units}\t{t.CFunctions}\t{t.Functions}\t{t.CBytes}\t{t.Bytes}\t{t.Drafts}\t" +
+        Console.WriteLine($"{name}\t{units}\t{t.CFunctions}\t{t.Functions}\t{t.CBytes}\t{t.Bytes}\t{t.Drafts}\t{t.DraftBytes}\t" +
+                          $"{Pct(t.CFunctions, t.Functions)}\t{Pct(t.DecompiledFunctions, t.Functions)}\t{Pct(t.CBytes, t.Bytes)}\t{Pct(t.DecompiledBytes, t.Bytes)}\t" +
                           $"{(g.Verified ? "match" : "unchecked")}\t{(g.PrxMatch ? "match" : "unchecked")}");
 }
 
@@ -603,7 +621,13 @@ static class Page
     static double Percent(long part, long whole) => whole == 0 ? 0 : 100.0 * part / whole;
     static string P(long part, long whole) => Percent(part, whole).ToString("0.00", CultureInfo.InvariantCulture) + "%";
     static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
-    static string Bar(long part, long whole) => $"<span class=\"bar\"><span style=\"width:{F(Percent(part, whole))}%\"></span></span>";
+    static string Bar(long part, long whole, long decompiled = 0) =>
+        $"<span class=\"bar\">" + (decompiled > part ? $"<span class=\"draft\" style=\"width:{F(Percent(decompiled, whole))}%\"></span>" : "") +
+        $"<span style=\"width:{F(Percent(part, whole))}%\"></span></span>";
+
+    static string Library(string kind, Totals t) =>
+        $"{kind}: {P(t.CBytes, t.Bytes)} matched, {P(t.DecompiledBytes, t.Bytes)} decompiled of {N(t.Bytes)} code bytes; " +
+        $"functions {N(t.CFunctions)} matched, {N(t.DecompiledFunctions)} decompiled of {N(t.Functions)}<br>";
 
     public static string Render(List<Game> games, JsonElement history, string? repo, string commit, string date)
     {
@@ -617,23 +641,24 @@ static class Page
         {
             var t = g.Totals;
             s.Append($"<div class=\"card\"><h2>{H(g.Name)} <code>{H(g.Id)}</code></h2>" +
-                     $"<div class=\"big\">{P(t.CBytes, t.Bytes)}</div>{Bar(t.CBytes, t.Bytes)}" +
-                     $"<p>{N(t.CBytes)} of {N(t.Bytes)} code bytes<br>{N(t.CFunctions)} of {N(t.Functions)} functions " +
-                     $"({P(t.CFunctions, t.Functions)})<br>{N(t.Drafts)} non-matching drafts<br>" +
-                     $"firmware: {N(g.Firmware.CBytes)} of {N(g.Firmware.Bytes)} code bytes, " +
-                     $"{N(g.Firmware.CFunctions)} of {N(g.Firmware.Functions)} functions ({P(g.Firmware.CFunctions, g.Firmware.Functions)})<br>" +
-                     $"middleware: {N(g.Middleware.CBytes)} of {N(g.Middleware.Bytes)} code bytes, " +
-                     $"{N(g.Middleware.CFunctions)} of {N(g.Middleware.Functions)} functions ({P(g.Middleware.CFunctions, g.Middleware.Functions)})<br>" +
+                     $"<div class=\"big\">{P(t.CBytes, t.Bytes)}</div>{Bar(t.CBytes, t.Bytes, t.DecompiledBytes)}" +
+                     $"<p>matched, {P(t.DecompiledBytes, t.Bytes)} decompiled (with drafts)<br>" +
+                     $"{N(t.CBytes)} matched, {N(t.DecompiledBytes)} decompiled of {N(t.Bytes)} code bytes<br>" +
+                     $"{N(t.CFunctions)} matched ({P(t.CFunctions, t.Functions)}), {N(t.DecompiledFunctions)} decompiled " +
+                     $"({P(t.DecompiledFunctions, t.Functions)}) of {N(t.Functions)} functions<br>" +
+                     $"{N(t.Drafts)} non-matching drafts, {N(t.DraftBytes)} bytes<br>" +
+                     Library("firmware", g.Firmware) + Library("middleware", g.Middleware) +
                      $"PRX {(g.PrxMatch ? "byte-identical" : "not byte-identical")}" +
-                     string.Concat(g.Profiles.Select(p => $"<br>{H(p.Name)} profile: {N(p.Totals.CFunctions)} of " +
-                         $"{N(p.Totals.Functions)} functions in C ({P(p.Totals.CFunctions, p.Totals.Functions)}), " +
-                         $"{P(p.Totals.CBytes, p.Totals.Bytes)} of bytes, {N(p.Totals.Drafts)} drafts, " +
-                         $"{N(p.Excluded)} excluded")) + "</p></div>");
+                     string.Concat(g.Profiles.Select(p => $"<br>{H(p.Name)} profile: {N(p.Totals.CFunctions)} matched " +
+                         $"({P(p.Totals.CFunctions, p.Totals.Functions)}), {N(p.Totals.DecompiledFunctions)} decompiled " +
+                         $"({P(p.Totals.DecompiledFunctions, p.Totals.Functions)}) of {N(p.Totals.Functions)} functions; bytes " +
+                         $"{P(p.Totals.CBytes, p.Totals.Bytes)} matched, {P(p.Totals.DecompiledBytes, p.Totals.Bytes)} decompiled; " +
+                         $"{N(p.Totals.Drafts)} drafts, {N(p.Excluded)} excluded")) + "</p></div>");
         }
         s.Append("</div>\n<h2>History</h2>\n<p class=\"muted\">");
         foreach (var (g, i) in games.Select((g, i) => (g, i)))
             s.Append($"<span class=\"c{i}\">&#9632; {H(g.Name)}</span> ");
-        s.Append("&middot; solid: code bytes, dashed: functions</p>\n").Append(Chart(games, history)).Append('\n');
+        s.Append("&middot; solid: code bytes, dashed: functions, bold: matched, faint: decompiled (with drafts)</p>\n").Append(Chart(games, history)).Append('\n');
         foreach (var g in games)
         {
             s.Append($"<h2>{H(g.Name)} units</h2>\n<table class=\"units\" data-game=\"{H(g.Id)}\">\n<thead><tr>" +
@@ -646,7 +671,7 @@ static class Page
                 s.Append($"<tr data-name=\"{H(u.Name.ToLowerInvariant())}\" data-category=\"{H(u.Category)}\" " +
                          $"data-share=\"{F(Percent(t.CBytes, t.Bytes))}\" data-bytes=\"{t.Bytes}\" data-functions=\"{t.Functions}\" " +
                          $"data-drafts=\"{t.Drafts}\"><td>{H(u.Name)}</td><td>{H(u.Category)}</td>" +
-                         $"<td>{Bar(t.CBytes, t.Bytes)} {P(t.CBytes, t.Bytes)}</td><td class=\"num\">{N(t.CBytes)} / {N(t.Bytes)}</td>" +
+                         $"<td>{Bar(t.CBytes, t.Bytes, t.DecompiledBytes)} {P(t.CBytes, t.Bytes)}</td><td class=\"num\">{N(t.CBytes)} / {N(t.Bytes)}</td>" +
                          $"<td class=\"num\">{N(t.CFunctions)} / {N(t.Functions)}</td><td class=\"num\">{N(t.Drafts)}</td></tr>\n");
             }
             s.Append("</tbody>\n</table>\n");
@@ -663,13 +688,25 @@ static class Page
         const int Width = 900, Height = 240, Left = 44, Right = 12, Top = 12, Bottom = 28;
         var times = entries.Select(e => DateTimeOffset.Parse(e.GetProperty("date").GetString()!, CultureInfo.InvariantCulture)
                                          .ToUnixTimeSeconds()).ToList();
-        double Share(JsonElement e, string game, string part, string whole) =>
-            e.GetProperty("games").TryGetProperty(game, out var t)
-                ? Percent(t.GetProperty(part).GetInt64(), t.GetProperty(whole).GetInt64()) : double.NaN;
+        double Share(JsonElement e, string game, string part, string whole, string? draft = null)
+        {
+            if (!e.GetProperty("games").TryGetProperty(game, out var t))
+                return double.NaN;
+            long extra = 0;
+            if (draft is not null)
+            {
+                if (!t.TryGetProperty(draft, out var d))
+                    return double.NaN;
+                extra = d.GetInt64();
+            }
+            return Percent(t.GetProperty(part).GetInt64() + extra, t.GetProperty(whole).GetInt64());
+        }
         var series = games.SelectMany((g, i) => new[]
         {
             (Class: $"c{i}", Values: entries.Select(e => Share(e, g.Id, "c_bytes", "bytes")).ToList()),
             (Class: $"c{i} dash", Values: entries.Select(e => Share(e, g.Id, "c_functions", "functions")).ToList()),
+            (Class: $"c{i} faint", Values: entries.Select(e => Share(e, g.Id, "c_bytes", "bytes", "draft_bytes")).ToList()),
+            (Class: $"c{i} dash faint", Values: entries.Select(e => Share(e, g.Id, "c_functions", "functions", "drafts")).ToList()),
         }).ToList();
         double highest = series.SelectMany(x => x.Values).Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Max();
         int ceiling = Math.Max(10, (int)Math.Ceiling(highest / 10) * 10);
@@ -715,12 +752,15 @@ static class Page
         .card .bar { display: block; width: 100%; height: 10px; }
         .bar { display: inline-block; width: 100px; height: 8px; background: var(--border); border-radius: 4px;
           overflow: hidden; vertical-align: middle; }
-        .bar span { display: block; height: 100%; background: var(--ok); }
+        .bar { position: relative; }
+        .bar span { position: absolute; left: 0; top: 0; height: 100%; background: var(--ok); }
+        .bar span.draft { background: var(--ok); opacity: .4; }
         .chart { width: 100%; height: auto; }
         .chart text { fill: var(--muted); font-size: 12px; }
         .chart .grid { stroke: var(--border); }
         .chart polyline { fill: none; stroke-width: 2; }
         .chart .dash { stroke-dasharray: 6 4; }
+        .chart .faint { stroke-opacity: .45; stroke-width: 1.5; }
         .chart .c0 { stroke: var(--c0); } .chart .c1 { stroke: var(--c1); }
         .c0 { color: var(--c0); } .c1 { color: var(--c1); }
         input { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border);
@@ -737,7 +777,8 @@ static class Page
         <p class="muted">commit {commit} &middot; {date}</p>
         <p>Matching C covers a function when the build compiles it from C and the linked image equals the
         original. A non-matching draft is kept in the source behind <code>#ifdef NON_MATCHING</code>; the
-        build takes its assembly, so it counts as asm. The main totals count game functions only; the
+        build takes its assembly, so it is not matched. <em>Matched</em> counts C only; <em>decompiled</em> adds
+        the drafts. The main totals count game functions only; the
         firmware and middleware libraries are listed apart.</p>
 
         """;
