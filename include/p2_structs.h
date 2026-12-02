@@ -3109,7 +3109,7 @@ typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 /
     s16 time;  /* 4 */
     s16 delta;  /* 4 */
     u8 pad_14[0x18];
-    struct frmInitEnableMapWork_tag * taskListFunc;  /* 60 */
+    s32 (*taskListFunc)(void *data);
     u8 taskListFuncUnused[0x4];
 } frmInitEnableMapWork_t;  /* 0x34, merged 5 */
 typedef struct tmWork8E8AF90PCRec_tag {  /* element of frmTaskList_t.pad_c */
@@ -5059,7 +5059,7 @@ typedef struct efcWorkPool_tag {  /* IS ptr 8cfb84c / 8d8ab38 */
     s32 bufSize;  /* 2 */
     s32 bufBase;  /* 2 */
     s32 bufCur;  /* 4 */
-    void *alloc;  /* 8 */
+    s32 (*alloc)(s32 *out, s32 size);
     s32 effectCount;  /* 16 */
     s32 count;  /* 2 */
     efcInitWorkPoolWorkB_t *effects;  /* 22 */
@@ -5941,12 +5941,13 @@ typedef struct comCurSelWin_tag {
     comSelWinItem_t comSelWinItemTable[6];
     u8 pad_40[0x4];
     void (*onChange)(void);
-    void (*field_48)(void);
+    void (*onMove)(void);
     void (*onConfirm)(void);
     void (*onCancel)(void);
     void (*onKey)(void);
     void (*onStart)(void);
-} comCurSelWin_t;  /* 0x5c */
+    s32 (*onClose)(void);
+} comCurSelWin_t;  /* 0x60 */
 typedef struct comSelWinState_tag {
     u16 resetFlag;
     s8 result;
@@ -43393,5 +43394,10 @@ typedef s32 (*bjStateFn)(void);
 typedef void (*emtSpotUpdateFn)(emtSpot_t *spot);
 typedef void (*emtSpotFreeFn)(emtSpot_t *spot);
 typedef s32 (*qstWidgetFn)(void);
+typedef void (*btlAilmentTurnFn)(btlAilmentTurnDiamaiWork_t *work);
+typedef struct efcDevilsReelsStep_tag {
+    s32 (*func)(s32 arg);
+    s32 arg;
+} efcDevilsReelsStep_t;
 
 #endif /* P2_STRUCTS_H */
