@@ -42,7 +42,7 @@ void sceGuLightMode(s32 mode);
 void sceGuLightAtt(s32 light, float atten0, float atten1, float atten2);
 void sceGuLightSpot(s32 light, const ScePspFVector3 *direction, float exponent, float cutoff);
 void sceGuLightColor(s32 light, enum GuLightComponent component, u32 color);
-void sceGuTexMode(s32 a1, s32 a2, s32 a3, s32 a4);
+void sceGuTexMode(s32 tpsm, s32 maxmips, s32 mc, s32 swizzle);
 void sceGuTexFilter(s32 min, s32 mag);
 void sceGuTexFunc(enum GuTexFunc tfx, enum GuTexComponent tcc);
 void sceGuTexEnvColor(u32 color);

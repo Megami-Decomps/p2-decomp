@@ -41227,9 +41227,8 @@ typedef struct sceGiqClusterAllocWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct openClusterWork_tag {
-    s32 sceGiqClusterCloseBuf;
-    s32 sceGiqClusterOpenValue;
-    u8 pad_8[0x8];
+    createBlockWork_t *block[3];  /* sceGiqClusterClose releases each, then clears 0x6c bytes */
+    u8 pad_c[0x4];
     s32 sceGiqClusterOpenValueB;
     s32 sceGiqClusterOpenValueC;
     s32 sceGiqClusterOpenValueD;
@@ -41242,7 +41241,16 @@ typedef struct openClusterWork_tag {
     s32 sceGiqClusterOpenValueJ;
     s32 sceGiqClusterOpenValueK;
     s32 sceGiqClusterOpenValueL;
-} openClusterWork_t;  /* 0x5c */
+    u8 pad_5c[0x10];
+} openClusterWork_t;  /* 0x6c */
+
+/* GE alpha blend settings, read with lb by sceGiqPictureActivateEx */
+typedef struct sceGiqBlendMode_tag {
+    s8 op;
+    s8 srcFactor;
+    s8 dstFactor;
+    s8 dstFix;  /* destination fixed color, -1 is white */
+} sceGiqBlendMode_t;  /* 0x4 */
 #ifndef P2_EP
 #endif
 typedef struct checkImageWork_tag {
