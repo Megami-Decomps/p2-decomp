@@ -5826,19 +5826,29 @@ typedef struct cmbChara_tag {
     s16 y;
     s16 z;
     u8 pad_6[2];
-    u8 depth[0x10];             /* address passed to 088feb8c */
-    s16 spriteX;
-    u8 pad_1a[2];
-    s32 spriteY;                /* address passed to the same call */
+    s32 depth;                  /* 0x08 +0x8..+0x33 has the cmbPlayerSpr_t layout */
+    s32 otz;
+    s32 otzBias;
+    s16 screenX;
+    s16 screenY;
+    s16 spriteX;                /* 0x18 texture x, 0x280 + bank * 64 */
+    s16 spriteTexY;
+    s16 spriteY;                /* 0x1c clut x, 0x280 + pal * 16 */
+    s16 spriteClutY;            /* 0x1e 0xf8 + bank */
     s16 scale;
-    u8 pad_22[0xa];
-    s32 animB;
-    u8 pad_30[0x4];
+    u8 pad_22[2];
+    u32 screenZ;
+    u8 tintR;
+    u8 tintG;
+    u8 tintB;
+    u8 pad_2b;
+    s16 *animB;                 /* 0x2c map work + 0xf5c30 + bank * 0x2800 */
+    void *animData;             /* 0x30 map work + 0xd5c30 + bank * 0x1000 */
     s32 sprAnim;
-    s32 flags;
+    s32 flags;                  /* 0x38 (dir - cmbViewDir) & 7 */
     s32 dir;
     s32 prevDir;
-    s32 *animFlags;
+    s32 animFlags;              /* 0x44 bit 30 adds a shadow, bit 31 tested by bltz */
     s32 valueB;
     s16 sprite;
     s16 shadow;
@@ -31344,9 +31354,39 @@ typedef struct fldInitEncounterShardsEndB_tag {  /* IS 8d01b8c data_is_08d01b8c,
     u8 pad_7[0x1];
 } fldInitEncounterShardsEndB_t;  /* 0x8 */
 
-typedef struct fldDngEfctDrawBuf_tag {  /* IS 8d02184 data_is_08d02184, modules fw_cmbi */
-    u8 buf[384];
-} fldDngEfctDrawBuf_t;  /* 0x180 */
+typedef struct fldDngEfctPoly_tag {  /* POLY_F4 layout, IS fldDngEfctDrawBuf[16] */
+    s32 id;                     /* -1 unused */
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 pad_7;
+    union {
+        u8 code;                /* setcode lands one byte after POLY_F4's; x0 overwrites it */
+        s16 x0;
+    };
+    s16 y0;
+    s16 x1;
+    s16 y1;
+    s16 x2;
+    s16 y2;
+    s16 x3;
+    s16 y3;
+} fldDngEfctPoly_t;  /* 0x18 */
+
+/* 32 byte load slot records: sysGetGameBufEntryLoad stores bnp entries 2 and 3 (or fldGetCharaBank) to +8/+0xc. */
+typedef struct sysSlotRec_tag {
+    u8 pad_0[0x8];
+    void *data;
+    void *bank;
+    u8 pad_10[0x10];
+} sysSlotRec_t;  /* 0x20 */
+
+typedef struct sysSlotSize_tag {
+    u8 pad_0[0x8];
+    s32 dataSize;
+    s32 bankSize;
+    u8 pad_10[0x10];
+} sysSlotSize_t;  /* 0x20 */
 
 /* cmbEffectParts and cmbEffectObj records; loops hold a pointer to timer (shifted by 12). */
 typedef struct cmbSpriteRec_tag {

@@ -853,14 +853,14 @@ void sysAddPlayTime(s32 a1)
 INCLUDE_ASM(sysClockGetElapsedSec);
 INCLUDE_ASM(sysClockGetElapsedFrames);
 
-char *sysGetGameBufEntry(s32 a1)
+sysSlotRec_t *sysGetGameBufEntry(s32 slot)
 {
-    return (char *)&sysGameBuf[32 * a1];
+    return &sysGameBuf[slot];
 }
 
-char *sysGetGameBufEntryGet(s32 index)
+sysSlotSize_t *sysGetGameBufEntryGet(s32 index)
 {
-    return (char *)&sysLoadSlotRecs[32 * index];
+    return &sysLoadSlotRecs[index];
 }
 
 INCLUDE_ASM(sysGetGameBufEntryLoad);

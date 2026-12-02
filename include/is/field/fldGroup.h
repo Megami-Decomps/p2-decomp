@@ -22,7 +22,7 @@ s32 fldFadeSetParamsProc(s32);
 void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5);
 s32 fldFadeCheckBusy(s32 a1);
 s32 fldFadeSetTargetProc(s32 a1);
-s32 fldFadeSetTarget(s32 a1, s32 a2, s16 a3, s32 a4, u8 *a5);
+void fldFadeSetTarget(s32 a1, s32 a2, s16 a3, s32 a4, u8 *a5);
 void evtRunFade(s32 a1);
 void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y);
 s32 fldGroupFind(s32 a1);

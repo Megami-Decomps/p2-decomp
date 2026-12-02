@@ -1120,8 +1120,8 @@ INCLUDE_ASM(fldCalcMarkedCell);
 #endif
 
 #ifdef NON_MATCHING
-/* 126 of 134 words differ: proto fix a1 u8 * (cast in draft). 126 off at 134 words: retail reloads cmbMapWork height/width/cellTiles every row (stores alias them) and uses 3 saved regs; ours hoists (5 saved). Full pointer walk (tmp/fldUnpackVisitBits.ptr.c) 155 off */
-void fldUnpackVisitBits(s32 a1)
+/* 0 of 134 words differ: code and relocation targets match, but prx check-prx fails (.rel.text has 6 fewer entries than retail) */
+void fldUnpackVisitBits(u8 *packed)
 {
     s32 bytesPerRow;
     s32 y;
@@ -1141,7 +1141,7 @@ void fldUnpackVisitBits(s32 a1)
     memset(fldVisitGrid, 0, 0x3400);
     bytesPerRow = (cmbMapWork.width >> 3) + ((cmbMapWork.width & 7) != 0);
     for (y = 0; y < cmbMapWork.height; y++) {
-        src = (u8 *)a1 + y * bytesPerRow;
+        src = packed + y * bytesPerRow;
         dst = fldVisitGrid[y];
         for (i = 0; i < bytesPerRow; i++) {
             bits = *src++;

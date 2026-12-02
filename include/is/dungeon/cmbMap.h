@@ -242,7 +242,7 @@ extern s32 cmbProjectionStep[3];
 extern GsIMAGE fldTexAnimInitBuf[10];
 extern u8 *fldTexAnimInitBufB[10];
 extern s8 fldTexAnimStepBufD[10];
-typedef struct { s32 id; s32 pad_4; s16 v[8]; } fldDngEfctDrawEntry_t; extern fldDngEfctDrawEntry_t fldDngEfctDrawBuf[16];
+extern fldDngEfctPoly_t fldDngEfctDrawBuf[16];
 extern POLY_G4 fldDngEfctPolys[8];
 extern void *fldEndEncCurTable;
 extern cmbWarpEntry_t *cmbWarpEntry;
