@@ -37,7 +37,7 @@ void sceGuAmbientColor(u32 color);
 s32 sceGuModelColor(s32 a1, u32 a2, s32 a3, s32 a4);
 void sceGuFrontFace(s32 order);
 void sceGuShadeModel(s32 mode);
-void sceGuLight(s32 a1, s32 a2, s32 a3, u32 *a4);
+void sceGuLight(s32 light, s32 type, s32 components, const ScePspFVector3 *position);
 void sceGuLightMode(s32 mode);
 void sceGuLightAtt(s32 light, float atten0, float atten1, float atten2);
 void sceGuLightSpot(s32 light, const ScePspFVector3 *direction, float exponent, float cutoff);

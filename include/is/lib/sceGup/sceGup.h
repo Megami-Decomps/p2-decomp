@@ -15,7 +15,7 @@ void sceGupPatchPrim(SceGupContext *pContext, s32 prim);
 s32 sceGupModelColor(sceGuCurContext_t *, s32, u32, s32, s32);
 void sceGupMaterial(SceGupContext *pContext, s32 type, u32 col);
 void sceGupFrontFace(SceGupContext *pContext, s32 mode);
-s32 sceGupLight(sceGuCurContext_t *, s32, s32, s32, u32 *);
+s32 sceGupLight(sceGuCurContext_t *context, s32 light, s32 type, s32 components, const ScePspFVector3 *position);
 void sceGupLightColor(SceGupContext *pContext, s32 n, s32 type, u32 col);
 u32 *sceGupTexMode(sceGuCurContext_t *, s32, s32, s32, s32);
 void sceGupScissor(SceGupContext *pContext, s32 x, s32 y, s32 width, s32 height);

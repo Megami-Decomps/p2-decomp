@@ -9,6 +9,8 @@
 #define NULL ((void *)0)
 
 /* uncached mirror of a RAM or VRAM address; native builds define it as the plain address */
+#ifndef UNCACHED
 #define UNCACHED(addr) ((addr) | 0x40000000)
+#endif
 
 #endif

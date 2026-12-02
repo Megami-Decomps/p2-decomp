@@ -1413,7 +1413,7 @@ INCLUDE_ASM(sysGuBeginFrame);
 /* 12 of 147 words differ: only 12 words: float literal relocs lit_F* vs .rodata.cst4 (as other float rows); code matches */
 void sysGuInit(void)
 {
-  f32 pos[4];
+  ScePspFVector3 pos;
   sysFrameInterval = 1;
   sceKernelChangeCurrentThreadAttr(0, 0x4000u);
   sceGuInit();
@@ -1436,10 +1436,10 @@ void sysGuInit(void)
   sceGuEnable(GU_CLIP_PLANES);
   sceGuLightColor(0, GU_DIFFUSE, 0xFFC0C0C0);
   sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFF);
-  pos[0] = -1.0;
-  pos[1] = 1.0;
-  pos[2] = 1.0;
-  sceGuLight(0, 0, 6, pos);
+  pos.x = -1.0;
+  pos.y = 1.0;
+  pos.z = 1.0;
+  sceGuLight(0, 0, 6, &pos);
   sceGuEnable(GU_LIGHT0);
   sceGuEnable(GU_LIGHTING);
   sceGuAmbient(0xFF808080);
