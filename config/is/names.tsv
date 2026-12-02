@@ -1178,7 +1178,7 @@ func	088498a0	sndLoadBtlBanks	reader	refs=btlInitBattle,btlInitEventStart
 func	08849b18	sndFreeFieldBank	reader	
 func	08849b70	sndFreeSubBanks	reader	
 func	08849c40	sndFreeSubBank	reader	refs=sndFreeSubBanks
-func	08849c98	sndLoadEventBanks	reader	refs=sndBindSeBank,eflwEventId
+func	08849c98	sndLoadEventBanks	reader	refs=sndBindSeBank,fldLocation
 func	08849f90	sndRequestEventSound	reader	refs=sndBankLoadedId,sndPlayBgm
 func	0884a1e4	sndPlayEventSoundVol	reader	refs=sndRequestEventSound
 func	0884a1ec	sndPlayEventSound	reader	refs=sndRequestEventSound,evtWorkInit,fldCmd_BGM
@@ -1302,7 +1302,7 @@ func	08853bdc	sysReopenPack	reader	refs=cpkReopenPack
 func	08853cbc	sysReopenPackRet0	stub	prev=sysReopenPack
 func	08853cc4	sysSetImageFlag	reader	refs=sysFlags
 func	08853d0c	sysGameInitWorkDefaultsInit	neighbour	neighbour=sysGameInitWorkDefaults;role=init
-func	08853d3c	sysGameInitWorkDefaults	reader	refs=sysGameWork,sysGameResetStateValueB
+func	08853d3c	sysGameInitWorkDefaults	reader	refs=sysGameWork,fldLocation
 func	08853dbc	sysBootDrawSaveText	reader	refs=saveDrawText,sysBootSaveText,sysBootSaveTextX
 func	08853dd8	sysBootShowAutoSaveText	reader	refs=sysBootSaveText,sysTaskBootMesAutoSave
 func	08853e10	sysBootHideSaveText	reader	refs=sysCallbackRemove,sysBootDrawSaveText,sysGameInit
@@ -1476,19 +1476,19 @@ func	088603b8	cmpItemListInitOnce	reader	refs=cmpItemListInit
 func	0886041c	cmpItemListInit	reader	refs=cmpConsumableInit,cmpValuableInit
 func	08860464	cmpConsumableUse	reader	refs=sysHealParty,datSetupUnitStats
 func	08860ca0	cmpConsumableUpdateTarget	reader	refs=cmpConsumableFuncTable,cmpConsumableUse
-func	088613b0	mmpAnalyzeBuildRecs	reader	refs=mmpAnalyzeRecBuf,sysCountEquippedItem
+func	088613b0	mmpAnalyzeBuildRecs	reader	refs=fldLocation,sysCountEquippedItem
 func	0886182c	mmpAnalyzeBuildRecsNop	stub	prev=mmpAnalyzeBuildRecs
 func	08861834	stsSetStatusUnit	reader	
 func	08861ee8	cmpEquipUpdateListProc	caller	caller=cmpEquipUpdateList;role=proc
 func	08861ef8	stsSetPartyUnit	reader	refs=stsStatusUnit,stsSetStatusUnit,perPartyList
-func	08861f44	cmpSetStatusPersonaId	reader	refs=mmpMemberWork,stsStatusUnit,stsSetStatusUnit
+func	08861f44	cmpSetStatusPersonaId	reader	refs=fldLocation,stsStatusUnit,stsSetStatusUnit
 func	08862060	stsSetSelectedPartyUnit	reader	refs=stsSetPartyUnit,stsStatusUnitFlag
 func	088620a8	stsSetSelectedPartyUnitNop	stub	prev=stsSetSelectedPartyUnit
 func	088620b0	stsPreviewPartyEquip	reader	refs=sysGameWork,perPartyList,shopDrawSell
 func	088620f0	cmpGetPersonaCompat	reader	refs=datCharTable
 func	08862160	cmpEquipUpdateListUpdate	caller	caller=cmpEquipUpdateList;role=update
-func	088625a0	cmpSetStatusMember	reader	refs=mmpMemberWork,stsStatusUnit,stsSetStatusUnit
-func	088626d0	cmpSetStatusPersona	reader	refs=mmpMemberWork,stsStatusUnit,stsSetStatusUnit
+func	088625a0	cmpSetStatusMember	reader	refs=fldLocation,stsStatusUnit,stsSetStatusUnit
+func	088626d0	cmpSetStatusPersona	reader	refs=fldLocation,stsStatusUnit,stsSetStatusUnit
 func	08862824	cmpSetStatusPersonaNop	stub	prev=cmpSetStatusPersona
 func	0886282c	cmpSetStatusPersonaNopB	stub	prev=cmpSetStatusPersona
 func	08862834	cmpSetStatusPersonaNopC	stub	prev=cmpSetStatusPersona
@@ -1525,7 +1525,7 @@ func	08862e1c	cmpConsumableToggleModeNop	stub	prev=cmpConsumableToggleMode
 func	08862e24	stsSetupDemonPreNop	stub	next=stsSetupDemon
 func	08862e2c	mmpAnalyzeLoadEnemyEntry	reader	refs=mmpAnalyzeLoadEnemy,frmConvertModelClut,drawSetPictureClut
 func	088630e4	mmpAnalyzeGetListValue	reader	refs=mmpAnalyzeDrawDemonFrames,mmpAnalyzeDrawEntryList,mmpAnalyzeInit
-func	088630fc	mmpAnalyzeGetEntryRec	reader	refs=mmpAnalyzeInit,mmpAnalyzeMain,mmpAnalyzeRecBuf
+func	088630fc	mmpAnalyzeGetEntryRec	reader	refs=mmpAnalyzeInit,mmpAnalyzeMain,fldLocation
 func	0886336c	stsSetupDemon	reader	
 func	088636bc	cmpGetAnalyzeEntryCount	stub	refs=cmpAnalyzeEntryCount,cmpAnalyzeInit
 func	088636c8	itemFindArcanaByIndex	reader	refs=mmpAnalyzeDrawContractList
@@ -1776,8 +1776,8 @@ func	08869550	menuCheckCancel	reader	refs=btlActRunTurn
 func	088695b4	menuCheckSquare	reader	refs=mmpMemberMain,mmpAnalyzeMain
 func	08869618	menuCheckTriangle	reader	refs=mmpMemberMain,mmpAnalyzeBattleMain
 func	0886967c	menuCheckPadRepeat	reader	refs=sysPadCheckRepeat,menuCheckCancel
-func	088696e0	menuGetCursorRepeat	stub	refs=menuCursorRepeat
-func	088696ec	menuSetCursorRepeat	stub	refs=menuCursorRepeat
+func	088696e0	menuGetCursorRepeat	stub	refs=fldLocation
+func	088696ec	menuSetCursorRepeat	stub	refs=fldLocation
 func	088696f8	menuGetBlinkColor	reader	
 func	08869790	menuGetBlinkColorCalc	neighbour	neighbour=menuGetBlinkColor;role=calc
 func	08869828	menuGetBlinkColorWait	neighbour	neighbour=menuGetBlinkColor;role=wait
@@ -1802,10 +1802,10 @@ func	0886b4e0	fontDrawNumberDraw	neighbour	neighbour=fontDrawNumber;role=draw
 func	0886b66c	fontDrawNumber	reader	refs=fontDrawStr,qstDrawDecimal,qstShopDraw
 func	0886b830	menuMoveStart	reader	refs=cmpItemInitMoves,ttlInitWork
 func	0886b91c	menuPanelMoveInit	reader	
-func	0886ba04	menuGetSubPanelOn	stub	refs=menuSubPanelOn
+func	0886ba04	menuGetSubPanelOn	stub	refs=menuBgWork
 func	0886ba10	menuGetSubPanelOnUpdate	neighbour	neighbour=menuGetSubPanelOn;role=update
 func	0886bab4	menuGetMoneyShownSet	neighbour	neighbour=menuGetMoneyShown;role=set
-func	0886bad0	menuGetMoneyShown	stub	refs=menuMoneyShown,menuDrawMoney
+func	0886bad0	menuGetMoneyShown	stub	refs=menuBgWork,menuDrawMoney
 func	0886badc	menuGetMoneyWinWork	reader	refs=menuMoneyWinWork
 func	0886bae8	menuGetMoneyDelta	stub	refs=menuMoneyDelta
 func	0886baf4	menuMoneyWinStart	reader	refs=sysCallbackAdd,sysCallbackCheck
@@ -1813,7 +1813,7 @@ func	0886bb38	menuSetMoneyDelta	reader
 func	0886bb44	menuCheckCanPay	reader	
 func	0886bb94	menuApplyMoneyDelta	reader	
 func	0886bc68	menuCountMoneyDelta	reader	refs=sysWaitFrame
-func	0886bf30	menuSetSubPanelOn	reader	refs=menuSubPanelOn,cmpTopUpdate,cmpItemUpdate
+func	0886bf30	menuSetSubPanelOn	reader	refs=menuBgWork,cmpTopUpdate,cmpItemUpdate
 func	0886bf4c	menuSetBgOn	reader	refs=menuBgOn,menuBgCells,rand
 func	0886c034	menuGetBgOn	stub	refs=menuBgOn
 func	0886c040	menuClearBarMoves	reader	refs=memset,menuBarMoves,cmpRetireUpdate
@@ -1880,7 +1880,7 @@ func	0886de88	menuMoveUpdate	reader
 func	0886dfd0	menuGetCharName	reader	refs=sysGameWork,datGetName
 func	0886e010	menuListMove	reader	
 func	0886e0f0	menuListMovePage	reader	
-func	0886e200	menuUpdateCursorRepeat	reader	refs=menuCursorRepeat
+func	0886e200	menuUpdateCursorRepeat	reader	refs=fldLocation
 func	0886e228	menuSetStripShown	reader	
 func	0886e234	menuGetStripShown	reader	
 func	0886e240	menuStripRandomize	reader	refs=j_rand,width
@@ -1898,8 +1898,8 @@ func	0886e66c	menuDrawNoticeWindow	reader	refs=sysModeTitle
 func	0886ea28	menuClearSavedCursors	reader	refs=zeroes,sysModeTitle
 func	0886ea88	menuGetPartyIndex	reader	refs=perPartyList,sysGameWork
 func	0886eb18	menuDrawVBar	reader	
-func	0886ec40	menuListMoveWrap	reader	refs=menuListMove,menuCursorRepeat,qstEventSceneAddUpdate
-func	0886ed7c	menuListMoveWrapPress	reader	refs=menuCursorRepeat
+func	0886ec40	menuListMoveWrap	reader	refs=menuListMove,fldLocation,qstEventSceneAddUpdate
+func	0886ed7c	menuListMoveWrapPress	reader	refs=fldLocation
 func	0886ef50	menuListMoveWrapPress2	reader	refs=menuListMoveWrapPress
 func	0886f108	menuWinOpen	reader	
 func	0886f1cc	menuWinSetUpdate	reader	
@@ -1939,7 +1939,7 @@ func	08872cc0	j_menuDrawPersonalityFrame	stub	refs=menuDrawPersonalityFrame
 func	08872cc8	menuDrawPersonalityFrameArg100	stub	refs=menuDrawPersonalityFrame
 func	08872cd0	menuDrawLine	reader	refs=btlCmdMenuTopDraw,ttlDraw
 func	08872d00	menuWinResetCursorRepeatProc	caller	caller=menuWinResetCursorRepeat;role=proc
-func	08872ec0	menuWinResetCursorRepeat	reader	refs=menuCursorRepeat,sysGetPadHeld,ttlUpdateExtraWinSelect
+func	08872ec0	menuWinResetCursorRepeat	reader	refs=fldLocation,sysGetPadHeld,ttlUpdateExtraWinSelect
 func	08872f18	menuWinResetCursorRepeatProcB	neighbour	neighbour=menuWinResetCursorRepeat;role=proc
 func	088730b0	ttlDrawLogo	reader	refs=ttlLogoPosTable,ttlColorTable,ttlFlashColorTable
 func	08873b18	ttlDrawLogoArg1	stub	refs=ttlDrawLogo
@@ -1958,7 +1958,7 @@ func	08875b64	menuDialogDraw	reader	refs=menuDialogState,menuDialogText,menuDial
 func	08875ebc	menuDrawFadeBox	reader	refs=ttlQuestNetDraw,shopFeeDraw,cdsDraw
 func	088763b4	qstPhaseListDrawBar	reader	refs=qstPhaseListDraw,drawCmdCreatePolyG4,qstPhaseListTable
 func	08876678	evtSelectDrawBox	reader	refs=evtSelectDrawList,drawCmdCreatePolyG4,ttlLogoColorTable
-func	08876da0	evtSelectDrawList	reader	refs=evtSelectCount,evtSelectTexts,evtSelectCursor
+func	08876da0	evtSelectDrawList	reader	refs=fldLocation
 func	08877004	menuMesBandUpdate	reader	refs=menuMesBandWork,drawCmdCreatePolyG4
 func	088772ec	menuDrawSkillListFrame	stub	refs=mmpAnalyzeSkillListMove,cmpPersonaWork
 func	0887779c	j_menuDrawSkillListFrame	stub	refs=menuDrawSkillListFrame
@@ -2003,8 +2003,8 @@ func	0887c0c8	cmpInitSubMenuListArgProc	neighbour	neighbour=cmpInitSubMenuListAr
 func	0887c224	cmpInitSubMenuListArg98	stub	refs=cmpInitSubMenuList
 func	0887c22c	cmpInitSubMenuListArgProcB	neighbour	neighbour=cmpInitSubMenuListArg98;role=proc
 func	0887c3b0	cmpTopWaitOpen	runtime	refs=cmpTopInit,cmpTopUpdate
-func	0887c40c	cmpTopWaitOpenBarsDrop	runtime	refs=cmpTopInitBarsDrop,sysModeRequest,cmpTopUpdate
-func	0887c4a0	cmpTopWaitOpenBarsIn	runtime	refs=cmpTopInitBarsIn,sysModeRequest,cmpTopUpdate
+func	0887c40c	cmpTopWaitOpenBarsDrop	runtime	refs=cmpTopInitBarsDrop,fldLocation,cmpTopUpdate
+func	0887c4a0	cmpTopWaitOpenBarsIn	runtime	refs=cmpTopInitBarsIn,fldLocation,cmpTopUpdate
 func	0887c534	cmpTopUpdate	runtime	refs=menuWinTable
 func	0887c964	cmpTopDraw	runtime	refs=menuWinOpen,cmpTopInit,cmpTopInitBarsDrop
 func	0887cb34	cmpSkillWaitOpen	runtime	refs=menuWinOpen,cmpSkillInit,cmpSkillDraw
@@ -2104,7 +2104,7 @@ func	08880c6c	menuGetPartyStatusParam	stub	refs=menuPartyStatusParam,menuPartySt
 func	08880c78	menuSetPartyStatusParam	stub	refs=menuPartyStatusParam
 func	08880c84	menuSetPartyStatusValue	reader	refs=menuClearPartyStatusValueB
 func	08880ca8	menuGetPartyStatusValue	reader	refs=menuClearPartyStatusValueB
-func	08880cd0	menuGetPartyStatusShown	stub	refs=menuPartyStatusShown,menuDrawBattlePartyStatus
+func	08880cd0	menuGetPartyStatusShown	stub	refs=menuBgWork,menuDrawBattlePartyStatus
 func	08880cdc	menuClearBattlePartyFlag	stub	refs=menuBattlePartyFlag
 func	08880ce8	menuClearBattlePartyFlagSet	neighbour	neighbour=menuClearBattlePartyFlag;role=set
 func	08880cf8	menuGetBattlePartyStatusSetValue	stub	
@@ -2125,7 +2125,7 @@ func	08881c30	menuPartyPanelsStartEnter	reader	refs=cmpConsumableInit,cmpSkillIn
 func	08881da0	sysModeBattleInit	caller	caller=sysModeBattle;role=init
 func	08881dcc	btlCmdMenuOpenTopProc	caller	caller=btlCmdMenuOpenTop;role=proc
 func	08881df4	menuSetPartyStatusShownProc	neighbour	neighbour=menuSetPartyStatusShown;role=proc
-func	08881e20	menuSetPartyStatusShown	reader	refs=btlCmdMenuPersonaInit,menuPartyStatusShown,menuPartyPanels
+func	08881e20	menuSetPartyStatusShown	reader	refs=btlCmdMenuPersonaInit,menuBgWork,menuPartyPanels
 func	08881f1c	menuSetPartyStatusShownSet	neighbour	neighbour=menuSetPartyStatusShown;role=set
 func	08881f5c	menuSetPartyStatusShownSetB	neighbour	neighbour=menuSetPartyStatusShown;role=set
 func	08881f88	menuSetPartyStatusShownSetC	neighbour	neighbour=menuSetPartyStatusShown;role=set
@@ -2144,7 +2144,7 @@ func	08883044	menuResetBattlePartyStatus	reader	refs=menuResetWork,menuDrawBattl
 func	08883144	menuResetBattlePartyStatusProc	neighbour	neighbour=menuResetBattlePartyStatus;role=proc
 func	08883210	evtSelectWaitPartyMovesProc	neighbour	neighbour=evtSelectWaitPartyMoves;role=proc
 func	08883374	evtSelectWaitPartyMoves	reader	refs=evtSelectOpenMesBox,menuUpdateBarMoves,sysWaitFrame
-func	088834c0	menuSetPartyStatusShownWait	reader	refs=menuPartyStatusShown,menuPartyPanels,menuSetPartyStatusShown
+func	088834c0	menuSetPartyStatusShownWait	reader	refs=menuBgWork,menuPartyPanels,menuSetPartyStatusShown
 func	0888361c	menuInitBattlePartyStatus	reader	refs=sysModeBattle,menuBattlePartyStatusBuf,perPartyList
 func	088837ac	menuResetFacilityPartyStatus	reader	refs=menuResetWork,menuDrawFacilityPartyStatus
 func	088838bc	menuSetFacilityPartyStatusMode	reader	refs=perPartyList
@@ -2328,7 +2328,7 @@ func	08899888	mmpStartLoadDistrict	reader	refs=fileBnpStartLoadWithFunc,mmpLoadD
 func	088998f8	mmpFreeLoadWork	reader	refs=mmpLoadWork,mmpMapPictures
 func	08899a14	mmpModePartyMove	reader	refs=mmpModeFuncTable,evtGetPartyMoveState,menuSetPartyMoveStatusMode
 func	0889a43c	mmpDistrictMenuInit	reader	refs=mmpModeDistrictMenu,mmpDistrictList,mmpMemberWinWork
-func	0889a70c	mmpDistrictWinDecide	reader	refs=mmpDistrictWinUpdate,sysModeRequest,eflwEventId
+func	0889a70c	mmpDistrictWinDecide	reader	refs=mmpDistrictWinUpdate,fldLocation
 func	0889ad48	mmpDrawFacilitySelect	reader	refs=mmpInitWork
 func	0889c290	mmpModeInit	reader	refs=mmpModeFuncTable,drawFadeWait,sysReopenPack
 func	0889c458	mmpModeLoadDistrict	reader	refs=mmpModeFuncTable,mmpDistrictLoadTable,mmpDistrictFileIdTable
@@ -2370,13 +2370,13 @@ func	0889ff7c	sysAddItemCount	reader	refs=sysGameWork,sysItemRecTable,btlAddItem
 func	088a0200	sysCheckItemCountAdd	reader	
 func	088a03a8	fldCmdRTNNKMProc	caller	caller=fldCmd_RTNNKM;role=proc
 func	088a0448	fldRequestDungeon	reader	refs=fldCmd_DUNG_t3,floor
-func	088a048c	mmpRequestBranchEvent	reader	refs=eflwBranchIndex,eflwEventId,sysModeRequest
+func	088a048c	mmpRequestBranchEvent	reader	refs=fldLocation
 func	088a04c8	fldCmdSHOPMENUSet	caller	caller=fldCmd_SHOPMENU;role=set
 func	088a04d8	mmpSetCursorSpot	reader	refs=fldCmd_SYMBOL_SET,mmpCursorSpot,mmpSpots
-func	088a0568	fldRequestCityMap	reader	refs=sysModeRequest,sysModeTable,mmpEnter
+func	088a0568	fldRequestCityMap	reader	refs=fldLocation,sysModeTable,mmpEnter
 func	088a062c	mmpSaveCursorSpot	reader	refs=fldCmd_MOVIE2MMP_t3,mmpCursorSpot,fldLocation
 func	088a06ac	fldRequestCityMapNop	stub	prev=fldRequestCityMap
-func	088a06b4	casRunModePrompt	reader	refs=sysModeRequest
+func	088a06b4	casRunModePrompt	reader	refs=fldLocation
 func	088a0878	fldPlayEncounterTransitionArg0Arg1	stub	refs=fldPlayEncounterTransition
 func	088a0884	casUpdateWipe	reader	
 func	088a0a88	casLoadTextures	reader	refs=casTextures
@@ -2644,28 +2644,28 @@ func	088d18e0	evtAtexStart	reader	refs=fldCmd_ATEXRUN
 func	088d19d0	evtAtexUpdate	reader	refs=evtDraw,fldGetTexPagePicture
 func	088d1d44	evtAtexSetTable	reader	refs=evtAtexInit
 func	088d1ec0	evtAtexInit	reader	refs=evtWorkInit
-func	088d2070	dbgEventSelectInit	reader	refs=dbgMenuUpdate,dbgEventSelect,eflwEventId
-func	088d20b4	evtMesFadeReset	reader	refs=evtMesFadeBuf,evtMesFadeOut
+func	088d2070	dbgEventSelectInit	reader	refs=dbgMenuUpdate,dbgEventSelect,fldLocation
+func	088d20b4	evtMesFadeReset	reader	refs=fldLocation
 func	088d20e0	evtMesClearChars	reader	refs=memset,evtWork
-func	088d20f8	evtClearMesBandActive	stub	refs=evtMesBandActive,menuMesBandUpdate
+func	088d20f8	evtClearMesBandActive	stub	refs=fldLocation,menuMesBandUpdate
 func	088d2104	evtMesAddChar	reader	refs=evtMesTextDraw,evtMesTextShowGlyph,free
 func	088d226c	evtSelectOpenMesBox	reader	refs=evtSelectYesNo,evtSelectList
 func	088d241c	evtPicAlloc	reader	refs=evtWork,evtPicInit,evtWorkInit
 func	088d24ac	evtWorkFree	reader	refs=sysMemFree,sysModeEvent,dbgEventSelect
 func	088d2610	evtWorkFreeMes	reader	refs=sysModeFieldInit,evtMesDraw,evtWork
-func	088d2648	eflwRunBranchEvent	reader	refs=sysGameMainLoop,sysRequestPrepare,eflwEventId
-func	088d2768	evtMesResetFadeOut	reader	refs=evtMesFadeOut,evtMesFadeOutCount,evtMesFadeOutAlpha
+func	088d2648	eflwRunBranchEvent	reader	refs=sysGameMainLoop,sysRequestPrepare,fldLocation
+func	088d2768	evtMesResetFadeOut	reader	refs=fldLocation
 func	088d2780	evtResetPartyPanelDelay	reader	refs=sysModeFieldInit,evtUpdatePartyPanel
 func	088d278c	evtSelectInit	reader	refs=evtMesCtrl_Select,evtSelectYesNo,evtSelectList
-func	088d28fc	evtSelectStartOpen	reader	refs=evtSelectAnim,evtSelectLayout
+func	088d28fc	evtSelectStartOpen	reader	refs=fldLocation
 func	088d2a78	evtSelectStartClose	reader	refs=evtSelectStartOpen
-func	088d2bcc	evtSelectWaitOpen	reader	refs=sysWaitFrame,evtSelectAnim,evtSelectStartOpen
-func	088d2c08	evtSelectWaitClose	reader	refs=evtSelectCancelled,evtSelectCursorSprite,evtSelectCursorFade
-func	088d2cfc	evtSelectEnd	reader	refs=evtSelectCancelled,evtSelectOn
+func	088d2bcc	evtSelectWaitOpen	reader	refs=sysWaitFrame,fldLocation,evtSelectStartOpen
+func	088d2c08	evtSelectWaitClose	reader	refs=fldLocation
+func	088d2cfc	evtSelectEnd	reader	refs=fldLocation
 func	088d2d20	evtPicDrawSet	caller	caller=evtPicDraw;role=set
 func	088d2d30	evtMesStartFadeOut	rule	
-func	088d2d40	evtMesApplyFadeOut	reader	refs=evtMesFadeOut
-func	088d2d90	evtSelectDrawPrompt	reader	refs=evtSelectPrompt,fontDrawStr,qstPhaseCreateDraw
+func	088d2d40	evtMesApplyFadeOut	reader	refs=fldLocation
+func	088d2d90	evtSelectDrawPrompt	reader	refs=fldLocation,fontDrawStr,qstPhaseCreateDraw
 func	088d2dec	evtWaitReturnTitle	reader	refs=ttlSetReturnFlag,evtDrawReturnLabel
 func	088d2e58	evtDrawReturnLabel	reader	refs=evtWaitReturnTitle,evtReturnLabelTimer,evtReturnLabelFrames
 func	088d2f44	evtRequestReturnTitle	reader	refs=ttlSetReturnFlag
@@ -2674,16 +2674,16 @@ func	088d2f84	evtSetAltPicMode	reader
 func	088d2fd4	evtWorkAllocMes	reader	refs=sysModeFieldInit,evtWork,sysMemZalloc
 func	088d301c	evtUpdatePartyPanel	reader	refs=sysModeFieldInit,fldCmd_FADESET_t2,cmbPlayerBusy
 func	088d30cc	evtMesBoxClose	reader	
-func	088d30dc	evtMesCancelFadeOut	reader	refs=evtMesFadeOut,evtMesDrawChars
-func	088d3108	evtMesDrawChars	reader	refs=evtWork,fontDrawStr,evtMesFadeOut
-func	088d324c	evtMain	reader	refs=sysModeEvent,dbgEventSelect,evtMesFadeOut
+func	088d30dc	evtMesCancelFadeOut	reader	refs=fldLocation,evtMesDrawChars
+func	088d3108	evtMesDrawChars	reader	refs=evtWork,fontDrawStr,fldLocation
+func	088d324c	evtMain	reader	refs=sysModeEvent,dbgEventSelect,fldLocation
 func	088d36b4	evtWorkInit	reader	refs=sysMemZalloc,sysModeEvent,dbgEventSelect
 func	088d3f04	sysModeEvent	reader	
 func	088d3f34	dbgEventSelect	reader	
 func	088d4144	evtDraw	reader	refs=evtWorkInit,evtWorkFree,mapDrawModel
 func	088d43a4	evtMesDraw	reader	refs=evtWorkFreeMes,evtWork,evtMesDrawChars
-func	088d44f0	evtSelectYesNo	reader	refs=evtSelectTexts,evtSelectOpenMesBox,evtSelectStartOpen
-func	088d49fc	evtSelectList	reader	refs=evtSelectTexts,evtSelectYesNo
+func	088d44f0	evtSelectYesNo	reader	refs=fldLocation,evtSelectOpenMesBox,evtSelectStartOpen
+func	088d49fc	evtSelectList	reader	refs=fldLocation,evtSelectYesNo
 func	088d4f34	eflwInitFlags	reader	refs=sysGameResetState,sysGameWork
 func	088d50c8	eflwRestoreEventId	reader	refs=sysGameMainLoop,sysGameWork,evtWorkInit
 func	088d50fc	evtPicInit	reader	refs=evtWorkInit,evtPicAlloc
@@ -2760,7 +2760,7 @@ func	088d997c	evtMesWinUpdate	reader
 func	088da4f0	evtSelectInitWork	reader	refs=evtSelectWork,evtWorkInit,evtInitScriptWork
 func	088da57c	evtSelectInitWorkInit	neighbour	neighbour=evtSelectInitWork;role=init
 func	088da654	evtSelectUpdateSet	neighbour	neighbour=evtSelectUpdate;role=set
-func	088da664	evtSelectUpdate	reader	refs=evtSelectCursor,evtSelectCancelled,menuCheckCanPay
+func	088da664	evtSelectUpdate	reader	refs=fldLocation,menuCheckCanPay
 func	088daaa4	evtSelectClearFlag	reader	refs=evtSelectWork,fldCmd_ClearSelectFlag
 func	088daab4	scrInitWork	runtime	refs=fldCmdTable
 func	088dac38	scrSetProcFlagGet	neighbour	neighbour=scrSetProcFlag;role=get
@@ -3053,7 +3053,7 @@ func	088df544	fldCmd_FADEOUTSIDE	psx	psx=ep_proto:829ca22c:187
 func	088df55c	fldCmd_FADEWAIT	psx	psx=ep_proto:829ca2ac:188
 func	088df598	fldCmd_PlayEventSe	reader	refs=fldCmdTable,sndPlayEventSe
 func	088df5c8	fldCmd_PlayEventSoundVol	reader	refs=fldCmdTable,sndPlayEventSoundVol
-func	088df634	fldCmd_LoadEventBanks	reader	refs=fldCmdTable,sndLoadEventBanks,eflwEventId
+func	088df634	fldCmd_LoadEventBanks	reader	refs=fldCmdTable,sndLoadEventBanks,fldLocation
 func	088df668	fldCmd_BGMLOADSet0	reader	
 func	088df674	fldCmdTableProcId156	table	table=fldCmdTable;slot=156;role=proc
 func	088df728	fldCmd_FadeEventSound	reader	refs=fldCmdTable,sndFadeEventSound,scrGetArgValue
@@ -3137,7 +3137,7 @@ func	088e107c	fldCmd_KILLAMAP	twin	twin=088f1e00
 func	088e10a8	fldCmd_YK_EFC_STP	psx	psx=ep_proto:829cb6f4:251
 func	088e10d8	fldCmd_WHITEOUTEND	stub	table=fldCmdTable;slot=264
 func	088e10e0	fldCmd_CHARAPRI	twin	twin=088f1e64
-func	088e1124	fldCmd_SetBranchIndex	reader	refs=fldCmdTable,eflwBranchIndex
+func	088e1124	fldCmd_SetBranchIndex	reader	refs=fldCmdTable,fldLocation
 func	088e113c	fldCmd_BANKLOAD	psx	psx=ep_proto:829c6ff4:51
 func	088e1170	fldCmd_CHARASET	psx	psx=ep_proto:829c7048:52
 func	088e13b0	fldCmd_EVENTON	psx	psx=ep_proto:829c7ee0:72
@@ -3226,14 +3226,14 @@ func	088e708c	shopSetEventFileFlagSet	neighbour	neighbour=shopSetEventFileFlag34
 func	088e70a8	shopSetEventFileFlag34	stub	refs=shopEventFileFlag34,shopLoadForEvent
 func	088e70b4	shopSetEventFileFlag30	stub	refs=shopEventFileFlag30,shopLoadForEvent
 func	088e70c0	shopSetEventFileFlag2c	stub	refs=shopEventFileFlag2c,shopLoadForEvent
-func	088e70cc	shopLoadForEvent	runtime	refs=fldCmd_SHOPLOAD,eflwEventId,eflwBranchIndex
+func	088e70cc	shopLoadForEvent	runtime	refs=fldCmd_SHOPLOAD,fldLocation
 func	088e73c8	fldRequestShop	reader	refs=sysRequestKind,fldCmd_SHOP
 func	088e7428	fldRequestShopProc	neighbour	neighbour=fldRequestShop;role=proc
 func	088e74a8	sysRequestCasino	reader	refs=sysRequestKind,fldCmd_CASINO
 func	088e74b8	sysRequestCasinoSet	neighbour	neighbour=sysRequestCasino;role=set
 func	088e74dc	eflwDisableExitMap	reader	refs=fldCmd_KILLAMAP,sysRequestClearFlagB,eflwRequestExitMap
 func	088e74ec	eflwRequestExitMap	reader	refs=evtMain,sysRequestClearFlagB,eflwBranchTable
-func	088e7680	eflwGetBranchEntry	reader	refs=eflwBranchIndex,eflwBranchTable
+func	088e7680	eflwGetBranchEntry	reader	refs=fldLocation,eflwBranchTable
 func	088e7728	sysRunRequest	reader	refs=evtMain,cmbUpdateScript,sysRequestKind
 func	088e7a18	evtInitScriptWork	reader	
 func	088e7b48	evtInitBgWork	reader	refs=evtWorkInit,dbgEditorInit,evtPoolInit
@@ -3734,7 +3734,7 @@ func	08902954	btlRotateFormationPos	reader	refs=SetRotMatrixY,ApplyMatrixSV,Push
 func	08902a24	btlCompareId	reader	refs=qsort,btlLoadPartyPersonaModels
 func	08902a40	btlPlaceFormationUnits	reader	refs=btlPartyRec,btlRotateFormationPos,frmFindUnitByChar
 func	08902c84	btlSaveMemberFlags	reader	refs=btlEventMemberIds,btlSavedMemberFlags,btlRestoreMemberFlags
-func	08902d28	btlInitScreen	reader	refs=btlBgColor,sysModeBattle,sysModePrev
+func	08902d28	btlInitScreen	reader	refs=btlBgColor,sysModeBattle,fldLocation
 func	08902e48	btlSetQuoteUnitFirst	reader	refs=btlSelectQuoteUnit,btlUpdateSeq
 func	08902e54	btlSetQuoteUnitNext	reader	refs=btlSelectQuoteUnit
 func	08902e60	btlSelectQuoteUnit	reader	refs=btlWinQuoteUnit
@@ -3796,7 +3796,7 @@ func	08904fb0	btlPlayQuote	reader	refs=btlWinQuoteUnit,btlStartQuoteTable
 func	08905454	btlPlayEscapeQuote	reader	refs=btlPlayQuote,btlPlayEscape
 func	0890545c	btlPlayWinQuote	reader	refs=btlPlayQuote,sysModeBattle
 func	08905464	btlPlayStartQuote	reader	refs=btlPlayQuote,btlPlayIntro
-func	0890546c	btlPlayIntro	reader	refs=btlPhase,sysModeCurrent,btlDrawScene
+func	0890546c	btlPlayIntro	reader	refs=btlPhase,fldLocation,btlDrawScene
 func	089057a8	btlPlayDefeat	reader	refs=btlPhase,btlGameOver
 func	089058fc	btlInitEventStart	reader	refs=btlEcmCheckStartTrigger,btlPhase,btlEventStartMemberIds
 func	08905c90	sysModeBattle	reader	
@@ -4056,7 +4056,7 @@ func	089155e0	frmFindModelSlotByStateCalc	neighbour	neighbour=frmFindModelSlotBy
 func	08915634	frmFindModelSlotById	reader	
 func	0891568c	sysModeBattleProcB	caller	caller=sysModeBattle;role=proc
 func	0891570c	btlLoadPartyModelsProc	neighbour	neighbour=btlLoadPartyModels;role=proc
-func	089157d0	btlLoadPartyModels	reader	refs=btlInitUnits,sysPartyIds,frmAllocModelSlot
+func	089157d0	btlLoadPartyModels	reader	refs=btlInitUnits,fldLocation,frmAllocModelSlot
 func	08915bc8	frmFindModelSlotByIdNop	stub	prev=frmFindModelSlotById
 func	08915bd0	frmLoadModelCb	reader	refs=frmLoadModel,fileBnpGetEntry,drawLoadPicture
 func	08915eec	frmGetModelLoaded	stub	refs=frmModelLoaded,frmLoadModelCb
@@ -4099,7 +4099,7 @@ func	08918090	btlFreeEncounterResClearFieldCProc	neighbour	neighbour=btlFreeEnco
 func	089180b0	btlFreeEncounterResClearField2C	stub	
 func	089180b8	btlFreeEncounterResSetField2C	stub	
 func	089180c4	btlFreeEncounterResSetFieldCProc	neighbour	neighbour=btlFreeEncounterResSetField2C;role=proc
-func	08918504	sysCheckPartyLeader	reader	refs=sysPartyIds,sysPartyCount
+func	08918504	sysCheckPartyLeader	reader	refs=fldLocation
 func	08918558	sysCheckPartyLeaderProc	neighbour	neighbour=sysCheckPartyLeader;role=proc
 func	08918604	sysCheckPartyLeaderProcB	neighbour	neighbour=sysCheckPartyLeader;role=proc
 func	08918658	sysCheckPartyLeaderLoad	neighbour	neighbour=sysCheckPartyLeader;role=load
@@ -5486,7 +5486,7 @@ func	08969b18	btlEcmFindWait	reader
 func	08969b94	btlEcmLookupCharId	reader	refs=btlEcmResolveCharId,btlEcmCharIdTable
 func	08969c54	btlEcmFindTriggers	reader	refs=btlEcmTriggerTable
 func	08969ce0	btlEcmEnablePartyTrigger	reader	refs=btlEcmCheckTriggers,sysModeBattle
-func	08969cf8	btlEcmRequestEndEvent	reader	refs=sysModeBattle,sysModeRequest,sysModePrev
+func	08969cf8	btlEcmRequestEndEvent	reader	refs=sysModeBattle,fldLocation
 func	08969d8c	btlEcmCheckPartyMask	reader	refs=btlEcmCheckTriggers
 func	08969e58	btlEcmSetUnitPositions	reader	
 func	0896a07c	btlEcmLoadEntry	reader	
@@ -5519,7 +5519,7 @@ func	0896afd0	btlEcmCmdMload	reader	refs=fldCmd_MLOAD
 func	0896b00c	btlEcmPlayDemonSe	reader	refs=channel
 func	0896b078	btlEcmCheckSeLoaded	reader	
 func	0896b0d0	btlEcmStopDemonSe	reader	refs=channel,btlEcmPlayDemonSe
-func	0896b108	btlEcmCmdEvent	reader	refs=fldCmd_EVENT_t1,sysModePrev
+func	0896b108	btlEcmCmdEvent	reader	refs=fldCmd_EVENT_t1,fldLocation
 func	0896b144	btlEcmCheckCameraMove	reader	
 func	0896b168	btlEcmCheckCameraTurn	reader	
 func	0896b18c	btlEcmCmdHiki	reader	refs=fldCmd_HIKI_t1,btlEcmCheckCameraMove
@@ -5775,7 +5775,7 @@ func	08976ab8	comCmd_FEARMES	table
 func	08976bf4	comCmd_CLS	table	
 func	08976d30	comCmd_MXCNTJMP	psx	psx=tm/src/com/com.c
 func	08976eb0	comClearCmdWork	reader	refs=comInit,zeroes,comCmdTargetBuf
-func	08976f08	comResetCmdFlags	reader	refs=comCmdRandFlag,comCmdConfigFlag,comCmdPartyCase
+func	08976f08	comResetCmdFlags	reader	refs=comCmdWork
 func	08976f34	comCheckTargetListed	reader	
 func	08976f98	comCheckTargetListedCalc	neighbour	neighbour=comCheckTargetListed;role=calc
 func	08976fc0	comCheckTargetListedLoad	neighbour	neighbour=comCheckTargetListed;role=load
@@ -5839,11 +5839,11 @@ func	08979bb0	comResetSelWin_0	reader	refs=comResetSelWin,comStartScriptTask
 func	08979bd4	comOpenSelWin	reader	refs=comOpenCselWin,comOpenEselWin,comOpenPselWin
 func	08979c40	comClearSelWin_0	reader	refs=comClearSelWin
 func	08979c6c	comClearSelWin_1	reader	refs=comClearSelWin
-func	08979c98	comOpenEselWin	reader	refs=comCmd_ESELDST,comCmdRecFlag
+func	08979c98	comOpenEselWin	reader	refs=comCmd_ESELDST,comCmdWork
 func	08979e44	comOpenEselWinNop	stub	prev=comOpenEselWin
 func	08979e4c	comEselWinFuncId0	reader	refs=comEselWinFuncTable,comEselWinFuncId1,emtMoveCamera
 func	08979f0c	comEselWinFuncId1	stub	table=comEselWinFuncTable;slot=1
-func	08979f14	comEselWinDecideConfig	reader	refs=comEselWinFuncTable,comCmdConfigFlag,comSelWinDecide
+func	08979f14	comEselWinDecideConfig	reader	refs=comEselWinFuncTable,comCmdWork,comSelWinDecide
 func	08979f64	comEselWinFuncTableProcId3	table	table=comEselWinFuncTable;slot=3;role=proc
 func	08979f84	comEselWinFuncId4	stub	table=comEselWinFuncTable;slot=4
 func	08979f90	comEselWinFuncId5	stub	table=comEselWinFuncTable;slot=5
@@ -5855,7 +5855,7 @@ func	0897a0f0	comPselWinConfirm	reader	refs=comPselWinFuncTable,comSelWinDecideN
 func	0897a150	comPselWinClose	reader	refs=comPselWinFuncTable,comClearSelWin_1
 func	0897a17c	btlGetPartyBuf	reader	refs=btlPartyBuf,btlPartySelWinGrow,btlPartySelWinSync
 func	0897a188	comPselWinReset	reader	refs=sysModeBattle,comPselWinWork
-func	0897a1f0	comOpenPselWin	reader	refs=comCmd_PSELDST,btlPartyBuf,comCmdRecFlag
+func	0897a1f0	comOpenPselWin	reader	refs=comCmd_PSELDST,btlPartyBuf,comCmdWork
 func	0897a558	comPselWinOpen	reader	refs=comPselWinFuncTable,btlPartySelSetMode,emtMoveCamera
 func	0897a890	comPselWinDecide	reader	refs=comPselWinFuncTable,btlPartySelWinCheckIdle,comSelWinDecide
 func	0897abf0	comPselWinUndo	reader	refs=comPselWinFuncTable,sndPlaySe
@@ -5868,10 +5868,10 @@ func	0897ad64	comCselWinFuncId4	reader	refs=comCselWinFuncTable,comCselWinFuncId
 func	0897ad90	comCselWinFuncId5	stub	table=comCselWinFuncTable;slot=5
 func	0897ad98	comCselWinFuncTableProcId6	table	table=comCselWinFuncTable;slot=6;role=proc
 func	0897adb4	comGetCselWinFlags	reader	refs=comCselWinFlags,btlChoiceWinDraw
-func	0897adc0	comOpenCselWin	reader	refs=comCmd_CSELDST,emtFaceWindow,comCmdIdFlag
+func	0897adc0	comOpenCselWin	reader	refs=comCmd_CSELDST,emtFaceWindow,comCmdWork
 func	0897b144	comBuildUnitLists	reader	refs=comUnitLists,frmUnitWork,comStartScriptTask
 func	0897b244	comCompareUnitListMaxCalc	neighbour	neighbour=comCompareUnitListMax;role=calc
-func	0897b2ec	comCompareUnitListMax	reader	refs=comCmd_INTJMP,btlPartyRec,comCmdIdFlag
+func	0897b2ec	comCompareUnitListMax	reader	refs=comCmd_INTJMP,btlPartyRec,comCmdWork
 func	0897b434	comResetUnitObjs	reader	refs=comEselWinFuncId0,comPselWinClose,comPselWinOpen
 func	0897b45c	comCmdREACTRECProcB	caller	caller=comCmd_REACTREC;role=proc
 func	0897b480	comGetUnitCmdList	reader	refs=comOpenCselWin,btlPartyRec
@@ -5885,7 +5885,7 @@ func	0897b824	btlEcmSetUnitStatusAnimProc	neighbour	neighbour=btlEcmSetUnitStatu
 func	0897b8d4	btlEcmSetUnitStatusAnimRetSet	neighbour	neighbour=btlEcmSetUnitStatusAnimRet0;role=set
 func	0897b8e8	btlEcmSetUnitStatusAnimRet0	stub	prev=btlEcmSetUnitStatusAnim
 func	0897b8f0	btlEcmSetUnitStatusAnimNop	stub	prev=btlEcmSetUnitStatusAnim
-func	0897b8f8	comGetTargetUnits	reader	refs=comCmdRandFlag,comCmd_FSPOTON
+func	0897b8f8	comGetTargetUnits	reader	refs=comCmdWork,comCmd_FSPOTON
 func	0897bfc0	comInitUnitLists	reader	refs=comBuildUnitLists,frmUnitWork,comUnitLists
 func	0897c0c0	comInitUnitListsProc	neighbour	neighbour=comInitUnitLists;role=proc
 func	0897c294	comCmdLOADEVEProc	caller	caller=comCmd_LOADEVE;role=proc
@@ -6060,18 +6060,18 @@ func	0898122c	evtGetCurPlaceName	reader	refs=sysGameWork
 func	089812ac	fldGetRoomMapName	reader	refs=qstMapNames,mapGetRoomId,fldDrawPlaceName
 func	089812dc	qstGetMapName	reader	
 func	089812f8	fldGetMapBgmId	reader	refs=fldMapBgmTable,sndRequestEventSound
-func	089813ac	fldTimerTick	reader	refs=fldTimerStop,fldTimerFrames
+func	089813ac	fldTimerTick	reader	refs=fldTimerStop,fldLocation
 func	08981404	fldTimerStop	runtime	refs=fldCmd_StopTimer
 func	08981410	fldPauseTimer	reader	refs=fldTimerRunning,fldStartTimer
 func	08981420	fldStartTimer	reader	refs=fldTimerRunning
-func	08981430	fldGetTimerFrames	reader	refs=fldTimerFrames
+func	08981430	fldGetTimerFrames	reader	refs=fldLocation
 func	0898143c	fldTimerStartMove	reader	refs=fldStartEditPos,qstTriggerPosExit,fldDebugWarp
 func	08981578	fldTimerUpdateMove	reader	refs=menuMoveUpdate,fldTimerMove,fldTimerFlag
 func	089815dc	fldTimerDraw	runtime	
 func	08981894	encGetStepRate	stub	refs=encStepRate
 func	089818a0	fldInitPlayerPos	reader	
 func	08981950	fldMapMarkCell	reader	refs=fldMapWork,fldMapBits
-func	08981ae8	fldMarkPlayerCell	reader	refs=fldMapMarkCell,fldMapCellWidth,fldWarp
+func	08981ae8	fldMarkPlayerCell	reader	refs=fldMapMarkCell,fldLocation,fldWarp
 func	08981ba0	cmbDrawMap	reader	
 func	08982b60	fldSwapPrimBuf	reader	refs=fldDraw,fldMapViewDraw,fldWarpFadeIndex
 func	08982cd0	fldMapViewDraw	reader	refs=sysCallbackAdd,fldMapViewInit,fldEndMapView
@@ -6123,7 +6123,7 @@ func	0898b2c8	cmbRestoreMapWork	reader	refs=cmbMapWork
 func	0898b324	fldClearFloorVisited	reader	refs=fldEnterMap,floor
 func	0898b354	menuDrawAreaMapCalc	caller	caller=menuDrawAreaMap;role=calc
 func	0898b3b8	fldGetFloorInfo	reader	refs=fldSelectFloorStep,fldSetFloor,menuWinUpdateMap
-func	0898b6ac	fldUpdateFloorVisited	reader	refs=fldStartEditPos,floor,fldCurMapBuf
+func	0898b6ac	fldUpdateFloorVisited	reader	refs=fldStartEditPos,floor,fldLocation
 func	0898b888	fldFindFloorEntry	reader	refs=fldSetFloor,fldStepFloor,cmbMapWork
 func	0898b9e4	fldUpdateMapVisit	reader	refs=fldLoadMap,fldEnterMap,sysModeFieldIndex
 func	0898c138	sysRunRequestLoad	caller	caller=sysRunRequest;role=load
@@ -6190,7 +6190,7 @@ func	08990e48	cmbStartScript	reader	refs=scrStartProcByName,cmbWaitFade,fldReloa
 func	08990ff0	cmbTurnCamera	reader	refs=fldCmd_CAMERA_t2
 func	08991098	cmbMoveCenter	reader	refs=fldCmd_CENTER_t2,fldInitPlayerValueB
 func	0899110c	cmbFocusChara	reader	refs=fldCmd_FOCUS_t2,cmbFocusOffsetTable,cmbMoveCenter
-func	0899120c	cmbRequestMmap	reader	refs=fldCmd_MMAP,sysModeRequest
+func	0899120c	cmbRequestMmap	reader	refs=fldCmd_MMAP,fldLocation
 func	08991254	cmbSetView	reader	refs=fldCmd_SETVIEW_t2
 func	0899130c	cmbSetFree	reader	refs=fldCmd_SETFREE_t2
 func	0899132c	cmbClearFree	reader	refs=fldCmd_UNFREE_t2
@@ -6207,7 +6207,7 @@ func	089913cc	cmbStartZoom	reader	refs=cmbUpdateZoom
 func	089913f0	cmbClearZoom	reader	
 func	0899140c	cmbUpdateZoom	reader	refs=sceGumPerspective,sceGumScale
 func	08991518	cmbGetZoom	reader	
-func	08991538	cmbRequestBattle	reader	refs=sysModeRequest,fldSetBattleField,fldLocation
+func	08991538	cmbRequestBattle	reader	refs=fldLocation,fldSetBattleField
 func	08991590	cmbLoadScriptCb	reader	refs=cmbLoadScript,fileBnpGetEntry
 func	08991638	cmbGetScriptSpecial	reader	refs=sysRequestClear
 func	08991644	cmbSetMapBit	reader	refs=fldCheckMapBit,fldWarpFade
@@ -6228,7 +6228,7 @@ func	089931fc	cmbRunExit	reader	refs=exit,fldWarpFade,fldSetReturnLocation
 func	08993a40	cmbRunExitEntry	reader	refs=cmbRunExit,exit,cmbLoadScript
 func	08993b6c	cmbCheckWallExit	reader	refs=cmbRunExitEntry
 func	089940cc	cmbCheckFloorEvent	reader	refs=cmbCheckMapHit,sysGameWork,cmbStartFallEffect
-func	08995208	cmbCheckFrontEvent	reader	refs=cmbCheckMapHit,fldPlayerDir,fldCheckItemTaken
+func	08995208	cmbCheckFrontEvent	reader	refs=cmbCheckMapHit,cmbPlayerSprPos,fldCheckItemTaken
 func	0899697c	cmbGetMapFileFlag	reader	refs=cmbLoadMapFiles,cmbLoadMapEntry
 func	08996988	cmbLoadMapFiles	reader	refs=cmbLoadMapEntry,cmbLoadMapDataCb,fldEnterMap
 func	08996a40	cmbLoadMapFilesNop	stub	prev=cmbLoadMapFiles
@@ -6516,7 +6516,7 @@ func	089b4e60	evtTkEffectStart	reader	refs=fldCmd_TK_EFECT,evtPoolAlloc,evtTkEff
 func	089b5090	evtTkEffectStop	runtime	refs=fldCmd_StopTkEffect
 func	089b50d4	evtTkEffectLoad	stub	refs=fileBnpStartLoadAt,evtTkEffectBnpTable
 func	089b519c	evtTkEffectCreate	reader	refs=fileBnpStartLoadAt,evtTkEffectBnpTable,evtTkEffectLoadFile
-func	089b5320	fldGetMemberRec	reader	refs=btlMemberRecTable,fldCmd_CheckMemberFlag,fldCmd_RTNNKM
+func	089b5320	fldGetMemberRec	reader	refs=fldLocation,fldCmd_CheckMemberFlag,fldCmd_RTNNKM
 func	089b5354	fldGetMemberRecCalc	neighbour	neighbour=fldGetMemberRec;role=calc
 func	089b5450	fldGetMemberRecUpdate	neighbour	neighbour=fldGetMemberRec;role=update
 func	089b55ec	fldCheckActRoll	reader	refs=fldCmd_GETACT,sysGameWork,sysRandSeeded
@@ -6788,7 +6788,7 @@ func	089d7750	shopFeeListInput	reader	refs=shopFeeInitList,menuListMoveWrapPress
 func	089d7c40	shopFeeInitList	reader	refs=shopFeeInit,fldLocation,shopFeeInputFuncTable
 func	089d7d4c	shopFeeInit	reader	refs=shopFeeInputState,shopFeeInput
 func	089d8040	shopFeeDraw	reader	refs=shopFeeInit,shopFeeInputState,shopFeeInputFuncTable
-func	089d8d34	shopFeeRunInit	reader	refs=shopFeeRunState,mmpAnalyzeRecBuf
+func	089d8d34	shopFeeRunInit	reader	refs=shopFeeRunState,fldLocation
 func	089d903c	shopFeeInputMesUpdate	reader	refs=evtMesWinCreate,shopFeeInput
 func	089d910c	shopFeeListMesInit	reader	
 func	089d9234	shopFeeRunDraw	reader	refs=shopFeeRunInit,shopFeeRunState,shopFeeInputFuncTable
@@ -6818,7 +6818,7 @@ func	089da1e8	shopEndWarpInit	reader	refs=fldRequestShop
 func	089da268	shopEndWarpUpdate	reader	refs=cmbNameFlag,fldRequestShop
 func	089da304	shopSetsumeiInit	reader	
 func	089da348	shopNoItemInit	reader	refs=shopSellOpenUpdate
-func	089da38c	shopEndInit	reader	refs=fldCmdNameWork,menuMoneyWinStartClose,fldRequestShop
+func	089da38c	shopEndInit	reader	refs=fldLocation,menuMoneyWinStartClose,fldRequestShop
 func	089da404	shopHit2Update	reader	refs=cmbNameFlag
 func	089da4dc	shopRefreshPartyStats	stub	refs=datRefreshMemberStats,sysGameWork
 func	089da540	shopHit2UpdateNop	stub	prev=shopHit2Update
@@ -6834,7 +6834,7 @@ func	089da688	menuDrawAmount	reader	refs=shopDrawBuy,shopDrawSell,shopDrawOneTim
 func	089daa4c	shopGetPictureSlotGet	neighbour	neighbour=shopGetPictureSlot;role=get
 func	089daa64	shopGetPictureSlot	reader	refs=shopPictureSlots,fclSummonDraw,fclPersonaStockDraw
 func	089daa7c	shopFreePictures	reader	refs=shopPictureId
-func	089dab44	shopFacilityMain	reader	refs=shopFacilityTable,sysGameResetStateValueB,shopFreePictures
+func	089dab44	shopFacilityMain	reader	refs=shopFacilityTable,fldLocation,shopFreePictures
 func	089dac7c	shopLoadPicture	reader	refs=shopInitWork,shopPictureId
 func	089dadf4	shopSetListArrows	reader	refs=shopDrawListArrows,shopBuyInput,shopSellInput
 func	089dae08	shopSetCountArrows	reader	refs=shopDrawCountArrows,casExchangeInput
@@ -6895,7 +6895,7 @@ func	089defe4	shopBuyWaitDecide	reader
 func	089df108	shopBuyOpenInit	reader	
 func	089df240	shopBuyInput	reader	
 func	089df6f4	shopBuyInit	reader	refs=shopBuyRunState,shopBuyInput,shopBuyStartDecide
-func	089dfdb0	shopSellBuildList	reader	refs=mmpAnalyzeRecBuf,sysGetItemCount,shopSellInputPosTable
+func	089dfdb0	shopSellBuildList	reader	refs=fldLocation,sysGetItemCount,shopSellInputPosTable
 func	089dffc8	shopSellRunState	reader	refs=fldRequestShop
 func	089e00bc	shopSellStartInit	reader	
 func	089e00c4	shopSellStartUpdate	reader	
@@ -7168,7 +7168,7 @@ func	08a02a04	cdsPlayStopCdInit	reader
 func	08a02a50	cdsPlayStopCdUpdate	reader	
 func	08a02a74	cdsPlayInit	reader	
 func	08a02de0	stsSetupPersona_0	reader	
-func	08a03390	fclPersonaSwapClearWork	reader	refs=mmpMemberWork,fclPersonaSwapInit
+func	08a03390	fclPersonaSwapClearWork	reader	refs=fldLocation,fclPersonaSwapInit
 func	08a035ec	fclPersonaSwapInit	reader	refs=stsStatusUnit
 func	08a03660	fclPersonaSwapMain	reader	refs=main
 func	08a0371c	fclPersonaSwapStartInit	reader	refs=fclPersonaSwapStateTable,fclPersonaSwapSelectText,fclPersonaSwapDraw
@@ -7192,7 +7192,7 @@ func	08a058bc	fclPersonaSwapListInit	reader	refs=fclPersonaSwapStateTable
 func	08a05c8c	fclPersonaSwapListUpdate	reader	refs=fclPersonaSwapStateTable
 func	08a064d0	fclPersonaSwapStatusUpdate	reader	refs=fclPersonaSwapStateTable,fclPersonaSwapStatusInit,stsUpdateSkillCursor
 func	08a06c18	stsSetupPersona_1	reader	
-func	08a071c8	fclPersonaDeleteClearWork	reader	refs=zeroes,fclPersonaDeleteHeldList,mmpMemberWork
+func	08a071c8	fclPersonaDeleteClearWork	reader	refs=zeroes,fclPersonaDeleteHeldList,fldLocation
 func	08a073e4	fclPersonaDeleteInit	reader	refs=stsStatusUnit,fclPersonaDeleteIndex,fclPersonaDeleteClearWork
 func	08a07440	fclPersonaDeleteMain	reader	refs=main,fclPersonaDeleteNextState
 func	08a074fc	fclPersonaDeleteOpenInit	reader	refs=fclPersonaDeleteOpenUpdate,fclPersonaDeleteListBuilt,fclPersonaDeleteDraw
@@ -7268,9 +7268,9 @@ func	08a10060	ttlMessageInit	reader	refs=ttlMessageWork,qstGetTextBuf,qstGetSpea
 func	08a105dc	ttlGetMessageWork	reader	refs=ttlMessageWork
 func	08a105e8	ttlMessageDrawPrompts	reader	refs=ttlMessageWork,ttlMessageDraw
 func	08a10838	ttlMessageFree	reader	refs=ttlMessageWork
-func	08a1088c	ttlTextListBuild	reader	refs=ttlMessageUpdateInput,sysTaskWork,ttlTextListBuf
+func	08a1088c	ttlTextListBuild	reader	refs=ttlMessageUpdateInput,ttlMessageWork,ttlTextListBuf
 func	08a11374	ttlNameEntryConfirm	reader	refs=sysGameWork,evtSelectYesNo,datGetName
-func	08a11cdc	ttlMessageSetKeyText	reader	refs=ttlMessageUpdateInput,qstGetTextBuf,ttlCursorBuf
+func	08a11cdc	ttlMessageSetKeyText	reader	refs=ttlMessageUpdateInput,qstGetTextBuf,ttlMessageWork
 func	08a120c8	ttlMessageUpdateInput	reader	refs=ttlMessageCheckFieldFilled,ttlYesNoChoiceTable
 func	08a139e8	ttlMessageEnd	reader	refs=ttlMessageRun,ttlNameEntryRun,menuUpdateBarMoves
 func	08a14360	ttlMessageRun	reader	refs=ttlMessageInit
@@ -7825,12 +7825,12 @@ func	08a49828	fldGetQuestChunkMapFloor	reader	refs=fldQuestChunkMapFloor
 func	08a49834	fldFindQuestChunkValue	reader	refs=sysSetBattleEncounter,fldPlayMapBgm,fldSetQuestChunkValue
 func	08a499cc	qstGetBgmId	stub	refs=qstBgmId,fldPlayMapBgm
 func	08a499d8	fldCheckQuestBattleChunk	reader	refs=sysModeBattle,fldStoreReturnPosValueB,fldGetQuestChunkKind
-func	08a49a40	fldFreeStartEvent	reader	refs=fldDataBuf,utlZallocWork,sysModeRequest
+func	08a49a40	fldFreeStartEvent	reader	refs=fldDataBuf,utlZallocWork,fldLocation
 func	08a49ae0	fldFreeStartEventProc	neighbour	neighbour=fldFreeStartEvent;role=proc
 func	08a49b20	fldSetupQuestPackBuild	caller	caller=fldSetupQuestPack;role=build
 func	08a4ae38	fldLoadQuest	reader	refs=fldParseQuestChunks,fldResetQuestState,sysModeFieldInit
 func	08a4aef4	fldSetupQuestPack	reader	refs=fldPackHdrTable,utlZallocWork,fldStartQuest
-func	08a4cc08	sysReturnToField	reader	refs=sysModeBattle,fldSetupQuestPack,sysModeRequest
+func	08a4cc08	sysReturnToField	reader	refs=sysModeBattle,fldSetupQuestPack,fldLocation
 func	08a4cc38	fldSetReturnLocation	reader	
 func	08a4cd34	fldStartQuest	reader	refs=fldLoadQuest,floor,fldReturnMapFloor
 func	08a4cf04	fldInitQuest	reader	refs=fldDataBuf,utlZallocWork,qstGetQuestData
@@ -8013,7 +8013,7 @@ func	08a572fc	menuStaffCreditDrawCallback	reader	refs=menuStaffCreditMain,sysCal
 func	08a574dc	menuStaffCreditMain	reader	refs=sysModeNewGame,dbgBattleInit,menuStaffCreditTable
 func	08a57d70	menuStaffCreditUpdateParticles	reader	refs=menuStaffCreditMain,sysGetFrameInterval,sysPadGetAnalogX
 func	08a5859c	dbgEditorFree	reader	refs=dbgEditorUpdate
-func	08a58704	dbgEditorInit	reader	refs=dbgEditorFree,dbgEditorUpdate,eflwEventId
+func	08a58704	dbgEditorInit	reader	refs=dbgEditorFree,dbgEditorUpdate,fldLocation
 func	08a589b0	dbgModelMenu	string	str=+:MODEL MENU:+
 func	08a5987c	dbgAttrEditMenuGet	caller	caller=dbgAttrEditMenu;role=get
 func	08a5988c	dbgOfsEditMenuGet	caller	caller=dbgOfsEditMenu;role=get
@@ -8021,7 +8021,7 @@ func	08a5989c	dbgEditSaveEmk	string	str=.emk
 func	08a59a24	dbgEditSaveAtr	string	str=.atr
 func	08a59ba8	dbgEditSaveOfs	string	str=.ofs
 func	08a59d2c	dbgEditSaveHit	string	str=.hit
-func	08a59e98	dbgEditorLoadEvent	reader	refs=dbgEditorInit,eflwEventId,mapGetFiles
+func	08a59e98	dbgEditorLoadEvent	reader	refs=dbgEditorInit,fldLocation,mapGetFiles
 func	08a5a1d4	dbgEditorResetWork	reader	refs=storePsnWork,dbgEditorInit,dbgEditorLoadEvent
 func	08a5a26c	dbgHitDrawLineUpdate	neighbour	neighbour=dbgHitDrawLine;role=update
 func	08a5a2a4	dbgHitDrawLine	reader	refs=gteRtpsMapClip
@@ -23166,7 +23166,7 @@ data	08c4a9ec	mmpFacilitySelectPos_3	reader	refs=mmpFacilitySelectPosPtrs
 data	08c4aa0c	mmpFacilitySelectPos_2	reader	refs=mmpFacilitySelectPosPtrs
 data	08c4aa2c	mmpFacilitySelectPos_1	reader	refs=mmpFacilitySelectPosPtrs
 data	08c4aa4c	mmpFacilitySelectPos_0	reader	refs=mmpFacilitySelectPosPtrs,mmpDrawFacilitySelect
-data	08c4aa6c	mmpFacilityNames	reader	refs=dbgMmpValue,mmpSpotTable
+data	08c4aa6c	mmpFacilityNames	reader	refs=fldLocation,mmpSpotTable
 data	08c4af4c	mmpSpotScriptTable	string	
 data	08c4af64	mmpSpotScript_M601Kamen	string	
 data	08c4afe4	mmpSpotScript_M501Sibui	string	
@@ -23256,7 +23256,7 @@ data	08c4ce36	casSlotRollSpinBufB	accessor	accessor=casSlotRollSpin;role=buf
 data	08c4ce6c	casSlotMainLoopBufD	accessor	accessor=casSlotMainLoop;role=buf
 data	08c4cec8	casSlotMainLoopBufE	accessor	accessor=casSlotMainLoop;role=buf
 data	08c4cf14	casSlotMainLoopBufF	accessor	accessor=casSlotMainLoop;role=buf
-data	08c4cf3c	casSlotTableSettings	reader	refs=casTableNo,casSlotCountWeights
+data	08c4cf3c	casSlotTableSettings	reader	refs=fldLocation,casSlotCountWeights
 data	08c4cf5c	casBingoHelpJackpot_FourthBall	reader	refs=casBingoHelpLines_Jackpot
 data	08c4d030	casBingoHelpTitle_Jackpot	reader	refs=casHelpPageTable_3
 data	08c4d04c	casBingoHelpDoubleUp_Payout	reader	refs=casBingoHelpLines_DoubleUp
@@ -25581,7 +25581,7 @@ data	08c9d4f4	cmbMapBitMask	reader	refs=cmbSetMapBit
 data	08c9d500	cmbMapBitMaskRect	reader	refs=cmbSetMapBitRect
 data	08c9d508	cmbMapBitMaskCell	reader	refs=cmbSetMapCellBits
 data	08c9d518	cmbFloorTrapKinds	reader	refs=floor
-data	08c9d530	cmbSlideDirTable	reader	refs=fldPlayerDir,sysGameWork
+data	08c9d530	cmbSlideDirTable	reader	refs=cmbPlayerSprPos,sysGameWork
 data	08c9d540	cmbSlideStepTable	reader	
 data	08c9d560	cmbGetItemScripts	reader	
 data	08c9d56c	cmbItemFullScripts	reader	
@@ -27274,7 +27274,7 @@ data	08ce55e8	sysDifficulty	reader	refs=sysScaleByDifficulty
 data	08ce55ec	sysBootSaveTextY	reader	refs=saveDrawText,sysTaskBoot
 data	08ce55f0	sysBootSaveTextX	reader	refs=saveDrawText,sysTaskBoot
 data	08ce55f4	sysGameLoopFlag	accessor	accessor=sysGameMainLoop;role=flag
-data	08ce55f8	sysModeRequestCur	reader	refs=sysGameMainLoop,sysModeRequest
+data	08ce55f8	sysModeRequestCur	reader	refs=sysGameMainLoop,fldLocation
 data	08ce55fc	stsSkillRowColor	reader	refs=stsSetSkillRowColor,stsDrawSkillListColor
 data	08ce561c	stsSkillHelpFrame	reader	
 data	08ce5620	stsSkillHelpState	reader	refs=stsSetSkillHelpOpen,stsCheckSkillHelpMoving,stsDrawSkillHelp
@@ -27484,7 +27484,7 @@ data	08cec9fc	bngFrameCount	reader	refs=bngMainLoop,bngMain,bngDrawCards
 data	08ceca00	pkrSkipArmed	reader	refs=pkrState,bngSkipArmed
 data	08ceca02	pkrIdleFrames	reader	refs=pkrState,pkrIdleBanner,pkrStartDeal
 data	08ceca04	pkrCrossErrorLatch	reader	
-data	08ceca08	pkrLuckLevel	reader	refs=pkrTableLuck,casTableNo,datGetMemberLuck
+data	08ceca08	pkrLuckLevel	reader	refs=pkrTableLuck,fldLocation,datGetMemberLuck
 data	08ceca0c	pkrDeckNext	reader	refs=pkrDeck,pkrShuffleDeck,pkrInitDeal
 data	08ceca10	pkrCards	reader	refs=pkrInitDeal,pkrDraw
 data	08ceca70	pkrDrawBuf	accessor	accessor=pkrDraw;role=buf
@@ -27632,7 +27632,7 @@ data	08ceddb8	evtQuakeMove	reader	refs=evtQuakeInit
 data	08ceddbc	evtAtexFrame	reader	refs=evtAtexInit,evtAtexUpdate
 data	08ceddc0	evtAtexWork	reader	refs=evtAtexInit,free,evtAtexStart
 data	08ceddc4	evtAtexBuf	reader	refs=evtAtexInit
-data	08ceddc8	dbgEventSelectMax	reader	refs=dbgEventSelect,eflwEventId
+data	08ceddc8	dbgEventSelectMax	reader	refs=dbgEventSelect,fldLocation
 data	08ceddcc	evtSelectPanelShown	reader	refs=evtSelectOpenMesBox
 data	08ceddd0	evtWorkBuf	accessor	accessor=evtWorkInit;role=buf
 data	08cede08	evtMenuLock	reader	refs=evtMain,evtWorkInit,evtWorkFree
@@ -28001,7 +28001,7 @@ data	08d00710	fldSetupFloorValueD	accessor	accessor=fldSetupFloor;role=value
 data	08d00714	fldSetupFloorBufJ	accessor	accessor=fldSetupFloor;role=buf
 data	08d00715	fldSetupFloorBufK	accessor	accessor=fldSetupFloor;role=buf
 data	08d00724	fldLoadMapFlagC	accessor	accessor=fldLoadMap;role=flag
-data	08d00734	encStepRate	reader	refs=encCount,sysModeFieldInit,encCheckStep
+data	08d00734	encStepRate	reader	refs=fldLocation,sysModeFieldInit,encCheckStep
 data	08d00738	fldUpdatePlayerPosBufF	accessor	accessor=fldUpdatePlayerPos;role=buf
 data	08d00740	fldMapMapObjWork	reader	refs=cmbDrawMovePolyF3,cmbDrawMovePolyF4,cmbDrawMovePolyFT3
 data	08d007b4	sysModeFieldFlag	accessor	accessor=sysModeFieldInit;role=flag
@@ -28391,7 +28391,7 @@ data	08d04fd0	shopFeeBottomMove	reader	refs=shopFeeInit
 data	08d05004	shopFeeListMoves	reader	refs=shopFeeMain,menuMoveUpdate
 data	08d05038	shopFeeListMoves2	reader	refs=shopFeeInit
 data	08d0506c	shopFeeDrawValueD	accessor	accessor=shopFeeDraw;role=value
-data	08d05070	shopFeeRecIndex	reader	refs=shopFeeMain,shopFeeInputFuncTable,mmpAnalyzeRecBuf
+data	08d05070	shopFeeRecIndex	reader	refs=shopFeeMain,shopFeeInputFuncTable,fldLocation
 data	08d05074	shopFeeInitSaveC	accessor	accessor=shopFeeInit;role=save
 data	08d05078	shopFeeInitSaveD	accessor	accessor=shopFeeInit;role=save
 data	08d0507c	shopFeeFlash	reader	refs=menuRunFlashSync,shopFeeMain,shopFeeDraw
@@ -28995,26 +28995,6 @@ data	08d27140	ttlStepCount	reader
 data	08d27144	ttlDoneFlag	reader	
 data	08d27148	ttlMessageResult	reader	refs=ttlMessageRun,ttlNameEntryRun,ttlMessageInit
 data	08d2714c	ttlMessageWork	reader	
-data	08d271ae	ttlStrWork	reader	
-data	08d271bc	ttlStrWorkCopy	reader	
-data	08d271ca	ttlCursorBuf	reader	
-data	08d271cc	ttlCursorKeyFlag	reader	
-data	08d271cd	ttlCursorCodeFlag	reader	
-data	08d271d0	ttlNameEntryConfirmEndC	accessor	accessor=ttlNameEntryConfirm;role=end
-data	08d271d2	ttlCancelBuf	reader	
-data	08d271d4	ttlCancelKeyFlag	reader	
-data	08d271d5	ttlCancelCodeFlag	reader	
-data	08d271d8	ttlNameEntryConfirmEndD	accessor	accessor=ttlNameEntryConfirm;role=end
-data	08d271da	ttlConfirmBuf	reader	
-data	08d271dc	ttlConfirmKeyFlag	reader	
-data	08d271dd	ttlConfirmCodeFlag	reader	
-data	08d271e6	ttlSlotBuf	reader	
-data	08d271fc	ttlSlotWork	reader	
-data	08d27308	sysTaskCount	accessor	accessor=sysTaskRunFrame;role=count
-data	08d2730a	sysTaskBuf	accessor	accessor=sysTaskRunFrame;role=buf
-data	08d27310	ttlMessageCursorBlink	reader	refs=menuUpdateCursorBlink,ttlMessageDraw
-data	08d27314	sysTaskWork	type	type=opnWork8D27314_t
-data	08d27f64	ttlWorkBuf	reader	
 data	08d29b3c	ttlBufTimer	accessor	role=timer
 data	08d29b40	qstSceneNameWork	reader	
 data	08d29b50	qstNpcListArgs	reader	
@@ -31781,69 +31761,6 @@ data	08e55434	evtPicBuf	accessor	accessor=evtPicInit;role=buf
 data	08e55f1c	evtTkEffectBuf	reader	refs=evtTkEffectStop
 data	08e56b9c	btlBgmBase	reader	refs=btlLoadBgm
 data	08e56e2c	fldLocation	reader	refs=floor,fldSaveLocation,sysGameWork
-data	08e56e33	fldMapCellWidth	reader	refs=width
-data	08e56e34	fldMapCellHeight	reader	refs=height
-data	08e56e35	dbgDungeonViewUpdateValueB	accessor	accessor=dbgDungeonViewUpdate;role=value
-data	08e56e78	fldMapBufStorage	reader	refs=fldSetupFloor,fldCurMapBuf
-data	08e57e8c	fldCurMapBuf	reader	refs=fldTempMapBuf,sysGameWork
-data	08e57e94	cmbNameWork	accessor	accessor=cmbLoadFloorDataCb,cmbLoadFloorFiles;role=work
-data	08e57eac	cmbScriptBuf	reader	refs=cmbLoadScript,cmbSetScript,cmbLoadScriptCb
-data	08e57eb0	id	unrecorded	
-data	08e57eb4	cmbBankLoadIndex	reader	
-data	08e57ec4	sysModeRequest	reader	
-data	08e57ec8	sysModeCurrent	reader	
-data	08e57ecc	sysModeCurrentHigh	reader	
-data	08e57ed0	sysModePrev	reader	
-data	08e57f00	fldTimerFrames	reader	refs=fldTimerDraw,sysSplitDigits,sysGameResetState
-data	08e57f1c	sysModeTitleFlagD	accessor	accessor=sysModeTitle;role=flag
-data	08e57f24	btlGameRecs	type	type=btlClearEncounter
-data	08e57f28	btlMemberRecTable	reader	refs=btlGetMemberRec
-data	08e57f30	sysPartyCount	reader	refs=sysUpdatePartyList
-data	08e57f31	sysPartyIds	reader	refs=sysUpdatePartyList
-data	08e57f32	btlClearEncounterFlagB	accessor	accessor=btlClearEncounter;role=flag
-data	08e57f38	encCount	reader	refs=encCheckStep
-data	08e57f3c	sysBattleArea	reader	refs=sysRequestBattle,dbgBattleStart,dbgBattleAreaCursor
-data	08e57f45	sysRequestBattleValueB	accessor	accessor=sysRequestBattle;role=value
-data	08e57f46	btlInitBattleFlagC	accessor	accessor=btlInitBattle;role=flag
-data	08e57f49	btlStartAreaPackLoadEndB	accessor	accessor=btlStartAreaPackLoad;role=end
-data	08e57f4b	btlInitBattleEndB	accessor	accessor=btlInitBattle;role=end
-data	08e57f80	dbgMmpValue	reader	refs=dbgMmpUpdate,dbgMenuValue
-data	08e57f8c	cmpSystemWin	type	type=cmpSystemUpdate
-data	08e57f90	casTableNo	reader	refs=fldCmd_CASINOTBL,pkrMain,pkrTableLuck
-data	08e57f92	eflwEventId	reader	refs=btlEcmCmdEvent,btlEcmRequestEndEvent,sysGameWork
-data	08e57f94	eflwBranchIndex	reader	refs=eflwBranchScriptTable,eflwEventId,sysGameWork
-data	08e57fa0	mapInitDrawValueB	accessor	accessor=mapInitDraw;role=value
-data	08e57fb0	sysGameResetStateValueB	accessor	accessor=sysGameResetState;role=value
-data	08e57ff0	fldCmdNameWork	reader	refs=fldCmd_SHOP,scrStartProcByName
-data	08e58034	cmpSetStatusPersonaIdValueB	accessor	accessor=cmpSetStatusPersonaId;role=value
-data	08e58038	evtSelectCursorSprite	reader	refs=evtSelectInit,evtSelectWaitClose
-data	08e58040	mmpAnalyzeRecBuf	reader	refs=mmpAnalyzeDrawArcanaList,mmpAnalyzeDrawEntryList,mmpAnalyzeInit
-data	08e58042	qstSceneItemInitValueD	accessor	accessor=qstSceneItemInit;role=value
-data	08e58044	qstSceneItemInitBuf	accessor	accessor=qstSceneItemInit;role=buf
-data	08e58240	mmpAnalyzeInitListEndB	accessor	accessor=mmpAnalyzeInitList;role=end
-data	08e58440	evtPressBuf	reader	refs=evtMesWinUpdate,evtSelectEnd,evtSelectList
-data	08e58448	evtSelectActive	reader	refs=evtSelectInit,evtSelectEnd,evtSelectDrawList
-data	08e5844c	evtSelectOn	reader	refs=evtSelectYesNo,evtSelectList,evtSelectEnd
-data	08e58450	evtSelectLayout	reader	refs=evtMesCtrl_Select,puts,evtSelectStartOpen
-data	08e58454	evtSelectCancelled	reader	refs=evtSelectYesNo,evtSelectList,evtSelectWaitClose
-data	08e58458	evtSelectCount	reader	refs=evtSelectYesNo,evtSelectList,evtSelectStartOpen
-data	08e5845c	evtSelectCursor	reader	
-data	08e58460	evtSelectTextRow	reader	refs=evtMesAddChar,evtSelectTexts
-data	08e58464	evtSelectTexts	reader	refs=evtSelectList,memcpy,evtMesAddChar
-data	08e584e4	evtYesNoBuf	accessor	accessor=evtSelectYesNo;role=buf
-data	08e58c64	evtSelectAnim	reader	refs=evtSelectInit,evtSelectStartOpen,evtSelectStartClose
-data	08e58cd0	evtSelectBuf	reader	refs=evtSelectInit
-data	08e59128	evtSelectTextY	reader	refs=evtMesAddChar
-data	08e5912c	evtSelectCursorFade	reader	refs=evtSelectWaitClose,evtSelectInit
-data	08e59130	evtSelectPrompt	reader	refs=evtSelectYesNo,evtSelectList,evtSelectDrawPrompt
-data	08e59134	evtMesFadeBuf	reader	
-data	08e59150	evtMesFadeOut	reader	refs=evtMain,evtMesFadeOutAlpha
-data	08e59154	evtMesFadeOutCount	reader	refs=evtMesFadeOut,evtMesApplyFadeOut
-data	08e59158	evtMesFadeOutAlpha	reader	refs=evtPicDraw,evtMain
-data	08e59160	evtMesBandActive	accessor	accessor=evtClearMesBandActive
-data	08e59164	menuCursorRepeat	reader	refs=menuUpdateCursorRepeat
-data	08e5916c	mmpMemberWork	reader	refs=mmpMemberBattleMain,mmpMemberSetCursor,memset
-data	08e59180	datFlagSkillWork	reader	
 data	08e591d0	stsStatBonus	reader	
 data	08e591e4	menuGaugeAnim	reader	refs=menuGaugeAnimFinish,menuDrawSegmentGauge
 data	08e591e8	evtPicAltPos	reader	refs=evtWorkInit,evtPicPosTable
@@ -31930,9 +31847,6 @@ data	08e622d0	fldPrimPtr	type	type=cmbDrawSprites
 data	08e622d4	menuWinTable	reader	refs=menuWinOpen,menuWinUpdateAll
 data	08e63f54	menuWinCursor	accessor	accessor=menuWinUpdateAll;role=cursor
 data	08e63f58	menuBgOn	reader	refs=menuDrawBackground
-data	08e63f5c	menuMoneyShown	accessor	accessor=cmpStart
-data	08e63f60	menuSubPanelOn	reader	
-data	08e63f68	menuPartyStatusShown	accessor	accessor=btlCmdMenuPersonaInit
 data	08e63f6c	menuBattlePartyFlag	accessor	accessor=menuClearBattlePartyFlag
 data	08e63f70	menuGetBattlePartyStatusValue	accessor	accessor=menuGetBattlePartyStatusSetValue
 data	08e63f78	cmpSkillWinShown	accessor	accessor=cmpSetSkillWinShown
@@ -32329,16 +32243,6 @@ data	08e921ac	btlDrawOrder	reader	refs=btlInitDrawOrder,btlSetDrawOrder,btlClear
 data	08e921b0	btlEffectWork	reader	refs=btlInitEffects
 data	08e921b4	btlEcmWork	reader	refs=btlEcmInit
 data	08e921b8	comCmdTargetBuf	accessor	accessor=comCmd_BWAIT,comCmd_CMNDJMP,comCmd_CSELDST;role=buf
-data	08e921c0	comCmdFlags	reader	refs=comCmd_DLGNGOFF,comCmd_REACTEND,comCmd_CSELDST
-data	08e921c4	comResetLabel	reader	refs=comCmd_FLDRESET,scrGetLabelPtr,comClearCmdWork
-data	08e921c8	comCmdRandFlag	accessor	accessor=comCmd_FSPOTON,comCmd_INTJMP,comCmd_OUT;role=flag
-data	08e921c9	comCmdPartyCase	reader	refs=emtFindPartyCase,comCmd_PADJMP,comCmd_EQUIPJMP
-data	08e921cc	comCmdIdFlag	accessor	accessor=comCmd_CSELDST,comCmd_FSPOTON,comCmd_INTJMP;role=flag
-data	08e921d4	comCmdConfigFlag	reader	refs=comCmd_ESELDST,comCmd_FSPOTON,comCmd_INTJMP
-data	08e921d5	comCmdCardLabel	reader	refs=comCmd_GETCARD,comCmd_BITJMP
-data	08e921d8	comCmdRecFlag	accessor	accessor=comCmd_BWAIT,comCmd_CMNDJMP,comCmd_CSELDST;role=flag
-data	08e921e6	comCheckTargetListedBuf	accessor	accessor=comCheckTargetListed;role=buf
-data	08e921ea	comClearCmdWorkEndB	accessor	accessor=comClearCmdWork;role=end
 data	08e921ec	comUnitLists	reader	refs=comInitUnitLists
 data	08e921f0	comUnitListIds	reader	refs=comUnitLists,comCmd_HEAL
 data	08e92200	comBuildUnitListsValueB	accessor	accessor=comBuildUnitLists;role=value
@@ -32362,15 +32266,6 @@ data	08e9231c	fldCurMapHdr	type	type=fldSetupFloor
 data	08e92324	cmbEffectKind	reader	
 data	08e92328	cmbPlayerBusy	reader	
 data	08e9232c	cmbPlayerSprPos	reader	
-data	08e92334	cmbPlayerSprDepth	reader	
-data	08e92338	cmbPlayerSprOtz	reader	
-data	08e92344	cmbPlayerSprPosArg	reader	
-data	08e92348	cmbPlayerSprAttr	reader	
-data	08e92350	cmbPlayerSprScreen	reader	
-data	08e92364	cmbPlayerSprDir	reader	
-data	08e92368	fldPlayerDir	reader	
-data	08e92370	cmbPlayerSprFlags	reader	
-data	08e92382	cmbPlayerIdleCount	reader	
 data	08e9238c	mapTileAttrBase	reader	refs=mapGetTileAttr
 data	08e92398	fldLoadMapValueE	accessor	accessor=fldLoadMap;role=value
 data	08e9239c	fldPlayerTurnReq	reader	

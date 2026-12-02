@@ -237,7 +237,7 @@ INCLUDE_ASM(qstWaitWarp);
 void menuShowPlaceName(void)
 {
     if (menuPlaceNameShown.shown == 0) {
-        D_08E63F64[0] = 2;
+        menuBgWork.menuWinMode = 2;
         menuPlaceNameShown.shown = 1;
         menuWinModes.mode = 1;
         menuWinModes.offsetX = 0;
@@ -249,7 +249,7 @@ void menuShowPlaceName(void)
         }
         fldTimerStartMove(3);
     } else if (menuPlaceNameShown.x < 0) {
-        D_08E63F64[0] = 2;
+        menuBgWork.menuWinMode = 2;
         menuPlaceNameShown.shown = 1;
         menuWinModes.mode = 1;
         menuWinModes.offsetX = 0;

@@ -42,7 +42,5 @@ extern u8 ttlNameBuf[2048];
 extern s32 ttlStepCount[1];
 extern s32 ttlDoneFlag;
 extern s32 ttlMessageResult;
-extern u8 D_08D272D4[10336];
-extern s32 D_08D29B34[2];
 
 #endif
