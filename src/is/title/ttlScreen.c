@@ -131,7 +131,7 @@ void ttlUpdateParticles(void)
 INCLUDE_ASM(ttlUpdateParticles);
 #endif
 
-void ttlUpdateLogoMoves()
+void ttlUpdateLogoMoves(void)
 {
     s32 a;
     s32 b;
@@ -149,7 +149,7 @@ void ttlUpdateLogoMoves()
 
 #ifdef NON_MATCHING
 /* 4 of 32 words differ: 4 words off: literal symbol names lit_Fm2/D_08C1198C vs .rodata.cst4, plus first float load; void proto fix */
-void ttlUpdateFadeIn()
+void ttlUpdateFadeIn(void)
 {
     f32 step;
     s32 v;
@@ -220,7 +220,7 @@ void ttlUpdateFlash(void)
 INCLUDE_ASM(ttlUpdateFlash);
 #endif
 
-void ttlUpdateCursorMove()
+void ttlUpdateCursorMove(void)
 {
     if (ttlWork->itemMovesFlag != 0) {
         if (menuMoveUpdate(5, &ttlWork->moveC) == 0) {

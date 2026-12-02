@@ -1711,6 +1711,8 @@ typedef struct ttlAddParticleWork_tag {  /* element of menuStaffCreditWork_t at 
     float fade;  /* 2 */
 } ttlAddParticleWork_t;  /* 0x24 */
 
+/* a title layer: sysModeTitle calls layerFuncs[i] each frame while layerFlags[i] == 1 */
+typedef void (*ttlLayerFunc_t)(void);
 
 #ifndef P2_EP
 typedef struct ttlWork_tag {
@@ -1764,14 +1766,19 @@ typedef struct ttlWork_tag {
             u32 itemMovesFlag; /* 4fn rw EP 0x46c (3/3 votes) */
         };
     };
-    u32 initWork; /* 1fn w EP 0xe0 (1/1 votes) */
-    u32 setStepFlag; /* 1fn w EP 0x100 (1/1 votes) */
-    u32 updateParticles; /* 2fn rw EP 0xe8 (1/1 votes) */
-    u32 updateLogoMoves; /* 1fn w EP 0xec (1/1 votes) */
-    u32 updateFadeIn; /* 1fn w EP 0xf0 (1/1 votes) */
-    u32 updateItemMoves; /* 1fn w EP 0xf4 (1/1 votes) */
-    u32 updateFlash; /* 1fn w EP 0xf8 (1/1 votes) */
-    u32 updateCursorMove; /* 2fn rw EP 0xfc (1/1 votes) */
+    union {
+        ttlLayerFunc_t layerFuncs[8];  /* 0x34c set by ttlInitWork */
+        struct {
+            ttlLayerFunc_t initWork;
+            ttlLayerFunc_t setStepFlag;
+            ttlLayerFunc_t updateParticles;
+            ttlLayerFunc_t updateLogoMoves;
+            ttlLayerFunc_t updateFadeIn;
+            ttlLayerFunc_t updateItemMoves;
+            ttlLayerFunc_t updateFlash;
+            ttlLayerFunc_t updateCursorMove;
+        };
+    };
     u32 followCursor; /* 4fn rw EP 0x108 (1/2 votes) */
     u32 modeTitleFlag; /* 1fn rw */
     u32 menuReady; /* 4fn rw EP 0x49c (2/3 votes) */
