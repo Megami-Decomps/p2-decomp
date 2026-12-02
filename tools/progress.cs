@@ -9,7 +9,10 @@
 //                                    commit); --repo, --commit and --date default to GitHub Actions and git
 //     progress badge DIR [--report FILE]
 //                                    DIR/GAME-code.svg and DIR/GAME-functions.svg from the report
-//                                    (default build/progress.json), the same percentages as the site's JSON
+//                                    (default build/progress.json), the same percentages as the site's JSON,
+//                                    plus GAME-KIND-code.svg and GAME-KIND-functions.svg for firmware and middleware
+//
+// Totals are game functions only; the firmware and middleware libraries (units under lib/) have their own.
 //
 // The units are the ones of objdiff.json. A function is in C when the unit's C object defines it without the
 // NAME.NON_MATCHING marker its INCLUDE_ASM brings; a draft is one the source keeps behind #ifdef NON_MATCHING,
@@ -102,7 +105,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or JsonExcept
 
 record Func(string Name, long Size, string State, long Addr = -1);    // State: c, asm or draft
 
-record Unit(string Name, string Category, List<Func> Funcs)
+record Unit(string Name, string Category, string? Kind, List<Func> Funcs)
 {
     public Totals Totals => Totals.Of(Funcs);
 }
@@ -122,9 +125,10 @@ record LibKind(Totals Totals, List<string> Asm);
 
 record Profile(string Name, Totals Totals, int Excluded, List<string> Asm, LibKind Firmware, LibKind Middleware);
 
-record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles)
+record Game(string Id, string Name, bool Verified, bool PrxMatch, List<Unit> Units, List<Profile> Profiles,
+            Totals Firmware, Totals Middleware)
 {
-    public Totals Totals => Totals.Of(Units.SelectMany(u => u.Funcs));
+    public Totals Totals => Totals.Of(Units.Where(u => u.Category != "lib").SelectMany(u => u.Funcs));
 }
 
 static class Measure
@@ -138,12 +142,15 @@ static class Measure
         var names = config.RootElement.GetProperty("progress_categories").EnumerateArray()
                           .ToDictionary(c => c.GetProperty("id").GetString()!, c => c.GetProperty("name").GetString()!);
         var units = new Dictionary<string, List<Unit>>();
+        var kinds = new Dictionary<string, Dictionary<string, string>>();
         foreach (var u in config.RootElement.GetProperty("units").EnumerateArray())
         {
             string full = u.GetProperty("name").GetString()!;
             string game = full.Split('/')[0], name = full[(game.Length + 1)..];
             string category = u.GetProperty("metadata").GetProperty("progress_categories").EnumerateArray()
                                .Select(c => c.GetString()!).First(c => c != game);
+            if (!kinds.TryGetValue(game, out var gameKinds))
+                kinds[game] = gameKinds = LibKinds(root, game);
             var target = new ElfSymbols(Path.Combine(root, u.GetProperty("target_path").GetString()!));
             ElfSymbols? c = u.TryGetProperty("base_path", out var b) ? new ElfSymbols(Path.Combine(root, b.GetString()!)) : null;
             var drafts = new HashSet<string>();
@@ -159,12 +166,15 @@ static class Measure
                 continue;
             if (!units.TryGetValue(game, out var list))
                 units[game] = list = new();
-            list.Add(new Unit(name, category, funcs));
+            list.Add(new Unit(name, category, LibKindOf(gameKinds, game, name, category), funcs));
         }
         return units.Select(kv => new Game(kv.Key, names.GetValueOrDefault(kv.Key, kv.Key),
                                            IsMatch(root, kv.Key, "check.txt", "image: match"),
                                            IsMatch(root, kv.Key, "prx_check.txt", "prx: match"), kv.Value,
-                                           Profiles(root, kv.Key, kv.Value))).ToList();
+                                           Profiles(root, kv.Key, kv.Value),
+                                           Totals.Of(kv.Value.Where(u => u.Kind == "firmware").SelectMany(u => u.Funcs)),
+                                           Totals.Of(kv.Value.Where(u => u.Kind == "middleware").SelectMany(u => u.Funcs))))
+                     .ToList();
     }
 
     static readonly Dictionary<string, Dictionary<string, long>> SymbolCache = new();
@@ -218,11 +228,11 @@ static class Measure
     }
 
     /// The kind of a unit under lib/, or null for a game unit.
-    static string? LibKindOf(Dictionary<string, string> kinds, string game, Unit u)
+    static string? LibKindOf(Dictionary<string, string> kinds, string game, string name, string category)
     {
-        if (u.Category != "lib")
+        if (category != "lib")
             return null;
-        string dir = u.Name.Split('/')[1];
+        string dir = name.Split('/')[1];
         return kinds.TryGetValue(dir, out var kind) ? kind
             : throw new InvalidDataException($"config/{game}/lib_kinds.txt: no kind for lib/{dir}");
     }
@@ -234,8 +244,7 @@ static class Measure
         string dir = Path.Combine(root, "config", game);
         if (!Directory.Exists(dir))
             return result;
-        var kinds = LibKinds(root, game);
-        var sorted = units.SelectMany(u => u.Funcs.Where(f => f.Addr >= 0).Select(f => (Func: f, Kind: LibKindOf(kinds, game, u))))
+        var sorted = units.SelectMany(u => u.Funcs.Where(f => f.Addr >= 0).Select(f => (Func: f, u.Kind)))
                           .OrderBy(x => x.Func.Addr).ToList();
         var starts = sorted.Select(x => x.Func.Addr).ToList();
         foreach (string file in Directory.GetFiles(dir, "profile_*.txt").Order())
@@ -352,11 +361,18 @@ static class Badge
         foreach (var g in doc.RootElement.GetProperty("games").EnumerateArray())
         {
             string id = g.GetProperty("id").GetString()!;
-            File.WriteAllText(Path.Combine(dir, $"{id}-code.svg"),
-                Svg($"{id} code", Report.Percent(g.GetProperty("c_bytes").GetInt64(), g.GetProperty("bytes").GetInt64()) + "%"));
-            File.WriteAllText(Path.Combine(dir, $"{id}-functions.svg"),
-                Svg($"{id} functions", Report.Percent(g.GetProperty("c_functions").GetInt64(), g.GetProperty("functions").GetInt64()) + "%"));
+            WriteGame(dir, id, "", id, g);
+            foreach (string kind in new[] { "firmware", "middleware" })
+                WriteGame(dir, id, kind + "-", $"{id} {kind}", g.GetProperty(kind));
         }
+    }
+
+    static void WriteGame(string dir, string id, string prefix, string label, JsonElement t)
+    {
+        File.WriteAllText(Path.Combine(dir, $"{id}-{prefix}code.svg"),
+            Svg($"{label} code", Report.Percent(t.GetProperty("c_bytes").GetInt64(), t.GetProperty("bytes").GetInt64()) + "%"));
+        File.WriteAllText(Path.Combine(dir, $"{id}-{prefix}functions.svg"),
+            Svg($"{label} functions", Report.Percent(t.GetProperty("c_functions").GetInt64(), t.GetProperty("functions").GetInt64()) + "%"));
     }
 
     static double TextWidth(string text) => text.Sum(c => c < 128 && Widths[c] > 0 ? Widths[c] : 8.0);
@@ -416,6 +432,12 @@ static class Report
                 w.WriteBoolean("image_match", g.Verified);
                 w.WriteBoolean("prx_match", g.PrxMatch);
                 WriteTotals(w, g.Totals);
+                foreach (var (key, t) in new[] { ("firmware", g.Firmware), ("middleware", g.Middleware) })
+                {
+                    w.WriteStartObject(key);
+                    WriteTotals(w, t);
+                    w.WriteEndObject();
+                }
                 w.WriteStartArray("profiles");
                 foreach (var p in g.Profiles)
                 {
@@ -490,9 +512,10 @@ static class Report
         Console.WriteLine("game\tunits\tc_functions\tfunctions\tc_bytes\tbytes\tdrafts\timage\tprx");
         foreach (var g in games)
         {
-            var t = g.Totals;
-            Console.WriteLine($"{g.Id}\t{g.Units.Count}\t{t.CFunctions}\t{t.Functions}\t{t.CBytes}\t{t.Bytes}\t{t.Drafts}\t" +
-                              $"{(g.Verified ? "match" : "unchecked")}\t{(g.PrxMatch ? "match" : "unchecked")}");
+            PrintLine(g.Id, g.Units.Count(u => u.Category != "lib"), g.Totals, g);
+            foreach (var kind in new[] { "firmware", "middleware" })
+                PrintLine($"{g.Id} {kind}", g.Units.Count(u => u.Kind == kind),
+                          kind == "firmware" ? g.Firmware : g.Middleware, g);
         }
         foreach (var g in games)
             foreach (var p in g.Profiles)
@@ -504,6 +527,10 @@ static class Report
                     Console.WriteLine($"{g.Id} {p.Name} profile {key}: {lib.Totals.CFunctions} of {lib.Totals.Functions} functions in C, " +
                                       $"{lib.Totals.CBytes} of {lib.Totals.Bytes} bytes, {lib.Totals.Drafts} drafts");
     }
+
+    static void PrintLine(string name, int units, Totals t, Game g) =>
+        Console.WriteLine($"{name}\t{units}\t{t.CFunctions}\t{t.Functions}\t{t.CBytes}\t{t.Bytes}\t{t.Drafts}\t" +
+                          $"{(g.Verified ? "match" : "unchecked")}\t{(g.PrxMatch ? "match" : "unchecked")}");
 }
 
 static class History
@@ -593,6 +620,10 @@ static class Page
                      $"<div class=\"big\">{P(t.CBytes, t.Bytes)}</div>{Bar(t.CBytes, t.Bytes)}" +
                      $"<p>{N(t.CBytes)} of {N(t.Bytes)} code bytes<br>{N(t.CFunctions)} of {N(t.Functions)} functions " +
                      $"({P(t.CFunctions, t.Functions)})<br>{N(t.Drafts)} non-matching drafts<br>" +
+                     $"firmware: {N(g.Firmware.CBytes)} of {N(g.Firmware.Bytes)} code bytes, " +
+                     $"{N(g.Firmware.CFunctions)} of {N(g.Firmware.Functions)} functions ({P(g.Firmware.CFunctions, g.Firmware.Functions)})<br>" +
+                     $"middleware: {N(g.Middleware.CBytes)} of {N(g.Middleware.Bytes)} code bytes, " +
+                     $"{N(g.Middleware.CFunctions)} of {N(g.Middleware.Functions)} functions ({P(g.Middleware.CFunctions, g.Middleware.Functions)})<br>" +
                      $"PRX {(g.PrxMatch ? "byte-identical" : "not byte-identical")}" +
                      string.Concat(g.Profiles.Select(p => $"<br>{H(p.Name)} profile: {N(p.Totals.CFunctions)} of " +
                          $"{N(p.Totals.Functions)} functions in C ({P(p.Totals.CFunctions, p.Totals.Functions)}), " +
@@ -706,7 +737,8 @@ static class Page
         <p class="muted">commit {commit} &middot; {date}</p>
         <p>Matching C covers a function when the build compiles it from C and the linked image equals the
         original. A non-matching draft is kept in the source behind <code>#ifdef NON_MATCHING</code>; the
-        build takes its assembly, so it counts as asm.</p>
+        build takes its assembly, so it counts as asm. The main totals count game functions only; the
+        firmware and middleware libraries are listed apart.</p>
 
         """;
 
