@@ -35,6 +35,7 @@ tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c     # f.c spl
 tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c --side 40
 tools/bin/match unit is/battle/btlAct                                  # every function, as TSV
 tools/bin/match splice is/battle/btlAct btlSetHexDigits f.c [--nonmatching "why"]
+tools/bin/match m2c is/battle/btlAct btlSetHexDigits                   # m2c output to start a draft from
 ```
 
 `check` compiles the unit into `build/match/` and compares the function's words with the unit's asm
@@ -43,6 +44,10 @@ differences with their relocation symbols, or a side by side view with `--side`.
 definition and the declarations it needs; `splice` puts the definition in place of the function's
 `INCLUDE_ASM` (or its NON_MATCHING block or C definition) and the declarations the unit lacks at its top,
 and with `--nonmatching` wraps the definition in `#ifdef NON_MATCHING`.
+
+`match m2c UNIT FUNC...` prints [m2c](https://github.com/matt-kempster/m2c)'s C for the functions, typed from
+the game's headers, as a starting point. The headers preprocessed into one file are in `build/match/ctx_<game>.c`
+(also a context for other tools). m2c does not decode VFPU instructions.
 
 `include/common.h` brings the struct and enum headers and `include/<game>/globals.h` (data globals with a
 known type). EP builds with `-DP2_EP`.

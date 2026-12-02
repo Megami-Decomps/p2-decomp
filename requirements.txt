@@ -1,3 +1,4 @@
 splat64[mips]==0.50.1
 spimdisasm==1.42.5
 rabbitizer==1.16.2
+m2c @ https://github.com/matt-kempster/m2c/archive/c632946b8cfbe8fce442b522dba92dfa72f1f317.tar.gz

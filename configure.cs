@@ -3,7 +3,7 @@
 //
 //     dotnet configure.cs [-- [is] [ep] [--no-split] [--force-split] [--clean] [--tools-only]]
 //
-// Creates .venv for splat, fetches the tools, splits the original binaries with splat (skipped when its
+// Creates .venv for splat and m2c, fetches the tools, splits the original binaries with splat (skipped when its
 // inputs are unchanged) and writes build.ninja, the linker scripts and objdiff.json. --tools-only stops after the
 // tools, before the original binaries are needed. For the maintainers' tools:
 //     --split-only   fetch and check the tools and inputs and run the split, but write no build files
@@ -132,6 +132,7 @@ static partial class Configure
         if (toolsOnly)
             return 0;
         CheckInputs(games);
+        UseVenv();
         if (!noSplit)
             RunSplits(games, forceSplit);
         if (splitOnly)
@@ -495,14 +496,17 @@ static partial class Configure
         return at < 0 ? text : text[..at] + replacement + text[(at + old.Length)..];
     }
 
+    /// Creates .venv, and installs requirements.txt when it differs from the copy the last install left there.
     static void UseVenv()
     {
         var python = Path.Combine(Venv, "bin", "python");
-        if (File.Exists(python))
+        string requirements = Path.Combine(Root, "requirements.txt"), installed = Path.Combine(Venv, "requirements.txt");
+        if (File.Exists(python) && File.Exists(installed) && File.ReadAllText(installed) == File.ReadAllText(requirements))
             return;
-        RunProcess(new ProcessStartInfo("python3", ["-m", "venv", Venv]), "python3 -m venv");
-        RunProcess(new ProcessStartInfo(python, ["-m", "pip", "install", "-q", "-r", Path.Combine(Root, "requirements.txt")]),
-                   "pip install");
+        if (!File.Exists(python))
+            RunProcess(new ProcessStartInfo("python3", ["-m", "venv", Venv]), "python3 -m venv");
+        RunProcess(new ProcessStartInfo(python, ["-m", "pip", "install", "-q", "-r", requirements]), "pip install");
+        File.Copy(requirements, installed, true);
     }
 
     static void RunSplits(List<Game> games, bool force)
@@ -514,7 +518,6 @@ static partial class Configure
         }).ToList();
         if (todo.Count == 0)
             return;
-        UseVenv();
         var snapshot = new Dictionary<string, (string Digest, DateTime Mtime)>();
         foreach (var game in todo)
         {

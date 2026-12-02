@@ -11,6 +11,8 @@
 //                                       types differ (exit 1)
 //     match includes UNIT               set the unit's #include lines of include/<game>/ headers to the ones
 //                                       declaring the symbols its C uses (splice does this too)
+//     match m2c UNIT FUNC...            m2c's C for the functions, typed from the game's headers (a starting
+//                                       point, not a draft); the preprocessed headers are in build/match/ctx_<game>.c
 //
 // Every function and global is declared in the generated include/<game>/<unit>.h headers. A draft holding a
 // prototype or an extern is refused. check compiles FUNC against its own definition: the header line of
@@ -45,7 +47,7 @@ try
         Console.Error.WriteLine("usage: match check UNIT FUNC [--draft FILE] [--src FILE] [-D NAME] [-n N] [--side [N]]\n" +
                                 "       match unit UNIT [--src FILE] [-D NAME]\n" +
                                 "       match splice UNIT FUNC DRAFT [--nonmatching TEXT] [--src FILE] [--out FILE]\n" +
-                                "       match includes UNIT [--src FILE] | match proto UNIT FUNC FILE");
+                                "       match includes UNIT [--src FILE] | match proto UNIT FUNC FILE | match m2c UNIT FUNC...");
         return 2;
     }
     Directory.SetCurrentDirectory(root);
@@ -56,6 +58,7 @@ try
         "splice" => Commands.Splice(opt),
         "includes" => Commands.SetIncludes(opt),
         "proto" => Commands.ComparePrototype(opt),
+        "m2c" => Commands.RunM2c(opt),
         _ => 2,
     };
 }
@@ -70,6 +73,7 @@ class Options
     public string Command = "", Unit = "", Func = "", Draft = "", Src = "", Nonmatching = "", Out = "";
     public bool HasNonmatching, Asm;
     public List<string> Defines = new();
+    public List<string> Funcs = new();    // m2c: every function named
     public int Shown = 8;
     public int Side = -1;    // -1 off, 0 whole function
 
@@ -106,9 +110,14 @@ class Options
             }
         }
         int want = opt.Command switch { "check" => 2, "unit" => 1, "includes" => 1, "splice" => 3, "proto" => 3, _ => -1 };
+        if (opt.Command == "m2c" && positional.Count >= 2)
+            want = positional.Count;
         if (positional.Count != want)
             return null;
+        opt.Funcs = positional.Skip(1).ToList();
         opt.Unit = positional[0].Trim('/');
+        if (!opt.Unit.Contains('/'))
+            return null;
         if (want >= 2)
             opt.Func = positional[1];
         if (want == 3)
@@ -230,6 +239,56 @@ static class Commands
         return same ? 0 : 1;
     }
 
+    static readonly string[] RegisterNames =
+        "zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp fp ra".Split(' ');
+
+    /// m2c reads named registers; the split writes numbers for the Sony assembler.
+    public static int RunM2c(Options opt)
+    {
+        string game = Headers.GetGame(opt.Unit), dir = $"build/match/m2c/{opt.Unit}";
+        Directory.CreateDirectory(dir);
+        var files = new List<string>();
+        foreach (var func in opt.Funcs)
+        {
+            string asm = $"asm/{game}/nonmatchings/{opt.Unit[(game.Length + 1)..]}/{func}.s";
+            if (!File.Exists(asm))
+                throw new FileNotFoundException($"no asm for {func} in {opt.Unit} ({asm})");
+            string text = Regex.Replace(File.ReadAllText(asm), @"\$(\d+)\b", m => "$" + RegisterNames[int.Parse(m.Groups[1].Value)]);
+            text += GetJumpTables(game, text);
+            text = Regex.Replace(text, @"\blit_Jtbl", "jtbl_");    // m2c finds a jump table by its name
+            files.Add($"{dir}/{func}.s");
+            File.WriteAllText(files[^1], text);
+        }
+        string python = ".venv/bin/python";
+        if (!File.Exists(python) || Build.Run(python, ["-c", "import m2c.main"], quiet: true).Code != 0)
+            throw new FileNotFoundException("no m2c in .venv: run dotnet configure.cs (it installs requirements.txt)");
+        string context = Build.WriteContext(opt.Unit);
+        var (code, _) = Build.Run(python, ["-m", "m2c.main", "-t", "mipsel-gcc-c", "--context", context, .. files], quiet: false);
+        return code == 0 ? 0 : 2;
+    }
+
+    /// The .rodata of each jump table the function reads, from the data asm of the unit that holds it.
+    static string GetJumpTables(string game, string text)
+    {
+        var tables = Regex.Matches(text, @"%hi\((lit_Jtbl\w+)\)").Select(m => m.Groups[1].Value).Distinct().ToList();
+        if (tables.Count == 0)
+            return "";
+        var result = new StringBuilder();
+        foreach (var path in Directory.GetFiles($"asm/{game}", "*.data.s", SearchOption.AllDirectories))
+        {
+            string data = File.ReadAllText(path);
+            foreach (var name in tables.Where(t => data.Contains($"dlabel {t}\n")).ToList())
+            {
+                var block = Regex.Match(data, $@"dlabel {name}\n(.*?)enddlabel {name}", RegexOptions.Singleline);
+                result.Append($"\n.section .rodata\nglabel {name}\n{block.Groups[1].Value}");
+                tables.Remove(name);
+            }
+            if (tables.Count == 0)
+                break;
+        }
+        return result.ToString();
+    }
+
     public static int SetIncludes(Options opt)
     {
         string text = File.ReadAllText(opt.Src);
@@ -288,6 +347,28 @@ static class Build
         AppDomain.CurrentDomain.ProcessExit += (_, _) => File.Delete(obj);    // the disassembler reads it until exit
         File.Delete(obj + ".d");
         return result;
+    }
+
+    /// build/match/ctx_<game>.c: common.h and every header of the game, preprocessed with the unit's flags.
+    public static string WriteContext(string unit)
+    {
+        string game = Headers.GetGame(unit), ctx = $"build/match/ctx_{game}.c";
+        var headers = Directory.GetFiles($"include/{game}", "*.h", SearchOption.AllDirectories).Order(StringComparer.Ordinal).ToList();
+        var newest = headers.Concat(Directory.GetFiles("include", "*.h")).Max(File.GetLastWriteTimeUtc);
+        if (File.Exists(ctx) && File.GetLastWriteTimeUtc(ctx) > newest)
+            return ctx;
+        var (command, cflags, includes) = ReadCcCommand(unit);
+        string src = ctx + ".in";
+        Directory.CreateDirectory(Path.GetDirectoryName(ctx)!);
+        File.WriteAllText(src, "#include \"common.h\"\n" +
+            string.Concat(headers.Select(h => $"#include \"{Path.GetRelativePath($"include/{game}", h)}\"\n")));
+        string compiler = command.Split(' ')[0];
+        string flags = string.Join(' ', (cflags + " " + includes).Split(' ').Where(f => f.StartsWith("-I") || f.StartsWith("-D") && !f.Contains("ASM_DIR")));
+        var (code, output) = Run("/bin/sh", ["-c", $"{compiler} -E -P {flags} -x c {ShellQuote(src)} -o {ShellQuote(ctx)}"], quiet: true);
+        File.Delete(src);
+        if (code != 0)
+            throw new InvalidDataException($"{nameof(WriteContext)}: preprocessing the headers failed\n{output}");
+        return ctx;
     }
 
     /// Warnings that change the object (int/pointer conversions, implicit declarations) on a line of the

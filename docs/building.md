@@ -4,7 +4,7 @@
 
 - Linux x86-64 or WSL2, with 32-bit i386 support (`libc6-i386`) for the Sony assembler.
 - .NET 11 SDK (`dotnet` on `PATH` or in `$DOTNET_ROOT`).
-- Python 3 for splat (configure creates `.venv` itself).
+- Python 3 for splat and m2c (configure creates `.venv` itself).
 - The decrypted `EBOOT.BIN` of each game at `orig/<game>/EBOOT.elf`. `configure.cs` checks its SHA-1.
 
 ## Configure
@@ -14,8 +14,8 @@ dotnet configure.cs
 ```
 
 configure is a .NET 11 file-based app (`dotnet` on `PATH` or in `$DOTNET_ROOT`); its arguments go after
-`--`, as in `dotnet configure.cs -- is --force-split`. It creates `.venv` with splat (`requirements.txt`,
-the only Python in the repo), downloads ninja, objdiff-cli and the pspdev binutils into `tools/bin`, publishes
+`--`, as in `dotnet configure.cs -- is --force-split`. It creates `.venv` with splat and m2c (`requirements.txt`,
+the only Python in the repo; installed again when it changes), downloads ninja, objdiff-cli and the pspdev binutils into `tools/bin`, publishes
 each `tools/<name>.cs` as the native `tools/bin/<name>`, writes `build/<game>/target.bin` (the original relocated to 0x08804000,
 `tools/bin/prx relocate`), splits both games with splat into `asm/` and writes `build.ninja` and
 `objdiff.json`. Pass `is` or `ep` to configure one game. The split runs again only when `config/<game>/` or the split code changes;
