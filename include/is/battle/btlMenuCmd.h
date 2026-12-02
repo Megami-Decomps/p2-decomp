@@ -34,6 +34,7 @@ void btlCmdListHide(void);
 void btlMemberListSetRows(void);
 void btlCmdListInitRows(void);
 void btlMemberListSetCursor(s32 inactive, s32 pos);
+extern btlCmdListCheckFn btlCmdListCheckTable[5];
 extern s32 btlMenuSkillCursorTable[5][3];
 extern s16 btlMenuTargetSkill;
 extern s32 *btlMenuTargetDest;

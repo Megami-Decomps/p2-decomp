@@ -43385,4 +43385,11 @@ typedef struct shopFeeRec_tag {  /* shopFeeTable entry, [73]; mes < 0 ends */
 } shopFeeRec_t;  /* 0xa */
 #endif
 
+typedef s32 (*btlPadCheckFn)(s32 key);
+typedef s32 (*btlCmdListCheckFn)(void);
+typedef s32 (*btlSeqCmdFn)(void);
+typedef s32 (*bjStateFn)(void);
+typedef void (*emtSpotUpdateFn)(emtSpot_t *spot);
+typedef void (*emtSpotFreeFn)(emtSpot_t *spot);
+
 #endif /* P2_STRUCTS_H */

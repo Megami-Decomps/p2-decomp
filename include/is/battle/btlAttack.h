@@ -98,6 +98,7 @@ void btlScaleEffectColor(btlFusionAddLineEffectWork_t *a1, u8 *a2, u32 *a3);
 s32 btlForEachEffect(s16 type, s32 (*func)(btlEffectWork_t *));
 void btlDrawEffects(void *a1, s32 a2);
 s32 btlCheckNoEscapeArea(void);
+extern btlPadCheckFn btlPadCheckTable[3];
 extern s32 (*btlPlayPadSeFunc)(s32 a1);
 extern s32 (*btlPlayPadSeAltFunc)(s32 a1);
 extern btlItemWork_t *btlItemWork;

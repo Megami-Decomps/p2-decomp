@@ -40,6 +40,7 @@ s32 bjUpdateDeal(void);
 void bjApplyAction(s32 a1, bjPlayerB_t *a2);
 s32 bjUpdateActionInput(void);
 extern const s32 bjBetPanelTable;
+extern bjStateFn bjStateTable[12];
 extern s32 (*bjUpdateTable[2])();
 extern sysIntPair_t casSlotDrawPayoutTableBufB[8];
 extern const s32 casSlotTable;

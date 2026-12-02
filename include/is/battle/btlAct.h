@@ -542,6 +542,7 @@ extern u32 btlResultMesTable[9];
 extern u32 btlCharMesNameTable[5];
 extern u32 btlMemberListTable[9];
 extern s32 btlAffinityTable[20];
+extern btlSeqCmdFn btlSeqCmdTable[71];
 extern u8 btlSeqBuf[4];
 extern u8 btlSeqCmdTableRunId16Buf[8];
 extern u8 btlSeqCmdEffectColorTable[3][4];
