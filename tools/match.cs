@@ -11,8 +11,9 @@
 //                                       types differ (exit 1)
 //     match includes UNIT               set the unit's #include lines of include/<game>/ headers to the ones
 //                                       declaring the symbols its C uses (splice does this too)
-//     match m2c UNIT FUNC...            m2c's C for the functions, typed from the game's headers (a starting
-//                                       point, not a draft); the preprocessed headers are in build/match/ctx_<game>.c
+//     match m2c UNIT FUNC...            m2c's C for the functions, typed from the game's headers: a starting point
+//                                       without IDA (with IDA, Hex-Rays after tools/ida_import.py is the default);
+//                                       the preprocessed headers are in build/match/ctx_<game>.c
 //
 // Every function and global is declared in the generated include/<game>/<unit>.h headers. A draft holding a
 // prototype or an extern is refused. check compiles FUNC against its own definition: the header line of
@@ -47,7 +48,8 @@ try
         Console.Error.WriteLine("usage: match check UNIT FUNC [--draft FILE] [--src FILE] [-D NAME] [-n N] [--side [N]]\n" +
                                 "       match unit UNIT [--src FILE] [-D NAME]\n" +
                                 "       match splice UNIT FUNC DRAFT [--nonmatching TEXT] [--src FILE] [--out FILE]\n" +
-                                "       match includes UNIT [--src FILE] | match proto UNIT FUNC FILE | match m2c UNIT FUNC...");
+                                "       match includes UNIT [--src FILE] | match proto UNIT FUNC FILE | match m2c UNIT FUNC...\n" +
+                                "m2c gives a starting draft without IDA; with IDA, start from Hex-Rays after tools/ida_import.py.");
         return 2;
     }
     Directory.SetCurrentDirectory(root);

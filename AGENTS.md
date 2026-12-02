@@ -21,7 +21,7 @@ tools/bin/ninja                # builds both games, fails if either PRX differs
 tools/bin/match check is/<dir>/<unit> <func> [--draft f.c] [--side 40]   # one function, no link
 tools/bin/match unit is/<dir>/<unit>                                      # every function, TSV
 tools/bin/match splice is/<dir>/<unit> <func> f.c [--nonmatching "why"]
-tools/bin/match m2c is/<dir>/<unit> <func>...                             # m2c's C, a starting point
+tools/bin/match m2c is/<dir>/<unit> <func>...                             # m2c's C, a start without IDA
 tools/bin/claim free | list | add WHO <func>... | drop <func>...          # claims.tsv
 tools/bin/objdiff-cli diff -p . -u is/<dir>/<unit> <func>
 ```

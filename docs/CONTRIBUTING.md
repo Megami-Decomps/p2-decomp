@@ -2,30 +2,49 @@
 
 Pick an `INCLUDE_ASM` function in `src/is/`, replace it with C that compiles to the same code, check it
 with `tools/bin/match`, and run `tools/bin/ninja` to confirm the PRX still matches byte for byte.
-See [Building](building.md) for setup.
 
 ## Workflow
 
+1. **Get the game.** Dump your own copy of Innocent Sin (NPJH50329), decrypt its `EBOOT.BIN` and put it at
+   `orig/is/EBOOT.elf` (`orig/ep/EBOOT.elf` for Eternal Punishment, ULJM06081). The repo has no game code or
+   data. [Building](building.md) lists the requirements.
+2. **Configure and build.** `dotnet configure.cs` fetches the tools, splits the game into `asm/` and writes
+   `build.ninja`; `dotnet configure.cs -- is` does IS only. Then `tools/bin/ninja` must pass.
+3. **Import into IDA.** Open `orig/is/EBOOT.elf` in IDA 9 (with the MIPS decompiler) and run File > Script
+   file > `tools/ida_import.py`. It applies the repo's names, structs, enums, prototypes and global types
+   to your database; `--dry-run` counts what would change and writes nothing (usage at the top of the
+   script). Run it again after you pull: it only changes what differs.
+4. **Claim.** `tools/bin/claim free --max-words 40 | head` lists unclaimed functions, smallest first.
+   `tools/bin/claim add YOUR_GITHUB_NAME FUNC` claims one in `claims.tsv` (see Claims below).
+5. **Draft.** Start from the function's Hex-Rays pseudocode in your database and rewrite it as C with the
+   project types (`s32`, `u8`, ...) and the header names into a file, say `f.c`. Without IDA,
+   `tools/bin/match m2c is/battle/btlAct FUNC > f.c` prints [m2c](https://github.com/matt-kempster/m2c)'s C,
+   typed from the same headers, as the starting point.
+6. **Check.** `tools/bin/match check is/battle/btlAct FUNC --draft f.c` prints `match` or the words that
+   differ (`--side 40` for a side by side). Tune until it matches; [matching-idioms.md](matching-idioms.md)
+   has the compiler shapes seen so far.
+7. **Splice.** `tools/bin/match splice is/battle/btlAct FUNC f.c` puts the draft in the unit (a near miss:
+   `--nonmatching "why"`), then `tools/bin/ninja` must pass.
+8. **Open a pull request.** Open it early (a draft pull request is fine) with your `claims.tsv` rows, so
+   others see the claim, and push the matched functions to it. Before review, `tools/bin/claim check --fix`
+   drops your claims of functions now in C.
+
 ```
-dotnet configure.cs && tools/bin/ninja                         # once; needs orig/is/EBOOT.elf
-tools/bin/claim free --max-words 40 | head                     # unclaimed functions, smallest first
-tools/bin/claim add YOUR_GITHUB_NAME btlSetHexDigits           # claim it in claims.tsv
-tools/bin/match m2c is/battle/btlAct btlSetHexDigits > f.c     # a starting point; edit it into a draft
+dotnet configure.cs -- is && tools/bin/ninja
+tools/bin/claim free --max-words 40 | head
+tools/bin/claim add YOUR_GITHUB_NAME btlSetHexDigits
+tools/bin/match m2c is/battle/btlAct btlSetHexDigits > f.c     # only without IDA: Hex-Rays is the default start
 tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c
-tools/bin/match splice is/battle/btlAct btlSetHexDigits f.c    # once it matches (or --nonmatching "why")
-tools/bin/ninja                                                # must stay green
+tools/bin/match splice is/battle/btlAct btlSetHexDigits f.c
+tools/bin/ninja
 ```
 
-Open a pull request with the claim early (a draft pull request is fine) so others see it, and push the
-matched functions to it. [AGENTS.md](../AGENTS.md) has the matching rules (no fakematches, project types, no
-local declarations) and [matching-idioms.md](matching-idioms.md) the compiler shapes seen so far.
-`tools/ida_import.py` applies the repo's names, types and prototypes to your own IDA 9 database of the
-game (usage at its top; `--dry-run` changes nothing).
+[AGENTS.md](../AGENTS.md) has the matching rules: no fakematches, project types, no local declarations.
 
 The headers in `include/` are written by the maintainers' export from their IDA database. When a
-prototype, global or struct member is wrong or missing, change the header in your pull request and say
-so in its description: the maintainers carry the change into their database, or the next export
-overwrites it.
+prototype, global or struct member is wrong or missing, change the header in your pull request and give
+the asm evidence in its description; the maintainers carry the change into their database. For a gap you
+do not fix yourself, open a "Header gap" issue.
 
 ## Claims
 
@@ -78,7 +97,7 @@ tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c     # f.c spl
 tools/bin/match check is/battle/btlAct btlSetHexDigits --draft f.c --side 40
 tools/bin/match unit is/battle/btlAct                                  # every function, as TSV
 tools/bin/match splice is/battle/btlAct btlSetHexDigits f.c [--nonmatching "why"]
-tools/bin/match m2c is/battle/btlAct btlSetHexDigits                   # m2c output to start a draft from
+tools/bin/match m2c is/battle/btlAct btlSetHexDigits                   # m2c's C, a start without IDA
 ```
 
 `check` compiles the unit into `build/match/` and compares the function's words with the unit's asm
@@ -88,8 +107,8 @@ definition and the declarations it needs; `splice` puts the definition in place 
 `INCLUDE_ASM` (or its NON_MATCHING block or C definition) and the declarations the unit lacks at its top,
 and with `--nonmatching` wraps the definition in `#ifdef NON_MATCHING`.
 
-`match m2c UNIT FUNC...` prints [m2c](https://github.com/matt-kempster/m2c)'s C for the functions, typed from
-the game's headers, as a starting point. The headers preprocessed into one file are in `build/match/ctx_<game>.c`
+`match m2c UNIT FUNC...` prints m2c's C for the functions, typed from the game's headers: the starting
+point for those without IDA (Hex-Rays on a database after `tools/ida_import.py` is the default). The headers preprocessed into one file are in `build/match/ctx_<game>.c`
 (also a context for other tools). m2c does not decode VFPU instructions.
 
 `include/common.h` brings the struct and enum headers and `include/<game>/globals.h` (data globals with a
