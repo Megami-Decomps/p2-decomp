@@ -7,6 +7,9 @@
 //                                    and GAME-functions.json (shields.io endpoints) and DIR/history.json,
 //                                    FILE's entries with this commit's added (replacing a rerun of the same
 //                                    commit); --repo, --commit and --date default to GitHub Actions and git
+//     progress badge DIR [--report FILE]
+//                                    DIR/GAME-code.svg and DIR/GAME-functions.svg from the report
+//                                    (default build/progress.json), the same percentages as the site's JSON
 //
 // The units are the ones of objdiff.json. A function is in C when the unit's C object defines it without the
 // NAME.NON_MATCHING marker its INCLUDE_ASM brings; a draft is one the source keeps behind #ifdef NON_MATCHING,
@@ -23,10 +26,11 @@ using System.Text.RegularExpressions;
 
 string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", ".."));
 const string Usage = "usage: progress report [--out FILE]\n" +
-                     "       progress site DIR [--history FILE] [--repo URL] [--commit SHA] [--date ISO-8601]";
+                     "       progress site DIR [--history FILE] [--repo URL] [--commit SHA] [--date ISO-8601]\n" +
+                     "       progress badge DIR [--report FILE]";
 try
 {
-    if (args.Length == 0 || args[0] is not ("report" or "site"))
+    if (args.Length == 0 || args[0] is not ("report" or "site" or "badge"))
     {
         Console.Error.WriteLine(Usage);
         return 2;
@@ -35,9 +39,9 @@ try
     string? dir = null;
     for (int i = 1; i < args.Length; i++)
     {
-        if (args[i] is ("--out" or "--history" or "--repo" or "--commit" or "--date") && i + 1 < args.Length)
+        if (args[i] is ("--out" or "--report" or "--history" or "--repo" or "--commit" or "--date") && i + 1 < args.Length)
             options[args[i]] = args[++i];
-        else if (args[0] == "site" && dir is null && !args[i].StartsWith('-'))
+        else if (args[0] is "site" or "badge" && dir is null && !args[i].StartsWith('-'))
             dir = args[i];
         else
         {
@@ -57,6 +61,12 @@ try
     {
         Console.Error.WriteLine(Usage);
         return 2;
+    }
+    if (args[0] == "badge")
+    {
+        Badge.Write(File.ReadAllText(options.GetValueOrDefault("--report", Path.Combine(root, "build", "progress.json"))), dir);
+        Console.WriteLine($"wrote {dir}");
+        return 0;
     }
     var unverified = games.Where(g => !g.Verified).Select(g => g.Id).ToList();
     if (unverified.Count > 0)
@@ -308,6 +318,83 @@ class ElfSymbols
     }
 }
 
+
+/// Flat shields-style SVG badges, read from the report so they carry the site's values without a server.
+static class Badge
+{
+    // Approximate Verdana 11px advance widths; textLength pins the real width.
+    static readonly double[] Widths = new double[128];
+
+    static Badge()
+    {
+        for (int c = '0'; c <= '9'; c++)
+            Widths[c] = 7.0;
+        foreach (char c in " !\"'#$%&()*+,-./:;<=>?@")
+            Widths[c] = 4.3;
+        foreach (char c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+            Widths[c] = 7.5;
+        foreach (char c in "abcdefghijklmnopqrstuvwxyz")
+            Widths[c] = 6.4;
+        foreach (char c in "MWmw")
+            Widths[c] = 9.6;
+        foreach (char c in "ijlI")
+            Widths[c] = 3.2;
+        Widths['%'] = 9.2;
+        Widths['-'] = 4.7;
+        Widths['.'] = 3.6;
+        Widths[' '] = 3.6;
+    }
+
+    public static void Write(string report, string dir)
+    {
+        using var doc = JsonDocument.Parse(report);
+        Directory.CreateDirectory(dir);
+        foreach (var g in doc.RootElement.GetProperty("games").EnumerateArray())
+        {
+            string id = g.GetProperty("id").GetString()!;
+            File.WriteAllText(Path.Combine(dir, $"{id}-code.svg"),
+                Svg($"{id} code", Report.Percent(g.GetProperty("c_bytes").GetInt64(), g.GetProperty("bytes").GetInt64()) + "%"));
+            File.WriteAllText(Path.Combine(dir, $"{id}-functions.svg"),
+                Svg($"{id} functions", Report.Percent(g.GetProperty("c_functions").GetInt64(), g.GetProperty("functions").GetInt64()) + "%"));
+        }
+    }
+
+    static double TextWidth(string text) => text.Sum(c => c < 128 && Widths[c] > 0 ? Widths[c] : 8.0);
+
+    static string Svg(string label, string message)
+    {
+        double labelText = TextWidth(label), messageText = TextWidth(message);
+        int labelWidth = (int)Math.Ceiling(labelText) + 10, messageWidth = (int)Math.Ceiling(messageText) + 10;
+        int width = labelWidth + messageWidth;
+        string lx = (labelWidth / 2.0).ToString("0.#", CultureInfo.InvariantCulture);
+        string mx = (labelWidth + messageWidth / 2.0).ToString("0.#", CultureInfo.InvariantCulture);
+        string lw = labelText.ToString("0.#", CultureInfo.InvariantCulture);
+        string mw = messageText.ToString("0.#", CultureInfo.InvariantCulture);
+        return $"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="20" role="img" aria-label="{Escape(label)}: {Escape(message)}">
+              <title>{Escape(label)}: {Escape(message)}</title>
+              <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+              <clipPath id="r"><rect width="{width}" height="20" rx="3" fill="#fff"/></clipPath>
+              <g clip-path="url(#r)">
+                <rect width="{labelWidth}" height="20" fill="#555"/>
+                <rect x="{labelWidth}" width="{messageWidth}" height="20" fill="#007ec6"/>
+                <rect width="{width}" height="20" fill="url(#s)"/>
+              </g>
+              <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+                <text aria-hidden="true" x="{lx}" y="15" fill="#010101" fill-opacity=".3" textLength="{lw}" lengthAdjust="spacingAndGlyphs">{Escape(label)}</text>
+                <text x="{lx}" y="14" textLength="{lw}" lengthAdjust="spacingAndGlyphs">{Escape(label)}</text>
+                <text aria-hidden="true" x="{mx}" y="15" fill="#010101" fill-opacity=".3" textLength="{mw}" lengthAdjust="spacingAndGlyphs">{Escape(message)}</text>
+                <text x="{mx}" y="14" textLength="{mw}" lengthAdjust="spacingAndGlyphs">{Escape(message)}</text>
+              </g>
+            </svg>
+
+            """;
+    }
+
+    static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
+                                                .Replace("\"", "&quot;").Replace("'", "&apos;");
+}
+
 static class Report
 {
     public static string Write(List<Game> games, string? commit, string? date)
@@ -381,12 +468,13 @@ static class Report
         return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
 
-    /// A shields.io endpoint badge: the C share in percent.
-    public static string WriteBadge(string label, long part, long whole)
-    {
-        string percent = (whole == 0 ? 0 : 100.0 * part / whole).ToString("0.00", CultureInfo.InvariantCulture);
-        return $"{{\"schemaVersion\": 1, \"label\": \"{label}\", \"message\": \"{percent}%\", \"color\": \"blue\"}}\n";
-    }
+    /// The C share in percent, as both badge kinds print it.
+    public static string Percent(long part, long whole) =>
+        (whole == 0 ? 0 : 100.0 * part / whole).ToString("0.00", CultureInfo.InvariantCulture);
+
+    /// A shields.io endpoint badge.
+    public static string WriteBadge(string label, long part, long whole) =>
+        $"{{\"schemaVersion\": 1, \"label\": \"{label}\", \"message\": \"{Percent(part, whole)}%\", \"color\": \"blue\"}}\n";
 
     public static void WriteTotals(Utf8JsonWriter w, Totals t)
     {
