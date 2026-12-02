@@ -127,7 +127,7 @@ s32 evtMesWinSetFlags(s32 index, u8 a2);
 s32 emtUpdateMesWindowGet(s32 index);
 void evtMesWinClearFlagBit(s32 index, u8 a2);
 s16 *evtMesWinUpdate(char a1);
-void evtSelectInitWork(evtSelectPool_t *a1, s32 a2, s32 a3);
+void evtSelectInitWork(evtSelectPool_t *pool, s32 *items, s32 count);
 evtSelectNode_t *evtSelectInitWorkInit(u16 *a1, s16 *a2, s32 a3, u8 *a4);
 void evtSelectUpdateSet(void);
 void evtSelectUpdate(void);
