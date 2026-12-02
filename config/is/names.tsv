@@ -31642,7 +31642,6 @@ data	08d48044	sysClockNowTickHi	reader	refs=sysClockNowTick,sysClockGetElapsedSe
 data	08d48048	sysMainTask	reader	refs=main
 data	08d4804c	sysTaskFrameCount	reader	refs=sysTaskRunFrame,dbgOverlayDraw
 data	08d48050	sysClockStartTick	reader	refs=sysClockReset,sceRtcGetTick,sysClockDateTime
-data	08d48054	sysClockStartTickHi	reader	refs=sysClockStartTick,sysClockGetElapsedSec
 data	08d48058	sysClockDateTime	reader	refs=sceRtcGetCurrentClockLocalTime,sysClockReset
 data	08d48068	sysPadTrigger	reader	refs=sysPadUpdateTrigger
 data	08d48074	sysPadUpdateTriggerCountB	accessor	role=count

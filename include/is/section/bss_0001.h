@@ -453,7 +453,6 @@ extern u8 sysClockRecs[384];
 extern s32 sysClockNowTick[1];
 extern s32 sysClockNowTickHi;
 extern s32 sysTaskFrameCount;
-extern s32 sysClockStartTickHi;
 extern u8 sysGuBuf[1048576];
 extern s32 sysMemAllocCount;
 extern s32 sysMemInitTablesUnread;
