@@ -6800,7 +6800,7 @@ typedef struct criFsLoaderResolveFileWork_tag {
     u8 valueG;  /* 4 */
     u8 mainFlag;  /* 4 */
     u8 mainFlagUnused[0x2];
-    void * loadEndFunc;  /* 1 */
+    void (*loadEndFunc)(void *obj);
     s32 loadEndObj;  /* 1 */
     void * binder;  /* 1 */
     s32 valueI;  /* 2 */
@@ -8481,15 +8481,15 @@ typedef struct efcField35Sprite_tag {
 
 
 typedef struct criServerSetThreadPriorityWork_tag {
-    void * waitFunc;  /* 4 */
-    s32 waitObj;  /* 2 */
-    void * execFunc;  /* 2 */
-    s32 execObj;  /* 2 */
+    s32 (*waitFunc)(void *obj);
+    void *waitObj;
+    void (*execFunc)(void *obj);
+    void *execObj;
     u8 pad_10[0xc];
-    void * startFunc;  /* 2 */
-    s32 startObj;  /* 2 */
-    void * endFunc;  /* 2 */
-    s32 endObj;  /* 2 */
+    void (*startFunc)(void *obj);
+    void *startObj;
+    void (*endFunc)(void *obj);
+    void *endObj;
     u8 valueDUnused[0x4c];
     s32 flag;  /* 1 */
     s32 finished;  /* 1 */
@@ -22769,9 +22769,10 @@ typedef struct efcSharpshootHit_tag {
 #endif
 
 typedef struct criUserHeapAllocWork_tag {
-    void * ptr;  /* 3 */
-    s32 value;  /* 2 */
-    u8 pad_8[0x8];
+    void *(*mallocFunc)(void *obj, u32 size);
+    void *mallocObj;
+    void (*freeFunc)(void *obj, void *ptr);
+    void *freeObj;
     s32 count;  /* 2 */
 } criUserHeapAllocWork_t;  /* 0x14 */
 
@@ -31943,7 +31944,7 @@ struct criFsBinderDestroyWork_tag {  /* cri param, 2 pairs, inferred from code *
 };  /* 0x40 */
 
 struct criUtfCreateMainWorkE_tag {  /* criFsBinderDestroyWorkB_t.field_8 */
-    void * createMainFunc;  /* 1 */
+    void *(*createMainFunc)(void *obj);
     s32 value;  /* 1 */
     s32 valueB;  /* 1 */
 };  /* 0xc */
@@ -33036,7 +33037,7 @@ struct criWork8A7D758_tag {  /* cri param, 1 pairs, inferred from code */
 
 struct criUtfFreeWork_tag {  /* cri param, 1 pairs, inferred from code */
     u8 pad_0[0x4];
-    void * next;  /* 1 */
+    void (*next)(void *obj);
     s32 data;  /* 1 */
 };  /* 0xc */
 

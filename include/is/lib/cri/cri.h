@@ -794,6 +794,8 @@ extern SceUID crifsioutil_PowerCallbackId;
 extern SceUID crifsioutil_MsCallbackId;
 extern u32 criLd3BitTable[33];
 extern u32 criUtfTypeSizes[13];
+extern s32 (*D_08D37A44)(s32 a1, s32 a2, s32 a3, s32 a4, s64 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
+extern void (*D_08D37F20)(s32 a1, s32 a2, s32 a3, s32 a4);
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 criFsCpkInitWorkBuf[4];
@@ -878,7 +880,6 @@ extern s32 D_08D37A34;
 extern s32 D_08D37A38;
 extern s32 D_08D37A3C;
 extern s32 D_08D37A40;
-extern s32 D_08D37A44;
 extern s32 D_08D37A48;
 extern s32 D_08D37A4C;
 extern s32 D_08D37A50;
@@ -890,7 +891,6 @@ extern s32 D_08D37D14;
 extern s32 D_08D37D18;
 extern s32 D_08D37D1C;
 extern u8 D_08D37D20[512];
-extern s32 D_08D37F20;
 extern s32 D_08D37F24;
 extern s32 D_08D37F28;
 extern s32 D_08D37F2C;
