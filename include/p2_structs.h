@@ -43907,7 +43907,7 @@ typedef struct fldGetQuestDataWork_tag {
     u16 value;
     u8 pad_8e[0x2];
     s32 rate;  /* encGetAreaSet */
-    s16 battleArea;
+    u16 battleArea;
 #ifndef P2_EP
     u8 pad_96[0x1e];
     s32 objectCount;  /* 0xb4: fldDataBuf.objectCount relative to utlDataWork */
