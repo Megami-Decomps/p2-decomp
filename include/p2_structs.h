@@ -25365,11 +25365,10 @@ typedef struct efcMamagnadyneHit_tag {
 
 typedef struct efcBufuShard_tag {
     utlPoolElem_t hdr;
-    s32 slotCur;  /* 1 */
+    efcSlot_t *slotCur;
     u8 pad_c[0x2];
-    u16 sprObj;  /* 1 */
-    u16 offset;  /* 1 */
-    u8 bufUnused[0x6];
+    u16 sprObj;
+    SVECTOR offset;
 } efcBufuShard_t;  /* 0x18 */
 
 typedef struct efcBufulaShard_tag {
