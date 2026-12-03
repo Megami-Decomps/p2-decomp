@@ -1,9 +1,9 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bngBingo.h"
@@ -47,6 +47,7 @@
 
 INCLUDE_DATA(evtQuakeWork);
 INCLUDE_DATA(evtQuakeMove);
+
 static inline evtMesLink_t evtMesRecycleListHead(evtMesLink_t *head, evtMesPoolInitWork_t *pool)
 {
     evtMesLink_t block = *head;
@@ -148,7 +149,7 @@ void evtClearMesBandActive(void)
 
 #ifdef NON_MATCHING
 /* 78 of 90 words differ: struct copy codegen differs (lwl/lwr vs target lw), regalloc; not tuned */
-s32 evtMesAddChar(ScreenChar *a1)
+void evtMesAddChar(ScreenChar *a1)
 {
     s32 i;
     s32 col;
@@ -158,10 +159,10 @@ s32 evtMesAddChar(ScreenChar *a1)
         for (i = 0; i < 255; i++) {
             if (evtWork->chars[i].code == 0xFFFF) {
                 evtWork->chars[i] = *a1;
-                return 0;
+                return;
             }
         }
-        return 0;
+        return;
     }
     if (fldLocation.evtSelectTextRow == 0 && fldLocation.evtSelectTextY == 0) {
         fldLocation.evtSelectTextY = a1->y;
@@ -178,7 +179,6 @@ s32 evtMesAddChar(ScreenChar *a1)
         }
     }
     fldLocation.evtSelectTextX = a1->x;
-    return 0;
 }
 #else
 INCLUDE_ASM(evtMesAddChar);
@@ -1071,7 +1071,139 @@ s32 fontGetEventStrWidth2(u16 *a1)
 }
 
 INCLUDE_ASM(evtMesUpdateTexts);
+
+#ifdef NON_MATCHING
+static inline void evtMesShiftTextGlyphs(cmbTextWork_t *text, s32 idx, s32 dx, s32 dy)
+{
+    struct {
+        evtMesLink_t heads[4];
+        evtMesLink_t tails[4];
+    } positionLists;
+    s32 i = 0;
+
+    positionLists.heads[0] = EVTMES_LINK_FROM_SLOT(&text->head[idx]);
+    positionLists.heads[1] = EVTMES_LINK_FROM_SLOT(&text->glyphHead[idx]);
+    positionLists.tails[1] = text->glyphTail[idx];
+    positionLists.tails[0] = text->tail[idx];
+    do {
+        evtMesLink_t curr = *EVTMES_SLOT_FROM_LINK(positionLists.heads[i]);
+        if (curr != EVTMES_LINK_END) {
+            evtMesLink_t tail = positionLists.tails[i];
+            do {
+                ScreenChar *ch = (ScreenChar *)curr;
+                u8 kind = (u8)ch->evtMesAddCharValue;
+                if (kind == 0x64 || kind == 0x66) {
+                    ch->x += dx;
+                    ch->y += dy;
+                }
+                if (curr == tail)
+                    break;
+                curr = EVTMES_BLOCK_FROM_LINK(curr)->next;
+            } while (1);
+        }
+    } while (++i != 2);
+}
+
+/* Position-list cursor allocation and reveal-loop branch layout differ (133 positional words; 2 extra). */
+void evtMesTextDraw(void **list, cmbTextWork_t *text)
+{
+    evtMesLink_t *pending;
+    evtMesLink_t *slot;
+    evtMesLink_t link;
+    ScreenChar *glyph;
+    u16 delay;
+    s32 i;
+    s32 empty, moved, emitted;
+    u8 kind;
+
+    if (text == NULL)
+        return;
+
+    delay = text->delay;
+    pending = text->head;
+    if (__builtin_expect(delay == 0, 0))
+        goto advance;
+tick:
+    text->delay = delay - 1;
+position:
+    {
+        s32 idx = evtMesBufIndex;
+        ScreenChar *last = (ScreenChar *)text->glyphTail[idx];
+        s32 dx = (s16)(text->x - last->x);
+        s32 dy = (s16)(text->y - last->y);
+        evtMesLink_t drawHead;
+
+        if ((dx | dy) != 0)
+            evtMesShiftTextGlyphs(text, idx, dx, dy);
+        drawHead = text->glyphHead[idx];
+        if (drawHead != EVTMES_LINK_END) {
+            *(void **)text->glyphTail[idx] = *list;
+            *list = (void *)drawHead;
+            *(void **)text->block[idx] = (void *)drawHead;
+            *list = (void *)text->block[idx];
+        }
+        return;
+    }
+
+nextPage:
+    ++i;
+    emitted = 0;
+    if (i != 2)
+        goto page;
+    if (empty == -1)
+        goto position;
+    delay = text->delay;
+    text->shown++;
+    if (delay != 0)
+        goto tick;
+advance:
+    moved = 0;
+    empty = 0;
+    i = 0;
+    text->delay = text->speed;
+    emitted = 0;
+page:
+    slot = &pending[i];
+    link = *slot;
+    if (link == EVTMES_LINK_END)
+        goto emptyPage;
+    glyph = (ScreenChar *)link;
+    kind = (u8)glyph->evtMesAddCharValue;
+dispatch:
+    switch (kind) {
+    case 0x66:
+    case 0x64:
+        moved = 1;
+        if (emitted)
+            goto nextPage;
+        if (i == 0)
+            evtMesAddChar(glyph);
+        emitted = 1;
+        break;
+    case 0xA0:
+        break;
+    default:
+        /* Pending entries are only valid for the three render kinds above. */
+        goto dispatch;
+    }
+    *slot = EVTMES_BLOCK_FROM_LINK(link)->next;
+    moved = 1;
+    slot = text->glyphHead + i;
+    EVTMES_BLOCK_FROM_LINK(link)->next = *slot;
+    *slot = link;
+    goto page;
+
+emptyPage:
+    empty = 0;
+    if (moved)
+        goto nextPage;
+    empty = -1;
+    goto nextPage;
+}
+#else
 INCLUDE_ASM(evtMesTextDraw);
+#endif
+
 INCLUDE_DATA(evtMesGlyphTemplate);
 INCLUDE_DATA(evtMesGlyphSpacing);
 INCLUDE_DATA(evtMesTextMode);

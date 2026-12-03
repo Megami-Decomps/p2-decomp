@@ -18,7 +18,7 @@ void dbgEventSelectInit(void);
 void evtMesFadeReset(void);
 void evtMesClearChars(void);
 void evtClearMesBandActive(void);
-s32 evtMesAddChar(ScreenChar *);
+void evtMesAddChar(ScreenChar *);
 void evtSelectOpenMesBox(void);
 void evtPicAlloc(void);
 void evtWorkFree(void);
