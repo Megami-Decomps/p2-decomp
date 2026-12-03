@@ -204,29 +204,16 @@ void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
 
 INCLUDE_ASM(cmpAnalyzePersonaDraw);
 
-#ifdef NON_MATCHING
-/* 15 of 24 words differ: nonmatch: 17 words, sysGameWork load base register order */
-s32 cmpTacticsInit(menuWin_t *a1)
+void cmpTacticsInit(menuWin_t *win)
 {
-  s32 result;
-
-  cmpInitSubMenuList(a1, 2, 98);
-  menuStartSideBarMoveIn();
-  result = 149291008;
-  if ( sysGameWork.cursorReset )
-  {
-    a1->cursor = 0;
-  }
-  else
-  {
-    a1->cursor = fldLocation.cmpTacticsSavedCursor;
-    return 149291008;
-  }
-  return result;
+    cmpInitSubMenuList(win, 2, 98);
+    menuStartSideBarMoveIn();
+    if (!sysGameWork.cursorReset) {
+        win->cursor = fldLocation.cmpTacticsSavedCursor;
+    } else {
+        win->cursor = 0;
+    }
 }
-#else
-INCLUDE_ASM(cmpTacticsInit);
-#endif
 
 #ifdef NON_MATCHING
 /* 30 of 30 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */

@@ -41,7 +41,7 @@ s32 cmpAnalyzeDemonDraw(menuWin_t *a1);
 s32 cmpAnalyzePersonaInit(s32 a1);
 void cmpAnalyzePersonaWaitOpen(menuWin_t *a1);
 s32 cmpAnalyzePersonaDraw(menuWin_t *a1);
-s32 cmpTacticsInit(menuWin_t *);
+void cmpTacticsInit(menuWin_t *);
 s32 cmpTacticsWaitOpen(menuWin_t *a1);
 s32 cmpTacticsDraw(menuWin_t *win);
 s32 cmpOrderInit(void);
