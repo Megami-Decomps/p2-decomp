@@ -2,8 +2,11 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlPersona.h"
 #include "camp/cmpTop.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "event/evtScript.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
@@ -1367,13 +1370,14 @@ INCLUDE_ASM(ttlNameEntryConfirm);
 INCLUDE_ASM(ttlMessageSetKeyText);
 
 #ifdef NON_MATCHING
-/* 1596 of 1608 words differ: nonmatch 1596 of 1608 words (32 reg-only), size 1383 vs 1608: earlier opus draft now compiles against exported headers (field_4c = 0: header has s32 field_4c, menuRunFlashSyncUpdate takes stsDrawSkillHelpWork_t * so &field_4c is a pointer type gap, ttlMessageWork_t.field_4c should be stsDrawSkillHelpWork_t, proposal 02 not covering it); 225 words short, hand structure far from retail; not tuned */
+/* Jump tables in a non-data unit and register allocation/block scheduling (1562 words differ; 1606 vs 1608 words). */
 void ttlMessageUpdateInput(void)
 {
     u8 *p;
     s16 c;
     s16 v;
     s32 mask;
+    s32 next;
 
     ttlMessageCheckFieldFilled();
     if (fldCheckAnalogTilt()) {
@@ -1397,7 +1401,9 @@ void ttlMessageUpdateInput(void)
                 dy = y - 128;
             }
             if (dx < 49 && dy < 49) {
-            } else if (dx >= dy) {
+                goto updateAnimation;
+            }
+            if (dx >= dy) {
                 if (x < 128) {
                     if (ttlMessageWork.field_40) {
                         sndPlaySe(0, 2);
@@ -1525,46 +1531,49 @@ void ttlMessageUpdateInput(void)
                 if ((u16)ttlMessageWork.cursorIdx < 13) {
                     mask = 1 << ttlMessageWork.cursorIdx;
                     if (mask & 0xA00) {
-                        v = ttlMessageWork.field_58 + 26;
-                        if (v >= 78) {
-                            v = ttlMessageWork.field_58 - 26;
-                            if (v < 0) {
-                                goto moveSe;
-                            }
-                            while (v - 26 >= 0) {
-                                v -= 26;
-                            }
-                        }
-                        ttlMessageWork.field_58 = v;
-                        goto moveSe;
-                    }
-                    if (mask & 0x1400) {
-                        v = ttlMessageWork.field_58 + 26;
-                        if (v >= 104) {
-                            v = ttlMessageWork.field_58 - 26;
-                            if (v < 0) {
-                                goto moveSe;
-                            }
-                            while (v - 26 >= 0) {
-                                v -= 26;
+                        next = ttlMessageWork.field_58 + 26;
+                        if (next < 78) {
+                            ttlMessageWork.field_58 = next;
+                        } else {
+                            next = ttlMessageWork.field_58 - 26;
+                            if (next >= 0) {
+                                do {
+                                    v = next;
+                                    next = v - 26;
+                                } while (next >= 0);
+                                ttlMessageWork.field_58 = v;
                             }
                         }
-                        ttlMessageWork.field_58 = v;
-                        goto moveSe;
-                    }
-                    if (mask & 0xC0) {
-                        v = ttlMessageWork.field_58 + 20;
-                        if (v >= 40) {
-                            v = ttlMessageWork.field_58 - 20;
-                            if (v < 0) {
-                                goto moveSe;
-                            }
-                            while (v - 20 >= 0) {
-                                v -= 20;
+                        sndPlaySe(0, 2);
+                    } else if (mask & 0x1400) {
+                        next = ttlMessageWork.field_58 + 26;
+                        if (next < 104) {
+                            ttlMessageWork.field_58 = next;
+                        } else {
+                            next = ttlMessageWork.field_58 - 26;
+                            if (next >= 0) {
+                                do {
+                                    v = next;
+                                    next = v - 26;
+                                } while (next >= 0);
+                                ttlMessageWork.field_58 = v;
                             }
                         }
-                        ttlMessageWork.field_58 = v;
-                    moveSe:
+                        sndPlaySe(0, 2);
+                    } else if (mask & 0xC0) {
+                        next = ttlMessageWork.field_58 + 20;
+                        if (next < 40) {
+                            ttlMessageWork.field_58 = next;
+                        } else {
+                            next = ttlMessageWork.field_58 - 20;
+                            if (next >= 0) {
+                                do {
+                                    v = next;
+                                    next = v - 20;
+                                } while (next >= 0);
+                                ttlMessageWork.field_58 = v;
+                            }
+                        }
                         sndPlaySe(0, 2);
                     }
                 }
@@ -1572,40 +1581,46 @@ void ttlMessageUpdateInput(void)
                 /* up: previous row, wrapping to the bottom row */
                 mask = 1 << ttlMessageWork.cursorIdx;
                 if (mask & 0xA00) {
-                    if (ttlMessageWork.field_58 - 26 >= 0) {
-                        ttlMessageWork.field_58 -= 26;
+                    next = ttlMessageWork.field_58 - 26;
+                    if (next >= 0) {
+                        ttlMessageWork.field_58 = next;
                     } else {
-                        v = ttlMessageWork.field_58 + 26;
-                        if (v < 78) {
-                            while (v + 26 < 78) {
-                                v += 26;
-                            }
+                        next = ttlMessageWork.field_58 + 26;
+                        if (next < 78) {
+                            do {
+                                v = next;
+                                next = v + 26;
+                            } while (next < 78);
                             ttlMessageWork.field_58 = v;
                         }
                     }
                     sndPlaySe(0, 2);
                 } else if (mask & 0x1400) {
-                    if (ttlMessageWork.field_58 - 26 >= 0) {
-                        ttlMessageWork.field_58 -= 26;
+                    next = ttlMessageWork.field_58 - 26;
+                    if (next >= 0) {
+                        ttlMessageWork.field_58 = next;
                     } else {
-                        v = ttlMessageWork.field_58 + 26;
-                        if (v < 104) {
-                            while (v + 26 < 104) {
-                                v += 26;
-                            }
+                        next = ttlMessageWork.field_58 + 26;
+                        if (next < 104) {
+                            do {
+                                v = next;
+                                next = v + 26;
+                            } while (next < 104);
                             ttlMessageWork.field_58 = v;
                         }
                     }
                     sndPlaySe(0, 2);
                 } else if (mask & 0xC0) {
-                    if (ttlMessageWork.field_58 - 20 >= 0) {
-                        ttlMessageWork.field_58 -= 20;
+                    next = ttlMessageWork.field_58 - 20;
+                    if (next >= 0) {
+                        ttlMessageWork.field_58 = next;
                     } else {
-                        v = ttlMessageWork.field_58 + 20;
-                        if (v < 40) {
-                            while (v + 20 < 40) {
-                                v += 20;
-                            }
+                        next = ttlMessageWork.field_58 + 20;
+                        if (next < 40) {
+                            do {
+                                v = next;
+                                next = v + 20;
+                            } while (next < 40);
                             ttlMessageWork.field_58 = v;
                         }
                     }
@@ -1620,7 +1635,7 @@ void ttlMessageUpdateInput(void)
                 if (ttlMessageWork.field_10 == 1) {
                     ttlMessageWork.field_10 = 0;
                     memcpy(ttlMessageWork.ttlStrWork, ttlMessageWork.ttlStrWorkCopy, 14);
-                    ttlMessageWork.field_60 = menuGetStrLen(ttlMessageWork.ttlStrWork) / 2;
+                    ttlMessageWork.field_60 = menuGetStrLen((u8 *)ttlMessageWork.ttlStrWork) / 2;
                     menuMoveStart(&ttlMessageWork.move, -98, 26, 4, 26, 1, 0, 8);
                 } else if (ttlMessageWork.field_c == 1) {
                     if (--ttlMessageWork.field_60 <= 0) {
@@ -1633,11 +1648,11 @@ void ttlMessageUpdateInput(void)
                 } else if (ttlMessageWork.cursorIdx != 0) {
                     ttlMessageSetKeyText(ttlMessageWork.text, ttlMessageWork.field_58 * 2);
                 } else if (ttlMessageWork.cursorSub == 1) {
-                    ttlMessageSetKeyText(ttlMessageWork.ttlCancelBuf, ttlMessageWork.field_58 * 2 - 6);
+                    ttlMessageSetKeyText((u8 *)ttlMessageWork.ttlCancelBuf, ttlMessageWork.field_58 * 2 - 6);
                 } else if (ttlMessageWork.cursorSub == 2) {
-                    ttlMessageSetKeyText(ttlMessageWork.ttlConfirmBuf, ttlMessageWork.field_58 * 2);
+                    ttlMessageSetKeyText((u8 *)ttlMessageWork.ttlConfirmBuf, ttlMessageWork.field_58 * 2);
                 } else if (ttlMessageWork.cursorSub == 0) {
-                    ttlMessageSetKeyText(ttlMessageWork.ttlCursorBuf, ttlMessageWork.field_58 * 2);
+                    ttlMessageSetKeyText((u8 *)ttlMessageWork.ttlCursorBuf, ttlMessageWork.field_58 * 2);
                 }
             }
         }
@@ -1645,52 +1660,85 @@ void ttlMessageUpdateInput(void)
         if (ttlMessageWork.field_38) {
             ttlMessageWork.field_54 = 1;
             sndPlaySe(0, 0);
-            if (ttlMessageWork.cursorIdx == 0 ||
-                (ttlMessageWork.cursorIdx >= 4 && ttlMessageWork.cursorIdx <= 13)) {
-                if (ttlMessageWork.field_10 != 1) {
-                    u16 code;
-
-                    if (ttlMessageWork.field_c == 0) {
-                        ttlMessageWork.field_c = 1;
-                    }
-                    code = ttlMessageCharTable[ttlMessageWork.field_44][ttlMessageWork.field_46 + 1];
-                    ttlMessageWork.ttlStrWork[ttlMessageWork.field_60 * 2 + 1] = code;
-                    ttlMessageWork.ttlStrWork[ttlMessageWork.field_60 * 2] = code >> 8;
-                    ttlMessageWork.field_60++;
-                } else {
+            if (ttlMessageWork.cursorIdx == 0) {
+                if (ttlMessageWork.field_10 == 1) {
                     ttlMessageUpdateInputInit();
                     ttlMessageWork.field_10 = 0;
                     menuMoveStart(&ttlMessageWork.move, -98, 26, 4, 26, 1, 0, 8);
                     ttlMessageWork.field_c = 0;
                     ttlMessageWork.field_60 = 0;
                     memset(ttlMessageWork.ttlStrWork, -1, sizeof(ttlMessageWork.ttlStrWork));
+                } else {
+                    s16 code;
+                    char *dst;
+
+                    if (ttlMessageWork.field_c == 0) {
+                        ttlMessageWork.field_c = 1;
+                    }
+                    code = ttlMessageCharTable[ttlMessageWork.field_44][ttlMessageWork.field_46 + 1];
+                    dst = &ttlMessageWork.ttlStrWork[ttlMessageWork.field_60 * 2];
+                    dst[1] = code;
+                    ttlMessageWork.field_60++;
+                    dst[0] = code >> 8;
+                }
+            } else if (ttlMessageWork.cursorIdx >= 0) {
+                if ((u32)(ttlMessageWork.cursorIdx - 4) <= 9) {
+                    if (ttlMessageWork.field_10 == 1) {
+                        ttlMessageUpdateInputInit();
+                        ttlMessageWork.field_10 = 0;
+                        menuMoveStart(&ttlMessageWork.move, -98, 26, 4, 26, 1, 0, 8);
+                        ttlMessageWork.field_c = 0;
+                        ttlMessageWork.field_60 = 0;
+                        memset(ttlMessageWork.ttlStrWork, -1, sizeof(ttlMessageWork.ttlStrWork));
+                    } else {
+                        s16 code;
+                        char *dst;
+
+                        if (ttlMessageWork.field_c == 0) {
+                            ttlMessageWork.field_c = 1;
+                        }
+                        code = ttlMessageCharTable[ttlMessageWork.field_44][ttlMessageWork.field_46 + 1];
+                        dst = &ttlMessageWork.ttlStrWork[ttlMessageWork.field_60 * 2];
+                        dst[1] = code;
+                        ttlMessageWork.field_60++;
+                        dst[0] = code >> 8;
+                    }
                 }
             }
         }
     } else if (sysPadCheckTrigger(0x8000)) {
-        if (ttlMessageWork.field_34 && ttlMessageWork.field_c == 1) {
-            sndPlaySe(0, 0);
-            ttlMessageWork.field_10 = 1;
-            ttlMessageWork.field_48 = 0;
-            ttlMessageWork.field_4a = 0;
-            ttlTextListBuild();
-            ttlMessageCheckFieldFilled();
-            while (menuMoveUpdate(0, &ttlMessageWork.move)) {
-                v = ++ttlMessageWork.field_5c;
-                if (ttlMessageWork.field_5c == 32) {
-                    v = 0;
-                    ttlMessageWork.field_5c = 0;
+        if (ttlMessageWork.field_34) {
+            s32 editing = ttlMessageWork.field_c;
+
+            if (editing == 1) {
+                ttlMessageWork_t *work = &ttlMessageWork;
+                menuMove_t *move = &work->move;
+
+                sndPlaySe(0, 0);
+                work->field_10 = editing;
+                work->field_48 = 0;
+                work->field_4a = 0;
+                ttlTextListBuild();
+                ttlMessageCheckFieldFilled();
+            advanceListMove:
+                if (menuMoveUpdate(0, move)) {
+                    v = ++work->field_5c;
+                    if (v == 32) {
+                        v = 0;
+                        work->field_5c = 0;
+                    }
+                    if (v < 8) {
+                        work->field_5e = 0;
+                    } else if (v < 16) {
+                        work->field_5e = 1;
+                    } else if (v < 24) {
+                        work->field_5e = 0;
+                    } else if (v < 32) {
+                        work->field_5e = -1;
+                    }
+                    sysWaitFrame(0);
+                    goto advanceListMove;
                 }
-                if (v < 8) {
-                    ttlMessageWork.field_5e = 0;
-                } else if (v < 16) {
-                    ttlMessageWork.field_5e = 1;
-                } else if (v < 24) {
-                    ttlMessageWork.field_5e = 0;
-                } else if (v < 32) {
-                    ttlMessageWork.field_5e = -1;
-                }
-                sysWaitFrame(0);
             }
         }
     } else if (sysPadCheckTriggerBits(0x100)) {
@@ -1706,43 +1754,82 @@ void ttlMessageUpdateInput(void)
     } else if (sysPadCheckTriggerBits(0x200)) {
         /* next page only when the current text is not blank (0xFFFF end, 0x8140 space) */
         if (ttlMessageWork.field_30) {
-            if (ttlMessageWork.cursorIdx != 0) {
-                if (ttlMessageWork.cursorIdx >= 4 && ttlMessageWork.cursorIdx <= 13) {
-                    for (p = ttlMessageWork.text; (c = (p[0] << 8) + p[1]) == (s16)0x8140; p += 2) {
-                    }
-                    if (c == -1) {
-                        goto blank;
+            if (ttlMessageWork.cursorIdx == 0) {
+                if (ttlMessageWork.cursorSub >= 0) {
+                    if (ttlMessageWork.cursorSub < 2) {
+                        p = (u8 *)ttlMessageWork.ttlCursorBuf;
+                        c = (p[0] << 8) + p[1];
+                        if (c == -1) {
+                            goto blank;
+                        }
+                        if (c == (s16)0x8140) {
+                            do {
+                                p += 2;
+                                c = (p[0] << 8) + p[1];
+                                if (c == -1) {
+                                    sndPlaySe(0, 4);
+                                    goto updateAnimation;
+                                }
+                            } while (c == (s16)0x8140);
+                        }
+                        p = (u8 *)ttlMessageWork.ttlCancelBuf;
+                        c = (p[0] << 8) + p[1];
+                        if (c == -1) {
+                            goto blank;
+                        }
+                        if (c == (s16)0x8140) {
+                            do {
+                                p += 2;
+                                c = (p[0] << 8) + p[1];
+                                if (c == -1) {
+                                    sndPlaySe(0, 4);
+                                    goto updateAnimation;
+                                }
+                            } while (c == (s16)0x8140);
+                        }
+                    } else if (ttlMessageWork.cursorSub == 2) {
+                        p = (u8 *)ttlMessageWork.ttlConfirmBuf;
+                        c = (p[0] << 8) + p[1];
+                        if (c == -1) {
+                            goto blank;
+                        }
+                        if (c == (s16)0x8140) {
+                            do {
+                                p += 2;
+                                c = (p[0] << 8) + p[1];
+                                if (c == -1) {
+                                    goto blank;
+                                }
+                            } while (c == (s16)0x8140);
+                        }
                     }
                 }
-            } else if (ttlMessageWork.cursorSub >= 0) {
-                if (ttlMessageWork.cursorSub < 2) {
-                    for (p = ttlMessageWork.ttlCursorBuf; (c = (p[0] << 8) + p[1]) == (s16)0x8140; p += 2) {
+            } else if (ttlMessageWork.cursorIdx >= 0) {
+                if ((u32)(ttlMessageWork.cursorIdx - 4) <= 9) {
+                    p = ttlMessageWork.text;
+                    c = (p[0] << 8) + p[1];
+                    while (c != -1) {
+                        if (c != (s16)0x8140) {
+                            goto nextPage;
+                        }
+                        p += 2;
+                        c = (p[0] << 8) + p[1];
                     }
-                    if (c == -1) {
-                        goto blank;
-                    }
-                    for (p = ttlMessageWork.ttlCancelBuf; (c = (p[0] << 8) + p[1]) == (s16)0x8140; p += 2) {
-                    }
-                    if (c == -1) {
-                        goto blank;
-                    }
-                } else if (ttlMessageWork.cursorSub == 2) {
-                    for (p = ttlMessageWork.ttlConfirmBuf; (c = (p[0] << 8) + p[1]) == (s16)0x8140; p += 2) {
-                    }
-                    if (c == -1) {
-                        goto blank;
-                    }
+                    goto blank;
                 }
             }
+        nextPage:
             if (++ttlBufTimer < 8) {
                 ttlMessageWork.field_58 = 0;
                 ttlMessageWork.text = qstGetTextBuf(ttlBufTimer);
                 sndPlaySe(0, 0);
             } else {
                 ttlBufTimer = 7;
-            blank:
                 sndPlaySe(0, 4);
             }
+            goto updateAnimation;
+        blank:
+            sndPlaySe(0, 4);
         }
     } else if (sysPadCheckTrigger(8)) {
         if (ttlMessageWork.field_c == 1 && ttlMessageWork.field_2c == 1) {
@@ -1756,8 +1843,11 @@ void ttlMessageUpdateInput(void)
         }
     } else if (sysPadCheckTrigger(1)) {
         if (ttlMessageWork.field_28) {
+            s32 answer;
+
             menuDialogInitYesNo(0);
-            if (menuDialogRunYesNo(&ttlYesNoTitleTable, &ttlYesNoChoiceTable, 0) == 1) {
+            answer = menuDialogRunYesNo(&ttlYesNoTitleTable, &ttlYesNoChoiceTable, 0);
+            if (answer == 1) {
                 if (ttlMessageWork.cursorIdx != 0) {
                     if (ttlMessageWork.cursorIdx >= 4 && ttlMessageWork.cursorIdx <= 13) {
                         ttlMessageResult = 1;
@@ -1770,28 +1860,28 @@ void ttlMessageUpdateInput(void)
                         memset(ttlMessageWork.ttlCancelBuf, -1, sizeof(ttlMessageWork.ttlCancelBuf));
                         ttlMessageWork.ttlCursorBuf[0] = 0x0A;
                         ttlMessageWork.ttlCursorBuf[1] = 0x7C;
-                        ttlMessageWork.ttlCursorBuf[2] = 0x0F;
-                        ttlMessageWork.ttlCursorBuf[3] = 0xE8;
+                        ttlMessageWork.ttlCursorKeyFlag = 0x0F;
+                        ttlMessageWork.ttlCursorCodeFlag = 0xE8;
                         ttlMessageWork.ttlCancelBuf[0] = 0x0C;
                         ttlMessageWork.ttlCancelBuf[1] = 0xC2;
-                        ttlMessageWork.ttlCancelBuf[2] = 0x09;
-                        ttlMessageWork.ttlCancelBuf[3] = 0x86;
+                        ttlMessageWork.ttlCancelKeyFlag = 0x09;
+                        ttlMessageWork.ttlCancelCodeFlag = 0x86;
                         ttlMessageWork.mode = 3;
                         ttlMessageWork.cursorSub = 0;
                     } else if (ttlMessageWork.cursorSub == 2) {
                         ttlMessageWork.field_58 = 0;
                         memset(ttlMessageWork.ttlConfirmBuf, -1, sizeof(ttlMessageWork.ttlConfirmBuf));
                         ttlMessageWork.mode = 3;
-                        ttlMessageWork.ttlConfirmBuf[1] = 0x9E;
-                        ttlMessageWork.ttlConfirmBuf[3] = 0xA2;
-                        ttlMessageWork.ttlConfirmBuf[5] = 0x3F;
-                        ttlMessageWork.ttlConfirmBuf[7] = 0x61;
-                        ttlMessageWork.ttlConfirmBuf[8] = 0x01;
-                        ttlMessageWork.ttlConfirmBuf[9] = 0x71;
-                        ttlMessageWork.ttlConfirmBuf[0] = 0x01;
-                        ttlMessageWork.ttlConfirmBuf[2] = 0x01;
-                        ttlMessageWork.ttlConfirmBuf[4] = 0x01;
-                        ttlMessageWork.ttlConfirmBuf[6] = 0x01;
+                        ttlMessageWork.ttlConfirmBuf[1] = -0x62;
+                        ttlMessageWork.ttlConfirmCodeFlag = 0xA2;
+                        ttlMessageWork.field_93 = 0x3F;
+                        ttlMessageWork.field_95 = 0x61;
+                        ttlMessageWork.field_96 = answer;
+                        ttlMessageWork.field_97 = 0x71;
+                        ttlMessageWork.ttlConfirmBuf[0] = answer;
+                        ttlMessageWork.ttlConfirmKeyFlag = answer;
+                        ttlMessageWork.field_92 = answer;
+                        ttlMessageWork.field_94 = answer;
                         ttlMessageWork.cursorSub = 0;
                     }
                 }
@@ -1801,29 +1891,35 @@ void ttlMessageUpdateInput(void)
         /* name list: previous entry */
         if (ttlMessageWork.sysTaskBuf > 0 && ttlMessageWork.sysTaskCount == 0) {
             ttlMessageWork.sysTaskBuf--;
-            goto listSe;
+            goto prevSe;
         }
         ttlMessageWork.sysTaskCount = ttlMessageWork.sysTaskCount - 1;
         if (ttlMessageWork.sysTaskCount < 0) {
             if (ttlMessageWork.field_1c0 >= 5) {
                 if (menuGetCursorRepeat()) {
                     ttlMessageWork.sysTaskCount = 0;
-                    goto listPick;
+                    goto prevPick;
                 }
                 ttlMessageWork.sysTaskCount = 4;
                 ttlMessageWork.sysTaskBuf = ttlMessageWork.field_1c0 - 5;
             } else {
                 if (menuGetCursorRepeat()) {
                     ttlMessageWork.sysTaskCount = 0;
-                    goto listPick;
+                    goto prevPick;
                 }
                 ttlMessageWork.sysTaskBuf = 0;
                 ttlMessageWork.sysTaskCount = ttlMessageWork.field_1c0 - 1;
             }
         }
-        goto listSe;
+    prevSe:
+        sndPlaySe(0, 2);
+    prevPick:
+        menuSetCursorRepeat(1);
+        memcpy(ttlMessageWork.ttlStrWork,
+               ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.sysTaskCount + ttlMessageWork.sysTaskBuf].buf, 14);
+        ttlMessageWork.field_60 = menuGetStrLen((u8 *)ttlMessageWork.ttlStrWork) / 2;
     } else if (sysPadGetRepeatBits(0x10) && ttlMessageWork.field_10 == 0) {
-        if (ttlMessageWork.field_44 % 7) {
+        if ((s16)(ttlMessageWork.field_44 % 7) != 0) {
             ttlMessageWork.field_44--;
             sndPlaySe(0, 2);
         } else if (!menuGetCursorRepeat()) {
@@ -1854,13 +1950,12 @@ void ttlMessageUpdateInput(void)
                 }
             }
         }
-    listSe:
         sndPlaySe(0, 2);
     listPick:
         menuSetCursorRepeat(1);
         memcpy(ttlMessageWork.ttlStrWork,
                ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.sysTaskCount + ttlMessageWork.sysTaskBuf].buf, 14);
-        ttlMessageWork.field_60 = menuGetStrLen(ttlMessageWork.ttlStrWork) / 2;
+        ttlMessageWork.field_60 = menuGetStrLen((u8 *)ttlMessageWork.ttlStrWork) / 2;
     } else if (sysPadGetRepeatBits(0x40) && ttlMessageWork.field_10 == 0) {
         if ((s16)(ttlMessageWork.field_44 % 7) == 6) {
             if (!menuGetCursorRepeat()) {
@@ -1875,7 +1970,10 @@ void ttlMessageUpdateInput(void)
     } else if (sysPadCheckRepeat(0x80) && ttlMessageWork.field_10 == 1) {
         if (menuListMovePage(5, ttlMessageWork.field_1c0, &ttlMessageWork.sysTaskCount,
                              &ttlMessageWork.sysTaskBuf, 0) == 1) {
-            goto pageMoved;
+            sndPlaySe(0, 2);
+            memcpy(ttlMessageWork.ttlStrWork,
+                   ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.sysTaskCount + ttlMessageWork.sysTaskBuf].buf, 14);
+            ttlMessageWork.field_60 = menuGetStrLen((u8 *)ttlMessageWork.ttlStrWork) / 2;
         }
     } else if (sysPadGetRepeatBits(0x80) && ttlMessageWork.field_10 == 0) {
         if (--ttlMessageWork.field_46 < 0) {
@@ -1897,11 +1995,10 @@ void ttlMessageUpdateInput(void)
     } else if (sysPadCheckRepeat(0x20) && ttlMessageWork.field_10 == 1) {
         if (menuListMovePage(5, ttlMessageWork.field_1c0, &ttlMessageWork.sysTaskCount,
                              &ttlMessageWork.sysTaskBuf, 1) == 1) {
-        pageMoved:
             sndPlaySe(0, 2);
             memcpy(ttlMessageWork.ttlStrWork,
                    ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.sysTaskCount + ttlMessageWork.sysTaskBuf].buf, 14);
-            ttlMessageWork.field_60 = menuGetStrLen(ttlMessageWork.ttlStrWork) / 2;
+            ttlMessageWork.field_60 = menuGetStrLen((u8 *)ttlMessageWork.ttlStrWork) / 2;
         }
     } else if (sysPadGetRepeatBits(0x20) && ttlMessageWork.field_10 == 0) {
         if (++ttlMessageWork.field_46 >= 5) {
@@ -1925,11 +2022,12 @@ void ttlMessageUpdateInput(void)
         menuUpdateCursorRepeat();
     }
 
+updateAnimation:
     if (ttlMessageWork.field_54 == 1 && ttlMessageWork.field_10 != 1 &&
         !menuRunFlashSyncUpdate(&ttlMessageWork.field_4c, &ttlMessageWork.field_50)) {
-        ttlMessageWork.field_4c = 0;
-        ttlMessageWork.field_54 = 0;
         ttlMessageWork.field_50 = 0;
+        ttlMessageWork.field_54 = 0;
+        ttlMessageWork.field_4c.anim = 0;
     }
     if (ttlMessageWork.field_10 == 0) {
         v = ++ttlMessageWork.field_48;
@@ -1939,11 +2037,14 @@ void ttlMessageUpdateInput(void)
         }
         if (v < 10) {
             ttlMessageWork.field_4a = 0;
-        } else if (v < 20) {
-            ttlMessageWork.field_4a = 1;
-        } else if (v < 30) {
-            ttlMessageWork.field_4a = 2;
-        } else if (v < 40) {
+        } else if (v >= 20) {
+            if (v < 30) {
+                ttlMessageWork.field_4a = 2;
+            } else if (v < 40) {
+                goto setKeyPhaseOne;
+            }
+        } else {
+        setKeyPhaseOne:
             ttlMessageWork.field_4a = 1;
         }
     }
@@ -1952,14 +2053,20 @@ void ttlMessageUpdateInput(void)
         v = 0;
         ttlMessageWork.field_5c = 0;
     }
-    if (v < 8) {
+    if (v >= 8) {
+        if (v < 16) {
+            ttlMessageWork.field_5e = 1;
+        } else {
+            if (v < 24) {
+                ttlMessageWork.field_5e = 0;
+                return;
+            }
+            if (v < 32) {
+                ttlMessageWork.field_5e = -1;
+            }
+        }
+    } else {
         ttlMessageWork.field_5e = 0;
-    } else if (v < 16) {
-        ttlMessageWork.field_5e = 1;
-    } else if (v < 24) {
-        ttlMessageWork.field_5e = 0;
-    } else if (v < 32) {
-        ttlMessageWork.field_5e = -1;
     }
 }
 #else
@@ -2887,11 +2994,11 @@ drawKeyboard:
                 code++;
                 if (active == 1 && i == ttlMessageWork.field_46 && ttlMessageWork.field_14 == 0) {
                     if (ttlMessageWork.field_10 == 0)
-                        menuDrawPanelBg(0x29, cellX, rowOffset + 0x92, 0x12, 0x10, ttlMessageWork.field_4c, 2);
+                        menuDrawPanelBg(0x29, cellX, rowOffset + 0x92, 0x12, 0x10, ttlMessageWork.field_4c.anim, 2);
                     else
                         menuDrawPanelBg(0x29, cellX, rowOffset + 0x92, 0x12, 0x10, -1, 2);
                     if (ttlMessageWork.field_54 == 0) {
-                        menuUpdateCursorBlink(&ttlMessageWork.field_4c);
+                        menuUpdateCursorBlink(&ttlMessageWork.field_4c.anim);
                     } else if (ttlMessageWork.field_10 == 0) {
                         width = ttlMessageDrawCalc(*code);
                         fontDrawStr(keyText.bytes, keyboardX + offset + col - width / 2 + 0x1B, rowTop, 0xE, 0xE, 0x28, 0xFF000000, -1, 0xFF);

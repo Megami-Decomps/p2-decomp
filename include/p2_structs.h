@@ -39626,39 +39626,54 @@ typedef struct ttlMessageWork_tag {  /* IS ttlMessageWork 08d2714c: name entry a
     s32 field_40;  /* 0x40 lw4 sw2 */
     s16 field_44;  /* 0x44 lh14 lhu14 sh16 */
     s16 field_46;  /* 0x46 lh6 lhu4 sh16 */
-    u16 field_48;  /* 0x48 lhu2 sh6 */
+    s16 field_48;  /* 0x48 lhu2 sh6 */
     u16 field_4a;  /* 0x4a sh8 */
-    s32 field_4c;  /* 0x4c sw2 */
+    stsDrawSkillHelpWork_t field_4c;  /* 0x4c menuRunFlashSyncUpdate */
     s32 field_50;  /* 0x50 sw2 */
     s32 field_54;  /* 0x54 lw26 sw6 */
     s16 field_58;  /* 0x58 lh52 lhu42 sh100 */
     u8 pad_5a[0x2];
-    u16 field_5c;  /* 0x5c lhu2 sh4 */
+    s16 field_5c;  /* 0x5c lhu2 sh4 */
     s16 field_5e;  /* 0x5e lh3 sh8 */
     s16 field_60;  /* 0x60 lh34 lhu6 sh24 */
     char ttlStrWork[14];  /* 0x62 */
     u8 ttlStrWorkCopy[14];  /* 0x70 */
-    char ttlCursorBuf[2];  /* 0x7e */
-    u8 ttlCursorKeyFlag;  /* 0x80 lbu2 sb4 */
-    u8 ttlCursorCodeFlag;  /* 0x81 lbu2 sb4 */
-    u8 pad_82[0x2];
-    u8 ttlNameEntryConfirmEndC[2];  /* 0x84 */
-    char ttlCancelBuf[2];  /* 0x86 */
-    u8 ttlCancelKeyFlag;  /* 0x88 lbu6 sb4 */
-    u8 ttlCancelCodeFlag;  /* 0x89 lbu6 sb4 */
-    u8 field_8a;  /* 0x8a lbu6 */
-    u8 field_8b;  /* 0x8b lbu2 */
-    u8 ttlNameEntryConfirmEndD[2];  /* 0x8c */
-    char ttlConfirmBuf[2];  /* 0x8e */
-    u8 ttlConfirmKeyFlag;  /* 0x90 lbu6 sb4 */
-    u8 ttlConfirmCodeFlag;  /* 0x91 lbu6 sb4 */
-    u8 field_92;  /* 0x92 lbu6 sb4 */
-    u8 field_93;  /* 0x93 lbu2 sb4 */
-    u8 field_94;  /* 0x94 sb4 */
-    u8 field_95;  /* 0x95 sb4 */
-    u8 field_96;  /* 0x96 sb4 */
-    u8 field_97;  /* 0x97 sb4 */
-    u8 pad_98[0x2];
+    union {
+        char ttlCursorBuf[8];  /* 0x7e */
+        struct {
+            u8 ttlCursorFirstChar[2];
+            u8 ttlCursorKeyFlag;  /* 0x80 lbu2 sb4 */
+            u8 ttlCursorCodeFlag;  /* 0x81 lbu2 sb4 */
+            u8 pad_82[0x2];
+            u8 ttlNameEntryConfirmEndC[2];  /* 0x84 */
+        };
+    };
+    union {
+        char ttlCancelBuf[8];  /* 0x86 */
+        struct {
+            u8 ttlCancelFirstChar[2];
+            u8 ttlCancelKeyFlag;  /* 0x88 lbu6 sb4 */
+            u8 ttlCancelCodeFlag;  /* 0x89 lbu6 sb4 */
+            u8 field_8a;  /* 0x8a lbu6 */
+            u8 field_8b;  /* 0x8b lbu2 */
+            u8 ttlNameEntryConfirmEndD[2];  /* 0x8c */
+        };
+    };
+    union {
+        char ttlConfirmBuf[12];  /* 0x8e */
+        struct {
+            u8 ttlConfirmFirstChar[2];
+            u8 ttlConfirmKeyFlag;  /* 0x90 lbu6 sb4 */
+            u8 ttlConfirmCodeFlag;  /* 0x91 lbu6 sb4 */
+            u8 field_92;  /* 0x92 lbu6 sb4 */
+            u8 field_93;  /* 0x93 lbu2 sb4 */
+            u8 field_94;  /* 0x94 sb4 */
+            u8 field_95;  /* 0x95 sb4 */
+            u8 field_96;  /* 0x96 sb4 */
+            u8 field_97;  /* 0x97 sb4 */
+            u8 pad_98[0x2];
+        };
+    };
     u8 ttlSlotBuf[22];  /* 0x9a */
     u8 ttlSlotWork[0xd8];  /* 0xb0 memset -1, 0xd8 by ttlMessageInit */
     menuMove_t move;  /* 0x188 menuMoveStart arg in ttlMessageInit (D_08D272D4); ttlMessageDraw lh 0x18a/0x18e/0x1b6 = x, y, alpha high halves */
