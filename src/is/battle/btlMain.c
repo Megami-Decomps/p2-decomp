@@ -4,7 +4,6 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
-#include "dungeon/cmbMap.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "section/bss_0001.h"

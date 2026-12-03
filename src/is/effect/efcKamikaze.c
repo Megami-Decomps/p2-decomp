@@ -37,7 +37,7 @@ s32 efcKamikazeInitHit(efcKamikazeHit_t *a1)
   v1 = efcKamikazeSlot;
   v2 = efcKamikazeSys;
   a1->scale = 4096;
-  v2->checkRunningNopCB(v1->group, v1->index);
+  ((void (*)(s32, s32))v2->checkRunningNopCB)(v1->group, v1->index);
   a1->value = (s32)v1;
   return 0;
 }

@@ -27,7 +27,7 @@ s32 efcFlameCutInitHit(efcObj_t *a1)
 
     slot = efcFlameCutSlot;
     a1->slot = slot;
-    efcFlameCutSys->checkRunningNopCB(slot->group, slot->index);
+    ((void (*)(s32, s32))efcFlameCutSys->checkRunningNopCB)(slot->group, slot->index);
     sprObj = sprObjCreate(&a1->slot->x, &a1->slot->attr, a1->slot->anim, a1->slot->animData);
     a1->index = sprObj;
     sprObjSetAnim(sprObj, 0, 0);

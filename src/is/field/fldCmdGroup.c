@@ -1,5 +1,4 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "field/fldCmdGroup.h"
@@ -46,11 +45,16 @@ void fldCmd_DELGRP(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 17 words differ: proto fix fldFadeSetParams a5 s32 (lw not lb); u32 reads of a1[1] via cast pending header gap */
 void fldCmd_FADESET(fldCmdFADESETWork_t *a1, u8 *a2)
 {
-    fldFadeSetParams(a1->value, a1->valueB, a1->color, a1->valueC, a1->valueD);
+    fldFadeSetParams(a1->value, a1->valueB, a1->color, *(u32 *)&a1[1].value, *(u32 *)&a1[1].valueB);
     *a2 = 3;
 }
+#else
+INCLUDE_ASM(fldCmd_FADESET);
+#endif
 
 void fldCmdTableProcId147(fldCmdTableWorkE_t *a1, u8 *a2)
 {

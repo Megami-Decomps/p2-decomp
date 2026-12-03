@@ -1,6 +1,5 @@
 #include "common.h"
 #include "battle/btlOrder.h"
-#include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"

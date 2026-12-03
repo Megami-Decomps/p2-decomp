@@ -1,7 +1,6 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "camp/cmpSkill.h"
-#include "dungeon/cmbMap.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"

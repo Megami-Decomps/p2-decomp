@@ -611,7 +611,7 @@ INCLUDE_ASM(fldCheckItemTaken);
 INCLUDE_ASM(fldSetItemTaken);
 
 #ifdef NON_MATCHING
-/* 83 of 87 words differ: retest */
+/* 81 of 87 words differ: retest */
 s32 cmbLoadScriptProc(s32 a1, cmbLoadScriptProcBuf_t *a2)
 {
     s32 i;
@@ -1014,8 +1014,6 @@ INCLUDE_ASM(cmbLoadExitRoomFloor);
 INCLUDE_ASM(fldLoadTexPage);
 INCLUDE_ASM(fldMapViewInit);
 
-#ifdef NON_MATCHING
-/* 1 of 37 words differ: only tail call target name differs (func_08996C44 vs cmbClearEffectTex) */
 void fldAllocMapWorkLarge(void)
 {
     fldMapHdrMode = 1;
@@ -1031,9 +1029,6 @@ void fldAllocMapWorkLarge(void)
     cmbCharaEventCount = 0;
     cmbClearEffectTex();
 }
-#else
-INCLUDE_ASM(fldAllocMapWorkLarge);
-#endif
 
 INCLUDE_ASM(fldAllocMapWorkSmall);
 INCLUDE_ASM(fldWaitFrames);

@@ -162,31 +162,31 @@ INCLUDE_ASM(fontDrawNumberDraw);
 INCLUDE_ASM(fontDrawNumber);
 
 #ifdef NON_MATCHING
-/* 35 of 59 words differ: return value void in retail? v0 scratch; retail hoists a8/2 sign fix before the branch and orders div by 3276800 first; 35 words off */
-s32 menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames)
+/* 35 of 59 words differ: retest */
+s32 menuMoveStart(u32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
 {
     s32 dx;
     s32 dy;
 
-    move->y = y << 16;
-    move->x = x << 16;
-    move->toX = toX << 16;
-    move->toY = toY << 16;
-    move->state = state;
-    move->wait = wait;
+    a1[1] = a3 << 16;
+    a1[0] = a2 << 16;
+    a1[3] = a4 << 16;
+    a1[4] = a5 << 16;
+    a1[2] = a6;
+    a1[5] = a7;
     if (sysGetFrameInterval()) {
-        frames /= 2;
-        move->wait /= 2;
+        a8 /= 2;
+        a1[5] /= 2;
     }
-    dx = move->toX - move->x;
-    dy = move->toY - move->y;
-    move->value = 80;
-    move->alphaTarget = 50;
-    move->frames = frames;
-    move->alpha = 0;
-    move->alphaStep = 3276800 / frames;
-    move->stepX = dx / frames;
-    move->stepY = dy / frames;
+    dx = a1[3] - a1[0];
+    dy = a1[4] - a1[1];
+    a1[9] = 80;
+    a1[10] = 50;
+    a1[8] = a8;
+    a1[11] = 0;
+    a1[12] = 3276800 / a8;
+    a1[6] = dx / a8;
+    a1[7] = dy / a8;
 }
 #else
 INCLUDE_ASM(menuMoveStart);
@@ -411,7 +411,7 @@ void menuMesBandCheckActive(void)
 /* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
 void menuMesBandOpen(void)
 {
-    if (!sysCallbackCheck(menuMesBandUpdate)) {
+    if (!sysCallbackCheck((s32)menuMesBandUpdate)) {
         menuMesBandWork[0] = 1;
         menuMesBandWork[2] = 272;
         menuMesBandWork[3] = 0;
@@ -438,7 +438,7 @@ s32 menuMesBandCloseGetB(void)
 /* 5 of 33 words differ: retest */
 s32 *menuMesBandClose(s32 a1)
 {
-    if (sysCallbackCheck(menuMesBandUpdate) && !a1) {
+    if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {
         menuMesBandWork[0] = 3;
     } else {
         sysCallbackRemove((void (*)())menuMesBandUpdate);

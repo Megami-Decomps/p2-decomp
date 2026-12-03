@@ -82,15 +82,10 @@ void fldFadeInitWork(fldFadeSetParamsPtrC_t *fadeWork8CEDF08, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEventSelectInitDraw);
 
-#ifdef NON_MATCHING
-/* 1 of 5 words differ: 1 word: tail j goes to func_0880B498 (alabel in drawFadeSetParams, not the function symbol); draft otherwise exact */
 s32 fldFadeSetParamsProc(s32 a1)
 {
     return drawFadeSetParams(0, 255, a1, 0x21);
 }
-#else
-INCLUDE_ASM(fldFadeSetParamsProc);
-#endif
 
 #ifdef NON_MATCHING
 /* 23 of 25 words differ: proto per proof row */
@@ -562,7 +557,7 @@ INCLUDE_ASM(evtGetFadeWorkProcB);
 #endif
 
 #ifdef NON_MATCHING
-/* 408 of 398 words differ: full C, goto flow untangled to corner3/corner4/segment checks; frame 96 vs 112, retail keeps more saved regs, all words shifted */
+/* 399 of 398 words differ: full C, goto flow untangled to corner3/corner4/segment checks; frame 96 vs 112, retail keeps more saved regs, all words shifted */
 s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a6)
 {
     s32 ang;

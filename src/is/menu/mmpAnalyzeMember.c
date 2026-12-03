@@ -1,7 +1,6 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "camp/cmpTop.h"
-#include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"

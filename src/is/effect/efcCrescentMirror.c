@@ -36,7 +36,7 @@ INCLUDE_ASM(efcCrescentMirrorInitMirror);
 INCLUDE_ASM(efcCrescentMirrorUpdateMirror);
 
 #ifdef NON_MATCHING
-/* 59 of 72 words differ: compiles: header fn ptr types, rec[g][i]; was nonmatch before header change */
+/* 56 of 72 words differ: compiles: header fn ptr types, rec[g][i]; was nonmatch before header change */
 s32 efcCrescentMirrorUpdateShardSlow(s16 *a1)
 {
     s32 v2;

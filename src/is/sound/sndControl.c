@@ -16,7 +16,31 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+#ifdef NON_MATCHING
+/* 53 of 54 words differ: retest */
+s32 sndThreadSndp(void)
+{
+    SceUID sema;
+    s32 half;
+
+    half = 0;
+    if (sndThreadRun[0]) {
+        sema = sndSema;
+        do {
+            sceKernelWaitSemaCB(sema, 1, NULL);
+            sceSsSynthesis(sndOutBuf + 1024 * half);
+            sceKernelSignalSema(sndSema, 1);
+            sceWaveAudioWriteBlocking(2, 0x8000, 0x8000, sndOutBuf + 1024 * half);
+            half ^= 1;
+            sema = sndSema;
+        } while (sndThreadRun[0]);
+    }
+    sceKernelExitThread(0);
+    return 0;
+}
+#else
 INCLUDE_ASM(sndThreadSndp);
+#endif
 
 #ifdef NON_MATCHING
 /* 71 of 81 words differ: retest */
@@ -228,19 +252,19 @@ void sndInitSystemSe(void)
     } while (fileUpdateLoadByIdAlloc(0x32C9, (void **)&pack, &size, 0, 231280) != 1);
     packGetEntry(pack, 0, &data, sndBankHeadSize);
     packGetEntry(pack, 1, &body, &sndBankBodySize);
-    sndBankBody[0] = body;
+    sndBankBody[0] = (s32)body;
     sndBankBuf[0] = data;
-    sndBankHead[0] = data;
+    sndBankHead[0] = (s32)data;
     sndBankState[0] = 0;
-    sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, data, body);
+    sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, (s32)data, (s32)body);
     sndBankBuf[0] = pack;
     packGetEntry(pack, 2, &data, sndBankHeadSize);
     packGetEntry(pack, 3, &body, &sndBankBodySize);
-    sndBankBody[1] = body;
-    sndBankHead[1] = data;
+    sndBankBody[1] = (s32)body;
+    sndBankHead[1] = (s32)data;
     sndBankBuf[1] = data;
     sndBankState[1] = 0;
-    sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, data, body);
+    sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, (s32)data, (s32)body);
     sndBankBuf[1] = pack;
 }
 #else
@@ -1380,7 +1404,7 @@ void sndFreeSubBank(void)
 }
 
 #ifdef NON_MATCHING
-/* 174 of 190 words differ: retest */
+/* 172 of 190 words differ: retest */
 void sndLoadEventBanks(u16 eventId)
 {
     u32 size;
@@ -1445,12 +1469,12 @@ void sndLoadEventBanks(u16 eventId)
         } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, len) != 1);
         packGetEntry(pack, 0, &head, sndBankHeadSize);
         packGetEntry(pack, 1, &body, &sndBankBodySize);
-        sndBankHead[slot] = head;
+        sndBankHead[slot] = (s32)head;
         n++;
-        sndBankBody[slot] = body;
+        sndBankBody[slot] = (s32)body;
         sndBankBuf[slot] = head;
         sndBankState[slot] = 0;
-        sndBankSsId[slot] = sceSsBindSoundData(&sndBankSsData + slot, head, body);
+        sndBankSsId[slot] = sceSsBindSoundData(&sndBankSsData + slot, (s32)head, (s32)body);
         sndBankLoadedId[slot] = bank;
         sndBankBuf[slot] = pack;
     next:

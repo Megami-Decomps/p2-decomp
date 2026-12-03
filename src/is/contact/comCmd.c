@@ -271,10 +271,10 @@ void comCmd_ANGJMP(void)
         if (label == emtGetEmotionMax()) {
             task = comCmdScriptWork->emtTask;
             btlWork->countC[1]++;
-            task->script = scrGetLabelPtr(-1, comCmdScriptWork->x);
+            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
         } else {
             task = comCmdScriptWork->emtTask;
-            task->script = scrGetLabelPtr(-1, comCmdScriptWork->x);
+            task->script = (u8 *)scrGetLabelPtr(-1, comCmdScriptWork->x);
         }
     }
 }
@@ -295,9 +295,9 @@ void comCmd_FEARJMP(void)
         work = comCmdScriptWork;
         if (label == max) {
             btlWork->countC[2]++;
-            work->emtTask->script = scrGetLabelPtr(-1, work->x);
+            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
         } else {
-            work->emtTask->script = scrGetLabelPtr(-1, work->x);
+            work->emtTask->script = (u8 *)scrGetLabelPtr(-1, work->x);
         }
     }
 }

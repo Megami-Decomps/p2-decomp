@@ -231,8 +231,6 @@ s32 fldCmd_DNGEFCT(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_BSTFLIP);
 
-#ifdef NON_MATCHING
-/* 1 of 16 words differ: retest */
 void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
 {
     s16 ArgValue;
@@ -240,9 +238,6 @@ void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
     ArgValue = scrGetArgValue(*a1);
     fldCameraWaitView(ArgValue, a1[1], unkWork8E65D78P);
 }
-#else
-INCLUDE_ASM(fldCmd_WaitCameraView);
-#endif
 
 INCLUDE_ASM(fldCmd_CAMERA2);
 
@@ -344,8 +339,6 @@ void fldCmd_MOVE(fldCmdMOVEWork_t *a1, u8 *a2)
 INCLUDE_ASM(fldCmdTableProcId53);
 INCLUDE_ASM(fldCmdTableProcId54);
 
-#ifdef NON_MATCHING
-/* 2 of 24 words differ: nonmatch 2: lhu vs lh on loops (header gap: s16) and callee name fldStartCharaAnime (header gap, func_089AED3C) */
 void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
 {
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
@@ -353,12 +346,9 @@ void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
     fldObjSetAnime(obj, a1->anime, 1);
     fldStartCharaAnime(obj, a1->loops, 0, a2);
 }
-#else
-INCLUDE_ASM(fldCmd_ANIME);
-#endif
 
 #ifdef NON_MATCHING
-/* 2 of 24 words differ: retest */
+/* 1 of 24 words differ: matches after full export */
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
 {
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
@@ -474,7 +464,7 @@ INCLUDE_ASM(fldCmd_EVENTOFF);
 INCLUDE_ASM(fldCmd_MUKIRESET);
 
 #ifdef NON_MATCHING
-/* 3 of 33 words differ: retest */
+/* 1 of 33 words differ: retest */
 void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
 {
     s32 node = a1->node;

@@ -1,5 +1,4 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
 #include "lib/libc/libc.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"

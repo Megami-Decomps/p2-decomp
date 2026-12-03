@@ -7,7 +7,6 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "dungeon/cmbMap.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
@@ -1061,12 +1060,12 @@ INCLUDE_ASM(sprObjFree);
 /* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */
 s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
 {
-    sprObj_t *result;
+    sprObjFuncTablePtrE_t *result;
     u32 flags;
 
     result = a1->obj;
     flags = result->flags;
-    result->sprObjCreateState = 3;
+    result->flagsUnused[2] = 3;
     result->flags = flags | 4;
     return (s32 *)result;
 }

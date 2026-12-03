@@ -234,23 +234,23 @@ INCLUDE_ASM(drawLoadPictureRangeById);
 #endif
 
 #ifdef NON_MATCHING
-/* 49 of 54 words differ: retail has null-result exit as trailing block (beqz in delay with lw ra); ours emits exit inline; if(result)/return NULL tried */
+/* 7 of 54 words differ: retail has null-result exit as trailing block (beqz in delay with lw ra); ours emits exit inline; if(result)/return NULL tried */
 u8 *drawLoadPictureRangeByIdDraw(s32 index)
 {
-    sceGiqPicture_t *result;
+    u8 *result;
     sceGiqImage_t *palette;
     char *clut;
     u32 *dst;
     u32 *src;
     s32 n;
 
-    result = drawGetPictureEntry(index);
+    result = (u8 *)drawGetPictureEntry(index);
     if (result != NULL) {
-        palette = sceGiqPictureGetPalette(result);
+        palette = sceGiqPictureGetPalette((sceGiqPicture_t *)result);
         sceGiqImageGetWidth(palette, 0);
         sceGiqImageGetHeight(palette, 0);
         clut = sysMemZalloc(0x800);
-        src = (u32 *)sceGiqPictureGetPalettePixels(drawGetPictureEntry(index), 0, 0);
+        src = (u32 *)sceGiqPictureGetPalettePixels((sceGiqPicture_t *)drawGetPictureEntry(index), 0, 0);
         dst = (u32 *)clut;
         n = 256;
         do {
@@ -259,7 +259,7 @@ u8 *drawLoadPictureRangeByIdDraw(s32 index)
             dst[256] = (*src++ & 0xFF000000) | 0xFFFFFF;
             dst++;
         } while (n);
-        return drawSetPictureClut(index, clut, 256, 2);
+        return drawSetPictureClut(index, (s32)clut, 256, 2);
     }
     return NULL;
 }

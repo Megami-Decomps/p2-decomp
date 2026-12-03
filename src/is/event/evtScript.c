@@ -51,7 +51,7 @@ INCLUDE_ASM(evtQuakeSetLevel);
 /* 83 of 96 words differ: header gaps: evtQuakeData_t MATRIX at 0x4 (x/y/z are mat.t[]), timers s8; move loaded before the level test */
 void evtQuakeUpdate(void)
 {
-    evtQuakeMove_t *work = evtQuakeWork;
+    evtQuakeWork_t *work = evtQuakeWork;
     evtQuakeMove_t *move = evtQuakeMove;
     evtQuakeData_t *data;
     s32 level;
@@ -426,7 +426,16 @@ INCLUDE_ASM(evtMain);
 #endif
 
 INCLUDE_ASM(evtWorkInit);
-INCLUDE_ASM(sysModeEvent);
+
+void sysModeEvent(void)
+{
+    evtWorkInit();
+    while (evtMain()) {
+    }
+    fldLocation.cmpSystemWin = NULL;
+    evtWorkFree();
+}
+
 INCLUDE_ASM(dbgEventSelect);
 
 #ifdef NON_MATCHING
@@ -582,7 +591,23 @@ INCLUDE_ASM(eflwInitFlags);
 
 INCLUDE_ASM(eflwRestoreEventId);
 INCLUDE_ASM(evtPicInit);
-INCLUDE_ASM(evtPicRequestLoad);
+
+void *evtPicRequestLoad(s16 id, u8 *status)
+{
+    evtPicWork_t *work = evtPicWork;
+
+    work->loadTail->next = evtPoolAlloc(1, &work->loadPool, 20);
+    work->loadTail = work->loadTail->next;
+    work->loadTail->next = NULL;
+    work->loadTail->value = -1;
+    work->loadTail->valueB = -1;
+    work->loadTail->state = 0;
+    work->loadTail->id = id;
+    work->loadTail->status = status;
+    work->loadTail->index = drawFindFreePictureSlot();
+    *status = 2;
+    return work->loadTail;
+}
 
 void evtPicUpdateLoad(void)
 {
@@ -1108,7 +1133,28 @@ INCLUDE_ASM(evtMesWinSetFlags);
 INCLUDE_ASM(emtUpdateMesWindowGet);
 INCLUDE_ASM(evtMesWinClearFlagBit);
 INCLUDE_ASM(evtMesWinUpdate);
+
+#ifdef NON_MATCHING
+/* 7 of 35 words differ: nonmatch 7: current header gap closed (nodes/items/itemsEnd exist); proto fix a2 s32 * (proto_fixes). Remaining: addu operand order (a2+a3*4) and gcc stores items (+0x18) early instead of last; local end var untested */
+void evtSelectInitWork(evtSelectPool_t *a1, s32 *a2, s32 a3)
+{
+    s32 *end = a2 + a3;
+
+    evtSelectWork = a1;
+    a1->freeList = evtPoolInit(a1->nodes, 0x40, 16);
+    a1->initDone = 1;
+    a1->pressed = 0;
+    a1->itemsEnd = end;
+    evtSelectResult = -1;
+    evtSelectInitWorkFlagB = 0;
+    a1->head = NULL;
+    a1->tail = (evtSelectNode_t *)a1;
+    a1->items = a2;
+}
+#else
 INCLUDE_ASM(evtSelectInitWork);
+#endif
+
 INCLUDE_ASM(evtSelectInitWorkInit);
 
 void evtSelectUpdateSet(void)
@@ -1586,8 +1632,6 @@ INCLUDE_ASM(fldCmd_JumpIfNotEqual);
 INCLUDE_ASM(fldCmd_JumpIfInRange);
 INCLUDE_ASM(fldCmdTableProcId6);
 
-#ifdef NON_MATCHING
-/* 7 of 14 words differ: register-only: retail loads scrPack, scrWork, then index; local for target tried */
 void fldCmdTableSetId7(u32 *a1, u8 *a2)
 {
     scrWork_t *work;
@@ -1598,9 +1642,6 @@ void fldCmdTableSetId7(u32 *a1, u8 *a2)
     work->current->pc = (s32)target;
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmdTableSetId7);
-#endif
 
 void fldCmd_SetReg(u32 *a1, u8 *a2)
 {

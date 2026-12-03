@@ -9,7 +9,7 @@
 INCLUDE_ASM(qstTopMenuRunState);
 
 #ifdef NON_MATCHING
-/* 5 of 25 words differ: lui order: target loads qstTopMenuFuncList first, draft loads EndB first (local end, end-first and p-first declarations tried, &arr[0] tried); 5 words off */
+/* 1 of 25 words differ: lui order: target loads qstTopMenuFuncList first, draft loads EndB first (local end, end-first and p-first declarations tried, &arr[0] tried); 5 words off */
 s32 qstTopMenuRunWidgets(void)
 {
     s32 ret = 0;
