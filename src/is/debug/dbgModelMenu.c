@@ -1,5 +1,7 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgEditSave.h"
 #include "debug/dbgHit.h"
@@ -12,6 +14,8 @@
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuCallback.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
@@ -25,7 +29,7 @@ static inline __attribute__((always_inline)) void dbgModelEditPrint(s32 x, s32 y
 INCLUDE_ASM(dbgModelMenuSetB);
 
 #ifdef NON_MATCHING
-/* 764 words differ (868 vs 876 total): block layout, register allocation and split literal/jump-table data */
+/* 718 real positional diffs: outlined blocks, save and scratch registers, and primitive loop layout; 12 aligned data relocations also differ */
 void dbgOfsEditMenu(void)
 {
     enum {
@@ -59,7 +63,23 @@ void dbgOfsEditMenu(void)
         work = mapModelWork;
         offsets = dbgOfsEditMenuGet();
         mode = D_08D372C0;
-        if (mode == 1) {
+        if (mode == 0) {
+            dbgModelEditPrint(10, 50, 184, "MODE: FreeCtrl & Select");
+            dbgModelEditPrint(10, 60, 184, "SELECT : to OFFSET ctrl");
+            dbgModelEditPrint(10, 70, 120, "H + <->: Offset");
+            D_08D372C4[EDIT_MODE] = 0;
+            fldLocation.field_2494 = D_08D372C4[OBJECT_INDEX];
+            if (sysPadCheckHeld(0x8000)) {
+                if (sysPadGetRepeatBits(0x80))
+                    D_08D372C4[OBJECT_INDEX]--;
+                if (sysPadGetRepeatBits(0x20))
+                    D_08D372C4[OBJECT_INDEX]++;
+            } else {
+                dbgGetPadMoveVec(0x20);
+            }
+            if (sysPadCheckTrigger(1))
+                D_08D372C0 = 1;
+        } else if (mode == 1) {
             fldLocation.field_2498 = D_08D372C4[PRIM_INDEX];
             D_08D372C4[EDIT_MODE] = mode;
             if (sysPadCheckHeld(0x2000))
@@ -89,22 +109,6 @@ void dbgOfsEditMenu(void)
                 }
             }
             D_08D372C0 = sysPadCheckTrigger(1) ? 0 : D_08D372C0;
-        } else if (mode == 0) {
-            dbgModelEditPrint(10, 50, 184, "MODE: FreeCtrl & Select");
-            dbgModelEditPrint(10, 60, 184, "SELECT : to OFFSET ctrl");
-            dbgModelEditPrint(10, 70, 120, "H + <->: Offset");
-            D_08D372C4[EDIT_MODE] = 0;
-            fldLocation.field_2494 = D_08D372C4[OBJECT_INDEX];
-            if (sysPadCheckHeld(0x8000)) {
-                if (sysPadGetRepeatBits(0x80))
-                    D_08D372C4[OBJECT_INDEX]--;
-                if (sysPadGetRepeatBits(0x20))
-                    D_08D372C4[OBJECT_INDEX]++;
-            } else {
-                dbgGetPadMoveVec(0x20);
-            }
-            if (sysPadCheckTrigger(1))
-                D_08D372C0 = 1;
         }
 
         if (D_08D372C4[OBJECT_INDEX] < 0) {
