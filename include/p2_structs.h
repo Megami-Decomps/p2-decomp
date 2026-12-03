@@ -2194,7 +2194,10 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     u8 pad_13[0x1];
     s16 bright;  /* 5 */
     s16 scale;  /* 59 */
-    u8 pad_18[0x1];
+    union {
+        u8 pad_18[0x1];
+        u8 animEnabled;
+    };
     u8 sprObjCreateFlag;  /* 4 */
     u8 baseSpeed;  /* 2 */
     u8 timer;
@@ -5980,19 +5983,34 @@ typedef struct bjActionMenu_tag {   /* IS 08cecca8, alloc 8 */
 
 /* Combination menu (fw_cmbi) map characters, static IS 08d02e18 / EP 08d935d0 [32]. */
 typedef struct cmbChara_tag {
-    s16 x;
-    s16 y;
-    s16 z;
-    u8 pad_6[2];
+    union {
+        SVECTOR pos;
+        struct {
+            s16 x;
+            s16 y;
+            s16 z;
+            u8 pad_6[2];
+        };
+    };
     s32 depth;                  /* 0x08 +0x8..+0x33 has the cmbPlayerSpr_t layout */
     s32 otz;
     s32 otzBias;
     s16 screenX;
     s16 screenY;
-    s16 spriteX;                /* 0x18 texture x, 0x280 + bank * 64 */
-    s16 spriteTexY;
-    s16 spriteY;                /* 0x1c clut x, 0x280 + pal * 16 */
-    s16 spriteClutY;            /* 0x1e 0xf8 + bank */
+    union {
+        s32 spritePos;
+        struct {
+            s16 spriteX;        /* 0x18 texture x, 0x280 + bank * 64 */
+            s16 spriteTexY;
+        };
+    };
+    union {
+        u32 spriteAttr;
+        struct {
+            s16 spriteY;        /* 0x1c clut x, 0x280 + pal * 16 */
+            s16 spriteClutY;    /* 0x1e 0xf8 + bank */
+        };
+    };
     s16 scale;
     u8 pad_22[2];
     u32 screenZ;

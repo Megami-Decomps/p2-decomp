@@ -338,7 +338,7 @@ extern fldTexPage_t fldTexPageTable[64];
 extern cmbCheckMapHitWork_t cmbHitWork;
 extern fldMapEvents_t *fldMapEvents;
 extern fldPlayerCoord_t fldInitPlayerValueB;
-extern s32 *D_08E93E10;
+extern u8 *D_08E93E10;
 extern s32 cmbTurnHeading;
 extern s32 cmbTurnStep;
 extern s32 cmbTurnFrames;

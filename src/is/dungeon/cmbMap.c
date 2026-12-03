@@ -18,16 +18,48 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void cmbFreeEffectSprites(void)
+{
+    cmbSpriteRec_t *part;
+
+    if (cmbEffectObj.sprite != -1) {
+        sprObjFree(cmbEffectObj.sprite);
+        cmbEffectObj.sprite = -1;
+    }
+    for (part = cmbEffectParts; part != cmbEffectParts + 32; part++) {
+        if (part->sprite != -1) {
+            sprObjFree(part->sprite);
+            part->sprite = -1;
+        }
+    }
+}
+static inline u8 cmbScaleCharaTint(u32 factor, u8 color)
+{
+    s32 scaled = (factor * color) >> 12;
+    return scaled < color ? scaled : color;
+}
+static inline __attribute__((always_inline)) void cmbStepCharaTowardTarget(cmbChara_t *chara)
+{
+    s32 angle = ratan2(chara->z - chara->targetZ, chara->targetX - chara->x);
+    s32 step = chara->step;
+    s16 pos = chara->x;
+    s32 dx = step * rcos(angle);
+    s16 z = chara->z;
+    step = chara->step;
+    chara->x = pos + (dx >> 12);
+    chara->z = z - ((step * rsin(angle)) >> 12);
+}
 
 #ifdef NON_MATCHING
 static inline s32 cmbFrontFlagSet(u32 flag)
@@ -2281,7 +2313,358 @@ INCLUDE_ASM(cmbDrawPlayerMark);
 #endif
 
 INCLUDE_ASM(cmbUpdatePlayerSpr);
+
+#ifdef NON_MATCHING
+/* Jump-table data relocations, scheduling and register allocation (1280 words differ) */
+void cmbUpdateSprites(s32 arg)
+{
+    ScePspFMatrix4 savedProjection __attribute__((aligned(16))) = sysGuProjMatrix;
+    cmbSpriteRec_t *part;
+    cmbChara_t *chara;
+    s32 i;
+
+    if (fldLocation.map == 12 || fldLocation.map == 40 || fldLocation.map == 42 ||
+        fldLocation.map == 43 || fldLocation.map == 44)
+        cmbSetProjection();
+
+    /* Advance the current dungeon effect before projecting the player. */
+    switch (cmbEffectKind) {
+    case 1:
+    case 3:
+    case 4:
+    case 5:
+        if (cmbEffectObj.flags & 1) {
+            s32 step = cmbEffectObj.step;
+            if (step == 0) {
+                sprObj_t *sprite = &fldCharaSprPool->obj[cmbEffectObj.sprite];
+                if (sprite->scale > 4096)
+                    sprite->scale -= 256;
+            } else {
+                sprObj_t *sprite = &fldCharaSprPool->obj[cmbEffectObj.sprite];
+                cmbEffectObj.step = step - 1;
+                sprite->scale += 256;
+            }
+        }
+        if (fldCharaSprPool->obj[cmbEffectObj.sprite].frameFunc != 0) {
+            cmbPlayerSprPos.cmbPlayerSprFlags &= ~0x4100;
+            cmbFreeEffectSprites();
+            cmbEffectKind = 0;
+            *D_08E93E10 = 3;
+        }
+        break;
+    case 2:
+        if (cmbEffectParts[4].sprite != -1 && fldCharaSprPool->obj[cmbEffectParts[4].sprite].frameFunc != 0) {
+            cmbPlayerSprPos.cmbPlayerSprFlags &= ~0x4100;
+            cmbFreeEffectSprites();
+            cmbEffectKind = 0;
+        }
+        for (part = cmbEffectParts; part != cmbEffectParts + 5; part++) {
+            if (part->timer == 0) {
+                s16 index = part->sprite;
+                sprObjSetAnim(index, 1, cmbPlayerSprPos.depth - 1);
+                fldCharaSprPool->obj[index].animEnabled = 1;
+                part->timer = -1;
+            } else if (part->timer > 0) {
+                part->timer--;
+            } else if (part->flags & 1) {
+                s32 step = part->step;
+                if (step != 0) {
+                    sprObj_t *sprite = &fldCharaSprPool->obj[part->sprite];
+                    part->step = step - 1;
+                    sprite->scale += 256;
+                } else {
+                    sprObj_t *sprite = &fldCharaSprPool->obj[part->sprite];
+                    if (sprite->scale > 4096)
+                        sprite->scale -= 256;
+                }
+            }
+        }
+        break;
+    case 8:
+        if (cmbPlayerSprPos.field_28 == 0)
+            cmbPlayerSprPos.cmbPlayerSprFlags |= 0x1000;
+        if (fldCharaSprPool->obj[cmbEffectObj.sprite].frameFunc != 0) {
+            cmbEffectKind = 0;
+            cmbFreeEffectSprites();
+        } else {
+            for (part = cmbEffectParts; part != cmbEffectParts + 16; part++) {
+                if (part->timer == -1) {
+                    s16 y;
+                    fldCharaSprPool->obj[part->sprite].x = part->objZ;
+                    y = part->objCount - part->step;
+                    part->objCount = y;
+                    fldCharaSprPool->obj[part->sprite].y = y;
+                } else {
+                    if (part->timer == 0) {
+                        s16 index = part->sprite;
+                        sprObjSetAnim(index, 8, cmbPlayerSprPos.depth - 1);
+                        fldCharaSprPool->obj[index].animEnabled = 1;
+                    }
+                    part->timer--;
+                }
+            }
+        }
+        break;
+    case 9:
+        cmbPlayerSprPos.y += 50;
+        break;
+    }
+    cmbUpdatePlayerSpr(arg);
+
+    /* Pulse the two status effects at the player's screen position. */
+    if (cmbPoisonSprAnim.active) {
+        if (cmbPoisonSprAnim.state == 1) {
+            cmbPoisonSprAnim.offset += 64;
+            if (cmbPoisonSprAnim.offset >= 512)
+                cmbPoisonSprAnim.state = 2;
+        } else if (cmbPoisonSprAnim.state == 2) {
+            cmbPoisonSprAnim.offset -= 64;
+            if (cmbPoisonSprAnim.offset == 0) {
+                cmbPoisonSprAnim.active = 0;
+                sprObjFree(cmbPoisonSprAnim.sprIndex);
+            }
+        }
+        if (cmbPoisonSprAnim.active) {
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].scale = cmbPoisonSprAnim.base + cmbPoisonSprAnim.offset;
+            if (cmbEffectKind == 8 || cmbPlayerSprPos.field_54 || (cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000))
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = 512;
+            else
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
+        }
+    }
+    if (cmbAilmentSprAnim.active) {
+        if (cmbAilmentSprAnim.state == 1) {
+            cmbAilmentSprAnim.offset += 4;
+            if (cmbAilmentSprAnim.offset >= 128)
+                cmbAilmentSprAnim.state = 2;
+        } else if (cmbAilmentSprAnim.state == 2) {
+            cmbAilmentSprAnim.offset -= 4;
+            if (cmbAilmentSprAnim.offset == 0)
+                cmbAilmentSprAnim.state = 1;
+        }
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintR = cmbAilmentSprAnim.offset;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintG = 128;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintB = cmbAilmentSprAnim.offset;
+        if (cmbEffectKind == 8 || cmbPlayerSprPos.field_54 || (cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000))
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = 512;
+        else
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
+    }
+
+    /* Move and project each character before updating its animation. */
+    chara = cmbCharas;
+    for (i = 0; i < 32; i++, chara++) {
+        SVECTOR raised;
+        s16 screen[2], priority;
+        s32 viewDir, spriteDir, prevViewDir;
+        u8 blue;
+        u32 tintFactor;
+
+        if (chara->sprite == -1)
+            continue;
+
+        if (chara->state == 11 || chara->state == 12) {
+            s32 dz = chara->targetZ - chara->z;
+            s32 dx = chara->targetX - chara->x;
+            s32 distance;
+            dz = dz > -dz ? dz : -dz;
+            dx = dx > -dx ? dx : -dx;
+            distance = SquareRoot0(dz * dz + dx * dx);
+            if (chara->step >= distance) {
+                s32 speed = chara->speed;
+                chara->x = chara->targetX;
+                chara->z = chara->targetZ;
+                switch (speed & 0xF) {
+                case 0:
+                    chara->prevDir = chara->dir;
+                    chara->dir = ((fldLocation.dir + 4) & 7) + ((((speed >> 4) * 2) + 1) & 7);
+                    chara->animFlags = 0x80000000;
+                    chara->state = 1;
+                    chara->anim = 0;
+                    break;
+                case 1:
+                    fldCharaSprPool->obj[chara->sprite].flags &= ~2;
+                    chara->state = 10;
+                    break;
+                case 2:
+                    chara->animFlags = 0x80000000;
+                    chara->state = 7;
+                    chara->anim = 0;
+                    break;
+                }
+            } else if (chara->state == 12) {
+                if (chara->count != 0) {
+                    if (--chara->count == 0)
+                        chara->animFlags |= 0x80000000;
+                } else {
+                    cmbStepCharaTowardTarget(chara);
+                    if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0)
+                        chara->count = 16;
+                }
+            } else {
+                cmbStepCharaTowardTarget(chara);
+            }
+        }
+
+        gte_ldv0(&cmbCharas[i].pos);
+        gteRtpsGum();
+        gte_stsxy(screen);
+        raised.vx = cmbCharas[i].x;
+        raised.vy = cmbCharas[i].y - 256;
+        raised.vz = cmbCharas[i].z;
+        gte_ldv0(&raised);
+        gteRtpsGum();
+        gte_stsz(&cmbCharas[i].screenZ);
+        fldCharaSprPool->obj[chara->sprite].scale = 4096;
+        gte_stszotz(&cmbCharas[i].otz);
+        chara->screenX = screen[0];
+        fldCharaSprPool->obj[chara->sprite].x = screen[0];
+        chara->screenY = screen[1];
+        fldCharaSprPool->obj[chara->sprite].y = screen[1];
+        priority = chara->otz + chara->otzBias;
+        fldCharaSprPool->obj[chara->sprite].prio = priority;
+        chara->depth = priority;
+        if (fldLocation.sndEventSoundOn && chara->bankId == 442)
+            cmbUpdateSpritesSet(chara->shadow, 2);
+        fldObjShadowSetPos(chara->shadow, &cmbCharas[i].pos);
+        fldObjShadowSetParam(chara->shadow, &cmbCharas[i].depth, arg);
+
+        viewDir = ((fldInitPlayerValueB.rot[1] + 256) / 512) & 7;
+        spriteDir = (chara->dir - viewDir) & 7;
+        prevViewDir = cmbViewDirPrev;
+        cmbViewDir = viewDir;
+        cmbViewDirPrev = viewDir;
+        if (chara->flags != spriteDir) {
+            s32 flags = chara->animFlags;
+            chara->flags = spriteDir;
+            chara->animFlags = flags | 0x80000000;
+            if (prevViewDir != viewDir)
+                chara->animFlags = flags | 0xC0000000;
+        }
+        if (chara->animFlags < 0) {
+            const u8 *direction = &cmbCharaDirAnims[chara->flags & ~1];
+            s16 oldIndex = chara->sprite;
+            s32 index;
+            u8 oldFrame;
+            chara->sprAnim = chara->anim * 2 + direction[0];
+            oldFrame = fldCharaSprPool->obj[oldIndex].frame;
+            if (oldIndex != -1)
+                sprObjFree(oldIndex);
+            index = cmbCreateSprObj(&cmbCharas[i].spritePos, &cmbCharas[i].spriteAttr, chara->animB, chara->animData);
+            chara->sprite = index;
+            fldCharaSprPool->obj[index].x = chara->screenX;
+            fldCharaSprPool->obj[chara->sprite].y = chara->screenY;
+            fldCharaSprPool->obj[chara->sprite].scale = 4096;
+            fldCharaSprPool->obj[index].flags |= direction[1] * 8;
+            index = chara->sprite;
+            sprObjSetAnim(index, chara->sprAnim, 0);
+            fldCharaSprPool->obj[index].animEnabled = 1;
+            if (chara->animFlags & 0x40000000)
+                fldCharaSprPool->obj[chara->sprite].frame = oldFrame;
+            chara->animFlags &= 0x3FFFFFFF;
+        }
+
+        switch (chara->state) {
+        case 2:
+            if (--chara->count == 0)
+                chara->state = 1;
+            break;
+        case 3:
+            if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState != 1) {
+                if (--chara->count == 0)
+                    chara->state = 1;
+                else
+                    chara->animFlags |= 0x80000000;
+            }
+            break;
+        case 4:
+            if (chara->count == -1) {
+                if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0)
+                    chara->state = 1;
+            } else if (chara->count != 0) {
+                if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0 && --chara->count == 0) {
+                    chara->state = 1;
+                    chara->animFlags |= 0x80000000;
+                }
+            }
+            break;
+        case 5:
+            blue = chara->tintB + 4;
+            chara->tintR = blue;
+            chara->tintG = blue;
+            chara->tintB = blue;
+            if (blue == 128) {
+                chara->state = 2;
+                chara->count = 2;
+            }
+            tintFactor = fldLoadMapFlagD;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+            goto finishFadeTint;
+        case 6:
+            blue = chara->tintB + 4;
+            chara->tintR = blue;
+            chara->tintG = blue;
+            chara->tintB = blue;
+            if (blue == 128) {
+                chara->state = 2;
+                chara->count = 2;
+                fldCharaSprPool->obj[chara->sprite].flags &= ~0x80;
+                blue = chara->tintB;
+            }
+            goto fadeTint;
+        case 7:
+        case 8:
+            blue = chara->tintB - 4;
+            chara->tintR = blue;
+            chara->tintB = blue;
+            chara->tintG = blue;
+            if (blue == 0) {
+                chara->state = 9;
+                chara->count = 2;
+                fldCharaSprPool->obj[chara->sprite].flags &= ~2;
+                blue = chara->tintB;
+            }
+        fadeTint:
+            tintFactor = fldLoadMapFlagD;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+        finishFadeTint:
+            fldCharaSprPool->obj[chara->sprite].tintB = cmbScaleCharaTint(tintFactor, blue);
+            fldCharaSprPool->obj[chara->sprite].tintR = 128;
+            fldCharaSprPool->obj[chara->sprite].tintG = 128;
+            fldCharaSprPool->obj[chara->sprite].tintB = 128;
+            break;
+        case 9:
+            if (--chara->count == 0)
+                chara->state = 10;
+            break;
+        }
+        if (fldLocation.field_20) {
+            u32 tintFactor = fldLoadMapFlagD;
+            u8 blue = chara->tintB;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+            fldCharaSprPool->obj[chara->sprite].tintB = cmbScaleCharaTint(tintFactor, blue);
+            fldCharaSprPool->obj[chara->sprite].tintR = 128;
+            fldCharaSprPool->obj[chara->sprite].tintG = 128;
+            fldCharaSprPool->obj[chara->sprite].tintB = 128;
+        }
+    }
+
+    if (cmbPlayerSprPos.field_54 == 1) {
+        fldUpdateTurnAngle(&cmbCharas[cmbPlayerCharaIndex]);
+        cmbCharas[cmbPlayerCharaIndex].prevDir = cmbCharas[cmbPlayerCharaIndex].dir;
+    }
+    sysGuProjMatrix = savedProjection;
+}
+#else
 INCLUDE_ASM(cmbUpdateSprites);
+#endif
 
 #ifdef NON_MATCHING
 /* 180 of 182 words differ: restructured loops; target clears cmbBanks by pointer up to &cmbCharas and walks cmbMapBanksBuf(u8[62]) as u16 = &cmbBanks[1]; goto-style control flow */
