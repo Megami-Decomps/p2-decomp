@@ -1523,7 +1523,7 @@ INCLUDE_ASM(btlCheckPartyOrEnemyUnit);
 
 frmUnit_t **btlGetActOrder(void)
 {
-    return &btlActOrder;
+    return btlActOrder;
 }
 
 void *btlGetSaveActOrderBuf(void)
@@ -1605,7 +1605,79 @@ INCLUDE_ASM(btlPackActOrder);
 INCLUDE_ASM(btlSaveActOrder);
 INCLUDE_ASM(btlRestoreActOrder);
 INCLUDE_ASM(btlCollectActUnits);
+
+#ifdef NON_MATCHING
+/* inlined memcpy block placement, register allocation, and scheduling (141 words differ) */
+void btlRotateActOrder(void)
+{
+    union {
+        frmUnit_t *units[11];
+        u8 bytes[sizeof(btlActOrder)];
+    } saved;
+    frmUnit_t **src;
+    frmUnit_t **dst;
+    frmUnit_t **order;
+    frmUnit_t *unit;
+    s32 index;
+    s32 i;
+    s32 partyIndex;
+    s8 *entry;
+
+    if (btlActRotateEnable != 1) {
+        btlActRotateEnable = 1;
+        return;
+    }
+
+    btlPackActOrder();
+    order = btlActOrder;
+    memcpy(saved.bytes, order, sizeof(saved));
+    index = btlActIndex;
+    src = &saved.units[index];
+    dst = order;
+    while ((unit = *src) != (frmUnit_t *)-1) {
+        *dst++ = unit;
+        src++;
+    }
+    if (index != 0) {
+        src = saved.units;
+        i = 0;
+        if (index > 0) {
+            do {
+                *dst++ = *src++;
+            } while (index != ++i);
+        }
+        *dst = (frmUnit_t *)-1;
+    }
+
+    unit = *order;
+    btlActIndex = 0;
+    partyIndex = 0;
+    if (unit != (frmUnit_t *)-1) {
+        src = order;
+        do {
+            if ((unit->unitsFlags & 0x1E) == 2) {
+                unit->order = partyIndex;
+                btlCmdMenuWork.order[partyIndex] = (*src)->unit;
+                partyIndex++;
+            }
+            unit = *++src;
+        } while (unit != (frmUnit_t *)-1);
+        if (partyIndex >= 5) {
+            goto copyOrder;
+        }
+    }
+    entry = &btlCmdMenuWork.order[partyIndex];
+    do {
+        *entry++ = -1;
+    } while (++partyIndex != 5);
+copyOrder:
+    memcpy(btlCmdMenuWork.orderPrev, btlCmdMenuWork.order, sizeof(btlCmdMenuWork.order));
+    btlActRotateEnable = 1;
+}
+#else
 INCLUDE_ASM(btlRotateActOrder);
+#endif
+
 INCLUDE_ASM(btlMakeActOrderBySlot);
 INCLUDE_ASM(btlMakeActOrderBySpeed);
 INCLUDE_ASM(btlAppendActNode);

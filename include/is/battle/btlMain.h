@@ -212,7 +212,7 @@ void btlPackActOrder(void);
 void btlSaveActOrder(void);
 void btlRestoreActOrder(void);
 s32 btlCollectActUnits(s32 index, frmUnit_t **unkWork8E8AF80P4, s32 a3);
-s32 btlRotateActOrder(void);
+void btlRotateActOrder(void);
 void btlMakeActOrderBySlot(s32 mode);
 void btlMakeActOrderBySpeed(s32 mode);
 void btlAppendActNode(void **chain, void *node);
@@ -255,7 +255,7 @@ extern s16 btlQuoteVoiceChar;
 extern btlFusionFlagWork_t btlFusionFlagWork;
 extern btlFusion_t btlFusionQueue[6];
 extern btlFusion_t btlFusionList[6];
-extern s32 btlActOrder[];
+extern frmUnit_t *btlActOrder[11];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 btlEffectPoolParam_0;
