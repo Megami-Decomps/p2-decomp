@@ -24181,7 +24181,7 @@ typedef struct efcMagnaHit_tag {
 
 typedef struct efcMagnaraHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMagnaraHit_t;  /* 0x10 */

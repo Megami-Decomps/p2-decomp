@@ -122,28 +122,18 @@ INCLUDE_ASM(efcSkillMagna);
 INCLUDE_ASM(efcMagnaUpdateHit);
 INCLUDE_ASM(efcMagnaraRotateVec);
 
-#ifdef NON_MATCHING
-/* 7 of 24 words differ: retest */
-s32 efcMagnaraInitHit(efcMagnaraHit_t *a1)
+s32 efcMagnaraInitHit(efcMagnaraHit_t *hit)
 {
-  efcSlot_t *v2;
-  s32 *animData;
-  s16 *anim;
-  s32 v5;
+    efcSlot_t *slot = efcMagnaraSlot;
+    s16 sprite;
 
-  v2 = efcMagnaraSlot;
-  animData = efcMagnaraSlot->animData;
-  anim = (s16 *)efcMagnaraSlot->anim;
-  a1->slot = (s32)efcMagnaraSlot;
-  v5 = sprObjCreate((s32 *)&v2->x, &v2->attr, anim, animData);
-  a1->sprObj = v5;
-  sprObjSetAnim(v5, 0, 0);
-  a1->scale = 4096;
-  return 0;
+    hit->slot = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    hit->sprObj = sprite;
+    sprObjSetAnim(sprite, 0, 0);
+    hit->scale = 4096;
+    return 0;
 }
-#else
-INCLUDE_ASM(efcMagnaraInitHit);
-#endif
 
 INCLUDE_ASM(efcMagnaraInitShard);
 INCLUDE_ASM(efcMagnaraUpdateShard);
