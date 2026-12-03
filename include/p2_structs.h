@@ -3607,35 +3607,50 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     float valueS;  /* 4 */
 } casHelpWork_t;  /* 0x1a0 */
 
+typedef struct pkrCoinCounter_tag {
+    s32 value;
+    s32 shown;
+    s32 remain;
+    s32 frames;
+    s32 diff;
+    s32 direction;
+    s32 accum;
+} pkrCoinCounter_t;  /* 0x1c */
+
 typedef struct pkrCoinWork_tag {  /* IS ptr 8cecae8, alloc [112] / 8d7c6a4, alloc [112] */
-    s32 counters;  /* 18 */
-    s32 delta;  /* 4 */
-    s32 coinRemain;  /* 18 */
-    s32 coinFrames;  /* 4 */
-    s32 coinDiff;  /* 4 */
-    s32 coinDir;  /* 6 */
-    s32 coinAccum;  /* 8 */
-    s32 bet;  /* 36 */
-    s32 betShown;  /* 12 */
-    s32 betRemain;  /* 2 */
-    s32 betFrames;  /* 42 */
-    s32 betDiff;  /* 42 */
-    s32 betDir;  /* 84 */
-    s32 betAccum;  /* 42 */
-    s32 win;  /* 10 */
-    s32 winShown;  /* 2 */
-    s32 winRemain;  /* 34 */
-    s32 winFrames;  /* 16 */
-    s32 winDiff;  /* 16 */
-    s32 winDir;  /* 32 */
-    s32 winAccum;  /* 16 */
-    s32 percent;  /* 12 */
-    s32 rateShown;  /* 4 */
-    s32 rateRemain;  /* 4 */
-    s32 rateFrames;  /* 4 */
-    s32 rateDiff;  /* 4 */
-    s32 rateDir;  /* 8 */
-    s32 rateAccum;  /* 4 */
+    union {
+        pkrCoinCounter_t entries[4];
+        struct {
+            s32 counters;  /* 18 */
+            s32 delta;  /* 4 */
+            s32 coinRemain;  /* 18 */
+            s32 coinFrames;  /* 4 */
+            s32 coinDiff;  /* 4 */
+            s32 coinDir;  /* 6 */
+            s32 coinAccum;  /* 8 */
+            s32 bet;  /* 36 */
+            s32 betShown;  /* 12 */
+            s32 betRemain;  /* 2 */
+            s32 betFrames;  /* 42 */
+            s32 betDiff;  /* 42 */
+            s32 betDir;  /* 84 */
+            s32 betAccum;  /* 42 */
+            s32 win;  /* 10 */
+            s32 winShown;  /* 2 */
+            s32 winRemain;  /* 34 */
+            s32 winFrames;  /* 16 */
+            s32 winDiff;  /* 16 */
+            s32 winDir;  /* 32 */
+            s32 winAccum;  /* 16 */
+            s32 percent;  /* 12 */
+            s32 rateShown;  /* 4 */
+            s32 rateRemain;  /* 4 */
+            s32 rateFrames;  /* 4 */
+            s32 rateDiff;  /* 4 */
+            s32 rateDir;  /* 8 */
+            s32 rateAccum;  /* 4 */
+        };
+    };
 } pkrCoinWork_t;  /* 0x70 */
 
 typedef struct btlPersonaViewShowPanelWork_tag {  /* embedded in btlPersonaViewWork_t at 0xcb4 */
@@ -4050,7 +4065,13 @@ typedef struct pkrPrompts_tag {  /* IS ptr 8cecae4, alloc [72] / 8d7c6a0, alloc 
     s32 flag;  /* 16 */
     s16 prompt;  /* 6 */
     s16 promptArg;  /* 10 */
-    s32 nextPrompt;  /* 6 */
+    union {
+        s32 nextPrompt;  /* 6 */
+        struct {
+            s16 nextPromptId;
+            s16 nextPromptArg;
+        };
+    };
     u8 pad_c[0x18];
     s32 subSet;  /* 10 */
     s16 state;  /* 8 */
@@ -10793,7 +10814,13 @@ typedef struct fldMapWork_tag {    /* fldMapWork; allocated 0x9a00, 0xd5c30 or t
 } fldMapWork_t;  /* IS 0x145c30, EP 0x1a5c30 */
 
 typedef struct pkrIdleBanner_tag {
-    s32 active;  /* 14 */
+    union {
+        s32 active;  /* 14 */
+        struct {
+            s16 show;
+            s16 requestedMode;
+        };
+    };
     s32 x;  /* 16 */
     s32 speed;  /* 20 */
     s32 flag;  /* 18 */
@@ -11992,8 +12019,8 @@ typedef struct pkrWinBanner_tag {
     u8 pad_4[0x4];
     u16 buf;  /* 2 */
     u8 pad_a[0xa];
-    u16 x;  /* 10 */
-    u16 y;  /* 14 */
+    s16 x;  /* 10 */
+    s16 y;  /* 14 */
     u16 speed;  /* 8 */
     u8 pad_1a[0x2];
     u16 valueE;  /* 2 */
@@ -12060,7 +12087,7 @@ typedef struct pkrLoseBanner_tag {
     u16 holdTimer;  /* 8 */
     u16 valueB;  /* 2 */
     s16 x;  /* 14 */
-    u16 y;  /* 12 */
+    s16 y;  /* 12 */
     u16 speed;  /* 8 */
 } pkrLoseBanner_t;  /* 0xc */
 

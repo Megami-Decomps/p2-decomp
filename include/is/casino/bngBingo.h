@@ -56,7 +56,7 @@ void pkrMainLoop(void);
 void pkrMain(void);
 s32 pkrDrawCard(pkrDrawCardWork_t *p0, u32 p1, u8 p2, u8 p3, s32 p4);
 drawCmd_t *pkrDraw(void);
-extern s32 (*pkrLoopFuncTable[6])();
+extern s32 (*pkrLoopFuncTable[3][2])(void);
 extern char casMesBackToTown[16];
 extern char casMesQuestPlay[20];
 extern char casMesTheater[26];
@@ -68,7 +68,8 @@ extern u32 bngCallStopCurve[23];
 extern u32 pkrTableLuck[9];
 extern u32 pkrPromptTable[8][2];
 extern s32 bngDigitTexture;
-extern u16 pkrCards[4][12];
+/* pkrDrawBuf aliases the fifth 0x18-byte card slot. */
+extern u16 pkrCards[5][12];
 extern pkrHelpText_t *pkrHelpText;
 extern u16 *pkrScreenRect;
 extern pkrJoker_t *pkrJoker;
@@ -113,9 +114,16 @@ extern s32 bngDrawInitB[8];
 extern u8 bngMainLoopInitB[40];
 extern u8 bngLoopTable[52];
 extern u8 bngMainLayout[264];
-extern u8 pkrPayoutTable[40];
+extern s32 pkrPayoutTable[10];
 extern u8 pkrCheckHandInitB[120];
-extern u8 pkrMainLoopInitB[124];
+
+typedef struct pkrGlyphCell_tag {
+    s16 column;
+    s16 row;
+} pkrGlyphCell_t;
+
+extern pkrGlyphCell_t pkrMainLoopInitB[31];
+extern s32 lit_InitMainLoop_08bfd65c[8];
 extern u8 bngBingoTextY[14];
 extern u8 bngLineTable[120];
 extern u8 bngRoundTable[12];
@@ -124,7 +132,7 @@ extern u8 bngSpareReelNumbers[72];
 extern u8 bngIdleReelNumbers[68];
 extern u8 pkrRankWeights[72];
 extern s32 pkrCardsReversed;
-extern u8 pkrHandText[680];
+extern s32 pkrHandText[10 * 17];
 extern u8 pkrPipPositions[300];
 extern u8 pkrPipLayout[440];
 extern u8 pkrAcePipLayout[40];
