@@ -1,14 +1,18 @@
 #include "common.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
+#include "facility/fclVelvetRoom.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(cmpReturnTop);
@@ -69,24 +73,20 @@ s32 *cmpTopWaitOpenBarsDrop(menuWin_t *a1)
 INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 37 words differ: drafted void; retail ORs into v0 and keeps it at the non-zero exit, so it probably returns result in that path; also spurious symbol func_0887C4CC in target */
-void cmpTopWaitOpenBarsIn(menuWin_t *a1)
+void cmpTopWaitOpenBarsIn(menuWin_t *win)
 {
-    s32 busy;
+    s32 opening = menuWinUpdateOpen(win);
+    s32 pictures;
+    s32 bars;
 
-    busy = menuWinUpdateOpen(a1);
-    if (!evtGetPartyMoveState()) {
+    if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
-    }
-    busy |= menuMesPicUpdateUpdate();
-    if (!(busy | menuUpdateBarMoves())) {
-        menuWinSetUpdate(a1->index, cmpTopUpdate);
-    }
+    pictures = menuMesPicUpdateUpdate();
+    bars = menuUpdateBarMoves();
+    if ((bars | (opening | pictures)) != 0)
+        return;
+    menuWinSetUpdate(win->index, cmpTopUpdate);
 }
-#else
-INCLUDE_ASM(cmpTopWaitOpenBarsIn);
-#endif
 
 INCLUDE_ASM(cmpTopUpdate);
 INCLUDE_ASM(cmpTopDraw);
