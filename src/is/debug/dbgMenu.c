@@ -194,6 +194,7 @@ static inline __attribute__((always_inline)) void dbgDungeonNumber(s32 value, f3
 static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
 {
     f32 tileSize = 8.0f;
+    f32 upperRowV = 8.0f;
     f32 u = 0.0f;
     f32 v = 0.0f;
     s8 c;
@@ -234,7 +235,7 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char 
             v = 0.0f;
         } else if ((u8)(index = c - 'F') < 16) {
             u = index * 8;
-            v = 8.0f;
+            v = upperRowV;
         } else if ((u8)(index = c - 'V') < 5) {
             u = index * 8;
             v = 16.0f;
@@ -846,7 +847,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3119 real positional diffs: f27 save and renderer layout; arrow space tail recovered */
+/* 3091 real positional diffs: missing f27 save and inlined renderer layout */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
