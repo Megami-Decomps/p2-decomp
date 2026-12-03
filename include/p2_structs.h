@@ -2479,7 +2479,10 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     union {
         struct {
             s32 pos;  /* 82 */
-            void *posZ;  /* 85 */
+            union {
+                void *posZ;  /* 85 */
+                s32 posZWord;
+            };
         };
         SVECTOR drawPosition;
     };

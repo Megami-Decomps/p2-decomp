@@ -1,10 +1,50 @@
 #include "common.h"
 #include "battle/btlCamera.h"
 #include "battle/btlEcm.h"
+#include "battle/btlFusionUnit.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "casino/bngBingo.h"
+#include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
+#include "facility/fclVelvetRoom.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
+#include "sound/sndControl.h"
+#include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s8 btlEcmFindOccurrence(frmUnit_t *unit, frmUnitWork_t *work, s16 *resolved)
+{
+    s8 result = 0;
+    s32 count = work->count;
+
+    if (count > 0) {
+        s16 id = resolved[0];
+        s32 index = 0;
+
+        for (;;) {
+            if (unit->unitsFlags & 1 && btlPartyRec[(s8)unit->index].id == id) {
+                s16 occurrence = resolved[1];
+                if (occurrence == 0)
+                    break;
+                ++index;
+                resolved[1] = occurrence - 1;
+                if (index >= count)
+                    break;
+                ++unit;
+                continue;
+            }
+            if (++index >= count)
+                break;
+            ++unit;
+        }
+        result = index;
+    }
+    return result;
+}
 
 INCLUDE_ASM(btlEcmInit);
 INCLUDE_ASM(btlEcmStart);
@@ -130,7 +170,61 @@ INCLUDE_ASM(btlEcmWaitPanime);
 INCLUDE_ASM(btlEcmCmdCharadel);
 INCLUDE_ASM(btlEcmCmdPatack);
 INCLUDE_ASM(btlEcmPatackTask);
+
+#ifdef NON_MATCHING
+/* Same size; occurrence-scan scheduling, register allocation and coordinate load order (22 words differ) */
+s32 btlEcmCmdPcome(s32 charId, s32 personaId, s32 ctx)
+{
+    union {
+        s32 waitArgs[8];
+        struct {
+            s32 charId;
+            union {
+                u16 resolved[2];
+                s16 criteria[2];
+            };
+            btlVoiceLoadFuncsWork_t summon;
+        } spawn;
+    } args;
+    frmUnit_t *summoner, *persona;
+    frmUnitWork_t *work;
+    s32 x, z;
+    s8 index;
+
+    /* The wait callback reads only the character ID from its argument block. */
+    args.waitArgs[0] = charId;
+    btlEcmAddWait(4, ctx, btlEcmWaitPcome, args.waitArgs);
+
+    summoner = frmUnitWork->unit;
+    btlEcmResolveCharId(charId, args.spawn.resolved);
+    work = frmUnitWork;
+    index = btlEcmFindOccurrence(summoner, work, args.spawn.criteria);
+    summoner += (u8)index;
+
+    persona = work->unit;
+    btlEcmResolveCharIdRaw(personaId, args.spawn.resolved);
+    index = btlEcmFindOccurrence(persona, frmUnitWork, args.spawn.criteria);
+    persona += (u8)index;
+
+    x = summoner->homePos;
+    z = summoner->homePosZ;
+    persona->drawFlags = summoner->drawFlags;
+    persona->homePos = x;
+    persona->pos = x;
+    persona->skillRank = 6;
+    persona->homePosZ = z;
+    persona->posZWord = z;
+    args.spawn.summon.fusionUnits = summoner->unit;
+    summoner->personaUnit = persona->unit;
+    btlEcmCmdPcomeProc(&args.spawn.summon);
+    btlGetScratchBufNopB(sndFadePreRetProc(14, 5));
+    sysWaitFrame(0);
+    return sndFadeSe(2, 0, 0, 150);
+}
+#else
 INCLUDE_ASM(btlEcmCmdPcome);
+#endif
+
 INCLUDE_ASM(btlEcmCmdPdel);
 INCLUDE_ASM(btlEcmBankloadTask);
 INCLUDE_ASM(btlEcmCmdCharaset);
