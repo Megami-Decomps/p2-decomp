@@ -566,17 +566,12 @@ void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
 INCLUDE_ASM(movPreparePlay);
 #endif
 
-#ifdef NON_MATCHING
-/* 1 of 8 words differ: 1 word: the lui for movAbortReq has no LO16 in retail (ours pairs lo +014). Reloc pairing, not code; check with prx check-prx or leave for the link tier */
 void movClearAbortReq(void)
 {
     movPreparePlayFlagC = 1;
     movAbortReq = 0;
     movPreparePlayFlagD = 0;
 }
-#else
-INCLUDE_ASM(movClearAbortReq);
-#endif
 
 void movSetAbortReq(s32 a1)
 {
