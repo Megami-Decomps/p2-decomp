@@ -590,8 +590,6 @@ void movSetFrameCount(s32 a1)
 
 INCLUDE_ASM(movCheckBeforeEnd);
 
-#ifdef NON_MATCHING
-/* 2 of 15 words differ: retest */
 s32 movCheckBeforeEndSet(movDisplayFrameWork_t *a1, void **a2)
 {
   s32 capacity;
@@ -603,11 +601,9 @@ s32 movCheckBeforeEndSet(movDisplayFrameWork_t *a1, void **a2)
     *a2 = a1->frames[a1->ptrIndex];
     return capacity - count;
   }
-  return 0;
+  *a2 = NULL;
+  return capacity - count;
 }
-#else
-INCLUDE_ASM(movCheckBeforeEndSet);
-#endif
 
 INCLUDE_ASM(movResetPlayState);
 
