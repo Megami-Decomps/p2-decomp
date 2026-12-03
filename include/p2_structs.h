@@ -344,11 +344,7 @@ typedef struct btlCalcEffectNodeMatricesWorkG_tag {
     u8 pad_4[0x6];
     s16 flagsB;
 } btlCalcEffectNodeMatricesWorkG_t;  /* 0xc */
-typedef struct btlEffectNodeMatrixArgB_tag {
-    u8 pad_0[0x4];
-    s32 flags;
-    s32 count;
-} btlEffectNodeMatrixArgB_t;  /* 0xc */
+typedef struct btlEffectNodeMatrixArgB_tag btlEffectNodeMatrixArgB_t;
 #endif
 typedef struct btlOrderMenuRec_tag {
     u8 pad_0[0x4];
@@ -1995,7 +1991,7 @@ typedef struct efcSlot_tag {
     s16 index;
     void *anim;
     struct evtInitAtexListWork_tag * animData;
-    s32 valueB;  /* 295 */
+    btlEffectNodeMatrixArgB_t *valueB;  /* 0x10: sprite/model resource */
     s32 * ptrC;  /* 1 */
     union {
         struct {
@@ -3199,9 +3195,35 @@ typedef struct frmTaskList_tag {  /* IS ptr 8e8af90 / 8f1d284 */
     frmInitEnableMapWork_t nodes[2];
 } frmTaskList_t;  /* 0x74 */
 
+typedef union btlEffectMatrixWord_tag {
+    u32 word;
+    s32 signedWord;
+    u16 half[2];
+    s16 sHalf[2];
+    u8 bytes[4];
+    s8 sBytes[4];
+} btlEffectMatrixWord_t;
+
+typedef struct btlEffectBlockDirectory_tag {
+    u32 format;
+    u32 value;
+    u32 offset;
+    u32 valueB;
+} btlEffectBlockDirectory_t;
+
+typedef struct btlEffectBlock_tag {
+    u32 value;
+    u32 valueB;
+    btlEffectMatrixWord_t commands[1];
+} btlEffectBlock_t;
+
 typedef struct btlCalcEffectNodeMatricesWorkC_tag {  /* btlInitEffectTableWork_t.field_34 */
-    s32 buf;  /* 60 */
-} btlCalcEffectNodeMatricesWorkC_t;  /* 0x4 */
+    union {
+        s32 buf;  /* 60 */
+        btlEffectMatrixWord_t words[1];
+        btlEffectBlockDirectory_t directory[1];
+    };
+} btlCalcEffectNodeMatricesWorkC_t;
 
 typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of unkTable54 */
     s32 flagsB;  /* 14 */
@@ -3220,9 +3242,9 @@ typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of
     s16 effectNodeMatricesValue;  /* 20 */
     struct btlEffectNodeMatrixArgB_tag *effectNodeMatricesPtr;  /* 46 */
     btlCalcEffectNodeMatricesWorkC_t *effectNodeMatricesPtrB;  /* 108 */
-    s32 effectNodeMatricesValueB;  /* 10 */
-    s32 effectNodeMatricesValueC;  /* 10 */
-    struct btlCalcEffectNodeMatricesWorkC_tag * effectNodeMatricesBuf;  /* 78 */
+    union { s32 effectNodeMatricesValueB; s16 *effectNodeSpriteFrames; };
+    union { s32 effectNodeMatricesValueC; void *effectNodeSpriteData; };
+    btlEffectMatrixWord_t *effectNodeMatricesBuf;  /* 0x40: current command */
     s32 effectNodesBuf;  /* 37 */
     s32 field47Value;  /* 35 */
     union { u8 pad_4c[2]; u8 polyOptions[2]; };
@@ -3236,6 +3258,7 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
     union {
         struct btlSprObj_tag *sprObj;  /* 72 */
         s16 spriteIndex;
+        s32 spriteHandle;
     };
     s32 effectNodeMatricesValue;  /* 12 */
     union {
@@ -3257,7 +3280,10 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
         };
     };
     u8 pad_34[0x20];
-    s32 nodeMatrixScaledBuf;  /* 26 */
+    union {
+        s32 nodeMatrixScaledBuf;  /* 26 */
+        struct { u16 nodeRotX, nodeRotY; };
+    };
     u16 nodeMatrixScaledValue;  /* 32 */
     u8 pad_5a[0x2];
     s32 nodeMatrixScaledBufB;  /* 38 */
@@ -3278,11 +3304,24 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
     u16 scaleD;  /* 18 */
     u16 effectNodeMatricesValueD;  /* 6 */
     u16 effectNodeMatricesValueE;  /* 6 */
-    s16 index;  /* 50 */
-    u8 effectNodeMatricesBufB;  /* 62 */
-    u8 effectNodeMatricesValueF;  /* 6 */
-    u16 effectNodeMatricesValueG;  /* 34 */
-    u16 effectNodeMatricesValueH;  /* 12 */
+    union {
+        s32 effectHandle;
+        struct {
+            union {
+                s16 index;  /* 50 */
+                struct { u8 indexLo, indexHi; };
+            };
+            u8 effectNodeMatricesBufB;  /* 62 */
+            u8 effectNodeMatricesValueF;  /* 6 */
+        };
+    };
+    union {
+        btlEffectMatrixWord_t *drawParams;
+        struct {
+            u16 effectNodeMatricesValueG;  /* 34 */
+            u16 effectNodeMatricesValueH;  /* 12 */
+        };
+    };
     u8 indexB;  /* 10 */
     u8 index2;  /* 8 */
     u8 pad_a2[0x2];
@@ -8897,14 +8936,19 @@ typedef struct btlAnalyzeOpenStatsPageWork_tag {
 
 
 typedef struct btlCalcEffectNodeMatricesWork_tag {
-    s32 value;  /* 6 */
-    u16 buf;  /* 40 */
-    s16 bufB;  /* 4 */
-    s32 bufC;  /* 14 */
-    u16 bufD;  /* 22 */
-    u8 pad_e[0x2];
-    u16 bufE;  /* 6 */
-    u8 bufEUnused[0x4a];
+    union {
+        btlEffectMatrixWord_t words[23];
+        struct {
+            s32 value;  /* 6 */
+            u16 buf;  /* 40 */
+            s16 bufB;  /* 4 */
+            s32 bufC;  /* 14 */
+            u16 bufD;  /* 22 */
+            u8 pad_e[0x2];
+            u16 bufE;  /* 6 */
+            u8 bufEUnused[0x4a];
+        };
+    };
 } btlCalcEffectNodeMatricesWork_t;  /* 0x5c */
 
 typedef struct cmbDrawPolyF4Work_tag {
@@ -39052,6 +39096,13 @@ typedef struct btlSprObj_tag {
     union { s32 sxy; u32 commandCount; };
     s32 valueE;
 } btlSprObj_t;  /* 0x1c */
+
+struct btlEffectNodeMatrixArgB_tag {
+    u8 pad_0[0x4];
+    s32 flags;
+    s32 count;
+    btlSprObj_t sprites[];
+};  /* 0xc */
 #endif
 typedef struct btlFusionCondPreview_tag {
     u8 pad_0[0x28];

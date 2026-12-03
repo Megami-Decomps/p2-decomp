@@ -14,7 +14,7 @@ s32 efcHamaInitModel(efcHamaModel_t *a1)
     s32 tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX >> 6) & 0xF) | ((slot->tpageY & 0x200) << 2);
     efcRec44P4_t **rec = &(efcHamaTrailSys->rec[cur->group] + cur->index)->efcRec44P4;
     s16 clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
-    s32 valueB = slot->valueB;
+    btlEffectNodeMatrixArgB_t *valueB = slot->valueB;
     s32 *ptrC = slot->ptrC;
     s16 index;
 

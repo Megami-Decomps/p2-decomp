@@ -27,7 +27,7 @@ INCLUDE_ASM(efcStunClawUpdateHit);
 s32 efcSwiftStrikeInitModel(efcSwiftStrikeModel_t *a1)
 {
     efcSlot_t *slot;
-    s32 valueB;
+    btlEffectNodeMatrixArgB_t *valueB;
     s32 *ptrC;
     s32 *buf;
     s32 tpage;

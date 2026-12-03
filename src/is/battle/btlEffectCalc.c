@@ -3,14 +3,67 @@
 #include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "casino/bjBlackjack.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *
+btlFindEffectMatrix(btlEffectNodeMatrix_t *node, s16 count, s16 owner, s16 key)
+{
+    s16 i = 0;
+
+    if (key == -1) {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == owner) {
+                break;
+            }
+        }
+    } else {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == owner && node->value == key) {
+                break;
+            }
+        }
+    }
+    return i == count ? (btlEffectNodeMatrix_t *)-1 : node;
+}
+/* A 0x61 resource is a directory of blocks with file-relative offsets. */
+static inline __attribute__((always_inline)) btlEffectBlock_t *
+btlGetEffectBlock(btlCalcEffectNodeMatricesWorkC_t *file, s16 index)
+{
+    return (btlEffectBlock_t *)((u8 *)file + file->directory[index].offset);
+}
+static inline __attribute__((always_inline)) u32
+btlGetEffectFormat(btlInitEffectTableWork_t *effect)
+{
+    btlCalcEffectNodeMatricesWorkC_t *file = effect->effectNodeMatricesPtrB;
+    u32 header = file->buf;
+
+    if ((header & 0xFF) == 0x61) {
+        header = btlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands[0].word;
+    }
+    return (header >> 8) & 0xFF;
+}
+static inline __attribute__((always_inline)) s16
+btlFindFreeEffectMatrixKey(btlEffectNodeMatrix_t *nodes, s16 count, s16 owner)
+{
+    s16 key;
+
+    for (key = 0x1000; key < 0x1100; key++) {
+        if (btlFindEffectMatrix(nodes, count, owner, key) == (btlEffectNodeMatrix_t *)-1) {
+            break;
+        }
+    }
+    return key;
+}
 
 static inline s32 btlClampGroundUV(s32 coord)
 {
@@ -727,17 +780,17 @@ INCLUDE_ASM(btlCalcEffectNodeMatrixArgUpdate);
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgProcB);
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgBuild);
 
-s32 btlCalcEffectNodeMatrixArgProcC(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s32 btlCalcEffectNodeMatrixArgProcC(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return btlCalcEffectNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 0, 1);
 }
 
-s32 btlDebugFuncTableProcId1(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s32 btlDebugFuncTableProcId1(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return btlCalcEffectNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 1, 0);
 }
 
-s16 btlDebugFuncTableProcId0(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s16 btlDebugFuncTableProcId0(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return btlCalcEffectNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 0, 0);
 }
@@ -745,7 +798,382 @@ s16 btlDebugFuncTableProcId0(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgProcD);
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgUpdateB);
 INCLUDE_ASM(btlCalcEffectNodeMatricesProc);
+
+#ifdef NON_MATCHING
+/* Jump table in a non-data unit; inline node searches and register allocation differ (1417 words differ; 1406 vs 1422 words). */
+s16 *btlCalcEffectNodeMatrixArgRun(btlCalcEffectNodeMatricesWork_t *p0, s16 p1, s32 unused)
+{
+    fclSummonEffectMdlTable_t *table = btlEffectTable;
+    btlInitEffectTableWork_t *effect = &table->objs[p1];
+    btlEffectMatrixWord_t *cursor = &p0->words[1];
+    s32 format = btlGetEffectFormat(effect);
+    u32 command = p0->value;
+    s16 key = command;
+    u32 opcode;
+    u32 options;
+    s16 count = table->dataCount;
+    btlEffectNodeMatrix_t *nodes = table->nodeMatrices;
+    btlEffectNodeMatrix_t *node;
+    btlInitEffectTableWork_t *linkedEffect;
+
+    /* The compact stream fits the opcode and options into a single byte. */
+    if (format == 0) {
+        opcode = (command >> 16) & 0xF;
+        options = (command >> 20) & 0xF;
+    } else if (format == 1) {
+        opcode = (command >> 16) & 0xFF;
+        options = command >> 24;
+    } else {
+        return cursor->sHalf;
+    }
+
+    linkedEffect = &table->objs[effect->effectNodeMatrixIndex];
+    node = btlFindEffectMatrix(nodes, count, p1, key);
+
+    switch (opcode) {
+    case 0:
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        node->effectNodeMatricesValue = (node->effectNodeMatricesValue & cursor[0].word) | cursor[1].word;
+        cursor += 2;
+        break;
+
+    case 1:
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        if (options & 1) {
+            if (options & 2) {
+                node->nodeRotX += cursor[0].word;
+                node->nodeRotY += cursor[1].word;
+                node->nodeMatrixScaledValue += cursor[2].word;
+                cursor += 3;
+            }
+            if (options & 4) {
+                node->nodeMatrixScaledBufB = (node->nodeMatrixScaledBufB * cursor[0].sHalf[0]) / 4096;
+                node->nodeMatrixScaledValueB = (node->nodeMatrixScaledValueB * cursor[0].sHalf[1]) / 4096;
+                node->nodeMatrixScaledValueC = (node->nodeMatrixScaledValueC * cursor[1].sHalf[0]) / 4096;
+                cursor += 2;
+            }
+            if (options & 8) {
+                node->nodeMatrixScaledBufC += cursor[0].signedWord;
+                node->nodeMatrixScaledValueE += cursor[1].signedWord;
+                node->nodeMatrixScaledValueF += cursor[2].signedWord;
+                cursor += 3;
+            }
+            node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+            node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+            node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+            efcModelSetMatrix(node);
+        } else {
+            if (options & 2) {
+                node->nodeRotX = cursor[0].word;
+                node->nodeRotY = cursor[1].word;
+                node->nodeMatrixScaledValue = cursor[2].word;
+                cursor += 3;
+            }
+            if (options & 4) {
+                node->nodeMatrixScaledBufB = cursor[0].sHalf[0];
+                node->nodeMatrixScaledValueB = cursor[0].sHalf[1];
+                node->nodeMatrixScaledValueC = cursor[1].sHalf[0];
+                cursor += 2;
+            }
+            if (options & 8) {
+                s32 x = cursor[0].signedWord;
+                s32 y = cursor[1].signedWord;
+                s32 z = cursor[2].signedWord;
+
+                node->nodeMatrixScaledBufC = x;
+                node->nodeMatrixScaledValueE = y;
+                node->nodeMatrixScaledValueF = z;
+                if (btlGetEffectFormat(effect) == 0) {
+                    node->nodeMatrixScaledBufC = x / 128;
+                    node->nodeMatrixScaledValueE = y / 128;
+                    node->nodeMatrixScaledValueF = z / 128;
+                }
+                node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+                node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+                node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+                cursor += 3;
+            }
+            if (options & 0xE) {
+                efcModelSetMatrix(node);
+            }
+        }
+        break;
+
+    case 2: {
+        btlEffectMatrixWord_t texture;
+        btlEffectMatrixWord_t palette;
+        u16 tpage = effect->flags;
+        u16 clut = effect->effectNodeMatricesValue;
+
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        texture.half[0] = (tpage & 0xF) << 6;
+        texture.half[1] = ((tpage >> 4) & 1) << 8;
+        palette.half[0] = (clut & 0x3F) << 4;
+        palette.half[1] = (clut >> 6) & 0x1FF;
+        switch (btlGetEffectFormat(effect)) {
+        case 0:
+            node = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, p1, key);
+            node->sprObj = &btlEffectTable->objs[p1].effectNodeMatricesPtr->sprites[(s16)(cursor[0].signedWord - 1)];
+            cursor++;
+            break;
+        case 1:
+            switch (node->drawType) {
+            case 0:
+                node = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, p1, key);
+                node->sprObj = &btlEffectTable->objs[p1].effectNodeMatricesPtr->sprites[cursor[0].sHalf[0]];
+                break;
+            case 2: {
+                s16 index = sprObjCreate(&texture.signedWord, &palette.word, effect->effectNodeSpriteFrames, effect->effectNodeSpriteData);
+
+                node->spriteHandle = index;
+                sprObjSetAnim(index, cursor[0].signedWord, 0);
+                fldCharaSprPool->obj[index].x = -128;
+                fldCharaSprPool->obj[index].y = -128;
+                break;
+            }
+            }
+            cursor++;
+            break;
+        }
+        break;
+    }
+
+    case 3:
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        node->parent = btlFindEffectMatrix(nodes, count, p1, cursor[0].sHalf[0]);
+        cursor++;
+        break;
+
+    case 6:
+        if (options & 2) {
+            cursor += 3;
+        }
+        if (options & 4) {
+            cursor++;
+        }
+        break;
+
+    case 8:
+        if (options == 0) {
+            btlCalcEffectNodeMatrixArgUpdateB(p1, key);
+            break;
+        }
+        goto freeNode;
+
+    case 9:
+    case 10:
+        cursor += 2;
+        break;
+
+    case 11: {
+        s32 scale = cursor[0].sHalf[0];
+        s32 clamped = 0;
+
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        if (scale >= 0) {
+            clamped = scale < 4096 ? scale : 4096;
+        }
+        node->scaleD = clamped;
+        cursor++;
+        break;
+    }
+
+    case 16:
+        btlCalcEffectNodeMatrixArgUpdateB(p1, key);
+        break;
+
+    case 17:
+    freeNode:
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        btlCalcEffectNodeMatrixArgInit(p1, key);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        break;
+
+    case 18:
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        node->flags |= (u32)cursor[0].half[0] << 24;
+        cursor++;
+        switch ((u32)node->flags >> 24) {
+        case 3: {
+            btlEffectNodeMatrix_t *dest = btlFindEffectMatrix(nodes, count, p1, key);
+
+            if (btlFindEffectMatrix(nodes, count, p1, key) != (btlEffectNodeMatrix_t *)-1) {
+                dest->effectNodeMatricesBufB = -2;
+                dest->index = cursor[0].half[0];
+                dest->effectNodeMatricesValueF = cursor[0].bytes[2];
+                dest->effectNodeMatricesValueG = cursor[1].half[0];
+            }
+            cursor += 2;
+            break;
+        }
+        case 6:
+            node->spriteHandle = 1;
+            break;
+        case 47:
+            node->parent = NULL;
+            effect->flagsB |= 0x8000;
+            break;
+        }
+        break;
+
+    case 22:
+        node->scaleX = cursor[0].half[0];
+        node->scaleY = cursor[0].half[1];
+        node->scaleZ = cursor[1].half[0];
+        cursor += 2;
+        break;
+
+    case 39:
+        if (cursor[0].sBytes[1] == -1) {
+            s16 index;
+            btlInitEffectTableWork_t *newEffect;
+
+            btlCalcEffectNodeMatricesValue = effect->effectNodeMatricesValueE + cursor[0].sBytes[0];
+            index = btlCalcEffectNodeMatrixArgBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                                  effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+            newEffect = &btlEffectTable->objs[index];
+            newEffect->effectNodeMatrixIndex = effect->effectNodeMatrixIndex;
+            newEffect->flagsB = (newEffect->flagsB & ~0x180) | (effect->flagsB & 0x180);
+            btlCalcEffectNodeMatricesProc(p1, cursor[1].sHalf[0], cursor[1].sHalf[1], index);
+        }
+        cursor += 2;
+        break;
+
+    case 40:
+        if (cursor[0].sBytes[1] == -1) {
+            s16 next = btlFindFreeEffectMatrixKey(nodes, count, p1);
+
+            btlCalcEffectNodeMatrixArgUpdateB(p1, next);
+            node = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, p1, next);
+            node->flags |= 0x07000000;
+            node->effectNodeMatricesBufB = cursor[0].bytes[3];
+            node->indexHi = cursor[0].bytes[3];
+            node->indexLo = cursor[0].bytes[0];
+            node->effectNodeMatricesValueG = cursor[1].half[0];
+            node->effectNodeMatricesValueH = cursor[1].half[1];
+        }
+        cursor += 2;
+        break;
+
+    case 43: {
+        u16 frame = cursor[0].half[0];
+        u16 *repeatCount = &cursor[0].half[1];
+        btlCalcEffectNodeMatricesWorkC_t *file;
+        btlEffectMatrixWord_t *scan;
+        s32 i;
+        s32 frameCount;
+
+        if (*repeatCount == 0) {
+            cursor++;
+            effect->effectNodeMatricesBuf = cursor;
+            break;
+        }
+        file = effect->effectNodeMatricesPtrB;
+        if ((file->buf & 0xFF) == 0x61) {
+            scan = btlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands;
+        } else {
+            scan = file->words;
+        }
+        effect->effectNodeMatricesBuf = scan;
+        frameCount = effect->field47Value;
+        /* Each frame's commands end with -1 followed by the frame number. */
+        scan += 3;
+        effect->effectNodeMatricesBuf = scan;
+        for (i = 0; i < frameCount; i++) {
+            while (scan->signedWord != -1) {
+                scan++;
+                effect->effectNodeMatricesBuf = scan;
+            }
+            if (scan[1].word == frame) {
+                break;
+            }
+            scan += 2;
+            effect->effectNodeMatricesBuf = scan;
+        }
+        effect->effectNodesBuf = i - 1;
+        if (i == frameCount) {
+            effect->effectNodesBuf = -1;
+            effect->effectNodeMatricesBuf = &btlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands[3];
+        }
+        cursor = effect->effectNodeMatricesBuf;
+        if (*repeatCount != 0xFFFF) {
+            --*repeatCount;
+        }
+        break;
+    }
+
+    case 48:
+    case 51: {
+        s32 vram[2];
+        u16 color[3];
+        u16 rect[6];
+        u16 tpage;
+        u16 clut;
+        s32 size;
+        s32 initFlags;
+        u8 kind;
+
+        node = btlFindEffectMatrix(nodes, count, p1, key);
+        btlCalcEffectNodeMatrixArgInit(p1, key);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        btlCalcEffectNodeMatrixArgUpdateB(effect->effectNodeMatrixIndex, key);
+        table = btlEffectTable;
+        linkedEffect->flagsB |= 0x400;
+        node = btlFindEffectMatrix(table->nodeMatrices, table->dataCount, effect->effectNodeMatrixIndex, key);
+        tpage = effect->flags;
+        clut = effect->effectNodeMatricesValue;
+        size = cursor[0].bytes[2];
+        vram[0] = table->valueB;
+        vram[1] = table->valueC;
+        rect[0] = 128 - (size + 4) + ((tpage & 0xF) << 6);
+        rect[1] = 248 - size * 2 + (((tpage >> 4) & 1) << 8);
+        rect[2] = size;
+        rect[3] = size;
+        rect[4] = (clut & 0x3F) << 4;
+        rect[5] = (clut >> 6) & 0x1FF;
+        color[0] = cursor[4].bytes[3];
+        color[1] = cursor[5].bytes[0];
+        color[2] = cursor[5].bytes[1];
+        node->flags |= 0x09000000;
+        node->drawParams = cursor;
+        kind = cursor[4].bytes[0];
+        initFlags = cursor[4].bytes[1] ? 0x130 : 0x120;
+        if (kind != 0) {
+            initFlags |= 0x400 | btlCalcEffectNodeMatrixArgRunBuf[kind - 1];
+        }
+        if (cursor[4].bytes[2] != 0) {
+            initFlags |= 0x80;
+        }
+        node->effectHandle = btlEffectInitProc(vram, color, rect, &node->matrix, initFlags);
+        cursor += 6;
+        break;
+    }
+
+    case 49: {
+        s16 next = btlFindFreeEffectMatrixKey(nodes, count, p1);
+
+        btlCalcEffectNodeMatrixArgUpdateB(p1, next);
+        node = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, p1, next);
+        node->flags |= 0x31000000;
+        node->effectNodeMatricesBufB = cursor[0].bytes[1];
+        node->indexHi = cursor[0].bytes[1];
+        node->indexLo = cursor[0].bytes[0];
+        node->index2 = 0;
+        node->indexB = cursor[0].bytes[2];
+        cursor += 2;
+        break;
+    }
+    }
+    return cursor->sHalf;
+}
+#else
 INCLUDE_ASM(btlCalcEffectNodeMatrixArgRun);
+#endif
+
 INCLUDE_ASM(btlCalcEffectNodeMatricesProcB);
 INCLUDE_ASM(btlCalcEffectNodeMatrices);
 INCLUDE_ASM(btlDrawEffectNodesDraw);

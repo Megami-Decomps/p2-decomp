@@ -11,7 +11,7 @@ INCLUDE_ASM(efcSkillHeartfeltPrayer);
 s32 efcHeartfeltPrayerInitModel(efcHeartfeltPrayerModel_t *a1)
 {
     efcSlot_t *slot = efcHeartfeltPrayerSlot;
-    s32 valueB = slot->valueB;
+    btlEffectNodeMatrixArgB_t *valueB = slot->valueB;
     s32 *ptrC = slot->ptrC;
     s32 tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX >> 6) & 0xF) | ((slot->tpageY & 0x200) << 2);
     s16 clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);

@@ -36,7 +36,7 @@ INCLUDE_ASM(efcMegalofireUpdateSprite);
 s32 efcMaelstromInitModel(efcMaelstromModel_t *a1)
 {
     efcSlot_t *slot;
-    s32 valueB;
+    btlEffectNodeMatrixArgB_t *valueB;
     s32 *ptrC;
     s32 tpage;
     s32 clut;

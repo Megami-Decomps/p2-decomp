@@ -64,7 +64,7 @@ s32 efcClearRecsTimed(void);
 void btlStartActEffect(s32 a1, s32 a2, s16 a3);
 void btlEffectPoolInit(efcSys_t *sys, s32 heap, s16 slotCount, s32 buf, s16 shift);
 void btlEffectInit(efcSys_t *sys, s32 heap, s16 slotCount, s32 buf, s16 shift);
-s32 btlEffectInitProc(s32 *a1, u16 *a2, u16 *a3, s32 a4, s32 a5);
+s32 btlEffectInitProc(s32 *a1, u16 *a2, u16 *a3, MATRIX *a4, s32 a5);
 void btlEffectInitDraw(btlUpdateEffectsWork_t *a1);
 void efcRecPoolInitInit(char flags, s32 a2);
 s32 efcRecPoolInit(s32 (*a1)(s32 *a1, s32 a2));
