@@ -350,6 +350,8 @@ s32 movFreeIoSema(void)
   return 0;
 }
 
+static const char movSoundLockSemaName[16] __attribute__((section(".rodata.str1.4"), aligned(4))) = "sound_lockSema";
+
 s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags_t *eventFlag)
 {
     s32 ret;
@@ -367,8 +369,7 @@ s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags
     if (sceWaveAudioSetSample(0, 2048) != 0) {
         goto cleanup;
     }
-    /* Keep the string's trailing padding before the next fixed-slot literal. */
-    sound->semaid = sceKernelCreateSema("sound_lockSema\0", 0, 1, 1, NULL);
+    sound->semaid = sceKernelCreateSema(movSoundLockSemaName, 0, 1, 1, NULL);
     allocated = sysMemZalloc3(4 * count);
     sound->buffers = allocated;
     if (allocated == NULL) {
