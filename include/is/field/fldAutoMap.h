@@ -90,7 +90,16 @@ s32 fldDrawAutoMap(void);
 void menuDrawAreaInfo(void);
 extern menuAreaInfoLayout_t menuAreaInfoLayout;
 extern s32 menuAreaInfoTitleLayout[18];
-extern s32 menuDrawAreaMapValueD[10][6];
+typedef struct menuAreaMapRegion_tag {
+    s32 map;
+    s32 floor;
+    s32 xMin;
+    s32 yMin;
+    s32 xMax;
+    s32 yMax;
+} menuAreaMapRegion_t;
+
+extern menuAreaMapRegion_t menuDrawAreaMapValueD[10];
 extern u8 fldMapBitMasks[8];
 extern u32 fldPlaceNameGlyphs[256];
 extern char menuAreaInfoText_CurrentArea[24];
@@ -118,7 +127,15 @@ extern menuAreaMapWork_t menuWinModes;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 menuDrawAreaInfoValueB[10];
-extern s32 menuDrawAreaMapValueC[85];
+typedef struct menuAreaMapOverride_tag {
+    s32 map;
+    s32 floor;
+    s32 x;
+    s32 y;
+    s32 mark;
+} menuAreaMapOverride_t;
+
+extern menuAreaMapOverride_t menuDrawAreaMapValueC[17];
 extern s32 fldGetMapTileKindValue[6];
 extern u8 fldGetMapTileKindBuf[72];
 extern u8 menuDrawAreaMapIconBuf[216];
