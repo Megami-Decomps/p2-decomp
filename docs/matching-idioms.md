@@ -6,6 +6,8 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| saved registers in a draw-loop color split | Return the frame color from a small inline helper and pass the rectangle and text colors as output locals. Direct assignments in both arms allocated the text color ahead of the loop cursors; the helper put it after them and copied the active frame argument into the saved text register. | cmpConfigDrawOptions |
+| `bne` count rather than position on a label loop | Keep the stepped X position halfword-sized but the entry count word-sized, and compare the count in the `do` loop. A word-sized X let GCC replace the count test with an end-coordinate test. Passing the text-table base and starting index separately to the inline row loop also kept the pointer setup after the count initialization. | cmpConfigDrawOptions |
 | sll/addu (recomputed audio key) | Put the bank check and note-off sequence in a small inline helper that takes the bank and note separately. Writing the key expression directly in the caller let GCC reuse the key computed before the configuration call; the helper restored the shift and add between the bank check and the semaphore wait. | sndFadeSe |
 | reverse pointer walk with zero-displacement store | Start reverse cursors at the last processed element and use the members at the cursor. Starting one element later and indexing `[-1]` changed the induction-variable bases and moved the loop's bound test. | bjUpdateBetInput |
 | order of duplicated cold blocks | A `switch` on the same two states as a nested `if` chain kept the hot dispatch but changed the ordering of duplicated inlined prompt updates and their join branches. | bjUpdateBetInput |
