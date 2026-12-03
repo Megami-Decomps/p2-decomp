@@ -1735,13 +1735,14 @@ void scrSetProcFlag(s32 a1)
 INCLUDE_ASM(scrRunThreads);
 
 #ifdef NON_MATCHING
-/* 2 of 13 words differ: nonmatch: sll/ins order swapped in non-negative path; tried both or orders */
+/* 0 real diffs in this function: exposing its body changes three register words in the matched fldCmd_SetReg caller */
 u32 scrGetArgValue(s32 index)
 {
-    if (index < 0) {
-        return scrWork->bank.vars[index];
+    if (index >= 0) {
+        u32 bits = index;
+        return (bits & 0x7FFFFFFF) | ((bits << 1) & 0x80000000);
     }
-    return (index & 0x7FFFFFFF) | ((index * 2) & 0x80000000);
+    return scrWork->bank.vars[index];
 }
 #else
 INCLUDE_ASM(scrGetArgValue);
