@@ -275,7 +275,7 @@ extern u8 menuSideArrowSprites[112];
 extern s32 menuWaitIconOfsX[4];
 extern s32 menuWaitIconOfsY[4];
 extern s32 menuGaugeOrder[6];
-extern u8 menuAffinityGlyphs[432];
+extern char *menuAffinityGlyphs[23];  /* glyph pointers before the sprite descriptors */
 extern u8 btlCmdMenuDrawItemPanelInitE[48];
 extern u8 btlCmdMenuDrawItemPanelInitF[48];
 extern u8 btlCmdMenuDrawItemPanelInitG[48];

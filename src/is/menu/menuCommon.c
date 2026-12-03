@@ -4,20 +4,47 @@
 #include "battle/btlPersona.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstScreen.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline __attribute__((always_inline)) void menuCardFrameFill(GuVertexCV16 *v, u32 layer,
+        s16 left, s16 right, s16 top, s16 bottom, u32 color)
+{
+    v[2].x = right;
+    v[3].x = right;
+    v[0].x = left;
+    v[0].color = color;
+    v[1].color = color;
+    v[2].color = color;
+    v[3].color = color;
+    v[0].y = bottom;
+    v[0].z = 0;
+    v[1].x = left;
+    v[1].y = top;
+    v[1].z = 0;
+    v[2].y = bottom;
+    v[2].z = 0;
+    v[3].y = top;
+    v[3].z = 0;
+    drawCmdCreatePolyG4(layer, v);
+}
 
 static inline s32 UpdateBarMove(menuMove_t *m)
 {
@@ -1136,7 +1163,156 @@ drawCmd_t *menuDrawFrame(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
 
 INCLUDE_ASM(menuDrawFrameDraw);
 INCLUDE_ASM(menuDrawFilledFrame);
+
+#ifdef NON_MATCHING
+/* float literal pools in non-data unit; register allocation and scheduling (924 words differ; 894 vs 933 words) */
+s32 menuDrawCardFrame(u32 layer, s32 x, s32 y, u32 mode, s32 opacity)
+{
+    GuVertexCV16 v[4];
+    char *glyphs[23];
+    u32 panelAlpha = (u32)(opacity * 229 / 100) << 24;
+    u32 whiteAlpha = (u32)(opacity * 255 / 100) << 24;
+    u32 summaryFill = panelAlpha | 0x101160;
+    u32 summaryOutline = whiteAlpha | 0x07084e;
+    u32 spriteColor = whiteAlpha | 0xffffff;
+    u32 summaryText = whiteAlpha | 0x4548a0;
+    u32 tabFill;
+    u32 outline;
+    u32 outlineLayer;
+    u32 titleLayer;
+    u32 affinitiesLayer;
+    u32 affinityText;
+    u32 spellText;
+    s16 frameX, frameY;
+    s16 firstLeft;
+    s16 firstSplit;
+    s16 top;
+    s16 topBottom;
+    s16 right;
+    s16 mid, midTop, midBottom;
+    s16 lower, lowerTop, lowerBottom;
+    s16 textY;
+    u16 textX;
+    char **glyph;
+    s32 nextTextX;
+    f32 topY;
+    f32 midY;
+    f32 lowerY;
+    f32 titleX;
+
+    memcpy(glyphs, menuAffinityGlyphs, sizeof(glyphs));
+    frameX = x;
+    frameY = y;
+    firstLeft = frameX + 1;
+    top = frameY + 1;
+    firstSplit = firstLeft + 0x33;
+    topBottom = top + 0x10;
+    tabFill = panelAlpha | 0x3c38d7;
+    outlineLayer = layer - 1;
+
+    menuCardFrameFill(v, layer, firstLeft, firstSplit, top, topBottom, tabFill);
+    menuCardFrameFill(v, layer, frameX + 0x34, frameX + 0xc8, top, topBottom, panelAlpha);
+    outline = panelAlpha | 0x1e1ab9;
+    menuDrawFrameLines(outlineLayer, frameX, frameY, 0xc8, 0x11, outline, 0);
+    titleLayer = layer - 2;
+    topY = (f32)(y + 1);
+    if (mode != 2) {
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 0.0f, 16.0f, 48.0f, 16.0f, (f32)(x + 1), topY);
+        titleX = (f32)(x + 0xa);
+    } else {
+        titleX = (f32)(x + 0xa);
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 72.0f, 112.0f, 32.0f, 16.0f, titleX, topY);
+    }
+
+    right = x + 0xca;
+    lower = y + 0x26;
+    lowerTop = lower + 1;
+    menuCardFrameFill(v, layer, right + 1, right + 0x34, top, topBottom, tabFill);
+    menuCardFrameFill(v, layer, right + 0x34, right + 0x91, top, topBottom, panelAlpha);
+    menuDrawFrameLines(outlineLayer, right, frameY, 0x91, 0x11, outline, 0);
+    drawCmdCreateSprite(0x76, titleLayer, spriteColor, 48.0f, 16.0f, 48.0f, 16.0f, (f32)(x + 0xcb), topY);
+
+    mid = y + 0x13;
+    midTop = mid + 1;
+    midBottom = midTop + 0x10;
+    menuCardFrameFill(v, layer, firstLeft, firstSplit, midTop, midBottom, tabFill);
+    menuCardFrameFill(v, layer, firstSplit, firstSplit + 0x20, midTop, midBottom, panelAlpha);
+    menuDrawFrameLines(outlineLayer, frameX, mid, 0x54, 0x11, outline, 0);
+    midY = (f32)(y + 0x14);
+    drawCmdCreateSprite(0x76, titleLayer, spriteColor, 96.0f, 16.0f, 32.0f, 16.0f, (f32)(x + 9), midY);
+
+    lowerBottom = lowerTop + 0x10;
+    menuCardFrameFill(v, layer, firstLeft, firstSplit, lowerTop, lowerBottom, tabFill);
+    menuCardFrameFill(v, layer, firstSplit, firstSplit + 0x20, lowerTop, lowerBottom, panelAlpha);
+    menuDrawFrameLines(outlineLayer, frameX, lower, 0x54, 0x11, outline, 0);
+    lowerY = (f32)(y + 0x27);
+    drawCmdCreateSprite(0x76, titleLayer, spriteColor, 192.0f, 16.0f, 32.0f, 16.0f, titleX, lowerY);
+
+    if (mode < 2) {
+        s16 center = x + 0x56;
+        s16 centerLeft = center + 1;
+        s16 centerSplit = centerLeft + 0x33;
+        s16 centerTabEnd = centerSplit + 0x20;
+        s16 farRight = x + 0xac;
+        s16 wideSplit = farRight + 0x68;
+        s16 wideTextEnd = wideSplit + 0x32;
+
+        menuCardFrameFill(v, layer, centerLeft, centerSplit, midTop, midBottom, tabFill);
+        menuCardFrameFill(v, layer, centerSplit, centerTabEnd, midTop, midBottom, panelAlpha);
+        menuCardFrameFill(v, layer, centerTabEnd, centerTabEnd + 0xb2, midTop, midBottom, tabFill);
+        menuDrawFrameLines(outlineLayer, center, mid, 0x105, 0x11, outline, 0);
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 160.0f, 16.0f, 32.0f, 16.0f, (f32)(x + 0x60), midY);
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 128.0f, 16.0f, 32.0f, 16.0f, (f32)(x + 0xb3), midY);
+
+        menuCardFrameFill(v, layer, centerLeft, centerSplit, lowerTop, lowerBottom, tabFill);
+        menuCardFrameFill(v, layer, centerSplit, centerTabEnd, lowerTop, lowerBottom, panelAlpha);
+        menuDrawFrameLines(outlineLayer, center, lower, 0x54, 0x11, outline, 0);
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 176.0f, 0.0f, 40.0f, 16.0f, (f32)(x + 0x5c), lowerY);
+
+        menuCardFrameFill(v, layer, farRight + 1, wideSplit, lowerTop, lowerBottom, tabFill);
+        menuCardFrameFill(v, layer, wideSplit, wideTextEnd, lowerTop, lowerBottom, panelAlpha);
+        menuCardFrameFill(v, layer, wideTextEnd, wideTextEnd + 0x16, lowerTop, lowerBottom, tabFill);
+        menuDrawFrameLines(outlineLayer, farRight, lower, 0xaf, 0x11, outline, 0);
+        drawCmdCreateSprite(0x76, titleLayer, spriteColor, 80.0f, 0.0f, 96.0f, 16.0f, (f32)(x + 0xb0), lowerY);
+    } else if (mode == 2) {
+        s16 summary = x + 0x56;
+        s16 summarySplit = summary + 0x5f;
+        s16 summaryBottom = mid + 0x24;
+
+        menuCardFrameFill(v, layer, summary, summarySplit, mid, summaryBottom, summaryFill);
+        menuCardFrameFill(v, layer, summarySplit, summarySplit + 0xa6, mid, summaryBottom, panelAlpha);
+        menuDrawFrameLines(outlineLayer, summary, mid, 0x105, 0x24, summaryOutline, 0);
+        drawCmdCreateSprite(0x78, titleLayer, summaryText, 64.0f, 0.0f, 88.0f, 16.0f, (f32)(x + 0x59), (f32)(y + 0x15));
+        drawCmdCreateSprite(0x78, titleLayer, summaryText, 152.0f, 0.0f, 64.0f, 16.0f, (f32)(x + 0x66), (f32)lower);
+    }
+
+    affinitiesLayer = layer - 3;
+    drawCmdCreateSprite(0x7d, affinitiesLayer, spriteColor, 0.0f, 0.0f, 348.0f, 36.0f, (f32)x, (f32)(y + 0x3b));
+    textY = y + 0x3d;
+    affinityText = whiteAlpha | 0x06074f;
+    textX = x + 4;
+    glyph = glyphs;
+    do {
+        fontDrawStr(*glyph++, textX, textY, 14, 14, affinitiesLayer, affinityText, -1, 255);
+        textX += 20;
+    } while (glyph != glyphs + 5);
+    spellText = whiteAlpha | 0x393a72;
+    textX = x + 0x6b;
+    do {
+        fontDrawStr(*glyph++, textX, textY, 14, 14, affinitiesLayer, spellText, -1, 255);
+        textX += 20;
+    } while (glyph != glyphs + 9);
+    textX = x + 0xbe;
+    do {
+        fontDrawStr(*glyph++, textX, textY, 14, 14, affinitiesLayer, affinityText, -1, 255);
+        nextTextX = textX + 20;
+        textX = nextTextX;
+    } while (glyph != glyphs + 17);
+    return nextTextX;
+}
+#else
 INCLUDE_ASM(menuDrawCardFrame);
+#endif
 
 void j_menuDrawCardFrame(u32 a1, s32 a2, s32 a3, u32 a4, s32 a5)
 {
