@@ -427,10 +427,12 @@ INCLUDE_ASM(ttlDrawParticles);
 #endif
 
 #ifdef NON_MATCHING
-/* 470 of 570 words differ: nonmatch 472 of 570 words (4 reg-only), size 531 vs 570, frame 64 vs retail 112 (more float call args live); compiles against current headers with fldLocation.sysModeTitleFlagD; switch (i) over layerFlags needs a jump table (data unit); not tuned (over 150 words, more than 30% off) */
+/* Two jump tables and float literals need a data unit; scheduling and branch layout shift the positional comparison (395 words differ, 567/570 words) */
 void ttlDraw(void)
 {
-    s32 i;
+    s32 cursor;
+    ttlWork_t *work;
+    u32 i;
 
     if (ttlLoading) {
         return;
@@ -439,23 +441,24 @@ void ttlDraw(void)
         return;
     }
     if (!fldLocation.sysModeTitleFlagD) {
+        s32 picture = ttlWork->valueJ;
+        u32 color = ((u32)(s32)ttlWork->bootAlpha << 24) | 0xFFFFFF;
         ttlDrawUnread = 1;
-        drawCmdCreateSprite(ttlWork->valueJ, 16, ((s32)ttlWork->bootAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
-                            272.0f, 0.0f, 0.0f);
+        drawCmdCreateSprite(picture, 16, color, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
         return;
     }
     if (ttlState == 1) {
-        drawCmdCreateSprite(ttlWork->valueH, 16, ((s32)ttlWork->firstAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 288.0f,
+        drawCmdCreateSprite(ttlWork->valueH, 16, ((u32)(s32)ttlWork->firstAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 288.0f,
                             80.0f, 96.0f, 96.0f);
         return;
     }
     if (ttlState == 2) {
-        drawCmdCreateSprite(ttlWork->valueI, 16, ((s32)ttlWork->secondAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
+        drawCmdCreateSprite(ttlWork->valueI, 16, ((u32)(s32)ttlWork->secondAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
                             272.0f, 0.0f, 0.0f);
         return;
     }
     if (ttlCursor == 7) {
-        drawCmdCreateSprite(ttlWork->valueG, 16, ((s32)ttlWork->extraAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
+        drawCmdCreateSprite(ttlWork->valueG, 16, ((u32)(s32)ttlWork->extraAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f,
                             272.0f, 0.0f, 0.0f);
         return;
     }
@@ -477,39 +480,45 @@ void ttlDraw(void)
             ttlDrawParticles();
             break;
         case 3: {
-            s32 layer = 32;
-            s32 iconLayer = 25;
+            s32 layer, iconLayer;
+            f32 width = 264.0f;
 
-            if (ttlWork->fadeInFlag) {
+            if (ttlWork->fadeInFlag == 0) {
+                layer = 32;
+                iconLayer = 25;
+            } else {
                 layer = 40;
                 iconLayer = 33;
             }
-            drawCmdCreateSprite(ttlWork->pictures, layer, -1, 0.0f, 0.0f, 264.0f, 37.0f, (s16)(ttlWork->move.x >> 16),
+            drawCmdCreateSprite(ttlWork->pictures, layer, -1, 0.0f, 0.0f, width, 37.0f, (s16)(ttlWork->move.x >> 16),
                                 (s16)(ttlWork->move.y >> 16));
-            drawCmdCreateSprite(ttlWork->valueB, 35, -1, 0.0f, 0.0f, 264.0f, 10.0f, (s16)(ttlWork->move.x >> 16),
+            drawCmdCreateSprite(ttlWork->valueB, 35, -1, 0.0f, 0.0f, width, 10.0f, (s16)(ttlWork->move.x >> 16),
                                 ((s16)(ttlWork->move.y >> 16)) + 37);
-            drawCmdCreateSprite(ttlWork->value, iconLayer, ((255 * ((s16)(ttlWork->moveB.alpha >> 16)) / 100) << 24) | 0xFFFFFF,
+            drawCmdCreateSprite(ttlWork->value, iconLayer,
+                                ((u32)(255 * (s16)(ttlWork->moveB.alpha >> 16) / 100) << 24) | 0xFFFFFF,
                                 0.0f, 0.0f, 60.0f, 60.0f, (s16)(ttlWork->moveB.x >> 16), (s16)(ttlWork->moveB.y >> 16));
             break;
         }
         case 4: {
-            s32 color = (255 * ttlWork->fadeAlpha / 100) << 24;
-            f32 x;
+            u32 color = (u32)(255 * ttlWork->fadeAlpha / 100) << 24;
+            f32 x, width, height;
             s32 alpha;
 
             menuDrawRect(34, 0, 0, 480, 272, color, color, color, color);
-            drawCmdCreateSprite(ttlWork->valueC, 38, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
-            drawCmdCreateSprite(ttlWork->valueE, 37, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
+            width = 480.0f;
+            height = 272.0f;
+            drawCmdCreateSprite(ttlWork->valueC, 38, -1, 0.0f, 0.0f, width, height, 0.0f, 0.0f);
+            drawCmdCreateSprite(ttlWork->valueE, 37, -1, 0.0f, 0.0f, width, height, 0.0f, 0.0f);
             x = ttlWork->savedEmitterX;
-            if (x > 56.0f) {
+            alpha = 50;
+            if (!(x <= 56.0f)) {
                 alpha = 0;
                 if (x <= 224.0f) {
                     alpha = (168.0f - (x - 56.0f)) * 0.3f;
                 }
-            } else {
-                alpha = 50;
             }
-            drawCmdCreateSpriteDstAlpha(ttlWork->valueF, 36, ((255 * alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f,
+            alpha *= 255;
+            drawCmdCreateSpriteDstAlpha(ttlWork->valueF, 36, ((u32)(alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f,
                                         224.0f, 272.0f, 0.0f, 0.0f);
             break;
         }
@@ -536,9 +545,10 @@ void ttlDraw(void)
             break;
         }
     }
+    work = ttlWork;
     if (ttlMenuReady) {
+        ttlHelpTextTable_t helpText = ttlHelpTextTable;
         s32 help;
-
         switch (ttlCursor) {
         case 0:
             help = 0;
@@ -547,14 +557,15 @@ void ttlDraw(void)
             help = 1;
             break;
         case 2:
-            help = 2;
-            if (sysCheckMusicFlag()) {
-                help = 8;
+            if (sysCheckMusicFlag() != 1) {
+                help = 2;
+                goto drawHelp;
             }
+            help = 8;
             break;
         case 3:
             help = 4;
-            if (!sysCheckMusicFlag()) {
+            if ((sysCheckMusicFlag() ^ 1) != 0) {
                 help = 3;
             }
             break;
@@ -570,19 +581,26 @@ void ttlDraw(void)
         default:
             goto noHelp;
         }
-        fontDrawStrRight(ttlHelpTextTable[help], 470, 256, 14, 14, 32, 0xFF000000, -1, 30);
-    noHelp:;
+    drawHelp:
+        fontDrawStrRight(helpText.text[help], 470, 256, 14, 14, 32, 0xFF000000, -1, 30);
+    noHelp:
+        work = ttlWork;
     }
-    if (ttlWork->menuReady) {
-        if (ttlCursor == 6) {
+    cursor = ttlCursor;
+    if (work->menuReady) {
+        if (cursor != 6) {
+            s32 y = cursor * 15 + 159;
+            menuDrawRect(31, 463, y, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            y = ttlCursor * 15 + 160;
+            menuDrawRect(31, 464, y, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+            cursor = ttlCursor;
+        } else {
             menuDrawRect(31, 463, ttlSubCursor * 15 + 204, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
             menuDrawRect(31, 464, ttlSubCursor * 15 + 205, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
-        } else {
-            menuDrawRect(31, 463, ttlCursor * 15 + 159, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
-            menuDrawRect(31, 464, ttlCursor * 15 + 160, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+            cursor = ttlCursor;
         }
     }
-    if (ttlCursor == 5) {
+    if (cursor == 5) {
         menuDialogDraw(16);
     }
 }

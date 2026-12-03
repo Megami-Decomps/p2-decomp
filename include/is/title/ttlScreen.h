@@ -92,7 +92,11 @@ void sysRandNopC(void);
 void sysRandNopD(void);
 void sysRandNopE(s32 a1, s32 a2, s32 a3);
 void comUpdateLoadQueueProc(comUpdateLoadQueueWork_t *a1, s32 a2, s32 a3, s16 a4, s32 a5);
-extern char *ttlHelpTextTable[9];
+typedef struct ttlHelpTextTable_tag {
+    char *text[9];
+} ttlHelpTextTable_t;
+
+extern ttlHelpTextTable_t ttlHelpTextTable;
 extern SceUID sndSema;
 extern s32 ttlDrawBuf[6][4];
 extern s32 ttlDrawBufB[3][4];
