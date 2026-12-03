@@ -36,7 +36,7 @@ extern u8 evtReturnLabelFrames[160];
 extern s32 evtDrawReturnLabelValueB;
 extern u8 evtMesIconTable[268];
 extern s32 evtMesColorCodeTable[4];
-extern u16 evtMesSpaceWidths[2];
+extern const u8 evtMesSpaceWidths[3] __attribute__((aligned(2)));
 extern s32 evtMesSpaceStr;
 extern u8 evtMesGlyphTable[76];
 extern u8 evtMesAsciiKern[20];

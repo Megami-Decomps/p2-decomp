@@ -345,5 +345,6 @@ extern s32 evtSelectInitWorkFlagB;
 extern s32 scrProcFlag;
 extern s32 scrStartProcName;
 extern u16 fclSavedBgmId[2];
+extern const char lit_SSTART_08c16720[];
 
 #endif

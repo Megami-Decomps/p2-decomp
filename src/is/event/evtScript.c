@@ -44,6 +44,9 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+INCLUDE_DATA(evtQuakeWork);
+INCLUDE_DATA(evtQuakeMove);
+
 INCLUDE_ASM(evtQuakeInit);
 
 MATRIX *evtQuakeGetCamera(void)
@@ -101,8 +104,13 @@ INCLUDE_ASM(evtQuakeUpdate);
 
 INCLUDE_ASM(evtAtexStop);
 INCLUDE_ASM(evtAtexStart);
+INCLUDE_DATA(evtAtexFrame);
+INCLUDE_DATA(evtAtexWork);
+
 INCLUDE_ASM(evtAtexUpdate);
 INCLUDE_ASM(evtAtexSetTable);
+INCLUDE_DATA(evtAtexBuf);
+
 INCLUDE_ASM(evtAtexInit);
 INCLUDE_ASM(dbgEventSelectInit);
 
@@ -176,15 +184,15 @@ void evtWorkFreeMes(void)
     mapResetDrawParams();
 }
 
-#ifdef NON_MATCHING
-/* 1 of 72 words differ: 1 word is the .rodata string reloc (lit_SSTART) only; uses casts on sysMemZalloc char * for scrInitWork/Gzip args (proto gap: sysMemZalloc should return void *) */
+INCLUDE_DATA(lit_SSTART_08c16720);
+
 void eflwRunBranchEvent(void)
 {
     s32 index;
-    char *buf;
-    char *work;
+    void *buf;
+    void *work;
     s32 thread;
-    char *file;
+    u32 *file;
     u32 size[2];
 
     if (fldLocation.sndEventSoundOn != 0 && cmbGetExitEvent() == 0) {
@@ -196,20 +204,17 @@ void eflwRunBranchEvent(void)
         return;
     }
     buf = sysMemZalloc(0x19000);
-    fileLoadByIdWait(0x1771, (u32 **)&file, size, eflwBranchScriptTable[2 * index], eflwBranchScriptTable[2 * index + 1] - eflwBranchScriptTable[2 * index]);
-    sceGzipDecompress(buf, 102400, (u8 *)file, NULL);
+    fileLoadByIdWait(0x1771, &file, size, eflwBranchScriptTable[2 * index], eflwBranchScriptTable[2 * index + 1] - eflwBranchScriptTable[2 * index]);
+    sceGzipDecompress(buf, 102400, file, NULL);
     work = sysMemZalloc(0x51C);
-    scrInitWork((scrWork_t *)work, (btlEcmWorkScrBuf_t *)buf, 0);
-    scrStartProcByName("START", &thread);
+    scrInitWork(work, buf, 0);
+    scrStartProcByName(lit_SSTART_08c16720, &thread);
     while (scrRunThreads() != 0) {
     }
     fileFreeBuf(file);
     sysMemFree(buf);
     sysMemFree(work);
 }
-#else
-INCLUDE_ASM(eflwRunBranchEvent);
-#endif
 
 void evtMesResetFadeOut(void)
 {
@@ -250,6 +255,9 @@ void evtSelectDrawPrompt(void)
 }
 
 INCLUDE_ASM(evtWaitReturnTitle);
+INCLUDE_DATA(lit_F192_08c12880);
+INCLUDE_DATA(lit_F128_08c12884);
+
 INCLUDE_ASM(evtDrawReturnLabel);
 
 s32 evtRequestReturnTitle(void)
@@ -319,6 +327,10 @@ void evtMesBoxClose(void)
 
 INCLUDE_ASM(evtMesCancelFadeOut);
 INCLUDE_ASM(evtMesDrawChars);
+
+INCLUDE_DATA(lit_F8_08c12888);
+INCLUDE_DATA(lit_F30_08c1288c);
+INCLUDE_DATA(lit_SFLOWENDPushSELECTKeyDNG_08c16728);
 
 #ifdef NON_MATCHING
 /* 279 of 282 words differ: nonmatch ~270: names now fldLocation members; first fldObjClearFlagsGet result kept in s0 (extra save s2) so everything shifts; second call uses v1 movz idiom; branch layout of first if/else unresolved */
@@ -434,8 +446,27 @@ s32 evtMain(void)
 INCLUDE_ASM(evtMain);
 #endif
 
+INCLUDE_DATA(evtAtexEmptyTable);
+INCLUDE_DATA(lit_F15_08c12890);
+
 INCLUDE_ASM(evtWorkInit);
 INCLUDE_ASM(sysModeEvent);
+INCLUDE_DATA(dbgEventSelectMax);
+INCLUDE_DATA(evtSelectPanelShown);
+INCLUDE_DATA(evtWorkBuf);
+INCLUDE_DATA(evtMenuLock);
+INCLUDE_DATA(evtWork);
+INCLUDE_DATA(evtPartyPanelDelay);
+INCLUDE_DATA(evtScriptProc);
+INCLUDE_DATA(dbgEventSelectRun);
+INCLUDE_DATA(dbgEventSelectInitUnread);
+INCLUDE_DATA(lit_F16_08c12894);
+INCLUDE_DATA(lit_F126_08c12898);
+INCLUDE_DATA(lit_F136_08c1289c);
+INCLUDE_DATA(lit_F146_08c128a0);
+INCLUDE_DATA(lit_SEVENTSELECTPUSHUPDOWNKEY_08c16748);
+INCLUDE_DATA(lit_SEVENTEXEPUSHOKEY_08c1676c);
+
 INCLUDE_ASM(dbgEventSelect);
 
 #ifdef NON_MATCHING
@@ -590,6 +621,8 @@ INCLUDE_ASM(eflwInitFlags);
 #endif
 
 INCLUDE_ASM(eflwRestoreEventId);
+INCLUDE_DATA(evtPicWork);
+
 INCLUDE_ASM(evtPicInit);
 INCLUDE_ASM(evtPicRequestLoad);
 
@@ -615,6 +648,8 @@ void evtPicUpdateLoad(void)
 }
 
 INCLUDE_ASM(func_088D541C);
+INCLUDE_DATA(evtPicCreateTable);
+
 INCLUDE_ASM(evtPicCreate);
 INCLUDE_ASM(func_088D5804);
 INCLUDE_ASM(evtPicDraw);
@@ -633,17 +668,13 @@ INCLUDE_ASM(evtMesCtrl_Icon);
 INCLUDE_ASM(evtMesCtrl_ColorCode);
 INCLUDE_ASM(evtMesCtrl_Speed);
 
-#ifdef NON_MATCHING
-/* 3 of 16 words differ: nonmatch: only evtMesSpaceWidths symbol (local u8 widths[3] = {28,14,7} rodata copy source, data difference) */
 void evtMesCtrl_Space(evtMesWin_t *win)
 {
-    u8 widths[3] = { 28, 14, 7 };
+    u8 widths[3];
 
+    memcpy(widths, evtMesSpaceWidths, sizeof(widths));
     win->x += widths[win->code->op - 31];
 }
-#else
-INCLUDE_ASM(evtMesCtrl_Space);
-#endif
 
 INCLUDE_ASM(evtMesCtrl_SetPos);
 
@@ -708,6 +739,43 @@ INCLUDE_ASM(evtMesCtrl_Wait);
 #endif
 
 INCLUDE_ASM(evtMesCtrl_KeyWait);
+INCLUDE_DATA(evtMesCtrlTable);
+INCLUDE_DATA(evtQuestRankTable);
+INCLUDE_DATA(evtQuestRankFuncTable);
+INCLUDE_DATA(evtQuestRankDefault);
+INCLUDE_DATA(D_08C53A50);
+INCLUDE_DATA(evtQuestRankDefaultData);
+INCLUDE_DATA(evtQuestRankName_BlackRaspberry);
+INCLUDE_DATA(evtQuestRankName_WhiteGlove);
+INCLUDE_DATA(evtQuestRankName_BronzeMan);
+INCLUDE_DATA(evtQuestRankName_SilverPalm);
+INCLUDE_DATA(evtQuestRankName_GoldenBear);
+INCLUDE_DATA(evtQuestRankName_PlatinumLion);
+INCLUDE_DATA(evtQuestRankName_ReserveId22);
+INCLUDE_DATA(evtQuestRankName_ReserveId21);
+INCLUDE_DATA(evtQuestRankName_ReserveId20);
+INCLUDE_DATA(evtQuestRankName_ReserveId19);
+INCLUDE_DATA(evtQuestRankName_ReserveId18);
+INCLUDE_DATA(evtQuestRankName_ReserveId17);
+INCLUDE_DATA(evtQuestRankName_ReserveId16);
+INCLUDE_DATA(evtQuestRankName_ReserveId15);
+INCLUDE_DATA(evtQuestRankName_ReserveId14);
+INCLUDE_DATA(evtQuestRankName_ReserveId13);
+INCLUDE_DATA(evtQuestRankName_ReserveId12);
+INCLUDE_DATA(evtQuestRankName_ReserveId11);
+INCLUDE_DATA(evtQuestRankName_ReserveId10);
+INCLUDE_DATA(evtQuestRankName_ReserveId9);
+INCLUDE_DATA(evtQuestRankName_ReserveId8);
+INCLUDE_DATA(evtQuestRankName_ReserveId7);
+INCLUDE_DATA(evtQuestRankName_ReserveId6);
+INCLUDE_DATA(evtQuestRankName_ReserveId5);
+INCLUDE_DATA(evtQuestRankName_ReserveId4);
+INCLUDE_DATA(evtQuestRankName_ReserveId3);
+INCLUDE_DATA(evtQuestRankName_ReserveId2);
+INCLUDE_DATA(evtQuestRankName_ReserveId1);
+INCLUDE_DATA(evtQuestRankName_ReserveId0);
+INCLUDE_DATA(evtQuestRank_Rizaabu);
+
 INCLUDE_ASM(evtMesCtrl_Select);
 INCLUDE_ASM(evtMesCtrl_RegStr);
 
@@ -907,6 +975,8 @@ void evtMesTextAdd(cmbTextWork_t *text)
 INCLUDE_ASM(evtMesTextAdd);
 #endif
 
+INCLUDE_DATA(evtMesColor);
+
 void evtMesSetColor(u8 color)
 {
     evtMesColor[0] = color;
@@ -927,6 +997,8 @@ void *evtMesPoolAlloc(void)
 #else
 INCLUDE_ASM(evtMesPoolAlloc);
 #endif
+
+INCLUDE_DATA(lit_InitMesTextCreateAscii_08c128a4);
 
 INCLUDE_ASM(evtMesTextCreateAscii);
 
@@ -983,6 +1055,17 @@ s32 fontGetEventStrWidth2(u16 *a1)
 
 INCLUDE_ASM(evtMesUpdateTexts);
 INCLUDE_ASM(evtMesTextDraw);
+INCLUDE_DATA(evtMesGlyphTemplate);
+INCLUDE_DATA(evtMesGlyphSpacing);
+INCLUDE_DATA(evtMesTextMode);
+INCLUDE_DATA(evtMesClut);
+INCLUDE_DATA(evtMesTPage);
+INCLUDE_DATA(evtMesClutX);
+INCLUDE_DATA(evtMesBufIndex);
+INCLUDE_DATA(evtMesTextList);
+INCLUDE_DATA(evtMesPool);
+INCLUDE_DATA(D_08CEDE60);
+
 INCLUDE_ASM(evtMesTextCreate);
 INCLUDE_ASM(evtMesTextCreateEvent);
 INCLUDE_ASM(evtMesTextCreateSwap);
@@ -1017,6 +1100,9 @@ void evtMesWinSetPos(s32 index, s32 x, s32 y)
 #else
 INCLUDE_ASM(evtMesWinSetPos);
 #endif
+
+INCLUDE_DATA(evtMesWinCreateValueB);
+INCLUDE_DATA(evtMesWinCount);
 
 #ifdef NON_MATCHING
 /* 89 of 89 words differ: retest */
@@ -1116,6 +1202,15 @@ INCLUDE_ASM(evtMesWinSetFlags);
 
 INCLUDE_ASM(emtUpdateMesWindowGet);
 INCLUDE_ASM(evtMesWinClearFlagBit);
+
+INCLUDE_DATA(evtMesWinFlag);
+INCLUDE_DATA(evtMesWinMem);
+INCLUDE_DATA(evtMesWinSaveTable);
+INCLUDE_DATA(evtMesWinBuf);
+INCLUDE_DATA(D_08CEDEAE);
+INCLUDE_DATA(evtMesWinTable);
+INCLUDE_DATA(evtMesWinIdList);
+INCLUDE_DATA(lit_SErrorFont0xXN_08c16788);
 
 #ifdef NON_MATCHING
 /* Jump table and string in split data; register allocation and merged free path (640 words differ, 11 words shorter) */
@@ -1511,6 +1606,9 @@ void evtMesWinUpdate(char mode)
 INCLUDE_ASM(evtMesWinUpdate);
 #endif
 
+INCLUDE_DATA(evtSelectInitWorkFlagB);
+INCLUDE_DATA(evtSelectWork);
+
 INCLUDE_ASM(evtSelectInitWork);
 INCLUDE_ASM(evtSelectInitWorkInit);
 
@@ -1627,6 +1725,8 @@ s32 scrSetProcFlagGet(void)
 
 INCLUDE_ASM(scrSetProcFlagGetB);
 
+INCLUDE_DATA(scrProcFlag);
+
 void scrSetProcFlag(s32 a1)
 {
     scrProcFlag = a1;
@@ -1667,6 +1767,8 @@ s32 scrGetProcFlag(void)
 }
 
 INCLUDE_ASM(scrStartProcByIndex);
+
+INCLUDE_DATA(scrStartProcName);
 
 #ifdef NON_MATCHING
 /* 98 of 80 words differ: correct C; reg alloc s2/s3 swapped and epilogue/early-return placement differ (target returns via shared tail at top); buf[1]/buf[2] s32 cast to pointer = header gap btlEcmWorkScrBuf_t; fldCmdTableWorkN_t.ptr missing? (exists) */
@@ -1764,6 +1866,8 @@ void scrStartProcByNameResult3(s32 a1, u8 *a2)
 void scrStartProcByNameNopD(void)
 {
 }
+
+INCLUDE_DATA(fclSavedBgmId);
 
 INCLUDE_ASM(fclSaveBgm);
 INCLUDE_ASM(fclRestoreBgm);
@@ -2086,6 +2190,18 @@ void fldCmd_MesPicStart(fldCmdMesPicStartWork_t *a1, u8 *a2)
         a1->value = (s32)evtPicRequestLoad(a1->id, a2);
     }
 }
+
+INCLUDE_DATA(fldCmdPicPosTable);
+INCLUDE_DATA(evtPicPosTable);
+INCLUDE_DATA(D_08C53C06);
+INCLUDE_DATA(fldCmdTable);
+INCLUDE_DATA(fldCmdTable3);
+INCLUDE_DATA(D_08C54CB8);
+INCLUDE_DATA(fldCmdTable1);
+INCLUDE_DATA(D_08C55510);
+INCLUDE_DATA(fldCmdTable2);
+INCLUDE_DATA(D_08C55D68);
+INCLUDE_DATA(fldGroupBnpTable);
 
 INCLUDE_ASM(fldCmd_PicStart);
 INCLUDE_ASM(fldCmdTableProcId30);
