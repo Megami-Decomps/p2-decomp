@@ -4787,10 +4787,16 @@ typedef struct btlResultDrawTimePtrB_tag {  /* IS ptr 8e8b2b0 / 8f2d7b0 */
     s16 valueY;  /* 6 */
     s32 valueF;  /* 4 */
     s32 valueG;  /* 6 */
-    u8 pad_19c[0x4];
+    s32 valueH;
     s32 timer;  /* 7 */
     s32 valueI;  /* 14 */
-    s32 valueJ;  /* 8 */
+    union {
+        s32 valueJ;  /* 8 */
+        struct {
+            s16 timerRunning;
+            s16 timerFlag;
+        };
+    };
     u8 pad_1ac[0xfc];
     s32 valueK;  /* 2 */
     u8 pad_2ac[0xc];

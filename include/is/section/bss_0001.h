@@ -717,7 +717,7 @@ extern s32 frmLoadModelEntryValueD;
 extern s32 frmLoadModelCbIndex;
 extern s32 frmLoadModelCharId;
 extern s32 btlCmdWindowRec[2];
-extern u8 btlResultTimerWork[700];
+extern btlResultDrawTimePtrB_t btlResultTimerWork;
 extern u8 efcField47DrawValueF[8];
 extern s32 btlProjMode;
 extern s32 btlMemberListBuf[2];
