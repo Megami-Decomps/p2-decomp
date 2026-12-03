@@ -186,47 +186,31 @@ void ttlSetStepFlag(void)
     ttlWork->stepFlagFlag = 1;
 }
 
-INCLUDE_DATA(lit_F8_08c11924);
-INCLUDE_DATA(lit_F4_08c11928);
-INCLUDE_DATA(lit_F0p32_08c1192c);
-INCLUDE_DATA(lit_F32_08c11930);
-INCLUDE_DATA(lit_F1000_08c11934);
-INCLUDE_DATA(lit_F24_08c11938);
-INCLUDE_DATA(lit_F45_08c1193c);
-INCLUDE_DATA(lit_F255_08c11940);
-
-#ifdef NON_MATCHING
-/* 20 real diffs: loop-entry zero hoisting and duplicated Y/vertical-speed store scheduling; 26 float relocations differ */
 void ttlAddParticle(s32 a1, s32 a2)
 {
-    ttlAddParticleWork_t *p = ttlWork->particles;
+    ttlAddParticleWork_t *particles = ttlWork->particles;
     s32 i;
 
     for (i = 0; i < 164; i++) {
+        ttlAddParticleWork_t *p = &particles[i];
+
         if (p->percent <= 0.0f) {
+            p->x = ((f32)a1 + (f32)ttlRandBelow(16)) - 8.0f;
+            p->y = ((f32)(a2 + 4) + (f32)ttlRandBelow(8)) - 4.0f;
+            p->speedY = 0.32f;
+            p->speed = (f32)ttlRandBelow(64) - 32.0f;
+            p->accelY = (f32)(ttlRandBelow(160) + 1) / 1000.0f;
+            p->fade = (f32)(ttlRandBelow(153) + 102) / 24.0f;
+            p->scale = 2500;
+            p->scaleStep = ttlRandBelow(120) + 120;
+            if ((s32)p->speed) {
+                p->speed = p->speed / 45.0f;
+            }
+            p->percent = 255.0f;
             break;
         }
-        p++;
     }
-    if (i == 164) {
-        return;
-    }
-    p->x = ((f32)a1 + (f32)ttlRandBelow(16)) - 8.0f;
-    p->y = ((f32)(a2 + 4) + (f32)ttlRandBelow(8)) - 4.0f;
-    p->speedY = 0.32f;
-    p->speed = (f32)ttlRandBelow(64) - 32.0f;
-    p->accelY = (f32)(ttlRandBelow(160) + 1) / 1000.0f;
-    p->fade = (f32)(ttlRandBelow(153) + 102) / 24.0f;
-    p->scale = 2500;
-    p->scaleStep = ttlRandBelow(120) + 120;
-    if ((s32)p->speed) {
-        p->speed = p->speed / 45.0f;
-    }
-    p->percent = 255.0f;
 }
-#else
-INCLUDE_ASM(ttlAddParticle);
-#endif
 
 INCLUDE_DATA(lit_F2_08c11944);
 INCLUDE_DATA(lit_F1_08c11948);
