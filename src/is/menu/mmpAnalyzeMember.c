@@ -3039,7 +3039,173 @@ INCLUDE_ASM(mmpStartSpotScript);
 INCLUDE_ASM(mmpRunSpotScript);
 INCLUDE_ASM(mmpModeWinInitProcC);
 INCLUDE_ASM(mmpModeWinInit);
+
+#ifdef NON_MATCHING
+/* Panel loop scheduling, shared address calculations and literal pools (545 positional words differ, 541/567 words) */
+void mmpDrawWin(void)
+{
+    s32 i, j, row, textWidth, displayed;
+    s16 lineX, lineY;
+    s32 spotCount;
+    u32 dimColor = (u32)(u8)mmpWinWork->dimAlpha << 24;
+    f32 textCenter, iconSize, detailSize, yBias;
+    char *spotName;
+    const mmpSpotBarsRec_t *bar;
+    mmpSpecialPicWork_t *source, *pic;
+    s32 *rightPicture, *leftPicture;
+    u32 firstUv;
+    s32 frameStep;
+    mmpWinWork_t *work;
+
+    menuDrawRect(49, 0, 0, 480, 272, dimColor, dimColor, dimColor, dimColor);
+    menuStripDraw();
+    spotCount = mmpSpotCount;
+    work = mmpWinWork;
+    row = 1;
+    if (spotCount >= 2 && mmpSpotBars[1].buf == 0) {
+        bar = &mmpSpotBars[2];
+        do {
+            row++;
+            if (row == spotCount) {
+                break;
+            }
+        } while (!(bar++)->buf);
+    }
+    spotName = mmpCurSpotRows[row].name;
+    textCenter = (f32)(work->count + 82);
+    textWidth = fontGetStrWidth(spotName, -1, 11);
+    mmpDrawNameFrame(30, mmpWinWork->count, 28, 164, 21, 100);
+    fontDrawStr(spotName, (s16)(s32)(textCenter - (f32)(textWidth / 2)), 31,
+                14, 14, 29, 0xFFFFFFFF, -1, 11);
+    lineX = mmpWinWork->lineX;
+    lineY = mmpWinWork->lineY;
+    menuDrawLineDstAlpha(30, lineX - 1, lineY, lineX + 386, lineY, 0xFF1010FF, 0xFF1010FF);
+
+    iconSize = 16.0f;
+    detailSize = 18.0f;
+    yBias = 1.0f;
+    firstUv = mmpSpotIconUvTable.words[0];  /* First two icon coordinates are cached across panels. */
+    rightPicture = mmpLoadWork.count[5];
+    leftPicture = mmpLoadWork.count[6];
+    displayed = 0;
+    source = mmpSpecialPicWork;
+    for (i = 0; i != 7; i++, source++, rightPicture++, leftPicture++) {
+        s32 style, height, alpha, titleX, titleY;
+        s16 titleHeight;
+        char *title;
+        f32 x, y;
+        s32 picture;
+
+        if (mmpSpotTable[fldLocation.dbgMmpValue][i].hideFlag == 0 || source->frame == 0 || source->hidden == 1) {
+            continue;
+        }
+        if (D_08CEC868[0] != 0) {
+            goto unselected;
+        }
+        if (D_08CEC86D[0] == 0) {
+            style = 2;
+            if (D_08CEC870[0] == displayed) {
+                goto drawPanel;
+            }
+        }
+    unselected:
+        style = 1;
+    drawPanel:
+        pic = &mmpSpecialPicWork[displayed];
+        height = pic->frame * 11;
+        x = pic->left[0][0].x;
+        y = pic->left[0][0].y;
+        menuDrawLineDstAlphaDraw(30, (s16)(s32)x, (s16)(s32)(y + 23.0f - (f32)(height / 2)),
+                                 188, height + 4, 0x7F4B4B4B, 0x7F4B4B4B, 0x7F4B4B4B, 0x7F4B4B4B);
+        if (style == 2) {
+            menuDrawLineDstAlphaDraw(30, (s32)pic->left[0][0].x - 2, (s32)pic->left[0][0].y - 1,
+                                     192, 52, 0xCC27E072, 0xCC27E072, 0xCC27E072, 0xCC27E072);
+        }
+        for (j = 0; j != 3; j++) {
+            const mmpSpotLink_t *link = &mmpSpotTable[fldLocation.dbgMmpValue][i].mmpSpotLinkTable[j];
+            s16 facility = link->facility;
+            s32 flag, icon;
+            mmpSpotIconUvTable_t uv;
+            f32 u, v;
+
+            if (facility == 0) {
+                continue;
+            }
+            flag = link->showFlag;
+            icon = (u8)facility;
+            if (flag != -1 && !(sysGameWork.flags[flag / 32] & (1U << (flag & 31)))) {
+                continue;
+            }
+            uv.words[1] = mmpSpotIconUvTable.words[1];
+            uv.words[2] = mmpSpotIconUvTable.words[2];
+            uv.words[3] = mmpSpotIconUvTable.words[3];
+            uv.words[4] = mmpSpotIconUvTable.words[4];
+            uv.words[0] = firstUv;
+            if (icon == 0) {
+                continue;
+            }
+            u = uv.uv[icon - 1].u;
+            v = uv.uv[icon - 1].v;
+            drawCmdCreateSpriteScaled(10, 28, -1, pic->leftDetailsFlat[j], iconSize, iconSize, 0.0f, 0.0f);
+            drawCmdCreateSpriteScaled(9, 27, -1, pic->leftDetailsFlat[j], iconSize, iconSize, u, v);
+            if (pic->frame < 4) {
+                drawCmdCreateSpriteScaled(11, 29, 0x7FFFFFFF, pic->rightDetailsFlat[j], detailSize, detailSize, 0.0f, 0.0f);
+            } else {
+                drawCmdCreateSprite(11, 29, 0x7FFFFFFF, 0.0f, 0.0f, detailSize, detailSize,
+                                    pic->rightDetails[j][0].x, pic->rightDetails[j][0].y - yBias);
+            }
+        }
+
+        picture = *leftPicture;
+        if (source->frame >= 4) {
+            drawCmdCreateSprite(picture, 28, -1, 0.0f, 0.0f, 60.0f, 22.0f,
+                                pic->left[1][0].x, pic->left[1][0].y - yBias);
+        } else {
+            drawCmdCreateSpriteScaled(picture, 28, -1, pic->leftFlat[1], 60.0f, 22.0f, 0.0f, 0.0f);
+        }
+        drawCmdCreateSpriteScaled(*rightPicture, 27, -1, pic->rightFlat, 38.0f, 28.0f, 0.0f, 0.0f);
+        work = mmpWinWork;
+        alpha = (s16)(work->win.itemTargetX[displayed] >> 16) - (s16)(work->win.itemCurrentX[displayed] >> 16);
+        if (alpha < 51) {
+            alpha = 100 - alpha * 2;
+        }
+        titleX = (s32)pic->left[0][0].x;
+        titleY = (s32)(pic->left[0][0].y + 32.0f);
+        titleHeight = (s32)((f32)pic->frame * 4.5f);
+        title = &mmpFacilityNames[fldLocation.dbgMmpValue][i * 26];
+        displayed++;
+        ttlDrawLogoArg1(&work->win, style, 26, titleX, titleY, 188, titleHeight, title, 3, 2, alpha);
+    }
+
+    frameStep = sysGetFrameInterval();
+    work = mmpWinWork;
+    if (frameStep == 0) {
+        frameStep = 1;
+    } else {
+        frameStep = 2;
+    }
+    if (work->win.pressAnimOn == 0) {
+        s32 blink = work->win.blink;
+        if (work->win.blinkDir == 0) {
+            blink += frameStep * 4;
+            work->win.blink = blink;
+            if (blink >= 80) {
+                work->win.blink = 80;
+                work->win.blinkDir = 1;
+            }
+        } else {
+            blink -= frameStep * 2;
+            work->win.blink = blink;
+            if (blink <= 0) {
+                work->win.blink = 0;
+                work->win.blinkDir = 0;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(mmpDrawWin);
+#endif
 
 #ifdef NON_MATCHING
 /* float literal pool and animation branch layout/regalloc (574 positional words off; 632 vs 642 words) */

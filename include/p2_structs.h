@@ -14782,7 +14782,16 @@ typedef struct menuWin_tag {
     u8 pad_20[0x4];
     s32 cursor;
     s32 state;  /* 10 */
-    s32 disabled[160];
+    union {
+        s32 disabled[160];
+        struct {
+            s32 itemDisabled[16];
+            s32 itemTargetX[16];
+            s32 itemTargetY[16];
+            s32 itemCurrentX[16];
+            s32 itemCurrentY[16];
+        };
+    };
     menuWinList_t list;
     u8 pad_2e4[0x48];
     s32 blinkDir;
@@ -32913,10 +32922,22 @@ typedef struct mmpSpecialPicWork_tag {  /* IS 8e645f0 */
         struct {
             s32 frame;
             u8 hidden;
-            mmpSpecialPicVertex_t left[2][4];
-            mmpSpecialPicVertex_t leftDetails[3][4];
-            mmpSpecialPicVertex_t right[4];
-            mmpSpecialPicVertex_t rightDetails[3][4];
+            union {
+                mmpSpecialPicVertex_t left[2][4];
+                f32 leftFlat[2][12];
+            };
+            union {
+                mmpSpecialPicVertex_t leftDetails[3][4];
+                f32 leftDetailsFlat[3][12];
+            };
+            union {
+                mmpSpecialPicVertex_t right[4];
+                f32 rightFlat[12];
+            };
+            union {
+                mmpSpecialPicVertex_t rightDetails[3][4];
+                f32 rightDetailsFlat[3][12];
+            };
         };
     };
 } mmpSpecialPicWork_t;  /* 0x1b8 */
@@ -43764,7 +43785,7 @@ typedef struct efcFieldBlock_tag {
 #ifndef P2_EP
 #endif
 typedef struct mmpSpotLink_tag {
-    u16 facility;
+    s16 facility;
     s16 showFlag;
 } mmpSpotLink_t;
 #ifndef P2_EP

@@ -229,7 +229,15 @@ extern u16 mmpInitSpotsValueH[8] __attribute__((aligned(4)));
 extern const mmpOppositeDirection_t lit_InitFuncIs08899a14_08bfb5a4[4] __attribute__((aligned(4)));
 extern const u16 lit_InitFuncIs08899a14_08bfb5b4[8] __attribute__((aligned(4)));
 extern char *mmpDrawFacilitySelectValueD[6];
-extern s32 mmpSpotIconUvTable[5];
+typedef union mmpSpotIconUvTable_tag {
+    struct {
+        u8 u;
+        u8 v;
+    } uv[10];
+    u32 words[5];
+} mmpSpotIconUvTable_t;
+
+extern const mmpSpotIconUvTable_t mmpSpotIconUvTable;
 extern f32 D_08C120B0;
 extern u8 mmpMemberDetailText[20];
 extern u8 mmpMemberSelectText[84];
