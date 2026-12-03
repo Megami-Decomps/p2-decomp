@@ -17,11 +17,31 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
 #ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void cmpEquipWaitListMoves(void)
+{
+    if (cmpEquipWork.buf == 1) {
+        menuMoveStart(&cmpEquipWork.leftMove, -348, 26, 4, 26, 1, 0, 4);
+    } else if (cmpEquipWork.buf <= 0 || cmpEquipWork.buf >= 7) {
+        menuMoveStart(&cmpEquipWork.move, 0, 272, 0, 178, 1, 0, 4);
+        menuMoveStart(&cmpEquipWork.topMove, 480, 16, 352, 16, 1, 0, 8);
+    }
+    if (cmpEquipWork.buf == 1) {
+        while (menuMoveUpdate(5, &cmpEquipWork.leftMove)) {
+            sysWaitFrame(0);
+        }
+    } else if (cmpEquipWork.buf <= 0 || cmpEquipWork.buf >= 7) {
+        while (menuMoveUpdate(5, &cmpEquipWork.topMove)) {
+            sysWaitFrame(0);
+        }
+    }
+}
+
 static inline __attribute__((always_inline)) void cmpEquipDrawLayoutSprite(
     const cmpEquipItemLayout_t *layout, u32 layer, u32 color, s32 x, s32 y)
 {
@@ -532,4 +552,272 @@ s32 cmpEquipInitCursor(void)
 }
 
 INCLUDE_ASM(cmpEquipResetWork);
+
+#ifdef NON_MATCHING
+/* Jump table in a non-data unit, branch scheduling and register allocation (785 words differ; 784 vs 816 words) */
+s32 cmpEquipUpdateList(void)
+{
+    s32 result = 0;
+    s32 state = cmpEquipWork.buf;
+    s32 previous;
+    s32 selected;
+    menuWin_t *win;
+
+    if (state == 1) {
+        goto selectSlot;
+    }
+    if (state > 0) {
+        if (state < 7) {
+            goto selectItem;
+        }
+    }
+    if (menuCheckCancel(NULL, 0, 1)) {
+        result = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpEquipSavedMemberId = sysGameWork.member[perPartyList.slot[cmpEquipWork.win->cursor]].id;
+        }
+    } else if (menuCheckConfirm(cmpEquipWork.win, 1, 1)) {
+        if (sysGameWork.cursorReset) {
+            cmpEquipWork.slot = 0;
+        } else {
+            cmpEquipWork.slot = fldLocation.menuSavedCursor[0];
+        }
+        menuStripSetX(384);
+        mmpAnalyzeBuildRecs(cmpEquipWork.slot + 1, cmpEquipWork.win->cursor);
+        cmpEquipWork.scroll = 0;
+        cmpEquipWork.cursor = 0;
+        cmpEquipWork.buf = 1;
+        menuSetCursorRepeat(1);
+        cmpEquipWaitListMoves();
+    } else {
+        previous = cmpEquipWork.win->cursor;
+        menuWinResetCursorRepeat(cmpEquipWork.win);
+        if (previous != cmpEquipWork.win->cursor) {
+            menuMoveStart(&cmpEquipWork.topMove, 480, 16, 352, 16, 1, 0, 8);
+            cmpSetStatusMember(cmpEquipWork.win->cursor);
+        }
+    }
+    menuMoveUpdate(5, &cmpEquipWork.topMove);
+    return result;
+
+selectItem:
+    if (menuCheckCancel(NULL, 0, 1)) {
+        cmpEquipWork.buf = 1;
+        cmpEquipWork.slotFlash.anim = 0;
+        cmpEquipWork.slotFlag = 0;
+        menuSetCursorRepeat(1);
+        goto updateTitle;
+    }
+    if (menuCheckConfirm(cmpEquipWork.win, 0, 0)) {
+        s32 listIndex = cmpEquipWork.cursor + cmpEquipWork.scroll + 1;
+        s16 item = fldLocation.mmpAnalyzeRecBuf[listIndex];
+        sysGameRec_t *party = sysGameWork.member;
+        sysGameRec_t *member = &party[perPartyList.slot[cmpEquipWork.win->cursor]];
+        u16 *statsDst = member->equipStats;
+        s32 slot = cmpEquipWork.slot;
+        s16 previousItem;
+        const s32 *stat;
+        s32 equipped;
+
+        if ((s8)sysGameWork.itemCount[item] > 0 &&
+            ((datItemRecs[item & 0xfff].memberMask >> ((member->id - 1) & 31)) & 1)) {
+            sndPlaySe(0, 0);
+            previousItem = member->equip[slot];
+            if (previousItem != 0) {
+                sysGameWork.itemCount[previousItem]++;
+            }
+            item = fldLocation.mmpAnalyzeRecBuf[listIndex];
+            member->equip[slot] = item;
+            sysGameWork.itemCount[item]--;
+            for (stat = cmpEquipWork.equipPower; stat != cmpEquipWork.equipPower + 4; stat++) {
+                *statsDst++ = *stat;
+            }
+            cmpEquipUpdateListProc(0, perPartyList.slot[cmpEquipWork.win->cursor], 2);
+            member->battleStats[0] = stsStatusUnit->battleStats[0];
+            member->battleStats[1] = stsStatusUnit->battleStats[1];
+            member->battleStats[2] = stsStatusUnit->battleStats[2];
+            member->battleStats[3] = stsStatusUnit->battleStats[3];
+            equipped = 1;
+        } else {
+            sndPlaySe(0, 4);
+            equipped = 0;
+        }
+        cmpEquipResetWorkValueC = equipped;
+        mmpAnalyzeBuildRecs(cmpEquipWork.slot + 1, cmpEquipWork.win->cursor);
+        if (cmpEquipResetWorkValueC != 0) {
+            cmpEquipWork.flashState = 0;
+            menuRunFlashSync(&cmpEquipWork.equipFlash);
+            cmpEquipResetWorkValueC = 0;
+        }
+        goto updateTitle;
+    }
+    if (sysPadCheckTrigger(0x1000)) {
+        goto refreshStats;
+    }
+    if (sysPadGetRepeatBits(0x100) && cmpEquipWork.win->state >= 2) {
+        goto previousMember;
+    }
+    if (sysPadGetRepeatBits(0x200) && cmpEquipWork.win->state >= 2) {
+        goto nextMember;
+    }
+    if (sysPadCheckRepeat(0x10)) {
+        if (menuListMoveWrapPress(6, fldLocation.evtPressBuf, &cmpEquipWork.cursor, &cmpEquipWork.scroll, 0) == 1) {
+            sndPlaySe(0, 2);
+        }
+    } else if (sysPadCheckRepeat(0x40)) {
+        if (menuListMoveWrapPress(6, fldLocation.evtPressBuf, &cmpEquipWork.cursor, &cmpEquipWork.scroll, 1) == 1) {
+            sndPlaySe(0, 2);
+        }
+    } else if (sysPadCheckRepeatDir(0x80)) {
+        if (menuListMovePage(6, fldLocation.evtPressBuf, &cmpEquipWork.cursor, &cmpEquipWork.scroll, 0) == 1) {
+            sndPlaySe(0, 2);
+        }
+    } else if (sysPadCheckRepeatDir(0x20)) {
+        if (menuListMovePage(6, fldLocation.evtPressBuf, &cmpEquipWork.cursor, &cmpEquipWork.scroll, 1) == 1) {
+            sndPlaySe(0, 2);
+        }
+    } else {
+        menuUpdateCursorRepeat();
+    }
+    goto updateTitle;
+
+selectSlot:
+    if (menuCheckCancel(NULL, 0, 1)) {
+        menuStripSetX(0);
+        cmpEquipWork.buf = 0;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.menuSavedCursor[0] = cmpEquipWork.slot;
+        } else {
+            cmpEquipWork.slot = 0;
+        }
+        goto updateTitle;
+    }
+    if (sysPadCheckRepeat(0x10)) {
+        previous = cmpEquipWork.slot;
+        if (--cmpEquipWork.slot < 0) {
+            cmpEquipWork.slot = cmpEquipResetWorkFlagB ? previous : 4;
+        }
+        if (previous != cmpEquipWork.slot) {
+            sndPlaySe(0, 2);
+        }
+        goto reloadSlot;
+    }
+    if (sysPadCheckRepeat(0x40)) {
+        previous = cmpEquipWork.slot;
+        if (++cmpEquipWork.slot >= 5) {
+            cmpEquipWork.slot = cmpEquipResetWorkFlagB ? previous : 0;
+        }
+        if (previous != cmpEquipWork.slot) {
+            sndPlaySe(0, 2);
+        }
+        goto reloadSlot;
+    }
+    if (sysPadCheckRepeat(0x80)) {
+        if (cmpEquipResetWorkFlagB == 0 && cmpEquipWork.slot != 0) {
+            sndPlaySe(0, 2);
+            cmpEquipWork.slot = 0;
+        }
+        goto reloadSlot;
+    }
+    if (sysPadCheckRepeat(0x20)) {
+        if (cmpEquipResetWorkFlagB == 0 && cmpEquipWork.slot != 4) {
+            sndPlaySe(0, 2);
+            cmpEquipWork.slot = 4;
+        }
+reloadSlot:
+        selected = cmpEquipWork.slot;
+        win = cmpEquipWork.win;
+        cmpEquipResetWorkFlagB = 1;
+        mmpAnalyzeBuildRecs(selected + 1, win->cursor);
+        cmpEquipWork.cursor = 0;
+        cmpEquipWork.scroll = 0;
+        goto updateTitle;
+    }
+    if (sysPadGetRepeatBits(0x100) && cmpEquipWork.win->state >= 2) {
+previousMember:
+        if (--cmpEquipWork.win->cursor < 0) {
+            if (menuGetCursorRepeat()) {
+                cmpEquipWork.win->cursor = 0;
+                menuSetCursorRepeat(1);
+                goto updateTitle;
+            }
+            cmpEquipWork.win->cursor = cmpEquipWork.win->state - 1;
+        }
+        sndPlaySe(0, 2);
+        cmpEquipWork.leftArrowOn = 1;
+        goto memberChanged;
+    }
+    if (sysPadGetRepeatBits(0x200) && cmpEquipWork.win->state >= 2) {
+nextMember:
+        win = cmpEquipWork.win;
+        if (++win->cursor > win->state - 1) {
+            if (menuGetCursorRepeat()) {
+                cmpEquipWork.win->cursor = cmpEquipWork.win->state - 1;
+                menuSetCursorRepeat(1);
+                goto updateTitle;
+            }
+            cmpEquipWork.win->cursor = 0;
+        }
+        sndPlaySe(0, 2);
+        cmpEquipWork.rightArrowOn = 1;
+memberChanged:
+        menuMoveStart(&cmpEquipWork.topMove, 480, 16, 352, 16, 1, 0, 8);
+        mmpAnalyzeBuildRecs(cmpEquipWork.slot + 1, cmpEquipWork.win->cursor);
+        cmpEquipWork.scroll = 0;
+        cmpEquipWork.cursor = 0;
+        cmpSetStatusMember(cmpEquipWork.win->cursor);
+        menuSetCursorRepeat(1);
+        goto updateTitle;
+    }
+    if (sysPadCheckTrigger(0x2000)) {
+        if (fldLocation.evtPressBuf == 1 && fldLocation.mmpAnalyzeRecBuf[1] == 0) {
+            sndPlaySe(0, 4);
+            goto updateTitle;
+        }
+        sndPlaySe(0, 0);
+        menuRunFlashSync(&cmpEquipWork.slotFlash);
+        switch (cmpEquipWork.slot) {
+        case 0:
+            cmpEquipWork.buf = 2;
+            break;
+        case 1:
+            cmpEquipWork.buf = 3;
+            break;
+        case 2:
+            cmpEquipWork.buf = 4;
+            break;
+        case 3:
+            cmpEquipWork.buf = 5;
+            break;
+        case 4:
+            cmpEquipWork.buf = 6;
+            break;
+        }
+        cmpEquipWaitListMoves();
+    } else if (sysPadCheckTrigger(0x1000)) {
+refreshStats:
+        {
+            u16 stats[5];
+            sndPlaySe(0, 0);
+            cmpEquipUpdateListUpdate(stsStatusUnit, cmpEquipWork.win->cursor);
+            datRefreshMemberStats(stsStatusUnit);
+            stats[0] = 0;
+            stats[1] = 0;
+            stats[2] = 0;
+            stats[3] = 0;
+            stats[4] = 0;
+            datRefreshMemberStatsInit(stsStatusUnit, stats);
+            mmpAnalyzeBuildRecs(cmpEquipWork.slot + 1, cmpEquipWork.win->cursor);
+        }
+    } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40) &&
+               !sysPadCheckHeld(0x80) && !sysPadCheckHeld(0x20)) {
+        cmpEquipResetWorkFlagB = 0;
+        menuUpdateCursorRepeat();
+    }
+updateTitle:
+    menuMoveUpdate(5, &cmpEquipWork.topMove);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmpEquipUpdateList);
+#endif

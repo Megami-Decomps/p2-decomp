@@ -1008,10 +1008,15 @@ typedef struct sysGameRec_tag {
     s16 skill[8];  /* 0x28 */
     u8 rates[3];
     s8 persona;  /* 0x3b equipped persona: index into sysGameWork.field_3f00 (IS), btlGetPersonaRec in battle */
-    u16 equipPower;
-    s16 rateBonus;  /* 0x3e (stats[3] + stats[4] / 2) * rateBonus / 100 */
-    u16 equipPowerB;  /* 0x40 */
-    u16 refreshMemberStatsCount;
+    union {
+        struct {
+            u16 equipPower;
+            s16 rateBonus;  /* 0x3e (stats[3] + stats[4] / 2) * rateBonus / 100 */
+            u16 equipPowerB;  /* 0x40 */
+            u16 refreshMemberStatsCount;
+        };
+        u16 equipStats[4];
+    };
     s16 equip[6];  /* 0x44 item ids */
     u8 statusUnitBuf[4];  /* 0x50 mostly byte reads */
 } sysGameRec_t;  /* 0x54, merged 4 */
@@ -22332,7 +22337,10 @@ typedef struct cmpEquipWork_tag {
     s32 buf;
     s32 slot;
     menuRunFlashSyncWork_t slotFlash;
-    stsDrawSkillHelpWork_t flash;
+    union {
+        stsDrawSkillHelpWork_t flash;
+        menuRunFlashSyncWork_t equipFlash;
+    };
     s32 arrowTimer;
     s32 leftArrowOn;
     s32 rightArrowOn;
