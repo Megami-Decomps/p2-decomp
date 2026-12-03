@@ -1414,7 +1414,308 @@ INCLUDE_ASM(fclSummonPersonaListUpdate);
 INCLUDE_ASM(fclSummonSetPreview);
 INCLUDE_ASM(fclSummonArcanaListUpdate);
 INCLUDE_ASM(fclSummonItemPickUpdate);
+
+#ifdef NON_MATCHING
+/* External jump table, switch block layout, and register scheduling (638 positional words differ; 666 vs 652 words) */
+s32 fclSummonSetPanels(s32 mask)
+{
+    s32 eligible[20];
+    fclSummonPanelsWork_t *panels = &fclSummonSetPanelsFlagB;
+    u32 panel = 0;
+
+    do {
+        s32 enabled = mask & (1 << panel);
+
+        switch (panel) {
+        case 0:
+            if (!enabled) {
+                if (!panels->active) {
+                    break;
+                }
+                panels->active = 0;
+                fclSummonPanelFlags &= ~1;
+            } else {
+                if (!panels->active) {
+                    u32 count;
+                    if (sysGameWork.flags[0x31] & 1) {
+                        panels->arcanaCount = 22;
+                    } else {
+                        panels->arcanaCount = 21;
+                    }
+                    count = panels->arcanaCount;
+                    if (count != 0) {
+                        s16 *out = fclSummonPanelsBuf;
+                        u32 i = 0;
+                        do {
+                            *out++ = ++i;
+                        } while (i < count);
+                    }
+                    fclSummonArcanaList = fclSummonArcanaBuf;
+                    panels->active = 1;
+                }
+                fclSummonPanelFlags |= 1;
+            }
+            break;
+        case 1:
+            if (!enabled) {
+                if (!panels->value18) {
+                    break;
+                }
+                panels->value18 = 0;
+                fclSummonPanelFlags &= ~2;
+            } else {
+                if (!panels->value18) {
+                    u32 arcana;
+                    u32 i;
+
+                    memset(fclSummonPersonas, -1, 0x16);
+                    arcana = fclSummonArcana[0];
+                    panels->personaCount = 0;
+                    if (fclSummonTable[arcana].count == 0) {
+                        goto personaListReady;
+                    }
+                    i = 0;
+                    do {
+                        s32 persona = i + fclSummonTable[arcana].first;
+                        const fclSummonTableRec_t *range = &fclSummonTable[datGetArcana(persona, 1)];
+                        u32 count = range->count;
+                        if (count != 0) {
+                            s32 first = range->first;
+                            const fclSummonCostsRec_t *cost = &fclSummonCosts[first];
+                            u32 n = 0;
+                            u32 j = 0;
+                            s32 *out = eligible;
+                            const s32 *cursor;
+
+                            do {
+                                if (cost->flags & 1) {
+                                    *out++ = first + j;
+                                    n++;
+                                }
+                                cost++;
+                            } while (++j < count);
+
+                            if (n == 0) {
+                                goto nextPersona;
+                            }
+                            j = 0;
+                            cursor = eligible;
+                            while (*cursor++ != persona) {
+                                if (++j == n) {
+                                    goto nextPersona;
+                                }
+                            }
+                            /* With a following entry, either of the two may meet the cap. */
+                            if (j + 1 < n) {
+                                s32 k;
+                                u32 cap = fclSummonLevelCap;
+                                const s32 *id = &eligible[j];
+
+                                for (k = 0; k < 2; k++, id++) {
+                                    if (cap >= (u8)datCharTable[*id & 0xFFF].level) {
+                                        goto appendPersona;
+                                    }
+                                }
+                                goto nextPersona;
+                            }
+appendPersona:
+                            count = panels->personaCount + 1;
+                            fclSummonPersonas[count] = i + fclSummonTable[fclSummonArcana[0]].first;
+                            panels->personaCount = count;
+                        }
+nextPersona:
+                        arcana = fclSummonArcana[0];
+                    } while (++i < fclSummonTable[arcana].count);
+personaListReady:
+                    panels->value18 = 1;
+                    fclSummonPersonaList = fclSummonPersonas;
+                }
+                fclSummonPanelFlags |= 2;
+            }
+            break;
+        case 2:
+            if (!enabled) {
+                if (!fclSummonItemsBuilt) {
+                    break;
+                }
+                fclSummonPanelFlags &= ~4;
+            } else {
+                s16 *list;
+                if (panels->itemsBuilt) {
+                    list = fclSummonItemList;
+                } else {
+                    s16 item;
+
+                    memset(fclSummonItems, -1, sizeof(fclSummonItems));
+                    panels->itemCount = 1;
+                    fclSummonItems[1] = 0;
+                    for (item = 0x202E; item < 0x2077; item++) {
+                        if (sysGetItemCount(item) != 0) {
+                            s32 n = panels->itemCount + 1;
+                            fclSummonItems[n] = item;
+                            panels->itemCount = n;
+                        }
+                    }
+                    panels->itemsBuilt = 1;
+                    list = fclSummonItems;
+                    fclSummonItemList = list;
+                }
+                fclSummonPanelFlags |= 4;
+                if (list == NULL) {
+                    s16 item;
+
+                    memset(fclSummonItems, -1, sizeof(fclSummonItems));
+                    panels->itemCount = 1;
+                    fclSummonItems[1] = 0;
+                    for (item = 0x202E; item < 0x2077; item++) {
+                        if (sysGetItemCount(item) != 0) {
+                            s32 n = panels->itemCount + 1;
+                            fclSummonItems[n] = item;
+                            panels->itemCount = n;
+                        }
+                    }
+                    fclSummonItemList = fclSummonItems;
+                }
+            }
+            break;
+        case 3:
+            if (!enabled) {
+                if (!fclSummonStatItemsBuilt) {
+                    break;
+                }
+                fclSummonPanelFlags &= ~8;
+            } else {
+                s16 *list;
+                if (panels->statItemsBuilt) {
+                    list = fclSummonStatItemList;
+                } else {
+                    s16 item;
+
+                    memset(fclSummonStatItems, -1, sizeof(fclSummonStatItems));
+                    panels->statItemCount = 1;
+                    fclSummonStatItems[1] = 0;
+                    for (item = 0x2077; item < 0x207D; item++) {
+                        if (sysGetItemCount(item) != 0) {
+                            s32 n = panels->statItemCount + 1;
+                            fclSummonStatItems[n] = item;
+                            panels->statItemCount = n;
+                        }
+                    }
+                    panels->statItemsBuilt = 1;
+                    list = fclSummonStatItems;
+                    fclSummonStatItemList = list;
+                }
+                fclSummonPanelFlags |= 8;
+                if (list == NULL) {
+                    s16 item;
+
+                    memset(fclSummonStatItems, -1, sizeof(fclSummonStatItems));
+                    panels->statItemCount = 1;
+                    fclSummonStatItems[1] = 0;
+                    for (item = 0x2077; item < 0x207D; item++) {
+                        if (sysGetItemCount(item) != 0) {
+                            s32 n = panels->statItemCount + 1;
+                            fclSummonStatItems[n] = item;
+                            panels->statItemCount = n;
+                        }
+                    }
+                    fclSummonStatItemList = fclSummonStatItems;
+                }
+            }
+            break;
+        case 4:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x10;
+            } else {
+                fclSummonPanelFlags |= 0x10;
+            }
+            break;
+        case 5:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x20;
+            } else {
+                fclSummonPanelFlags |= 0x20;
+            }
+            break;
+        case 6:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x40;
+            } else {
+                datGetPersonaArcanaName(fclSummonPersona);
+                fclSummonPanelFlags |= 0x40;
+            }
+            break;
+        case 7:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x80;
+            } else {
+                fclSummonPanelFlags |= 0x80;
+            }
+            break;
+        case 8:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x100;
+            } else {
+                fclSummonPanelFlags |= 0x100;
+            }
+            break;
+        case 9:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x200;
+            } else {
+                fclSummonPanelFlags |= 0x200;
+            }
+            break;
+        case 10:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x400;
+            } else {
+                fclSummonPanelFlags |= 0x400;
+            }
+            break;
+        case 11:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x800;
+            } else {
+                fclSummonPanelFlags |= 0x800;
+            }
+            break;
+        case 12:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x1000;
+            } else {
+                fclSummonPanelFlags |= 0x1000;
+            }
+            break;
+        case 13:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x2000;
+            } else {
+                fclSummonPanelFlags |= 0x2000;
+            }
+            break;
+        case 14:
+            if (!enabled) {
+                fclSummonPanelFlags &= ~0x4000;
+                shopDrawOneTimeListValueB[0] = -1;
+                shopDrawOneTimeListValueB[2] = 0;
+            } else {
+                shopDrawOneTimeListValueB[0] = 1;
+                fclSummonPanelFlags |= 0x4000;
+            }
+            if (++panel == 15) {
+                return 15;
+            }
+            continue;
+        }
+        ++panel;
+    } while (panel != 15);
+    return 1;
+}
+#else
 INCLUDE_ASM(fclSummonSetPanels);
+#endif
+
 INCLUDE_ASM(fclSummonExitInit);
 INCLUDE_ASM(fclSummonDecideInit);
 INCLUDE_ASM(fclSummonConfirmUpdate);

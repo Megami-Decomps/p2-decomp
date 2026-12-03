@@ -36,7 +36,12 @@ extern u32 datSkillMesNames[1850];
 extern u32 datPersonaMesNames[677];
 extern u32 datDemonMesNames[737];
 extern u32 datItemTypeMesNames[14];
-extern u8 fclSummonTable[2];
+typedef struct fclSummonTableRec_tag {
+    u8 first;
+    u8 count;
+} fclSummonTableRec_t;
+
+extern fclSummonTableRec_t fclSummonTable[36];
 extern char mmpAnalyzeInitListBufC[];
 extern char datArcanaCodeNames[36][11];
 extern btlValueWorkRec_t btlValueWork[];
