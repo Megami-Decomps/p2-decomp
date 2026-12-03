@@ -2,3 +2,4 @@
 # data too (INCLUDE_DATA lines). Compiler flags replace the default CFLAGS of configure.cs.
 field/fldParty data
 gte/gteRotMatrix data
+movie/movPlayer data

@@ -247,6 +247,8 @@ void movSetRingbufferBlocks(s32 a1, s32 a2)
 }
 
 INCLUDE_ASM(movResetRingbufferBlocks);
+INCLUDE_DATA(lit_F90000_08c1154c);
+
 INCLUDE_ASM(movInitFrameQueue);
 INCLUDE_ASM(movTimeQueuePushSet);
 INCLUDE_ASM(movTimeQueuePushProc);
@@ -282,6 +284,9 @@ s32 movInitDisplayGet(movDisplayFrameWork_t *a1)
 }
 
 INCLUDE_ASM(movInitDisplaySetB);
+INCLUDE_DATA(lit_SDisplayLockSema_08c141b8);
+INCLUDE_DATA(lit_SDisplayDelayFlag_08c141cc);
+
 INCLUDE_ASM(movInitDisplay);
 INCLUDE_ASM(movConvertFrame);
 
@@ -327,6 +332,8 @@ s32 movKernelSetEventFlag(movEventFlags_t *a1, u32 a2)
     return sceKernelSetEventFlag(a1->control, a2);
 }
 
+INCLUDE_DATA(lit_SUMDSAMPLEIOSEMA_08c141e0);
+
 INCLUDE_ASM(movIoSemaInit);
 
 s32 movFreeIoSema(void)
@@ -342,6 +349,8 @@ s32 movFreeIoSema(void)
   }
   return 0;
 }
+
+INCLUDE_DATA(lit_SSoundLockSema_08c141f4);
 
 #ifdef NON_MATCHING
 /* 20 of 147 words differ: nonmatch 20: only symbols (lit_SSoundLockSema string, movPlayEndResult end pointer), addu operand order in &buffers[i] (2 reg-only) and the sema call arg order; proto fix sysMemZalloc3/sysMemAlign return void* */
@@ -459,6 +468,9 @@ void movVblankCallback(s32 idx, void *cookie)
     sceKernelSetEventFlag(flags->wait, 3);
 }
 
+INCLUDE_DATA(lit_SControlFlag_08c14204);
+INCLUDE_DATA(lit_SWaitFlag_08c14210);
+
 INCLUDE_ASM(control_delete);
 INCLUDE_ASM(movVblankFree);
 INCLUDE_ASM(movVblankFreeProc);
@@ -498,6 +510,15 @@ s32 movVblankFreeRet0(void)
 INCLUDE_ASM(movVblankFreeGetField4);
 INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
+
+INCLUDE_DATA(movPlaying);
+INCLUDE_DATA(movRingbufferBlockPackets);
+INCLUDE_DATA(movRingbufferBlockCount);
+INCLUDE_DATA(movPlayTimer);
+INCLUDE_DATA(movIoSema);
+INCLUDE_DATA(D_08C1A48C);
+INCLUDE_DATA(cmpConfigMesNoMemoryStick);
+INCLUDE_DATA(cmpConfigMesInstallDataBroken);
 
 #ifdef NON_MATCHING
 /* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholder movPreparePlayValueD[0] */
@@ -651,8 +672,10 @@ SceUID movOpenFileCB(const char *path, s32 a2, SceMode a3)
     return ret;
 }
 
-#ifdef NON_MATCHING
-/* 6 of 56 words differ: 6 words are string literal symbols only (lit_SHost0 etc vs .rodata.str1.4); code identical */
+INCLUDE_DATA(lit_SHost0_08c1421c);
+INCLUDE_DATA(lit_SMs0_08c14224);
+INCLUDE_DATA(lit_SDisc0_08c1422c);
+
 s32 movOpenPath(SceUID *a1, u8 *a2, s32 a3)
 {
     SceUID fd;
@@ -660,8 +683,8 @@ s32 movOpenPath(SceUID *a1, u8 *a2, s32 a3)
     if (movFromMemory) {
         return 1;
     }
-    if (memcmp(a2, "host0:", 6) != 0 && memcmp(a2, "ms0:", 4) != 0) {
-        if (memcmp(a2, "disc0:", 6) == 0) {
+    if (memcmp(a2, lit_SHost0_08c1421c, 6) != 0 && memcmp(a2, lit_SMs0_08c14224, 4) != 0) {
+        if (memcmp(a2, lit_SDisc0_08c1422c, 6) == 0) {
             *a1 = movOpenFileCB((const char *)a2, a3, 0);
             return 1;
         }
@@ -674,9 +697,6 @@ s32 movOpenPath(SceUID *a1, u8 *a2, s32 a3)
     }
     return 1;
 }
-#else
-INCLUDE_ASM(movOpenPath);
-#endif
 
 #ifdef NON_MATCHING
 /* 73 of 76 words differ: correct C, 73 off: target has an inner label func_08815130 (loop head) and 76 words vs our 82; disk-first and memory-first orders tried */
@@ -860,7 +880,7 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
 }
 
 #ifdef NON_MATCHING
-/* 14 of 98 words differ: nonmatch 14: instruction stream matches, only string literal symbols differ (lit_SHost0/SDisc0/SMs0/SUMDSAMPLEIOSEMA vs .rodata.str1.4); strcpy of literals inlines as lwl/lwr */
+/* Shared asm strings must remain; named arrays plus fixed-size memcpy change strcpy's instruction scheduling. */
 s32 movInitIo(movReadStreamWork_t *file, u8 *path)
 {
     SceUID sema;
@@ -1417,6 +1437,8 @@ s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, movStreamPair_t *a3, movThre
 INCLUDE_ASM(movPlayLoop);
 #endif
 
+INCLUDE_DATA(lit_F90000_08c11550);
+
 #ifdef NON_MATCHING
 /* 733 words differ: stage dispatch, shared thread shutdown, register scheduling and string/float relocations (743 of 756 words) */
 s32 movPlay(u8 *name)
@@ -1752,8 +1774,6 @@ releaseDecoder:
 INCLUDE_ASM(movPlay);
 #endif
 
-#ifdef NON_MATCHING
-/* 5 of 164 words differ: nonmatch: 5 words differ, only lit_F64_08c11554 float literal symbol (C gives .rodata.cst4); format string via lit_SDisc0_08c1422c + 0x30 (pool gap) */
 s32 movPlayIndex(const char *index, float f1, float f2, float f3, float f4)
 {
     char name[64];
@@ -1793,18 +1813,26 @@ s32 movPlayIndex(const char *index, float f1, float f2, float f3, float f4)
     }
     return ret;
 }
-#else
-INCLUDE_ASM(movPlayIndex);
-#endif
+
+INCLUDE_DATA(lit_F64_08c11558);
 
 INCLUDE_ASM(movPlayName);
+INCLUDE_DATA(lit_F64_08c1155c);
+
 INCLUDE_ASM(movPlayDiscFileSprite);
+INCLUDE_DATA(lit_F64_08c11560);
+
 INCLUDE_ASM(movPlayDiscFile);
+INCLUDE_DATA(saveAutoSaveFuncTable);
+INCLUDE_DATA(lit_SDUMMY_08c14278);
+
 INCLUDE_ASM(movPlayFromMemory);
 INCLUDE_ASM(saveUtilitySaveUpdateProc);
 INCLUDE_ASM(saveUtilitySaveUpdate);
 INCLUDE_ASM(saveUtilityLoadUpdate);
 INCLUDE_ASM(saveUtilityDeleteUpdate);
+INCLUDE_DATA(lit_SMs0_08c14280);
+
 INCLUDE_ASM(saveGetMsFreeSize);
 INCLUDE_ASM(saveRequestMsgDialog);
 INCLUDE_ASM(saveRequestConfirmDialog);
@@ -1984,6 +2012,11 @@ void saveMsgDialogUpdate(s32 draw)
 INCLUDE_ASM(saveMsgDialogUpdate);
 #endif
 
+INCLUDE_DATA(saveInstallMsgTable);
+INCLUDE_DATA(D_08C1A506);
+INCLUDE_DATA(saveInstallYesNoItems);
+INCLUDE_DATA(D_08C1A516);
+
 INCLUDE_ASM(saveInstallMsgUpdate);
 
 s32 saveCheckInstallStarted(void)
@@ -2012,6 +2045,8 @@ INCLUDE_ASM(saveConvMsgToUtf8);
 INCLUDE_ASM(saveConvStrToUtf8Mapped);
 INCLUDE_ASM(saveConvMsgToUtf8Mapped);
 INCLUDE_ASM(saveConvNumToUtf8);
+INCLUDE_DATA(lit_SFatms0_08c14288);
+
 INCLUDE_ASM(saveProcMsError);
 INCLUDE_ASM(saveGetInstallCancel);
 INCLUDE_ASM(saveClearInstallCancel);
@@ -2180,6 +2215,19 @@ INCLUDE_ASM(saveProcDeleteListSave);
 INCLUDE_ASM(saveProcAutoDelete);
 INCLUDE_ASM(saveProcListDelete);
 INCLUDE_ASM(saveProcDeleteAutoSave);
+
+INCLUDE_DATA(lit_SNPJH50329_08c14290);
+INCLUDE_DATA(D_08C1429C);
+INCLUDE_DATA(D_08C142A4);
+INCLUDE_DATA(D_08C142AC);
+INCLUDE_DATA(lit_SQM00_08c142b4);
+INCLUDE_DATA(lit_SQF00_08c142bc);
+INCLUDE_DATA(lit_SFD00_08c142c4);
+INCLUDE_DATA(lit_SP2PTUMISAV_08c142cc);
+INCLUDE_DATA(lit_SQM02d_08c142d8);
+INCLUDE_DATA(lit_SQF02d_08c142e0);
+INCLUDE_DATA(lit_SFD02d_08c142e8);
+INCLUDE_DATA(lit_S04d_08c142f0);
 
 #ifdef NON_MATCHING
 /* split work-block addresses, branch layout and UTF-8 loop scheduling (673 words differ) */
@@ -2405,6 +2453,9 @@ INCLUDE_ASM(saveInitSizes);
 INCLUDE_ASM(saveInitAutoDelete);
 INCLUDE_ASM(saveInitListLoad);
 
+INCLUDE_DATA(saveFadeRect);
+INCLUDE_DATA(lit_JtblLoadMain_08bea234);
+
 #ifdef NON_MATCHING
 /* 694 words differ: branch layout and register scheduling, duplicated memset tails, jump table belongs to the asm data unit (754 of 747 words) */
 s32 saveLoadMain(saveKind_t kind)
@@ -2600,6 +2651,9 @@ void saveInitAutoLoad(void)
 INCLUDE_ASM(saveInitAutoLoad);
 #endif
 
+INCLUDE_DATA(lit_JtblAutoLoadMain_08bea250);
+INCLUDE_DATA(saveAutoLoadFade);
+
 INCLUDE_ASM(saveAutoLoadMain);
 INCLUDE_ASM(saveProcLoadErrorRetry);
 
@@ -2633,6 +2687,11 @@ INCLUDE_ASM(saveProcAutoLoadNoData);
 INCLUDE_ASM(saveProcAutoLoadRetry);
 INCLUDE_ASM(saveProcDeleteAutoLoad);
 INCLUDE_ASM(saveInitListSave);
+INCLUDE_DATA(lit_JtblSaveMain_08bea268);
+INCLUDE_DATA(saveSaveTimer);
+INCLUDE_DATA(saveSaveAlpha);
+INCLUDE_DATA(saveSaveFade);
+
 INCLUDE_ASM(saveSaveMain);
 INCLUDE_ASM(saveProcListSaveRetry);
 INCLUDE_ASM(saveProcConfirmListSave);
@@ -2697,6 +2756,15 @@ static inline __attribute__((always_inline)) void saveAutoSaveInitWork(void)
         *slot++ = NULL;
     } while (slot != last);
 }
+
+INCLUDE_DATA(D_08C11568);
+INCLUDE_DATA(D_08C1156C);
+INCLUDE_DATA(D_08C11570);
+INCLUDE_DATA(D_08C11574);
+INCLUDE_DATA(D_08C11578);
+INCLUDE_DATA(lit_InitAutoSaveWait_08c1157c);
+INCLUDE_DATA(lit_InitAutoSaveWait_08c11580);
+INCLUDE_DATA(lit_InitAutoSaveWait_08c11584);
 
 #ifdef NON_MATCHING
 /* literal-pointer loads hoist out of state loop; register allocation and dispatch layout (578 positional words differ, 573 vs 580 words) */
@@ -2892,7 +2960,22 @@ INCLUDE_ASM(saveInitDeleteAutoSave);
 #endif
 
 INCLUDE_ASM(saveProcConfirmDeleteListSave);
+INCLUDE_DATA(saveDeleteMainResult);
+INCLUDE_DATA(saveDeleteTimer);
+INCLUDE_DATA(saveDeleteAlpha);
+INCLUDE_DATA(saveDeleteFade);
+INCLUDE_DATA(saveInstallMsgResult);
+INCLUDE_DATA(saveInstallMsgState);
+INCLUDE_DATA(saveInstallMsg);
+INCLUDE_DATA(saveInstallParam);
+
 INCLUDE_ASM(saveDeleteMain);
+
+INCLUDE_DATA(lit_InitSetGameDetail_08bea284);
+INCLUDE_DATA(lit_InitSetGameDetail_08bea288);
+INCLUDE_DATA(lit_InitSetGameDetail_08bea290);
+INCLUDE_DATA(lit_InitSetGameDetail_08bea2a0);
+INCLUDE_DATA(lit_InitSetGameDetail_08bea2a8);
 
 #ifdef NON_MATCHING
 /* Inlined converter block layout, global-address scheduling and register allocation differ (929 positional words differ; 903 vs 937 words). */
@@ -3091,5 +3174,67 @@ void saveConfirmDialogUpdate(s32 draw)
 INCLUDE_ASM(saveConfirmDialogUpdate);
 #endif
 
+INCLUDE_DATA(lit_SINST_08c142f8);
+
 INCLUDE_ASM(saveStartInstall);
+INCLUDE_DATA(saveInstallMesAbortConfirm);
+INCLUDE_DATA(saveInstallMesSleepAbort);
+INCLUDE_DATA(saveInstallMesAborted);
+INCLUDE_DATA(saveInstallMesDone);
+INCLUDE_DATA(saveInstallMesRetry);
+INCLUDE_DATA(saveStartInstallBufC);
+INCLUDE_DATA(saveStartInstallBufD);
+INCLUDE_DATA(saveTitleStr);
+INCLUDE_DATA(saveConfirmDialogTable);
+INCLUDE_DATA(saveStartInstallEndBUnused);
+INCLUDE_DATA(saveStartInstallEndD);
+INCLUDE_DATA(saveStartInstallBuf);
+INCLUDE_DATA(saveStartInstallBufUnused);
+INCLUDE_DATA(saveStartInstallBufUnusedB);
+INCLUDE_DATA(saveInitParamBuf);
+INCLUDE_DATA(saveConfirmDialogTable_1);
+INCLUDE_DATA(saveConfirmDialogTable_0);
+INCLUDE_DATA(saveDetailStr);
+INCLUDE_DATA(saveDigitTable);
+INCLUDE_DATA(saveUtf8Table);
+INCLUDE_DATA(D_08C1A7A9);
+INCLUDE_DATA(saveAutoSaveWaitEndB);
+INCLUDE_DATA(saveAutoSaveWaitEndBUnused);
+INCLUDE_DATA(saveAsciiTable);
+INCLUDE_DATA(saveDeleteSuspendMes);
+INCLUDE_DATA(saveAutoSaveStrTable);
+INCLUDE_DATA(saveStatus);
+INCLUDE_DATA(saveQuestIncompleteStr);
+INCLUDE_DATA(saveQuestIncompleteAltStr);
+INCLUDE_DATA(saveQuestCompleteStr);
+INCLUDE_DATA(saveQuestCompleteAltStr);
+INCLUDE_DATA(saveQuestDraftStr);
+INCLUDE_DATA(saveQuestDraftAltStr);
+INCLUDE_DATA(saveSystemDataStr);
+INCLUDE_DATA(D_08C2070C);
+INCLUDE_DATA(D_08C20718);
+INCLUDE_DATA(saveMesInstallLoadFailed);
+INCLUDE_DATA(saveMesParentalLock);
+INCLUDE_DATA(qstMesSomeCorrupt);
+INCLUDE_DATA(qstMesAllCorrupt);
+INCLUDE_DATA(qstMesNoData);
+INCLUDE_DATA(qstMesNoMemoryStick);
+INCLUDE_DATA(saveAutoSaveWaitTable);
+INCLUDE_DATA(saveMesInstallNoSpace);
+INCLUDE_DATA(saveMesSaveNoSpace);
+INCLUDE_DATA(saveMesSaveSleepFailed);
+INCLUDE_DATA(saveCodeMapTable);
+INCLUDE_DATA(D_08C20EC4);
+INCLUDE_DATA(saveCodeMapTableUnused);
+INCLUDE_DATA(saveInstallBuf);
+INCLUDE_DATA(saveUtilitySavedataWork);
+INCLUDE_DATA(D_08CCA89C);
+INCLUDE_DATA(D_08CCC579);
+INCLUDE_DATA(saveWriteBuf);
+INCLUDE_DATA(D_08CD34A4);
+INCLUDE_DATA(D_08CDC800);
+INCLUDE_DATA(saveSysData);
+INCLUDE_DATA(saveGameData);
+INCLUDE_DATA(D_08CE0000);
+
 INCLUDE_ASM(saveInstallUpdate);

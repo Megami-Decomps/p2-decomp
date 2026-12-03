@@ -226,6 +226,8 @@ s32 saveInstallUpdate(s32 *done);
 extern const f32 lit_F64_08c11554;
 extern const char lit_SControlFlag_08c14204[];
 extern const char lit_SWaitFlag_08c14210[];
+extern const char lit_SHost0_08c1421c[];
+extern const char lit_SMs0_08c14224[];
 extern const char lit_SDisc0_08c1422c[];
 extern u8 movPlaying;
 extern SceUID movIoSema;
