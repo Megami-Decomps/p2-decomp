@@ -170,12 +170,30 @@ static inline void ttlFollowInstallPath(ttlWork_t *work, f32 *xOut, f32 *yOut)
     *yOut = y;
 }
 
+INCLUDE_DATA(D_08C24B44);
+INCLUDE_DATA(sndSema);
+INCLUDE_DATA(lit_F270_08c1190c);
+INCLUDE_DATA(lit_F0p0174532_08c11910);
+INCLUDE_DATA(lit_F128_08c11914);
+INCLUDE_DATA(lit_F284_08c11918);
+INCLUDE_DATA(lit_F85_08c1191c);
+INCLUDE_DATA(lit_F180_08c11920);
+
 INCLUDE_ASM(ttlInitWork);
 
 void ttlSetStepFlag(void)
 {
     ttlWork->stepFlagFlag = 1;
 }
+
+INCLUDE_DATA(lit_F8_08c11924);
+INCLUDE_DATA(lit_F4_08c11928);
+INCLUDE_DATA(lit_F0p32_08c1192c);
+INCLUDE_DATA(lit_F32_08c11930);
+INCLUDE_DATA(lit_F1000_08c11934);
+INCLUDE_DATA(lit_F24_08c11938);
+INCLUDE_DATA(lit_F45_08c1193c);
+INCLUDE_DATA(lit_F255_08c11940);
 
 #ifdef NON_MATCHING
 /* 59 of 168 words differ: 59 off: float literal relocs (lit_F* vs .rodata.cst4, needs data unit) plus loop head: ours hoists mtc1 zero out of the search loop, retail keeps it per iteration; for/while/goto-found tried; untested goto-loop in tmp/; y before speedY in source fixes store order */
@@ -209,6 +227,24 @@ void ttlAddParticle(s32 a1, s32 a2)
 #else
 INCLUDE_ASM(ttlAddParticle);
 #endif
+
+INCLUDE_DATA(lit_F2_08c11944);
+INCLUDE_DATA(lit_F1_08c11948);
+INCLUDE_DATA(lit_F25p5_08c1194c);
+INCLUDE_DATA(lit_F12p75_08c11950);
+INCLUDE_DATA(lit_F255_08c11954);
+INCLUDE_DATA(lit_F180_08c11958);
+INCLUDE_DATA(lit_F0p45_08c1195c);
+INCLUDE_DATA(lit_F0p0174532_08c11960);
+INCLUDE_DATA(lit_F128_08c11964);
+INCLUDE_DATA(lit_F284_08c11968);
+INCLUDE_DATA(lit_F24_08c1196c);
+INCLUDE_DATA(lit_Fm128_08c11970);
+INCLUDE_DATA(lit_F95_08c11974);
+INCLUDE_DATA(lit_F432_08c11978);
+INCLUDE_DATA(lit_F224_08c1197c);
+INCLUDE_DATA(lit_F172_08c11980);
+INCLUDE_DATA(lit_F16_08c11984);
 
 #ifdef NON_MATCHING
 /* 192 of 224 words differ: retest */
@@ -306,8 +342,6 @@ void ttlUpdateLogoMoves(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* 4 of 32 words differ: 4 words off: literal symbol names lit_Fm2/D_08C1198C vs .rodata.cst4, plus first float load; void proto fix */
 void ttlUpdateFadeIn(void)
 {
     f32 step;
@@ -328,9 +362,6 @@ void ttlUpdateFadeIn(void)
         }
     }
 }
-#else
-INCLUDE_ASM(ttlUpdateFadeIn);
-#endif
 
 void ttlUpdateItemMoves(void)
 {
@@ -349,6 +380,15 @@ void ttlUpdateItemMoves(void)
         }
     }
 }
+
+INCLUDE_DATA(lit_F2_08c11990);
+INCLUDE_DATA(lit_F1_08c11994);
+INCLUDE_DATA(lit_Fm11p25_08c11998);
+INCLUDE_DATA(lit_F0p0174532_08c1199c);
+INCLUDE_DATA(lit_F128_08c119a0);
+INCLUDE_DATA(lit_F289_08c119a4);
+INCLUDE_DATA(lit_Fm128_08c119a8);
+INCLUDE_DATA(lit_F135_08c119ac);
 
 #ifdef NON_MATCHING
 /* 43 of 57 words differ: nonmatch 43: two ifs (<= 0 sets flag, > 0 updates) matches the asm shape; angle kept in a local; f0/f1 and f20 register choice differs */
@@ -388,6 +428,14 @@ void ttlUpdateCursorMove(void)
     }
 }
 
+INCLUDE_DATA(lit_InitDrawParticles_08bf54e0);
+INCLUDE_DATA(lit_InitDrawParticles_08bf54f0);
+INCLUDE_DATA(lit_F2147483600_08c119b0);
+INCLUDE_DATA(lit_F48_08c119b4);
+INCLUDE_DATA(lit_F100_08c119b8);
+INCLUDE_DATA(lit_F1_08c119bc);
+INCLUDE_DATA(lit_F24_08c119c0);
+
 #ifdef NON_MATCHING
 /* 140 of 152 words differ: 142 off: header gaps ttlWork_t.animTimer s32 (signed /6) and .flags s8 (lb, bltz); float literal relocs; frames are two local s32[4] arrays (sp+0, sp+0x10); x/y kept as s32 then cvt at the call; loop uses p = &ttlWork->particles[i] reloaded each iteration, retail has one byte-offset induction var (limit 0x1710), ours still saves 2 more s regs */
 void ttlDrawParticles(void)
@@ -425,6 +473,28 @@ void ttlDrawParticles(void)
 #else
 INCLUDE_ASM(ttlDrawParticles);
 #endif
+
+INCLUDE_DATA(ttlDrawBuf);
+INCLUDE_DATA(D_08C24E04);
+INCLUDE_DATA(ttlDrawBufB);
+INCLUDE_DATA(ttlHelpTextTable);
+INCLUDE_DATA(lit_JtblDraw_08bf5524);
+INCLUDE_DATA(lit_JtblDraw_08bf5544);
+INCLUDE_DATA(lit_F480_08c119c4);
+INCLUDE_DATA(lit_F272_08c119c8);
+INCLUDE_DATA(lit_F288_08c119cc);
+INCLUDE_DATA(lit_F80_08c119d0);
+INCLUDE_DATA(lit_F96_08c119d4);
+INCLUDE_DATA(lit_F264_08c119d8);
+INCLUDE_DATA(lit_F37_08c119dc);
+INCLUDE_DATA(lit_F10_08c119e0);
+INCLUDE_DATA(lit_F60_08c119e4);
+INCLUDE_DATA(lit_F56_08c119e8);
+INCLUDE_DATA(lit_F224_08c119ec);
+INCLUDE_DATA(lit_F168_08c119f0);
+INCLUDE_DATA(lit_F0p3_08c119f4);
+INCLUDE_DATA(lit_F32_08c119f8);
+INCLUDE_DATA(lit_F400_08c119fc);
 
 #ifdef NON_MATCHING
 /* Two jump tables and float literals need a data unit; scheduling and branch layout shift the positional comparison (395 words differ, 567/570 words) */
@@ -610,7 +680,22 @@ INCLUDE_ASM(ttlDraw);
 
 INCLUDE_ASM(ttlInitConfigWin);
 INCLUDE_ASM(ttlUpdateConfigWin);
+INCLUDE_DATA(ttlConfigHelpTable);
+
 INCLUDE_ASM(ttlDrawConfigWin);
+INCLUDE_DATA(lit_F480_08c11a00);
+INCLUDE_DATA(lit_F272_08c11a04);
+INCLUDE_DATA(lit_F136_08c11a08);
+INCLUDE_DATA(lit_F8_08c11a0c);
+INCLUDE_DATA(lit_F12_08c11a10);
+INCLUDE_DATA(lit_F434_08c11a14);
+INCLUDE_DATA(lit_F116_08c11a18);
+INCLUDE_DATA(lit_F30_08c11a1c);
+INCLUDE_DATA(lit_F3p33_08c11a20);
+INCLUDE_DATA(lit_F60_08c11a24);
+INCLUDE_DATA(lit_F14_08c11a28);
+INCLUDE_DATA(lit_F129_08c11a2c);
+
 INCLUDE_ASM(ttlDrawInstall);
 
 #ifdef NON_MATCHING
@@ -661,7 +746,93 @@ void ttlSetReturnFlag(void)
     ttlReturnFlag = 1;
 }
 
+INCLUDE_DATA(lit_F2_08c11a30);
+INCLUDE_DATA(lit_F1_08c11a34);
+INCLUDE_DATA(lit_F172_08c11a38);
+INCLUDE_DATA(lit_F24_08c11a3c);
+INCLUDE_DATA(lit_F16_08c11a40);
+
 INCLUDE_ASM(ttlUpdateInstallParticles);
+
+INCLUDE_DATA(D_08C24E64);
+INCLUDE_DATA(ttlHelpText_CreateReceiveQuests);
+INCLUDE_DATA(ttlHelpText_SelectBattleDifficulty);
+INCLUDE_DATA(ttlHelpText_SaveInstallData);
+INCLUDE_DATA(ttlHelpText_ChangeSettings);
+INCLUDE_DATA(ttlHelpText_WatchMoviesSounds);
+INCLUDE_DATA(ttlHelpText_WatchMovies);
+INCLUDE_DATA(ttlHelpText_ReceiveQuests);
+INCLUDE_DATA(ttlHelpText_StartFromSaveData);
+INCLUDE_DATA(ttlHelpText_StartNewGame);
+INCLUDE_DATA(sysModeTitleMesOverwrite);
+INCLUDE_DATA(D_08C24FC3);
+INCLUDE_DATA(sysModeTitleMesInstallExists);
+INCLUDE_DATA(sysModeTitleMesNo);
+INCLUDE_DATA(sysModeTitleMesYes);
+INCLUDE_DATA(sysModeTitleMesInstallConfirm);
+INCLUDE_DATA(sysModeTitleMesInstallSpace);
+INCLUDE_DATA(sysModeTitleMesWarnEnd);
+INCLUDE_DATA(D_08C25071);
+INCLUDE_DATA(sysModeTitleMesPowerWarn);
+INCLUDE_DATA(sysModeTitleMesStickWarn);
+INCLUDE_DATA(sysModeTitleMesInstallTime);
+INCLUDE_DATA(sysModeTitleMesLoadTime);
+INCLUDE_DATA(sysModeTitleMesInstallUmd);
+INCLUDE_DATA(sysModeTitleMesInstallBenefit);
+INCLUDE_DATA(D_08C2519D);
+INCLUDE_DATA(sysModeTitleMesInstallPrompt);
+INCLUDE_DATA(ttlInstallCancelTable);
+INCLUDE_DATA(ttlExtraText_ReceiveQuest);
+INCLUDE_DATA(ttlExtraText_DistributeQuest);
+INCLUDE_DATA(ttlExtraText_Nettowaaku);
+INCLUDE_DATA(ttlExtraText_CreateQuest);
+INCLUDE_DATA(sysModeTitleInitB);
+INCLUDE_DATA(sysModeTitleBuf);
+INCLUDE_DATA(lit_JtblModeTitle_08bf55e4);
+INCLUDE_DATA(lit_JtblModeTitle_08bf5600);
+INCLUDE_DATA(ttlSavedEmitterY);
+INCLUDE_DATA(ttlSavedEmitterX);
+INCLUDE_DATA(ttlInstallCancel);
+INCLUDE_DATA(sysModeTitleUnread);
+INCLUDE_DATA(ttlInstallActive);
+INCLUDE_DATA(ttlSavedConfig);
+INCLUDE_DATA(ttlDrawUnread);
+INCLUDE_DATA(ttlSubCursorHeld);
+INCLUDE_DATA(ttlCursorHeld);
+INCLUDE_DATA(ttlIdleTimer);
+INCLUDE_DATA(ttlMenuReady);
+INCLUDE_DATA(ttlMenuHidden);
+INCLUDE_DATA(ttlSubItemCount);
+INCLUDE_DATA(ttlSubCursor);
+INCLUDE_DATA(ttlLoading);
+INCLUDE_DATA(ttlItemCount);
+INCLUDE_DATA(ttlCursor);
+INCLUDE_DATA(ttlState);
+INCLUDE_DATA(ttlWork);
+INCLUDE_DATA(ttlReturnFlag);
+INCLUDE_DATA(lit_F17_08c11a44);
+INCLUDE_DATA(lit_F255_08c11a48);
+INCLUDE_DATA(lit_F2_08c11a4c);
+INCLUDE_DATA(lit_F1_08c11a50);
+INCLUDE_DATA(lit_F0p32_08c11a54);
+INCLUDE_DATA(lit_F24_08c11a58);
+INCLUDE_DATA(lit_F10_08c11a5c);
+INCLUDE_DATA(lit_F4p25_08c11a60);
+INCLUDE_DATA(lit_F2p833_08c11a64);
+INCLUDE_DATA(lit_F6p4_08c11a68);
+INCLUDE_DATA(lit_F547_08c11a6c);
+INCLUDE_DATA(lit_F16_08c11a70);
+INCLUDE_DATA(lit_F4_08c11a74);
+INCLUDE_DATA(lit_F0p2_08c11a78);
+INCLUDE_DATA(lit_F8_08c11a7c);
+INCLUDE_DATA(lit_F0p3_08c11a80);
+INCLUDE_DATA(lit_F12_08c11a84);
+INCLUDE_DATA(lit_F0p5_08c11a88);
+INCLUDE_DATA(lit_F0p8_08c11a8c);
+INCLUDE_DATA(lit_F440_08c11a90);
+INCLUDE_DATA(lit_Fm66_08c11a94);
+INCLUDE_DATA(lit_F252_08c11a98);
+INCLUDE_DATA(lit_InitModeTitle_08c11a9c);
 
 #ifdef NON_MATCHING
 /* Two jump tables and float pools need a data unit; block layout/regalloc/scheduling differ (2692 positional words off; 2728 vs 2729 words). */
@@ -1545,14 +1716,40 @@ void ttlStartStoreCheck(void)
     ttlStoreState[0] = 0;
 }
 
+INCLUDE_DATA(ttlExtraMesUnknown);
+INCLUDE_DATA(ttlQuestNetHelp_Receive);
+INCLUDE_DATA(ttlQuestNetHelp_Distribute);
+INCLUDE_DATA(ttlQuestNetHelp_Connect);
+INCLUDE_DATA(ttlQuestNetHelp_CreateEdit);
+INCLUDE_DATA(ttlExtraTextTable);
+INCLUDE_DATA(ttlQuestNetHelpTable);
+
 INCLUDE_ASM(ttlDrawExtraWin);
 INCLUDE_ASM(ttlUpdateStoreCheck);
+INCLUDE_DATA(ttlMesQuestToolTerms);
+
 INCLUDE_ASM(ttlDrawPageHelp);
+INCLUDE_DATA(ttlMesYesNo);
+INCLUDE_DATA(D_08C25322);
+INCLUDE_DATA(ttlMesQuestToolAgree);
+INCLUDE_DATA(D_08C25332);
+INCLUDE_DATA(lit_JtblUpdateExtraWinSelect_08bf563c);
+INCLUDE_DATA(ttlPageTex);
+INCLUDE_DATA(D_08CE4B5C);
+INCLUDE_DATA(ttlStoreState);
+INCLUDE_DATA(ttlExtraSelect);
+INCLUDE_DATA(lit_F464_08c11aa0);
+INCLUDE_DATA(lit_F232_08c11aa4);
+INCLUDE_DATA(lit_F8_08c11aa8);
+INCLUDE_DATA(lit_F32_08c11aac);
+
 INCLUDE_ASM(ttlUpdateExtraWinSelect);
 
 void ttlQuestNetStateNopId0(void)
 {
 }
+
+INCLUDE_DATA(btlReceiveWork);
 
 INCLUDE_ASM(ttlQuestNetInitReceive);
 
@@ -1604,6 +1801,9 @@ INCLUDE_ASM(ttlQuestNetStateTableProcId32);
 void ttlQuestNetStateNopId33(void)
 {
 }
+
+INCLUDE_DATA(ttlQuestRoomNames);
+INCLUDE_DATA(lit_JtblQuestNetDraw_08bf569c);
 
 #ifdef NON_MATCHING
 /* jump table in a non-data unit; register allocation and block scheduling (600 words differ; size 623 vs 615) */
@@ -1832,10 +2032,73 @@ INCLUDE_ASM(ttlQuestNetSelect);
 INCLUDE_ASM(ttlQuestNetNicknameNotice);
 INCLUDE_ASM(ttlQuestNetStateTableDrawId21);
 INCLUDE_ASM(ttlQuestNetSearch);
+INCLUDE_DATA(btlCatBuf);
+INCLUDE_DATA(btlCatWork);
+INCLUDE_DATA(D_08CE4D8E);
+INCLUDE_DATA(ttlQuestNetTransferActive);
+INCLUDE_DATA(ttlQuestNetBusy);
+INCLUDE_DATA(btlTextBuf);
+INCLUDE_DATA(D_08CE4F88);
+INCLUDE_DATA(ttlNetStateWorkSize);
+INCLUDE_DATA(D_08CE4F90);
+INCLUDE_DATA(btlMoveWork);
+
 INCLUDE_ASM(ttlQuestNetPlayerFound);
 INCLUDE_ASM(ttlQuestNetSend);
+INCLUDE_DATA(ttlQuestNetStateTable);
+INCLUDE_DATA(D_08C253DC);
+INCLUDE_DATA(menuDialogNoTable);
+INCLUDE_DATA(D_08C253E6);
+INCLUDE_DATA(adhocMesError);
+INCLUDE_DATA(D_08C253EE);
+INCLUDE_DATA(ttlQuestNetYesNoText);
+INCLUDE_DATA(D_08C25406);
+INCLUDE_DATA(ttlQuestNetText_PlayerNotFound);
+INCLUDE_DATA(D_08C25416);
+INCLUDE_DATA(ttlQuestNetText_ReceiveDone);
+INCLUDE_DATA(D_08C2544E);
+INCLUDE_DATA(ttlQuestNetText_SendDone);
+INCLUDE_DATA(ttlQuestNetText_Cancel);
+INCLUDE_DATA(ttlQuestNetText_Receiving);
+INCLUDE_DATA(ttlQuestNetText_Sending);
+
 INCLUDE_ASM(ttlQuestNetInit);
 INCLUDE_ASM(ttlQuestNetWaitSearch);
+INCLUDE_DATA(ttlQuestNetText_RequestFrom);
+INCLUDE_DATA(ttlQuestNetPlayerFoundBufB);
+INCLUDE_DATA(ttlQuestNetText_PlayerFound);
+INCLUDE_DATA(ttlQuestNetText_Searching);
+INCLUDE_DATA(ttlQuestNetText_NicknameNotice);
+INCLUDE_DATA(D_08C2559A);
+INCLUDE_DATA(ttlQuestRoomName_Room08);
+INCLUDE_DATA(ttlQuestRoomName_Room07);
+INCLUDE_DATA(ttlQuestRoomName_Room06);
+INCLUDE_DATA(ttlQuestRoomName_Room05);
+INCLUDE_DATA(ttlQuestRoomName_Room04);
+INCLUDE_DATA(ttlQuestRoomName_Room03);
+INCLUDE_DATA(ttlQuestRoomName_Room02);
+INCLUDE_DATA(ttlQuestRoomName_Room01);
+INCLUDE_DATA(ttlQuestNetDrawBuf);
+INCLUDE_DATA(ttlQuestNetText_SelectRecvRoom);
+INCLUDE_DATA(ttlQuestNetText_CheckReceived);
+INCLUDE_DATA(ttlQuestNetText_SendingData);
+INCLUDE_DATA(ttlQuestNetText_GettingData);
+INCLUDE_DATA(ttlQuestNetText_CheckSender);
+INCLUDE_DATA(ttlQuestNetText_CheckReceiver);
+INCLUDE_DATA(ttlQuestNetText_Waiting);
+INCLUDE_DATA(ttlQuestNetText_SelectSendRoom);
+INCLUDE_DATA(ttlQuestNetDrawBufB);
+INCLUDE_DATA(ttlQuestNetText_None);
+INCLUDE_DATA(sysTaskBootMesMaxEnemyLevel);
+INCLUDE_DATA(D_08C2571D);
+INCLUDE_DATA(ttlQuestNetText_PlayFee);
+INCLUDE_DATA(sysTaskBootMesPlace);
+INCLUDE_DATA(D_08C2573F);
+INCLUDE_DATA(sysTaskBootMesKarukozaka);
+INCLUDE_DATA(D_08C25747);
+INCLUDE_DATA(sysTaskBootMesStHermelin);
+INCLUDE_DATA(D_08C25751);
+
 INCLUDE_ASM(ttlQuestNetRequestFrom);
 INCLUDE_ASM(ttlQuestNetWaitSend);
 INCLUDE_ASM(ttlQuestNetWaitReceive);
@@ -1888,6 +2151,8 @@ s32 sysRand(void)
 #else
 INCLUDE_ASM(sysRand);
 #endif
+
+INCLUDE_DATA(btlResultStopTimerProcPtr);
 
 INCLUDE_ASM(btlResultStopTimerProc);
 INCLUDE_ASM(sysRandProcC);
