@@ -1,9 +1,12 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
+#include "battle/btlOrder.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
@@ -11,6 +14,8 @@
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -22,13 +27,16 @@
 #include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
@@ -1107,7 +1115,401 @@ INCLUDE_ASM(evtMesWinSetFlags);
 
 INCLUDE_ASM(emtUpdateMesWindowGet);
 INCLUDE_ASM(evtMesWinClearFlagBit);
+
+#ifdef NON_MATCHING
+/* Jump table and string in split data; register allocation and merged free path (640 words differ, 11 words shorter) */
+void evtMesWinUpdate(char mode)
+{
+    u8 *pending;
+    evtMesWin_t **slot;
+    u8 *active;
+    evtMesLink_t *saved;
+
+    evtMesWinFlag[0] = mode;
+    slot = evtMesWinTable;
+    pending = evtMesWinBuf;
+    active = evtMesWinIdList;
+    saved = evtMesWinSaveTable;
+
+    do {
+        evtMesWin_t *win;
+        evtMesCmd_t *node;
+        evtMesLink_t *prev;
+        evtMesLink_t link;
+
+        if (*pending == 1) {
+            evtMesCmd_t *head;
+            evtMesCmd_t *next;
+
+            *pending = 0;
+            head = (evtMesCmd_t *)EVTMES_BLOCK_FROM_LINK(*saved);
+            while (head->next != EVTMES_LINK_END) {
+                next = (evtMesCmd_t *)EVTMES_BLOCK_FROM_LINK(head->next);
+                if (next->kind == 0) {
+                    head->next = next->next;
+                    evtMesTextAdd((cmbTextWork_t *)next);
+                } else {
+                    head->next = next->next;
+                    evtMesPoolFree((evtMesBlock_t *)next);
+                }
+            }
+            if (head->kind == 0) {
+                evtMesTextAdd((cmbTextWork_t *)head);
+            } else {
+                evtMesPoolFree((evtMesBlock_t *)head);
+            }
+        }
+        if (*active != 1) {
+            goto nextWindow;
+        }
+        win = *slot;
+        if (win->flag35 != *active) {
+            goto nextWindow;
+        }
+        if (!(win->flags & 8) && !(win->flags & 4)) {
+            s32 stop = 0;
+            s32 flush = win->flag35;
+            cmbTextWork_t *text = NULL;
+            u16 *code = (u16 *)win->code;
+
+            do {
+                if (fldLocation.evtMesArg == 0) {
+                    if (*code >> 12 == 1) {
+                        evtMesCtrlTable[*code & 0xFF](win, &stop, &flush);
+                        code = (u16 *)win->code;
+                        code += (*code >> 8) & 0xF;
+                        win->code = (evtMesCode_t *)code;
+                    } else {
+                        s32 x;
+
+                        if (flush == 1) {
+                            evtMesBlock_t *tail;
+                            evtMesLink_t next;
+
+                            flush = 0;
+                            text = evtMesTextCreateEvent(code, win->x, win->y, win->color, win->attr);
+                            evtMesTextSetSpeed(text, win->speed);
+                            tail = win->tail;
+                            text->kind = 0;
+                            next = tail->next;
+                            win->tail = (evtMesBlock_t *)text;
+                            text->next = next;
+                            tail->next = EVTMES_LINK_FROM_BLOCK(text);
+                        } else {
+                            evtMesTextAppend(text, evtMesTextCreateEvent(code, win->x, win->y, win->color, win->attr));
+                        }
+                        x = win->x;
+                        code = (u16 *)win->code;
+                        win->x = x + fontGetEventStrWidth2(code);
+                        code += evtMesGetRunLength(code);
+                        win->code = (evtMesCode_t *)code;
+                        continue;
+                    }
+                } else {
+                    u16 wideCode = *code;
+
+                    if (wideCode > 0xFEFF) {
+                        switch (wideCode) {
+                        case 0xFF03: *code = 0x1101; break;
+                        case 0xFF10: *code = 0x1112; break;
+                        case 0xFF11: *code = 0x1113; break;
+                        case 0xFF12: *code = 0x1114; break;
+                        case 0xFF13: *code = 0x1130; break;
+                        case 0xFF20: *code = 0x1134; break;
+                        case 0xFF21: *code = 0x1135; break;
+                        case 0xFF22: *code = 0x1136; break;
+                        case 0xFF23: *code = 0x1137; break;
+                        case 0xFF24: *code = 0x1138; break;
+                        case 0xFF25: *code = 0x1139; break;
+                        case 0xFF26: *code = 0x113A; break;
+                        case 0xFF27: *code = 0x113B; break;
+                        case 0xFF28: *code = 0x113C; break;
+                        case 0xFF29: *code = 0x113D; break;
+                        case 0xFF2A: *code = 0x113E; break;
+                        case 0xFF2B: *code = 0x113F; break;
+                        case 0xFF2C: *code = 0x1140; break;
+                        case 0xFFFD: *code = 0x1106; break;
+                        case 0xFFFE: *code = 0x1102; break;
+                        case 0xFFFF: *code = 0x1103; break;
+                        default:
+                            printf("error font=0x%x\n", wideCode);
+                            for (;;) {
+                                sysWaitFrame(0);
+                            }
+                        }
+                        evtMesCtrlTable[(u8)*code](win, &stop, &flush);
+                        code = (u16 *)win->code;
+                        *code++ = wideCode;
+                        win->code = (evtMesCode_t *)code;
+                    } else {
+                        s32 x;
+
+                        if (flush == 1) {
+                            evtMesBlock_t *tail;
+                            evtMesLink_t next;
+
+                            flush = 0;
+                            text = evtMesTextCreateSwap(code, win->x, win->y, win->color, win->attr);
+                            evtMesTextSetSpeed(text, win->speed);
+                            tail = win->tail;
+                            text->kind = 0;
+                            next = tail->next;
+                            win->tail = (evtMesBlock_t *)text;
+                            text->next = next;
+                            tail->next = EVTMES_LINK_FROM_BLOCK(text);
+                        } else {
+                            evtMesTextAppend(text, evtMesTextCreateSwap(code, win->x, win->y, win->color, win->attr));
+                        }
+                        x = win->x;
+                        code = (u16 *)win->code;
+                        win->x = x + fontGetStrWidth2(code);
+                        code += evtMesGetStrLength(code);
+                        win->code = (evtMesCode_t *)code;
+                        continue;
+                    }
+                }
+                if (stop) {
+                    break;
+                }
+            } while (1);
+            win = *slot;
+        }
+
+        prev = &win->next;
+        link = *prev;
+        while (link != EVTMES_LINK_END) {
+            node = (evtMesCmd_t *)EVTMES_BLOCK_FROM_LINK(link);
+            switch (node->kind) {
+            case 0:
+                if ((win->flags & 0x100) || (win->setFlags & 0x40)) {
+                    evtMesTextSetSpeed((cmbTextWork_t *)node, 0);
+                }
+                if (win->setFlags & 0x20) {
+                    evtMesTextSetSpeed((cmbTextWork_t *)node, 0);
+                    evtMesTextSetDelay((cmbTextWork_t *)node, 0);
+                } else {
+                    switch (sysGameWork.mesMode) {
+                    case 0:
+                        evtMesTextSetSpeed((cmbTextWork_t *)node, win->speed);
+                        break;
+                    case 1:
+                        evtMesTextSetSpeed((cmbTextWork_t *)node, 1);
+                        break;
+                    default:
+                        evtMesTextSetSpeed((cmbTextWork_t *)node, 0);
+                        break;
+                    }
+                }
+                evtMesTextDraw(win->drawLists[evtMesWinFlag[0]], (cmbTextWork_t *)node);
+                if (evtMesTextCheckDone((cmbTextWork_t *)node) != 1) {
+                    goto clearInput;
+                }
+                prev = &node->next;
+                link = node->next;
+                break;
+            case 2: {
+                s32 i;
+
+                win->flags &= ~4;
+                for (i = 0; i < 10 && evtMesWinIdList[i] != 0; i++) {
+                }
+                evtMesWinBuf[i] = 1;
+                win->tail = (evtMesBlock_t *)win;
+                evtMesWinSaveTable[i] = win->next;
+                win->next = node->next;
+                evtMesClearChars();
+                evtMesStartFadeOut();
+                goto clearInput;
+            }
+            case 3: {
+                s32 i;
+
+                win->flags |= 0x10;
+                for (i = 0; i < 10 && evtMesWinIdList[i] != 0; i++) {
+                }
+                evtMesWinBuf[i] = 1;
+                win->tail = (evtMesBlock_t *)win;
+                evtMesWinSaveTable[i] = win->next;
+                win->next = node->next;
+                evtMesClearChars();
+                goto clearInput;
+            }
+            case 5: {
+                s32 wait = node->value;
+
+                if (wait == 0xFFFF) {
+                    if (win->flags & 0x8000) {
+                        win->flags &= ~0x8020;
+                        *prev = node->next;
+                        if ((evtMesBlock_t *)node == win->tail) {
+                            goto removeTail;
+                        }
+                        evtMesPoolFree((evtMesBlock_t *)node);
+                        link = *prev;
+                        break;
+                    }
+                } else {
+                    if (!(win->setFlags & 0x60)) {
+                        node->value = wait - 1;
+                        if (wait > 0) {
+                            win->setFlags = 0;
+                            win->flags |= 0x20;
+                            goto nextWindow;
+                        }
+                    }
+                    win->flags &= ~0x20;
+                    goto removeNode;
+                }
+                win->flags |= 0x20;
+                goto clearInput;
+            }
+            case 6: {
+                u32 flags = win->flags;
+
+                if (flags & 0x100) {
+                    if (fldLocation.field_1e60 == 0) {
+                        s32 oldMode;
+
+                        evtSelectStartOpen(fldLocation.evtSelectCount);
+                        evtSelectWaitOpen();
+                        oldMode = evtMesWinCreateValueB;
+                        evtMesWinCreateValueB = 0;
+                        sysGameWork.mesMode = oldMode;
+                    }
+                    flags = win->flags;
+                }
+                if (!(flags & 0x40)) {
+                    win->flags = flags | 0x40;
+                    goto clearInput;
+                }
+                if (!(win->setFlags & 0x10)) {
+                    goto clearInput;
+                }
+                win->setFlags &= ~0x10;
+                win->flags = flags & ~0x40;
+                *prev = node->next;
+                if ((evtMesBlock_t *)node == win->tail) {
+                    win->tail = EVTMES_BLOCK_FROM_LINK(EVTMES_LINK_FROM_SLOT(prev));
+                }
+                evtMesPoolFree((evtMesBlock_t *)node);
+                if (win->flags & 0x100) {
+                    win->flags = (win->flags & ~0x100) | 0x200;
+                    evtSelectStartClose(fldLocation.evtSelectCount);
+                    evtSelectWaitClose();
+                    evtSelectEnd();
+                    link = *prev;
+                    emtReaction = win->result;
+                } else {
+                    link = *prev;
+                }
+                break;
+            }
+            case 7:
+                if (win->setFlags & 0x80) {
+                    win->setFlags &= ~0x80;
+                    win->flags &= ~0x80;
+                    goto removeNode;
+                }
+                win->setFlags = 0;
+                win->flags |= 0x80;
+                goto nextWindow;
+            case 8: {
+                u32 input;
+
+                if (fldLocation.field_1618 != 0) {
+                    evtMesWinCreateValueB = sysGameWork.mesMode;
+                    sysGameWork.mesMode = 2;
+                }
+                input = win->setFlags;
+                fldLocation.field_1618 = 0;
+                fldLocation.evtSelectOn = 1;
+                win->flags |= 0x100;
+                if (input & 1) {
+                    if (--fldLocation.evtSelectCursor >= 0) {
+                        goto cursorMoved;
+                    }
+                    if (!menuGetCursorRepeat()) {
+                        fldLocation.evtSelectCursor = fldLocation.evtSelectCount - 1;
+                        sndPlaySe(0, 2);
+                    } else {
+                        fldLocation.evtSelectCursor = 0;
+                    }
+                    goto setRepeat;
+                }
+                if (input & 2) {
+                    if (++fldLocation.evtSelectCursor < fldLocation.evtSelectCount) {
+                    cursorMoved:
+                        sndPlaySe(0, 2);
+                    } else if (!menuGetCursorRepeat()) {
+                        fldLocation.evtSelectCursor = 0;
+                        sndPlaySe(0, 2);
+                    } else {
+                        fldLocation.evtSelectCursor = fldLocation.evtSelectCount - 1;
+                    }
+                setRepeat:
+                    menuSetCursorRepeat(1);
+                } else if (input & 4) {
+                    if (fldLocation.evtSelectCursor != 0) {
+                        fldLocation.evtSelectCursor = 0;
+                        sndPlaySe(0, 2);
+                    }
+                } else if (input & 8) {
+                    s32 last = fldLocation.evtSelectCount - 1;
+
+                    if (fldLocation.evtSelectCursor != last) {
+                        fldLocation.evtSelectCursor = last;
+                        sndPlaySe(0, 2);
+                    }
+                } else {
+                    menuUpdateCursorRepeat();
+                }
+                prev = &node->next;
+                win->result = node->choiceValues[fldLocation.evtSelectCursor];
+                link = node->next;
+                break;
+            }
+            case 11:
+            case 12:
+            case 13:
+                win->flags |= 1U << node->kind;
+                win->result = node->value;
+                *prev = node->next;
+                if ((evtMesBlock_t *)node == win->tail) {
+                    goto removeTail;
+                }
+                evtMesPoolFree((evtMesBlock_t *)node);
+                link = *prev;
+                break;
+            removeNode:
+                *prev = node->next;
+                if ((evtMesBlock_t *)node == win->tail) {
+                removeTail:
+                    win->tail = EVTMES_BLOCK_FROM_LINK(EVTMES_LINK_FROM_SLOT(prev));
+                    evtMesPoolFree((evtMesBlock_t *)node);
+                    link = *prev;
+                    break;
+                }
+                evtMesPoolFree((evtMesBlock_t *)node);
+                link = *prev;
+                break;
+            default:
+                /* Unsupported nodes block the window at the current link. */
+                break;
+            }
+        }
+    clearInput:
+        win->setFlags = 0;
+    nextWindow:
+        pending++;
+        slot++;
+        active++;
+        saved++;
+    } while (pending != evtMesWinBuf + 10);
+}
+#else
 INCLUDE_ASM(evtMesWinUpdate);
+#endif
+
 INCLUDE_ASM(evtSelectInitWork);
 INCLUDE_ASM(evtSelectInitWorkInit);
 

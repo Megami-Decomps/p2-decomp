@@ -11186,13 +11186,18 @@ typedef struct evtMesWin_tag {
     evtMesLink_t next;  /* 0x0 first node of the window's command list */
     u8 kind;  /* 0x4 sb -1: evtMesWinCreate */
     u8 pad_5[0x3];
-    s32 ot;  /* 0x8 evtMesWinMem[0] */
-    s32 otB;  /* 0xc evtMesWinMem[1] */
+    union {
+        struct {
+            s32 ot;  /* 0x8 evtMesWinMem[0] */
+            s32 otB;  /* 0xc evtMesWinMem[1] */
+        };
+        void **drawLists[2];  /* 0x8 selected by evtMesWinFlag */
+    };
     evtMesCode_t *code;  /* 0x10 script position: lbu op, lhu +2 arg */
     evtMesBlock_t *tail;  /* 0x14 last node, evtMesCtrl_* append after it */
     u32 flags;  /* 0x18 evtMesWinCheckFlag tests bit n; NewPage |= 4 */
     u32 setFlags;  /* 0x1c evtMesWinSetFlags |= a1 */
-    u8 pad_20[0x4];
+    s32 result;  /* 0x20 selected reaction or command argument */
     u16 originX;  /* 0x24 line start, NewLine/NewPage reset x to it */
     u16 originY;  /* 0x26 page start */
     u16 x;  /* 0x28 */
@@ -11214,7 +11219,8 @@ typedef struct evtMesCmd_tag {
     u8 kind;  /* 0x4 control code: 2 NewPage, 3 End, 5 Wait */
     u8 pad_5[0x3];
     s32 value;  /* 0x8 code argument (wait frames) or 0 */
-    u8 pad_c[0x3c];
+    u8 pad_c[0x8];
+    u8 choiceValues[0x34];  /* 0x14 indexed by evtSelectCursor for kind 8 */
 } evtMesCmd_t;  /* 0x48 */
 
 #ifdef P2_EP
