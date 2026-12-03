@@ -1,19 +1,20 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlEffectsProc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlProject.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcField01.h"
 #include "effect/efcRagnarok.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 
 #ifdef NON_MATCHING
-/* Strength-reduced loop cursors, setup/store scheduling and register allocation (91 words differ; 148 vs. 150 words). */
+/* 71 real positional diffs: saved registers, stack setup and phase-loop scheduling (151 vs 150 words). */
 s32 efcField01InitSprite(void *elem)
 {
     efcField01Sprite_t *sprite = elem;
@@ -22,7 +23,8 @@ s32 efcField01InitSprite(void *elem)
     efcField01InitSpriteWorkD_t *bufC = sprite->bufC;
     efcField01InitSpriteWorkC_t *bufD = sprite->bufD;
     s32 index;
-    u8 i = 0;
+    u32 offset = 0;
+    efcField01InitSpriteWorkB_t *effect = sprite->buf;
     struct {
         efcField01Origin_t origin;
         void *resources[2];
@@ -49,48 +51,52 @@ s32 efcField01InitSprite(void *elem)
         slot = efcField01Slot;
         sys = efcField01Sys;
         texY = slot->tpageY;
-        res0 = sys->ptrG[0];
+        res1 = sys->ptrG[1];
         texX = slot->tpageX;
         clutX = slot->clutX;
         clutY = slot->clutY;
-        res1 = sys->ptrG[1];
-        setup.origin.xy = lit_InitField01InitSprite_08c0110c.xy;
-        setup.origin.z = lit_InitField01InitSprite_08c0110c.z;
-        setup.resources[0] = res0;
+        res0 = sys->ptrG[0];
+        setup.resources[1] = res1;
         setup.tex[1] = texY + 0xC0;
+        setup.resources[0] = res0;
         setup.tex[0] = texX;
         setup.tex[2] = 32;
         setup.tex[3] = 42;
         setup.tex[4] = clutX;
         setup.tex[5] = clutY;
-        setup.resources[1] = res1;
+        setup.origin.xy = lit_InitField01InitSprite_08c0110c.xy;
+        setup.origin.z = lit_InitField01InitSprite_08c0110c.z;
         sprite->field_8 = slot;
     }
 
+    /* The three phase arrays advance by the same record stride. */
     do {
         s32 id;
-        s32 delta;
+        s16 delta;
+        s16 phase;
+        u32 sample = offset / sizeof(*bufB);
         efcField01InitSpriteWorkC_t *b, *d;
         efcField01InitSpriteWorkD_t *c;
         slot = efcField01Slot;
         id = btlUpdateEffectsProcD(setup.resources, 32, setup.origin.xyz, setup.tex,
                                    &(efcField01Sys->rec[slot->group] + slot->index)->efcRec44P4,
                                    0x4D00);
-        b = &bufB[i];
-        c = &bufC[i];
-        d = &bufD[i];
+        b = &bufB[sample];
+        c = &bufC[sample];
+        d = &bufD[sample];
         b->valueB = 0;
         c->valueB = (u32)sprite->field_4 << 12;
         d->valueB = 0;
-        delta = sprite->bufC[i].valueB;
+        delta = sprite->bufC[sample].valueB;
         b->valueC = 0;
+        phase = 4096 - (delta % 4096);
         b->value = 0;
-        sprite->buf[i++].effect = id;
+        effect++->effect = id;
         c->valueC = 0;
         c->value = 0;
-        d->valueC = 4096 - (delta % 4096);
+        d->valueC = phase;
         d->value = 0;
-    } while (i != 3);
+    } while ((offset += sizeof(*bufB)) != sizeof(sprite->bufB));
     return 0;
 }
 #else
