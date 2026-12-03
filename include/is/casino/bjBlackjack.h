@@ -160,7 +160,7 @@ extern s32 bjSettleToggle;
 extern s16 bjShownBet;
 extern u16 bjDealerDelay;
 extern s32 bjPayoutRates[8];
-extern u8 bjNextHandBuf[28];
+extern s32 bjNextHandBuf[7];
 extern s32 bjState;
 extern s32 bjStepSize;
 extern s32 bjPlayerCount;

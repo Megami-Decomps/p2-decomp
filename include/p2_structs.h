@@ -6293,7 +6293,11 @@ typedef struct bjDealAnim_tag {   /* IS 08cecc6c, alloc 16 */
     u8 pad_1;
     s16 mode;                   /* index into a handler table */
     s32 speed;                  /* decremented by 0x8000 */
+#ifdef P2_EP
     bjUpdateHitWork_t *card;  /* 8 */
+#else
+    struct bjCard_tag *card;
+#endif
     s16 delay;
     u8 pad_e[2];
 } bjDealAnim_t;             /* 0x10 */
@@ -11297,10 +11301,10 @@ typedef struct bjPayoutAnim_tag {
     u8 sIndex;  /* 6 */
     u16 timer;  /* 8 */
     u16 shake;  /* 6 */
-    bjUpdatePayoutWork_t * hand;  /* 10 */
-    bjUpdatePayoutWorkB_t *cards;  /* 2 */
-    s32 firstCard;  /* 4 */
-    s32 lastCard;  /* 4 */
+    struct bjEvalHandWork_tag *hand;
+    struct bjCard_tag *cards;
+    s32 *firstCard;
+    s32 *lastCard;
     s32 valueF;  /* 4 */
     s32 count;  /* 6 */
     s32 scale;  /* 6 */
@@ -11434,7 +11438,7 @@ typedef struct bjMainWorkB_tag {  /* bjCardMoves_t.field_4 */
 typedef struct bjCardMoves_tag {
     u16 framesLeft;  /* 27 */
     u16 frames;  /* 11 */
-    bjMainWorkB_t *main;  /* 2 */
+    struct bjCard_tag *main;
     u16 dist;  /* 11 */
     u16 dir;  /* 11 */
     u16 accum;  /* 12 */
@@ -11558,8 +11562,16 @@ typedef struct bjEvalHandWork_tag {
 } bjEvalHandWork_t;  /* 0x14 */
 
 typedef struct bjCard_tag {
-    u8 dealerFlag;
-    u8 dealerFlagUnused[0x3];
+    union {
+        struct {
+            u8 dealerFlag;
+            u8 dealerFlagUnused[0x3];
+        };
+        struct {
+            u16 dealerFlags;
+            s16 suit;
+        };
+    };
     s16 rank;
     u8 pad_6[0x2];
     union {
@@ -11570,8 +11582,16 @@ typedef struct bjCard_tag {
         s32 dealRoundCount;
         struct { u16 screenYFraction; s16 screenY; };
     };
-    u8 dealRoundCountUnused[0x6];
-    s16 flip;
+    union {
+        struct {
+            u8 dealRoundCountUnused[0x6];
+            s16 flip;
+        };
+        struct {
+            s32 value10;
+            s16 value14;
+        };
+    };
     s16 roundCount;
     u8 pad_1a[0xe];
 } bjCard_t;

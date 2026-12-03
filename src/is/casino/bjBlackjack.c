@@ -1,13 +1,25 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldBg.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -17,6 +29,95 @@ typedef struct bjDrawTile_tag {
     s32 texture;
     s32 u, v, w, h;
 } bjDrawTile_t;
+static inline __attribute__((always_inline)) void bjActionPayouts(bjPlayerB_t *player)
+{
+    bjEvalHandWork_t *hand = &player->hands[player->nextHandFlags];
+    bjPayouts_t *payout = bjPayouts;
+    s32 *amount = payout->amounts;
+    const s32 *rate;
+    s16 bet = hand->bet;
+    s32 i;
+
+    if (hand->dealFlag == 0) {
+        if (bet < 10) {
+            rate = bjPayoutRates;
+            i = 0;
+        } else {
+            *amount++ = -1;
+            rate = bjNextHandBuf;
+            i = 1;
+        }
+        do {
+            *amount++ = bet * *rate++;
+        } while (++i != 8);
+        payout->halvedLo = 0;
+        payout->value = 0;
+        if (player->applyActionFlag != 0)
+            payout->halved[6] = 1;
+    } else {
+        bjCard_t *cards;
+        const u8 *halved;
+
+        j_memcpy(payout->halved, bjSplitPayoutInit, sizeof(payout->halved));
+        cards = player->cards[player->nextHandFlags];
+        if (cards[0].rank == 7 && cards[1].rank == 7)
+            payout->halved[2] = 0;
+        if (bet < 20) {
+            rate = bjPayoutRates;
+            i = 0;
+        } else {
+            *amount++ = -1;
+            rate = bjNextHandBuf;
+            i = 1;
+        }
+        halved = &payout->halved[i];
+        do {
+            s32 multiplier = *rate++;
+            if (*halved++ == 0)
+                *amount = bet * multiplier;
+            else
+                *amount = (bet >> 1) * multiplier;
+            ++amount;
+        } while (++i != 8);
+    }
+}
+static inline __attribute__((always_inline)) void bjActionMoveCards(bjCard_t *card, s16 count)
+{
+    bjCardMoves_t *moves;
+    s16 i;
+
+    if (count > 0) {
+        moves = bjCardMoves;
+        i = 0;
+        do {
+            s16 x = card->screenX;
+            s16 target = x - 4;
+            bjCardMoves_t *move = moves;
+            s32 n = 0;
+            do {
+                if ((s16)move->framesLeft == 0) {
+                    s16 distance = target - x;
+                    if (distance != 0) {
+                        s16 direction = 1;
+                        if (distance < 0) {
+                            distance = -distance;
+                            direction = -1;
+                        }
+                        move->dist = distance;
+                        move->dir = direction;
+                        move->accum = 0;
+                        move->framesLeft = 16;
+                        move->frames = 16;
+                        move->main = card;
+                    }
+                    break;
+                }
+                ++move;
+            } while (++n != 28);
+            ++card;
+        } while (++i != count);
+    }
+}
 
 static inline void bjDrawTile(const bjDrawTile_t *tile, s32 color, f32 x, f32 y)
 {
@@ -391,7 +492,7 @@ void bjMain(void)
     s32 speed;
     u8 braking;
     bjCardMoves_t *move;
-    bjMainWorkB_t *moveCard;
+    bjCard_t *moveCard;
     s16 cardX, remainder, moveFrames;
     u16 framesLeft;
     s32 finished;
@@ -1676,5 +1777,242 @@ INCLUDE_ASM(bjDraw);
 
 INCLUDE_ASM(bjStartRound);
 INCLUDE_ASM(bjUpdateDeal);
+
+#ifdef NON_MATCHING
+/* register allocation, branch layout and scheduling (685 words differ) */
+void bjApplyAction(s32 action, bjPlayerB_t *player)
+{
+    bjDealAnim_t *deal;
+    bjActionMenu_t *menu;
+    bjEvalHandWork_t *hand;
+    s16 handIndex;
+    s16 count;
+    bjCard_t *cards;
+    bjCard_t *card;
+    bjShoeCard_t *shoe;
+    s32 startX;
+    s16 bet;
+    bjCoinWork_t *coins;
+    s32 target, diff, frames, jackpot;
+    const s16 *offsets;
+
+    if (action == 1)
+        goto stand;
+    if (action == 0)
+        goto hit;
+    if (action == 2)
+        goto doubleBet;
+    if (action != 3)
+        return;
+    player->applyActionFlag = 1;
+    goto split;
+
+hit:
+    menu = bjActionMenu;
+    menu->flags = 0x10;
+    menu->cursor = 0;
+    handIndex = player->nextHandFlags;
+    hand = &player->hands[handIndex];
+    count = hand->count;
+    if (handIndex == 0) {
+        shoe = bjShoePos;
+        startX = (player->slot * 480 + bjApplyActionBufB[count - 1]) * 65536;
+        deal = bjDealAnim;
+        if (shoe->suit == -1)
+            goto reshuffle;
+    } else {
+        shoe = bjShoePos;
+        startX = (player->slot * 480 + bjApplyActionBuf[count - 1]) * 65536;
+        deal = bjDealAnim;
+        if (shoe->suit == -1) {
+reshuffle:
+            bjShoePos = bjShoe;
+            *bjReshuffleFlag = 1;
+            shoe = bjShoePos;
+        }
+    }
+    cards = player->cards[handIndex];
+    card = &cards[(s16)hand->count];
+    card->suit = shoe->suit;
+    card->roundCount = 0;
+    card->rank = shoe->rank;
+    card->value14 = 0;
+    card->flip = 0;
+    card->dealRoundCount = (s32)0xFFAC8000;
+    card->x = startX;
+    card->value10 = 0x02000000;
+    hand->count++;
+    hand->label = -1;
+    bjShoePos = shoe + 1;
+    cards[count].dealerFlag = 1;
+    bjActionMoveCards(cards, count);
+    deal->card = &cards[count];
+    goto startDeal;
+stand:
+    handIndex = player->nextHandFlags;
+    hand = &player->hands[handIndex];
+    if (hand->label != 8) {
+        bjTurnEndWork_t *end;
+        sndPlayCasinoSe(0x5106);
+        end = bjTurnEndWork;
+        end->phase = 0;
+        end->flag = 0;
+        end->cursor = 1;
+        bjState = 9;
+        end->timer = 0;
+    } else {
+        bjPayoutAnim_t *payout = bjPayoutAnim;
+        cards = player->cards[handIndex];
+        payout->firstCard = &cards[0].x;
+        payout->count = 60;
+        payout->lastCard = &cards[(s16)hand->count - 1].x;
+        payout->r = 64;
+        payout->scale = 256;
+        payout->valueF = 0;
+        payout->rotX = 0;
+        payout->rotY = 0;
+        payout->rotZ = 0;
+        payout->slide = 0;
+        payout->a = 231;
+        payout->b = 127;
+        payout->g = 192;
+        payout->sIndex = player->faceTextureIndexIndex;
+        payout->timer = 16;
+        payout->flag = 0;
+        payout->final = 0;
+        payout->result = 1;
+        payout->hand = hand;
+        payout->shake = 1;
+        payout->cards = cards;
+        bjState = 12;
+    }
+    return;
+split:
+    bet = player->hands[0].bet;
+    coins = bjCoinWork;
+    target = coins->counters[0].target - bet;
+    diff = target - coins->counters[0].shown;
+    coins->counters[0].target = target;
+    if (diff > 0) {
+        coins->counters[0].step = 1;
+    } else {
+        diff = -diff;
+        coins->counters[0].step = -1;
+    }
+    jackpot = coins->counters[3].target;
+    target = jackpot + bet;
+    frames = diff * 4;
+    frames = frames < 20 ? frames : 20;
+    coins->counters[0].frames = frames;
+    coins->counters[0].amount = diff;
+    coins->counters[0].framesLeft = frames;
+    coins->counters[0].accum = 0;
+    if (target > 99999999)
+        target = jackpot + (bet - (target - 99999999));
+    diff = target - coins->counters[3].shown;
+    coins->counters[3].target = target;
+    if (diff > 0) {
+        coins->counters[3].step = 1;
+    } else {
+        diff = -diff;
+        coins->counters[3].step = -1;
+    }
+    frames = diff * 4;
+    frames = frames < 20 ? frames : 20;
+    coins->counters[3].frames = frames;
+    coins->counters[3].accum = 0;
+    coins->counters[3].amount = diff;
+    coins->counters[3].framesLeft = frames;
+    player->hands[1].bet = bet;
+    bjActionPayouts(player);
+    menu = bjActionMenu;
+    menu->flags = 0x10;
+    menu->cursor = 3;
+    bjDealAnim->state = 0;
+    sndPlayCasinoSe(0x5102);
+    bjState = 6;
+    return;
+doubleBet:
+    player->hands[player->nextHandFlags].dealFlag = 1;
+    handIndex = player->nextHandFlags;
+    hand = &player->hands[handIndex];
+    bet = hand->bet;
+    coins = bjCoinWork;
+    target = coins->counters[0].target - bet;
+    diff = target - coins->counters[0].shown;
+    coins->counters[0].target = target;
+    if (diff > 0) {
+        coins->counters[0].step = 1;
+    } else {
+        diff = -diff;
+        coins->counters[0].step = -1;
+    }
+    jackpot = coins->counters[3].target;
+    target = jackpot + bet;
+    frames = diff * 4;
+    frames = frames < 20 ? frames : 20;
+    coins->counters[0].frames = frames;
+    coins->counters[0].amount = diff;
+    coins->counters[0].framesLeft = frames;
+    coins->counters[0].accum = 0;
+    if (target > 99999999)
+        target = jackpot + (bet - (target - 99999999));
+    diff = target - coins->counters[3].shown;
+    coins->counters[3].target = target;
+    if (diff > 0) {
+        coins->counters[3].step = 1;
+    } else {
+        diff = -diff;
+        coins->counters[3].step = -1;
+    }
+    hand->bet += bet;
+    frames = diff * 4;
+    frames = frames < 20 ? frames : 20;
+    coins->counters[3].frames = frames;
+    coins->counters[3].accum = 0;
+    coins->counters[3].amount = diff;
+    coins->counters[3].framesLeft = frames;
+    bjActionPayouts(player);
+    menu = bjActionMenu;
+    menu->cursor = 2;
+    menu->flags = 0x10;
+    handIndex = player->nextHandFlags;
+    hand = &player->hands[handIndex];
+    count = hand->count;
+    offsets = handIndex == 0 ? bjApplyActionBufB : bjApplyActionBuf;
+    shoe = bjShoePos;
+    startX = (player->slot * 480 + offsets[count - 1]) * 65536;
+    deal = bjDealAnim;
+    if (shoe->suit == -1) {
+        bjShoePos = bjShoe;
+        *bjReshuffleFlag = 1;
+        shoe = bjShoePos;
+    }
+    cards = player->cards[handIndex];
+    card = &cards[(s16)hand->count];
+    card->suit = shoe->suit;
+    card->roundCount = 0;
+    card->rank = shoe->rank;
+    card->value14 = 0;
+    card->flip = 0;
+    card->dealRoundCount = (s32)0xFFAC8000;
+    card->x = startX;
+    card->value10 = 0x02000000;
+    hand->count++;
+    hand->label = -1;
+    bjShoePos = shoe + 1;
+    cards[count].dealerFlag = 1;
+    bjActionMoveCards(cards, count);
+    deal->card = &cards[count];
+startDeal:
+    deal->speed = 0xD0000;
+    deal->state = 0;
+    sndPlayCasinoSe(0x5102);
+    bjState = 8;
+    return;
+}
+#else
 INCLUDE_ASM(bjApplyAction);
+#endif
+
 INCLUDE_ASM(bjUpdateActionInput);
