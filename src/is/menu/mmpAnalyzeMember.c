@@ -3863,7 +3863,7 @@ INCLUDE_DATA(lit_F61_08c12178);
 INCLUDE_DATA(lit_F272_08c1217c);
 
 #ifdef NON_MATCHING
-/* float literal pool and animation branch layout/regalloc (574 positional words off; 632 vs 642 words) */
+/* 542 real diffs: animation and input block layout, registers, and a handwritten FP branch; float relocations also differ */
 void mmpModeFuncTableRunId13(void)
 {
     const mmpSpot_t *spot;
@@ -3881,7 +3881,9 @@ void mmpModeFuncTableRunId13(void)
         return;
     menuMesPicUpdateUpdate();
 
-    if ((s8)(D_08CEC86D[0] | D_08CEC869[0] | D_08CEC86A[0] | D_08CEC868[0]) == 0) {
+    if ((s8)(D_08CEC86D[0] | D_08CEC869[0] | D_08CEC86A[0] | D_08CEC868[0]) != 0)
+        goto checkAlpha;
+    {
         if ((sysGameWork.flags[24] & 0x100) || fldLocation.dbgMmpValue != 1) {
             if (sysPadCheckTrigger(0x4000))
                 goto cancel;
@@ -3949,40 +3951,24 @@ confirm:
         }
     }
 
+checkAlpha:
     if (D_08CEC86A[0] != 0)
         goto updateAlpha;
-    if (D_08CEC869[0] == 0 && D_08CEC86D[0] == 0 && D_08CEC868[0] == -1) {
-        D_08CEC86D[0] = -1;
-        spot = mmpSpotTable[fldLocation.dbgMmpValue];
-        D_08CEC868[0] = 0;
-        for (i = 0; i < 7; i++, spot++) {
-            if (spot->hideFlag != 0) {
-                mmpSpecialPicWork[i].frame = 1;
-                break;
-            }
-        }
-    }
+    if (__builtin_expect(D_08CEC869[0] == 0, 0))
+        goto startSpecial;
 
 updateLine:
-    if (D_08CEC869[0] != 0) {
-        if (D_08CEC869[0] > 0) {
-            lineY = mmpWinWork->lineY + 61;
-            mmpWinWork->count -= 41;
-            mmpWinWork->lineY = lineY;
-            if (lineY >= 272)
-                D_08CEC869[0] = 0;
-        } else {
-            frame = mmpWinWork->count + 41;
-            mmpWinWork->lineX += 99;
-            mmpWinWork->count = frame;
-            if (frame >= 10) {
-                mmpWinWork->count = 10;
-                mmpWinWork->lineX = 10;
-                D_08CEC869[0] = 0;
-            }
-        }
-    }
+    if (D_08CEC869[0] == 0)
+        goto updatePictures;
+    if (D_08CEC869[0] < 0)
+        goto growLine;
+    lineY = mmpWinWork->lineY + 61;
+    mmpWinWork->count -= 41;
+    mmpWinWork->lineY = lineY;
+    if (lineY >= 272)
+        D_08CEC869[0] = 0;
 
+updatePictures:
     if (D_08CEC86D[0] == 0)
         goto finish;
     if (D_08CEC86D[0] >= 0) {
@@ -4010,7 +3996,7 @@ updateLine:
             pic->right[1].y += 61.0f;
             pic->right[2].y += 61.0f;
             pic->right[3].y += 61.0f;
-        } while (++pic != mmpSpecialPicWork + 7);
+        } while (++pic != &mmpModeFuncTableRunId13End);
         if (mmpSpecialPicWork[0].left[0][0].y > 272.0f) {
             D_08CEC86D[0] = 0;
             D_08CEC86B = 1;
@@ -4106,6 +4092,36 @@ updateAlpha:
         }
     }
     goto updateLine;
+
+startSpecial:
+    if (D_08CEC86D[0] != 0)
+        goto updateLine;
+    {
+        s32 pending = D_08CEC868[0];
+        if (pending != -1)
+            goto updateLine;
+        D_08CEC86D[0] = pending;
+    }
+    spot = mmpSpotTable[fldLocation.dbgMmpValue];
+    D_08CEC868[0] = 0;
+    for (i = 0; i < 7; i++, spot++) {
+        if (spot->hideFlag != 0) {
+            mmpSpecialPicWork[i].frame = 1;
+            break;
+        }
+    }
+    goto updateLine;
+
+growLine:
+    frame = mmpWinWork->count + 41;
+    mmpWinWork->lineX += 99;
+    mmpWinWork->count = frame;
+    if (frame >= 10) {
+        mmpWinWork->count = 10;
+        mmpWinWork->lineX = 10;
+        D_08CEC869[0] = 0;
+    }
+    goto updatePictures;
 }
 #else
 INCLUDE_ASM(mmpModeFuncTableRunId13);
