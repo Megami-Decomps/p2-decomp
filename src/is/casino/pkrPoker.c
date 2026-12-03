@@ -301,7 +301,7 @@ INCLUDE_DATA(lit_F208_08c1245c);
 INCLUDE_DATA(lit_F160_08c12460);
 
 #ifdef NON_MATCHING
-/* Switch and loop layout, register allocation, and scheduling (2170 words differ; 2154/2180 words). */
+/* 2136 real diffs: switch layout, saved registers, and draw scheduling */
 void pkrMainLoop(void)
 {
     s32 done;
@@ -338,8 +338,9 @@ update:
                 if (step == 0) {
                     step = 1;
                 }
+                sum -= step * frames;
                 counter->shown += step * counter->direction;
-                counter->accum = sum - step * frames;
+                counter->accum = sum;
             }
         } else if (i == 3) {
             sndStopCasinoSe(0x500E);
@@ -350,11 +351,21 @@ update:
 
     odds = pkrOddsWindow;
     {
-        s32 targetY = odds->flag != 0 ? 176 * 65536 : 272 * 65536;
-        s32 posY = odds->y;
+        u8 open = odds->flag;
+        s32 targetY = open != 0 ? 176 * 65536 : 272 * 65536;
+        s32 posY;
 
         odds->targetY = targetY;
-        if (odds->flag != 0 || posY != targetY) {
+        if (open != 0)
+            goto moveOdds;
+        posY = odds->y;
+        if (posY == targetY)
+            goto waitFrame;
+        goto stepOdds;
+moveOdds:
+        posY = odds->y;
+stepOdds:
+        {
             s16 x;
             s32 y;
             s16 left, right;
@@ -408,6 +419,7 @@ update:
             drawCmdCreateSprite(text2, 11, colors[3], 80.0f, 80.0f, 160.0f, 16.0f, x + 63, y + 50);
         }
     }
+waitFrame:
     sysWaitFrame(0);
     if (done) {
         goto finish;
