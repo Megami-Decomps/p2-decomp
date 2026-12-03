@@ -2677,7 +2677,7 @@ INCLUDE_ASM(sprObjSetAnimCalc);
 
 #ifdef NON_MATCHING
 /* 101 of 109 words differ: correct C; duplicated speed fallback (base speed twice) as retail; load/schedule order differs 101 words; sprAnimEntry read via u8 * (layout unknown) */
-s32 sprObjSetAnim(s16 index, s32 a2, s16 a3)
+s32 sprObjSetAnim(s16 index, s32 a2, s32 a3)
 {
     sprObj_t *obj = &fldCharaSprPool->obj[index];
     sprPool_t *pool;

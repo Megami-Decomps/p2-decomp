@@ -34,42 +34,57 @@ void evtTkEffectPoolInit(evtTkEffectPool_t *a1)
 }
 
 #ifdef NON_MATCHING
-/* 99 of 122 words differ: nonmatch 37: uses evtTkEffectNode_t/evtTkEffectPool_t now in header; loop invariant regs (fldCharaSprPool s6 vs s7, &otz) allocated in a different order; if/else vs switch tried */
+/* 73 real diffs: animation block placement, saved registers, and projection store scheduling */
 void evtDrawTkEffects(void)
 {
     evtTkEffectPool_t *pool = evtTkEffectPool;
     s16 scale = dbgCameraMode.fldCameraUpdateValueB;
-    evtTkEffectNode_t *prev = (evtTkEffectNode_t *)pool;
+    evtTkEffectNode_t *prev = &pool->sentinel;
     evtTkEffectNode_t *cur;
-    s16 xy[2];
     s32 flag;
     s32 otz;
+    s16 xy[2];
 
     for (cur = pool->head; cur != NULL; prev = cur, cur = cur->next) {
-        sprObj_t *obj = &fldCharaSprPool->obj[cur->sprIndex];
+        sprObj_t *sprites = fldCharaSprPool->obj;
+        sprObj_t *obj = &sprites[cur->sprIndex];
+        s32 prio;
+        u16 x, y;
+        evtTkEffectNode_t *node;
 
         gteRtpsMapClip(cur->x, cur->y, cur->z);
         gte_stsxy(xy);
         gte_stflg(&flag);
         gte_stszotz(&otz);
-        otz = otz * 4 - 8;
-        obj->x = xy[0];
-        obj->y = xy[1];
-        obj->prio = otz;
+        prio = otz * 4 - 8;
+        x = xy[0];
+        y = xy[1];
+        obj->x = x;
+        obj->y = y;
+        obj->prio = prio;
         obj->scale = scale;
-        if (obj->frame >= obj->sprAnimEntry->frameCount - 1) {
-            if (cur->state == 0) {
-                cur->flags |= 2;
-            } else if (cur->state == 1) {
-                obj->sprAnimEntryIndex = -1;
-                sprObjSetAnim(cur->sprIndex, 0, otz);
-            }
-        }
-        if (cur->flags & 2) {
-            *cur->owner = 3;
+        otz = prio;
+        node = cur;
+        if (obj->frame >= obj->sprAnimEntry->frameCount - 1)
+            goto animationEnded;
+
+    checkFlags:
+        if (node->flags & 2) {
+            *node->owner = 3;
             sprObjFree(cur->sprIndex);
             evtPoolFree(&cur, &pool->tail, &pool->pool, prev, sizeof(evtTkEffectNode_t));
         }
+        continue;
+
+    animationEnded:
+        if (node->state == 0) {
+            node->flags |= 2;
+        } else if (node->state == 1) {
+            obj->sprAnimEntryIndex = -1;
+            sprObjSetAnim(cur->sprIndex, 0, otz);
+        }
+        node = cur;
+        goto checkFlags;
     }
 }
 #else

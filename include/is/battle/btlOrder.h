@@ -330,7 +330,7 @@ void sprObjSetAnimPreNopCalc(s32 a1);
 void sprObjSetAnimPreNopSet(s16 index, char a2);
 s32 sprObjSetAnimPreNopSetB(s32 *);
 s32 sprObjSetAnimCalc(void);
-s32 sprObjSetAnim(s16 index, s32 a2, s16 a3);
+s32 sprObjSetAnim(s16 index, s32 a2, s32 a3);
 void sprPoolUpdateObjs(void);
 s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1);
 s32 sprObjFuncTableProcId3(sprObjFuncTableWorkE_t *a1);
