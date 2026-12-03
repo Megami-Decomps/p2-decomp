@@ -5974,7 +5974,15 @@ typedef struct bngInfoWindow_tag {   /* IS 08e6561c */
     s16 x;                      /* stepped by 8, reset to 484 */
     s16 count;
     s16 y;
-} bngInfoWindow_t;             /* 0x8 */
+    s16 alpha;
+    s16 alternateAlpha;
+} bngInfoWindow_t;             /* 0xc */
+typedef struct bngCursorBlink_tag {
+    s16 alpha;
+    s16 minAlpha;
+    s16 maxAlpha;
+    s16 step;
+} bngCursorBlink_t;             /* 0x8 */
 typedef struct bjUpdateHitWork_tag {  /* bjDealAnim_t.field_8 */
     u8 pad_0[0xc];
     s32 count;  /* 8 */

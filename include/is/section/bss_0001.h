@@ -143,7 +143,7 @@ extern void *bngMainValueI;
 extern void *bngMainValueJ;
 extern comUpdateLoadQueueWork_t *bngDeadNumbers;
 extern bngEndWork_t *bngEndWork;
-extern void *bngCursorBlink;
+extern bngCursorBlink_t *bngCursorBlink;
 extern bngPanel_t *bngPanels;
 extern bngMenuWindow_t *bngMenuWindow;
 extern bngInfoWindow_t *bngInfoWindow;

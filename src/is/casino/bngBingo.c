@@ -4,6 +4,8 @@
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
@@ -222,7 +224,383 @@ INCLUDE_ASM(bngDrawCards);
 INCLUDE_ASM(bngUpdateRoundEnd);
 INCLUDE_ASM(bngUpdateCall);
 INCLUDE_ASM(bngStartRound);
+
+#ifdef NON_MATCHING
+/* same-unit texture call CSE, scheduling and literal tables (1308 words differ; 1275/1332 words) */
+void bngDrawWindows(void)
+{
+    bngMenuWindow_t *menu = bngMenuWindow;
+    bngInfoWindow_t *info = bngInfoWindow;
+    bngBetWindow_t *bet;
+    bngCursorBlink_t *blink;
+    s16 alpha, step, maxAlpha;
+    s32 detail0, detail1, label;
+    u32 color;
+
+    if (bngState != 0) {
+        if (bngState != 1) {
+            if (menu->y == 280)
+                goto updateInfo;
+            menu->targetY = 280;
+        }
+    } else {
+        if (info->state < 2 && bngMaxBetRequest == 0)
+            menu->targetY = 175;
+        else
+            menu->targetY = 280;
+    }
+    if (menu->x != menu->targetX || menu->y != menu->targetY || menu->alpha != menu->targetAlpha) {
+        if (menu->x > menu->targetX) {
+            menu->x -= menu->speed;
+            if (menu->x < menu->targetX)
+                menu->x = menu->targetX;
+        } else if (menu->x < menu->targetX) {
+            menu->x += menu->speed;
+            if (menu->x > menu->targetX)
+                menu->x = menu->targetX;
+        }
+        if (menu->y > menu->targetY) {
+            menu->y -= menu->speed;
+            if (menu->y < menu->targetY)
+                menu->y = menu->targetY;
+        } else if (menu->y < menu->targetY) {
+            menu->y += menu->speed;
+            if (menu->y > menu->targetY)
+                menu->y = menu->targetY;
+        }
+        if (menu->valueD > menu->valueF) {
+            menu->valueD -= menu->speed;
+            if (menu->valueD < menu->valueF)
+                menu->valueD = menu->valueF;
+        } else if (menu->valueD < menu->valueF) {
+            menu->valueD += menu->speed;
+            if (menu->valueD > menu->valueF)
+                menu->valueD = menu->valueF;
+        }
+        if (menu->valueE > menu->valueG) {
+            menu->valueE -= menu->speed;
+            if (menu->valueE < menu->valueG)
+                menu->valueE = menu->valueG;
+        } else if (menu->valueE < menu->valueG) {
+            menu->valueE += menu->speed;
+            if (menu->valueE > menu->valueG)
+                menu->valueE = menu->valueG;
+        }
+        if (menu->alpha > menu->targetAlpha) {
+            menu->alpha -= menu->speed;
+            if (menu->alpha < menu->targetAlpha)
+                menu->alpha = menu->targetAlpha;
+        } else if (menu->alpha < menu->targetAlpha) {
+            menu->alpha += menu->speed;
+            if (menu->alpha > menu->targetAlpha)
+                menu->alpha = menu->targetAlpha;
+        }
+    }
+    {
+        s32 x = menu->x;
+        s32 y = menu->y;
+        s32 frame = casGetTexture(11);
+        s32 icon0 = casGetTexture(6);
+        s32 icon1 = casGetTexture(6);
+        s32 icon2 = casGetTexture(6);
+        s32 label0 = casGetTexture(1);
+        s32 label1 = casGetTexture(1);
+        s32 label2 = casGetTexture(1);
+        s32 label3 = casGetTexture(1);
+        s32 label4 = casGetTexture(1);
+        s32 colors[] = { 0x66C56C07, 0x66DDC207, 0xFFFFFFFF,
+                         0xFF30DE02, 0xFFD0FD00, 0xFF33DF02, 0xFFCDFC00 };
+        s32 border = 3;
+        u16 left = x;
+        u16 right = x + 4;
+        f32 frameX = x;
+        f32 iconX, labelX, endX, textY;
+        s16 top, bottom;
+        menuDrawRect(16, x + 6, y + 6, 261, 74, colors[0], colors[0], colors[1], colors[1]);
+        drawCmdCreateSprite(frame, 16, colors[2], 0.0f, 0.0f, 280.0f, 8.0f, frameX, y);
+        drawFreeAllPicturesProcB(frame, 16, colors[2], 1, frameX, y + 78, 280.0f, 8.0f, 0.0f, 0.0f);
+        top = y + 8;
+        bottom = y + 78;
+        do {
+            s32 color = colors[border];
+            menuDrawLine(16, left, top, left, bottom, color, color);
+            menuDrawLine(16, left + 1, top, left + 1, bottom, color, color);
+            color = colors[border + 2];
+            menuDrawLine(16, right, top, right, bottom, color, color);
+            menuDrawLine(16, right + 1, top, right + 1, bottom, color, color);
+            right += 263;
+            border++;
+            left += 271;
+        } while (border != 5);
+        iconX = x + 25;
+        drawCmdCreateSprite(icon0, 16, colors[2], 48.0f, 0.0f, 24.0f, 24.0f, iconX, y + 7);
+        drawCmdCreateSprite(icon1, 16, colors[2], 0.0f, 0.0f, 24.0f, 24.0f, iconX, y + 30);
+        drawCmdCreateSprite(icon2, 16, colors[2], 72.0f, 0.0f, 24.0f, 24.0f, iconX, y + 53);
+        textY = y + 10;
+        labelX = x + 54;
+        drawCmdCreateSprite(label0, 16, colors[2], 0.0f, 0.0f, 48.0f, 16.0f, labelX, textY);
+        drawCmdCreateSprite(label3, 16, colors[2], 128.0f, 0.0f, 48.0f, 16.0f, x + 110, textY);
+        endX = x + 164;
+        drawCmdCreateSprite(label1, 16, colors[2], 48.0f, 0.0f, 80.0f, 16.0f, endX, textY);
+        textY = y + 34;
+        drawCmdCreateSprite(label0, 16, colors[2], 0.0f, 0.0f, 48.0f, 16.0f, labelX, textY);
+        drawCmdCreateSprite(label4, 16, colors[2], 128.0f, 0.0f, 32.0f, 16.0f, x + 126, textY);
+        drawCmdCreateSprite(label1, 16, colors[2], 48.0f, 0.0f, 80.0f, 16.0f, endX, textY);
+        drawCmdCreateSprite(label2, 16, colors[2], 0.0f, 16.0f, 120.0f, 16.0f, labelX, y + 58);
+    }
+
+updateInfo:
+    info = bngInfoWindow;
+    switch (info->state) {
+    case 0:
+        if (bngState == 0)
+            info->state = 1;
+        break;
+    case 1:
+        if (bngState == 2)
+            info->state = bngState;
+        break;
+    case 2:
+        if (info->x > 336) {
+            info->x -= 8;
+            if (info->x < 336)
+                info->x = 336;
+        }
+        if (info->count > 386)
+            info->count -= 8;
+        if (info->y > 237)
+            info->y -= 2;
+        info->alternateAlpha -= 50;
+        info->alpha += 50;
+        if (info->alpha > 255) {
+            info->alpha = 255;
+            info->alternateAlpha = 0;
+        }
+        goto finishInfoTransition;
+    case 3:
+        if (info->x < 480) {
+            info->x += 8;
+            if (info->x > 480)
+                info->x = 480;
+        }
+        if (info->y < 249)
+            info->y += 2;
+        info->alpha -= 50;
+        info->alternateAlpha += 50;
+        if (info->alternateAlpha > 255) {
+            info->alternateAlpha = 255;
+            info->alpha = 0;
+        }
+finishInfoTransition:
+        if (bngState == 3)
+            info->state = 4;
+        break;
+    case 4:
+        info->x += 8;
+        if (info->y < 238)
+            info->count += 8;
+        else
+            info->y += 4;
+        if (info->x > 480)
+            info->state = 5;
+        break;
+    }
+    if (bngState == 11) {
+        info = bngInfoWindow;
+        info->x = 484;
+        info->count = 534;
+        info->y = 239;
+        info->alpha = 255;
+        info->alternateAlpha = 0;
+        info->state = 0;
+    }
+    if (info->state >= 2 && info->state != 5) {
+        s32 x = info->x;
+        s32 count = info->count;
+        s32 fade = info->alpha;
+        s32 y = info->y;
+        s32 frame = casGetTexture(11);
+        s32 icon0 = casGetTexture(6);
+        s32 icon1 = casGetTexture(6);
+        s32 icon2 = casGetTexture(6);
+        s32 label0 = casGetTexture(1);
+        s32 label1 = casGetTexture(1);
+        s32 label2 = casGetTexture(1);
+        s32 label3 = casGetTexture(1);
+        s32 label4 = casGetTexture(1);
+        s32 countIcon = casGetTexture(6);
+        s32 countLabel = casGetTexture(1);
+        s32 alternateLabel = casGetTexture(1);
+        s32 colors[] = { 0x7F404040, 0x66C56C07, 0x66DDC207, 0xFFFFFFFF,
+                         0xFF30DE02, 0xFFD0FD00, 0xFF33DF02, 0xFFCDFC00 };
+        s32 border = 4;
+        u16 left = x;
+        u16 right = x + 4;
+        s16 rectX = x + 6;
+        f32 frameX = x;
+        f32 iconX, labelX, endX, countX, countY;
+        menuDrawRect(12, rectX, 176, 124, 78, colors[0], colors[0], colors[0], colors[0]);
+        menuDrawRect(12, rectX, 176, 124, 78, colors[1], colors[1], colors[2], colors[2]);
+        drawCmdCreateSprite(frame, 12, colors[3], 128.0f, 8.0f, 136.0f, 8.0f, frameX, 170.0f);
+        drawFreeAllPicturesProcB(frame, 12, colors[3], 1, frameX, 250.0f, 136.0f, 8.0f, 128.0f, 8.0f);
+        do {
+            s32 color = colors[border];
+            menuDrawLine(12, left, 178, left, 252, color, color);
+            menuDrawLine(12, left + 1, 178, left + 1, 252, color, color);
+            color = colors[border + 2];
+            menuDrawLine(12, right, 178, right, 252, color, color);
+            menuDrawLine(12, right + 1, 178, right + 1, 252, color, color);
+            left += 134;
+            border++;
+            right += 126;
+        } while (border != 6);
+        iconX = x + 6;
+        drawCmdCreateSprite(icon0, 12, colors[3], 48.0f, 0.0f, 24.0f, 24.0f, iconX, 177.0f);
+        drawCmdCreateSprite(icon1, 12, colors[3], 0.0f, 0.0f, 24.0f, 24.0f, iconX, 198.0f);
+        drawCmdCreateSprite(icon2, 12, colors[3], 72.0f, 0.0f, 24.0f, 24.0f, iconX, 219.0f);
+        labelX = x + 30;
+        drawCmdCreateSprite(label0, 12, colors[3], 32.0f, 152.0f, 24.0f, 16.0f, labelX, 181.0f);
+        drawCmdCreateSprite(label3, 12, colors[3], 56.0f, 152.0f, 32.0f, 16.0f, x + 56, 181.0f);
+        endX = x + 86;
+        drawCmdCreateSprite(label1, 12, colors[3], 112.0f, 152.0f, 40.0f, 16.0f, endX, 181.0f);
+        drawCmdCreateSprite(label0, 12, colors[3], 32.0f, 152.0f, 24.0f, 16.0f, labelX, 202.0f);
+        drawCmdCreateSprite(label4, 12, colors[3], 88.0f, 152.0f, 24.0f, 16.0f, x + 63, 202.0f);
+        drawCmdCreateSprite(label1, 12, colors[3], 112.0f, 152.0f, 40.0f, 16.0f, endX, 202.0f);
+        countY = y;
+        drawCmdCreateSprite(label2, 12, colors[3], 146.0f, 168.0f, 55.0f, 16.0f, labelX, 223.0f);
+        drawCmdCreateSprite(countIcon, 12, colors[3], 96.0f, 0.0f, 40.0f, 16.0f, count, countY);
+        countX = count + 41;
+        drawCmdCreateSprite(countLabel, 12, ((u32)fade << 24) | 0xFFFFFF, 200.0f, 112.0f, 40.0f, 16.0f, countX, countY);
+        drawCmdCreateSprite(alternateLabel, 12, ((u32)~fade << 24) | 0xFFFFFF, 168.0f, 112.0f, 32.0f, 16.0f, countX, countY);
+    }
+
+    blink = bngCursorBlink;
+    bet = bngBetWindow;
+    if ((u32)bngState >= 3) {
+        bet->targetAlpha = 0;
+    } else if (bngState != 1 && bngQuitRequest[0] == 0 && bngMaxBetRequest == 0) {
+        s32 y = 128;
+        if (casCoinWork->entries[1].value != 0)
+            y = 114;
+        bet->targetX = 168;
+        bet->targetY = y;
+        bet->valueG = 0;
+        bet->valueH = 0;
+        bet->targetAlpha = 0;
+    }
+    if (bet->x != bet->targetX || bet->y != bet->targetY || bet->alpha != bet->targetAlpha) {
+        if (bet->x > bet->targetX) {
+            bet->x -= bet->speed;
+            if (bet->x < bet->targetX)
+                bet->x = bet->targetX;
+        } else if (bet->x < bet->targetX) {
+            bet->x += bet->speed;
+            if (bet->x > bet->targetX)
+                bet->x = bet->targetX;
+        }
+        if (bet->y > bet->targetY) {
+            bet->y -= bet->speed;
+            if (bet->y < bet->targetY)
+                bet->y = bet->targetY;
+        } else if (bet->y < bet->targetY) {
+            bet->y += bet->speed;
+            if (bet->y > bet->targetY)
+                bet->y = bet->targetY;
+        }
+        if (bet->valueE > bet->valueG) {
+            bet->valueE -= bet->speed;
+            if (bet->valueE < bet->valueG)
+                bet->valueE = bet->valueG;
+        } else if (bet->valueE < bet->valueG) {
+            bet->valueE += bet->speed;
+            if (bet->valueE > bet->valueG)
+                bet->valueE = bet->valueG;
+        }
+        if (bet->valueF > bet->valueH) {
+            bet->valueF -= bet->speed;
+            if (bet->valueF < bet->valueH)
+                bet->valueF = bet->valueH;
+        } else if (bet->valueF < bet->valueH) {
+            bet->valueF += bet->speed;
+            if (bet->valueF > bet->valueH)
+                bet->valueF = bet->valueH;
+        }
+        if (bet->alpha > bet->targetAlpha) {
+            bet->alpha -= bet->speed;
+            if (bet->alpha < bet->targetAlpha)
+                bet->alpha = bet->targetAlpha;
+        } else if (bet->alpha < bet->targetAlpha) {
+            bet->alpha += bet->speed;
+            if (bet->alpha > bet->targetAlpha)
+                bet->alpha = bet->targetAlpha;
+        }
+    }
+
+    step = blink->step;
+    maxAlpha = blink->maxAlpha;
+    alpha = blink->alpha + step;
+    blink->alpha = alpha;
+    if (alpha > maxAlpha) {
+        blink->alpha = maxAlpha;
+        blink->step = -step;
+    } else if (alpha < blink->minAlpha) {
+        blink->alpha = blink->minAlpha;
+        blink->step = -step;
+    }
+    if (bngQuickMode != 0) {
+        step = blink->step;
+        alpha = blink->alpha + step;
+        blink->alpha = alpha;
+        if (alpha > maxAlpha) {
+            blink->alpha = maxAlpha;
+            blink->step = -step;
+        } else if (alpha < blink->minAlpha) {
+            blink->alpha = blink->minAlpha;
+            blink->step = -step;
+            info = bngInfoWindow;
+            detail0 = casGetTexture(7);
+            detail1 = casGetTexture(7);
+            label = casGetTexture(7);
+            color = ((u32)(u8)blink->alpha << 24) | 0xFFFFFF;
+            if ((u32)bngState < 2)
+                goto drawBetPrompt;
+            goto updateBanner;
+        }
+    }
+    info = bngInfoWindow;
+    detail0 = casGetTexture(7);
+    detail1 = casGetTexture(7);
+    label = casGetTexture(7);
+    color = ((u32)(u8)blink->alpha << 24) | 0xFFFFFF;
+    if ((u32)bngState < 2) {
+    drawBetPrompt:
+        if (info->state < 2 && bngMaxBetRequest == 0) {
+            drawCmdCreateSprite(label, 12, color, 0.0f, 0.0f, 144.0f, 24.0f, bet->x, bet->y);
+            if (bet->targetY != 128) {
+                drawCmdCreateSprite(detail0, 12, color, 32.0f, 24.0f, 64.0f, 24.0f, 207.0f, 142.0f);
+                drawCmdCreateSprite(detail1, 12, color, 0.0f, 24.0f, 32.0f, 24.0f, 224.0f, 128.0f);
+            }
+        }
+    }
+
+updateBanner:
+
+    if (bngState == 2) {
+        if ((bngBannerMove.y >> 16) < -79)
+            return;
+        menuMoveUpdate(5, &bngBannerMove);
+    } else if ((u32)bngState >= 2) {
+        if (bngState == 11)
+            menuMoveStart(&bngBannerMove, 240, -80, 240, 70, 1, 0, 32);
+        else
+            menuMoveUpdate(5, &bngBannerMove);
+    }
+    if ((bngBannerMove.y >> 16) >= -79)
+        casDrawBanner(1, bngBannerMove.x >> 16, bngBannerMove.y >> 16);
+}
+#else
 INCLUDE_ASM(bngDrawWindows);
+#endif
 
 #ifdef NON_MATCHING
 /* Repeated casGetTexture calls merge with its C body visible; register allocation and render scheduling differ (1847 words differ; 1729/1852 words; 1807 with opaque getter) */
