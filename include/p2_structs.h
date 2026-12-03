@@ -5249,12 +5249,12 @@ typedef struct casSlotLoop_tag {  /* casSlotZallocWork_t.field_8 */
 
 typedef struct casSlotZallocWork_tag {  /* IS ptr 8e6595c, alloc [44] / 8ef7a78, alloc [44] */
     casSlotLoop_t *quakeData;  /* 8 */
-    evtQuakeWork_t *quake;  /* 6 */
+    casSlotLoop_t *quake;  /* 6 */
     casSlotLoop_t *ringPos;  /* 12 */
-    evtQuakeWork_t *payoutNode;  /* 22 */
+    casSlotLoop_t *payoutNode;  /* 22 */
     u8 busy;  /* 4 */
     u8 payoutState;  /* 8 */
-    u8 pad_12[0x1];
+    u8 payoutStarted;
     u8 bonusLayout;
     u8 flag;  /* 4 */
     u8 pad_15[0x1];
@@ -11216,6 +11216,11 @@ typedef struct bngEndWork_tag {
     u8 pad_9[0x3];
 } bngEndWork_t;  /* 0xc */
 
+typedef struct casSlotMainPtrM_tag {
+    s16 symbol;
+    s16 stopOffset;
+} casSlotMainPtrM_t;  /* 0x4 */
+
 typedef struct casSlotMainPtrR_tag {
     s32 pos;  /* 20 */
     s32 speed;  /* 24 */
@@ -11321,16 +11326,21 @@ typedef struct bngUpdateRoundEndWork_tag {
 } bngUpdateRoundEndWork_t;  /* 0x20 */
 
 typedef struct bngCalledBalls_tag {
-    s16 index;  /* 20 */
-    u8 indexUnused[0x2];
     union {
         struct {
-            s32 percent;  /* 4 */
-            u8 percentUnused[0x14];
-            s32 callBuf;  /* 4 */
+            s16 index;  /* 20 */
+            u8 indexUnused[0x2];
+            union {
+                struct {
+                    s32 percent;  /* 4 */
+                    u8 percentUnused[0x14];
+                    s32 callBuf;  /* 4 */
+                };
+                u8 rateInit[0x1C];
+                s32 rates[7];
+            };
         };
-        u8 rateInit[0x1C];
-        s32 rates[7];
+        u32 slotRates[8];
     };
     union {
         struct {

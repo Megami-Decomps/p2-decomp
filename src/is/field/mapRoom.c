@@ -1,17 +1,87 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceVfpu/sceVfpu.h"
 #include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
+
+static inline s32 casSlotMoveBet(s32 amount)
+{
+    pkrCoinCounter_t *coins = casCoinWork->entries;
+    s32 bet = coins[1].value + amount;
+    s32 balance = coins[0].value - amount;
+
+    coins[1].shown = bet;
+    coins[1].remain = 0;
+    coins[0].shown = balance;
+    coins[0].remain = 0;
+    coins[1].value = bet;
+    coins[0].value = balance;
+    return bet;
+}
+
+static inline void casSlotAnimatePayout(s32 amount, s32 maxFrames)
+{
+    pkrCoinCounter_t *win = &casCoinWork->entries[2];
+    s32 value = win->value + amount;
+
+    win->value = value;
+    if (maxFrames > 0) {
+        s32 diff = value - win->shown;
+        s32 frames;
+        if (diff > 0) {
+            win->direction = 1;
+        } else {
+            diff = -diff;
+            win->direction = -1;
+        }
+        frames = diff * 4;
+        frames = frames < maxFrames ? frames : maxFrames;
+        win->frames = frames;
+        win->accum = 0;
+        win->diff = diff;
+        win->remain = frames;
+    } else {
+        win->shown = value;
+        win->remain = 0;
+    }
+}
+
+static inline void casSlotReelStopSound(const casSlotMainPtrM_t *result)
+{
+    if (result->symbol != 0) {
+        sndPlayCasinoSe(0x5203);
+    } else {
+        casSlotMainPtrO_t *lights;
+        s32 index;
+        sndPlayCasinoSe(0x5204);
+        lights = casSlotMainPtrO;
+        index = lights->state;
+        if (index < 9) {
+            if (index >= 0) {
+                lights->lamps[index].frames = 30;
+            }
+            lights->lamps[index + 1].frames = 100;
+            lights->state = index + 1;
+        }
+    }
+}
 
 INCLUDE_ASM(casSlotDrawNumber);
 INCLUDE_ASM(casDrawCoinPanels);
@@ -456,7 +526,693 @@ INCLUDE_ASM(casSlotDraw);
 
 INCLUDE_ASM(casSlotDrawCallback);
 INCLUDE_ASM(casSlotRollSpin);
+
+#ifdef NON_MATCHING
+/* Switch tables in non-data unit, stack spill and scheduling (1345 words differ) */
+void casSlotMainLoop(void)
+{
+    s32 done = 0;
+
+frame:
+    {
+        casSlotZallocWork_t *meter = casSlotZallocWork;
+        u16 shakeTimer = meter->shakeTimer;
+        s16 shakeIndex;
+        s16 meterTarget;
+        u8 busy;
+        casSlotRollSpinWork_t *lamp;
+        pkrCoinCounter_t *counter;
+        casSlotMainPtrR_t *reel;
+        casSlotMainPtrM_t *result;
+        casSlotMainPtrK_t *spin;
+        s32 i;
+
+        if ((s16)shakeTimer <= 0) {
+            busy = 0;
+            if (meter->quake == meter->quakeData) {
+                goto updateMeterPosition;
+            }
+            sndPlayCasinoSe(meter->note);
+            shakeTimer = meter->shakeTimer = 20;
+        }
+        shakeIndex = shakeTimer - 1;
+        meter->shakeTimer = shakeIndex;
+        busy = 1;
+        meter->shakeY = casSlotMainLoopBufF[shakeIndex];
+        if (shakeIndex == 0) {
+            meter->shakeY = 0;
+            meter->quakeData = meter->quakeData->next;
+        }
+updateMeterPosition:
+        meterTarget = meter->state * 21;
+        if (meterTarget != meter->meterPos) {
+            s16 pos = meter->meterPos;
+            busy = 1;
+            meter->meterPos = pos + (pos < meterTarget ? 1 : -1);
+        } else {
+            sndStopCasinoSe(0x520F);
+        }
+        if (meter->flags > 0) {
+            meter->flags -= 2;
+        }
+        meter->busy = busy;
+
+        lamp = casSlotMainPtrO->lamps;
+        for (i = 0; i != 10; i++, lamp++) {
+            s32 frame = lamp->frame;
+            s32 target = lamp->frames;
+            if (frame != target) {
+                if (frame < target) {
+                    frame += 16;
+                    if (frame > target) {
+                        frame = target;
+                    }
+                } else {
+                    frame -= 16;
+                    if (frame < target) {
+                        frame = target;
+                    }
+                }
+                lamp->frame = frame;
+            }
+        }
+
+        counter = casCoinWork->entries;
+        for (i = 4; i != 0; i--, counter++) {
+            if (counter->remain > 0) {
+                s32 accum = counter->accum + counter->diff;
+                s32 frames = counter->frames;
+                counter->remain--;
+                counter->accum = accum;
+                if (accum >= frames) {
+                    s32 step = accum / frames;
+                    if (step == 0) {
+                        step = 1;
+                    }
+                    counter->accum = accum - step * frames;
+                    counter->shown += step * counter->direction;
+                }
+            } else {
+                if (casCoinWork->entries[1].value == 8) {
+                    sndStopCasinoSe(0x5201);
+                }
+                if (i == 2) {
+                    sndStopCasinoSe(0x5207);
+                }
+            }
+        }
+
+        switch (casSlotState) {
+        case 0:
+            if (casUpdateWipe(0) != 0) {
+                break;
+            }
+            casHelpUpdate();
+            if (!casSlotMainLoopFlagG && !casSlotMainLoopFlagF) {
+                if (sysPadCheckTrigger(0x100)) {
+                    if (casCoinWork->entries[1].value < 8) {
+                        sndPlaySe(0, 0);
+                        casSlotMainLoopFlagF = 1;
+                    } else {
+                        goto invalidBet;
+                    }
+                } else if (sysPadCheckTrigger(0x2000) && casCoinWork->entries[1].value < 8) {
+                    casSlotMainPtrN->bannerState = 2;
+                    casSlotRollSpinCountB[0] = 0;
+                    if (casCoinWork->entries[0].value <= 0) {
+                        goto invalidBet;
+                    }
+                    sndPlayCasinoSe(0x5200);
+                    if (casSlotMoveBet(1) >= 8) {
+                        goto startSpin;
+                    }
+                } else if (sysPadCheckTrigger(0x1000) && casCoinWork->entries[1].value < 8) {
+                    if (casCoinWork->entries[0].value < 8 - casCoinWork->entries[1].value) {
+                        goto invalidBet;
+                    }
+                    casSlotMainLoopFlagE = 1;
+                    casSlotMainLoopFlagG = 1;
+                    sndPlayCasinoSe(0x5201);
+                } else if (sysPadCheckTrigger(0x200)) {
+                    if (casCoinWork->entries[1].value <= 0) {
+                        goto invalidBet;
+                    }
+startSpin:
+                    casSlotRollSpin();
+                } else if (sysPadCheckTrigger(0x4000)) {
+                    casSlotMainPtrN->bannerState = 2;
+                    casSlotRollSpinCountB[0] = 0;
+                    if (casCoinWork->entries[1].value > 0) {
+                        sndPlayCasinoSe(0x5200);
+                        casSlotMoveBet(-1);
+                    } else {
+invalidBet:
+                        sndPlaySe(0, 4);
+                    }
+                } else if (!casSlotMainPtrN->flag) {
+                    s16 idle = casSlotRollSpinCountB[0] + 1;
+                    casSlotRollSpinCountB[0] = idle;
+                    if (idle >= 150) {
+                        casSlotMainPtrN->flag = 1;
+                        casSlotMainPtrN->bannerState = 0;
+                        casSlotRollSpinCountB[0] = 0;
+                    }
+                } else {
+                    casSlotRollSpinCountB[0] = 0;
+                }
+            }
+            if (casSlotMainLoopFlagG) {
+                if (casCoinWork->entries[1].value < 8) {
+                    casSlotMoveBet(1);
+                } else {
+                    casSlotMainLoopFlagG = 0;
+                    casSlotRollSpin();
+                }
+            }
+            if (casSlotMainLoopFlagF) {
+                if (casCoinWork->entries[1].value > 0) {
+                    casSlotMoveBet(-1);
+                } else {
+                    casSlotMainLoopFlagF = 0;
+                    casSlotState = 1;
+                }
+            }
+            break;
+
+        case 1:
+            if (casUpdateWipe(1) == 0) {
+                done = 1;
+            }
+            break;
+
+        case 2: {
+            casSlotMainPtrK_t *timing = casSlotMainPtrK;
+            s16 timer = timing->timer;
+            if (timing->forced && timer != (s16)timing->loopTimer && timer == 1) {
+                sndStopCasinoSe(0x5202);
+                sndPlayCasinoSe(0x5205);
+            }
+            if (timer == 0) {
+                casSlotMainPtrO_t *lights;
+                sndStopCasinoSe(0x5202);
+                sndStopCasinoSe(0x5205);
+                lights = casSlotMainPtrO;
+                if (lights->state == 1 || lights->state == 8) {
+                    casSlotState = 3;
+                    lights->bonusOffset = casSlotMainLoopBufC[casCoinWork->entries[0].value % 10];
+                } else {
+                    casSlotState = 3;
+                }
+            }
+            timing->loopTimer = timer;
+            break;
+        }
+
+        case 3: {
+            const s16 *prizes = casSlotMainPtrQ;
+            bngCallWork_t *call = bngCallWork;
+            if (sysPadCheckTrigger(0x8000) || sysPadCheckTrigger(0x1000) ||
+                sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000)) {
+                if (!call->flag) {
+                    call->flag = 1;
+                    if (call->drawValue == 1 && (s16)call->owner >= 9) {
+                        call->owner = 8;
+                    }
+                }
+            }
+            switch (call->drawValue) {
+            case 0: {
+                s16 number = call->number;
+                s16 prize = 0;
+                do {
+                    number++;
+                    call->number = number;
+                    if (number >= casCoinWork->entries[1].value) {
+                        break;
+                    }
+                    prize = prizes[number];
+                } while (prize <= 0);
+                if (prize > 0) {
+                    casSlotAnimatePayout(casSlotPayoutRates[prize - 1], call->flag ? 16 : 120);
+                    sndPlayCasinoSe(0x5207);
+                    call->drawValue = 1;
+                    call->timer = prize;
+                    call->owner = call->flag ? 8 : 64;
+                } else {
+                    bngCallWork_t *work = bngCallWork;
+                    casSlotMainPtrO_t *lights = casSlotMainPtrO;
+                    casSlotZallocWork_t *bonus = casSlotZallocWork;
+                    s32 nextState = 4;
+                    work->drawValue = 0;
+                    work->flag = 0;
+                    work->number = -1;
+                    work->timer = 0;
+                    work->owner = 0;
+                    switch (lights->state) {
+                    case 1:
+                    case 8: {
+                        casSlotLoop_t *node = bonus->ringPos;
+                        bonus->ringPos = node->next;
+                        bonus->note = 0x5209;
+                        node->bonus = lights->bonusOffset;
+                        bonus->quake = bonus->quake->next;
+                        break;
+                    }
+                    case 2:
+                    case 7:
+                        nextState = 5;
+                        break;
+                    case 3: {
+                        casSlotLoop_t *node = bonus->ringPos;
+                        casSlotLoop_t *end = bonus->quake;
+                        s32 count = 3;
+                        do {
+                            node->bonus = 0;
+                            node = node->next;
+                            bonus->ringPos = node;
+                            end = end->next;
+                            bonus->quake = end;
+                        } while (--count);
+                        bonus->note = 0x5208;
+                        break;
+                    }
+                    case 4:
+                        if (bonus->state >= 2) {
+                            bonus->state = 1;
+                            sndPlayCasinoSe(0x520F);
+                        }
+                        break;
+                    case 5:
+                        if (bonus->state < 8) {
+                            bonus->state++;
+                            sndPlayCasinoSe(0x520B);
+                        }
+                        break;
+                    case 6: {
+                        casSlotLoop_t *node = bonus->ringPos;
+                        casSlotLoop_t *end = bonus->quake;
+                        s32 count = 2;
+                        do {
+                            casSlotLoop_t *next = node->next;
+                            node->bonus = 0;
+                            node = next;
+                            bonus->ringPos = next;
+                            end = end->next;
+                            bonus->quake = end;
+                        } while (--count);
+                        bonus->note = 0x5208;
+                        break;
+                    }
+                    }
+                    casSlotState = nextState;
+                    casCoinWork->entries[2].remain = 0;
+                    casCoinWork->entries[2].shown = casCoinWork->entries[2].value;
+                }
+                break;
+            }
+            case 1: {
+                s16 timer = call->owner - 1;
+                if (call->flag) {
+                    if (timer == 7) {
+                        sndPlayCasinoSe(0x520D);
+                    }
+                } else if ((timer & 0xF) == 0xF) {
+                    if (timer & 0x30) {
+                        sndPlayCasinoSe(0x5206);
+                    } else {
+                        sndPlayCasinoSe(0x520D);
+                    }
+                }
+                if (timer <= 0) {
+                    call->drawValue = 0;
+                }
+                call->owner = timer;
+                break;
+            }
+            }
+            break;
+        }
+
+        case 4: {
+            casSlotZallocWork_t *bonus = casSlotZallocWork;
+            u16 *rate = &bngCallWork->timer;
+            casSlotMainPtrO_t *lights = casSlotMainPtrO;
+            bngCalledBalls_t *called = bngCalledBalls;
+            if (bonus->busy) {
+                break;
+            }
+            if (sysPadCheckTrigger(0x8000) || sysPadCheckTrigger(0x1000) ||
+                sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000)) {
+                if (!bonus->flag) {
+                    bonus->flag = 1;
+                    if (bonus->payoutState == 2 && bonus->flags >= 16) {
+                        bonus->flags = 16;
+                    }
+                }
+            }
+            switch (bonus->payoutState) {
+            case 0:
+                bonus->count = 0;
+                bonus->payoutNode = bonus->quake;
+                if (lights->state == 0) {
+                    casSlotAnimatePayout(500, 192);
+                } else if (lights->state == 9) {
+                    casSlotAnimatePayout(50000, 192);
+                } else {
+                    bonus->payoutState = 1;
+                    break;
+                }
+                bonus->flags = 128;
+                sndPlayCasinoSe(0x5207);
+                bonus->payoutState = 3;
+                break;
+            case 1: {
+                s16 count = bonus->count;
+                s16 limit = bonus->state;
+                if (count < limit) {
+                    casSlotLoop_t *node = bonus->payoutNode;
+                    do {
+                        if ((s16)node->bonus > 0) {
+                            s16 prize;
+                            u32 value;
+                            bonus->payoutStarted = 1;
+                            node->flag = 1;
+                            prize = 7 - bonus->payoutNode->bonus;
+                            *rate = prize;
+                            value = casSlotPayoutRates[prize - 1] * casCoinWork->entries[1].value;
+                            called->slotRates[prize - 1] = value;
+                            casSlotAnimatePayout(value, bonus->flag ? 16 : 120);
+                            sndPlayCasinoSe(0x5207);
+                            bonus->payoutState = 2;
+                            bonus->flags = bonus->flag ? 8 : 64;
+                            goto updateReels;
+                        }
+                        count++;
+                        node = node->next;
+                        bonus->payoutNode = node;
+                        bonus->count = count;
+                    } while (count < limit);
+                }
+                if (!bonus->payoutStarted && bonus->bonusLayout && lights->state == 5) {
+                    casSlotAnimatePayout(100000, 192);
+                    bonus->flags = 128;
+                    sndPlayCasinoSe(0x5207);
+                    bonus->payoutState = 3;
+                } else {
+                    bonus->payoutState = 4;
+                }
+                break;
+            }
+            case 2: {
+                s16 timer = bonus->flags;
+                if (bonus->flag) {
+                    if (timer == 7) {
+                        sndPlayCasinoSe(0x520E);
+                    }
+                } else if (timer & 0x10) {
+                    if (timer & 0x30) {
+                        sndPlayCasinoSe(0x520A);
+                    } else {
+                        sndPlayCasinoSe(0x520E);
+                    }
+                }
+                if (timer <= 0) {
+                    casSlotLoop_t *node = bonus->payoutNode;
+                    node->flag = 0;
+                    node->bonus = 0;
+                    j_memcpy(bngCalledBalls->slotRates, casSlotPayoutRates, sizeof(casSlotPayoutRates));
+                    *rate = 0;
+                    bonus->flags = timer;
+                    bonus->payoutState = 1;
+                    bonus->payoutNode = bonus->payoutNode->next;
+                    bonus->count++;
+                } else {
+                    bonus->flags = timer;
+                }
+                break;
+            }
+            case 3: {
+                s16 timer = bonus->flags;
+                if (timer & 0x10) {
+                    if (timer & 0x30) {
+                        sndPlayCasinoSe(0x520A);
+                    } else {
+                        sndPlayCasinoSe(0x520E);
+                    }
+                }
+                lights->lamps[lights->state].frames = bonus->flags & 8 ? 0x30 : 0xB0;
+                if (timer <= 0) {
+                    bonus->payoutState = 4;
+                }
+                bonus->flags = timer;
+                break;
+            }
+            case 4:
+                bonus->payoutState = 0;
+                bonus->flag = 0;
+                bonus->payoutNode = NULL;
+                casCoinWork->entries[2].remain = 0;
+                casCoinWork->entries[2].shown = casCoinWork->entries[2].value;
+                bonus->count = 0;
+                if (bonus->payoutStarted) {
+                    bonus->state = 1;
+                    bonus->payoutStarted = 0;
+                }
+                bonus->bonusLayout = bonus->state == 8;
+                goto finishPayout;
+            }
+            break;
+        }
+
+        case 5: {
+            casSlotZallocWork_t *bonus = casSlotZallocWork;
+            if (bonus->busy) {
+                break;
+            }
+            switch (bonus->payoutState) {
+            case 0:
+                bonus->payoutState = 2;
+                bonus->payoutNode = bonus->quake;
+                bonus->count = 0;
+                /* fall through */
+            case 1: {
+                s16 count = bonus->count;
+                if (count < 8) {
+                    casSlotLoop_t *node = bonus->payoutNode;
+                    do {
+                        s16 level = node->bonus;
+                        if (level > 0) {
+                            bonus->level = level;
+                            bonus->payoutY = count * 16 + 96;
+                            bonus->payoutTimer = 16;
+                            node->flag = 0;
+                            node->bonus = 0;
+                            sndPlayCasinoSe(0x5210);
+                            bonus->payoutState = 2;
+                            goto updateReels;
+                        }
+                        count++;
+                        node = node->next;
+                        bonus->payoutNode = node;
+                        bonus->count = count;
+                    } while (count < 8);
+                }
+                bonus->payoutState = 3;
+                break;
+            }
+            case 2: {
+                s16 timer = bonus->payoutTimer - 1;
+                bonus->payoutTimer = timer;
+                if (timer <= 0) {
+                    bonus->payoutState = 1;
+                    bonus->payoutNode = bonus->payoutNode->next;
+                    bonus->count++;
+                }
+                break;
+            }
+            case 3:
+                bonus->payoutState = 0;
+                bonus->payoutY = 0;
+                bonus->payoutNode = NULL;
+                bonus->count = 0;
+                bonus->payoutTimer = 0;
+                bonus->level = 0;
+                goto finishPayout;
+            }
+            break;
+        }
+
+        case 6: {
+            s32 winnings = casCoinWork->entries[2].value;
+            s32 coins = casCoinWork->entries[0].value;
+            s32 transfer = 1;
+            if (!sysPadCheckHeld(0xF000)) {
+                casSlotMainLoopFlagH[0] = 1;
+            }
+            if (sysPadCheckHeld(0xF000) && casSlotMainLoopFlagH[0]) {
+                s32 digits;
+                for (digits = (winnings - 1) / 10; digits != 0; digits /= 10) {
+                    transfer *= 10;
+                }
+            }
+            winnings -= transfer;
+            coins += transfer;
+            coins = coins < 9999999 ? coins : 9999999;
+            casCoinWork->entries[0].shown = coins;
+            casCoinWork->entries[0].remain = 0;
+            casCoinWork->entries[2].value = winnings;
+            casCoinWork->entries[2].remain = 0;
+            casCoinWork->entries[0].value = coins;
+            casCoinWork->entries[2].shown = winnings;
+            if (winnings <= 0) {
+                sndStopCasinoSe(0x520C);
+                casSlotMainLoopFlagH[0] = 0;
+                casCoinWork->entries[1].value = 0;
+                casCoinWork->entries[1].remain = 0;
+                casCoinWork->entries[1].shown = 0;
+                casSlotState = 7;
+                *casSlotMainPtrP = 45;
+            }
+            break;
+        }
+
+        case 7:
+            if (--*casSlotMainPtrP <= 0) {
+                casSlotMainPtrO_t *lights = casSlotMainPtrO;
+                casSlotMainPtrN_t *banner;
+                lights->state = -1;
+                lights->bonusOffset = 0;
+                lamp = lights->lamps;
+                for (i = 0; i != 10; i++, lamp++) {
+                    lamp->frames = 30;
+                }
+                banner = casSlotMainPtrN;
+                banner->count = -0x5A0000;
+                banner->spriteY = 0x800000;
+                banner->bannerSpeed = 0x120000;
+                banner->extraShown = 0;
+                banner->flag = 1;
+                banner->bannerState = 0;
+                banner->fadeState = 0;
+                banner->bounceDir = 0;
+                banner->dimAlpha = 0;
+                banner->spriteAlpha = 0;
+                if (casCoinWork->entries[0].value > 0 && !*bngResultPanelFlag) {
+                    *bngResultPanelFlag = 1;
+                }
+                casSlotMainLoopFlagE = 0;
+                casSlotState = 0;
+            }
+            break;
+
+        default:
+            done = 1;
+            break;
+        }
+
+        goto updateReels;
+
+finishPayout:
+        if (casCoinWork->entries[2].value > 0) {
+            sndPlayCasinoSe(0x520C);
+            casSlotState = 6;
+        } else {
+            pkrCoinCounter_t *bet = &casCoinWork->entries[1];
+            casSlotState = 7;
+            bet->value = 0;
+            bet->remain = 0;
+            bet->shown = 0;
+            *casSlotMainPtrP = 45;
+        }
+
+updateReels:
+        reel = casSlotMainPtrR;
+        result = casSlotMainPtrM;
+        spin = casSlotMainPtrK;
+        for (i = 0; i != 9; i++, reel++, result++) {
+            switch (reel->state) {
+            case 1:
+                reel->speed += 0x4000;
+                if (reel->speed > 0x100000) {
+                    reel->speed = 0x100000;
+                    reel->state = 2;
+                }
+                break;
+            case 2: {
+                s16 timer = reel->spinTimer - 1;
+                reel->spinTimer = timer;
+                if (timer <= 0) {
+                    reel->state = 3;
+                }
+                break;
+            }
+            case 3:
+                reel->speed -= 0x1000;
+                if (reel->speed <= 0x30000) {
+                    if ((s16)reel->stopDistance > 0) {
+                        reel->state = 4;
+                    } else {
+                        reel->state = 5;
+                        spin->timer--;
+                        casSlotReelStopSound(result);
+                    }
+                }
+                break;
+            case 4: {
+                s16 distance;
+                reel->speed -= 0x1000;
+                if (reel->speed < 0x20000) {
+                    reel->speed = 0x20000;
+                }
+                distance = reel->stopDistance - 1;
+                reel->stopDistance = distance;
+                if (distance <= 0) {
+                    reel->state = 6;
+                    spin->timer--;
+                    casSlotReelStopSound(result);
+                }
+                break;
+            }
+            case 5: {
+                s16 distance = reel->stopDistance;
+                reel->speed = casSlotMainLoopBufE[distance];
+                reel->stopDistance = ++distance;
+                if (distance >= 19) {
+                    reel->stopDistance = 0;
+                    reel->pos &= 0xFFFF0000;
+                    reel->state = 0;
+                }
+                break;
+            }
+            case 6: {
+                s16 distance = reel->stopDistance;
+                reel->speed = casSlotMainLoopBufD[distance];
+                reel->stopDistance = ++distance;
+                if (distance >= 23) {
+                    reel->stopDistance = 0;
+                    reel->pos &= 0xFFFF0000;
+                    reel->state = 0;
+                }
+                break;
+            }
+            }
+            if (reel->state != 0) {
+                reel->pos = (reel->pos + reel->speed) & 0x3FFFFFF;
+            }
+        }
+        sysWaitFrame(0);
+    }
+    if (!done) {
+        goto frame;
+    }
+
+    sysGameWork.delta = casCoinWork->entries[0].value;
+    sysGameWork.jackpot = casCoinWork->entries[3].value;
+}
+#else
 INCLUDE_ASM(casSlotMainLoop);
+#endif
+
 INCLUDE_ASM(casSlotMain);
 INCLUDE_ASM(casHelpFree);
 INCLUDE_ASM(casHelpInit);
