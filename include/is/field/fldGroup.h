@@ -57,7 +57,7 @@ s32 fldObjCheckHitInRange(fldObjHitRange_t *range, SVECTOR *pos);
 s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3);
 void dbgEditorCheckPictureHitProc(u8 *a1, char a2, s32 a3);
 void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1);
-s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3);
+evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3);
 s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 s32 dbgEditorMoveCharaProc(SVECTOR *a1, u8 a2, s32 a3);
 s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);

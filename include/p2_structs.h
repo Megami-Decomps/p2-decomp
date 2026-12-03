@@ -5022,10 +5022,15 @@ typedef union evtFadeWord_tag {
 typedef struct evtFadePair_tag {
     evtFadeWord_t w[2];
 } evtFadePair_t;  /* 0x8 */
+typedef union evtFadePos_tag {
+    SVECTOR pos;
+    struct { s32 xWord, zWord; };
+} evtFadePos_t;
 typedef struct evtInitFadeWork_tag {  /* point x, y, z */
     union {
         evtFadePair_t d0;
         SVECTOR pos;
+        evtFadePos_t coords;
     };
     struct evtInitFadeWork_tag *next;
 } evtInitFadeWork_t;  /* 0xc */
@@ -5057,9 +5062,15 @@ typedef struct evtFadeFile_tag {
     evtFadeFileList_t lists[7];
 } evtFadeFile_t;  /* 0x38, records follow */
 #ifndef P2_EP
-typedef struct evtInitFadeWorkB_tag {
+typedef struct evtHitEndpoints_tag {
     evtInitFadeWork_t *p0;
     evtInitFadeWork_t *p1;
+} evtHitEndpoints_t;
+typedef struct evtInitFadeWorkB_tag {
+    union {
+        struct { evtInitFadeWork_t *p0, *p1; };
+        evtHitEndpoints_t endpoints;
+    };
     evtFadePair_t d8;  /* script id, mask, on; +0xd = kind - 1 */
     u8 flag;
     u8 pad_11[0x3];
@@ -5073,9 +5084,16 @@ typedef struct evtInitFadeWorkC_tag {
     u8 pad_11[0x3];
     struct evtInitFadeWorkC_tag *next;
 } evtInitFadeWorkC_t;  /* 0x18 */
-typedef struct evtInitFadeWorkD_tag {
+typedef struct evtHitRect_tag {
     evtInitFadeWork_t *p0;
-    evtStartScriptsWorkB_t d4;
+    s16 width;
+    s16 depth;
+} evtHitRect_t;
+typedef struct evtInitFadeWorkD_tag {
+    union {
+        struct { evtInitFadeWork_t *p0; evtStartScriptsWorkB_t d4; };
+        evtHitRect_t rect;
+    };
     evtFadePair_t d8;
     u8 flag;
     u8 pad_11[0x3];
@@ -41471,6 +41489,16 @@ typedef struct dbgHitEditMenuWork_tag {
 typedef struct dbgAttrEditMenuWork_tag {
     s16 op;
 } dbgAttrEditMenuWork_t;  /* 0x2 */
+typedef struct dbgModelMenuState_tag {
+    u8 active;
+    u8 unk01[3];
+    s16 displayFlags;
+    s16 displayCursor;
+    s16 rotationMode;
+    s16 rotationCursor;
+    s32 unk0C[2];
+    s32 hitListIndex;
+} dbgModelMenuState_t;  /* 0x18 */
 #endif
 typedef struct mapDrawModelWorkE_tag {
     s16 primCount;

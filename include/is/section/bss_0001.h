@@ -869,7 +869,7 @@ extern u8 D_08E9FA9A[2];
 extern s32 adhocSendSize;
 extern s32 storeHeldWork[2];
 extern s32 D_08E9FB34[6];
-extern s8 dbgModelMenuState[20];
+extern dbgModelMenuState_t dbgModelMenuState;
 extern s32 D_08E9FBBC;
 extern u8 sceSasCoreWork[3616];
 extern s32 errno;

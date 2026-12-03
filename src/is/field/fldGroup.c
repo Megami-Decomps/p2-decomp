@@ -724,7 +724,7 @@ INCLUDE_ASM(fldCreateCharaObjSet);
 
 #ifdef NON_MATCHING
 /* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
-s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
+evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
 {
     evtInitFadeWorkB_t *next;
     evtFadeWork_t *fade;
@@ -754,7 +754,7 @@ s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
         }
     }
     next->flag = 1;
-    return (s32)next;
+    return next;
 }
 #else
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);
