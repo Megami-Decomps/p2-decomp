@@ -1138,12 +1138,10 @@ void menuWinSetDraw(s32 index, void (*draw)(menuWin_t *))
 INCLUDE_ASM(menuWinSetActive);
 INCLUDE_ASM(menuWinCheckOpen);
 
-#ifdef NON_MATCHING
-/* 5 of 24 words differ: do-while matches shape; lui/addiu order of table and cursor swapped, bnel operands swapped */
 void menuWinUpdateAll(void)
 {
+    menuWin_t *end = &menuWinTable[6];
     menuWin_t *win = menuWinTable;
-    menuWin_t *end = (menuWin_t *)&menuWinCursor;
 
     do {
         if (win->active != 0) {
@@ -1152,12 +1150,9 @@ void menuWinUpdateAll(void)
             }
         }
         win++;
-    } while (win != end);
+    } while (end != win);
     menuWinUpdateMap();
 }
-#else
-INCLUDE_ASM(menuWinUpdateAll);
-#endif
 
 INCLUDE_ASM(menuHideSubPanel);
 INCLUDE_ASM(menuDialogSetMessageOnly);
