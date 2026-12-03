@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
@@ -17,11 +18,49 @@
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void fldPlayerInputDirection(s32 dir)
+{
+    s32 facing = (fldLocation.dir + dir) & 7;
+    s32 previous = cmbPlayerSprPos.fldPlayerDir;
+
+    if (previous != facing) {
+        s32 diff = facing - previous;
+        s32 turn = diff > -diff ? diff : -diff;
+        s32 oppositeTurn = 8 - turn;
+        s32 sign = diff > 0 ? 1 : -1;
+
+        if ((u32)(diff + 3) >= 7)
+            sign = -sign;
+        turn = turn < oppositeTurn ? turn : oppositeTurn;
+        if (sign == fldTurnSign || fldTurnSign == 0) {
+            fldTurnAngle += turn * 8;
+        } else {
+            s32 angle = turn * 8;
+
+            if (angle == fldTurnAngle) {
+                fldTurnAngle = 0;
+                fldPlayerTurnTarget[0] = (fldPlayerTurnTarget[0] + 256) & 0xE00;
+                sign = 0;
+            } else if (fldTurnAngle < angle) {
+                fldTurnAngle = angle - fldTurnAngle;
+            } else {
+                fldTurnAngle -= angle;
+                sign = -sign;
+            }
+        }
+        fldTurnSign = sign;
+        cmbPlayerSprPos.fldPlayerDir = facing;
+    }
+    cmbPlayerSprPos.cmbPlayerSprFlags |= 0x80000100 | dir;
+    cmbPlayerSprPos.cmbPlayerSprDir = dir;
+}
 
 static inline u32 fldSetupFloorFlagSet(u16 id)
 {
@@ -1805,7 +1844,133 @@ INCLUDE_ASM(fldWaitFrames);
 INCLUDE_ASM(fldLoadMap);
 INCLUDE_ASM(fldWarp);
 INCLUDE_ASM(fldWarpFade);
+
+#ifdef NON_MATCHING
+/* 649 words differ (867 vs 874 total): layout and scheduling/register allocation across eight inlined direction branches; turn-target symbol is split */
+void fldPlayerInput(s32 movementOnly)
+{
+    enum {
+        KEY_UP = 2,
+        KEY_DOWN = 3,
+        KEY_LEFT = 4,
+        KEY_RIGHT = 5,
+        KEY_RUN = 7,
+    };
+    char *keys = btlPadKeyState;
+    s32 right;
+    s32 left;
+
+    if (!movementOnly) {
+        if (sysPadCheckTrigger(0x1000)) {
+            cmbResetPlayerSpr();
+            cmbExitPending = 1;
+            return;
+        }
+        if (sysPadCheckTrigger(0x8000)) {
+            u8 map = fldLocation.map;
+
+            if (map != 3 && map != 20 && map != 31 && (map != 5 || !(sysGameWork.flags[8] & 0x40000000))) {
+                cmbResetPlayerSpr();
+                cmbExitPending = 2;
+                return;
+            }
+        }
+    }
+
+    if ((u32)sysPadGetAnalogX() < 80 || (u32)sysPadGetAnalogX() >= 177 ||
+        (u32)sysPadGetAnalogY() < 80 || (u32)sysPadGetAnalogY() >= 177) {
+        if (sysPadGetAnalogX() == 0 || sysPadGetAnalogX() == 255 || sysPadGetAnalogY() == 0 || sysPadGetAnalogY() == 255)
+            keys[KEY_RUN] |= 1;
+        keys[KEY_UP] &= ~1;
+        keys[KEY_DOWN] &= ~1;
+        keys[KEY_LEFT] &= ~1;
+        keys[KEY_RIGHT] &= ~1;
+        if ((u32)sysPadGetAnalogX() < 80)
+            keys[KEY_LEFT] |= 1;
+        else if ((u32)sysPadGetAnalogX() >= 177)
+            keys[KEY_RIGHT] |= 1;
+        if ((u32)sysPadGetAnalogY() < 80)
+            keys[KEY_UP] |= 1;
+        else if ((u32)sysPadGetAnalogY() >= 177)
+            keys[KEY_DOWN] |= 1;
+    }
+
+    if (keys[KEY_RUN] & 1) {
+        cmbPlayerSprPos.runState = 1;
+        cmbPlayerSprPos.cmbPlayerSprFlags |= 0x200;
+        fldPlayerMoveMode = 1;
+    } else {
+        cmbPlayerSprPos.runState = 0;
+        cmbPlayerSprPos.cmbPlayerSprFlags &= ~0x200;
+        fldPlayerMoveMode = 0;
+    }
+
+    right = keys[KEY_RIGHT] & 1;
+    if (right) {
+        if (keys[KEY_UP] & 1) {
+            s16 step = fldPlayerMoveParamTable[fldPlayerMoveMode + 3];
+
+            fldInitPlayerValueB.move.vector.vx += step;
+            fldInitPlayerValueB.move.vector.vz += step;
+            fldPlayerInputDirection(1);
+            goto updateTurn;
+        }
+        if (keys[KEY_DOWN] & 1) {
+            s16 step = fldPlayerMoveParamTable[fldPlayerMoveMode + 3];
+
+            fldInitPlayerValueB.move.vector.vx += step;
+            fldInitPlayerValueB.move.vector.vz -= step;
+            fldPlayerInputDirection(3);
+            goto updateTurn;
+        }
+    }
+    left = keys[KEY_LEFT] & 1;
+    if (!left) {
+        if (keys[KEY_UP] & 1) {
+            fldInitPlayerValueB.move.vector.vz += fldPlayerMoveParamTable[fldPlayerMoveMode];
+            fldPlayerInputDirection(0);
+            goto updateTurn;
+        }
+    } else {
+        if (keys[KEY_DOWN] & 1) {
+            s16 step = fldPlayerMoveParamTable[fldPlayerMoveMode + 3];
+
+            fldInitPlayerValueB.move.vector.vx -= step;
+            fldInitPlayerValueB.move.vector.vz -= step;
+            fldPlayerInputDirection(5);
+            goto updateTurn;
+        }
+        if (keys[KEY_UP] & 1) {
+            s16 step = fldPlayerMoveParamTable[fldPlayerMoveMode + 3];
+
+            fldInitPlayerValueB.move.vector.vx -= step;
+            fldInitPlayerValueB.move.vector.vz += step;
+            fldPlayerInputDirection(7);
+            goto updateTurn;
+        }
+    }
+    if (keys[KEY_DOWN] & 1) {
+        fldInitPlayerValueB.move.vector.vz -= fldPlayerMoveParamTable[fldPlayerMoveMode];
+        fldPlayerInputDirection(4);
+    } else if (right) {
+        fldInitPlayerValueB.move.vector.vx += fldPlayerMoveParamTable[fldPlayerMoveMode];
+        fldPlayerInputDirection(2);
+    } else if (left) {
+        fldInitPlayerValueB.move.vector.vx -= fldPlayerMoveParamTable[fldPlayerMoveMode];
+        fldPlayerInputDirection(6);
+    }
+
+updateTurn:
+    fldCheckTurnInput();
+    if (cmbPlayerSprPos.runState == 2) {
+        fldPlayerMoveMode = 0;
+        cmbPlayerSprPos.runState = 0;
+    }
+}
+#else
 INCLUDE_ASM(fldPlayerInput);
+#endif
+
 INCLUDE_ASM(cmbUpdatePlayerMove);
 INCLUDE_ASM(cmbUpdatePlayerFrame);
 INCLUDE_ASM(sysModeFieldInit);
