@@ -2,7 +2,8 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcHeartfeltPrayer.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillHeartfeltPrayer);
 
@@ -31,32 +32,22 @@ s32 efcHeartfeltPrayerInitModel(efcHeartfeltPrayerModel_t *a1)
 INCLUDE_ASM(efcHeartfeltPrayerInitModel);
 #endif
 
-#ifdef NON_MATCHING
-/* 27 of 52 words differ: 27 (13 reg): Hex-Rays v3 form (cur = slot, cur = Slot reload at end of the if, pool = cur->pool after) gives retail's move v0,v1 shape (36 without); left: sys a3 vs a2, cur t0 vs v0, lui order SysCopy/Sys */
 s32 efcHeartfeltPrayerHitMain(efcSys_t *sys)
 {
-    efcSlot_t *slot = sys->slotCur;
-    efcSlot_t *cur;
-
     efcHeartfeltPrayerSysCopy = sys;
-    efcHeartfeltPrayerSlotCopy = slot;
-    cur = slot;
-    efcHeartfeltPrayerSlot = slot;
+    efcHeartfeltPrayerSlotCopy = sys->slotCur;
+    efcHeartfeltPrayerSlot = sys->slotCur;
     efcHeartfeltPrayerSys = sys;
-    if (slot->frame == 0) {
-        sys->alloc(36);
+    if (efcHeartfeltPrayerSlot->frame == 0) {
+        efcHeartfeltPrayerSys->alloc(36);
         efcHeartfeltPrayerHitPool = efcHeartfeltPrayerSlot->pool;
         utlPoolInit(efcHeartfeltPrayerHitPool, 1, 20, efcHeartfeltPrayerInitModel, efcHeartfeltPrayerUpdateModel);
         utlPoolAlloc(efcHeartfeltPrayerHitPool);
         efcHeartfeltPrayerSys->playSe(0);
-        cur = efcHeartfeltPrayerSlot;
     }
-    efcHeartfeltPrayerHitPool = cur->pool;
+    efcHeartfeltPrayerHitPool = efcHeartfeltPrayerSlot->pool;
     utlPoolUpdate(efcHeartfeltPrayerHitPool);
     return utlPoolCount(efcHeartfeltPrayerHitPool);
 }
-#else
-INCLUDE_ASM(efcHeartfeltPrayerHitMain);
-#endif
 
 INCLUDE_ASM(efcHeartfeltPrayerUpdateModel);
