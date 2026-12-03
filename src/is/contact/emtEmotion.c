@@ -2,6 +2,7 @@
 #include "battle/btlAct.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(emtInitTaskPool);
@@ -36,8 +37,6 @@ void emtUpdateTasksNopB(void)
 {
 }
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: gap closed; only diff: &emtTaskPool[8] vs retail emtTaskSpeed, same address 0x08CFCAA0 (check compares names); likely prx match */
 void emtClearTaskPool(void)
 {
     emtTask_t *task;
@@ -52,9 +51,6 @@ void emtClearTaskPool(void)
     }
     comTaskList = NULL;
 }
-#else
-INCLUDE_ASM(emtClearTaskPool);
-#endif
 
 INCLUDE_ASM(emtFreeTasks);
 INCLUDE_ASM(emtCheckTasksActive);
