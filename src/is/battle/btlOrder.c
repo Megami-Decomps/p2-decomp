@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgm.h"
 #include "battle/btlCmdMenu.h"
@@ -7,14 +8,132 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "camp/cmpTop.h"
 #include "dungeon/cmbMap.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+#ifdef NON_MATCHING
+static inline s16 btlResultExpWinSlideY(s32 y, s32 percent)
+{
+    if (y < 58)
+        return 58 - percent * (58 - y) / 100;
+    if (y > 58)
+        return 58 + percent * (y - 58) / 100;
+    return y;
+}
+
+static inline void btlResultExpWinDrawLayout(const btlResultExpSprite_t *layout, s32 pic, u32 layer,
+                                             s16 x, s16 y, u16 percent)
+{
+    s16 height = layout->height * percent / 100;
+    s16 posY = btlResultExpWinSlideY(y + layout->offsetY, percent);
+
+    drawCmdCreateSpriteRotAt(pic, layer, -1, layout->u, layout->v, layout->width, layout->height,
+                             x + layout->offsetX, posY, layout->width, height);
+}
+
+static inline void btlResultExpWinDrawDigit(u32 layer, u8 digit, s16 x, s16 y, s32 height)
+{
+    drawCmdCreateSpriteRotAt(45, layer, -1, digit * 8, 0.0f, 8.0f, 12.0f, x, y, 8.0f, height);
+}
+
+static inline void btlResultExpWinDrawDigits(u32 layer, const char *digits, s32 count, s16 x, s16 y,
+                                             s32 height, s32 showZero, s32 started)
+{
+    s32 i;
+
+    for (i = 0; i != count; i++, x += 8) {
+        u8 digit = digits[-i];
+        if (!started && !digit) {
+            if (!showZero || i != count - 1)
+                continue;
+        }
+        btlResultExpWinDrawDigit(layer, digit, x, y, height);
+        started = 1;
+    }
+}
+
+static inline void btlResultExpWinDrawMoney(u32 layer, s16 x, s16 y, u16 percent)
+{
+    s32 height;
+    u32 money = btlResultWork->totalMoney;
+    s16 posY = btlResultExpWinSlideY(y + 2, btlResultWork->percent);
+    const char *digits = sysSplitDigits(money);
+
+    height = percent * 12 / 100;
+    if (money >= 1000000) {
+        btlResultExpWinDrawDigits(layer, digits + 8, 3, x, posY, height, 0, 0);
+        drawCmdCreateSpriteRotAt(45, layer, -1, 168.0f, 0.0f, 8.0f, 12.0f, (s16)(x + 23), posY, 8.0f, height);
+        btlResultExpWinDrawDigits(layer, digits + 5, 3, x + 29, posY, height, 0, 1);
+        drawCmdCreateSpriteRotAt(45, layer, -1, 168.0f, 0.0f, 8.0f, 12.0f, (s16)(x + 52), posY, 8.0f, height);
+        btlResultExpWinDrawDigits(layer, digits + 2, 3, x + 58, posY, height, 0, 1);
+    } else if (money >= 1000) {
+        btlResultExpWinDrawDigits(layer, digits + 5, 3, x + 29, posY, height, 0, 0);
+        drawCmdCreateSpriteRotAt(45, layer, -1, 168.0f, 0.0f, 8.0f, 12.0f, (s16)(x + 52), posY, 8.0f, height);
+        btlResultExpWinDrawDigits(layer, digits + 2, 3, x + 58, posY, height, 0, 1);
+    } else {
+        btlResultExpWinDrawDigits(layer, digits + 2, 3, x + 58, posY, height, 1, 0);
+    }
+}
+
+static inline void btlResultExpWinDrawItem(u32 layer, s16 x, s16 y, u16 percent)
+{
+    s32 flags = btlResultWork->flags;
+    char *name;
+    s32 icon;
+    s32 len;
+    s32 nameX;
+
+    if (flags < 0x1000)
+        name = datGetName(12, flags & 0xFFF);
+    else if (flags < 0x2000)
+        name = datGetName(8, flags & 0xFFF);
+    else if (flags < 0x3000)
+        name = datGetName(6, flags & 0xFFF);
+    else if (flags < 0x4000)
+        name = datGetName(10, flags & 0xFFF);
+    else
+        return;  /* Result items use one of the four name tables above. */
+
+    icon = btlResultGetItemTypeIcon(btlResultWork->flags);
+    for (len = 0; len < 10; len++) {
+        if ((u8)name[len * 2] == 0xFF && (u8)name[len * 2 + 1] == 0xFF)
+            break;
+    }
+    nameX = x - len * 14;
+    fontDrawIconStr(name, nameX + 466, btlResultExpWinSlideY(y, btlResultWork->percent),
+                    14, 14, layer, -1, -1, 10, 100, percent);
+    if (icon != 0xFF) {
+        btlResultDrawExpBar(icon, nameX + 446, btlResultExpWinSlideY(y, btlResultWork->percent),
+                          layer, -1, 100, percent);
+    }
+}
+
+static inline void btlResultExpWinDrawLevel(btlResultRow_t *row, s16 x, s16 y)
+{
+    const char *digits = sysSplitDigits(row->level);
+    s32 i;
+    s32 started = 0;
+    s32 posX = x + 203;
+
+    for (i = 1; i >= 0; i--) {
+        u8 digit = digits[i];
+        if (digit || started || i == 0) {
+            drawCmdCreateSprite(129, 25, 0xFF25FF7E, digit * 13, 0.0f, 13.0f, 15.0f, posX, y);
+            posX += 13;
+            started = 1;
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM(btlFreeBnpEntrySet);
 INCLUDE_ASM(btlFreeBnpEntryCalcB);
@@ -856,7 +975,151 @@ INCLUDE_ASM(btlResultCountExp);
 INCLUDE_ASM(btlResultUpdateLevelUp);
 INCLUDE_ASM(btlResultExpWinUpdateCount);
 INCLUDE_ASM(btlResultExpWinUpdateOpen);
+
+#ifdef NON_MATCHING
+/* Expanded draw-loop block layout, register scheduling, and literal relocations (1761 words differ; 1756 vs 1782 words). */
+void btlResultExpWinDraw(menuWin_t *win)
+{
+    btlResultWork_t *work = btlResultWork;
+    s32 i;
+    u32 layer;
+    s32 timer;
+
+    if (!work->drawCmd)
+        return;
+
+    work->resultExpWinCount++;
+    if (sysGetFrameInterval())
+        btlResultWork->resultExpWinCount++;
+    work = btlResultWork;
+    timer = work->expWinTimer + 3;
+    work->expWinTimer = timer;
+    if (timer > 24)
+        work->expWinTimer = 24;
+
+    menuDrawRect(27, 0, 0, 480, 272, 0x80000000, 0x80000000, 0x80000000, 0x80000000);
+
+    /* Total experience, money, and the item reward occupy three animated strips. */
+    for (i = 0, layer = 27; i != 3; i++, layer -= 3) {
+        s16 x = btlResultWork->totalSlides[i].x >> 16;
+        s16 y = btlResultWork->totalSlides[i].y >> 16;
+        u16 percent = btlResultWork->percent;
+        u16 currentPercent;
+        s16 lineY;
+
+        menuDrawRect(layer, x, btlResultExpWinSlideY(y, percent), 351, percent * 16 / 100,
+                     0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        currentPercent = btlResultWork->percent;
+        menuDrawRect(layer, x + 351, btlResultExpWinSlideY(y, currentPercent), 129, currentPercent * 16 / 100,
+                     0xCC000000, 0xCC000000, 0xCC1010D8, 0xCC1010D8);
+        btlResultExpWinDrawLayout(&btlResultExpWinDrawValueB[0], btlResultWork->resultExpWinValue,
+                                  layer, x, y, btlResultWork->percent);
+        btlResultExpWinDrawLayout(&btlResultExpWinDrawValueB[i + 1], btlResultWork->resultExpWinValue,
+                                  layer, x, y, btlResultWork->percent);
+        if (i == 1) {
+            btlResultExpWinDrawLayout(&btlResultExpWinDrawValueB[4], 49, layer, x, y, btlResultWork->percent);
+        }
+        lineY = btlResultExpWinSlideY(y - 1, btlResultWork->percent);
+        menuDrawLine(layer, x, lineY, x + 480, lineY, 0xCC1010D8, 0xCC1010D8);
+        lineY = btlResultExpWinSlideY(y + 16, btlResultWork->percent);
+        menuDrawLine(layer, x, lineY, x + 480, lineY, 0xCC1010D8, 0xCC1010D8);
+
+        if (i == 0) {
+            s16 numY = btlResultExpWinSlideY(y + 2, btlResultWork->percent);
+            const char *digits = sysSplitDigits(btlResultWork->totalExp);
+            btlResultExpWinDrawDigits(layer, digits + 8, 9, x + 394, numY, percent * 12 / 100, 1, 0);
+        } else if (i == 1) {
+            btlResultExpWinDrawMoney(layer, x + 384, y, percent);
+        } else if (i == 2) {
+            btlResultExpWinDrawItem(layer, x, y, percent);
+        }
+    }
+
+    /* Draw each party member's result over the totals. */
+    work = btlResultWork;
+    for (i = 0; i < work->rowCount; i++, work = btlResultWork) {
+        s16 x = work->rowSlides[i].x >> 16;
+        s16 y = work->rowSlides[i].y >> 16;
+        s32 portrait[7] = { 22, 25, 23, 24, 27, 26, 28 };
+        btlResultRow_t *row = &work->row[i];
+        btlPartyRec_t *member = work->members[i];
+        const btlResultExpSprite_t *layout;
+        s32 icon;
+        const char *digits;
+
+        row->count++;
+        if (sysGetFrameInterval())
+            row->count++;
+        if (row->count >= 120)
+            row->count = 0;
+
+        menuDrawLineDstAlphaDraw(26, x, y, 89, 17, 0xFF3C38D7, 0xFF3C38D7, 0xFF3C38D7, 0xFF3C38D7);
+        menuDrawFrameDstAlpha(25, x, y, 168, 17, 0xFF1E1AB9);
+        menuDrawLineDstAlpha(25, x + 89, y, x + 89, y + 17, 0xFF1E1AB9, 0xFF1E1AB9);
+        menuDrawFrameDstAlpha(25, x, y + 17, 400, 4, 0xFF1E1AB9);
+        menuDrawLineDstAlphaDraw(26, x, y + 18, 401, 2, 0xFF303030, 0xFF303030, 0xFF303030, 0xFF303030);
+        menuDrawLineDstAlphaDraw(26, x, y + 20, 401, 1, 0xFF212121, 0xFF212121, 0xFF212121, 0xFF212121);
+        menuDrawLineDstAlphaDraw(26, x + 169, y, 232, 18, 0x4D3C38D7, 0x4D3C38D7, 0x4D3C38D7, 0x4D3C38D7);
+
+        layout = &btlResultExpWinPosTable[0];
+        drawCmdCreateSpriteDstAlpha(btlResultWork->resultExpWinValue, 24, -1,
+                                   layout->u, layout->v, layout->width, layout->height,
+                                   x + layout->offsetX, y + layout->offsetY);
+        layout = &btlResultExpWinPosTable[1];
+        drawCmdCreateSpriteDstAlpha(btlResultWork->resultExpWinValue, 24, -1,
+                                   layout->u, layout->v, layout->width, layout->height,
+                                   x + layout->offsetX, y + layout->offsetY);
+        fontDrawStr(btlGetUnitName(member->id), x + 6, y + 1, 14, 14, 24, 0xFF080A75, -1, 10);
+        icon = (u8)member->id;
+        if (icon == 2 && menuGetBattlePartyStatusSetValueGet())
+            icon = 7;
+        drawCmdCreateSprite(58 + portrait[icon - 1], 24, -1, 0.0f, 0.0f, 78.0f, 16.0f, x + 90, y + 1);
+        menuDrawRect(27, x + 90, y + 1, 78, 16, 0xFF03012E, 0xFF03012E, 0xFF03012E, 0xFF03012E);
+
+        digits = sysSplitDigits(row->expLeft >> 8);
+        btlResultExpWinDrawDigits(26, digits + 8, 9, x + 327, y + 3, 12, 1, 0);
+        menuDrawRect(26, x + 1, y + 18, row->barWidth, 3, 0xFF008ECC, 0xFF9DE7FF, 0xFF008ECC, 0xFF9DE7FF);
+        if (row->state <= 0) {
+            s32 startX = row->barWidth - 7;
+            s32 alpha;
+            f32 spriteX = x + (startX > -4 ? startX : -4);
+            f32 spriteY = y + 13;
+
+            drawCmdCreateSprite(8, 25, -1, 0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY);
+            if (row->count < 40)
+                alpha = row->count * 255 / 40;
+            else if (row->count < 80)
+                alpha = 255;
+            else
+                alpha = (120 - row->count) * 255 / 40;
+            drawCmdCreateSprite(8, 24, -1, 0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY);
+            btlFreeBnpEntrySet(drawCmdCreateSprite(8, 24, ((u32)(u8)alpha << 24) | 0xFFFFFF,
+                                                  0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY));
+        }
+        if (row->scale) {
+            drawCmdCreateSpriteRotAt(btlResultWork->pics, 22, -1, 0.0f, 0.0f, 409.0f, 13.0f,
+                                     x + (409 - row->scale) / 2 - 4, y + 13, row->scale, 13.0f);
+        }
+        if (row->alpha) {
+            drawCmdCreateSpriteDstAlpha(104, 17, row->color, 0.0f, 40.0f, 56.0f, 16.0f,
+                                       x + row->value - 4, y - 14);
+            if (row->value == 0) {
+                u32 tick = btlResultWork->resultExpWinCount;
+                drawCmdCreateSpriteDstAlpha(104, 17, 0x4CFFFFFF, 0.0f, 40.0f, 56.0f, 16.0f, x - 4,
+                                           (s32)(y - 14 + btlResultExpWinWaveTable[(tick % 40) / 10]));
+            }
+            btlResultExpWinDrawLevel(row, x, y);
+        } else {
+            btlResultExpWinDrawLevel(row, x, y);
+        }
+    }
+
+    menuDrawHelpBarPlain(btlResultExpWinHelpLabel, 0, 0, lit_SSym_08c2251c);
+    drawButtonPrompt(20, 431, 6, 24);
+}
+#else
 INCLUDE_ASM(btlResultExpWinDraw);
+#endif
 
 void btlResultStatWinOpen(void)
 {

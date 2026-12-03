@@ -2864,14 +2864,19 @@ typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
     s32 resultExpWinCount;  /* 6 */
     btlResultRow_t row[5];     /* 0x30 */
     s32 rowCount;  /* 0x134 member count */
-    u8 pad_138[0xa0];
-    s32 expWinX;  /* 1 */
-    s32 expWinY;  /* 1 */
-    s32 valueJ;  /* 1 */
-    s32 valueK;  /* 1 */
-    s32 valueL;  /* 1 */
-    s32 valueM;  /* 1 */
-    u8 pad_1f0[0x48];
+    btlSlide_t rowSlides[5];  /* 0x138 */
+    union {
+        btlSlide_t totalSlides[3];  /* 0x1d8 */
+        struct {
+            s32 expWinX;  /* 1 */
+            s32 expWinY;  /* 1 */
+            s32 valueJ;  /* 1 */
+            s32 valueK;  /* 1 */
+            s32 valueL;  /* 1 */
+            s32 valueM;  /* 1 */
+            u8 pad_1f0[0x48];
+        };
+    };
     u16 percent;  /* 15 */
     u8 pad_23a[0x4];
     s16 resultStatWinValueG;  /* 9 */
@@ -2896,8 +2901,10 @@ typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
     s16 resultStatWinValueP;  /* 1 */
     u8 pad_2c0[0x2];
     s16 resultStatWinValueQ;  /* 1 */
-    u8 pad_2c4[0x40];
-    struct drawCmd_tag * drawCmd;  /* 1 */
+    u8 pad_2c4[0x18];
+    s32 memberBattleIndex[5];  /* 0x2dc */
+    struct btlPartyRec_tag *members[5];  /* 0x2f0 */
+    s32 drawCmd;  /* enable flag at 0x304 */
     u8 pad_308[0x4];
     s32 valueZ;  /* 4 */
     s32 resultGiveExpValue;  /* 5 */
