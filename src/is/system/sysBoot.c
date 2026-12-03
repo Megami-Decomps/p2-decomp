@@ -263,15 +263,10 @@ void sysSetSysFlag2(s32 id)
 INCLUDE_ASM(sysSetSysFlag2);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 19 words differ: 3 words differ: asm adds 0x80 to the index then loads at +0x100; folded constant 0x180 gives addiu 384 (not 128), pointer and local forms tried */
 void sysSetSysFlag3(s32 id)
 {
-  sysFlags.data[0x180 + id / 8] |= 1 << (id % 8);
+    sysFlags.systemFlags23[0x80 + id / 8] |= 1 << (id % 8);
 }
-#else
-INCLUDE_ASM(sysSetSysFlag3);
-#endif
 
 #ifdef NON_MATCHING
 /* 17 of 19 words differ: 17 words differ: the compiler schedules the sign and shift code (sra, movz) before the lui; the read-modify-write forms (&=, = a & b) gave the same order. Check forms match (sysCheckSysFlag1 at 0x80) so the store path is the cause */
