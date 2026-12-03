@@ -4,6 +4,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
@@ -1192,20 +1193,46 @@ wrapToLast:
 INCLUDE_ASM(dbgMmpUpdate);
 #endif
 
-static inline __attribute__((always_inline)) void dbgMenuDrawDungeonNumber(void)
-{
-    drawCmdCreateSpriteRecWork_t glyph;
+typedef struct dbgMenuGlyphWork {
     char text[4];
+    drawCmdCreateSpriteRecWork_t glyph;
+} dbgMenuGlyphWork_t;
 
+static inline void dbgMenuFormatHex(char *text, u32 index)
+{
+    text[0] = (index >> 8) & 15;
+    if (text[0] < 10) {
+        text[0] += '0';
+    } else {
+        text[0] += 'A' - 10;
+    }
+    text[1] = (index >> 4) & 15;
+    if (text[1] < 10) {
+        text[1] += '0';
+    } else {
+        text[1] += 'A' - 10;
+    }
+    text[2] = index & 15;
+    if (text[2] < 10) {
+        text[2] += '0';
+    } else {
+        text[2] += 'A' - 10;
+    }
+    text[3] = '\0';
+}
+
+static inline __attribute__((always_inline)) void dbgMenuDrawDungeonNumber(dbgMenuGlyphWork_t *work)
+{
     if (dbgMenuActive.fileIndex < 0) {
         dbgMenuActive.fileIndex = 44;
     } else if (dbgMenuActive.fileIndex >= 45) {
         dbgMenuActive.fileIndex = 0;
     }
-    dbgDungeonText(lit_SDNGNO_08c16188, 204.0f, 116.0f, 0, &glyph);
-    dbgDungeonText(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
-    dbgEventBgDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
-    dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
+    dbgDungeonText(lit_SDNGNO_08c16188, 204.0f, 116.0f, 0, &work->glyph);
+    dbgDungeonText(lit_SSym_08c16160, 220.0f, 132.0f, 0, &work->glyph);
+    dbgMenuFormatHex(work->text, dbgMenuActive.fileIndex);
+    dbgEventBgDrawTextTo(work->text, 228.0f, 132.0f, &work->glyph);
+    dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &work->glyph);
 }
 
 INCLUDE_DATA(lit_JtblMenuUpdate_08bed774);
@@ -1248,9 +1275,11 @@ INCLUDE_DATA(lit_F252_08c11880);
 INCLUDE_DATA(lit_F228_08c11884);
 
 #ifdef NON_MATCHING
-/* Two external jump tables, literal relocations, and glyph loop layout/stack allocation (1993 positional words differ; 2035 vs. 2072 total) */
+/* 1840 positional code diffs: glyph loop layout, dispatch scheduling and literal pools (2068 words vs. 2072) */
 void dbgMenuUpdate(void)
 {
+    dbgMenuGlyphWork_t glyphWork;
+
     if (dbgMenuActive.active != 0) {
         switch (dbgMenuActive.active) {
         case 2:
@@ -1259,13 +1288,13 @@ void dbgMenuUpdate(void)
                 drawFadeWait();
             }
             break;
-        case 4:
-            dbgMenuUpdateLoad();
-            break;
         case 5:
             if (!dbgTimUpdate()) {
                 dbgMenuActive.active = 0;
             }
+            break;
+        case 4:
+            dbgMenuUpdateLoad();
             break;
         case 6:
             if (sysPadCheckTrigger(0x2000)) {
@@ -1325,7 +1354,7 @@ void dbgMenuUpdate(void)
             } else if (sysPadCheckTriggerBits(0x20)) {
                 dbgMenuActive.fileIndex++;
             }
-            dbgMenuDrawDungeonNumber();
+            dbgMenuDrawDungeonNumber(&glyphWork);
             break;
         case 8:
             if (!dbgEventSelect()) {
@@ -1358,14 +1387,7 @@ void dbgMenuUpdate(void)
             break;
         case 18:
             if (dbgDungeonViewUpdateFlagB) {
-                if (!fldDebugPosSelect()) {
-                    fldLeaveMap(1);
-                    drawFadeInBlack(16);
-                    drawFadeWait();
-                    drawFreeScenePictures();
-                    dbgDungeonViewUpdateFlagB = 0;
-                }
-                return;
+                goto updateDungeonPosition;
             }
             if (sysPadCheckTrigger(0x2000)) {
                 dbgDungeonEntry_t *entry = &dbgDungeonTable[dbgMenuActive.fileIndex];
@@ -1381,7 +1403,7 @@ void dbgMenuUpdate(void)
             } else if (sysPadCheckTriggerBits(0x20)) {
                 dbgMenuActive.fileIndex++;
             }
-            dbgMenuDrawDungeonNumber();
+            dbgMenuDrawDungeonNumber(&glyphWork);
             break;
         case 19:
             dbgEditorUpdate();
@@ -1537,9 +1559,8 @@ void dbgMenuUpdate(void)
         dbgDrawStr("LOG OFF", 120.0f, 96.0f);
     }
     if (dbgMenuFlag) {
-        char text[4];
-
-        dbgEventBgDrawHex(text, dbgMenuSpriteIndex, 160.0f, 8.0f);
+        dbgMenuFormatHex(glyphWork.text, dbgMenuSpriteIndex);
+        dbgEventBgDrawTextTo(glyphWork.text, 160.0f, 8.0f, &glyphWork.glyph);
         drawCmdCreateSprite(dbgMenuSpriteIndex + 13, 0x100, -1, 0.0f, 0.0f,
                             256.0f, 256.0f, 192.0f, 8.0f);
         if (sysPadCheckTrigger(0x80)) {
@@ -1553,6 +1574,16 @@ void dbgMenuUpdate(void)
                 dbgMenuSpriteIndex = 0;
             }
         }
+    }
+    return;
+
+updateDungeonPosition:
+    if (!fldDebugPosSelect()) {
+        fldLeaveMap(1);
+        drawFadeInBlack(16);
+        drawFadeWait();
+        drawFreeScenePictures();
+        dbgDungeonViewUpdateFlagB = 0;
     }
 }
 #else
