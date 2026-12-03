@@ -19,7 +19,7 @@ s32 _sceSsVoice_setPan(u32 index, u32 a2);
 s32 _sceSsVoice_setSendVelocity(u32 index, u32 a2);
 s32 _sceSsVoice_setSendPan(u32 index, u32 a2);
 s32 _sceSsVoice_getVoiceStatus(u32 a1);
-void _sceSsVoice_exit(void);
+s32 _sceSsVoice_exit(void);
 s32 _sceSsVoice_setPitch(u32 index, s32 a2);
 void _sceSsVoice_getNoteOnCommon(s32 index, u32 *a2, u32 *a3, u32 *a4, u32 *a5, u32 *a6, u32 *a7, s32 *a8);
 void sceSs_InitVoice(ssVoice_t *);

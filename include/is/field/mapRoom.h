@@ -168,8 +168,6 @@ extern f32 D_08C127AC;
 extern f32 casHelpUpdateValueB;
 extern f32 D_08C127F4;
 extern f32 D_08C127F8;
-extern s32 D_08C19468;
-extern s32 D_08C1946C;
 extern u8 casSlotPatternWeights[4];
 extern u8 casSlotSymbolWeights[40];
 extern u8 casSlotCountWeights[72];

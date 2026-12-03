@@ -17924,6 +17924,7 @@ data	08c19454	lit_SC_08c19454	literal
 data	08c19458	_mbrtowc_rBuf	accessor	accessor=_mbrtowc_r;role=buf
 data	08c19460	lit_InitDrawModel_08c19460	literal	
 data	08c19464	mapDrawModelValueC	accessor	accessor=mapDrawModel;role=value
+data	08c19468	lit_fldLoadMap_08c19468	literal	
 data	08c19470	lit_InitDrawModels_08c19470	literal	
 data	08c19474	lit_InitDrawModels_08c19474	literal	
 data	08c19478	lit_InitAcos_08c19478	literal	
@@ -33089,8 +33090,6 @@ type	btlSetupTable_t	btlSetupTable_t	parent	member=btlWork8E8E4D4_t.btlTextSetup
 type	btlSkipWinLearnSkill_t	btlSkipWinLearnSkill_t	accessor	accessor=btlSkipWinLearnSkillProc
 type	btlSlide_t	btlSlide_t	layout	
 type	btlSprCopyPrimsWorkB_t	btlSprCopyPrimsWorkB_t	accessor	accessor=btlSprCopyPrims
-type	btlSprCopyPrimsWorkC_t	btlSprCopyPrimsWorkC_t	accessor	accessor=btlSprCopyPrims
-type	btlSprCopyPrimsWorkD_t	btlSprCopyPrimsWorkD_t	accessor	accessor=btlSprCopyPrims
 type	btlSprCopyPrimsWork_t	btlSprCopyPrimsWork_t	accessor	accessor=btlSprCopyPrims
 type	btlSprObj_t	btlSprObj_t	accessor	accessor=btlDrawEffectNodes
 type	btlStartActionPtrD_t	btlStartActionPtrD_t	global	
@@ -35349,11 +35348,9 @@ type	fldDebugPosSelectWork_t	fldDebugPosSelectWork_t	accessor	accessor=fldDebugP
 type	fldDngEfctPoly_t	fldDngEfctPoly_t	layout	
 type	fldDngEfct_t	fldDngEfct_t	accessor	accessor=fldDngEfctInit
 type	fldDrawObjPrimsWork_t	fldDrawObjPrimsWork_t	accessor	accessor=fldDrawObjPrims
-type	fldDrawObjsWorkB_t	fldDrawObjsWorkB_t	accessor	accessor=fldDrawObjsDraw
 type	fldDrawObjsWorkC_t	fldDrawObjsWorkC_t	accessor	accessor=fldDrawObjsProcB
 type	fldDrawObjsWorkD_t	fldDrawObjsWorkD_t	accessor	accessor=fldDrawObjsProcC
 type	fldDrawObjsWorkE_t	fldDrawObjsWorkE_t	accessor	accessor=fldDrawObjsProcD
-type	fldDrawObjsWorkL_t	fldDrawObjsWorkL_t	accessor	accessor=fldDrawObjsDraw
 type	fldDrawObjsWorkM_t	fldDrawObjsWorkM_t	accessor	accessor=fldDrawObjsDraw
 type	fldDrawObjsWork_t	fldDrawObjsWork_t	accessor	accessor=fldDrawObjsProcJ
 type	fldDrawPictureSpriteWorkB_t	fldDrawPictureSpriteWorkB_t	accessor	accessor=fldDrawPictureSprite
@@ -35522,9 +35519,7 @@ type	frmDrawUnitsWork_t	frmDrawUnitsWork_t	accessor	accessor=frmDrawUnits
 type	frmEnableListPrintWork_t	frmEnableListPrintWork_t	global	global=frmEnableListPrintWork
 type	frmFindFreePosDirWork_t	frmFindFreePosDirWork_t	accessor	accessor=frmFindFreePosDir
 type	frmFreeUnitObjsWork_t	frmFreeUnitObjsWork_t	accessor	accessor=frmFreeUnitObjs
-type	frmGetModelHeightWorkB_t	frmGetModelHeightWorkB_t	accessor	accessor=frmGetModelHeightDraw
 type	frmGetModelHeightWorkC_t	frmGetModelHeightWorkC_t	accessor	accessor=frmGetModelHeightDraw
-type	frmGetModelHeightWork_t	frmGetModelHeightWork_t	accessor	accessor=frmGetModelHeightDraw
 type	frmGetUnitPosWork_t	frmGetUnitPosWork_t	accessor	accessor=frmGetUnitPosGet
 type	frmInitEnableMapWork_t	frmInitEnableMapWork_t	accessor	accessor=frmInitEnableMapProc
 type	frmLoadModelCbWork_t	frmLoadModelCbWork_t	accessor	accessor=frmLoadModelCb
@@ -35946,6 +35941,7 @@ type	sndStreamRC_t	sndStreamRC_t	layout
 type	sndStreamWorkPRec_t	sndStreamWorkPRec_t	layout	
 type	sndStream_t	sndStream_t	layout	
 type	sprAnimEntry_t	sprAnimEntry_t	layout	
+type	sprDrawArgs_t	sprDrawArgs_t	layout	
 type	sprObjFreeWork_t	sprObjFreeWork_t	accessor	accessor=sprObjFree
 type	sprObjFuncTablePtrB_t	sprObjFuncTablePtrB_t	parent	member=btlWork88FE248_t.sprObjFuncTablePtr
 type	sprObjFuncTablePtrC_t	sprObjFuncTablePtrC_t	parent	member=btlWork88FE484_t.sprObjFuncTablePtr
@@ -39448,12 +39444,6 @@ member	btlSlide_t+0x18	stepX	layout
 member	btlSlide_t+0x1C	stepY	layout	
 member	btlSprCopyPrimsWorkB_t+0x7	flags	accessor	accessor=btlSprCopyPrims;role=flags
 member	btlSprCopyPrimsWorkB_t+0x16	flagsB	accessor	accessor=btlSprCopyPrims;role=flags
-member	btlSprCopyPrimsWorkC_t+0xC	value	accessor	accessor=btlSprCopyPrims;role=value
-member	btlSprCopyPrimsWorkC_t+0x44	ptr	accessor	accessor=btlSprCopyPrims;role=value
-member	btlSprCopyPrimsWorkC_t+0x48	count	accessor	accessor=btlSprCopyPrims;role=value
-member	btlSprCopyPrimsWorkC_t+0x54	valueC	accessor	accessor=btlSprCopyPrims;role=value
-member	btlSprCopyPrimsWorkD_t+0x0	ptr	accessor	accessor=btlSprCopyPrims;role=ptr
-member	btlSprCopyPrimsWorkD_t+0x8	buf	accessor	accessor=btlSprCopyPrims;role=buf
 member	btlSprCopyPrimsWork_t+0x4	value	accessor	accessor=btlSprCopyPrims;role=value
 member	btlSprCopyPrimsWork_t+0x5	valueB	accessor	accessor=btlSprCopyPrims;role=value
 member	btlSprCopyPrimsWork_t+0x6	valueC	accessor	accessor=btlSprCopyPrims;role=value
@@ -50690,12 +50680,6 @@ member	fldDrawObjPrimsWork_t+0x8	objValue	accessor	accessor=fldDrawObjPrims;role
 member	fldDrawObjPrimsWork_t+0x10	polys	accessor	accessor=fldDrawObjPrims;role=value
 member	fldDrawObjPrimsWork_t+0x14	timer	accessor	accessor=fldDrawObjPrims;role=value
 member	fldDrawObjPrimsWork_t+0x18	flags	accessor	accessor=fldLoadMapObjs;role=flags
-member	fldDrawObjsWorkB_t+0x0	sprObj	accessor	accessor=fldDrawObjs;role=ptr
-member	fldDrawObjsWorkB_t+0x24	sprIndex	accessor	accessor=fldDrawObjs;role=buf
-member	fldDrawObjsWorkB_t+0x28	ctx	accessor	accessor=fldDrawObjs;role=buf
-member	fldDrawObjsWorkB_t+0x2C	frame	accessor	accessor=fldDrawObjs;role=buf
-member	fldDrawObjsWorkB_t+0x30	part	accessor	accessor=fldDrawObjs;role=buf
-member	fldDrawObjsWorkB_t+0x34	uv	accessor	accessor=fldDrawObjs;role=buf
 member	fldDrawObjsWorkC_t+0x0	id	layout	
 member	fldDrawObjsWorkC_t+0x2	used	layout	
 member	fldDrawObjsWorkC_t+0x3	pad	layout	
@@ -50709,16 +50693,6 @@ member	fldDrawObjsWorkE_t+0x2	used	layout
 member	fldDrawObjsWorkE_t+0x3	pad	layout	
 member	fldDrawObjsWorkE_t+0x4	pos	layout	
 member	fldDrawObjsWorkE_t+0x8	index	flow	param=index
-member	fldDrawObjsWorkL_t+0x0	flags	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x1C	value	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x28	x	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x2A	y	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x44	tex	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x48	partCount	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x4A	boxLeft	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x4C	boxTop	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x4E	boxW	accessor	accessor=fldDrawObjs;role=value
-member	fldDrawObjsWorkL_t+0x50	boxH	accessor	accessor=fldDrawObjs;role=value
 member	fldDrawObjsWorkM_t+0x3C	r	accessor	accessor=fldDrawObjs;role=value
 member	fldDrawObjsWorkM_t+0x40	g	accessor	accessor=fldDrawObjs;role=value
 member	fldDrawObjsWorkM_t+0x44	b	accessor	accessor=fldDrawObjs;role=value
@@ -51611,14 +51585,6 @@ member	frmFindFreePosDirWork_t+0x14	valueF	accessor	accessor=frmFindFreePosDir;r
 member	frmFindFreePosDirWork_t+0x18	valueG	accessor	accessor=frmFindFreePosDir;role=value
 member	frmFindFreePosDirWork_t+0x1A	valueGUnused	unused	
 member	frmFreeUnitObjsWork_t+0x1	index	flow	index=frmInitUnitWorkPtr
-member	frmGetModelHeightWorkB_t+0x28	x	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x2A	y	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x44	polys	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x48	polyCount	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x4A	offsetX	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x4C	offsetY	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x4E	width	accessor	accessor=frmGetModelHeight;role=value
-member	frmGetModelHeightWorkB_t+0x50	height	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0x4	poly	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0x8	valueB	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0xA	valueC	accessor	accessor=frmGetModelHeight;role=value
@@ -51645,9 +51611,6 @@ member	frmGetModelHeightWorkC_t+0x54	valueV	accessor	accessor=frmGetModelHeight;
 member	frmGetModelHeightWorkC_t+0x56	valueW	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0x58	valueX	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0x5A	valueXUnused	unused	
-member	frmGetModelHeightWork_t+0x0	model	accessor	accessor=frmGetModelHeight;role=ptr
-member	frmGetModelHeightWork_t+0x8	prims	accessor	accessor=frmGetModelHeight;role=buf
-member	frmGetModelHeightWork_t+0xC	rect	flow	from=rect
 member	frmGetUnitPosWork_t+0x1	index	flow	index=frmInitUnitWorkPtr
 member	frmInitEnableMapWork_t+0x0	unitTaskNop	accessor	accessor=frmInitTaskList;role=ptr
 member	frmInitEnableMapWork_t+0x4	next	accessor	accessor=frmInitTaskList;role=value
@@ -53503,6 +53466,15 @@ member	sndStream_t+0x68	buf2	layout
 member	sndStream_t+0x6C	stateByte	accessor	accessor=sndInitStreams;role=value
 member	sprAnimEntry_t+0x0	frameCount	accessor	accessor=dbgEditorMoveChara;role=buf
 member	sprAnimEntry_t+0x2	frameOffset	accessor	accessor=sprPoolUpdateObjs;role=value
+member	sprDrawArgs_t+0x0	obj	layout	
+member	sprDrawArgs_t+0x4	value	layout	
+member	sprDrawArgs_t+0x8	prims	layout	
+member	sprDrawArgs_t+0xC	rect	layout	
+member	sprDrawArgs_t+0x24	sprIndex	layout	
+member	sprDrawArgs_t+0x28	ctx	layout	
+member	sprDrawArgs_t+0x2C	frame	layout	
+member	sprDrawArgs_t+0x30	part	layout	
+member	sprDrawArgs_t+0x34	uv	layout	
 member	sprObjFreeWork_t+0x40	objFlags	accessor	accessor=sprObjFree;role=value
 member	sprObjFreeWork_t+0x92	objLink	accessor	accessor=sprObjFree;role=value
 member	sprObjFuncTablePtrB_t+0x0	flags	accessor	accessor=sprObjFuncTable;role=value
@@ -53596,6 +53568,9 @@ member	sprObj_t+0x40	slot	flow	param=slot
 member	sprObj_t+0x42	pictureAttr	accessor	accessor=sprObjCreate;role=value
 member	sprObj_t+0x44	sprDefaultAnim	flow	from=sprDefaultAnim
 member	sprObj_t+0x48	cel	accessor	accessor=btlDrawSprObjs;role=value
+member	sprObj_t+0x4A	offsetX	layout	
+member	sprObj_t+0x4C	offsetY	layout	
+member	sprObj_t+0x4E	width	layout	
 member	sprObj_t+0x50	link	accessor	accessor=sprPoolUpdateObjs;role=buf
 member	sprObj_t+0x54	hookArg	accessor	accessor=sprObjCreate;role=value
 member	sprObj_t+0x56	sprObjCreateValueH	accessor	accessor=sprObjCreate;role=value
@@ -53609,9 +53584,7 @@ member	sprPool_t+0x4	speed	accessor	accessor=sprPoolInit;role=value
 member	sprPool_t+0x8	texOffsets	accessor	accessor=sprPoolInit;role=buf
 member	sprPool_t+0x18	firstOt	accessor	accessor=sprPoolInit;role=value
 member	sprPool_t+0x1C	secondOt	accessor	accessor=sprPoolInit;role=value
-member	sprPool_t+0x20	nop	accessor	accessor=sprPoolInit;role=buf
-member	sprPool_t+0x24	targetTarget	accessor	accessor=efcDimensionUpdateTarget;role=value
-member	sprPool_t+0x28	modelHeightDraw	accessor	accessor=frmInitUnitWork;role=value
+member	sprPool_t+0x20	drawFuncs	layout	
 member	sprPool_t+0x2C	sprite	accessor	accessor=efcNovaKaiserInitTarget;role=value
 member	sprPool_t+0x30	target	accessor	accessor=efcDiaInitTarget;role=value
 member	sprPool_t+0x40	obj	layout	

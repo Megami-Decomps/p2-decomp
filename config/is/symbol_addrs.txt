@@ -17597,6 +17597,7 @@ lit_SC_08c19454 = 0x08C19454;
 _mbrtowc_rBuf = 0x08C19458; // size:0x4
 lit_InitDrawModel_08c19460 = 0x08C19460; // size:0x4
 mapDrawModelValueC = 0x08C19464; // size:0x4
+lit_fldLoadMap_08c19468 = 0x08C19468; // size:0x8
 lit_InitDrawModels_08c19470 = 0x08C19470; // size:0x4
 lit_InitDrawModels_08c19474 = 0x08C19474; // size:0x4
 lit_InitAcos_08c19478 = 0x08C19478; // size:0x4

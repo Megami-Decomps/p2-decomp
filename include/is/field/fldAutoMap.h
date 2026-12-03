@@ -75,7 +75,7 @@ s32 menuWinUpdateMap(void);
 void fldStartEditPos(s32 a1);
 void fldLeaveMap(s32);
 void qstTriggerPosExit(s32 a1, s32 a2);
-void fldDebugWarp(s32 a1, s32 a2);
+void fldDebugWarp(s32 a1);
 void evtPlaceNameStartOut(void);
 void evtPlaceNameStartOutProc(void);
 void menuPlaceNameSetMode(s32 a1);

@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void _open(s32 a1, s16 a2, s32 a3);
+s32 _open(const char *path, s32 flags, s32 mode);
 off_t _lseek(s32 fildes, off_t offset, s32 whence);
 void _exit(s32 status);
 void efcRUpdateShardCalc(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14, s32 a15, s32 a16);
@@ -149,7 +149,7 @@ _Bigint *_pow5mult(struct _reent *ptr, _Bigint *b, s32 k);
 _Bigint *_lshift(struct _reent *ptr, _Bigint *b, s32 k);
 s32 __mcmp(_Bigint *a, _Bigint *b);
 _Bigint *__mdiff(struct _reent *ptr, _Bigint *a, _Bigint *b);
-s32 _ulp(s32 a1, s32 flags);
+double _ulp(double x);
 void _b2d(s32 *a1, u32 *a2);
 _Bigint *_d2b(struct _reent *a1, s32 a2, __ULong a3, s32 flags, u32 *a5, u32 *a6);
 double _ratio(_Bigint *a, _Bigint *b);

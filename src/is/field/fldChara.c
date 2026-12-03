@@ -219,9 +219,9 @@ INCLUDE_ASM(fldSetPerEffectVramPos);
 INCLUDE_ASM(fldObjLink);
 INCLUDE_ASM(fldObjUpdateLinkPos);
 
-void fldCmdGETDISTANSGet(s32 a1, s32 a2)
+s32 fldCmdGETDISTANSGet(s32 a1, s32 a2)
 {
-    dbgEditorInitWorkFlagB++;
+    return ++dbgEditorInitWorkFlagB;
 }
 
 #ifdef NON_MATCHING

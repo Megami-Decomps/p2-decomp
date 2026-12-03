@@ -28,7 +28,7 @@ fldDrawObjsWork_t *fldFindCharaObj(s32 a1);
 void fldSetPerEffectVramPos(s16 a1, s16 a2);
 void fldObjLink(fldObjLinkWork_t *a1, fldObjLinkWorkB_t *a2);
 void fldObjUpdateLinkPos(fldObjLinkPos_t *a1);
-void fldCmdGETDISTANSGet(s32 a1, s32 a2);
+s32 fldCmdGETDISTANSGet(s32 a1, s32 a2);
 void fldObjSetAnimeDir(fldDrawObjsWork_t *);
 s32 cmbCheckCharaIdRangeA(s32 a1);
 s32 cmbCheckCharaIdRangeB(s32 a1);

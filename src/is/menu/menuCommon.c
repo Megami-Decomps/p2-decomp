@@ -402,9 +402,9 @@ s32 menuMesBandGetAlpha(void)
     return menuMesBandCount;
 }
 
-void menuMesBandCheckActive(void)
+s32 menuMesBandCheckActive(void)
 {
-    sysCallbackCheck(menuMesBandUpdate);
+    return sysCallbackCheck(menuMesBandUpdate);
 }
 
 #ifdef NON_MATCHING
@@ -474,9 +474,9 @@ void menuMoneyWinGetTextDoneNop(void)
 {
 }
 
-void menuMoneyWinCheckActive(void)
+s32 menuMoneyWinCheckActive(void)
 {
-    sysCallbackCheck(menuMoneyWinDraw);
+    return sysCallbackCheck(menuMoneyWinDraw);
 }
 
 void menuMoneyWinSetText(char *text)
