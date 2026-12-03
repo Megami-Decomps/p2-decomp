@@ -4,8 +4,13 @@
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgStoreTest.h"
+#include "debug/dbgTransTest.h"
+#include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
+#include "event/evtScript.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -15,8 +20,11 @@
 #include "lib/libm/libm.h"
 #include "lib/sceGiq/sceGiq.h"
 #include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
+#include "store/storeNet.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
@@ -788,7 +796,334 @@ INCLUDE_ASM(dbgEventBgUpdate);
 #endif
 
 INCLUDE_ASM(dbgMmpUpdate);
+static inline __attribute__((always_inline)) void dbgMenuDrawDungeonNumber(void)
+{
+    drawCmdCreateSpriteRecWork_t glyph;
+    char text[4];
+
+    if (dbgMenuActive.fileIndex < 0) {
+        dbgMenuActive.fileIndex = 44;
+    } else if (dbgMenuActive.fileIndex >= 45) {
+        dbgMenuActive.fileIndex = 0;
+    }
+    dbgDungeonText(lit_SDNGNO_08c16188, 204.0f, 116.0f, 0, &glyph);
+    dbgDungeonText(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
+    dbgEventBgDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
+    dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
+}
+
+#ifdef NON_MATCHING
+/* Two external jump tables, literal relocations, and glyph loop layout/stack allocation (1993 positional words differ; 2035 vs. 2072 total) */
+void dbgMenuUpdate(void)
+{
+    if (dbgMenuActive.active != 0) {
+        switch (dbgMenuActive.active) {
+        case 2:
+            if (!movTestMenuUpdate()) {
+                drawFadeInBlack(16);
+                drawFadeWait();
+            }
+            break;
+        case 4:
+            dbgMenuUpdateLoad();
+            break;
+        case 5:
+            if (!dbgTimUpdate()) {
+                dbgMenuActive.active = 0;
+            }
+            break;
+        case 6:
+            if (sysPadCheckTrigger(0x2000)) {
+                dbgDungeonEntry_t *entry;
+                s32 index;
+                u32 flags22, flags24, flags26, flags10, flags25;
+                u32 flags0E, flags11, flags09, flags28, flags23;
+                u32 flags1F, flags0F, flags1E, flags27;
+
+                memset(&fldLocation, 0, sizeof(fldLocation));
+                sysGameResetState(0);
+                index = dbgMenuActive.fileIndex;
+                entry = &dbgDungeonTable[index];
+                flags22 = sysGameWork.flags[0x22];
+                flags24 = sysGameWork.flags[0x24];
+                flags26 = sysGameWork.flags[0x26];
+                flags10 = sysGameWork.flags[0x10];
+                flags25 = sysGameWork.flags[0x25];
+                flags0E = sysGameWork.flags[0x0E];
+                flags11 = sysGameWork.flags[0x11];
+                flags09 = sysGameWork.flags[0x09];
+                flags28 = sysGameWork.flags[0x28];
+                flags23 = sysGameWork.flags[0x23];
+                flags1F = sysGameWork.flags[0x1F];
+                flags0F = sysGameWork.flags[0x0F];
+                flags1E = sysGameWork.flags[0x1E];
+                flags27 = sysGameWork.flags[0x27];
+                sysGameWork.flags[0x27] = flags27 | 0xFF;
+                sysGameWork.flags[0x0E] = flags0E | 0x10;
+                sysGameWork.flags[0x11] = flags11 | 0x20;
+                sysGameWork.flags[0x09] = flags09 | 4;
+                sysGameWork.flags[0x28] = flags28 | 2;
+                sysGameWork.flags[0x22] = flags22 | 0xFFC00000 | 0x2E0;
+                sysGameWork.flags[0x23] = flags23 | 3;
+                sysGameWork.flags[0x24] = flags24 | 0xDCE60110 | 0x20000000;
+                sysGameWork.flags[0x10] = flags10 | 0xF | 0x0E000000;
+                sysGameWork.flags[0x26] = flags26 | 0x0F000000 | 0x80000000;
+                fldLocation.floor = entry->floor;
+                sysGameWork.flags[0x1F] = flags1F | 0x28000;
+                sysGameWork.flags[0x0F] = flags0F | 0x80000000;
+                sysGameWork.flags[0x1E] = flags1E | 0x80;
+                sysGameWork.flags[0x25] = flags25 | 0x81;
+                fldLocation.map = index;
+                fldLocation.x = entry->x;
+                fldLocation.dir = entry->dir;
+                fldLocation.y = entry->y;
+                fldAllocMapWorkLarge();
+                cmbLoadMapFiles();
+                fileBnpLoadWait();
+                dbgMenuUpdateProc();
+                return;
+            }
+            if (sysPadCheckTrigger(0x4000)) {
+                dbgMenuActive.active = 0;
+            } else if (sysPadCheckTriggerBits(0x80)) {
+                dbgMenuActive.fileIndex--;
+            } else if (sysPadCheckTriggerBits(0x20)) {
+                dbgMenuActive.fileIndex++;
+            }
+            dbgMenuDrawDungeonNumber();
+            break;
+        case 8:
+            if (!dbgEventSelect()) {
+                dbgMenuActive.active = 0;
+            }
+            break;
+        case 9:
+            dbgMmpUpdate();
+            break;
+        case 11:
+            adhocDrawNoPeerText();
+            break;
+        case 12:
+            dbgEventBgUpdate();
+            break;
+        case 13:
+            dbgDungeonViewUpdate();
+            break;
+        case 14:
+            dbgStoreTestUpdate();
+            break;
+        case 15:
+            dbgTransTestUpdate();
+            break;
+        case 16:
+            dbgCharViewUpdate();
+            break;
+        case 17:
+            dbgBgmVoiceUpdate();
+            break;
+        case 18:
+            if (dbgDungeonViewUpdateFlagB) {
+                if (!fldDebugPosSelect()) {
+                    fldLeaveMap(1);
+                    drawFadeInBlack(16);
+                    drawFadeWait();
+                    drawFreeScenePictures();
+                    dbgDungeonViewUpdateFlagB = 0;
+                }
+                return;
+            }
+            if (sysPadCheckTrigger(0x2000)) {
+                dbgDungeonEntry_t *entry = &dbgDungeonTable[dbgMenuActive.fileIndex];
+
+                fldEnterMap(dbgMenuActive.fileIndex, entry->floor, entry->x, entry->y, entry->dir, 1);
+                fldSetNpcPlaceModeSet(0, NULL, NULL);
+                fldStartAutoMapDraw(1);
+                dbgDungeonViewUpdateFlagB = 1;
+            } else if (sysPadCheckTrigger(0x4000)) {
+                dbgMenuActive.active = 0;
+            } else if (sysPadCheckTriggerBits(0x80)) {
+                dbgMenuActive.fileIndex--;
+            } else if (sysPadCheckTriggerBits(0x20)) {
+                dbgMenuActive.fileIndex++;
+            }
+            dbgMenuDrawDungeonNumber();
+            break;
+        case 19:
+            dbgEditorUpdate();
+            break;
+        }
+        return;
+    }
+
+    if (sysPadCheckTrigger(0x2000)) {
+        switch (dbgMenuActive.selection + 1) {
+        case 1:
+            sysTaskSetMain(sysGameMainLoop);
+            return;
+        case 2:
+            movTestInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 5:
+            dbgTimInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 6:
+            fldLocation.sysModePrev = -1;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.fileIndex = 0;
+            break;
+        case 7:
+            dbgBattleInit();
+            return;
+        case 8:
+            dbgEventSelectInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            return;
+        case 9:
+            fldLocation.sysModePrev = 3;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.fileIndex = 0;
+            break;
+        case 11:
+            dbgAdhocTestInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 12:
+            dbgEventBgInfoToggle = 1;
+            dbgEventBgLoaded = 0;
+            dbgEventBgUpdateValueB = 0;
+            dbgClipWork[2] = 0;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.fileIndex = 0;
+            dbgClipWork[0] = 0;
+            dbgClipWork[1] = 0;
+            break;
+        case 13:
+            dbgDungeonViewToggle = 1;
+            dbgDungeonViewUpdateFlagB = 0;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.fileIndex = 0;
+            break;
+        case 14:
+            dbgStoreTestInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 15:
+            dbgTransTestInit();
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 16: {
+            s32 i;
+
+            dbgMenuActive.fileIndex = 0;
+            dbgMenuState = 0;
+            dbgCharViewFlag = 0;
+            sprPool = (sprPool_t *)sysMemZalloc(sizeof(*sprPool) + 31 * sizeof(sprObj_t));
+            for (i = 0; i < 32; i++) {
+                dbgCharViewBufs_1[i] = (s16 *)sysMemZalloc(0x4000);
+                dbgCharViewBufs_0[i] = sysMemZalloc(0x4000);
+                dbgCharViewClutTable[i] = 0;
+            }
+            sprPoolInit(sprPool, 32, &D_08CE35C8, 0x800);
+            sprObjSetAnimPreNopCalc(1);
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        }
+        case 17:
+            D_08CE35C4 = 0;
+            D_08CE35C0 = 0;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.fileIndex = 0;
+            break;
+        case 18:
+            dbgDungeonViewToggle = 1;
+            dbgDungeonViewUpdateFlagB = 0;
+            dbgMenuActive.fileIndex = 39;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            break;
+        case 19:
+            dbgMenuActive.fileIndex = 0;
+            dbgMenuActive.active = dbgMenuActive.selection + 1;
+            dbgMenuActive.animIndex = 0;
+            dbgMenuActive.spriteIndex = 0;
+            break;
+        }
+    } else if (dbgCheckPadTrigger(0x10)) {
+        sndPlaySe(0, 2);
+        dbgMenuActive.selection--;
+        if (dbgMenuActive.selection < 0) {
+            dbgMenuActive.selection = 19;
+        }
+    } else if (dbgCheckPadTrigger(0x40)) {
+        sndPlaySe(0, 2);
+        dbgMenuActive.selection++;
+        if (dbgMenuActive.selection >= 20) {
+            dbgMenuActive.selection = 0;
+        }
+    } else if (dbgCheckPadTrigger(0x80) || dbgCheckPadTrigger(0x20)) {
+        if (dbgMenuActive.selection == 0) {
+            sndPlaySe(0, 2);
+            dbgMenuShowFlag ^= 1;
+        }
+    } else if (sysPadCheckTrigger(8)) {
+        dbgMenuFlag = (dbgMenuFlag + 1) & 1;
+    }
+
+    if (dbgMenuActive.active != 0) {
+        return;
+    }
+    drawSetCmdFlag(0);
+    dbgDrawStr("MODE SELECT", 16.0f, 80.0f);
+    dbgDrawStr("GAME START      ", 16.0f, 96.0f);
+    dbgDrawStr("MOVIE TEST      ", 16.0f, 104.0f);
+    dbgDrawStr("SOUND NO DISP   ", 16.0f, 112.0f);
+    dbgDrawStr("________        ", 16.0f, 120.0f);
+    dbgDrawStr("TIM TEST        ", 16.0f, 128.0f);
+    dbgDrawStr("DNG TEST        ", 16.0f, 136.0f);
+    dbgDrawStr("BATTLE          ", 16.0f, 144.0f);
+    dbgDrawStr("EVENT           ", 16.0f, 152.0f);
+    dbgDrawStr("MMP TEST        ", 16.0f, 160.0f);
+    dbgDrawStr("________        ", 16.0f, 168.0f);
+    dbgDrawStr("ADHOC TEST      ", 16.0f, 176.0f);
+    dbgDrawStr("EVENT BG VIEW   ", 16.0f, 184.0f);
+    dbgDrawStr("DUNGEON VIEW    ", 16.0f, 192.0f);
+    dbgDrawStr("PS STORE        ", 16.0f, 200.0f);
+    dbgDrawStr("TRANS TEST      ", 16.0f, 208.0f);
+    dbgDrawStr("CHAR VIEW       ", 16.0f, 216.0f);
+    dbgDrawStr("BGM_VOICE PLAY  ", 16.0f, 224.0f);
+    dbgDrawStr("AMAP VIEW       ", 16.0f, 232.0f);
+    dbgDrawStr("EDITOR          ", 16.0f, 240.0f);
+    dbgDrawStr("MC TEST         ", 16.0f, 248.0f);
+    dbgDrawStr(">", 4.0f, 96.0f + dbgMenuActive.selection * 8.0f);
+    if (dbgMenuShowFlag) {
+        dbgDrawStr("LOG ON", 120.0f, 96.0f);
+    } else {
+        dbgDrawStr("LOG OFF", 120.0f, 96.0f);
+    }
+    if (dbgMenuFlag) {
+        char text[4];
+
+        dbgEventBgDrawHex(text, dbgMenuSpriteIndex, 160.0f, 8.0f);
+        drawCmdCreateSprite(dbgMenuSpriteIndex + 13, 0x100, -1, 0.0f, 0.0f,
+                            256.0f, 256.0f, 192.0f, 8.0f);
+        if (sysPadCheckTrigger(0x80)) {
+            dbgMenuSpriteIndex--;
+            if (dbgMenuSpriteIndex < 0) {
+                dbgMenuSpriteIndex = 31;
+            }
+        } else if (sysPadCheckTrigger(0x20)) {
+            dbgMenuSpriteIndex++;
+            if (dbgMenuSpriteIndex >= 32) {
+                dbgMenuSpriteIndex = 0;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(dbgMenuUpdate);
+#endif
+
 INCLUDE_ASM(dbgBattleMenuDraw);
 INCLUDE_ASM(dbgTimLoadFileDraw);
 INCLUDE_ASM(dbgTimLoadFileDrawB);
