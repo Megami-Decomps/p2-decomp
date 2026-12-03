@@ -74,7 +74,7 @@ s32 evtMesCtrl_Speed(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_Space(evtMesWin_t *win);
 void evtMesCtrl_SetPos(evtMesWin_t *win);
 s32 evtMesGetFlag(void);
-s32 evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2);
+void evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_NewPage(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_End(evtMesWin_t *win, u32 *a2);
 s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3);

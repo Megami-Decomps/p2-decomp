@@ -684,9 +684,7 @@ s32 evtMesGetFlag(void)
     return fldLocation.evtMesFlag;
 }
 
-#ifdef NON_MATCHING
-/* 24 of 40 words differ: nonmatch: returns the new y (v0 = y+lineHeight, no extend); target duplicates the tail per path, ours shares it; proto probably returns u16/void-ish */
-s32 evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2)
+void evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2)
 {
     if (sysGameWork.mesMode != 2) {
         *a2 = 1;
@@ -696,15 +694,13 @@ s32 evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2)
         win->x += 8;
         evtMesSetColor(0x12);
     }
-    s32 y = win->lineHeight + win->y;
+    u16 y = win->y;
+    u16 height = win->lineHeight;
+    u16 x = win->originX;
 
-    win->y = y;
-    win->x = win->originX;
-    return y;
+    win->x = x;
+    win->y = y + height;
 }
-#else
-INCLUDE_ASM(evtMesCtrl_NewLine);
-#endif
 
 INCLUDE_ASM(evtMesCtrl_NewPage);
 INCLUDE_ASM(evtMesCtrl_End);
