@@ -124,7 +124,7 @@ extern s32 fclSummonNextState;
 extern s32 fclSummonState[2];
 extern s16 fclSummonItemStepUpdateUnread[4];
 extern s32 mdlUpdateNodesValueB;
-extern s32 fclEffectDrawModelValueD[8];
+extern MATRIX fclEffectDrawModelValueD;
 extern u8 D_08D07B24[32];
 extern s32 fclAllocEffectWorkUnread;
 extern s32 fclAllocEffectWorkUnreadB;

@@ -1,11 +1,424 @@
 #include "common.h"
+#include "battle/btlBg.h"
+#include "battle/btlCamera.h"
+#include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
+#include "casino/bjBlackjack.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
+#include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void fclInitModelIdentity(MATRIX *matrix)
+{
+    matrix->m[0][0] = 4096;
+    matrix->m[0][1] = 0;
+    matrix->m[0][2] = 0;
+    matrix->m[1][0] = 0;
+    matrix->m[1][1] = 4096;
+    matrix->m[1][2] = 0;
+    matrix->m[2][0] = 0;
+    matrix->m[2][1] = 0;
+    matrix->m[2][2] = 4096;
+}
+static inline __attribute__((always_inline)) void fclInitModelScratch(
+    btlEffectPolyScratch_t *work, btlSprObj_t *mesh, btlEffectPackedPrims_t *commands,
+    btlEffectDrawPrims_t *prims, s32 *layerOverride, s32 layer,
+    btlInitEffectTableWork_t *effect, MATRIX *transform, s32 red, s32 green, s32 blue)
+{
+    work->vertices = mesh->groundVertices;
+    work->vertexCount = mesh->value;
+    work->valueB = mesh->valueB;
+    work->valueC = mesh->valueC;
+    work->commandBase = mesh->commands;
+    work->commandCount = mesh->commandCount;
+    work->valueE = mesh->valueE;
+    work->prims = prims;
+    work->commands = commands;
+    work->layerOverride = layerOverride;
+    work->layer = layer;
+    work->shadeR = red;
+    work->shadeG = green;
+    work->shadeB = blue;
+    work->depthToLayer = fclEffectDrawFuncs[(effect->flagsB >> 7) & 3];
+    work->cull = effect->flagsB & 0x200;
+    work->transform = transform;
+}
+static inline __attribute__((always_inline)) u32 fclModelVertexColor(u8 r, u8 g, u8 b)
+{
+    u32 color = btlBgInitNopIdCalc(r, g, b, 0);
+
+    return color ? color | 0xFF000000 : 0;
+}
+static inline __attribute__((always_inline)) void fclProjectModelGT3(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedGT3_t *packets = &work->commands->gt3;
+    SVECTOR *vertices = work->vertices;
+    s32 count = packets->header.count;
+    btlEffectDrawGT3_t *output = &work->prims->gt3;
+    btlEffectDrawGT3_t *tmp = &btlGetScratchBuf(0)->effectPoly.triangle;
+    s32 i;
+
+    for (i = 0; i < count; ++i, ++packets) {
+        u32 depth;
+        s32 area;
+
+        gte_ldv0(&vertices[packets->index[0]]);
+        gte_ldv1(&vertices[packets->index[1]]);
+        gte_ldv2(&vertices[packets->index[2]]);
+        efcModelSetMatrixProc(&gteV0.vx, work->transform);
+        efcModelSetMatrixProc(&gteV1.vx, work->transform);
+        efcModelSetMatrixProc(&gteV2.vx, work->transform);
+        if (btlGetProjMode() != 2) {
+            gte_rtpt();
+        } else {
+            gteRtptMap();
+        }
+        tmp->vertex[0].uv = packets->uv[0];
+        tmp->vertex[1].uv = packets->uv[1];
+        tmp->vertex[2].uv = packets->uv[2];
+        tmp->poly.r0 = packets->rgb[0].r * work->shadeR >> 12;
+        tmp->poly.g0 = packets->rgb[0].g * work->shadeG >> 12;
+        tmp->poly.b0 = packets->rgb[0].b * work->shadeB >> 12;
+        tmp->poly.r1 = packets->rgb[1].r * work->shadeR >> 12;
+        tmp->poly.g1 = packets->rgb[1].g * work->shadeG >> 12;
+        tmp->poly.b1 = packets->rgb[1].b * work->shadeB >> 12;
+        gte_stsxy3_gt3(&tmp->poly);
+        gte_stsz(&depth);
+        gte_nclip();
+        tmp->poly.r2 = packets->rgb[2].r * work->shadeR >> 12;
+        tmp->poly.g2 = packets->rgb[2].g * work->shadeG >> 12;
+        tmp->poly.b2 = packets->rgb[2].b * work->shadeB >> 12;
+        gte_stopz(&area);
+        if (!work->cull || area >= 0) {
+            POLY_GT3 *poly = &output->poly;
+            s32 depthLayer;
+            s32 layer;
+            s32 type;
+            u32 color;
+            drawCmd_t *cmd;
+
+            tmp->tag = 0x09000000;
+            tmp->poly.tpage = packets->uv[1].page;
+            tmp->poly.clut = packets->uv[0].page;
+            tmp->poly.code = (packets->header.code & 2) | 0x34;
+            *output = *tmp;
+            depthLayer = btlGetProjMode() != 2 ? (s32)depth / 4 + 0x100 : depth + 0x100;
+            color = btlBgInitNopIdCalc(poly->r0, poly->g0, poly->b0, 255);
+            layer = *work->layerOverride;
+            if (!layer) {
+                layer = depthLayer;
+            }
+            cmd = drawCmdAlloc(layer);
+            cmd->vertex_count = 3;
+            cmd->layer = layer;
+            cmd->color = color;
+            cmd->flags = 1;
+            cmd->vtx.tcv[0].u = poly->u0;
+            cmd->vtx.tcv[0].v = poly->v0;
+            cmd->vtx.tcv[1].u = poly->u1;
+            cmd->vtx.tcv[1].v = poly->v1;
+            cmd->vtx.tcv[2].u = poly->u2;
+            cmd->vtx.tcv[2].v = poly->v2;
+            if (btlGetProjMode() != 1) {
+                type = (poly->tpage & 31) + 0xF2;
+                if (poly->code & 2) {
+                    drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+                }
+            } else {
+                cmd->flags = 0x48;
+                if (poly->code & 2) {
+                    drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+                }
+                type = -0x50;
+            }
+            cmd->type = type;
+            cmd->vtx.tcv[0].x = poly->x0;
+            cmd->vtx.tcv[0].y = poly->y0;
+            cmd->vtx.tcv[1].x = poly->x1;
+            cmd->vtx.tcv[1].y = poly->y1;
+            cmd->vtx.tcv[2].x = poly->x2;
+            cmd->vtx.tcv[2].y = poly->y2;
+            cmd->vtx.tcv[0].color = fclModelVertexColor(poly->r0, poly->g0, poly->b0);
+            cmd->vtx.tcv[1].color = fclModelVertexColor(poly->r1, poly->g1, poly->b1);
+            cmd->vtx.tcv[2].color = fclModelVertexColor(poly->r2, poly->g2, poly->b2);
+            output++;
+        }
+    }
+    work->prims = (void *)output;
+    work->commands = (void *)packets;
+    work->count = i;
+}
+static inline __attribute__((always_inline)) s32 fclModelMaxDepth(s32 a, s32 b)
+{
+    return a > b ? a : b;
+}
+static inline __attribute__((always_inline)) void fclProjectModelGT4(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedGT4_t *packets = &work->commands->gt4;
+    SVECTOR *vertices = work->vertices;
+    s32 count = packets->header.count;
+    btlEffectDrawGT4_t *output = &work->prims->gt4;
+    btlEffectDrawGT4_t *tmp = &btlGetScratchBuf(0)->effectPoly.gouraudQuad;
+    s32 i;
+
+    tmp->tag = 0x0C000000;
+    for (i = 0; i < count; ++i, ++packets) {
+        u32 depth, depth3;
+        s32 depth0, depth1, depth2, area;
+
+        gte_ldv0(&vertices[packets->index[0]]);
+        gte_ldv1(&vertices[packets->index[1]]);
+        gte_ldv2(&vertices[packets->index[2]]);
+        efcModelSetMatrixProc(&gteV0.vx, work->transform);
+        efcModelSetMatrixProc(&gteV1.vx, work->transform);
+        efcModelSetMatrixProc(&gteV2.vx, work->transform);
+        if (btlGetProjMode() != 2) {
+            gte_rtpt();
+        } else {
+            gteRtptMap();
+        }
+        tmp->vertex[0].uv = packets->uv[0];
+        tmp->vertex[1].uv = packets->uv[1];
+        tmp->vertex[2].uv = packets->uv[2];
+        tmp->poly.r0 = packets->rgb[0].r * work->shadeR >> 12;
+        tmp->poly.g0 = packets->rgb[0].g * work->shadeG >> 12;
+        tmp->poly.b0 = packets->rgb[0].b * work->shadeB >> 12;
+        tmp->poly.r1 = packets->rgb[1].r * work->shadeR >> 12;
+        tmp->poly.g1 = packets->rgb[1].g * work->shadeG >> 12;
+        tmp->poly.b1 = packets->rgb[1].b * work->shadeB >> 12;
+        gte_stsxy3_gt4(&tmp->poly);
+        gte_stsz(&depth);
+        gte_stsz3(&depth0, &depth1, &depth2);
+        gte_nclip();
+        tmp->poly.r2 = packets->rgb[2].r * work->shadeR >> 12;
+        tmp->poly.g2 = packets->rgb[2].g * work->shadeG >> 12;
+        tmp->poly.b2 = packets->rgb[2].b * work->shadeB >> 12;
+        gte_stopz(&area);
+        if (!work->cull || area >= 0) {
+            POLY_GT4 *poly = &output->poly;
+            s32 depthLayer;
+            s32 layer;
+            s32 type;
+            drawCmd_t *cmd;
+
+            gte_ldv0(&vertices[packets->index[3]]);
+            efcModelSetMatrixProc(&gteV0.vx, work->transform);
+            if (btlGetProjMode() != 2) {
+                gte_rtps();
+            } else {
+                gteRtpsMap();
+            }
+            tmp->poly.tpage = packets->uv[1].page;
+            tmp->poly.clut = packets->uv[0].page;
+            tmp->poly.r3 = packets->rgb[3].r * work->shadeR >> 12;
+            tmp->poly.g3 = packets->rgb[3].g * work->shadeG >> 12;
+            tmp->poly.b3 = packets->rgb[3].b * work->shadeB >> 12;
+            tmp->vertex[3].uv = packets->uv[3];
+            tmp->poly.code = (packets->header.code & 2) | 0x3C;
+            gte_stsxy(&tmp->poly.x3);
+            gte_stsz(&depth3);
+            *output = *tmp;
+            if (btlGetProjMode() != 2) {
+                s32 d = fclModelMaxDepth(fclModelMaxDepth(depth3, depth2),
+                                         fclModelMaxDepth(depth1, depth0));
+
+                depthLayer = d / 4 + 0x100;
+            } else {
+                depthLayer = depth + 0x100;
+            }
+            layer = *work->layerOverride;
+            if (!layer) {
+                layer = depthLayer;
+            }
+            cmd = drawCmdAlloc(layer);
+            cmd->layer = layer;
+            cmd->color = -1U;
+            cmd->flags = 1;
+            cmd->vtx.tcv[0].u = poly->u0;
+            cmd->vtx.tcv[0].v = poly->v0;
+            cmd->vtx.tcv[1].u = poly->u1;
+            cmd->vtx.tcv[1].v = poly->v1;
+            cmd->vtx.tcv[2].u = poly->u2;
+            cmd->vtx.tcv[2].v = poly->v2;
+            cmd->vtx.tcv[3].u = poly->u3;
+            cmd->vtx.tcv[3].v = poly->v3;
+            if (btlGetProjMode() != 1) {
+                type = (poly->tpage & 31) + 0xF2;
+                if (poly->code & 2) {
+                    drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+                }
+            } else {
+                cmd->flags = 0x48;
+                if (poly->code & 2) {
+                    drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+                }
+                type = -0x50;
+            }
+            cmd->type = type;
+            cmd->vtx.tcv[0].x = poly->x0;
+            cmd->vtx.tcv[0].y = poly->y0;
+            cmd->vtx.tcv[1].x = poly->x1;
+            cmd->vtx.tcv[1].y = poly->y1;
+            cmd->vtx.tcv[2].x = poly->x2;
+            cmd->vtx.tcv[2].y = poly->y2;
+            cmd->vtx.tcv[3].x = poly->x3;
+            cmd->vtx.tcv[3].y = poly->y3;
+            cmd->vtx.tcv[0].color = fclModelVertexColor(poly->r0, poly->g0, poly->b0);
+            cmd->vtx.tcv[1].color = fclModelVertexColor(poly->r1, poly->g1, poly->b1);
+            cmd->vtx.tcv[2].color = fclModelVertexColor(poly->r2, poly->g2, poly->b2);
+            cmd->vtx.tcv[3].color = fclModelVertexColor(poly->r3, poly->g3, poly->b3);
+            output++;
+        }
+    }
+    work->prims = (void *)output;
+    work->commands = (void *)packets;
+    work->count = i;
+}
+static inline __attribute__((always_inline)) void fclTransformModelVertex(
+    SVECTOR *vertex, MATRIX *transform, MATRIX *translate, MATRIX *result)
+{
+    translate->t[0] = vertex->vx;
+    translate->t[1] = vertex->vy;
+    translate->t[2] = vertex->vz;
+    fclInitModelIdentity(translate);
+    gteSetPrimBlendProc(transform, translate, result);
+    vertex->vx = result->t[0];
+    vertex->vy = result->t[1];
+    vertex->vz = result->t[2];
+}
+static inline __attribute__((always_inline)) void fclProjectModelFT4(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedFT4_t *packets = &work->commands->ft4;
+    SVECTOR *vertices = work->vertices;
+    s32 count = packets->header.count;
+    POLY_FT4 *output = &work->prims->ft4;
+    POLY_FT4 *tmp = &btlGetScratchBuf(0)->effectPoly.quad;
+    MATRIX translate, result;
+    s32 i;
+
+    for (i = 0; i < count; ++i, ++packets) {
+        u32 depth;
+        s32 area;
+        MATRIX *transform;
+
+        gte_ldv0(&vertices[packets->index[0]]);
+        gte_ldv1(&vertices[packets->index[1]]);
+        gte_ldv2(&vertices[packets->index[2]]);
+        transform = work->transform;
+        if (transform != NULL) {
+            fclTransformModelVertex(&gteV0, transform, &translate, &result);
+            transform = work->transform;
+            if (transform != NULL) {
+                fclTransformModelVertex(&gteV1, transform, &result, &translate);
+                transform = work->transform;
+                if (transform != NULL) {
+                    fclTransformModelVertex(&gteV2, transform, &translate, &result);
+                }
+            }
+        }
+        gteRtptMap();
+        tmp->u0 = packets->uv[0].u + (u8)work->options[0];
+        tmp->v0 = packets->uv[0].v + (u8)work->options[1];
+        tmp->u1 = packets->uv[1].u + (u8)work->options[0];
+        tmp->v1 = packets->uv[1].v + (u8)work->options[1];
+        tmp->u2 = packets->uv[2].u + (u8)work->options[0];
+        tmp->v2 = packets->uv[2].v + (u8)work->options[1];
+        tmp->r0 = packets->rgb.r * work->shadeR >> 12;
+        tmp->g0 = packets->rgb.g * work->shadeG >> 12;
+        tmp->b0 = packets->rgb.b * work->shadeB >> 12;
+        gte_stsxy3_ft4(tmp);
+        gte_stsz(&depth);
+        gte_nclip();
+        tmp->tpage = packets->uv[1].page;
+        tmp->clut = packets->uv[0].page;
+        gte_stopz(&area);
+        if (!work->cull || area >= 0) {
+            u32 color;
+            s32 layer;
+            drawCmd_t *cmd;
+            s32 u0, u1, u2, u3, v0, v1, v2, v3;
+
+            gte_ldv0(&vertices[packets->index[3]]);
+            transform = work->transform;
+            if (transform != NULL) {
+                fclTransformModelVertex(&gteV0, transform, &result, &translate);
+            }
+            gteRtpsMap();
+            tmp->u3 = packets->uv[3].u + (u8)work->options[0];
+            tmp->v3 = packets->uv[3].v + (u8)work->options[1];
+            tmp->code = (packets->header.code & 2) | 0x2C;
+            gte_stsxy(&tmp->x3);
+            tmp->tag = 0x09000000;
+            *output = *tmp;
+            work->depthToLayer(depth, work->layer);
+            layer = (s32)depth / 4 + 0x100;
+            color = output->r0 | (output->g0 << 8) | (output->b0 << 16) | 0xFF000000;
+            cmd = drawCmdAlloc(layer);
+            cmd->layer = layer;
+            cmd->color = color;
+            u0 = output->u0;
+            u1 = output->u1;
+            u2 = output->u2;
+            u3 = output->u3;
+            v0 = output->v0;
+            v1 = output->v1;
+            v2 = output->v2;
+            v3 = output->v3;
+            if (u1 >= u0) {
+                ++u1;
+            } else {
+                ++u0;
+            }
+            if (u3 >= u2) {
+                ++u3;
+            } else {
+                ++u2;
+            }
+            if (v1 >= v0) {
+                ++v1;
+            } else {
+                ++v0;
+            }
+            if (v3 >= v2) {
+                ++v3;
+            } else {
+                ++v2;
+            }
+            cmd->tv[0].u = u0;
+            cmd->tv[0].v = v0;
+            cmd->tv[1].u = u1;
+            cmd->tv[1].v = v1;
+            cmd->tv[2].u = u2;
+            cmd->tv[2].v = v2;
+            cmd->tv[3].u = u3;
+            cmd->tv[3].v = v3;
+            cmd->type = 0x10A;
+            gteSetPrimBlend((output->tpage >> 5) & 3, cmd, 0);
+            cmd->tv[0].x = output->x0;
+            cmd->tv[0].y = output->y0;
+            cmd->tv[1].x = output->x1;
+            cmd->tv[1].y = output->y1;
+            cmd->tv[2].x = output->x2;
+            cmd->tv[2].y = output->y2;
+            cmd->tv[3].x = output->x3;
+            cmd->tv[3].y = output->y3;
+            output++;
+        }
+    }
+    work->commands = (void *)packets;
+    work->prims = (void *)output;
+    work->count = i;
+}
 
 INCLUDE_ASM(casCounterInit);
 INCLUDE_ASM(casCounterMain);
@@ -201,7 +614,198 @@ INCLUDE_ASM(mdlCalcNodeMatrixScaled);
 INCLUDE_ASM(mdlCalcNodeMatrixScaledBuild);
 INCLUDE_ASM(mdlUpdateNodesProc);
 INCLUDE_ASM(mdlUpdateNodes);
+
+#ifdef NON_MATCHING
+/* jump table in an asm-data unit and regalloc/scheduling (1686 words differ; +9 words) */
+void fclEffectDrawModel(s32 *layerOverride, s32 layer, btlEffectDrawPrims_t *prims,
+                        s32 projMode, s32 skipDraw)
+{
+    MATRIX view, identity, active;
+    ScePspFMatrix4 savedView;
+    btlEffectNodeMatrix_t *node;
+    s32 projection;
+    s32 i;
+
+    btlProjMode = projMode;
+    node = mdlTable->nodeMatrices;
+    projection = gteGetH();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+    mdlUpdateNodes();
+    fclInitModelIdentity(&identity);
+    identity.t[0] = 0;
+    identity.t[1] = 0;
+    identity.t[2] = 0;
+    view = *btlGetViewMatrix();
+    PushMatrix();
+    savedView = sysGuViewMatrix;
+
+    for (i = 0; i < mdlTable->dataCount; ++i, ++node) {
+        btlInitEffectTableWork_t *effect;
+        s32 kind;
+        s32 scale, red, green, blue;
+
+        if (node->bufIndex == -1) {
+            continue;
+        }
+        effect = &mdlTable->objs[node->bufIndex];
+        if (!(effect->flagsB & 1)) {
+            continue;
+        }
+        if (!(effect->flagsB & 2)) {
+            continue;
+        }
+        if (effect->effectNodesBuf < 2) {
+            continue;
+        }
+        kind = (s8)(node->flags >> 24);
+        scale = effect->scale;
+        if (kind == 3 || kind == 47) {
+            continue;
+        }
+        mdlCalcNodeMatrix(node, 0);
+        if (node->sprObj == (btlSprObj_t *)-1) {
+            continue;
+        }
+        gteSetPrimBlendProc(&identity, &node->matrix, &active);
+        fclEffectDrawModelValueD = node->matrix;
+        gte_SetRotMatrix(&active);
+        gte_SetTransMatrix(&active);
+        scale = scale * (s16)node->scaleD >> 12;
+        blue = (s16)node->scaleZ * scale >> 12;
+        red = (s16)node->scaleX * scale >> 12;
+        green = (s16)node->scaleY * scale >> 12;
+        switch ((s8)(node->flags >> 24)) {
+        case 0: {
+            btlSprObj_t *mesh = node->sprObj;
+            btlEffectPackedPrims_t *commands = mesh->commands;
+            u32 n;
+
+            for (n = 0; n < mesh->commandCount; ++n) {
+                btlEffectPolyScratch_t *work;
+
+                switch (commands->header.code & ~2) {
+                case 0x20:
+                    commands = (void *)(&commands->f3 + 1);
+                    break;
+                case 0x30:
+                    commands = (void *)(&commands->ft3 + 1);
+                    break;
+                case 0x34:
+                case 0x39:
+                    commands = (void *)(&commands->g4 + 1);
+                    break;
+                case 0x25:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    fclInitModelScratch(work, mesh, commands, prims, layerOverride, layer,
+                                        effect, &node->matrix, red, green, blue);
+                    if (!skipDraw) {
+                        fclEffectDrawModelTris();
+                        commands = work->commands;
+                        prims = work->prims;
+                    }
+                    n += work->count - 1;
+                    break;
+                case 0x2D:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    fclInitModelScratch(work, mesh, commands, prims, layerOverride, layer,
+                                        effect, &node->matrix, red, green, blue);
+                    work->options[0] = effect->polyOptions[0];
+                    work->options[1] = effect->polyOptions[1];
+                    if (!skipDraw) {
+                        fclProjectModelFT4();
+                        commands = work->commands;
+                        prims = work->prims;
+                    }
+                    n += work->count - 1;
+                    break;
+                case 0x35:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    fclInitModelScratch(work, mesh, commands, prims, layerOverride, layer,
+                                        effect, NULL, red, green, blue);
+                    if (!skipDraw) {
+                        fclProjectModelGT3();
+                    }
+                    commands = work->commands;
+                    prims = work->prims;
+                    n += work->count - 1;
+                    break;
+                case 0x3C:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    fclInitModelScratch(work, mesh, commands, prims, layerOverride, layer,
+                                        effect, NULL, red, green, blue);
+                    if (!skipDraw) {
+                        btlEffectPolyScratch_t *state = &btlGetScratchBuf(0)->effectPoly;
+                        btlEffectPackedPrims_t *commandsSaved = state->commands;
+                        btlEffectDrawPrims_t *primsSaved = state->prims;
+
+                        btlGetScratchBuf(0);
+                        state->prims = primsSaved;
+                        state->commands = commandsSaved;
+                        state->count = 0;
+                        commands = work->commands;
+                        prims = work->prims;
+                    }
+                    n += work->count - 1;
+                    break;
+                case 0x3D:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    fclInitModelScratch(work, mesh, commands, prims, layerOverride, layer,
+                                        effect, NULL, red, green, blue);
+                    if (!skipDraw) {
+                        fclProjectModelGT4();
+                    }
+                    commands = work->commands;
+                    prims = work->prims;
+                    n += work->count - 1;
+                    break;
+                }
+            }
+            break;
+        }
+        case 2: {
+            sprObj_t *sprite = &fldCharaSprPool->obj[node->spriteIndex];
+            SVECTOR center = fclEffectDrawModelValueC[0];
+            u32 depth;
+            s32 priority;
+            s16 spriteScale;
+
+            gte_ldv0(&center);
+            gte_rtps();
+            gte_stsxy(&sprite->x);
+            gte_stsz(&depth);
+            priority = fclEffectDrawFuncs[(effect->flagsB >> 7) & 3](depth, layer);
+            sprite->colorR = red * 255 >> 12;
+            sprite->colorG = green * 255 >> 12;
+            sprite->colorB = blue * 255 >> 12;
+            sprite->prio = priority;
+            spriteScale = ((projection << 12) / (s32)depth) * node->nodeMatrixScaledBufB >> 12;
+            sprite->scale = spriteScale * mdlScale >> 12;
+            if (effect->flagsB & 0x4000) {
+                sprite->flags |= 8;
+            } else {
+                sprite->flags &= ~8;
+            }
+            break;
+        }
+        case 5:
+            efcField47DrawValueF[2] = blue * 255 >> 12;
+            efcField47DrawValueF[0] = red * 255 >> 12;
+            efcField47DrawValueF[1] = green * 255 >> 12;
+            break;
+        }
+    }
+    sysGuViewMatrix = savedView;
+    PopMatrix();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+}
+#else
 INCLUDE_ASM(fclEffectDrawModel);
+#endif
+
 INCLUDE_ASM(fclEffectFreeWork);
 
 void fclEffectFreeWorkNop(void)

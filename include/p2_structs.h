@@ -30720,13 +30720,29 @@ typedef struct btlEffectPackedGT3_tag {
     btlEffectPackedPrimHeader_t header;
     btlEffectDrawUV_t uv[3];
     btlEffectDrawRgb_t rgb[3];
-    s16 index[3];
+    u16 index[3];
     u16 indexUnused;
 } btlEffectPackedGT3_t;  /* 0x24 */
+
+typedef struct btlEffectPackedFT4_tag {
+    btlEffectPackedPrimHeader_t header;
+    btlEffectDrawUV_t uv[4];
+    btlEffectDrawRgb_t rgb;
+    u16 index[4];
+} btlEffectPackedFT4_t;  /* 0x20 */
+
+typedef struct btlEffectPackedGT4_tag {
+    btlEffectPackedPrimHeader_t header;
+    btlEffectDrawUV_t uv[4];
+    btlEffectDrawRgb_t rgb[4];
+    u16 index[4];
+} btlEffectPackedGT4_t;  /* 0x2c */
 
 typedef union btlEffectPackedPrims_tag {
     btlEffectPackedPrimHeader_t header;
     btlEffectPackedGT3_t gt3;
+    btlEffectPackedFT4_t ft4;
+    btlEffectPackedGT4_t gt4;
     struct { btlEffectPackedPrimHeader_t header; u32 words[3]; } f3;
     struct { btlEffectPackedPrimHeader_t header; u32 words[4]; } ft3;
     struct { btlEffectPackedPrimHeader_t header; u32 words[6]; } g4;
@@ -30758,9 +30774,23 @@ typedef union btlEffectDrawFT3_tag {
     };
 } btlEffectDrawFT3_t;  /* 0x20 */
 
+typedef union btlEffectDrawGT4_tag {
+    POLY_GT4 poly;
+    struct {
+        u32 tag;
+        struct {
+            btlEffectDrawRgb_t rgb;
+            btlEffectDrawXY_t xy;
+            btlEffectDrawUV_t uv;
+        } vertex[4];
+    };
+} btlEffectDrawGT4_t;  /* 0x34 */
+
 typedef union btlEffectDrawPrims_tag {
     btlEffectDrawGT3_t gt3;
     btlEffectDrawFT3_t ft3;
+    POLY_FT4 ft4;
+    btlEffectDrawGT4_t gt4;
 } btlEffectDrawPrims_t;
 
 typedef struct btlEffectGroundScratch_tag {
@@ -30799,8 +30829,14 @@ typedef struct btlEffectPolyScratch_tag {
     s32 cull;
     s16 options[2];
     MATRIX *transform;
-    btlEffectDrawGT3_t triangle;
-    btlEffectDrawFT3_t overlay;
+    union {
+        struct {
+            btlEffectDrawGT3_t triangle;
+            btlEffectDrawFT3_t overlay;
+        };
+        POLY_FT4 quad;
+        btlEffectDrawGT4_t gouraudQuad;
+    };
     u32 drawPage[2];
     u8 unused_9c[0x78];
     btlEffectDrawRgb_t normalRgb[3];
