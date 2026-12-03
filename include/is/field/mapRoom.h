@@ -139,7 +139,7 @@ extern ScePspFVector3 mapViewCenter;
 extern u16 mapRoomTable[6960];
 extern s32 mapBgGridSizeTable[35][2];
 extern u16 mapGetBgGridSizeGetBuf[96];
-extern s32 casSlotBuf;
+extern s32 casSlotBuf[2];
 extern s32 casSlotDrawValueF;
 extern casHelpWork_t *casHelpWork;
 extern float mapViewEyeX[3];

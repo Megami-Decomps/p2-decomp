@@ -44,7 +44,7 @@ extern bjStateFn bjStateTable[12];
 extern s32 (*bjUpdateTable[2])();
 extern bjSplitStepFn bjSplitStepTable[2];
 extern sysIntPair_t casSlotDrawPayoutTableBufB[8];
-extern const s32 casSlotTable;
+extern const s32 casSlotTable[7];
 extern sysIntPair_t casSlotDrawBufB[10];
 extern u16 bjFaceTextureIndex[8];
 extern s16 bjPayoutIndex[10];
@@ -108,9 +108,26 @@ extern u8 bjHandLabelTable[144];
 extern s32 bjPlayerBoxTable[10];
 extern u8 bjDrawInitB[80];
 extern u8 casSlotDrawPayoutTableInitB[128];
-extern u8 casSlotDrawInitC[160];
-extern s32 casSlotDrawValueD[13];
-extern u8 casSlotDrawInitD[80];
+typedef struct {
+    s32 icon;
+    sysIntPair_t label;
+    sysIntPair_t marker;
+} casSlotIndicator_t;
+
+typedef struct {
+    s16 x;
+    s16 y;
+} casSlotReelOffset_t;
+
+typedef struct {
+    casSlotReelOffset_t offsets[7];
+    s32 colors[6];
+} casSlotDrawValueD_t;
+
+extern const casSlotIndicator_t casSlotDrawInitC[8];
+extern const casSlotDrawValueD_t casSlotDrawValueD;
+extern const sysIntPair_t casSlotDrawInitD[10];
+extern const s16 lit_InitFuncIs088c1c10_08bfdb84[8];
 extern u8 bjPipPositions[300];
 extern u8 bjPipLayout[440];
 extern u8 bjAcePipLayout[40];

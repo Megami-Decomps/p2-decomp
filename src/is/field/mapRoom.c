@@ -1,10 +1,14 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
+#include "battle/btlPersona.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "field/fldMain.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceVfpu/sceVfpu.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -12,7 +16,444 @@
 INCLUDE_ASM(casSlotDrawNumber);
 INCLUDE_ASM(casDrawCoinPanels);
 INCLUDE_ASM(casSlotDrawPayoutTable);
+
+typedef struct {
+    s32 texture;
+    s32 u;
+    s32 v;
+    s32 w;
+    s32 h;
+} casSlotTile_t;
+
+static inline void casSlotDrawTile(const casSlotTile_t *tile, u32 layer, s32 color, f32 x, f32 y)
+{
+    drawCmdCreateSprite(tile->texture, layer, color, tile->u, tile->v, tile->w, tile->h, x, y);
+}
+
+static inline s32 casSlotLampColor(const casSlotRollSpinWork_t *lamp)
+{
+    return ((u32)(lamp->frame * 255 / 100) << 24) | 0xFFFFFF;
+}
+
+#ifdef NON_MATCHING
+/* Stack frame, draw-loop scheduling and literal relocations (2122 words differ) */
+void casSlotDraw(void)
+{
+    s32 texture = casSlotBuf[0];
+    casSlotTile_t meterTiles[] = {
+        {texture, 0x88, 0x50, 0xB0, 0x30}, {texture, 0x14A, 0, 0x74, 0x10},
+        {texture, 0x118, 0, 0x1A, 0x24}, {texture, 0x110, 0x20, 8, 8},
+        {texture, 0xF8, 0x20, 0x18, 0x18}, {texture, 0xE8, 0x38, 0x18, 0x18},
+        {texture, 0xD0, 0x38, 0x18, 0x18}, {texture, 0xB8, 0x38, 0x18, 0x18},
+        {texture, 0xA0, 0x38, 0x18, 0x18}, {texture, 0x88, 0x38, 0x18, 0x18},
+        {texture, 0x110, 0x28, 8, 8}, {texture, 0x140, 0x1B, 8, 0xC},
+        {texture, 0x118, 0x2B, 8, 0xC}, {texture, 0x120, 0x2B, 8, 0xC},
+        {texture, 0x128, 0x2B, 8, 0xC}, {texture, 0x130, 0x2B, 8, 0xC},
+        {texture, 0x138, 0x2B, 8, 0xC}, {texture, 0x140, 0x2B, 8, 0xC},
+        {texture, 0x100, 0x3B, 8, 0xC}, {texture, 0x108, 0x3B, 8, 0xC},
+    };
+    casSlotZallocWork_t *meter = casSlotZallocWork;
+    s16 meterPos = meter->meterPos;
+    s32 meterWidth = meterPos - 2;
+    s16 betX = meterWidth / 2 + 141;
+    s16 betIcon = casCoinWork->bet + 11;
+    s32 hideSymbols = (meter->flag == 0 ? 16 : 8) & meter->flags;
+    casSlotLoop_t *symbol;
+    s16 x;
+    s32 i;
+    u32 layer;
+
+    menuDrawRect(16, 148, 12, 165, 34, 0x7F0A0A0A, 0x7F0A0A0A, 0x7F0A0A0A, 0x7F0A0A0A);
+    casSlotDrawTile(&meterTiles[1], 16, -1, 173.0f, 12.0f);
+    symbol = meter->quakeData;
+    x = 154 - meter->shakeY;
+    for (i = 0; i != 9; i++, symbol = symbol->next, x += 21) {
+        if ((!hideSymbols || !symbol->flag) && (u16)(x - 151) < 159) {
+            s16 index = symbol->bonus + 3;
+            if (index == 3) {
+                casSlotDrawTile(&meterTiles[3], 16, -1, x, 36.0f);
+            } else {
+                casSlotDrawTile(&meterTiles[index], 16, -1, x - 7, 27.0f);
+            }
+        }
+    }
+    casSlotDrawTile(&meterTiles[0], 16, -1, 143.0f, 6.0f);
+    menuDrawRect(16, 148, 51, meterWidth, 12, 0x7F00CCAF, 0x7F00CCAF, 0x7F00CCAF, 0x7F00CCAF);
+    drawCmdCreateSprite(meterTiles[2].texture, 16, -1, meterTiles[2].u, meterTiles[2].v,
+                        4.0f, meterTiles[2].h, 144.0f, 29.0f);
+    drawCmdCreateSpriteRotAt(meterTiles[2].texture, 16, -1, meterTiles[2].u + 4, meterTiles[2].v,
+                             18.0f, meterTiles[2].h, 148.0f, 29.0f, meterWidth, meterTiles[2].h);
+    drawCmdCreateSprite(meterTiles[2].texture, 16, -1, meterTiles[2].u + 22, meterTiles[2].v,
+                        4.0f, meterTiles[2].h, meterPos + 146, 29.0f);
+    layer = casSlotMainPtrN->flag ? 16 : 15;
+    casSlotDrawTile(&meterTiles[10], layer, -1, betX, 53.0f);
+    casSlotDrawTile(&meterTiles[betIcon], layer, -1, betX + 8, 52.0f);
+    casSlotDrawPayoutTable();
+
+    {
+        s32 header = casGetTexture(12);
+        s32 row0 = casGetTexture(2);
+        s32 row1 = casGetTexture(2);
+        s32 row2 = casGetTexture(2);
+        s32 row3 = casGetTexture(2);
+        s32 row4 = casGetTexture(2);
+        s32 row5 = casGetTexture(2);
+        s32 row6 = casGetTexture(2);
+        s32 row7 = casGetTexture(2);
+        s32 row8 = casGetTexture(2);
+        s32 row9 = casGetTexture(2);
+        s32 extra = casGetTexture(2);
+        s32 marker = casGetTexture(2);
+        s32 special = casGetTexture(2);
+        s32 slotTexture = casSlotBuf[0];
+        casSlotTile_t payoutTiles[] = {
+            {header, 0x78, 0, 0x90, 0x18},
+            {row0, 0xE8, 0x10, 0x40, 0x10}, {row1, 0x128, 0x10, 0x48, 0x10},
+            {row2, 0, 0x20, 0x20, 0x10}, {row3, 0x20, 0x20, 0x48, 0x10},
+            {row4, 0x68, 0x20, 0x50, 0x10}, {row5, 0xC0, 0x20, 0x28, 0x10},
+            {row6, 0xE8, 0x20, 0x48, 0x10}, {row7, 0, 0x20, 0x20, 0x10},
+            {row8, 0x128, 0x10, 0x48, 0x10}, {row9, 0x130, 0x20, 0x50, 0x10},
+            {extra, 0x68, 0x20, 0x28, 0x10}, {marker, 0x170, 0x10, 0x10, 0x10},
+            {special, 0, 0x30, 0x50, 0x10},
+            {slotTexture, 0xF8, 0x20, 0x18, 0x18}, {slotTexture, 0xE8, 0x38, 0x18, 0x18},
+            {slotTexture, 0xD0, 0x38, 0x18, 0x18}, {slotTexture, 0xB8, 0x38, 0x18, 0x18},
+            {slotTexture, 0xA0, 0x38, 0x18, 0x18}, {slotTexture, 0x88, 0x38, 0x18, 0x18},
+        };
+        sysIntPair_t background[10];
+        sysIntPair_t payoutPos[10];
+        const sysIntPair_t *row;
+        casSlotMainPtrO_t *payout;
+        casSlotRollSpinWork_t *lamp;
+        s16 bonusTile = 13;
+
+        memcpy(background, casSlotDrawBufB, sizeof(background));
+        memcpy(payoutPos, casSlotDrawInitD, sizeof(payoutPos));
+        payout = casSlotMainPtrO;
+        meter = casSlotZallocWork;
+        lamp = payout->lamps;
+        menuDrawRect(16, 380, 73, 87, 188, 0x72CE6B00, 0x72CE6B00, 0x72E7C900, 0x72E7C900);
+        for (x = 334; x != 379; x++) {
+            s32 shade = x & 1 ? 0xFF050505 : 0xFF212121;
+            menuDrawLine(16, x, 73, x, 261, shade, shade);
+        }
+        for (row = background; row != background + 10; row++) {
+            drawCmdCreateSprite(payoutTiles[0].texture, 16, -1, payoutTiles[0].u, row->x,
+                                payoutTiles[0].w, payoutTiles[0].h, 328.0f, row->y);
+        }
+        for (i = 0; i < 10; i++, lamp++) {
+            s32 y = i * 19;
+            casSlotDrawNumber(16, 342, y + 75, -1, casSlotLampColor(lamp));
+            casSlotDrawNumber(16, 353, y + 74, i, casSlotLampColor(lamp));
+            if (i != 5) {
+                casSlotDrawTile(&payoutTiles[i + 1], 16, casSlotLampColor(lamp), payoutPos[i].x, payoutPos[i].y);
+            } else if (meter->bonusLayout) {
+                casSlotDrawTile(&payoutTiles[13], 16, casSlotLampColor(lamp), 384.0f, payoutPos[i].y);
+            } else {
+                casSlotDrawTile(&payoutTiles[6], 16, casSlotLampColor(lamp), payoutPos[i].x, payoutPos[i].y);
+                if (!meter->bonusLayout) {
+                    drawCmdCreateSprite(payoutTiles[11].texture, 16, casSlotLampColor(lamp), payoutTiles[11].u,
+                                        payoutTiles[11].v, payoutTiles[11].w, payoutTiles[1].h, 383.0f, 170.0f);
+                }
+            }
+            if (i == 1 || i == 8) {
+                s16 bonus = payout->bonusOffset;
+                if (bonus && payout->state == i) {
+                    bonusTile += bonus;
+                    casSlotDrawTile(&payoutTiles[bonusTile], 16, casSlotLampColor(lamp), payoutPos[i].x - 18, payoutPos[i].y - 5);
+                } else {
+                    casSlotDrawTile(&payoutTiles[12], 16, casSlotLampColor(lamp), payoutPos[i].x - 15, payoutPos[i].y - 2);
+                }
+            }
+        }
+    }
+
+    {
+        s32 slotTexture = casSlotBuf[0];
+        casSlotTile_t reelTiles[] = {
+            {slotTexture, 0, 0, 0x88, 0x88}, {slotTexture, 0x88, 0, 0x19, 0x18},
+            {slotTexture, 0xF8, 0, 0x20, 0x20}, {slotTexture, 0xA0, 0, 0x28, 0x18},
+            {slotTexture, 0x88, 0x18, 0x28, 0x20}, {slotTexture, 0xB0, 0x18, 0x28, 0x20},
+            {slotTexture, 0xCB, 0, 0x23, 0x18}, {slotTexture, 0xD9, 0x1A, 0x20, 0x1E},
+        };
+        casSlotReelOffset_t offsets[7];
+        s16 topOffset[8];
+        casSlotMainPtrR_t *reel = casSlotMainPtrR;
+        s16 rowY;
+
+        memcpy(offsets, casSlotDrawValueD.offsets, sizeof(offsets));
+        memcpy(topOffset, lit_InitFuncIs088c1c10_08bfdb84, sizeof(topOffset));
+        drawCmdCreateSprite(slotTexture, 16, -1, 0.0f, 0.0f, 136.0f, 136.0f, 170.0f, 106.0f);
+        for (rowY = 110; rowY != 239; rowY += 43) {
+            for (x = 175; x != 304; x += 43, reel++) {
+                s32 pos = reel->pos;
+                const s16 *symbols = &casSlotDrawBufC[pos >> 21];
+                s16 symbolId = symbols[0];
+                const casSlotTile_t *tile = &reelTiles[symbolId];
+                s16 reelX = reel->x;
+                s16 reelY = reel->y;
+                s32 pixel = (pos >> 16) & 31;
+                s16 offsetY;
+                s32 y;
+                s32 h;
+                s16 visible;
+
+                menuDrawRect(16, x, rowY + 1, 40, 40, -1, -1, -1, -1);
+                offsetY = offsets[symbolId].y;
+                y = reelY + pixel + offsetY;
+                h = (s16)(reelY + 40) - y;
+                visible = h < (s16)tile->h ? h : tile->h;
+                drawCmdCreateSprite(tile->texture, 16, -1, tile->u, tile->v, tile->w, visible,
+                                    reelX + offsets[symbolId].x, y);
+                symbolId = symbols[1];
+                pixel += topOffset[symbolId];
+                if (pixel - offsetY > 0) {
+                    s16 cut = pixel;
+                    s16 startV;
+                    s16 belowTop;
+                    tile = &reelTiles[symbolId];
+                    if (tile->h >= cut) {
+                        startV = tile->h - cut;
+                        belowTop = 0;
+                    } else {
+                        startV = 0;
+                        belowTop = cut - (s16)tile->h;
+                        cut = tile->h;
+                    }
+                    drawCmdCreateSprite(tile->texture, 16, -1, tile->u, (s16)(tile->v + startV),
+                                        tile->w, cut, reelX + offsets[symbolId].x, reelY + belowTop);
+                }
+                menuDrawRect(16, x, rowY, 40, 20, 0xFFFFFF, 0xB2000000, 0xFFFFFF, 0xB2000000);
+                menuDrawRect(16, x, rowY + 21, 40, 20, 0xB2000000, 0xFFFFFF, 0xB2000000, 0xFFFFFF);
+            }
+        }
+        if (casSlotState == 3) {
+            s16 number = bngCallWork->number;
+            slotTexture = casSlotBuf[0];
+            if (number >= 0 && (bngCallWork->flag || (bngCallWork->owner & 16))) {
+                const s16 *cells = casSlotDrawValueE + number * 3;
+                for (i = 0; i < 3; i++) {
+                    drawCmdCreateSprite(slotTexture, 16, -1, 392.0f, 48.0f, 56.0f, 56.0f,
+                                        (cells[i] % 3) * 44 + 166, (cells[i] / 3) * 43 + 103);
+                }
+            }
+        }
+    }
+
+    {
+        s32 slotTexture = casSlotBuf[0];
+        casSlotTile_t indicatorTiles[] = {
+            {slotTexture, 0x138, 0x50, 0x18, 0x30}, {slotTexture, 0x150, 0x50, 0x18, 0x30},
+            {slotTexture, 0x110, 0x38, 0x30, 0x18}, {slotTexture, 0x158, 0x38, 0x30, 0x18},
+            {slotTexture, 0x140, 0x38, 0x18, 0x18}, {slotTexture, 0x168, 0x50, 0x18, 0x18},
+            {slotTexture, 0x148, 0x10, 0x10, 0x10}, {slotTexture, 0x148, 0x20, 0x10, 0x10},
+            {slotTexture, 0x158, 0x10, 0x10, 0x10}, {slotTexture, 0x158, 0x20, 0x10, 0x10},
+            {slotTexture, 0x168, 0x10, 0x10, 0x10}, {slotTexture, 0x168, 0x20, 0x10, 0x10},
+            {slotTexture, 0x178, 0x10, 0x10, 0x10}, {slotTexture, 0x178, 0x20, 0x10, 0x10},
+            {slotTexture, 0x188, 0x10, 0x10, 0x10}, {slotTexture, 0x188, 0x20, 0x10, 0x10},
+            {slotTexture, 0x198, 0x10, 0x10, 0x10}, {slotTexture, 0x198, 0x20, 0x10, 0x10},
+            {slotTexture, 0x1A8, 0x10, 0x10, 0x10}, {slotTexture, 0x1A8, 0x20, 0x10, 0x10},
+            {slotTexture, 0x1B8, 0x10, 0x10, 0x10}, {slotTexture, 0x1B8, 0x20, 0x10, 0x10},
+        };
+        casSlotIndicator_t indicators[8];
+        s32 step;
+        s32 target;
+
+        memcpy(indicators, casSlotDrawInitC, sizeof(indicators));
+        step = *casSlotMainPtrL;
+        target = casCoinWork->bet * 2;
+        if (step != target) {
+            step += step < target ? 1 : -1;
+            *casSlotMainPtrL = step;
+        }
+        for (i = 0; i != 8; i++) {
+            s32 inactive = i >= (step >> 1);
+            casSlotIndicator_t *marker = &indicators[i];
+            const casSlotTile_t *tile = &indicatorTiles[marker->icon + inactive];
+            if (i == 7) {
+                drawFreeAllPicturesProcB(tile->texture, 15, -1, 1, marker->label.x, marker->label.y,
+                                         tile->w, tile->h, tile->u, tile->v);
+                casSlotDrawTile(&indicatorTiles[6 + i * 2 + inactive], 15, -1, marker->marker.x, marker->marker.y);
+            } else {
+                casSlotDrawTile(tile, 15, -1, marker->label.x, marker->label.y);
+                casSlotDrawTile(&indicatorTiles[6 + i * 2 + inactive], 15, -1, marker->marker.x, marker->marker.y);
+            }
+        }
+    }
+
+    {
+        casSlotMainPtrN_t *panel = casSlotMainPtrN;
+        s32 prompt = casGetTexture(7);
+        s32 promptExtra = casGetTexture(7);
+        s32 promptKey = casGetTexture(7);
+        s32 state = casSlotState;
+        s16 fade;
+
+        if (state == 2) {
+            panel->fadeState = 2;
+        }
+        fade = panel->fadeState;
+        if (fade != 3) {
+            s32 color;
+            s32 dim;
+            switch (fade) {
+            case 0:
+                panel->spriteAlpha += 0x40000;
+                if (panel->spriteAlpha > 0x640000) {
+                    panel->spriteAlpha = 0x640000;
+                    fade = 1;
+                    panel->fadeState = fade;
+                }
+                break;
+            case 1:
+                panel->spriteAlpha -= 0x40000;
+                if (panel->spriteAlpha >= 0xF0000) {
+                    dim = panel->dimAlpha;
+                    goto drawPrompt;
+                }
+                panel->spriteAlpha = 0xF0000;
+                fade = 0;
+                panel->fadeState = fade;
+                break;
+            case 2:
+                panel->spriteAlpha -= 0x40000;
+                if (panel->spriteAlpha < 0) {
+                    panel->spriteAlpha = 0;
+                    if (panel->dimAlpha == 0) {
+                        fade = 3;
+                        panel->fadeState = fade;
+                    }
+                }
+                break;
+            }
+            dim = panel->dimAlpha;
+            if (fade < 2) {
+                dim += 0x80000;
+                panel->dimAlpha = dim;
+                if (dim > 0x3C0000) {
+                    dim = 0x3C0000;
+                    panel->dimAlpha = dim;
+                }
+            } else if (fade == 2) {
+                dim -= 0x80000;
+                panel->dimAlpha = dim;
+                if (dim < 0) {
+                    dim = 0;
+                    panel->dimAlpha = dim;
+                }
+            }
+        drawPrompt:
+            if (state != 1 && !casSlotMainLoopFlagF) {
+                if (panel->bounceDir == 0) {
+                    if (casCoinWork->bet != 0) {
+                        panel->bounceDir = 1;
+                    } else {
+                        panel->spriteY += 0x40000;
+                        if (panel->spriteY > 0x800000) {
+                            panel->spriteY = 0x800000;
+                        }
+                    }
+                } else if (panel->bounceDir == 1 && !casSlotMainLoopFlagE) {
+                    if (casCoinWork->bet > 0) {
+                        panel->spriteY -= 0x40000;
+                        if (panel->spriteY < 0x720000) {
+                            panel->spriteY = 0x720000;
+                            panel->extraShown = 1;
+                        }
+                    } else {
+                        panel->bounceDir = 0;
+                        panel->extraShown = 0;
+                    }
+                }
+            }
+            color = (u32)(dim * 255 / 6553600) << 24;
+            menuDrawRect(16, 0, 0, 480, 272, color, color, color, color);
+            color = ((u32)(panel->spriteAlpha * 255 / 6553600) << 24) | 0xFFFFFF;
+            drawCmdCreateSprite(prompt, 15, color, 0.0f, 0.0f, 144.0f, 24.0f, 168.0f, (s16)(panel->spriteY >> 16));
+            if (panel->extraShown) {
+                color = ((u32)(panel->spriteAlpha * 255 / 6553600) << 24) | 0xFFFFFF;
+                drawCmdCreateSprite(promptExtra, 15, color, 0.0f, 24.0f, 32.0f, 24.0f, 224.0f, 128.0f);
+                color = ((u32)(panel->spriteAlpha * 255 / 6553600) << 24) | 0xFFFFFF;
+                drawCmdCreateSprite(promptKey, 15, color, 32.0f, 24.0f, 64.0f, 24.0f, 207.0f, 142.0f);
+            }
+        }
+
+        if (panel->flag) {
+            s32 drawBanner = 1;
+            switch (panel->bannerState) {
+            case 0:
+                panel->bannerSpeed -= 0x10000;
+                panel->count += panel->bannerSpeed;
+                if (panel->bannerSpeed <= 0) {
+                    panel->bannerState = 1;
+                }
+                break;
+            case 2:
+                panel->bannerSpeed += 0x10000;
+                panel->count -= panel->bannerSpeed;
+                if (panel->count <= -0x500000) {
+                    panel->bannerSpeed = 0x120000;
+                    panel->count = -0x5A0000;
+                    panel->flag = 0;
+                    panel->bannerState = 0;
+                    drawBanner = 0;
+                }
+                break;
+            }
+            if (drawBanner) {
+                casSlotMainPtrN_t *banner = casSlotMainPtrN;
+                s32 edge = casGetTexture(11);
+                s32 label0 = casGetTexture(6);
+                s32 word0 = casGetTexture(1);
+                s32 word1 = casGetTexture(1);
+                s32 word2 = casGetTexture(1);
+                s32 label1 = casGetTexture(6);
+                s32 word3 = casGetTexture(1);
+                s32 word4 = casGetTexture(1);
+                s32 word5 = casGetTexture(1);
+                casSlotTile_t bannerTiles[] = {
+                    {edge, 0, 0, 0x118, 8}, {label0, 0x30, 0, 0x18, 0x18},
+                    {word0, 0, 0, 0x30, 0x10}, {word1, 0xD0, 0, 0x10, 0x10},
+                    {word2, 0, 0, 0x30, 0x10}, {label1, 0x50, 0x18, 0x18, 0x10},
+                    {word3, 0, 0, 0x30, 0x10}, {word4, 0xB0, 0, 0x10, 0x10},
+                    {word5, 0x30, 0, 0x40, 0x10},
+                };
+                s32 colors[7];
+                s16 y = 325 - (s16)(banner->count >> 16);
+                s16 innerX = 108;
+                s16 outerX = 104;
+                const casSlotTile_t *tile;
+
+                memcpy(colors, casSlotTable, sizeof(colors));
+                menuDrawRect(15, 110, y - 55, 261, 49, colors[0], colors[0], colors[1], colors[1]);
+                casSlotDrawTile(&bannerTiles[0], 15, colors[6], 104.0f, y - 61);
+                drawFreeAllPicturesProcB(bannerTiles[0].texture, 15, colors[6], 1, 104.0f, y - 8,
+                                         bannerTiles[0].w, bannerTiles[0].h, bannerTiles[0].u, bannerTiles[0].v);
+                for (i = 0; i != 2; i++, outerX += 271, innerX += 263) {
+                    s32 outerColor = colors[2 + i];
+                    s32 innerColor = colors[4 + i];
+                    menuDrawLine(15, outerX, y - 53, outerX, y - 8, outerColor, outerColor);
+                    menuDrawLine(15, outerX + 1, y - 53, outerX + 1, y - 8, outerColor, outerColor);
+                    menuDrawLine(15, innerX, y - 53, innerX, y - 8, innerColor, innerColor);
+                    menuDrawLine(15, innerX + 1, y - 53, innerX + 1, y - 8, innerColor, innerColor);
+                }
+                tile = &bannerTiles[1];
+                for (i = 0; i != 2; i++, tile += 4, y += 24) {
+                    casSlotDrawTile(&tile[0], 15, colors[6], 129.0f, y - 55);
+                    casSlotDrawTile(&tile[1], 15, colors[6], 158.0f, y - 51);
+                    casSlotDrawTile(&tile[2], 15, colors[6], 214.0f, y - 51);
+                    casSlotDrawTile(&tile[3], 15, colors[6], 236.0f, y - 51);
+                }
+                casDrawBanner(0, 240, (s16)(panel->count >> 16));
+            }
+        }
+    }
+    casDrawCoinPanels();
+    drawCmdCreateSprite(casSlotBuf[1], 54, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
+}
+#else
 INCLUDE_ASM(casSlotDraw);
+#endif
+
 INCLUDE_ASM(casSlotDrawCallback);
 INCLUDE_ASM(casSlotRollSpin);
 INCLUDE_ASM(casSlotMainLoop);

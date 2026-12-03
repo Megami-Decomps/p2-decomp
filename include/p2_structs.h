@@ -5100,18 +5100,20 @@ typedef struct evtQuakeWork_tag {  /* casSlotZallocWork_t.pad_c */
 
 typedef struct casSlotLoop_tag {  /* casSlotZallocWork_t.field_8 */
     u16 bonus;  /* 6 */
-    u8 pad_2[0x2];
+    u8 flag;
+    u8 pad_2[0x1];
     struct casSlotLoop_tag * next;  /* 6 */
 } casSlotLoop_t;  /* 0x8 */
 
 typedef struct casSlotZallocWork_tag {  /* IS ptr 8e6595c, alloc [44] / 8ef7a78, alloc [44] */
-    evtQuakeWork_t *quakeData;  /* 8 */
+    casSlotLoop_t *quakeData;  /* 8 */
     evtQuakeWork_t *quake;  /* 6 */
     casSlotLoop_t *ringPos;  /* 12 */
     evtQuakeWork_t *payoutNode;  /* 22 */
     u8 busy;  /* 4 */
     u8 payoutState;  /* 8 */
-    u8 pad_12[0x2];
+    u8 pad_12[0x1];
+    u8 bonusLayout;
     u8 flag;  /* 4 */
     u8 pad_15[0x1];
     s16 count;  /* 2 */

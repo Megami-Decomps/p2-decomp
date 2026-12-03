@@ -57,3 +57,4 @@ the shape, and a function that shows it.
 | lui %hi / addiu %lo inside a loop | Retail reloads global addresses every iteration of a loop with calls and jumps back to the top test: a `goto` loop stopped the hoisting where `while` hoisted them. It did not stop constant hoisting in a call-free loop (saveConfirmDialogUpdate). | movThreadSound |
 | mult 0x51EB851F after sll/addu | `x * 819200 / 100` folds to `x * 8192`; retail keeps the multiply and divide when they are two statements (`v = x * 819200; v / 100`). | movThreadSound |
 | negu, max (abs) | Retail `negu t,x; max d,x,t` is `x > -x ? x : -x`; `abs(x)` gives a bgez branch instead. | fldFadeSetTarget |
+| lw, mult (color rebuilt across draws) | When each drawing call reloads and scales the same mutable animation field, compute the color from the field at each call (a small inline helper works). Caching the converted color before the first draw eliminates the later loads and multiplies. | casSlotDraw |
