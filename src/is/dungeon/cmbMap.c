@@ -3738,14 +3738,14 @@ INCLUDE_ASM(cmbDrawPolyF3);
 
 #ifdef NON_MATCHING
 /* 78 of 254 words differ: error: header gap, proposal 30 (btlScratchBufB_t v[4]/transX..Z/sz[4] as cmbPoly, cmbAddPrimWork_t.prim): draft renamed to proposal 30 names (transX/Y/Z), not checkable on current headers; polygon functions all blocked on proposal 30 */
-cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s16 (*a2)[4], SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, cmbDrawMovePolyFT4WorkB_t *a8)
+cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, SVECTOR *a2, SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, fldPrimList_t *a7, fldMapObj_t *a8)
 {
     btlScratchBufB_t *buf;
     CVECTOR *c;
     SVECTOR *v1;
     SVECTOR *v2;
     SVECTOR *v3;
-    s16 *v;
+    SVECTOR *v;
     s32 *tx;
     s32 *ty;
     s32 *tz;
@@ -3771,26 +3771,26 @@ cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s16 (*a2)[4],
     gte_ldrgb(c);
     tz = &buf->transZ;
     sz = buf->sz;
-    *tx = a8->value;
-    *ty = a8->valueB;
-    *tz = a8->valueC;
+    *tx = a8->matrix.t[0];
+    *ty = a8->matrix.t[1];
+    *tz = a8->matrix.t[2];
     for (i = 0; i < a5; i++, a1++) {
-        v = a2[a1->vert0];
-        buf->v[0].vx = *tx + v[0];
-        buf->v[0].vy = *ty + v[1];
-        buf->v[0].vz = *tz + v[2];
-        v = a2[a1->vert1];
-        v1->vx = *tx + v[0];
-        v1->vy = *ty + v[1];
-        v1->vz = *tz + v[2];
-        v = a2[a1->vert2];
-        v2->vx = *tx + v[0];
-        v2->vy = *ty + v[1];
-        v2->vz = *tz + v[2];
-        v = a2[a1->vert3];
-        v3->vx = *tx + v[0];
-        v3->vy = *ty + v[1];
-        v3->vz = *tz + v[2];
+        v = &a2[a1->vert0];
+        buf->v[0].vx = *tx + v->vx;
+        buf->v[0].vy = *ty + v->vy;
+        buf->v[0].vz = *tz + v->vz;
+        v = &a2[a1->vert1];
+        v1->vx = *tx + v->vx;
+        v1->vy = *ty + v->vy;
+        v1->vz = *tz + v->vz;
+        v = &a2[a1->vert2];
+        v2->vx = *tx + v->vx;
+        v2->vy = *ty + v->vy;
+        v2->vz = *tz + v->vz;
+        v = &a2[a1->vert3];
+        v3->vx = *tx + v->vx;
+        v3->vy = *ty + v->vy;
+        v3->vz = *tz + v->vz;
         gte_ldv3(&buf->v[0], v1, v2);
         gteRtptGum();
         a4->prim.uv0 = a1->uv0;
@@ -3810,8 +3810,8 @@ cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, s16 (*a2)[4],
         if (gteFlag < 0)
             continue;
         gte_stsxy(&a4->ft4.x3);
-        kind = (a8->valueD - 1) << 3;
-        if (a8->valueD == 0)
+        kind = (a8->primKind - 1) << 3;
+        if (a8->primKind == 0)
             kind = a1->flags & 0x18;
         switch (kind) {
         case 8:

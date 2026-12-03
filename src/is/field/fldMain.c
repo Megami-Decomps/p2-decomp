@@ -7,14 +7,18 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGum/sceGum.h"
+#include "lib/sceGum/sceGumScale.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -826,7 +830,353 @@ void fldMarkPlayerCell(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* same size; register scheduling, branch layout and literal pool relocations (912 words differ) */
+void cmbDrawMap(s32 p0)
+{
+    ScePspFVector3 scale;
+    ScePspFMatrix4 savedView __attribute__((aligned(16)));
+    ScePspFMatrix4 savedProjection __attribute__((aligned(16)));
+    s32 width, height, left, top;
+    s32 row, col, x, y;
+    s32 tx, tz;
+
+    savedView = sysGuViewMatrix;
+    savedProjection = sysGuProjMatrix;
+    width = fldInitPlayerValueB.mapViewW;
+    height = fldInitPlayerValueB.mapViewH;
+    left = fldLocation.x / 2 - width / 2;
+    top = fldLocation.y / 2 - height / 2;
+    {
+        /* A diagonal view changes the origin and expands the draw window. */
+        struct {
+            s8 x, y, width, height;
+        } margins[4] = {
+            {  0, -1, 2, 2 },
+            {  0,  0, 2, 2 },
+            { -1,  0, 2, 2 },
+            { -1, -1, 2, 2 },
+        };
+        if (fldInitPlayerValueB.rot[1] & 0x3FF) {
+            s32 dir = (u8)fldLocation.dir / 2;
+            left += margins[dir].x;
+            top += margins[dir].y;
+            width += margins[dir].width;
+            height += margins[dir].height;
+        }
+    }
+
+    if (fldLocation.map == 12) {
+        cmbDrawMapUpdate(&fldFloorCoord);
+        sceGumMatrixMode(GU_PROJECTION);
+        sceGumPushMatrix();
+        sceGumLoadIdentity();
+        scale.x = fldFloorCoord.scale.vx * 0.00024414062f;
+        scale.y = fldFloorCoord.scale.vy * 0.00024414062f;
+        scale.z = fldFloorCoord.scale.vz * 0.00024414062f;
+        sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
+        sceGumScale(&scale);
+        sceGumStoreMatrix(&sysGuProjMatrix);
+        sceGumPopMatrix();
+        sceGumMatrixMode(GU_MODEL);
+        sceGumLoadIdentity();
+        cmbDrawMapUnread = 0x80000000;
+        cmbPrimColor = 0xFF0000FF | ((u8)(D_08E93E08[1] * 255 / 4096) << 8)
+                                  | ((u8)(D_08E93E08[2] * 255 / 4096) << 16);
+    } else if (fldLocation.map == 40 || fldLocation.map == 42 || fldLocation.map == 43 || fldLocation.map == 44) {
+        cmbDrawMapUpdate(&fldFloorCoord);
+        sceGumMatrixMode(GU_PROJECTION);
+        sceGumPushMatrix();
+        sceGumLoadIdentity();
+        scale.x = fldFloorCoord.scale.vx * 0.00024414062f;
+        scale.y = fldFloorCoord.scale.vy * 0.00024414062f;
+        scale.z = fldFloorCoord.scale.vz * 0.00024414062f;
+        sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
+        sceGumScale(&scale);
+        sceGumStoreMatrix(&sysGuProjMatrix);
+        sceGumPopMatrix();
+        sceGumMatrixMode(GU_MODEL);
+        sceGumLoadIdentity();
+        cmbDrawMapUnread = 0x80000000;
+        cmbPrimColor = 0xFF808080;
+    } else {
+        cmbDrawMapUnread = 0x80000000;
+        cmbPrimColor = -1;
+    }
+    cmbPrimUvInset = 0;
+    if (fldLocation.map == 21 || fldLocation.map == 23 || fldLocation.map == 27 || fldLocation.map == 28)
+        cmbPrimUvInset = 1;
+    cmbUpdateZoom();
+
+    tz = -top * 512;
+    for (row = 0, y = top; row < height; row++, y++, tz -= 512) {
+        tx = left * 512;
+        for (col = 0, x = left; col < width; col++, x++, tx += 512) {
+            if (y < 0 || y >= fldLocation.field_6 || x < 0 || x >= fldLocation.field_5) {
+                fldDrawObjPrimsWork_t *prims = fldMapMapObjWork.prims;
+                fldPrimList_t *list;
+                s32 n;
+                SVECTOR *verts, *normals;
+                u8 *poly;
+
+                fldMapMapObjWork.matrix.t[0] = tx;
+                fldMapMapObjWork.matrix.t[1] = 0;
+                list = &cmbPrimsWork[fldWarpFadeIndex];
+                fldMapMapObjWork.matrix.t[2] = tz;
+                n = prims->timer;
+                fldMapMapObjWork.mapObjsIndex = -1;
+                fldMapMapObjWork.objsIndex = -1;
+                verts = prims->verts;
+                normals = prims->objValue;
+                poly = prims->polys;
+                while (n != 0) {
+                    switch (((cmbDrawMapWork_t *)poly)->flags2 & 0xFD) {
+                    case 0x20:
+                        cmbDrawMovePolyF3((cmbDrawRotPolyF3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, &fldMapMapObjWork);
+                        n--;
+                        poly += sizeof(cmbDrawRotPolyF3Work_t);
+                        break;
+                    case 0x24:
+                        cmbDrawMovePolyFT3((cmbDrawRotPolyFT3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, &fldMapMapObjWork);
+                        n--;
+                        poly += sizeof(cmbDrawRotPolyFT3Work_t);
+                        break;
+                    case 0x28:
+                        cmbDrawMovePolyF4((cmbDrawRotPolyF4Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, &fldMapMapObjWork);
+                        n--;
+                        poly += sizeof(cmbDrawRotPolyF4Work_t);
+                        break;
+                    case 0x2C:
+                        cmbDrawMovePolyFT4((cmbDrawMovePolyFT4Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, &fldMapMapObjWork);
+                        n--;
+                        poly += sizeof(cmbDrawMovePolyFT4Work_t);
+                        break;
+                    }
+                }
+            } else {
+                fldMapObj_t *cell = &fldMapWork->cellObjs[x + fldLocation.field_5 * y];
+                fldMapObj_t *obj;
+                s16 index;
+
+                if (cell->frames != (void *)-1) {
+                    fldDrawObjPrims(cell, &cmbPrimsWork[fldWarpFadeIndex], 3, x, y);
+                } else {
+                    fldDrawObjPrimsWork_t *prims = cell->prims;
+                    s32 n = prims->timer;
+                    fldPrimList_t *list = &cmbPrimsWork[fldWarpFadeIndex];
+                    SVECTOR *verts = prims->verts;
+                    SVECTOR *normals = prims->objValue;
+                    u8 *poly = prims->polys;
+
+                    while (n != 0) {
+                        switch (((cmbDrawMapWork_t *)poly)->flags2 & 0xFD) {
+                        case 0x20:
+                            cmbDrawRotPolyF3((cmbDrawRotPolyF3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, cell);
+                            n--;
+                            poly += sizeof(cmbDrawRotPolyF3Work_t);
+                            break;
+                        case 0x24:
+                            cmbDrawRotPolyFT3((cmbDrawRotPolyFT3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, cell);
+                            n--;
+                            poly += sizeof(cmbDrawRotPolyFT3Work_t);
+                            break;
+                        case 0x28:
+                            cmbDrawRotPolyF4((cmbDrawRotPolyF4Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, cell);
+                            n--;
+                            poly += sizeof(cmbDrawRotPolyF4Work_t);
+                            break;
+                        case 0x2C:
+                            cmbDrawRotPolyFT4((cmbDrawRotPolyFT4Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, cell);
+                            n--;
+                            poly += sizeof(cmbDrawRotPolyFT4Work_t);
+                            break;
+                        }
+                    }
+                }
+
+                for (index = cell->objsIndex; index != -1; index = obj->objsIndex) {
+                    obj = &fldMapWork->objs[index];
+                    if (obj->flags == 0) {
+                        fldDrawObjPrims(obj, &cmbPrimsWork[fldWarpFadeIndex], 3, x, y);
+                    } else {
+                        fldDrawObjPrimsWork_t *prims;
+                        s32 n;
+                        fldPrimList_t *list;
+                        SVECTOR *verts;
+                        SVECTOR *normals;
+                        u8 *poly;
+
+                        if (obj->flags >= 0 && (obj->flags & 0x7FFFFFFF) == 1) {
+                            fldObjCalcMatrixWork_t *coord = obj->ownCoord;
+                            s32 done;
+                            s32 step = 44;
+                            s16 rx, ry, rz;
+
+                            if (fldLocation.map == 30 || fldLocation.map == 37) {
+                                if (cell->index == cmbMapBuf[0])
+                                    step = 5;
+                            }
+                            rx = obj->localRot;
+                            ry = obj->localRotY;
+                            rz = obj->localRotZ;
+                            if ((rx | ry | rz) != 0) {
+                                s32 dx = 0, dy = 0, dz = 0;
+                                done = 0;
+                                /* The half-turn marker selects a continuous spin. */
+                                if (rx == 0x800 || ry == 0x800 || rz == 0x800) {
+                                    if (rx == 0x800)
+                                        dx = 88;
+                                    if (ry == 0x800)
+                                        dy = 88;
+                                    if (rz == 0x800)
+                                        dz = 88;
+                                } else {
+                                    if (rx == 0) {
+                                        done |= 1;
+                                    } else {
+                                        dx = step * (rx < 0 ? -1 : 1);
+                                        if (dx < 0 ? coord->rot.vx < rx : coord->rot.vx > rx) {
+                                            done |= 1;
+                                            coord->rot.vx = rx;
+                                        }
+                                    }
+                                    if (ry == 0) {
+                                        done |= 2;
+                                    } else {
+                                        dy = step * (ry < 0 ? -1 : 1);
+                                        if (dy < 0 ? coord->rot.vy < ry : coord->rot.vy > ry) {
+                                            done |= 2;
+                                            coord->rot.vy = ry;
+                                        }
+                                    }
+                                    if (rz == 0) {
+                                        done |= 4;
+                                    } else {
+                                        dz = step * (rz < 0 ? -1 : 1);
+                                        if (dz < 0 ? coord->rot.vz < rz : coord->rot.vz > rz) {
+                                            done |= 4;
+                                            coord->rot.vz = rz;
+                                        }
+                                    }
+                                }
+                                coord->rot.vx += dx;
+                                coord->rot.vy += dy;
+                                coord->rot.vz += dz;
+                            } else {
+                                s32 px = obj->localPos;
+                                s32 py = obj->localPosY;
+                                s32 pz = obj->localPosZ;
+                                s32 dx, dy, dz;
+                                done = 0;
+                                if (px == 0) {
+                                    dx = 0;
+                                    done |= 1;
+                                } else {
+                                    dx = px < 0 ? -15 : 15;
+                                }
+                                if (py == 0) {
+                                    dy = 0;
+                                    done |= 2;
+                                } else {
+                                    dy = py < 0 ? -15 : 15;
+                                }
+                                if (pz == 0) {
+                                    dz = 0;
+                                    done |= 4;
+                                } else {
+                                    dz = pz < 0 ? -15 : 15;
+                                }
+                                coord->trans.vx += dx;
+                                coord->trans.vy += dy;
+                                coord->trans.vz += dz;
+                                px = obj->localPos;
+                                if (px != 0 && (dx < 0 ? coord->trans.vx <= px : coord->trans.vx >= px)) {
+                                    coord->trans.vx = px;
+                                    done |= 1;
+                                }
+                                py = obj->localPosY;
+                                if (py != 0 && (dy < 0 ? coord->trans.vy <= py : coord->trans.vy >= py)) {
+                                    coord->trans.vy = py;
+                                    done |= 2;
+                                }
+                                pz = obj->localPosZ;
+                                if (pz != 0 && (dz < 0 ? coord->trans.vz <= pz : coord->trans.vz >= pz)) {
+                                    coord->trans.vz = pz;
+                                    done |= 4;
+                                }
+                                cmbDrawMapSet(coord);
+                            }
+                            if (done == 7) {
+                                obj->flags |= 0x80000000;
+                                cmbSelectDrawPromptProc(&coord->rot, &coord->scale, &obj->ownCoord->coord2);
+                            } else {
+                                cmbSelectDrawPromptProc(&coord->rot, &coord->scale, &obj->ownCoord->coord2);
+                            }
+                        }
+
+                        prims = obj->prims;
+                        n = prims->timer;
+                        list = &cmbPrimsWork[fldWarpFadeIndex];
+                        verts = prims->verts;
+                        normals = prims->objValue;
+                        poly = prims->polys;
+                        while (n != 0) {
+                            switch (((cmbDrawMapWork_t *)poly)->flags2 & 0xFD) {
+                            case 0x20:
+                                cmbDrawPolyF3((cmbDrawRotPolyF3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, obj);
+                                n--;
+                                poly += sizeof(cmbDrawRotPolyF3Work_t);
+                                break;
+                            case 0x24:
+                                cmbDrawMatPolyFT3((cmbDrawRotPolyFT3Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, obj);
+                                n--;
+                                poly += sizeof(cmbDrawRotPolyFT3Work_t);
+                                break;
+                            case 0x28:
+                                cmbDrawPolyF4((cmbDrawRotPolyF4Work_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, obj);
+                                n--;
+                                poly += sizeof(cmbDrawRotPolyF4Work_t);
+                                break;
+                            case 0x2C:
+                                cmbDrawMatPolyFT4((cmbDrawMatPolyFT4WorkB_t *)poly, verts, normals, fldPrimPtr, 1, 3, list, obj);
+                                n--;
+                                poly += sizeof(cmbDrawMatPolyFT4WorkB_t);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (p0 == 0) {
+        s32 rows = fldInitPlayerValueB.mapViewH * 2;
+        s32 cols = fldInitPlayerValueB.mapViewW * 2;
+        s32 firstX = fldLocation.x - fldInitPlayerValueB.mapViewW;
+        s32 firstY = fldLocation.y - fldInitPlayerValueB.mapViewH;
+        u8 charY = firstY;
+
+        for (row = 0, y = firstY; row < rows; row++, y++, charY++) {
+            for (col = 0, x = firstX; col < cols; col++, x++) {
+                if (y >= 0 && y < fldLocation.cellHeight && x >= 0 && x < fldLocation.cellWidth) {
+                    u16 tile = fldMapWork->cells[x + y * fldLocation.cellWidth];
+                    if ((tile & 0x6000) == 0x2000) {
+                        if ((tile & 0x1C00) == 0xC00)
+                            cmbUpdateMapChara(tile & 0xFF, x, charY);
+                    }
+                }
+            }
+        }
+        cmbFreeMapCharas();
+    }
+    sysGuViewMatrix = savedView;
+    sysGuProjMatrix = savedProjection;
+    if (fldMapWorkPtr != NULL)
+        fldGroupDrawPictures(0);
+}
+#else
 INCLUDE_ASM(cmbDrawMap);
+#endif
 
 #ifdef NON_MATCHING
 /* 10 of 92 words differ: 10 words off (2 reg): retail mtlo base, madd idx*0xBB80, then addu 0xCA0B0 (offset added last); ours adds the member offset to base first; local idx makes it worse (82). proto_fixes for fldSwapPrimBufProc, fldSetPrimPtrNopV, fldSetPrimPtr; header_gaps primBufs [1] should be [2] */
