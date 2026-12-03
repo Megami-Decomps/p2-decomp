@@ -245,7 +245,7 @@ s32 btlFusionCutInDraw(void);
 s32 btlOrderMenuStart(void);
 s32 btlOrderMenuSaveAndStart(void);
 btlFusionDrawCondWork_t *btlSetPartySlotParam(s32 a1, s32 a2);
-s32 btlSetPartyHighlight(s16 charId);
+void btlSetPartyHighlight(s16 charId);
 void btlSetEnemyHighlight(s8 id);
 void btlClearEnemyHighlight(void);
 void btlOrderMenuDrawList(void);

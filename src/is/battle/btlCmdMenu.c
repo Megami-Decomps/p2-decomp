@@ -7,6 +7,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
@@ -461,7 +462,71 @@ INCLUDE_ASM(btlCmdMenuTopDraw);
 INCLUDE_ASM(frmCheckSkillCmdProc);
 INCLUDE_ASM(btlCmdMenuOpenNextProc);
 INCLUDE_ASM(btlOrderMenuDrawListWait);
+
+#ifdef NON_MATCHING
+/* scan setup instruction order and register allocation (28 words differ) */
+s32 btlCmdMenuOpenNext(menuWin_t *menuWin)
+{
+    frmCmdArgs_t args;
+    btlCmdMenuWork_t *menu = &btlCmdMenuWork;
+    s32 pos = menu->orderPos;
+    s32 first, count, limit, next;
+
+    if (pos < 5)
+        btlWork->memberState[menu->order[pos]] = 6;
+    first = pos - 1;
+    next = first;
+    if (first >= 0) {
+        s8 *bytes = (s8 *)menu;
+        s8 *cursor = bytes + (&menu->order[next] - bytes);
+        limit = pos;
+        count = 0;
+        do {
+            s8 index = *cursor--;
+            u16 flags = frmUnitWork->unit[(u8)index].unitsFlags;
+            ++count;
+            if ((flags & 0x1F) == 3) {
+                if (!(flags & 0x20)) {
+                    args.unit = index;
+                    args.mode = 0;
+                    args.skillTargetSide = 0;
+                    if (frmCheckUnitCmdAllowed(&args))
+                        break;
+                }
+            }
+            --next;
+        } while (limit != count);
+    }
+    btlCmdMenuWork.orderPos = next;
+    if (next >= 0) {
+        btlWork_t *work;
+        s8 state;
+        btlSetPartyHighlight(btlGetUnitRec(frmUnitWork->unit[(u8)btlCmdMenuWork.order[next]].index)->gameRec.id);
+        work = btlWork;
+        state = work->memberState[btlCmdMenuWork.order[next]];
+        if (state == 1) {
+            work->cmdMenuOpenValue = state;
+        } else if (state < 2) {
+            work->cmdMenuOpenValue = 0;
+        } else if (state == 2) {
+            work->cmdMenuOpenValue = state;
+        } else if (state == 3) {
+            work->cmdMenuOpenValue = 6;
+        } else {
+            work->cmdMenuOpenValue = 0;
+        }
+        btlWork->memberState[btlCmdMenuWork.order[next]] = 6;
+        menuWin->active = 0;
+        return menuWinOpen(1, btlCmdMenuMemberInit, btlCmdMenuMemberWaitOpen, btlCmdMenuMemberDraw);
+    }
+    btlSetPartyHighlight(-1);
+    menuWin->active = 0;
+    return menuWinOpen(0, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+}
+#else
 INCLUDE_ASM(btlCmdMenuOpenNext);
+#endif
+
 INCLUDE_ASM(btlCmdMenuMemberDraw);
 
 #ifdef NON_MATCHING

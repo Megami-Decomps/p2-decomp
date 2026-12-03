@@ -979,7 +979,7 @@ void menuDrawBattlePartyStatus(void)
             s32 timer;
             btlUpdateCmdMarkAnim(i);
             timer = btlWork->markTimer[i];
-            switch ((s8)btlWork->memberState[i]) {
+            switch (btlWork->memberState[i]) {
             case 0:
                 menuDrawBattleCommandMark(x, portraitY, timer, 160.0f, 32.0f);
                 break;

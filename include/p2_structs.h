@@ -2827,7 +2827,7 @@ typedef struct btlWork_tag {  /* IS ptr 8e551a4, alloc [480] */
     s32 countC[4];
     u8 pad_188[0x4];
     s32 cmdMenuFlag;  /* 1 */
-    u8 memberState[8];  /* per unit */
+    s8 memberState[8];  /* per unit */
     s32 markTimer[5];
     s32 cmdAllowed[5];
     s32 frameCallbacksValue;  /* 7 */
