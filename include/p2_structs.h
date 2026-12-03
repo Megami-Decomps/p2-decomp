@@ -5574,15 +5574,12 @@ typedef struct efcInitWorkPoolWorkC_tag {  /* target of btlWork8CFB84C.field_28 
     s16 rotZ;  /* 2 */
     s16 valueH;  /* 2 */
     s32 color;  /* 2 */
-    u8 pad_1c[0x4];
-    s16 buf;  /* 2 */
-    u8 pad_22[0x2];
-} efcInitWorkPoolWorkC_t;  /* 0x24 */
+} efcInitWorkPoolWorkC_t;  /* 0x1c */
 typedef struct efcWorkPool_tag {  /* IS ptr 8cfb84c / 8d8ab38 */
     s32 bufIndex;  /* 2 */
     s32 bufSize;  /* 2 */
-    s32 bufBase;  /* 2 */
-    s32 bufCur;  /* 4 */
+    u8 *bufBase;
+    u8 *bufCur;
     void (*alloc)(void *out, s32 size);  /* out points to a primitive pointer */
     s32 effectCount;  /* 16 */
     s32 count;  /* 2 */

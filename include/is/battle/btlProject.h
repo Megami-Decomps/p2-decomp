@@ -16,7 +16,7 @@ s32 efcAllocItem(s32 index, u32 *a2, u32 *a3, s32 *a4);
 void efcCheckPoolBusyNop(void);
 s32 efcGetActCameraId(void);
 s32 efcGetActCameraIdSet(u8 **a1, s32 index);
-void efcInitWorkPool(efcWorkPool_t *btlWork8CFB84C, s32 a2, s32 a3, void (*a4)(void *out, s32 size));
+void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*alloc)(void *out, s32 size));
 s32 efcInitWorkPoolCalc(void);
 s32 efcInitWorkPoolGet(s32 index);
 s32 efcInitWorkPoolProc(s32 *a1, s32 a2, s32 *a3, s32 a4, efcInitWorkPoolWork_t *a5, s16 *a6, s16 *a7, s32 a8, s32 a9);

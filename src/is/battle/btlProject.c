@@ -15,6 +15,7 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstTopMenu.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -275,47 +276,45 @@ s32 efcGetActCameraId(void)
 INCLUDE_ASM(efcGetActCameraIdSet);
 
 #ifdef NON_MATCHING
-/* 26 of 47 words differ: nonmatch: loops count up with a separate pointer (target v5 = copy of a0 = &pool[1], counter t0); tried for(<), if(>0)+for(!=), typed element pointers (worse); structs fit only via casts (header: effects/recs element sizes 0x70/0x1c, pool+1 is 0x2c) */
-void efcInitWorkPool(efcWorkPool_t *btlWork8CFB84C, s32 a2, s32 a3, void (*a4)(void *out, s32 size))
+/* 10 real diffs: loop-entry cursor copies and first back-branch operand order */
+void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*alloc)(void *out, s32 size))
 {
-    efcWorkPool_t *v5;
+    efcInitWorkPoolWorkB_t *effects;
+    efcInitWorkPoolWorkB_t *effect;
+    efcInitWorkPoolWorkC_t *recs;
+    efcInitWorkPoolWorkC_t *rec;
+    u8 *buf;
     s32 i;
-    efcInitWorkPoolWorkC_t *v7;
-    efcInitWorkPoolWorkC_t *v8;
-    s32 j;
-    s32 v10;
+    s32 count;
 
-    if (!a4) {
-        a4 = btlSetEffectBufsSet;
+    if (!alloc) {
+        alloc = btlSetEffectBufsSet;
     }
-    efcWorkPool = btlWork8CFB84C;
-    v5 = btlWork8CFB84C + 1;
-    btlWork8CFB84C->effectCount = a2;
-    btlWork8CFB84C->count = 0;
-    btlWork8CFB84C->effects = (efcInitWorkPoolWorkB_t *)v5;
-    if (a2 > 0) {
-        for (i = 0; i != a2; ++i) {
-            v5->bufIndex = 0;
-            v5 = (efcWorkPool_t *)((char *)v5 + 112);
+    efcWorkPool = pool;
+    effects = (efcInitWorkPoolWorkB_t *)(pool + 1);
+    effect = effects;
+    pool->effectCount = effectCount;
+    pool->count = 0;
+    pool->effects = effects;
+    count = pool->effectCount;
+    if (count > 0) {
+        for (i = 0; i != count; ++i) {
+            (effect++)->flags = 0;
         }
     }
-    v7 = (efcInitWorkPoolWorkC_t *)((char *)&btlWork8CFB84C[1] + 112 * a2);
-    btlWork8CFB84C->recCount = a3;
-    v8 = v7;
-    btlWork8CFB84C->valueG = 0;
-    btlWork8CFB84C->recs = v7;
-    if (a3 > 0) {
-        for (j = 0; j != a3; ++j) {
-            v8->flags = 0;
-            v8 = (efcInitWorkPoolWorkC_t *)((char *)v8 + 28);
-        }
+    recs = (efcInitWorkPoolWorkC_t *)(effects + effectCount);
+    pool->recCount = recCount;
+    rec = recs;
+    pool->valueG = 0;
+    pool->recs = recs;
+    for (i = 0; i < pool->recCount; ++i) {
+        (rec++)->flags = 0;
     }
-    v10 = (s32)v7 + 28 * a3;
-    btlWork8CFB84C->alloc = a4;
-    btlWork8CFB84C->bufSize = (u32)(832 * a3) >> 1;
-    btlWork8CFB84C->bufBase = v10;
-    btlWork8CFB84C->bufIndex = 0;
-    btlWork8CFB84C->bufCur = v10;
+    buf = (u8 *)(recs + recCount);
+    pool->alloc = alloc;
+    pool->bufSize = (u32)(832 * recCount) >> 1;
+    pool->bufBase = pool->bufCur = buf;
+    pool->bufIndex = 0;
 }
 #else
 INCLUDE_ASM(efcInitWorkPool);
