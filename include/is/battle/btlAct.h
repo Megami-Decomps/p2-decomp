@@ -196,7 +196,7 @@ void btlSeqAddReviveUnitUpdate(const SVECTOR *position, s16 a2, char a3, u8 a4);
 void btlActCmdDefendProc(void);
 void btlActAddAttackSeqProc(char a1, char a2, u8 a3);
 btlActRecoverHpSpWork_t *btlSeqAddReviveUnitProc(char);
-void btlSeqAddReviveUnitProcB(signed char a1);
+void btlSeqAddReviveUnitProcB(s32 index);
 void btlSeqAddReviveUnit(s32 a1);
 void btlSeqAddRemoveUnit(void);
 void btlSeqAddSetUnitDir(char a1, char a2);

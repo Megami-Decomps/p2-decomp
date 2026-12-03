@@ -837,31 +837,20 @@ void btlActCmdDefendProc(void)
 INCLUDE_ASM(btlActAddAttackSeqProc);
 INCLUDE_ASM(btlSeqAddReviveUnitProc);
 
-#ifdef NON_MATCHING
-/* 12 of 22 words differ: nonmatch: signed char arg, frame size 23 vs 22 */
-void btlSeqAddReviveUnitProcB(signed char a1)
+void btlSeqAddReviveUnitProcB(s32 index)
 {
-  btlUnitWork_t *v1;
-  btlActRecoverHpSpWork_t *work8E8B104P14;
-  btlActRecoverHpSpWork_t *work8E8B104P14D;
+    btlActRecoverHpSpWork_t *p = btlUnitWork->work8E8B104P14;
 
-  v1 = btlUnitWork;
-  work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
-  if ( (s32)&work8E8B104P14->mode >= (s32)work8E8B104P14D + btlUnitWork->valueC )
-  {
-    btlUnitWork->valueD = work8E8B104P14;
-    work8E8B104P14 = work8E8B104P14D;
-    v1->work8E8B104P14 = work8E8B104P14D;
-  }
-  work8E8B104P14->index = a1;
-  work8E8B104P14->seqCmdTableIndex = 28;
-  work8E8B104P14->seqValue = 1;
-  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+    if ((s32)&p->mode >= (s32)((u8 *)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)) {
+        btlUnitWork->valueD = p;
+        p = btlUnitWork->work8E8B104P14D;
+        btlUnitWork->work8E8B104P14 = p;
+    }
+    p->seqCmdTableIndex = 28;
+    p->seqValue = 1;
+    p->index = index;
+    btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->mode;
 }
-#else
-INCLUDE_ASM(btlSeqAddReviveUnitProcB);
-#endif
 
 void btlSeqAddReviveUnit(s32 a1)
 {
