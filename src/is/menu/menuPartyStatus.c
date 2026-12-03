@@ -512,14 +512,16 @@ INCLUDE_ASM(menuResetFacilityPartyStatus);
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
 
 #ifdef NON_MATCHING
-/* 319 real diffs: matching frame and corrected battle, panel, and movement paths; register and block layout still differ */
+/* 29 real diffs: initialization and draw cursors; 20 float relocations */
 void menuDrawPartyMoveStatus(void)
 {
-    menuPartyMoveLayout_t layout;
+    union {
+        menuPartyMoveLayout_t layout;
+        u16 count;
+    } draw;
     menuPartyMove_t *move;
     btlPartyRec_t *battle;
     sysGameRec_t *rec;
-    u8 *slot;
     s32 i;
     s32 posY;
     s32 count;
@@ -532,50 +534,52 @@ void menuDrawPartyMoveStatus(void)
     s32 phase;
     f32 spriteX, spriteY, scroll;
 
+    goto drawEntry;
+reset:
+    evtPartyMoveState = 0;
+    return;
+drawEntry:
     if (!evtPartyMoveState) {
         return;
     }
     count = perPartyList.count;
     if (count != menuPartyStatusCount) {
-        s32 baseY = 36 * (5 - count);
+        posY = 36 * (5 - count) + 92;
         menuPartyStatusCount = count;
-        if (count > 0) {
-            menuPartyMove_t *init = menuResetPartyMoveStatusBufB;
-            posY = baseY + 92;
-            i = 0;
-            do {
-                ++i;
-                init->x = 27262976;
-                init->y = (u32)posY << 16;
-                posY += 36;
-                init->state = 1;
-                init->scale = 786432;
-                init->value20 = -1;
-                ++init;
-            } while ((u16)i < count);
-            menuPartyStatusCount = count;
+        if (count <= 0) {
+            goto drawParty;
         }
-    }
-
-    count = perPartyList.count;
-    if (count > 0) {
-        move = menuResetPartyMoveStatusBufB;
-        battle = btlPartyRec;
-        slot = perPartyList.slot;
         i = 0;
         do {
-            x = move->x >> 16;
-            y = move->y >> 16;
+            menuPartyMove_t *init = &menuResetPartyMoveStatusBufB[i];
+            init->x = 27262976;
+            init->y = (u32)posY << 16;
+            posY += 36;
+            init->state = 1;
+            init->scale = 786432;
+            init->value20 = -1;
+        } while ((u16)++i < count);
+        menuPartyStatusCount = count;
+    }
+
+drawParty:
+    memcpy(&draw.count, &perPartyList.count, sizeof(draw.count));
+    if (draw.count > 0) {
+        battle = btlPartyRec;
+        i = 0;
+        do {
+            x = menuResetPartyMoveStatusBufB[i].x >> 16;
+            y = menuResetPartyMoveStatusBufB[i].y >> 16;
             rec = &battle->gameRec;
             if (fldLocation.sysModeCurrent != 2) {
-                rec = &sysGameWork.member[*slot];
+                rec = &sysGameWork.member[perPartyList.slot[i]];
             }
             menuDrawRect(0x1B, x, y, 64, 32, 0x99000000, 0x99000000, 0x991010D8, 0x991010D8);
-            layout = menuPartyMoveStatusLayout;
+            draw.layout = menuPartyMoveStatusLayout;
             if (sysGameWork.flags[10] & 0x1000000) {
                 if (!(sysGameWork.flags[11] & 0x100)) {
-                    layout.sprite[1][0] = 35;
-                    layout.sprite[1][1] = 14;
+                    draw.layout.sprite[1][0] = 35;
+                    draw.layout.sprite[1][1] = 14;
                 }
             }
             mark = rec->cmdMaskTableIndex;
@@ -585,55 +589,41 @@ void menuDrawPartyMoveStatus(void)
             color = menuGetTextColor((u8)mark);
             spriteX = x;
             spriteY = y;
-            drawCmdCreateSprite(layout.sprite[rec->id - 1][1] + 58, 0x1A, color,
+            drawCmdCreateSprite(draw.layout.sprite[rec->id - 1][1] + 58, 0x1A, color,
                                 0.0f, 0.0f, 64.0f, 16.0f, spriteX, spriteY);
             barX = x + 2;
             menuDrawPartyMoveStatusDraw(0x19, rec->hp, rec->hpMax, barX, y + 18, 1, 255);
             menuDrawPartyMoveStatusDraw(0x19, rec->sp, rec->spMax, barX, y + 25, 0, 255);
-            if ((s8)rec->statusUnitBuf[0] != 0) {
+            if (*(const s8 *)rec->statusUnitBuf != 0) {
                 goto drawScroll;
             }
         nextPartyMember:
             menuDrawStatusIcon((u8)rec->cmdMaskTableIndex, 0x1A, x - 3, y);
             ++i;
-            ++move;
             ++battle;
-            ++slot;
         } while (i < perPartyList.count);
     }
 
     moving = 0;
-    if (perPartyList.count > 0) {
-        i = 0;
-        move = menuResetPartyMoveStatusBufB;
-        goto updateMove;
-    nextMove:
-        ++i;
-        ++move;
-        if (i >= perPartyList.count) {
-            goto finishMove;
-        }
-    updateMove:
-        if (move->state != 1) {
-            goto nextMove;
-        }
-        moving = 1;
-        if (move->delay) {
-            goto delayMove;
-        }
-        if (move->frames) {
-            goto advanceMove;
-        }
-        ++i;
-        move->x = move->destX;
-        move->state = 0;
-        move->y = move->destY;
-        ++move;
-        if (i < perPartyList.count) {
-            goto updateMove;
+    for (i = 0; i < perPartyList.count; i++) {
+        move = &menuResetPartyMoveStatusBufB[i];
+        if (move->state == 1) {
+            moving = 1;
+            if (!move->delay) {
+                if (!move->frames) {
+                    move->x = move->destX;
+                    move->state = 0;
+                    move->y = move->destY;
+                } else {
+                    move->frames--;
+                    move->x += move->dx;
+                    move->y += move->dy;
+                }
+            } else {
+                move->delay--;
+            }
         }
     }
-finishMove:
     if (moving) {
         return;
     }
@@ -641,29 +631,28 @@ finishMove:
         goto settle;
     }
     if (evtPartyMoveState == 3) {
-        evtPartyMoveState = 0;
-        return;
+        goto reset;
     }
     return;
 
 drawUnmarked:
     spriteX = x;
     spriteY = y;
-    drawCmdCreateSprite(layout.sprite[rec->id - 1][0] + 58, 0x1A, -1,
+    drawCmdCreateSprite(draw.layout.sprite[rec->id - 1][0] + 58, 0x1A, -1,
                         0.0f, 0.0f, 64.0f, 16.0f, spriteX, spriteY);
     barX = x + 2;
     spY = y + 25;
     menuDrawPartyMoveStatusDraw(0x19, rec->hp, rec->hpMax, barX, y + 18, 1, 255);
     menuDrawPartyMoveStatusDraw(0x19, rec->sp, rec->spMax, barX, spY, 0, 255);
-    if ((s8)rec->statusUnitBuf[0] == 0) {
+    if (*(const s8 *)rec->statusUnitBuf == 0) {
         goto nextPartyMember;
     }
 
 drawScroll:
     if (sysGetFrameInterval()) {
-        phase = sysTaskFrameCount % 30;
+        phase = (u32)sysTaskFrameCount % 30;
     } else {
-        phase = sysTaskFrameCount % 60;
+        phase = (u32)sysTaskFrameCount % 60;
     }
     if (sysGetFrameInterval()) {
         scroll = (f32)phase * 1.46f;
@@ -675,16 +664,6 @@ drawScroll:
     }
     drawCmdCreateSpriteDstAlpha(65, 0x1A, -1, 0.0f, scroll, 78.0f, 16.0f, spriteX, spriteY);
     goto nextPartyMember;
-
-delayMove:
-    --move->delay;
-    goto nextMove;
-
-advanceMove:
-    --move->frames;
-    move->x += move->dx;
-    move->y += move->dy;
-    goto nextMove;
 
 settle:
     evtPartyMoveState = 1;
