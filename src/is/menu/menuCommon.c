@@ -12,6 +12,7 @@
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcRagnarok.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -2902,7 +2903,7 @@ INCLUDE_ASM(menuDialogDrawBoxBg);
 #endif
 
 #ifdef NON_MATCHING
-/* 148 vs 150 words: striped dispatch, saved registers, and quad/line store scheduling */
+/* 55 real positional diffs: striped-mode join, saved registers, and quad and line scheduling (152 vs 150 words). */
 u32 menuDrawBoxBg(u32 layer, s32 x, s32 y, s32 width, s32 height, s32 opacity, s32 style)
 {
     struct {
@@ -2918,37 +2919,41 @@ u32 menuDrawBoxBg(u32 layer, s32 x, s32 y, s32 width, s32 height, s32 opacity, s
     const u32 *colors;
 
     box.layer = layer;
-    if (style == 3 || style == 4) {
-        menuDrawStripedBox(layer, x, y, width, height, opacity, style - 3);
+    switch (style) {
+    case 3:
+        menuDrawStripedBox(layer, x, y, width, height, opacity, 0);
+        return menuBoxBgColor | 0xFF000000;
+    case 4:
+        menuDrawStripedBox(layer, x, y, width, height, opacity, 1);
         return menuBoxBgColor | 0xFF000000;
     }
     h = (s16)height;
-    box.height = h;
     w = (s16)width;
     left = (s16)x;
     top = (s16)y;
+    box.height = h;
     bottom = (s16)(top + h);
     quadRight = (s16)((u32)left + w);
     line = menuLineRec;
-    borderTop = (s16)(top - 1);
-    borderLeft = (s16)(left - 1);
     quad[3].x = quadRight;
+    right = (s16)(left + w);
     quad[0].color = 0xFF000000;
+    borderTop = (s16)(top - 1);
     quad[1].color = 0xFF000000;
     quad[2].color = 0xFF000000;
     quad[3].color = 0xFF000000;
     quad[0].x = left;
-    quad[0].y = bottom;
-    quad[0].z = 0;
     quad[1].x = left;
+    borderLeft = (s16)(left - 1);
     quad[1].y = top;
-    quad[1].z = 0;
     quad[2].x = quadRight;
     quad[2].y = bottom;
-    quad[2].z = 0;
+    quad[0].y = bottom;
     quad[3].y = top;
+    quad[0].z = 0;
+    quad[1].z = 0;
+    quad[2].z = 0;
     quad[3].z = 0;
-    right = (s16)(left + w);
     drawCmdCreatePolyG4(box.layer, quad);
 
     colors = ttlLogoColorTable[style];
