@@ -618,7 +618,7 @@ extern u16 mmpSpotDecided[];
 extern u8 mmpDistrict;
 extern u8 mmpSpotResult[2];
 extern mmpSpecialPicWork_t mmpModeFuncTableRunId13End;  /* mmpSpecialPicWork[7] */
-extern s32 mmpCurDistrictSpots;
+extern mmpDistrictSpotRec_t *mmpCurDistrictSpots;
 extern mmpCursorPosition_t mmpInitSpotsValueK;
 extern s32 mmpCursorSpotBuf[2];
 extern u8 mmpInitSpotsValueL[4];

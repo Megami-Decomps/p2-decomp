@@ -5,6 +5,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "camp/cmpEquip.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -1874,7 +1875,280 @@ s32 mmpDistrictWinUpdate(menuWin_t *win)
 
 INCLUDE_ASM(mmpGetLocationLabel);
 INCLUDE_ASM(mmpDrawDistrictMenu);
+
+#ifdef NON_MATCHING
+/* 580 positional words differ (596 vs 584 words); register allocation, unaligned table-copy expansion, and branch scheduling */
+void mmpInitSpots(void)
+{
+    struct {
+        mmpSpotUVTable_t uvTable;
+        union {
+            mmpSpotRect_t rects[20];
+            struct {
+                mmpSpotExtraArt_t extra;
+                mmpSpotDistrictArt_t district;
+            };
+        };
+    } art;
+    mmpSpotFile_t *file;
+    mmpSpots_t *spots;
+    mmpSpotRecs_t *recs;
+    mmpSpotDrawRec_t *draw;
+    mmpSpotBarsRec_t *bar;
+    const mmpSpotRect_t *rect;
+    POLY_FT4 *sprite;
+    u32 i, count;
+    s32 district;
+    s16 state;
+    u8 cursor, spotCount, recCount;
+
+    cursor = fldLocation.field_1155;
+    file = mmpLoadWork.buffers[7][mmpSpecialPicOn];
+    if (cursor == 0xFF) {
+        district = fldLocation.dbgMmpValue;
+        cursor = mmpInitSpotsBufD[district < 6 ? district : 0];
+    }
+    district = fldLocation.dbgMmpValue;
+    spotCount = file->spotCount;
+    district = district >= 6 ? 0 : district;
+    mmpInitSpotsValueL[0] = spotCount;
+    recCount = file->recCount;
+    mmpInitSpotsUnreadB[0] = recCount;
+    spots = file->spots;
+    state = fldLocation.field_1158;
+    recs = (mmpSpotRecs_t *)&spots[spotCount];
+    mmpInitSpotsUnread[0] = mmpInitSpotsBufC[district];
+    mmpCurDistrictSpots = mmpDistrictSpotRecs[district];
+    mmpCurSpotRows = (mmpCurSpotRow_t *)&recs[recCount];
+    mmpSpotCount = file->count;
+    mmpSpotRecs = recs;
+    mmpSpots = spots;
+
+    switch (state) {
+    case 0: {
+        s32 x = spots[cursor].x;
+        s32 y = spots[cursor].y;
+
+        mmpInitSpotsValueK.subpixelX = x << 12;
+        mmpInitSpotsValueK.moveStep = 0x2000;
+        mmpInitSpotsValueK.subpixelY = y << 12;
+        mmpSpotResult[0] = 0;
+        mmpInitSpotsValueK.currentSpot = cursor;
+        mmpInitSpotsValueK.x = x;
+        mmpInitSpotsValueK.y = y;
+        mmpInitSpotsValueK.previousSpot = 0xFF;
+        mmpInitSpotsValueK.moveProgress = 0;
+        if (fldLocation.field_115a != -1) {
+            mmpSpotDecided[0] = 1;
+        }
+        break;
+    }
+    case 1: {
+        s32 subX, subY, progress;
+        u8 previousSpot, currentSpot, result;
+
+        sysRequestClear();
+        subX = sysGameWork.cursorX;
+        subY = sysGameWork.cursorY;
+        result = sysGameWork.spotResult;
+        progress = sysGameWork.listScroll;
+        previousSpot = sysGameWork.previousSpotCursor;
+        currentSpot = sysGameWork.currentSpotCursor;
+        mmpInitSpotsValueK.x = subX >> 12;
+        mmpInitSpotsValueK.moveStep = 0x2000;
+        mmpSpotResult[0] = result;
+        mmpInitSpotsValueK.currentSpot = currentSpot;
+        mmpInitSpotsValueK.y = subY >> 12;
+        mmpInitSpotsValueK.moveProgress = progress;
+        mmpInitSpotsValueK.previousSpot = previousSpot;
+        mmpInitSpotsValueK.subpixelX = subX;
+        mmpInitSpotsValueK.subpixelY = subY;
+        if (result != 3 && result != 0) {
+            mmpSpotDecided[0] = state;
+        }
+        if (sysGameWork.saveSpotResultFlag != 0) {
+            fldLocation.dbgMmpValue = sysGameWork.district;
+            mmpInitSpotsValueK.currentSpot = 0xFF;
+            mmpModeState = 2;
+            sysGameWork.saveSpotResultFlag = 0;
+            mmpInitSpotsValueK.previousSpot = 0xFF;
+        }
+        break;
+    }
+    }
+
+    fldLocation.field_1158 = 0;
+    memset(D_08CEC800, 0, sizeof(D_08CEC800));
+    for (draw = D_08CEC800; draw != &D_08CEC800[10]; draw++) {
+        draw->spot = 0xFF;
+    }
+    count = mmpInitSpotsValueL[0];
+    draw = D_08CEC800;
+    spots = mmpSpots;
+    for (i = 0; i < count; i++, spots++) {
+        if (spots->flags & 0x10) {
+            u32 hideFlag = spots->hideFlag + 0x455;
+
+            if (spots->hideFlag == 0 || !(sysGameWork.flags[hideFlag >> 5] & (1U << (hideFlag & 31)))) {
+                draw->spot = i;
+                draw->x = spots->x - 6;
+                draw->sourceSpot = i;
+                draw->y = spots->y - 12;
+                draw++;
+            }
+        }
+    }
+
+    mmpInitSpotsProc(&mmpSpotSprite_0, &mmpSpotSprite_0, &mmpSpotSpriteInit_0);
+    mmpInitSpotsProc(&mmpSpotSprite_1, &mmpSpotSprite_1, &mmpSpotSpriteInit_1);
+    mmpInitSpotsProc(&mmpSpotSprite_2, &mmpSpotSprite_2, &mmpSpotSpriteInit_2);
+    mmpInitSpotsProc(&mmpSpotSprite_3, &mmpSpotSprite_3, &mmpSpotSpriteInit_3);
+
+    art.district = mmpSpotDefs;
+    district = fldLocation.dbgMmpValue;
+    district = (district >= 6 ? 0 : (s8)district) & 0xF;
+    art.uvTable = lit_InitInitSpots_08bfb4fc;
+    art.extra = lit_InitInitSpots_08bfb4ec;
+    rect = art.district.rects[district];
+    sprite = mmpLoadWork.spotSprites;
+    i = 0;
+    do {
+        s16 x = rect->x;
+        s16 y = rect->y;
+        s16 right = x + rect->width;
+        s16 bottom = y + rect->height;
+        u8 u = art.uvTable.uv[i][0];
+        u8 v = art.uvTable.uv[i][1];
+        u8 endU = u + rect->width;
+        u8 endV = v + rect->height;
+
+        sprite->v3 = endV;
+        sprite->x3 = right;
+        sprite->y3 = bottom;
+        sprite->x0 = x;
+        sprite->y2 = bottom;
+        sprite->x2 = x;
+        sprite->u2 = u;
+        sprite->u3 = endU;
+        sprite->y0 = y;
+        sprite->x1 = right;
+        sprite->y1 = y;
+        sprite->u0 = u;
+        sprite->v0 = v;
+        sprite->u1 = endU;
+        sprite->v1 = v;
+        sprite->v2 = endV;
+        rect++;
+        sprite++;
+    } while (++i != 3);
+
+    /* The fourth overlay is only enabled in districts 1 and 2. */
+    if (district != 0) {
+        s16 x, y, right, bottom;
+        u8 u, v;
+
+        rect = &art.rects[district - 1];
+        x = rect->x;
+        y = rect->y;
+        right = x + rect->width;
+        bottom = y + rect->height;
+        u = rect->width;
+        v = rect->height;
+        mmpLoadWork.spotSprites[3].v3 = v;
+        mmpLoadWork.spotSprites[3].x2 = x;
+        mmpLoadWork.spotSprites[3].x3 = right;
+        mmpLoadWork.spotSprites[3].y3 = bottom;
+        mmpLoadWork.spotSprites[3].u3 = u;
+        mmpLoadWork.spotSprites[3].x0 = x;
+        mmpLoadWork.spotSprites[3].y0 = y;
+        mmpLoadWork.spotSprites[3].x1 = right;
+        mmpLoadWork.spotSprites[3].y1 = y;
+        mmpLoadWork.spotSprites[3].y2 = bottom;
+        mmpLoadWork.spotSprites[3].u0 = 0;
+        mmpLoadWork.spotSprites[3].v0 = 0;
+        mmpLoadWork.spotSprites[3].u1 = u;
+        mmpLoadWork.spotSprites[3].v1 = 0;
+        mmpLoadWork.spotSprites[3].u2 = 0;
+        mmpLoadWork.spotSprites[3].v2 = v;
+    }
+
+    D_08CEC7F4[0] = 0;
+    D_08CEC7F4[1] = 0;
+    D_08CEC7F4[2] = 0;
+    D_08CEC7F4[3] = 0;
+    switch (fldLocation.dbgMmpValue) {
+    case 1:
+        if (sysGameWork.flags[12] & 0x100) {
+            goto hideFirst;
+        }
+        if (sysGameWork.flags[13] & 0x04000000 || sysGameWork.flags[10] & 0x10000) {
+            goto hideSecond;
+        }
+        if (sysGameWork.flags[10] & 0x80000) {
+            D_08CEC7F4[3] = 0xFF;
+        }
+        break;
+    case 2:
+        if (sysGameWork.flags[12] & 0x100) {
+            goto hideFirst;
+        }
+        if (sysGameWork.flags[14] & 4 || sysGameWork.flags[10] & 0x10000) {
+            goto hideSecond;
+        }
+        if (sysGameWork.flags[10] & 0x400000) {
+            D_08CEC7F4[3] = 0xFF;
+        }
+        break;
+    hideFirst:
+        D_08CEC7F4[0] = 0xFF;
+        break;
+    hideSecond:
+        D_08CEC7F4[1] = 0xFF;
+        break;
+    case 3:
+        if (sysGameWork.flags[12] & 0x100) {
+            D_08CEC7F4[0] = 0xFF;
+        }
+        if (sysGameWork.flags[9] & 0x20000) {
+            D_08CEC7F4[2] = 0xFF;
+            D_08CEC7F4[1] = 0xFF;
+        }
+        break;
+    case 4:
+        if (sysGameWork.flags[12] & 0x100) {
+            D_08CEC7F4[0] = 0xFF;
+        }
+        if (sysGameWork.flags[10] & 0x10000) {
+            D_08CEC7F4[1] = 0xFF;
+        }
+        if (sysGameWork.flags[9] & 0x20000) {
+            D_08CEC7F4[2] = 0xFF;
+        }
+        break;
+    }
+
+    count = mmpSpotCount;
+    bar = mmpSpotBars;
+    for (i = 0; i < count; i++, bar++) {
+        u8 first = i == 0;
+        bar->facilityBuf = first;
+        bar->buf = first;
+    }
+    if (fldLocation.field_1156 != 0xFF) {
+        u8 visible;
+
+        bar = &mmpSpotBars[fldLocation.field_1156];
+        visible = bar->buf;
+        fldLocation.field_1156 = 0xFF;
+        bar->buf = ~visible;
+    }
+    menuResetWork();
+    menuStartBarMoveIn();
+}
+#else
 INCLUDE_ASM(mmpInitSpots);
+#endif
+
 INCLUDE_ASM(mmpInitSpotScriptWork);
 INCLUDE_ASM(mmpLoadDistrictEntry);
 INCLUDE_ASM(mmpStartLoadDistrict);

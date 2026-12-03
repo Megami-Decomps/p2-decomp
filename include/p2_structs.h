@@ -13401,7 +13401,6 @@ typedef struct mmpSpots_tag {
 } mmpSpots_t;  /* 0x10, merged 2 */
 
 /* Spot file loaded for the map: counts, then the mmpSpots_t records. */
-#ifdef P2_EP
 typedef struct mmpSpotFile_tag {
     u8 spotCount;
     u8 recCount;
@@ -13409,7 +13408,6 @@ typedef struct mmpSpotFile_tag {
     u8 pad_3;
     mmpSpots_t spots[];
 } mmpSpotFile_t;  /* 0x4 */
-#endif
 
 typedef struct bjInfoGauge_tag {
     s16 nameAlpha;  /* 22 */
@@ -43895,6 +43893,31 @@ typedef struct mmpDistrictSpotEntry_tag {
     s16 y;
 } mmpDistrictSpotEntry_t;
 
+typedef struct mmpDistrictSpotRec_tag {
+    u16 x;
+    u16 y;
+    u8 spots[4];
+} mmpDistrictSpotRec_t;
+
+typedef struct mmpSpotRect_tag {
+    s16 x;
+    s16 y;
+    s16 width;
+    s16 height;
+} mmpSpotRect_t;
+
+typedef struct mmpSpotDistrictArt_tag {
+    mmpSpotRect_t rects[6][3];
+} mmpSpotDistrictArt_t;
+
+typedef struct mmpSpotExtraArt_tag {
+    mmpSpotRect_t rects[2];
+} mmpSpotExtraArt_t;
+
+typedef struct mmpSpotUVTable_tag {
+    u8 uv[3][2];
+} mmpSpotUVTable_t;
+
 typedef struct mmpFacilityHintState_tag {
     s32 active;
     s32 frame;
@@ -44368,6 +44391,9 @@ typedef struct mmpLoadWork_tag {
         void *buffers[9][8];
     };
     s32 entryKinds[9][8];
+    s32 mapPictureSlots[2];        /* 0x244: mmpMapPictures */
+    s32 facilitySelectCounts[2];   /* 0x24c: mmpDrawFacilitySelectCountB */
+    POLY_FT4 spotSprites[4];       /* 0x254: mmpSpotSprite_0 through mmpSpotSprite_3 */
 } mmpLoadWork_t;
 #ifndef P2_EP
 #endif
