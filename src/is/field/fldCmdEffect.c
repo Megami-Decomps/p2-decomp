@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
@@ -6,15 +7,17 @@
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldCityMap.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 
 s32 fldCmd_NGPG_t0(s32 a1, u8 *a2)
 {
@@ -285,46 +288,45 @@ void fldCmd_BANKLOAD(s32 *a1, u8 *a2)
 }
 
 #ifdef NON_MATCHING
-/* 104 of 144 words differ: retest */
-s32 fldCmd_CHARASET(fldCmdCHARASETWork_t *a1, u8 *a2)
+/* 100 real diffs: mode dispatch and shared return block layout, 141 vs 144 words */
+void fldCmd_CHARASET(fldCmdCHARASETWork_t *a1, u8 *a2)
 {
-    s32 id;
+    s32 id = a1->id;
+    s32 mode;
+    s16 index;
     fldDrawObjsWork_t *obj;
     sprObj_t *spr;
 
-    id = a1->id;
-    if (fldLocation.sndEventSoundOn == 1) {
-        if (!id) {
-            *a2 = 3;
-            return 3;
-        }
+    if (fldLocation.sndEventSoundOn == 1 && id == 0) {
+        *a2 = 3;
+        return;
     }
-    obj = fldCreateCharaObj(id, a1->charaId, scrGetArgValue((s32)a1->index), scrGetArgValue((s32)a1->y), scrGetArgValue((s32)a1->z), a1->dir, 0);
-    if (a1->appearMode == 1) {
+    obj = fldCreateCharaObj(id, a1->charaId, scrGetArgValue(a1->index), scrGetArgValue(a1->y),
+                            scrGetArgValue(a1->z), a1->dir, 0);
+    mode = a1->appearMode;
+    if (mode == 1) {
         spr = &fldCharaSprPool->obj[obj->objIndex];
-        spr->tintB = 0;
         spr->tintR = 0;
         spr->tintG = 0;
+        spr->tintB = 0;
         fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, a2);
         *a2 = 3;
-        return 3;
+        return;
     }
-    if (a1->appearMode == 2) {
-        spr = &fldCharaSprPool->obj[obj->objIndex];
-        spr->flags = (spr->flags & 0xFFFFFC7F) | 0x180;
-        obj->blend = 2;
-        spr->tintB = 0;
+    if (mode == 2) {
+        index = obj->objIndex;
+        spr = &fldCharaSprPool->obj[index];
+        spr->flags = (spr->flags & ~0x300u) | 0x180;
+        obj->blend = mode;
+        spr = &fldCharaSprPool->obj[index];
         spr->tintR = 0;
         spr->tintG = 0;
+        spr->tintB = 0;
         fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, a2);
-        *a2 = 3;
-        return 3;
+    } else if (mode != 0) {
+        return;
     }
-    if (a1->appearMode == 0) {
-        *a2 = 3;
-        return 3;
-    }
-    return 2;
+    *a2 = 3;
 }
 #else
 INCLUDE_ASM(fldCmd_CHARASET);

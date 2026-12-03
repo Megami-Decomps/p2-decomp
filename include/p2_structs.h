@@ -16760,9 +16760,9 @@ typedef struct btlCalcEffectNodeMatrixWork_tag {
 typedef struct fldCmdCHARASETWork_tag {
     s32 id;  /* 3 */
     s32 charaId;  /* 4 */
-    void * index;  /* 4 */
-    void * y;  /* 3 */
-    void * z;  /* 4 */
+    s32 index;  /* 4 */
+    s32 y;  /* 3 */
+    s32 z;  /* 4 */
     u16 dir;  /* 1 */
     u8 pad_16[0x2];
     s32 appearMode;  /* 7 */

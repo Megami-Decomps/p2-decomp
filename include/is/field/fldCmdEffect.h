@@ -75,7 +75,7 @@ void fldCmd_WHITEOUTEND(s32 *a1, u8 *a2);
 void fldCmd_CHARAPRI(s32 *a1, u8 *a2);
 void fldCmd_SetBranchIndex(s32 *, u8 *);
 void fldCmd_BANKLOAD(s32 *a1, u8 *a2);
-s32 fldCmd_CHARASET(fldCmdCHARASETWork_t *, u8 *);
+void fldCmd_CHARASET(fldCmdCHARASETWork_t *, u8 *);
 void fldCmd_EVENTON(fldCmdEVENTONWork_t *a1, u8 *a2);
 void fldCmd_DUNG_t3(char *a1, u8 *a2);
 void fldCmd_EVENT_t3(fldCmdEVENTT3Work_t *a1, u8 *a2);
