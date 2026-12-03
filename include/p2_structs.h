@@ -501,12 +501,17 @@ typedef struct mapModel_tag {
 #ifdef P2_EP
     u8 pad_0[0x14];
 #else
-    u8 pad_0[0x10];
+    char fileName[16];
     s16 modelCount;
     u8 pad_12[0x2];
 #endif
     u8 flags;
+#ifdef P2_EP
     u8 pad_15[0x7];
+#else
+    u8 pad_15[0x3];
+    s32 size;
+#endif
 #ifdef P2_EP
     s32 vertices;
 #else

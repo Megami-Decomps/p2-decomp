@@ -23,7 +23,270 @@ static inline __attribute__((always_inline)) void dbgModelEditPrint(s32 x, s32 y
 }
 
 INCLUDE_ASM(dbgModelMenuSetB);
+
+#ifdef NON_MATCHING
+/* 764 words differ (868 vs 876 total): block layout, register allocation and split literal/jump-table data */
+void dbgOfsEditMenu(void)
+{
+    enum {
+        OBJECT_INDEX = 0,
+        PRIM_INDEX = 2,
+        EDIT_MODE = 4,
+        MENU_STATE = 5,
+        MENU_CURSOR = 6
+    };
+    char text[32];
+    char loopText[256];
+    mapModel_t *work;
+
+    dbgCameraMode.fldCameraOffsetPtr = NULL;
+    switch (D_08D372C4[MENU_STATE]) {
+    case 2:
+        D_08D372C4[MENU_STATE] = 3;
+        break;
+
+    case 0: {
+        mapDrawModelWorkB_t *object;
+        mapDrawModelWorkB_t *prev;
+        u8 *offsets;
+        s32 objectIndex;
+        s16 primCount;
+        s32 i;
+        s32 mode;
+
+        if (sysPadCheckTrigger(8))
+            D_08D372C4[MENU_STATE] = 1;
+        work = mapModelWork;
+        offsets = dbgOfsEditMenuGet();
+        mode = D_08D372C0;
+        if (mode == 1) {
+            fldLocation.field_2498 = D_08D372C4[PRIM_INDEX];
+            D_08D372C4[EDIT_MODE] = mode;
+            if (sysPadCheckHeld(0x2000))
+                dbgModelEditPrint(10, 50, 208, "MODE : Ofs Edit( All Poly)");
+            else
+                dbgModelEditPrint(10, 50, 208, "MODE : Ofs Edit( Dir Poly)");
+            if (sysPadCheckHeld(0x1000)) {
+                dbgModelEditPrint(10, 60, 192, "SELECT   : to OBJ select");
+                dbgModelEditPrint(10, 70, 216, "A+H + <->: Polygon Ofs Ctrl");
+                dbgModelEditPrint(10, 80, 200, "A   + <->: Polygon Select");
+                dbgModelEditPrint(10, 90, 256, "A --     : Primitive mode Cancel");
+                dbgModelEditPrint(10, 104, 160, "<< Primitive Mode >>");
+            } else {
+                dbgModelEditPrint(10, 60, 176, "SELECT : to OBJ select");
+                dbgModelEditPrint(10, 70, 216, "O ++   : AllPoly -> DirPoly");
+                dbgModelEditPrint(10, 80, 136, "H + <->: Ofs Ctrl");
+                dbgModelEditPrint(10, 90, 208, "A ++   : to Primitive mode");
+            }
+            fldLocation.field_2490 = 0;
+            if (sysPadCheckHeld(0x1000)) {
+                fldLocation.field_2490 = 1;
+                if (!sysPadCheckHeld(0x8000)) {
+                    if (sysPadGetRepeatBits(0x80))
+                        D_08D372C4[PRIM_INDEX]--;
+                    if (sysPadGetRepeatBits(0x20))
+                        D_08D372C4[PRIM_INDEX]++;
+                }
+            }
+            D_08D372C0 = sysPadCheckTrigger(1) ? 0 : D_08D372C0;
+        } else if (mode == 0) {
+            dbgModelEditPrint(10, 50, 184, "MODE: FreeCtrl & Select");
+            dbgModelEditPrint(10, 60, 184, "SELECT : to OFFSET ctrl");
+            dbgModelEditPrint(10, 70, 120, "H + <->: Offset");
+            D_08D372C4[EDIT_MODE] = 0;
+            fldLocation.field_2494 = D_08D372C4[OBJECT_INDEX];
+            if (sysPadCheckHeld(0x8000)) {
+                if (sysPadGetRepeatBits(0x80))
+                    D_08D372C4[OBJECT_INDEX]--;
+                if (sysPadGetRepeatBits(0x20))
+                    D_08D372C4[OBJECT_INDEX]++;
+            } else {
+                dbgGetPadMoveVec(0x20);
+            }
+            if (sysPadCheckTrigger(1))
+                D_08D372C0 = 1;
+        }
+
+        if (D_08D372C4[OBJECT_INDEX] < 0) {
+            objectIndex = work->modelCount - 1;
+            D_08D372C4[OBJECT_INDEX] = objectIndex;
+        } else {
+            D_08D372C4[OBJECT_INDEX] = D_08D372C4[OBJECT_INDEX] >= work->modelCount
+                ? 0 : D_08D372C4[OBJECT_INDEX];
+            objectIndex = D_08D372C4[OBJECT_INDEX];
+        }
+        /* The offset file stores four directional entries per primitive. */
+        object = &work->modelValue[objectIndex];
+        prev = mapModelWork->modelValue;
+        for (i = 0; i < objectIndex; i++, prev++)
+            offsets += prev->primCount * 4;
+        primCount = object->primCount;
+        if (D_08D372C4[PRIM_INDEX] < 0)
+            D_08D372C4[PRIM_INDEX] = primCount - 1;
+        else if (D_08D372C4[PRIM_INDEX] >= primCount)
+            D_08D372C4[PRIM_INDEX] = 0;
+
+        if (D_08D372C0 == 1) {
+            u32 *prim = object->prims;
+            s32 angleIndex = (s16)(dbgCameraMode.fldCameraRotY % 4096) / 1024;
+            s32 edited = 0;
+
+            for (i = 0; i < primCount; i++) {
+                u32 header = *prim;
+                u32 kind = header & 0xff;
+                s32 wordCount = (header >> 8) & 0xff;
+                u32 *payload = prim + 4;
+                u8 *offset;
+                s8 value;
+
+                if (D_08D372C4[EDIT_MODE] != 1) {
+                    fldLocation.field_2490 = 1;
+                    if (fldLocation.field_2498 != i)
+                        goto skipEdit;
+                }
+                if (fldLocation.field_2490 && i != D_08D372C4[PRIM_INDEX])
+                    goto skipEdit;
+
+                offset = offsets;
+                if (sysPadCheckHeld(0x2000)) {
+                    offsets += 4;
+                    do {
+                        u8 updated;
+                        if (sysPadCheckHeld(0x8000)) {
+                            if (sysPadGetRepeatBits(0x80))
+                                ++*offset;
+                            updated = *offset;
+                            if (sysPadGetRepeatBits(0x20)) {
+                                --updated;
+                                *offset = updated;
+                            }
+                        } else {
+                            updated = *offset;
+                        }
+                        value = updated;
+                        offset++;
+                    } while (offset != offsets);
+                } else {
+                    offset += angleIndex;
+                    if (sysPadCheckHeld(0x8000)) {
+                        if (sysPadGetRepeatBits(0x80))
+                            ++*offset;
+                        if (sysPadGetRepeatBits(0x20)) {
+                            value = *offset - 1;
+                            *offset = value;
+                        } else {
+                            value = *offset;
+                        }
+                    } else {
+                        value = *offset;
+                    }
+                    offsets += 4;
+                }
+                if (edited < 4) {
+                    if (fldLocation.field_2490) {
+                        if (i == D_08D372C4[PRIM_INDEX]) {
+                            sprintf(text, "prim  : %d/%d", i + 1, primCount);
+                            dbgModelEditPrint(300, 120, strlen(text) * 8, text);
+                            sprintf(text, "ofs   : %d", -value);
+                            dbgModelEditPrint(300, 130, strlen(text) * 8, text);
+                        }
+                    } else if (i == 0) {
+                        sprintf(text, "prim  : %d/%d", D_08D372C4[PRIM_INDEX] + 1, primCount);
+                        dbgModelEditPrint(300, 120, strlen(text) * 8, text);
+                        sprintf(text, "ofs   : %d", -value);
+                        dbgModelEditPrint(300, 130, strlen(text) * 8, text);
+                    }
+                    if (edited == 0) {
+                        sprintf(loopText, "CFC(%d):loop", kind < 4 ? 611 : 612);
+                        sceGuDebugPrint(10, 20, -1, loopText);
+                    }
+                }
+                edited++;
+                goto nextPrim;
+
+            skipEdit:
+                offsets += 4;
+            nextPrim:
+                prim = payload + wordCount;
+            }
+        }
+        break;
+    }
+
+    case 5:
+        D_08D372C4[MENU_STATE] = 0;
+        dbgModelMenuState.active = 0;
+        fldLocation.field_2490 = 0;
+        fldLocation.field_2494 = 0;
+        fldLocation.field_2498 = 0;
+        break;
+
+    case 4:
+        D_08D372C4[MENU_STATE] = 0;
+        break;
+
+    case 3:
+        dbgEditSaveOfs(mapModelWork);
+        D_08D372C4[MENU_STATE] = 4;
+        break;
+
+    case 1: {
+        char options[2][16] __attribute__((aligned(4))) = { "SAVE", "EXIT" };
+        s32 cursor = D_08D372C4[MENU_CURSOR];
+        char (*label)[16];
+        s32 row;
+        s32 y;
+
+        if (sysPadGetRepeatBits(0x10))
+            cursor--;
+        else
+            cursor += sysPadGetRepeatBits(0x40) != 0;
+        if (cursor >= 2)
+            cursor = 0;
+        else if (cursor < 0)
+            cursor = 1;
+        if (sysPadCheckTrigger(0x2000)) {
+            if (cursor == 0) {
+                D_08D372C4[MENU_STATE] = 2;
+            } else if (cursor == 1) {
+                cursor = 0;
+                D_08D372C4[MENU_STATE] = 5;
+            } else {
+                cursor = 0;
+            }
+        } else if (sysPadCheckTrigger(0x4000)) {
+            cursor = 0;
+            D_08D372C4[MENU_STATE] = 0;
+        }
+        D_08D372C4[MENU_CURSOR] = cursor;
+        dbgModelEditPrint(10, 90, 48, "-menu-");
+        row = 0;
+        y = 170;
+        label = options;
+        do {
+            u32 color = (cursor ^ row) == 0 ? 0xff00ff00 : -1U;
+            row++;
+            sceGuDebugPrint(10, y, color, *label);
+            y += 10;
+            label++;
+        } while (row != 2);
+        break;
+    }
+    }
+
+    work = mapModelWork;
+    dbgModelEditPrint(300, 76, 48, "-info-");
+    sprintf(text, "File  : %s", work->fileName);
+    dbgModelEditPrint(300, 90, strlen(text) * 8, text);
+    sprintf(text, "Size  : %d", work->size);
+    dbgModelEditPrint(300, 100, strlen(text) * 8, text);
+    sprintf(text, "nowObj: %d/%d", D_08D372C4[OBJECT_INDEX] + 1, work->modelCount);
+    dbgModelEditPrint(300, 110, strlen(text) * 8, text);
+}
+#else
 INCLUDE_ASM(dbgOfsEditMenu);
+#endif
+
 INCLUDE_ASM(dbgModelMenuSetC);
 
 #ifdef NON_MATCHING

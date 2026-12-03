@@ -19,7 +19,7 @@ void dbgEditorFree(void);
 void dbgEditorInit(void);
 s32 dbgModelMenu(void);
 s32 dbgAttrEditMenuGet(void);
-s32 dbgOfsEditMenuGet(void);
+u8 *dbgOfsEditMenuGet(void);
 void dbgEditSaveEmk(mapModel_t *mapModelWorkP);
 void dbgEditSaveAtr(mapModel_t *mapModelWorkP);
 void dbgEditSaveOfs(mapModel_t *mapModelWorkP);
