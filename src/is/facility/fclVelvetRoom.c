@@ -8,13 +8,17 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "camp/cmpEquip.h"
+#include "battle/btlProject.h"
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcField01.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -1379,7 +1383,58 @@ highlight:
 INCLUDE_ASM(fclSummonDrawLists);
 #endif
 
-INCLUDE_ASM(fclSummonResetWork);
+void fclSummonResetWork(void)
+{
+    fclSummonPanelsWork_t *panels = &fclSummonSetPanelsFlagB;
+    s32 *flag;
+
+    fclSummonArcanaList = NULL;
+    fclSummonPersonaList = NULL;
+    panels->arcanaTop = 1;
+    panels->arcanaCursor = 0;
+    panels->personaTop = 1;
+    panels->personaCursor = 0;
+    panels->itemTop = 1;
+    panels->itemCursor = 0;
+    panels->statItemTop = 1;
+    panels->statItemCursor = 0;
+    fclSummonItemList = NULL;
+    fclSummonStatItemList = NULL;
+    menuMoveStart(&fclSummonTitleMove, -391, 26, 4, 26, 1, 0, 4);
+    menuMoveStart(&fclSummonLeftMove, -244, 71, 4, 71, 1, 0, 4);
+    menuMoveStart(&fclSummonRightMove, 700, 71, 256, 71, 1, 0, 4);
+    menuMoveStart(&fclSummonStatusMove, -352, 26, 4, 26, 1, 0, 4);
+    menuMoveStart(&fclSummonParamMove, -352, 124, 4, 124, 1, 0, 4);
+    menuMoveStart(&fclSummonHelpMove, 4, 272, 4, 213, 1, 0, 4);
+    menuMoveStart(&fclSummonSkillMove, 480, 168, 306, 168, 1, 0, 4);
+    {
+        s8 rank = 15;
+        fclSummonPreviewRank[0] = rank;
+    }
+    menuSetFacilityPartyStatusMode(0);
+    fclSummonModelWait = 0;
+    shopSetPicture(1, 1, 0);
+    memset(fldLocation.summonMemberWork, 0, sizeof(fldLocation.summonMemberWork));
+    flag = fclSummonResetWorkFlagR;
+    do {
+        *flag = 0;
+    } while (++flag != fclSummonResetWorkFlagR + 2);
+    fclSummonResetWorkUnreadD = 0;
+    fclSummonResetWorkUnreadC = 0;
+    fclSummonResetWorkFlagO[0] = 0;
+    flag = fclSummonResetWorkFlagN;
+    do {
+        *flag = 0;
+    } while (++flag != fclSummonResetWorkFlagN + 2);
+    fclSummonResetWorkFlagM[0] = 0;
+    flag = fclSummonResetWorkFlagL;
+    do {
+        *flag = 0;
+    } while (++flag != fclSummonResetWorkFlagL + 2);
+    fclSummonResetWorkUnreadB = 0;
+    fclSummonResetWorkUnread = 0;
+}
+
 INCLUDE_ASM(fclSummonInit);
 
 void fclSummonMain(void)

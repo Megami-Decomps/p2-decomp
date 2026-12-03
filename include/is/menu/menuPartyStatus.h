@@ -60,7 +60,7 @@ void evtSelectWaitPartyMoves(void);
 s32 *menuSetPartyStatusShownWait(s32 a1);
 void menuInitBattlePartyStatus(void);
 void menuResetFacilityPartyStatus(void);
-u32 menuSetFacilityPartyStatusMode(s32);
+void menuSetFacilityPartyStatusMode(s32);
 void menuDrawPartyMoveStatus(void);
 void menuDrawStatusNumber(u32 p1, s32 a2, s32 a3, s32 p7, u32 p8, u32 a6, s32 a7);
 void menuDrawBattlePartyStatus(void);

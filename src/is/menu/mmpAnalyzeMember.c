@@ -590,9 +590,9 @@ s32 mmpAnalyzeUpdateListMove(s32 unused)
     return menuMoveUpdate(unused, &mmpAnalyzeBlock.mmpAnalyzeListMove);
 }
 
-s32 mmpAnalyzeSetListMoveStill(void)
+void mmpAnalyzeSetListMoveStill(void)
 {
-    return menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeListMove, 55, 26, 55, 26, 1, 0, 4);
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeListMove, 55, 26, 55, 26, 1, 0, 4);
 }
 
 void mmpAnalyzeSetDrawOn(s32 on)

@@ -35388,9 +35388,14 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 evtMesBandActive;  /* 0x2334 sw18 */
     s32 menuCursorRepeat;  /* 0x2338 lw18 sw64 */
     s32 field_233c;  /* 0x233c lw5 sw2 */
-    s32 mmpMemberWork[5];  /* 0x2340 datSetupUnitStatsFrom indexes it with datFlagSkillWork */
-    s32 datFlagSkillWork[20];  /* 0x2354 */
-    s32 stsStatBonus[5];  /* 0x23a4 */
+    union {
+        struct {
+            s32 mmpMemberWork[5];  /* 0x2340 datSetupUnitStatsFrom indexes it with datFlagSkillWork */
+            s32 datFlagSkillWork[20];  /* 0x2354 */
+            s32 stsStatBonus[5];  /* 0x23a4 */
+        };
+        s32 summonMemberWork[30];
+    };
     s32 menuGaugeAnim;  /* 0x23b8 lw4 sw8 */
     s32 evtPicAltPos;  /* 0x23bc lw4 sw6 */
     s32 field_23c0;  /* 0x23c0 lw6 sw6 */

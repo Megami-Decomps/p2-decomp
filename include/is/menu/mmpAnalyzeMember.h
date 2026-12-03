@@ -9,7 +9,7 @@ s32 mmpAnalyzeCheckArcanaFocus(void);
 void mmpAnalyzeSetMode(u32 mode);
 s32 mmpAnalyzeUpdateContractMove(s32 unused);
 s32 mmpAnalyzeUpdateListMove(s32 unused);
-s32 mmpAnalyzeSetListMoveStill(void);
+void mmpAnalyzeSetListMoveStill(void);
 void mmpAnalyzeSetDrawOn(s32 on);
 void mmpAnalyzeSetWin(s32 win);
 s32 mmpAnalyzeGetReturnMode(s32 unused);

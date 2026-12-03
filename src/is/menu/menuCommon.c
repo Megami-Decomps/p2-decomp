@@ -476,7 +476,7 @@ INCLUDE_ASM(fontDrawNumber);
 
 #ifdef NON_MATCHING
 /* 35 of 59 words differ: return value void in retail? v0 scratch; retail hoists a8/2 sign fix before the branch and orders div by 3276800 first; 35 words off */
-s32 menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames)
+void menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames)
 {
     s32 dx;
     s32 dy;
