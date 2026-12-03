@@ -12,6 +12,7 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcField03.h"
 #include "effect/efcSys.h"
 #include "event/evtModelList.h"
 #include "facility/fclPersona.h"
@@ -325,10 +326,10 @@ INCLUDE_ASM(efcInitFieldSysProc);
 s32 efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
 {
     s32 v7;
-    efcFieldPool_t **p_attr;
-    struct efcFieldPool_tag **p_table;
+    s32 *p_attr;
+    u8 *p_table;
     evtInitAtexListWork_t *animData;
-    s32 *p_scaleB;
+    btlEffectNodeMatrixArgB_t *p_scaleB;
     efcSlot_t *slot;
     s16 v15;
     efcRec44_t *v16;
@@ -341,15 +342,15 @@ s32 efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
 
     v7 = a3;
     eflwPlayTimeaBranchEventClearValueSet();
-    p_attr = &efcFieldPool[640].animData[0].attr;
-    p_table = &efcFieldPool[26].table;
-    animData = efcFieldPool[60].animData;
+    p_attr = efcFieldPool->slotWork;
+    p_table = efcFieldPool->animBuf;
+    animData = &efcFieldPool->animData;
     efcFieldSys = a1;
-    p_scaleB = &efcFieldPool[94].animData[0].scaleB;
+    p_scaleB = &efcFieldPool->resource;
     a1->pool = 1;
     a1->ptrC = p_scaleB;
-    a1->ptrE = (s32 *)&efcInitFieldSysBufB;
-    a1->ptrF = (s32 *)&efcInitFieldSysBuf;
+    a1->ptrE = efcInitFieldSysBufB;
+    a1->ptrF = efcInitFieldSysBuf;
     a1->alloc = efcCheckRunningSet;
     a1->initPoolsProcB = efcInitPoolsProcB;
     a1->checkRunningNopCB = efcCheckRunningNopC;
@@ -433,7 +434,102 @@ s32 efcStartFieldEffectProcC(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMat
 }
 
 INCLUDE_ASM(efcStartFieldEffectProcD);
+
+#ifdef NON_MATCHING
+/* slot scan block layout, register allocation and scheduling (110 words differ) */
+efcSlot_t *efcStartFieldEffect(s32 index, s32 value, s32 state, u8 *status)
+{
+    s32 (*update)(efcSys_t *);
+    efcFieldNode_t *oldTail, *newTail, *node;
+    efcFieldList_t *pool;
+    efcFieldList_t *buffers;
+    efcFieldNode_t **tail;
+    efcSlot_t *result;
+    efcSys_t *sys;
+    efcSlot_t *slots, *slot;
+    s16 i;
+    s32 count;
+    s32 slotIndex;
+
+    efcResetEmitters();
+    update = efcFieldTable[index];
+    pool = efcFieldPool;
+    efcField04Emitter = -1;
+    efcField05Emitter = -1;
+    efcFieldSharedEmitter = -1;
+    tail = &pool->tail;
+    fldCmdFuncTable = -1;
+    oldTail = *tail;
+    newTail = evtPoolAlloc(1, &pool->free, sizeof(*oldTail));
+    sys = efcFieldSys;
+    node = pool->tail;
+    oldTail->next = newTail;
+    node = node->next;
+    slots = sys->slotList;
+    slot = slots;
+    count = sys->slotCount;
+    node->next = NULL;
+    pool->tail = node;
+    if (__builtin_expect(count <= 0, 0))
+        goto empty;
+    i = 0;
+    if (slots->flags & 1) {
+        efcSlot_t *next = slots + 1;
+        efcSlot_t *test = next;
+        do {
+            ++i;
+            slot = next;
+            if (i == count)
+                goto exhausted;
+            ++next;
+        } while (test++->flags & 1);
+    }
+initialize:
+    slotIndex = i;
+    slot->flags = 1;
+    slot->frame = 0;
+    slot->group = 2;
+    slot->index = 0;
+    memcpy(&slot->x, sys->ptrE, sizeof(slot->x));
+    buffers = efcFieldPool;
+    slot->valueB = &buffers->resource;
+    slot->ptrC = buffers->slotWork;
+    memcpy(&slot->attr, sys->ptrF, sizeof(slot->attr));
+    node = *tail;
+    result = &slots[slotIndex];
+    node->value = value;
+    slot->anim = buffers->animBuf;
+    slot->valueD = update;
+    slot->animData = &buffers->animData;
+    node->slot = result;
+    node->state = status;
+    *status = 2;
+    result->index = value;
+    result->group = 2;
+    pool->states[value] = state;
+    return result;
+
+empty:
+    i = 0;
+    if (count != 0)
+        goto initialize;
+exhausted:
+    slotIndex = -1;
+    node = *tail;
+    result = slots + slotIndex;
+    node->value = value;
+    node->slot = result;
+    node->state = status;
+    *status = 2;
+    result->index = value;
+    result->group = 2;
+    pool->states[value] = state;
+    return result;
+}
+#else
 INCLUDE_ASM(efcStartFieldEffect);
+#endif
+
 INCLUDE_ASM(efcFieldPoolInit);
 INCLUDE_ASM(efcFieldPoolInitUpdate);
 INCLUDE_ASM(efcFieldUpdateNodesProc);

@@ -86,7 +86,7 @@ s32 efcStartFieldEffectProc(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatr
 s32 efcStartFieldEffectProcB(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 a3, s16 a4, s32 *a5, s32 a6);
 s32 efcStartFieldEffectProcC(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 flags, s16 a4, s32 *a5, const char *a6);
 void efcStartFieldEffectProcD(s16 index);
-efcSlot_t *efcStartFieldEffect(s32 index, s32 a2, u8 a3, u8 *a4);
+efcSlot_t *efcStartFieldEffect(s32 index, s32 a2, s32 a3, u8 *a4);
 void efcFieldPoolInit(efcFieldBlock_t *block, s32 a2, s16 a3);
 void efcFieldPoolInitUpdate(s16 a1, s16 a2);
 void efcFieldUpdateNodesProc(s16 a1, s16 a2, s16 a3, s16 a4);
@@ -138,7 +138,7 @@ extern fclSummonEffectMdlTable_t *efcField47Work;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern SVECTOR efcField47DrawValueD[3] __attribute__((aligned(4)));
-extern u8 efcFieldTable[192];
+extern s32 (*efcFieldTable[48])(efcSys_t *);
 extern u8 efcInitFieldSysBuf[8];
 extern u8 efcInitFieldSysBufB[8];
 extern s32 efcField47FuncTable;

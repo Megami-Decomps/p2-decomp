@@ -2232,8 +2232,13 @@ typedef struct efcSys_tag {
     void *animData;
     void *ptrC;
     void *ptrD;
-    s32 *ptrE;  /* 2 */
-    s32 *ptrF;  /* 2 */
+#ifdef P2_EP
+    s32 *ptrE;
+    s32 *ptrF;
+#else
+    const u8 *ptrE;  /* packed slot position in the field system */
+    const u8 *ptrF;  /* packed slot attributes in the field system */
+#endif
     void *ptrG[2];
     s16 valueC;
     s16 valueD;
@@ -43986,7 +43991,17 @@ typedef struct efcFieldList_tag {
         efcFieldXform_t xformStorage[48];
     };
     u8 states[16];  /* 0x61c lbu: efcField01UpdateSprite, per slot index */
-} efcFieldList_t;  /* 0x62c */
+    u8 animBuf[0x800];  /* 0x62c */
+    union {
+        u8 animDataBuf[0x800];
+        evtInitAtexListWork_t animData;
+    };  /* 0xe2c */
+    union {
+        u8 resourceBuf[0x8000];
+        btlEffectNodeMatrixArgB_t resource;
+    };  /* 0x162c */
+    s32 slotWork[0xc00];  /* 0x962c */
+} efcFieldList_t;  /* 0xc62c */
 #endif
 #ifndef P2_EP
 /* efc block from evtWorkInit, set up by efcFieldPoolInit; field47 is efcField47Work (a header and 16 records of
@@ -43995,7 +44010,6 @@ typedef struct efcFieldList_tag {
 typedef struct efcFieldBlock_tag {
     efcFieldNode_t nodes[16];
     efcFieldList_t list;  /* 0x100 efcFieldPool */
-    u8 pad_72c[0xc000];
     u8 sysBuf[0x10000];  /* efcInitFieldSys a1, 16 entries */
     efcSys_t sys;  /* 0x1c72c */
     u8 pad_1d550[0x258];
