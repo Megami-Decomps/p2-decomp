@@ -1,13 +1,16 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comUnitLists.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -15,6 +18,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldCityMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
@@ -24,6 +28,7 @@
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -31,6 +36,11 @@
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline s32 mmpInitWorkTestFlag(u32 flag)
+{
+    return (sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) != 0;
+}
 
 static inline __attribute__((always_inline)) void mmpPartyMoveSetDirections(mmpOppositeDirection_t *pairs)
 {
@@ -2271,7 +2281,7 @@ void mmpDrawFacilitySelect(void)
         }
     }
 
-    iconPic = mmpDrawFacilitySelectValueF;
+    iconPic = mmpDrawFacilitySelectValueF[0];
     selectedX = (u16)mmpInitSpotsValueK.x;
     selectedY = (u16)mmpInitSpotsValueK.y;
     spot = mmpGetSelectedSpot(1);
@@ -2448,7 +2458,245 @@ INCLUDE_ASM(mmpDrawFacilitySelect);
 
 INCLUDE_ASM(mmpModeInit);
 INCLUDE_ASM(mmpModeLoadDistrict);
+
+#ifdef NON_MATCHING
+/* Mode and district dispatch layout, register allocation, and literal or split data relocations (591 words differ; 608 vs 600 words) */
+s32 mmpInitWork(s32 arg)
+{
+    s32 i, j;
+    u32 bgm;
+    f32 screenX, screenY;
+    s32 left, centerY;
+    s32 spotX;
+
+    sysFlushStart();
+    sysReopenPack();
+    btlFreeEncounterRes();
+    mmpMemBuf = sysMemZalloc(0x4870);
+    mmpMesBuf = sysMemZalloc(0x10000);
+    evtWorkAllocMes();
+    evtMesClearChars();
+    evtMesInit(mmpMesBuf, 0x10000, 0x130, 0x1F0);
+    evtMesWinInit(mmpWorkBuf, mmpWinBuf, 2);
+    evtInitScriptWork(mmpMemBuf, mmpWorkBuf, 4, mmpScriptPack, 3, 1, 0x140, 0, 0, 0x1F4, 2, 1);
+    mmpModeState = 6;
+    if (fldLocation.field_1157 < 0)
+        mmpSpotDecided[0] = 1;
+    else
+        mmpSpotDecided[0] = 0;
+    D_08CEC864 = 2;
+    D_08CEC7FC[0] = -0x22;
+    mmpInitWorkUnread = 0;
+    D_08CEC7FA = 0;
+    mmpInitWorkFlagC[0] = 0;
+    mmpSpotParam[0] = 0;
+    mmpDrawFacilitySelectFlagB[0] = 0;
+    mmpModeResult[0] = 0;
+    mmpSpotResult[0] = 0;
+    fileBnpStartLoadAlloc(0x1F41, &mmpBnpLoad, -1, NULL);
+    fileBnpLoadWait();
+    for (i = 0; i != 3; i++) {
+        s32 picture = drawFindFreePictureSlot();
+        s8 *data;
+        u32 size;
+        mmpDrawFacilitySelectValueF[i] = picture;
+        data = fileBnpGetEntry(i);
+        size = fileBnpGetEntrySize(i);
+        drawLoadPicture(picture, data, size);
+    }
+    fileBnpFreeAllEntries();
+    sndLoadCommonEventBanks();
+    sysWaitFrame(0);
+
+    bgm = (sysGameWork.flags[12] >> 7) & 1;
+    if (fldLocation.dbgMmpValue < 6) {
+        if (fldLocation.dbgMmpValue == 1) {
+            if (!(sysGameWork.flags[13] & 0x04000000) && !(sysGameWork.flags[10] & 0x10000) &&
+                (sysGameWork.flags[10] & 0x80000)) {
+                sndPlayEventBankSe(0x4004);
+                bgm = 1;
+            }
+        } else if (fldLocation.dbgMmpValue == 2) {
+            if (!(sysGameWork.flags[14] & 4) && !(sysGameWork.flags[10] & 0x10000) &&
+                (sysGameWork.flags[10] & 0x400000)) {
+                sndPlayEventBankSe(0x4004);
+                bgm = 1;
+            }
+        }
+    }
+    sndPlayBgmDefault(bgm, 0);
+    mmpInitSpots();
+    screenY = mmpInitSpotsValueK.y + 16;
+    screenX = mmpInitSpotsValueK.x + 48;
+    drawScaleScreenPos(&screenX, &screenY);
+    D_08CEC77C.active = 1;
+    spotX = screenX + 6.0f;
+    centerY = (screenY - 16.0f) + 8.0f;
+    D_08CEC77C.frame = 0;
+    if (240.0f <= screenY) {
+        centerY -= 21;
+        left = spotX - 13;
+    } else if (240.0f <= screenX) {
+        left = spotX - 47;
+    } else {
+        left = spotX + 21;
+    }
+    p7.pos[0][1] = centerY;
+    p7.pos[0][0] = left;
+    p7.pos[1][0] = left + 42;
+    D_08CEC77C.anchorX = left;
+    D_08CEC77C.anchorY = centerY;
+    p7.pos[2][0] = left;
+    p7.pos[3][0] = left + 42;
+    p7.pos[3][1] = centerY;
+    p7.pos[1][1] = centerY;
+    p7.pos[2][1] = centerY;
+    D_08CEC7D8 = 0;
+    mmpPartyMoveMode = 0;
+    sysCallbackAdd(mmpDrawFacilitySelect, 0);
+    sysCallbackAdd(mmpDrawMapTitle, 0);
+
+    for (;;) {
+        u16 previous = mmpModeState;
+        u16 state;
+        if (mmpSpotDecided[0] == 0 && mmpLoadWork.count[7][0] != 0) {
+            s32 spot;
+            mmpSpotResult[0] = 0;
+            spot = mmpGetSpotId(16);
+            D_08CEC70D = spot;
+            if (spot != 0xFF) {
+                mmpUpdateSpotCursorSet(spot, D_08CEC70E, mmpSpotParam);
+                if (D_08CEC70E[0] & 2)
+                    goto blocked;
+                if (D_08CEC70E[0] & 8)
+                    goto blocked;
+                if (D_08CEC70E[0] & 0x10)
+                    goto checkHideFlag;
+            } else if (mmpInitSpotsValueK.currentSpot != 0xFF) {
+                mmpUpdateSpotCursorSet(mmpInitSpotsValueK.currentSpot, D_08CEC70E, mmpSpotParam);
+                if (D_08CEC70E[0] & 2) {
+                    mmpSpotResult[0] = 2;
+                } else if (D_08CEC70E[0] & 4) {
+                    s32 district = fldLocation.dbgMmpValue;
+                    s32 slot = 0xFF;
+                    const mmpDistrictSpotEntry_t *entry;
+                    s32 index;
+                    u8 currentSpot = mmpInitSpotsValueK.currentSpot;
+
+                    if (district < 6) {
+                        entry = mmpDistrictSpotTable[district];
+                        for (index = 0; index != 5; index++, entry++) {
+                            if (entry->spot == currentSpot)
+                                goto foundDistrictSpot;
+                        }
+                    } else {
+                        entry = mmpDistrictSpotTable[0];
+                        for (index = 0; index != 5; index++, entry++) {
+                            if (entry->spot == currentSpot)
+                                goto foundDistrictSpot;
+                        }
+                    }
+                    mmpDrawFacilitySelectFlagB[0] = 0;
+                    goto useDistrictSpot;
+foundDistrictSpot:
+                    if (currentSpot == 0xFF) {
+                        mmpDrawFacilitySelectFlagB[0] = 0;
+                    } else if (mmpInitWorkTestFlag(mmpDistrictSpotTable[district < 6 ? district : 0][index].showFlag)) {
+                        slot = index;
+                        mmpDrawFacilitySelectFlagB[0] = 1;
+                    }
+useDistrictSpot:
+                    if (slot != 0xFF) {
+                        mmpSpotResult[0] = 3;
+                    } else {
+                        mmpSpotResult[0] = 2;
+                        mmpModeState = 10;
+                    }
+                    mmpSpotDecided[0] = 1;
+                } else if (!(D_08CEC70E[0] & 8)) {
+                    if (D_08CEC70E[0] & 0x10) {
+                        u16 hideFlag;
+checkHideFlag:
+                        hideFlag = mmpSpots[D_08CEC70D].hideFlag;
+                        if (hideFlag == 0 || !mmpInitWorkTestFlag(hideFlag + 0x455)) {
+blocked:
+                            mmpSpotResult[0] = 1;
+                        }
+                    } else if (D_08CEC70E[0] & 0x20) {
+                        mmpSpotResult[0] = 4;
+                    } else if (D_08CEC70E[0] & 0x40) {
+                        mmpSpotResult[0] = 5;
+                    }
+                }
+            }
+            D_08CEC70C = mmpSpotResult[0];
+        }
+        state = mmpModeState;
+        if (previous == 6 && state == 10) {
+            sysFlushPendingFrames();
+            drawFadeInBlack(16);
+            drawFadeWait();
+            state = mmpModeState;
+        }
+        if (state == 0)
+            break;
+        mmpModeFuncTable[state]();
+        if (mmpModeResult[0] == 1)
+            break;
+        if (mmpModeState != 1) {
+            sysWaitFrame(0);
+        } else if (D_08CEC865[0] == 0) {
+            mmpModeState = 6;
+        } else if (D_08CEC865[0] == mmpModeState) {
+            mmpModeState = 7;
+        }
+    }
+
+    drawFadeOutBlack(16);
+    if (sndFadeEventBankSe(0x4004, 0, 90) != 0) {
+        sysWaitFrame(60);
+        sndStopSe(0x21, 0);
+        sndStopSe(0x22, 0);
+        sndStopSe(0x23, 0);
+        sndStopSe(0x24, 0);
+        sysWaitFrame(0);
+    }
+    sndStopStream(0);
+    evtWorkFreeMes();
+    sysMemFree(mmpMemBuf);
+    sysMemFree(mmpMesBuf);
+    sysCallbackRemove(mmpDrawFacilitySelect);
+    sysCallbackRemove(mmpDrawMapTitle);
+    for (i = 0; i != 9; i++) {
+        s32 *slot = mmpLoadWork.count[i];
+        for (j = 0; j != 8; j++, slot++) {
+            if (*slot != 0) {
+                if (mmpLoadWork.entryKinds[i][j] == 1) {
+                    drawFreePicture(*slot);
+                    *slot = 0;
+                } else if (mmpLoadWork.entryKinds[i][j] == 2) {
+                    sysMemFree(mmpLoadWork.buffers[i][j]);
+                    *slot = 0;
+                }
+            }
+        }
+    }
+    for (i = 0; i != 2; i++) {
+        if (mmpMapPictures[i] != 0) {
+            drawFreePicture(mmpMapPictures[i]);
+            mmpMapPictures[i] = 0;
+        }
+    }
+    drawFreeScenePictures();
+    menuResetWork();
+    sndWaitStream(0);
+    drawFadeWait();
+    return 0;
+}
+#else
 INCLUDE_ASM(mmpInitWork);
+#endif
+
 INCLUDE_ASM(mmpEnterDebug);
 
 void mmpEnter(void)

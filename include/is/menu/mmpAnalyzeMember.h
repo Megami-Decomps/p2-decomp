@@ -68,7 +68,7 @@ void mmpSetPartyMoveMode(s32 a1);
 void mmpWaitPartyMove(void);
 void mmpSaveSpotResult(void);
 s32 mmpLoadMapPicEntry(mmpLoadMapPicEntryWork_t *, s32);
-s32 mmpDrawMapTitle(void);
+void mmpDrawMapTitle(void);
 s32 mmpModeFuncTableProcId12(void);
 void mmpModeFuncTableDrawId9();
 s32 mmpModeDistrictWinOpen(void);

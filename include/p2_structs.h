@@ -303,7 +303,7 @@ typedef struct emtPartyCaseTableP_tag {
 #endif
 typedef struct cmbScriptCtxP_tag {
     u8 pad_0[0x4];
-    s32 state;
+    u8 *state;
 } cmbScriptCtxP_t;  /* 0x8 */
 #ifndef P2_EP
 typedef struct shopBuyInitWorkB_tag {
@@ -44344,7 +44344,10 @@ typedef struct btlFusionCutInChars_tag {
 #endif
 typedef struct mmpLoadWork_tag {
     u32 mapPictures;
-    s32 count[9][8];
+    union {
+        s32 count[9][8];
+        void *buffers[9][8];
+    };
     s32 entryKinds[9][8];
 } mmpLoadWork_t;
 #ifndef P2_EP
