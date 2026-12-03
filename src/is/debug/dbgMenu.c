@@ -1,17 +1,144 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "casino/bjBlackjack.h"
 #include "debug/dbgMenu.h"
+#include "dungeon/cmbMap.h"
 #include "field/fldCamera.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "lib/libm/libm.h"
 #include "lib/sceGiq/sceGiq.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline void dbgDungeonGlyphUv(s32 c, f32 *u, f32 *v)
+{
+    if (c == '>') {
+        *u = 104.0f;
+        *v = 88.0f;
+    } else if (c == '<') {
+        *u = 120.0f;
+        *v = 88.0f;
+    } else if (c == '_') {
+        *u = 8.0f;
+        *v = 88.0f;
+    } else if (c == '-') {
+        *u = 104.0f;
+        *v = 80.0f;
+    } else if (c == '.') {
+        *u = 0.0f;
+        *v = 88.0f;
+    } else if ((u8)(c - '0') < 10) {
+        *u = 8 * (c - '0') + 8;
+        *v = 0.0f;
+    } else if ((u8)(c - 'a') < 11) {
+        *u = 8 * (c - 'a') + 40;
+        *v = 16.0f;
+    } else if ((u8)(c - 'l') < 15) {
+        *u = 8 * (c - 'l');
+        *v = 24.0f;
+    } else if ((u8)(c - 'A') < 5) {
+        *u = 8 * (c - 'A') + 88;
+        *v = 0.0f;
+    } else if ((u8)(c - 'F') < 16) {
+        *u = 8 * (c - 'F');
+        *v = 8.0f;
+    } else if ((u8)(c - 'V') < 5) {
+        *u = 8 * (c - 'V');
+        *v = 16.0f;
+    }
+}
+static inline __attribute__((always_inline)) void dbgDungeonText(const char *text, f32 x, f32 y, s32 preAdvance, drawCmdCreateSpriteRecWork_t *glyph)
+{
+    f32 u = 0.0f;
+    f32 v = 0.0f;
+    s32 c = *text;
+
+    if (c == 0) {
+        return;
+    }
+    do {
+        while (c == ' ') {
+            u = 0.0f;
+            v = 0.0f;
+            glyph->picture = 5;
+            glyph->clut = 1;
+            glyph->u = u;
+            glyph->v = v;
+            glyph->w = 8.0f;
+            glyph->h = 8.0f;
+            if (preAdvance) {
+                x += 8.0f;
+                drawCmdCreateSpriteRec(glyph, -1, x, y);
+            } else {
+                drawCmdCreateSpriteRec(glyph, -1, x, y);
+                x += 8.0f;
+            }
+            c = *++text;
+            if (c == 0) {
+                return;
+            }
+        }
+        dbgDungeonGlyphUv(c, &u, &v);
+        glyph->picture = 5;
+        glyph->clut = 1;
+        glyph->u = u;
+        glyph->v = v;
+        glyph->w = 8.0f;
+        glyph->h = 8.0f;
+        if (preAdvance) {
+            x += 8.0f;
+            drawCmdCreateSpriteRec(glyph, -1, x, y);
+        } else {
+            drawCmdCreateSpriteRec(glyph, -1, x, y);
+            x += 8.0f;
+        }
+        c = *++text;
+    } while (c != 0);
+}
+static inline void dbgDungeonHex(char text[4], u32 num)
+{
+    s32 digit;
+
+    digit = (num >> 8) & 15;
+    text[0] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    digit = (num >> 4) & 15;
+    text[1] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    digit = num & 15;
+    text[2] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    text[3] = 0;
+}
+static inline __attribute__((always_inline)) void dbgDungeonNumber(s32 value, f32 y, s32 preAdvance, char text[4], drawCmdCreateSpriteRecWork_t *glyph)
+{
+    char *digits;
+    f32 x = 432.0f;
+    s32 i;
+
+    if (value < 0) {
+        text[0] = '-';
+        value = -value;
+    } else {
+        text[0] = ' ';
+    }
+    digits = sysSplitDigits(value);
+    text[1] = digits[4] + '0';
+    text[2] = 0;
+    dbgDungeonText(text, x, y, 0, glyph);
+    x += 16.0f;
+    for (i = 3; i >= 0; i--) {
+        text[0] = digits[i] + '0';
+        text[1] = 0;
+        dbgDungeonText(text, x, y, preAdvance, glyph);
+        x += 8.0f;
+    }
+}
 
 /* The debug font uses a single 8x8 tile for each character. */
 static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
@@ -157,7 +284,93 @@ INCLUDE_ASM(dbgMenuInit);
 INCLUDE_ASM(drawLoadPictureFileRetry);
 INCLUDE_ASM(dbgBgmVoiceUpdate);
 INCLUDE_ASM(dbgCharViewUpdate);
+
+#ifdef NON_MATCHING
+/* Glyph-loop layout and regalloc/scheduling differ; float pool is external (2766 positional words off; 2824 vs 2757 words). */
+void dbgDungeonViewUpdate(void)
+{
+    drawCmdCreateSpriteRecWork_t glyph;
+    char text[4];
+    s16 playerScreen[2];
+
+    if (!dbgDungeonViewUpdateFlagB) {
+        if (sysPadCheckTrigger(0x2000)) {
+            s32 index = dbgMenuValue;
+            dbgDungeonEntry_t *entry = &dbgDungeonTable[index];
+
+            fldLocation.map = index;
+            fldLocation.floor = entry->floor;
+            fldLocation.x = entry->x;
+            fldLocation.y = entry->y;
+            fldLocation.dir = entry->dir;
+            fldAllocMapWorkLarge();
+            cmbLoadMapFiles();
+            fileBnpLoadWait();
+            sysFlushPendingFrames();
+            fldMapViewInit(1);
+            dbgDungeonViewUpdateFlagB = 1;
+            sysWaitFrame(0);
+        } else if (sysPadCheckTrigger(0x4000)) {
+            dbgMenuActive[0] = 0;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            dbgMenuValue--;
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            dbgMenuValue++;
+        }
+        if ((s32)dbgMenuValue < 0) {
+            dbgMenuValue = 44;
+        } else if ((s32)dbgMenuValue >= 45) {
+            dbgMenuValue = 0;
+        }
+        dbgDungeonText(lit_SDNGNO_08c16188, 204.0f, 116.0f, 0, &glyph);
+        dbgDungeonText(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
+        dbgDungeonHex(text, dbgMenuValue);
+        dbgDungeonText(text, 228.0f, 132.0f, 1, &glyph);
+        dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
+        return;
+    }
+
+    btlUpdatePadKeyState();
+    if (sysPadCheckTrigger(1)) {
+        fldEndMapView(1);
+        drawFreeScenePictures();
+        dbgDungeonViewUpdateFlagB = 0;
+        return;
+    }
+    if (sysPadCheckTrigger(0x1000)) {
+        dbgDungeonViewToggle = (dbgDungeonViewToggle + 1) & 1;
+    } else if (sysPadCheckTrigger(0x8000)) {
+        fldChangeFloor(1);
+    } else {
+        fldPlayerInput(1);
+        fldUpdatePlayerTurn();
+        fldUpdatePlayerTile(0);
+    }
+    if (!dbgDungeonViewToggle) {
+        fldDrawObjPrimsNop();
+        return;
+    }
+
+    cmbGetPlayerCell(dbgDungeonViewWork);
+    dbgDungeonText(lit_SNO_08c16194, 408.0f, 8.0f, 0, &glyph);
+    dbgDungeonHex(text, dbgMenuValue);
+    dbgDungeonText(text, 432.0f, 8.0f, 1, &glyph);
+    dbgDungeonText(lit_SFL_08c16198, 408.0f, 16.0f, 0, &glyph);
+    dbgDungeonHex(text, fldLocation.floor);
+    dbgDungeonText(text, 432.0f, 16.0f, 0, &glyph);
+    dbgDungeonText(lit_SX_08c1619c, 408.0f, 24.0f, 0, &glyph);
+    dbgDungeonText(lit_SY_08c161a0, 408.0f, 32.0f, 0, &glyph);
+    dbgDungeonText(lit_SZ_08c161a4, 408.0f, 40.0f, 0, &glyph);
+    dbgDungeonNumber(cmbCellToPos(dbgDungeonViewWork[0]), 24.0f, 0, text, &glyph);
+    dbgDungeonNumber(dbgDungeonViewWork[1], 32.0f, 1, text, &glyph);
+    dbgDungeonNumber(-cmbCellToPos(dbgDungeonViewWork[2]), 40.0f, 0, text, &glyph);
+    cmbGetPlayerScreenPos(playerScreen);
+    menuDrawRect(20, 224, 120, 32, 32, 0x800000FF, 0x800000FF, 0x800000FF, 0x800000FF);
+    fldDrawObjPrimsNop();
+}
+#else
 INCLUDE_ASM(dbgDungeonViewUpdate);
+#endif
 
 #ifdef NON_MATCHING
 /* Inlined font loop layout, register allocation, and literal relocations (3156 positional words differ; 3059 vs. 3180 total) */
