@@ -3196,23 +3196,18 @@ INCLUDE_ASM(fclSummonEffectDrawDraw);
 
 INCLUDE_ASM(fclSummonEffectInitModelProc);
 
-#ifdef NON_MATCHING
-/* 2 of 26 words differ: retest */
 s32 fclSummonEffectGetParam(fclSummonEffectGetParamWorkB_t *a1, fclSummonEffectGetParamWork_t *a2)
 {
     switch (a1->entryId) {
     case 1:
-        a2->distSq = (fclSummonEffectMainValueD[1] << 16) | fclSummonEffectMainValueD[0];
+        a2->distSq = ((u32)fclSummonEffectMainValueD[1] << 16) | (u16)fclSummonEffectMainValueD[0];
         break;
     case 2:
-        a2->distSq = (fclSummonEffectMainFlagF[1] << 16) | fclSummonEffectMainFlagF[0];
+        a2->distSq = ((u32)fclSummonEffectMainFlagF[1] << 16) | (u16)fclSummonEffectMainFlagF[0];
         break;
     }
     return 0;
 }
-#else
-INCLUDE_ASM(fclSummonEffectGetParam);
-#endif
 
 INCLUDE_ASM(fclSummonEffectDrawPoints);
 INCLUDE_ASM(fclSummonEffectDrawModel);
