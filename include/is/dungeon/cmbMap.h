@@ -214,8 +214,13 @@ typedef struct cmbRandomItem_tag {
 } cmbRandomItem_t;
 extern cmbRandomItem_t cmbRandomItemTable[];
 extern cmbChest_t cmbChestTable[247];
-extern s16 cmbFloorEventTable[250][10];
-extern s16 cmbFallDestTable[242][10];
+typedef struct cmbFloorDest_tag {
+    s16 mapFloor, floor, x, z, dir;
+    s16 destMapFloor, destFloor, destX, destZ, destDir;
+} cmbFloorDest_t;
+
+extern cmbFloorDest_t cmbFloorEventTable[125];
+extern cmbFloorDest_t cmbFallDestTable[121];
 extern cmbPlayerHit_t cmbPlayerHitTable[8];
 extern u8 cmbMapBitMask[12];
 extern char cmbMapBitMaskRect[8];

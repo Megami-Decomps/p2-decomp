@@ -2,12 +2,13 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
@@ -17,17 +18,60 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/libm/libm.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void cmbSetFloorSlide(u8 dir, s16 *pos)
+{
+    s32 speed;
+    const s16 *step;
+    if (fldLoadMapValueE != 0) {
+        cmbPlayerSprPos.fldPlayerDir = cmbSlideDirTable[dir];
+        cmbPlayerSprPos.cmbPlayerIdleCount = 1;
+        cmbPlayerSprPos.cmbPlayerSprFlags = (cmbPlayerSprPos.cmbPlayerSprFlags & 0x7FFFFFF8) | 0x100;
+        cmbSlideSpeed = speed = 48;
+    } else {
+        cmbPlayerSprPos.cmbPlayerIdleCount = 0;
+        cmbSlideSpeed = speed = 16;
+    }
+    step = cmbSlideStepTable[sysGameWork.slideDir];
+    cmbMoveActive.step.vz = speed * step[2];
+    cmbMoveActive.step.vx = step[0] * speed;
+    pos[0] = fldLocation.x;
+    cmbMoveActive.step.vy = speed * step[1];
+    pos[1] = fldLocation.y;
+    cmbSetMapCellBits(pos);
+}
+static inline __attribute__((always_inline)) void cmbMarkFloorTrap(s16 x, s16 z)
+{
+    s32 row = 0;
+    do {
+        s32 col = 0;
+        do {
+            s32 bit = x + col;
+            u8 *column = &fldMapBits[bit / 8];
+            column[(z + row) * fldMapBitsStride] |= cmbMapBitMaskRect[bit % 8];
+        } while (++col != 2);
+    } while (++row != 2);
+}
+static inline __attribute__((always_inline)) void cmbAdvanceFloorTrap(s32 corner)
+{
+    fldMapWork_t *work = fldGetMapWork();
+    u16 x = cmbFloorHit.cellX[corner];
+    u16 z = cmbFloorHit.cellZ[corner];
+    fldMapObj_t *obj = &work->cellObjs[(x >> 1) + (z >> 1) * fldLocation.field_5];
+    fldMapHdr_t *map = fldGetMapHdr();
+    fldSetObjFrame(map->objData, obj, obj->index + 1);
+}
 
 static inline __attribute__((always_inline)) void cmbFreeEffectSprites(void)
 {
@@ -902,11 +946,11 @@ void cmbUpdateScript(s32 a1)
         } else if (cmbScriptState >= 3) {
             if (cmbScriptState == 3) {
                 if (!fldPlayerTurnReq[0]) {
-                    cmbMoveActive[0] = 0;
+                    cmbMoveActive.active = 0;
                     cmbBankLoadActive[0] = 0;
                     fldFadeActive.outside.active = 0;
                     fldFadeActive.inside.active = 0;
-                    cmbTurnActive[0] = 0;
+                    cmbTurnActive.active = 0;
                     cmbUpdateScriptUnread = 0;
                     fldFadeActive.active = 0;
                     cmbFreeAilmentSpr();
@@ -1390,7 +1434,234 @@ void cmbCheckWallExit(fldPlayerMove_t *a1)
 INCLUDE_ASM(cmbCheckWallExit);
 #endif
 
+#ifdef NON_MATCHING
+/* slide tail merging, stack/register scheduling and local initializer relocation (1032 words differ; 1048/1103 words) */
+void cmbCheckFloorEvent(void)
+{
+    u8 turnStatus;
+    s16 slidePos[2];
+    fldPlayerMove_t move = { 0, 0, 0, { 0, 0 } };
+    cmbExit_t exit;
+    s32 corner = 0;
+    s32 best = 0;
+    s32 i;
+    u16 tile = 0;
+    u16 kind;
+
+    if (fldLocation.mapFloor == 0x316 && !(sysGameWork.flags[2] & 0x100000))
+        return;
+
+    cmbCheckMapHit(&cmbFloorHit, &move, 1);
+    for (i = 0; i != 4; i++) {
+        s32 area = cmbFloorHit.h[i] * (u32)cmbFloorHit.areaA[i];
+        if (best < area || (cmbFloorHit.w[i] & 0x6000) == 0x6000) {
+            best = area;
+            corner = i;
+        }
+    }
+    if (best != 0)
+        tile = cmbFloorHit.w[corner];
+
+    if (cmbSlideResume[0] != 0) {
+        if ((tile & 0x7C00) != 0x3400) {
+            u8 dir = cmbSlideDirSaved + 1;
+            sysGameWork.slideDir = dir;
+            sysGameWork.setupFloorState = 1;
+            cmbSetFloorSlide(dir, slidePos);
+        } else {
+            cmbSlideResume[0] = 0;
+            sysGameWork.slideDir = tile;
+            sysGameWork.setupFloorState = 0;
+            sysGameWork.slideTile = tile;
+            cmbSetFloorSlide(tile, slidePos);
+            sysGameWork.setupFloorState = 1;
+        }
+    } else {
+        u8 state;
+        s32 crossed;
+        if (sysGameWork.setupFloorState == 1) {
+            if (cmbFloorHit.w[0] != sysGameWork.slideTile && cmbFloorHit.w[1] != sysGameWork.slideTile &&
+                cmbFloorHit.w[2] != sysGameWork.slideTile && cmbFloorHit.w[3] != sysGameWork.slideTile) {
+                sysGameWork.setupFloorState = 2;
+            } else {
+                sysGameWork.slideDir = sysGameWork.slideTile;
+                cmbSetFloorSlide(sysGameWork.slideTile, slidePos);
+            }
+        }
+        state = sysGameWork.setupFloorState;
+        crossed = state == 2;
+        if (state == 0 || crossed) {
+            if ((tile & 0x7C00) != 0x3400) {
+                sysGameWork.setupFloorState = 0;
+            } else if (!crossed) {
+                sysGameWork.slideDir = tile;
+                sysGameWork.slideTile = tile;
+                cmbSetFloorSlide(tile, slidePos);
+                sysGameWork.setupFloorState = 1;
+            } else {
+                sysGameWork.slideDir = sysGameWork.slideTile;
+                cmbSetFloorSlide(sysGameWork.slideTile, slidePos);
+                sysGameWork.slideTile = tile;
+                sysGameWork.setupFloorState = 1;
+            }
+        }
+    }
+
+    if (cmbTileSeEnable != 0) {
+        if ((tile & 0x7800) == 0x4000) {
+            u32 sound = (tile >> 9) & 3;
+            if (sound != sysGameWork.ambientSe) {
+                if (fldLocation.map != 12 && sndCheckSe(0x20, 14) == 0)
+                    sndPlaySe(0x20, 14);
+                sysGameWork.ambientSe = sound;
+            }
+        } else if ((cmbFloorHit.w[0] & 0x7800) != 0x4000 && (cmbFloorHit.w[1] & 0x7800) != 0x4000 &&
+                   (cmbFloorHit.w[2] & 0x7800) != 0x4000 && (cmbFloorHit.w[3] & 0x7800) != 0x4000 &&
+                   sysGameWork.ambientSe != (u32)-1) {
+            if (fldLocation.map != 12)
+                sndFadeSe(0x20, 14, 0, 30);
+            sysGameWork.ambientSe = -1;
+        }
+    }
+
+    kind = tile & 0x7C00;
+    if (kind == 0x3800) {
+        s16 x, z;
+        cmbStartFallEffect();
+        while (cmbEffectKind != 0)
+            fldWaitFrames(2);
+        fldWaitFrames(30);
+        x = cmbFloorHit.cellX[corner];
+        z = cmbFloorHit.cellZ[corner];
+        fldMapBits[(s16)(x / 8) + z * fldMapBitsStride] |= cmbMapBitMask[(s16)(x % 8)];
+        cmbExitByWall[0] = 0;
+        cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[tile & 0x3FF], 2);
+    } else if ((tile & 0x6FFF) == 5) {
+        u16 x = cmbFloorHit.cellX[corner];
+        u16 z = cmbFloorHit.cellZ[corner];
+        if (!(cmbFloorHit.w[corner] & 0x1000) || fldCheckMapBit((s8)x, (s8)z) == 0) {
+            s32 step;
+            s32 heading;
+            cmbMarkFloorTrap(x & 0xFFFE, z & 0xFFFE);
+            cmbAdvanceFloorTrap(corner);
+            fldInitPlayerValueB.camOffset[2] = 128 - (cmbFloorHit.cellZ[corner] << 8);
+            fldInitPlayerValueB.camOffset[0] = (cmbFloorHit.cellX[corner] << 8) - 128;
+            cmbPlayerBusy[0] = 1;
+            while (fldPlayerTurnReq[0] != 0)
+                cmbUpdatePlayerFrame();
+            cmbTurnActive.active = 2;
+            cmbPlayerBusy[0] = 1;
+            step = (rand() & 1) ? -1 : 1;
+            heading = fldLocation.dir + step * 8;
+            cmbTurnActive.initialRotation = fldInitPlayerValueB.rotation;
+            cmbTurnActive.status = &turnStatus;
+            cmbTurnActive.frames = 60;
+            cmbTurnActive.heading = heading * 512;
+            cmbTurnActive.step = step;
+            fldLocation.field_20 = -128;
+            cmbStartSpinEffect();
+            while (cmbTurnActive.active != 0)
+                cmbUpdatePlayerFrame();
+            cmbUpdatePlayerFrame();
+            cmbTurnActive.active = 0;
+            cmbPlayerBusy[0] = 0;
+            exit.entry = 0;
+            exit.entryFlag = 0xFFFF;
+            exit.kind = 0;
+            exit.map = fldLocation.map;
+            if (fldLocation.map == 0x2A || fldLocation.map == 0x2C) {
+                const cmbFloorDest_t *table = fldLocation.map == 0x2A ? cmbFallDestTable : cmbFloorEventTable;
+                const cmbFloorDest_t *dest = table;
+                while (dest->mapFloor != -1) {
+                    if (dest->floor == fldLocation.floor && dest->x == fldLocation.x && dest->z == fldLocation.y) {
+                        table = dest;
+                        break;
+                    }
+                    dest++;
+                }
+                fldLocation.floor = table->destFloor;
+                fldLocation.x = table->destX;
+                fldLocation.y = table->destZ;
+                exit.floor = (u8)table->destFloor;
+                exit.x = (s8)table->destX;
+                exit.z = (s8)table->destZ;
+            } else {
+                exit.floor = fldLocation.floor + 1;
+                exit.x = fldLocation.x;
+                exit.z = fldLocation.y;
+            }
+            exit.dir = cmbPlayerSprPos.fldPlayerDir;
+            exit.mode = 0;
+            cmbRunExit(&exit, 2);
+        }
+    } else if (!(tile & 0x6000)) {
+        s32 index = tile & 0xFFF;
+        if ((u32)(index - 1) < 4 || index == 6) {
+            u16 x = cmbFloorHit.cellX[corner];
+            u16 z = cmbFloorHit.cellZ[corner];
+            if (sysGameWork.hitTileX != x >> 1 || sysGameWork.hitTileY != z >> 1 ||
+                sysGameWork.slideDirTableCount != cmbFloorHit.w[corner]) {
+                u16 attr = cmbFloorHit.w[corner];
+                s32 trap = cmbFloorTrapKinds[(attr & 0xFFF) - 1];
+                s16 evenX = x & 0xFFFE;
+                s16 evenZ = z & 0xFFFE;
+                if (!(attr & 0x1000) || fldCheckMapBit((s8)x, (s8)z) == 0) {
+                    if (attr & 0x1000)
+                        cmbAdvanceFloorTrap(corner);
+                    cmbMarkFloorTrap(evenX, evenZ);
+                    cmbStartTrapEffect(trap);
+                    while (cmbEffectKind != 0)
+                        fldWaitFrames(2);
+                    if (trap == 5)
+                        cmbInflictPoison();
+                    else if ((u32)(trap - 1) < 2)
+                        cmbDamageParty(trap - 1);
+                    else
+                        cmbDrainPartySp(trap - 3);
+                }
+                sysGameWork.slideDirTableCount = cmbFloorHit.w[corner];
+                sysGameWork.hitTileX = cmbFloorHit.cellX[corner] >> 1;
+                sysGameWork.hitTileY = cmbFloorHit.cellZ[corner] >> 1;
+            }
+        } else {
+            sysGameWork.slideDirTableCount = cmbFloorHit.w[corner];
+        }
+    } else if (kind == 0x2000 && sysGameWork.slideDirTableCount != tile) {
+        s32 index = tile & 0x3FF;
+        u16 flag = FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].flag;
+        if (sysGameWork.flags[flag >> 5] & (1u << (flag & 31))) {
+            u16 script;
+            if (sysGameWork.setupFloorState != 0 && fldLoadMapValueE != 0) {
+                sysGameWork.setupFloorState = 0;
+                cmbPlayerBusy[0] = 1;
+                while (fldPlayerTurnReq[0] != 0)
+                    cmbUpdatePlayerFrame();
+                cmbPlayerBusy[0] = 0;
+                if (fldLocation.dir != 0) {
+                    cmbPlayerBusy[0] = 1;
+                    cmbTurnCamera(0, 30, &turnStatus);
+                    while (cmbTurnActive.active != 0)
+                        cmbUpdatePlayerFrame();
+                    cmbUpdatePlayerFrame();
+                    cmbTurnActive.active = 0;
+                    cmbPlayerBusy[0] = 0;
+                }
+            }
+            script = FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].script;
+            cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+            sysGameWork.slideDirTableCount = tile;
+        }
+    }
+
+    if (sysGameWork.slideDirTableCount == 0 ||
+        (sysGameWork.slideDirTableCount != cmbFloorHit.w[0] && sysGameWork.slideDirTableCount != cmbFloorHit.w[1] &&
+         sysGameWork.slideDirTableCount != cmbFloorHit.w[2] && sysGameWork.slideDirTableCount != cmbFloorHit.w[3])) {
+        sysGameWork.slideDirTableCount = tile;
+    }
+}
+#else
 INCLUDE_ASM(cmbCheckFloorEvent);
+#endif
 
 #ifdef NON_MATCHING
 /* branch layout, tail merging, register allocation and chest jump table in a non-data unit (1396 words differ; size 1449 vs 1501) */

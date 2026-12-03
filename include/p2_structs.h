@@ -24289,11 +24289,38 @@ typedef struct fldFadeWork_tag {
     fldFadeChannel_t inside;
     fldFadeChannel_t outside;
 } fldFadeWork_t;  /* 0x2c */
+typedef struct cmbMoveWork_tag {
+    u8 active;
+    u8 pad_1[3];
+    s32 x, y, z;
+    u8 pad_10[4];
+    s32 frames;
+    SVECTOR step;
+    u8 *status;
+} cmbMoveWork_t;  /* 0x24 */
+
+typedef struct cmbTurnWork_tag {
+    u8 active;
+    u8 pad_1[3];
+    s16 heading;
+    u8 pad_6[4];
+    SVECTOR initialRotation;
+    s32 step;
+    s32 frames;
+    u8 pad_1c[8];
+    u8 *status;
+} cmbTurnWork_t;  /* 0x28 */
+
 /* player rotation, camera offset, move and coordinate block (IS fldInitPlayerValueB 08e93d38) */
 typedef struct fldPlayerCoord_tag {
     s32 initValue[4];       /* 0x00 */
-    s16 rot[3];             /* 0x10 [1] is the heading */
-    u8 pad_16[0x2];
+    union {
+        SVECTOR rotation;   /* 0x10 */
+        struct {
+            s16 rot[3];     /* 0x10 [1] is the heading */
+            u8 pad_16[0x2];
+        };
+    };
     s32 camOffset[3];       /* 0x18 player position */
     u8 pad_24[0x4];
     fldPlayerMove_t move;   /* 0x28 */
