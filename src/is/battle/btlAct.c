@@ -17,7 +17,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
-#include "dungeon/cmbMap.h"
+#include "effect/efcRagnarok.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -1556,7 +1556,77 @@ void btlActResetFreePos(void)
 
 INCLUDE_ASM(btlActResetFreePosProc);
 INCLUDE_ASM(btlActResetFreePosProcB);
+
+#ifdef NON_MATCHING
+/* Register allocation and placement of the lowest-HP fallback (70 positional diffs, same size). */
+s32 btlActResetFreePosProcC(frmUnit_t **out, s32 mode, s8 index, s32 flags)
+{
+    frmUnit_t *candidates[12];
+    s32 n = 0;
+    frmUnit_t *unit = frmUnitWork->unit;
+    s32 nCandidates = 0;
+
+    if (frmUnitWork->count > 0) {
+        frmUnit_t **dest = out;
+        s32 i = 0;
+        frmUnit_t **candidate = candidates;
+        u32 source = (u8)index;
+
+        do {
+            s16 sourceId;
+            s16 targetId;
+
+            if (!(unit->unitsFlags & 1))
+                continue;
+            if ((s32)(btlGetUnitRec(unit->index)->gameRec.flags & 0x10000) != flags)
+                continue;
+            if (mode != -1) {
+                if (mode != (unit->unitsFlags & 0x1E))
+                    continue;
+            }
+            nCandidates++;
+            if (mode != 2) {
+                sourceId = btlGetUnitRec(frmUnitWork->unit[source].index)->gameRec.id;
+                targetId = btlGetUnitRec(unit->index)->gameRec.id;
+                if (frmRollUnitSpeedNopCalcB(sourceId, targetId) != 1)
+                    goto remember;
+            }
+            *dest = unit;
+            n++;
+            dest++;
+        remember:
+            *candidate++ = unit;
+        } while (unit++, ++i < frmUnitWork->count);
+    }
+    if (mode != 4)
+        return n;
+    if (n != 0)
+        return n;
+    {
+        frmUnit_t *weakest = NULL;
+
+        if (nCandidates > 0) {
+            s32 hp = 0x0FFFFFFF;
+            s32 i = 0;
+            frmUnit_t **candidate = candidates;
+
+            do {
+                frmUnit_t *current = *candidate++;
+                ++i;
+                if (btlGetUnitRec(current->index)->gameRec.hp < hp) {
+                    weakest = current;
+                    hp = btlGetUnitRec(current->index)->gameRec.hp;
+                }
+            } while (i != nCandidates);
+        }
+        n = 1;
+        *out = weakest;
+        return n;
+    }
+}
+#else
 INCLUDE_ASM(btlActResetFreePosProcC);
+#endif
 
 void btlActResetFreePosNop(void)
 {

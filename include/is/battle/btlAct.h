@@ -287,7 +287,7 @@ void btlActSetTurnResult(s32 v);
 void btlActResetFreePos(void);
 s32 btlActResetFreePosProc(btlActResetFreePosWork_t *a1);
 s32 btlActResetFreePosProcB(frmUnit_t **unkWork8E8AF80P4, s32 a2, s32 a3);
-s32 btlActResetFreePosProcC(u32 *a1, s32 a2, u8 a3, s32 a4);
+s32 btlActResetFreePosProcC(frmUnit_t **out, s32 mode, s8 index, s32 flags);
 void btlActResetFreePosNop(void);
 s32 btlActUpdateAilmentCmdProc(btlActAilmentCmd_t *, s32);
 s32 btlActApplyTurnAilment(frmUnit_t *unit);
