@@ -1,9 +1,9 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
@@ -13,6 +13,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceDisplay/sceDisplay.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
@@ -1827,8 +1828,7 @@ s32 saveProcWaitAutoLoad(void)
     if (saveUtilitySavedataWork.saveProcB.get(&saveUtilitySavedataWork.saveProcB, 0))
         return 0;
     saveStatus = 26;
-    ((void (*)(saveProc_t *, s32, s32 (*)()))saveUtilitySavedataWork.saveProc.clear)(
-        &saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
+    saveUtilitySavedataWork.saveProc.clear(&saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
     return 1;
 }
 #else
@@ -1862,7 +1862,7 @@ saveProcFunc saveProcGet(saveProc_t *proc, s32 idx)
     return proc->slot[idx];
 }
 
-void saveProcClear(saveProc_t *proc, s32 idx)
+void saveProcClear(saveProc_t *proc, s32 idx, saveProcFunc fn)
 {
     proc->slot[idx] = NULL;
 }
@@ -2190,7 +2190,92 @@ INCLUDE_ASM(saveProcAutoLoad);
 #endif
 
 INCLUDE_ASM(saveProcListLoad);
+
+#ifdef NON_MATCHING
+/* Savedata dispatch layout and shared work-base register allocation (146 positional diffs, 144 vs 148 words). */
+s32 saveProcListSave(void)
+{
+    s32 status = sceUtilitySavedataGetStatus();
+    SceUtilitySavedataParam *params;
+    s32 result;
+    s32 kind;
+
+    switch (status) {
+    case 2:
+        sceUtilitySavedataUpdate(2);
+        break;
+    case 3:
+        sceUtilitySavedataShutdownStart();
+        return 0;
+    default:
+        if (status != 0)
+            break;
+        goto complete;
+    }
+    if (status == 2)
+        saveStatus = 26;
+    return 0;
+
+complete:
+    params = &saveUtilitySavedataWork.params;
+    result = params->base.result;
+    switch (result) {
+    case (s32)0x80110384:
+        kind = 7;
+        break;
+    case (s32)0x80110383:
+        kind = 6;
+        break;
+    case (s32)0x80110385:
+        kind = 5;
+        break;
+    default:
+        kind = 10;
+        break;
+    case (s32)0x80110381:
+    case (s32)0x80110382: {
+        saveProc_t *proc = &saveUtilitySavedataWork.saveProcB;
+        saveStatus = 14;
+        proc->setMain(proc, saveProcListSaveRetry);
+        return 0;
+    }
+    case 0:
+        goto waitError;
+    case 2:
+        if (!params->abortStatus)
+            goto waitError;
+        /* fall through */
+    case 1: {
+        saveProc_t *proc = &saveUtilitySavedataWork.saveProc;
+        proc->clear(proc, 0, saveProcEndMain);
+        proc->clear(proc, 1, saveProcEndSub);
+        return 1;
+    }
+    }
+    if (kind == 6) {
+        saveStatus = 18;
+        saveErrorState = 0;
+        saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcConfirmDeleteListSave);
+        return 0;
+    }
+    if (kind == 7) {
+        saveStatus = 25;
+    } else {
+        saveStatus = 20;
+    }
+    saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcListSaveFail);
+    return 0;
+
+waitError:
+    saveStatus = 21;
+    saveUtilitySavedataWork.saveProcB.setMain(&saveUtilitySavedataWork.saveProcB, saveProcWaitError);
+    *saveSavePending = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM(saveProcListSave);
+#endif
+
 INCLUDE_ASM(saveProcAutoSave);
 INCLUDE_ASM(saveProcSizes);
 INCLUDE_ASM(saveApplyLoadData);
@@ -2704,7 +2789,7 @@ static inline __attribute__((always_inline)) void saveAutoSaveInitWork(void)
     saveProcFunc *last;
     void (*set)(saveProc_t *, s32, saveProcFunc);
     saveProcFunc (*get)(saveProc_t *, s32);
-    void (*clear)(saveProc_t *, s32);
+    void (*clear)(saveProc_t *, s32, saveProcFunc);
     void (*setMain)(saveProc_t *, saveProcFunc);
 
     do {

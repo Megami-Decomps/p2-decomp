@@ -2008,7 +2008,7 @@ typedef struct sysModeEntry_tag {
 typedef struct saveProc_tag {
     void (*set)(struct saveProc_tag *proc, s32 idx, saveProcFunc fn);
     saveProcFunc (*get)(struct saveProc_tag *proc, s32 idx);
-    void (*clear)(struct saveProc_tag *proc, s32 idx);
+    void (*clear)(struct saveProc_tag *proc, s32 idx, saveProcFunc fn);
     void (*setMain)(struct saveProc_tag *proc, saveProcFunc fn);
     saveProcFunc slot[2];
 } saveProc_t;  /* 0x18 */

@@ -123,7 +123,7 @@ void saveProcInit(saveProc_t *proc);
 void saveProcExec(saveProc_t *proc);
 void saveProcSet(saveProc_t *proc, s32 idx, saveProcFunc fn);
 saveProcFunc saveProcGet(saveProc_t *proc, s32 idx);
-void saveProcClear(saveProc_t *proc, s32 idx);
+void saveProcClear(saveProc_t *proc, s32 idx, saveProcFunc fn);
 void saveProcSetMain(saveProc_t *proc, saveProcFunc fn);
 void *saveGetDataBuf(void);
 s32 saveCheckLoadOk(void);
