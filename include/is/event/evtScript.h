@@ -116,7 +116,7 @@ s32 fontGetEventStrWidth2(u16 *a1);
 s32 evtMesUpdateTexts(void);
 void evtMesTextDraw(void **list, cmbTextWork_t *text);
 cmbTextWork_t *evtMesTextCreate(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
-cmbTextWork_t *evtMesTextCreateEvent(u16 *str, u16 x, s16 y, u8 mode, u8 flags);
+cmbTextWork_t *evtMesTextCreateEvent(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 cmbTextWork_t *evtMesTextCreateSwap(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 s32 evtMesWinCheckFlag(s32 win, u8 bit);
 void evtMesWinInit(void *mem, void *memB, s32 count);

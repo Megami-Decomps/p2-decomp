@@ -1230,7 +1230,7 @@ INCLUDE_DATA(evtMesWinIdList);
 INCLUDE_DATA(lit_SErrorFont0xXN_08c16788);
 
 #ifdef NON_MATCHING
-/* Jump table and string in split data; register allocation and merged free path (640 words differ, 11 words shorter) */
+/* 637 real diffs: branch layout, merge and scheduling differences; two jump-table relocation diffs */
 void evtMesWinUpdate(char mode)
 {
     u8 *pending;
@@ -1312,8 +1312,8 @@ void evtMesWinUpdate(char mode)
                             evtMesTextAppend(text, evtMesTextCreateEvent(code, win->x, win->y, win->color, win->attr));
                         }
                         x = win->x;
+                        win->x = x + fontGetEventStrWidth2((u16 *)win->code);
                         code = (u16 *)win->code;
-                        win->x = x + fontGetEventStrWidth2(code);
                         code += evtMesGetRunLength(code);
                         win->code = (evtMesCode_t *)code;
                         continue;
@@ -1374,8 +1374,8 @@ void evtMesWinUpdate(char mode)
                             evtMesTextAppend(text, evtMesTextCreateSwap(code, win->x, win->y, win->color, win->attr));
                         }
                         x = win->x;
+                        win->x = x + fontGetStrWidth2((u16 *)win->code);
                         code = (u16 *)win->code;
-                        win->x = x + fontGetStrWidth2(code);
                         code += evtMesGetStrLength(code);
                         win->code = (evtMesCode_t *)code;
                         continue;
@@ -1583,18 +1583,23 @@ void evtMesWinUpdate(char mode)
             }
             case 11:
             case 12:
-            case 13:
+            case 13: {
+                evtMesBlock_t *tail;
                 win->flags |= 1U << node->kind;
+                tail = win->tail;
                 win->result = node->value;
-                *prev = node->next;
-                if ((evtMesBlock_t *)node == win->tail) {
+                link = node->next;
+                *prev = link;
+                if ((evtMesBlock_t *)node == tail) {
                     goto removeTail;
                 }
                 evtMesPoolFree((evtMesBlock_t *)node);
                 link = *prev;
                 break;
+            }
             removeNode:
-                *prev = node->next;
+                link = node->next;
+                *prev = link;
                 if ((evtMesBlock_t *)node == win->tail) {
                 removeTail:
                     win->tail = EVTMES_BLOCK_FROM_LINK(EVTMES_LINK_FROM_SLOT(prev));
