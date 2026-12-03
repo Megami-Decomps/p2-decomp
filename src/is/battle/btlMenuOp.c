@@ -2,8 +2,11 @@
 #include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
 #include "battle/btlMenuOp.h"
+#include "battle/btlPreload.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(btlUpdateSeq);
@@ -112,8 +115,6 @@ s32 btlShowMesWaitCb(s32 id)
   return 0;
 }
 
-#ifdef NON_MATCHING
-/* 51 of 57 words differ: one word short, rest shifted: retail carries the loop-cond frmUnitWork in a0 to the post-loop count (move a0,v0 at entry, move a0,v1 on exit), ours reloads; plus lhu unitsFlags (header s32, gap). Tried work local (regs swap), while form */
 s32 btlCheckContactEnabled(void)
 {
     frmUnit_t *unit = frmUnitWork->unit;
@@ -137,9 +138,6 @@ s32 btlCheckContactEnabled(void)
     }
     return result;
 }
-#else
-INCLUDE_ASM(btlCheckContactEnabled);
-#endif
 
 INCLUDE_ASM(btlCmdCheck_Contact);
 INCLUDE_ASM(btlCmdCheck_Escape);
