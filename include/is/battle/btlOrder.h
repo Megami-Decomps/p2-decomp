@@ -261,7 +261,7 @@ void btlOrderMenuBuildListArg0(s32 a1);
 s32 btlOrderMenuBuildListArg1(s32 a1);
 void btlOrderMenuRebuild(void);
 void btlOrderMenuUpdateIntroProc(void);
-s32 btlOrderMenuUpdateIntro(void);
+void btlOrderMenuUpdateIntro(void);
 char *btlOrderMenuIntroStartRun(void);
 void cmpOrderUpdateRun(void);
 btlPartyRec_t *btlOrderMenuIntroStart(s32);

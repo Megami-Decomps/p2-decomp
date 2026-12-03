@@ -3892,15 +3892,20 @@ typedef struct btlCmdMenuPersonaWorkRecs_tag {  /* btlCmdMenuPersonaWork_t.recs 
     s32 flags;
     u8 flagsUnused[0xc];
     s32 percent;
-    s16 bufB;
-    s16 x;
-    u8 xUnused[0x2];
-    s16 y;
-    s32 flag;
-    s32 valueC;
-    u8 pad_28[0x4];
-    s32 valueD;
-    u8 valueDUnused[0x8];
+    union {
+        btlSlide_t slide;
+        struct {
+            s16 bufB;
+            s16 x;
+            u8 xUnused[0x2];
+            s16 y;
+            s32 flag;
+            s32 valueC;
+            u8 pad_28[0x4];
+            s32 valueD;
+            u8 valueDUnused[0x8];
+        };
+    };
     btlFusionDrawCondWork_t *ptr;
     s32 bufC;  /* Order-menu swap highlight flag. */
 } btlCmdMenuPersonaWorkRecs_t;  /* 0x40 */

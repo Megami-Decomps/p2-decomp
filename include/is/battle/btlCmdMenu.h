@@ -29,7 +29,7 @@ s32 btlCmdMenuOpenNext(u32 *arg);
 void btlCmdMenuMemberDraw(menuWin_t *menuWin);
 void btlCmdMenuAttackTargetWaitOpenWait(btlMenuAttackTargetWaitOpenWork_t *a1);
 void btlCmdMenuAttackTargetWaitOpen(btlMenuAttackTargetWaitOpenWorkB_t *);
-s32 btlCmdMenuAttackTargetWaitOpenProc(s32, btlCmdMenuPersonaWork_t *);
+s32 btlCmdMenuAttackTargetWaitOpenProc(s32 frames, btlSlide_t *slide);
 void btlCmdMenuSkillDraw(menuWin_t *menuWin);
 void btlCmdMenuOrderInit(s32 a1);
 void btlCmdMenuOrderDraw(s32 a1);

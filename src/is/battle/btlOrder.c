@@ -1937,7 +1937,159 @@ s32 btlOrderMenuBuildListArg1(s32 a1)
 
 INCLUDE_ASM(btlOrderMenuRebuild);
 INCLUDE_ASM(btlOrderMenuUpdateIntroProc);
+
+#ifdef NON_MATCHING
+/* Record-loop address generation, register allocation and delay-slot scheduling (194 words differ; 244 vs. 250 words). */
+void btlOrderMenuUpdateIntro(void)
+{
+    btlCmdMenuPersonaWork_t *work = btlCmdMenuPersonaWork;
+    s32 state = work->valueF;
+
+    switch (state) {
+    case 1:
+        if (!btlCmdMenuAttackTargetWaitOpenProc(4, &work->slide)) {
+            btlCmdMenuPersonaWork->valueF = 2;
+        }
+        break;
+    case 0x80: {
+        s32 i;
+        work->slide.x = 444 << 16;
+        work->slide.dstX = 484 << 16;
+        work->recsIndex = 0x80;
+        work->slide.state = 1;
+        work->slide.delay = 0;
+        i = 0;
+        do {
+            if (work->recs[i].buf) {
+                work->recs[i].slide.x = 444 << 16;
+                work->recs[i].slide.dstX = 484 << 16;
+                work->recs[i].slide.state = 1;
+                work->recs[i].slide.delay = 0;
+            }
+        } while (++i != 11);
+        work->valueF = 0x81;
+        /* fall through */
+    }
+    case 0x81: {
+        s32 i = 0;
+        s32 done = !btlCmdMenuAttackTargetWaitOpenProc(4, &btlCmdMenuPersonaWork->slide);
+        do {
+            if (btlCmdMenuAttackTargetWaitOpenProc(3, &btlCmdMenuPersonaWork->recs[i].slide)) {
+                done = 0;
+            }
+        } while (++i != 11);
+        if (done) {
+            btlCmdMenuPersonaWork->valueF = 0;
+        }
+        break;
+    }
+    case 3: {
+        s32 i, rebuild, done;
+        done = 1;
+        i = rebuild = 0;
+        do {
+            btlCmdMenuPersonaWorkRecs_t *rec = &btlCmdMenuPersonaWork->recs[i++];
+            s32 buf = rec->buf;
+            if (buf) {
+                if (buf == 6) {
+                    rebuild = 1;
+                }
+                if (btlCmdMenuAttackTargetWaitOpenProc(3, &rec->slide)) {
+                    done = 0;
+                }
+            }
+        } while (i != 11);
+        if (done) {
+            if (rebuild) {
+                btlOrderMenuBuildList(0, 1);
+            }
+        }
+        work = btlCmdMenuPersonaWork;
+        i = 0;
+        do {
+            btlCmdMenuPersonaWork_t *current = btlCmdMenuPersonaWork;
+            btlFusionDrawCondWork_t *entry;
+            u16 flags;
+            s32 percent;
+            if (current->recs[i].buf && (entry = current->recs[i].ptr)) {
+                flags = entry->partySlotParamFlags;
+                if ((flags & 1) && (flags & 0x20) && (percent = current->recs[i].percent)) {
+                    if ((flags & 0x1E) != 2) {
+                        current->recs[i].percent = percent - 10;
+                        if (!current->recs[i].percent) {
+                            s32 j = i + 1;
+                            current->recs[i].buf = 6;
+                            if (++i >= 11) {
+                                break;
+                            }
+                            do {
+                                if (work->recs[j].buf) {
+                                    work->recs[j].slide.state = 1;
+                                    work->recs[j].slide.dstY -= 13 << 16;
+                                }
+                            } while (++j != 11);
+                            continue;
+                        }
+                    }
+                }
+            }
+            ++i;
+        } while (i < 11);
+        break;
+    }
+    case 0xC1: {
+        s32 i;
+        work->slide.dstX = 484 << 16;
+        work->recsIndex = 0x80;
+        i = 0;
+        work->slide.state = 1;
+        work->slide.delay = 0;
+        do {
+            if (work->recs[i].buf) {
+                work->recs[i].slide.dstX = 484 << 16;
+                work->recs[i].slide.state = 1;
+                work->recs[i].slide.delay = 0;
+            }
+        } while (++i != 11);
+        work->valueF = 0x81;
+        break;
+    }
+    case 2: {
+        s32 done = 1;
+        s32 i = 0;
+        do {
+            btlCmdMenuPersonaWorkRecs_t *rec = &btlCmdMenuPersonaWork->recs[i++];
+            if (rec->buf && btlCmdMenuAttackTargetWaitOpenProc(3, &rec->slide)) {
+                done = 0;
+            }
+        } while (i != 11);
+        if (done) {
+            btlCmdMenuPersonaWork->valueF = 3;
+        }
+        break;
+    }
+    case 0xC0: {
+        s32 i;
+        work->slide.x = 484 << 16;
+        i = 0;
+        do {
+            if (work->recs[i].buf) {
+                work->recs[i].slide.x = 484 << 16;
+            }
+        } while (++i != 11);
+        work->valueF = 0;
+        break;
+    }
+    }
+    btlCmdMenuPersonaWork->orderMenuRebuildCount++;
+    if (sysGetFrameInterval()) {
+        btlCmdMenuPersonaWork->orderMenuRebuildCount++;
+    }
+}
+#else
 INCLUDE_ASM(btlOrderMenuUpdateIntro);
+#endif
+
 INCLUDE_ASM(btlOrderMenuIntroStartRun);
 INCLUDE_ASM(cmpOrderUpdateRun);
 INCLUDE_ASM(btlOrderMenuIntroStart);
