@@ -55,9 +55,24 @@ extern void *fclSummonEffectBuf_1;
 extern s32 *fclSummonEffectInitPtrB;
 extern s16 fclSummonEffectSprImage[6144];
 
+typedef struct shopSellEquipSlots_tag {
+    s32 slot[2][8];
+} shopSellEquipSlots_t;
+
+typedef struct shopSellStatNames_tag {
+    char *name[20];
+} shopSellStatNames_t;
+
+typedef struct shopSellTotalWork_tag {
+    s32 memberId[6];
+    s32 memberIndex[12];  /* 0x18, D_08D07814; shopSellInit fills up to six */
+    u32 memberCount;  /* 0x48 */
+} shopSellTotalWork_t;
+
+extern shopSellEquipSlots_t shopDrawSellInitB;
+extern shopSellStatNames_t shopSellTotalTable;
+
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 shopDrawSellInitB[64];
-extern u8 shopSellTotalTable[80];
 extern u8 shopSellInputPosTable[24];
 extern s32 shopSellListId;
 extern s32 shopSellFlags;
@@ -68,8 +83,8 @@ extern u8 shopSellStateBuf[2048];
 extern u8 shopSellStateBufIndex[4];
 extern s32 shopSellInputFlag;
 extern u8 shopSellTotalFlag[4];
-extern u8 shopSellTotalWork[24];
-extern u8 D_08D07814[52];
+extern shopSellTotalWork_t shopSellTotalWork;
+extern s32 D_08D07814[12];
 extern s32 casCounterInitUnread;
 extern s32 casCounterInitUnreadB;
 extern s32 casCoinPanelFlag;

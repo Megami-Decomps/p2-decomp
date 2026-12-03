@@ -355,9 +355,19 @@ extern menuMove_t shopOneTimeListMove;
 extern stsDrawSkillHelpWork_t shopOneTimeScroll;
 extern menuMove_t shopBuyListMove;
 extern u32 shopBuyCursorBlink;
-extern u32 shopSellList;
+typedef struct shopSellList_tag {
+    menuMove_t rowMove[6];
+    menuMove_t panelMove;  /* 0x138, shopSellListMove */
+    s32 unk16C;
+    s32 top;
+    s32 cursor;
+    s32 cursorBlink;  /* 0x178, shopSellCursorBlink */
+    s32 count;
+    s32 visible;  /* 0x180, shopSellPanelFlag */
+} shopSellList_t;
+extern shopSellList_t shopSellList;
 extern menuMove_t shopSellListMove;
-extern u32 shopSellCursorBlink;
+extern s32 shopSellCursorBlink;
 extern menuMove_t casPrizeMove;
 extern menuMove_t casCoinMove;
 extern s32 casCounterDrawFlagB;
