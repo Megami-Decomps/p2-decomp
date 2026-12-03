@@ -18949,7 +18949,7 @@ typedef struct efcPossessionSpriteSlot_tag {
 
 typedef struct efcPossessionSprite_tag {
     utlPoolElem_t hdr;
-    efcPossessionSpriteSlot_t * slot;  /* 2 */
+    efcSlot_t *slot;  /* 0x08 */
     s16 scale;  /* 2 */
     s16 sprObj;  /* 4 */
 } efcPossessionSprite_t;  /* 0x10 */

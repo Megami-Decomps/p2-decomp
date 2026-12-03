@@ -2,6 +2,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcPossession.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcPossessionDrawTarget);
 INCLUDE_ASM(efcPossessionInitModel);
@@ -18,12 +19,10 @@ s32 efcPossessionUpdateModel(efcHamaModel_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* 18 of 29 words differ: x/attr closed; 18 off: seh (s16 sprObjCreate) shifts all, tail v0/v1 swap likely the s32 sprObjSetAnim proto (proto_fixes); slot member typed efcPossessionSpriteSlot_t* (header_gaps) */
 s32 efcPossessionInitSprite(efcPossessionSprite_t *a1)
 {
     efcSlot_t *slot;
-    s32 sprObj;
+    s16 sprObj;
 
     slot = efcPossessionSlot;
     a1->slot = slot;
@@ -34,9 +33,6 @@ s32 efcPossessionInitSprite(efcPossessionSprite_t *a1)
     efcPossessionSys->playSe(0);
     return 0;
 }
-#else
-INCLUDE_ASM(efcPossessionInitSprite);
-#endif
 
 INCLUDE_ASM(efcPossessionInitCamera);
 INCLUDE_ASM(efcPossessionUpdateCamera);
