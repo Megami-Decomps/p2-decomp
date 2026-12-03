@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| grouped `addu` and `sh` (vector offset) | Add the origin to each component in a local before writing the whole result. Separating the additions from the member assignments changed which narrow load/add/store chains the scheduler placed first. | efcMagnaUpdateShard |
 | mult/mfhi after both clamp branches | Clamp the percentage first, then multiply by the scale after the join. GCC folded the multiplication into the saturated constants but kept the division after the join; assigning the already-multiplied constants in C made it fold the division into those arms too. | fldSpriteDrawAll |
 | two saved FPRs and duplicated status-bar calls | Keep the unmarked portrait and scrolling overlay in cold blocks, sharing a jump back to the status-icon draw. For movement work, keep the completed-entry path separate from the delay and step continuations. This kept only the converted X/Y live across draws and retained both HP/SP call pairs. | menuDrawPartyMoveStatus |
 | early `lui` for a clipped sprite's shared height | Put wrapped and clipped tiles in a cold block, with jumps back to the ordinary sprite and loop-advance blocks. The plain nested draw clauses rematerialized the same float address at both call sites; the cold-block version kept the address in a saved register across both paths. | menuDrawBackground |

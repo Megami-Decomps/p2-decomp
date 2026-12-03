@@ -93,7 +93,7 @@ INCLUDE_ASM(efcMagnaInitHit);
 INCLUDE_ASM(efcMagnaInitShard);
 
 #ifdef NON_MATCHING
-/* 8 real diffs: register allocation and order of the three coordinate updates */
+/* 6 real diffs: X and Z load/add/store chains are scheduled in the opposite order */
 s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
 {
     s16 id = a1->sprObj;
@@ -111,9 +111,12 @@ s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
         y = offset[1];
         x = offset[0];
         scale = a1->scale;
-        a1->buf = x + a1->valueE;
-        a1->valueC = y + a1->valueF;
-        a1->valueD = z + a1->valueG;
+        x += a1->valueE;
+        y += a1->valueF;
+        z += a1->valueG;
+        a1->valueD = z;
+        a1->buf = x;
+        a1->valueC = y;
         obj->scale = scale;
         sys->checkRunningNop(obj, &(sys->rec[ptr->group] + ptr->index)->efcRec44P4, &a1->buf);
         return 0;
