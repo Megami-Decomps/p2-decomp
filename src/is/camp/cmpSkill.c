@@ -12,6 +12,45 @@
 #include "system/sysMain.h"
 
 #ifdef NON_MATCHING
+static inline __attribute__((always_inline)) u8 cmpSkillCastTargetEligible(s32 kind, const u8 *slot)
+{
+    switch (kind) {
+    case 4:
+        if (sysGameWork.member[*slot].cmdMaskTableIndex == 3)
+            return 1;
+        break;
+    case 8:
+        if (sysGameWork.member[*slot].cmdMaskTableIndex == 7)
+            return 1;
+        break;
+    case 1:
+        if (sysGameWork.member[*slot].hp < sysGameWork.member[*slot].hpMax)
+            return 1;
+        break;
+    }
+    return 0;
+}
+
+static inline __attribute__((always_inline)) void cmpSkillScanCastTargets(
+    s32 kind, u32 count, s16 skill, u32 fieldFlagA, u32 fieldFlagB)
+{
+    u32 i = 0;
+    const u8 *slot = perPartyList.slot;
+
+    do {
+        u8 valid = cmpSkillCastTargetEligible(kind, slot);
+        if (skill == DAT_SKILL_ESTOMA && !fieldFlagA && !fieldFlagB)
+            valid = 1;
+        if (valid) {
+            cmpSkillPartyBuf[0] = i;
+            return;
+        }
+        i++;
+        slot++;
+    } while (i < count);
+    cmpSkillPartyBuf[0] = 0;
+}
+
 static inline s32 cmpSkillTargetKind(s16 skill)
 {
     return btlValueWork[skill].skillUsableFlags & 0xF;
@@ -254,7 +293,313 @@ INCLUDE_ASM(cmpSkillDrawList);
 INCLUDE_ASM(cmpPlayFlashWipe);
 INCLUDE_ASM(cmpSkillSetupParty);
 INCLUDE_ASM(cmpSkillUpdateList);
+
+#ifdef NON_MATCHING
+/* Register allocation, branch scheduling, and float literal relocations (1218 words differ; 20 words shorter). */
+void cmpSkillUpdateCast(void)
+{
+    s32 previous = cmpSkillCount;
+    s32 selected;
+    const s16 *slot;
+    s32 i;
+    s16 skill;
+    u16 result;
+    btlValueWorkRec_t *cast;
+    u8 castType;
+    u32 count;
+    u32 flags;
+    u32 fieldFlagB;
+    s32 kind;
+    s32 estoma;
+    s32 cost;
+    s32 compat;
+    s32 character;
+    s32 power;
+    s32 user;
+    u32 random;
+    u16 persona;
+    cmpSkillCostScale_t scale[5];
+    sysGameRec_t stats;
+
+    if (cmpSkillUpdateCastFlagD != 1) {
+        if (sysPadCheckRepeat(0x10)) {
+            if ((u32)cmpSkillCount >= 2)
+                cmpSkillCount -= 2;
+            else
+                cmpSkillCount += 6;
+
+            i = cmpSkillCount;
+            if (cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i] == 0) {
+                slot = &cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i];
+                do {
+                    i -= 2;
+                    slot -= 2;
+                } while (*slot == 0);
+                cmpSkillCount = i;
+            }
+            selected = cmpSkillCount;
+            if (cmpSkillSetupPartyFlagC) {
+                selected = (u32)previous < 2 ? previous : cmpSkillCount;
+                cmpSkillCount = selected;
+            }
+            goto moved;
+        }
+        if (sysPadCheckRepeat(0x40)) {
+            if ((u32)cmpSkillCount >= 6)
+                cmpSkillCount -= 6;
+            else
+                cmpSkillCount += 2;
+            if (cmpSkillGameRecBuf[cmpSkillStatsWork].skill[cmpSkillCount] == 0)
+                cmpSkillCount &= 1;
+            if (cmpSkillSetupPartyFlagC)
+                cmpSkillCount = (u32)cmpSkillCount < 2 ? previous : cmpSkillCount;
+            selected = cmpSkillCount;
+            goto moved;
+        }
+        if (sysPadCheckRepeat(0x80)) {
+            if ((cmpSkillCount & 1) == 0)
+                cmpSkillCount++;
+            else
+                cmpSkillCount--;
+            i = cmpSkillCount;
+            if (cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i] == 0) {
+                slot = &cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i];
+                while (i != 1) {
+                    i -= 2;
+                    slot -= 2;
+                    if (*slot != 0)
+                        goto foundRight;
+                }
+                i = 0;
+foundRight:
+                cmpSkillCount = i;
+            }
+            if (cmpSkillSetupPartyFlagC)
+                cmpSkillCount = (cmpSkillCount & 1) ? previous : cmpSkillCount;
+            selected = cmpSkillCount;
+            goto moved;
+        }
+        if (sysPadCheckRepeat(0x20)) {
+            if (cmpSkillCount & 1)
+                cmpSkillCount--;
+            else
+                cmpSkillCount++;
+            i = cmpSkillCount;
+            if (cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i] == 0) {
+                slot = &cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i];
+                while (i != 1) {
+                    i -= 2;
+                    slot -= 2;
+                    if (*slot != 0)
+                        goto foundLeft;
+                }
+                i = 0;
+foundLeft:
+                cmpSkillCount = i;
+            }
+            if (cmpSkillSetupPartyFlagC)
+                cmpSkillCount = ((cmpSkillCount ^ 1) & 1) ? previous : cmpSkillCount;
+            selected = cmpSkillCount;
+            goto moved;
+        }
+        if (sysPadCheckTrigger(0x2000)) {
+            result = cmpSkillEntries[cmpSkillCount].value;
+            cmpSkillSetupPartyFlagC = 0;
+            switch (result) {
+            case 1:
+                sndPlaySe(0, 0);
+                skill = cmpSkillGameRecBuf[cmpSkillStatsWork].skill[cmpSkillCount];
+                cast = &btlValueWork[skill];
+                castType = cast->castFlags;
+                cmpSkillUpdateCastFlagF = result;
+                if (castType == 0) {
+                    count = perPartyList.count;
+                    cmpSkillPartyBuf[0] = 0;
+                    if (count != 0) {
+                        kind = cast->skillUsableFlags & 0xF;
+                        flags = sysGameWork.flags[2];
+                        fieldFlagB = (flags >> 24) & 1;
+                        /* Estoma needs no recipient when neither field flag is set. */
+                        if (flags & 0x08000000) {
+                            if (fieldFlagB) {
+                                if (skill != DAT_SKILL_ESTOMA)
+                                    cmpSkillScanCastTargets(kind, count, skill, 1, 1);
+                                else
+                                    cmpSkillScanCastTargets(kind, count, DAT_SKILL_ESTOMA, 1, 1);
+                            } else {
+                                if (skill != DAT_SKILL_ESTOMA)
+                                    cmpSkillScanCastTargets(kind, count, skill, 1, 0);
+                                else
+                                    cmpSkillScanCastTargets(kind, count, DAT_SKILL_ESTOMA, 1, 0);
+                            }
+                        } else if (fieldFlagB) {
+                            if (skill != DAT_SKILL_ESTOMA)
+                                cmpSkillScanCastTargets(kind, count, skill, 0, 1);
+                            else
+                                cmpSkillScanCastTargets(kind, count, DAT_SKILL_ESTOMA, 0, 1);
+                        } else if (skill != DAT_SKILL_ESTOMA) {
+                            cmpSkillScanCastTargets(kind, count, skill, 0, 0);
+                        } else {
+                            cmpSkillPartyBuf[0] = 0;
+                        }
+                    } else {
+                        cmpSkillPartyBuf[0] = 0;
+                    }
+                    cmpSkillMode[0] = 2;
+                    cmpSkillInitCursorUnread[0] = 4;
+                    goto checkSelection;
+                }
+                if (castType == result) {
+                    cmpSkillUpdateCastFlagD = result;
+                    cmpSkillUpdateCastFlagE = result;
+                    return;
+                }
+                goto checkSelection;
+            case 2:
+                sndPlaySe(0, 4);
+                cmpSkillUpdateReturnUnread[0] = 1;
+                cmpSkillMode[0] = 3;
+                goto checkSelection;
+            case 3:
+                sndPlaySe(0, 4);
+                cmpSkillUpdateReturnUnread[0] = 3;
+                cmpSkillMode[0] = 3;
+                goto checkSelection;
+            case 4:
+                sndPlaySe(0, 4);
+                cmpSkillUpdateReturnUnread[0] = 2;
+                cmpSkillMode[0] = 3;
+                goto checkSelection;
+            default:
+                goto checkSelection;
+            }
+        }
+        if (sysPadCheckTrigger(0x4000)) {
+            cmpSkillSetupPartyFlagC = 0;
+            sndPlaySe(0, 1);
+            cmpSkillCastSkill = cmpSkillGameRecBuf[cmpSkillStatsWork].skill[cmpSkillCount];
+            cmpSkillInitCursorUnread[0] = 2;
+            cmpSkillMode[0] = 0;
+        } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40) &&
+                   !sysPadCheckHeld(0x80) && !sysPadCheckHeld(0x20)) {
+            cmpSkillSetupPartyFlagC = 0;
+        }
+        return;
+    }
+
+    if (sysPadCheckTrigger(0x2000)) {
+        menuSetPartyStatusMember(0xFF);
+        skill = cmpSkillGameRecBuf[cmpSkillStatsWork].skill[cmpSkillCount];
+        switch (skill) {
+        case DAT_SKILL_ESTOMA:
+            estoma = 1;
+            sysGameWork.flags[2] |= 0x01000000;
+            break;
+        case DAT_SKILL_MEDIARAHAN:
+            sysHealParty(999, 0, 0xFF);
+            estoma = 0;
+            break;
+        default:
+            datSetupUnitStats(sysGameWork.member[perPartyList.slot[cmpSkillStatsWork]].id, &stats, 1);
+            skill = cmpSkillGameRecBuf[cmpSkillStatsWork].skill[cmpSkillCount];
+            power = btlValueWork[skill].skillPower + (s8)stats.stats[2] * 2;
+            estoma = 0;
+            random = j_rand();
+            sysHealParty((power * 256 * (s32)(random % 48 + 208)) >> 16, 0, 0xFF);
+            break;
+        }
+
+        user = cmpSkillStatsWork;
+        persona = sysGameWork.table[sysGameWork.member[perPartyList.slot[user]].persona].id & 0xFFF;
+        power = datCharTable[persona].cost;
+        memcpy(scale, cmpSkillTable, sizeof(scale));
+        character = sysGameWork.member[perPartyList.slot[user]].id - 1;
+        compat = (datCharTable[persona].compat[character >> 1] >> ((character & 1) * 4)) & 0xF;
+        power *= 4096;
+        cost = 231;
+        if (compat != 4)
+            cost = ((power / scale[compat].denominator * scale[compat].numerator) >> 12) & 0xFF;
+        sysHealParty(0, -cost, user);
+
+        if (estoma != 1) {
+            for (i = 0; i < (s32)perPartyList.count; i++)
+                menuUpdatePartyStatusSlideProc(i, 0);
+            sndPlaySe(0, 0x102);
+            for (;;) {
+                for (i = 0; i < (s32)perPartyList.count; i++)
+                    menuDrawPartyStatusSlot(i);
+                if (!menuGetPartyMoveStatusCalc())
+                    break;
+                sysWaitFrame(0);
+            }
+        } else {
+            cmpSkillWipeWork[9] = 480.0f;
+            cmpSkillWipeWork[1] = 136.0f;
+            cmpSkillWipeWork[2] = 0.0f;
+            cmpSkillWipeWork[5] = 0.0f;
+            cmpSkillWipeWork[8] = 0.0f;
+            cmpSkillWipeWork[11] = 0.0f;
+            cmpSkillWipeWork[3] = 480.0f;
+            cmpSkillWipeWork[6] = 0.0f;
+            cmpSkillWipeWork[10] = 136.0f;
+            cmpSkillWipeWork[7] = 136.0f;
+            cmpSkillWipeWork[4] = 136.0f;
+            cmpSkillWipeWork[0] = 0.0f;
+            sndPlaySe(0, 0x104);
+            i = 0;
+            do {
+                cmpSkillWipeWork[1] -= 38.75f;
+                cmpSkillWipeWork[4] -= 38.75f;
+                cmpSkillWipeWork[7] += 38.75f;
+                cmpSkillWipeWork[10] += 38.75f;
+                drawGetCmdDummySetB(drawCmdCreateSpriteScaled(0x6A, 0xC,
+                    ((u32)(s32)((f32)i * 25.5f) << 24) | 0x27FE72,
+                    cmpSkillWipeWork, 480.0f, 155.0f, 0.0f, 0.0f));
+                sysWaitFrame(0);
+            } while (++i != 10);
+            i = 0;
+            do {
+                cmpSkillWipeWork[1] += 12.917f;
+                cmpSkillWipeWork[4] += 12.917f;
+                cmpSkillWipeWork[7] -= 12.917f;
+                cmpSkillWipeWork[10] -= 12.917f;
+                drawGetCmdDummySetB(drawCmdCreateSpriteScaled(0x6A, 0xC,
+                    ((u32)(s32)(255.0f - (f32)i * 8.5f) << 24) | 0x27FE72,
+                    cmpSkillWipeWork, 480.0f, 155.0f, 0.0f, 0.0f));
+                sysWaitFrame(0);
+            } while (++i != 30);
+        }
+        goto checkSelection;
+    }
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        goto clearCast;
+    }
+    return;
+
+moved:
+    cmpSkillSetupPartyFlagC = 1;
+    if (selected != previous) {
+        sndPlaySe(0, 2);
+        selected = cmpSkillCount;
+    }
+    if (cmpSkillEntries[selected].value == 1)
+        cmpSkillDrawListValueB = 2;
+    else
+        cmpSkillDrawListValueB = 1;
+    return;
+
+checkSelection:
+    if (cmpSkillEntries[cmpSkillCount].value == 1)
+        return;
+clearCast:
+    cmpSkillUpdateCastFlagD = 0;
+    cmpSkillUpdateCastFlagE = 0;
+    menuSetPartyStatusMember(0xFF);
+}
+#else
 INCLUDE_ASM(cmpSkillUpdateCast);
+#endif
 
 #ifdef NON_MATCHING
 /* Duplicated cursor-scan block layout and register scheduling (2775 words differ; 2688 vs 2815 words). */
