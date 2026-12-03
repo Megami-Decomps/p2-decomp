@@ -713,19 +713,14 @@ s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEditorCheckPictureHitProc);
 
-#ifdef NON_MATCHING
-/* 3 of 8 words differ: store order only (target 4,1,2 ours 2,4,1); tried source orders and chained assignment */
 void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1)
 {
     a1->script = -1;
     a1->flagA = 3;
-    a1->flagB = 0;
     a1->triggerMask = 0;
     a1->active = 0;
+    a1->flagB = 0;
 }
-#else
-INCLUDE_ASM(fldCreateCharaObjSet);
-#endif
 
 #ifdef NON_MATCHING
 /* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
