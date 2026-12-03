@@ -237,18 +237,11 @@ s32 fldCmd_DNGEFCT(s32 *a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_BSTFLIP);
 
-#ifdef NON_MATCHING
-/* 1 of 16 words differ: retest */
 void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
 {
-    s16 ArgValue;
-
-    ArgValue = scrGetArgValue(*a1);
-    fldCameraWaitView(ArgValue, a1[1], unkWork8E65D78P);
+    s16 view = scrGetArgValue(*a1);
+    func_088CF21C(view, a1[1], unkWork8E65D78P);
 }
-#else
-INCLUDE_ASM(fldCmd_WaitCameraView);
-#endif
 
 INCLUDE_ASM(fldCmd_CAMERA2);
 

@@ -10,6 +10,7 @@ void fldCameraUpdate(void);
 void fldCameraCalcRotY(void);
 s32 fldGetCameraRotY(void);
 s32 fldCameraStepTurn(void);
+void func_088CF21C(s16 view, s32 frames, fldCameraStepTurnWork_t *work);
 void fldCameraSetCenter(s32 a1, s32 a2, s32 a3, s32 a4, fldCameraSetCenterWork_t *a5);
 void fldCameraFocus(s32 a1, s32 a2, s32 a3, s16 a4, s32 a5, u8 *a6);
 s32 fldCameraStartZoom(s32, s32, u8 *);
