@@ -109,6 +109,8 @@ void fldFadeSetParamsProc(s32 frames)
     func_0880B498(0, 255, frames, 0x21);
 }
 
+INCLUDE_DATA(fldFadeSetParamsValueB);
+
 #ifdef NON_MATCHING
 /* 23 of 25 words differ: proto per proof row */
 void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
@@ -148,7 +150,14 @@ s32 fldFadeCheckBusy(s32 a1)
     return 0;
 }
 
+INCLUDE_DATA(lit_JtblFuncIs088e17e8_08bfe470);
+
 INCLUDE_ASM(fldFadeSetTargetProc);
+INCLUDE_DATA(evtFadeFrames);
+INCLUDE_DATA(evtFadeState);
+INCLUDE_DATA(fldFadeSetParamsPtrC);
+INCLUDE_DATA(fldFadeSetParamsPtrD);
+
 INCLUDE_ASM(fldFadeSetTarget);
 
 #ifdef NON_MATCHING
@@ -201,6 +210,9 @@ run_second:
 #else
 INCLUDE_ASM(evtRunFade);
 #endif
+
+INCLUDE_DATA(fldGroupData);
+INCLUDE_DATA(fldGroupWork);
 
 #ifdef NON_MATCHING
 /* 74 of 83 words differ: compiles, loops do-while match; retail has double seh on x,y (seh r,a; seh r,r) and different s0-s3 allocation/prologue order; not tuned */
@@ -262,6 +274,12 @@ INCLUDE_ASM(fldGroupSetProc);
 INCLUDE_ASM(fldGroupSet);
 INCLUDE_ASM(fldGroupDelete);
 INCLUDE_ASM(fldGroupBlit);
+
+INCLUDE_DATA(lit_Fm36_08c128a8);
+INCLUDE_DATA(lit_Fm20_08c128ac);
+INCLUDE_DATA(lit_F552_08c128b0);
+INCLUDE_DATA(lit_F312_08c128b4);
+INCLUDE_DATA(lit_InitFuncIs088e245c_08c128b8);
 
 #ifdef NON_MATCHING
 /* 308 of 306 words differ: nonmatch: target keeps cur in s0 plus a stack mirror, hoists 240/136 into s5/s6 and loads &fldLocation from a literal; ptr/cur split tried (310 vs 306 words) */
@@ -366,6 +384,9 @@ void fldGroupDrawPictures(s32 a1)
 INCLUDE_ASM(fldGroupDrawPictures);
 #endif
 
+INCLUDE_DATA(fldSpriteWork);
+INCLUDE_DATA(fldSpriteWorkPtr);
+
 void fldSpriteInitWork(fldSpriteList_t *list)
 {
     fldSpriteWorkPtr = list;
@@ -375,8 +396,6 @@ void fldSpriteInitWork(fldSpriteList_t *list)
     list->tail = (fldSpriteAllLocal_t *)list;
 }
 
-#ifdef NON_MATCHING
-/* 16 real diffs: GCC folds the alpha division into the clamp arms instead of dividing after their join; two float relocations also differ */
 void fldSpriteDrawAll(void)
 {
     fldSpriteList_t *list;
@@ -405,12 +424,13 @@ void fldSpriteDrawAll(void)
             }
             alpha = cur->alpha * 100 / 4096;
             if (alpha > 100) {
-                scaled = 22900;
+                scaled = 100;
             } else if (alpha < 0) {
                 scaled = 0;
             } else {
-                scaled = alpha * 229;
+                scaled = alpha;
             }
+            scaled *= 229;
             drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((u32)(scaled / 100) << 24) | 0xFFFFFF,
                                         0.0f, 0.0f, 18.0f, 18.0f, x, y);
         }
@@ -421,9 +441,6 @@ void fldSpriteDrawAll(void)
         cur = cur->local;
     }
 }
-#else
-INCLUDE_ASM(fldSpriteDrawAll);
-#endif
 
 INCLUDE_ASM(fldSpriteFind);
 INCLUDE_ASM(fldSpriteSet);
@@ -482,6 +499,10 @@ void evtStartScriptsSet(void)
 {
     evtFadeWork->buf[evtFadeWork->workBufIndex] = 0;
 }
+
+INCLUDE_DATA(evtStartScriptsFlagB);
+INCLUDE_DATA(fldSpriteFlag);
+INCLUDE_DATA(evtFadeWork);
 
 INCLUDE_ASM(evtStartScripts);
 
@@ -1353,6 +1374,11 @@ INCLUDE_ASM(sysRequestEvent);
 INCLUDE_ASM(sysRequestPrepare);
 INCLUDE_ASM(fldRequestSave);
 
+INCLUDE_DATA(shopEventFileFlag2c);
+INCLUDE_DATA(shopEventFileFlag30);
+INCLUDE_DATA(shopEventFileFlag34);
+INCLUDE_DATA(sysRequestKind);
+
 void shopSetEventFileFlagSet(void)
 {
     shopEventFileFlag2c = 0;
@@ -1374,6 +1400,8 @@ void shopSetEventFileFlag2c(s32 a1)
 {
     shopEventFileFlag2c = a1;
 }
+
+INCLUDE_DATA(lit_JtblLoadForEvent_08bfe4a0);
 
 INCLUDE_ASM(shopLoadForEvent);
 INCLUDE_ASM(fldRequestShop);
@@ -1399,7 +1427,19 @@ void eflwDisableExitMap(void)
     sysRequestKind.exitDisabled = 1;
 }
 
+INCLUDE_DATA(eflwBranchTable);
+INCLUDE_DATA(eflwExitMapOverrides);
+INCLUDE_DATA(eflwExitMapOverridesEnd);
+INCLUDE_DATA(D_08C56894);
+INCLUDE_DATA(sndCommonBankList);
+INCLUDE_DATA(sndCommonEventBanksTable);
+INCLUDE_DATA(sndEventBankList);
+INCLUDE_DATA(sndEventBanksTable);
+INCLUDE_DATA(D_08C57000);
+
 INCLUDE_ASM(eflwRequestExitMap);
 INCLUDE_ASM(eflwGetBranchEntry);
+INCLUDE_DATA(lit_JtblFuncIs088e7728_08bfe74c);
+
 INCLUDE_ASM(sysRunRequest);
 INCLUDE_ASM(evtInitScriptWork);
