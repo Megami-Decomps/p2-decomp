@@ -44,32 +44,23 @@ INCLUDE_ASM(efcSalamanderInitCaster);
 INCLUDE_ASM(efcSalamanderUpdateCaster);
 INCLUDE_ASM(efcSkillSalamander);
 
-#ifdef NON_MATCHING
-/* 32 of 47 words differ: nonmatch 32: sprObjCreate args &slot->x (0x18) and &slot->attr (0x1C) are not declared in efcSlot_t (header has tpageX/clutX); same store-order diff as efcRecarmInitShard */
-s32 efcSalamanderInitHit(efcSalamanderHit_t *a1)
+s32 efcSalamanderInitHit(efcSalamanderHit_t *hit)
 {
-    efcSlot_t *v2;
-    evtInitAtexListWork_t *animData;
-    s16 *anim;
-    s16 v5;
-    s16 *slot;
+    efcSlot_t *slot = efcSalamanderSlot;
+    efcSys_t *sys;
+    s16 sprite;
 
-    v2 = efcSalamanderSlot;
-    animData = efcSalamanderSlot->animData;
-    anim = (s16 *)efcSalamanderSlot->anim;
-    a1->slot = v2;
-    v5 = sprObjCreate(&v2->x, &v2->attr, anim, animData);
-    a1->valueB = v5;
-    sprObjSetAnim(v5, 1, 0);
-    slot = (s16 *)a1->slot;
-    a1->scale = 4096;
-    ((void (*)(u32, u32, s32, s32, s64 *, efcRec44P4_t **, s32))efcSalamanderSys->ret0)(
-        0, 0, 8, 32, &efcSalamanderLightColor, &efcSalamanderSys->rec[slot[2]][slot[3]].efcRec44P4, 128);
+    hit->slot = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    hit->valueB = sprite;
+    sprObjSetAnim(sprite, 1, 0);
+    slot = hit->slot;
+    hit->scale = 4096;
+    sys = efcSalamanderSys;
+    sys->ret0(0, 0, 8, 32, efcSalamanderLightColor,
+        &(sys->rec[slot->group] + slot->index)->efcRec44P4, 128);
     return 0;
 }
-#else
-INCLUDE_ASM(efcSalamanderInitHit);
-#endif
 
 #ifdef NON_MATCHING
 /* 25 of 62 words differ: 25 (17 reg-only): structure right (slot copy on fall path, reload in if); s0/s1 hold Sys/Slot swapped and the copy takes a2 (retail v0, sys a2). Pseudocode locals form 30; globals-only form 46 (no copy); slot local for stores 54 */

@@ -23313,7 +23313,7 @@ typedef struct efcSalamanderHit_tag {
 #else
 typedef struct efcSalamanderHit_tag {
     utlPoolElem_t hdr;
-    void * slot;  /* 2 */
+    efcSlot_t *slot;
     u16 scale;  /* 1 */
     u16 valueB;  /* 1 */
 } efcSalamanderHit_t;  /* 0x10 */
