@@ -1,16 +1,28 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
+#include "lib/sceDisplay/sceDisplay.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -781,8 +793,9 @@ INCLUDE_ASM(movInitIo);
 
 #ifdef NON_MATCHING
 /* 47 of 84 words differ: nonmatch ~47 of 84 (83 words): prologue, loop test and calls match; retail lays the state==1 put block out of line and the total==streamSize join inline, ours inline put block. num = 32; if (avail<32) num = min(streamSize-total, avail) matches the min. while loop gives retail's entry; do-while 88 words; state local from pseudocode gave 58 */
-s32 movThreadRead(SceSize args, movThreadReadWork_t **argp)
+s32 movThreadRead(SceSize args, void *argp)
 {
+    movThreadReadWork_t **readArg = argp;
     movThreadReadWork_t *work;
     SceKernelEventFlagInfo info;
     s32 total;
@@ -790,7 +803,7 @@ s32 movThreadRead(SceSize args, movThreadReadWork_t **argp)
     s32 num;
     s32 put;
 
-    work = *argp;
+    work = *readArg;
     total = 0;
     while (!movTermFlag) {
         info.size = 52;
@@ -870,8 +883,9 @@ INCLUDE_ASM(movDisplayFrame);
 
 #ifdef NON_MATCHING
 /* 144 of 164 words differ: nonmatch ~144 of 164: Hex-Rays gotos written as structured C (do-while, break out for count==0). Retail lays the term-flag exit tail (SetEventFlag 0x10, ExitThread) right after the entry test (beqz into loop) and duplicates it; ours puts it after the loop. while(!term), if/else both tried */
-s32 movThreadDisplay(SceSize args, movThreadArgs_t **argp)
+s32 movThreadDisplay(SceSize args, void *argp)
 {
+    movThreadArgs_t **threadArg = argp;
     movThreadArgs_t *thread;
     movDisplayFrameWork_t *display;
     movQueueB_t *sound;
@@ -881,7 +895,7 @@ s32 movThreadDisplay(SceSize args, movThreadArgs_t **argp)
     s32 mode;
     s32 diff;
 
-    thread = *argp;
+    thread = *threadArg;
     display = thread->display;
     sceKernelWaitEventFlag(display->eventFlag->control, 1, 0, NULL, NULL);
     if (movTermFlag) {
@@ -991,9 +1005,10 @@ INCLUDE_ASM(_nsMpegAudioDecode);
 
 #ifdef NON_MATCHING
 /* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
-s32 movThreadSound(SceSize args, movThreadArgs_t **argp)
+s32 movThreadSound(SceSize args, void *argp)
 {
-    movQueueB_t *sound = (*argp)->sound;
+    movThreadArgs_t **threadArg = argp;
+    movQueueB_t *sound = (*threadArg)->sound;
     SceKernelEventFlagInfo info;
     s32 volume;
 
@@ -1095,8 +1110,9 @@ INCLUDE_ASM(movStopDecodeVideo);
 
 #ifdef NON_MATCHING
 /* 5 of 76 words differ: nonmatch 5 (1 reg-only): same code, scheduling only: retail puts sra 11 after the rem subu (v1) and in the bgez delay slot, ours sra into a0 before it; rem local computed before the sign test, branch order strcmp==0 -> movReadData first. Tried packets local before/after rem, inline shift */
-SceInt32 movReadRingbuffer(u32 *pData, SceInt32 iNumPackets, movReadStreamWork_t *file)
+SceInt32 movReadRingbuffer(void *pData, SceInt32 iNumPackets, void *param)
 {
+    movReadStreamWork_t *file = param;
     SceInt32 size;
     s32 rem;
 
@@ -1298,7 +1314,340 @@ s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, movStreamPair_t *a3, movThre
 INCLUDE_ASM(movPlayLoop);
 #endif
 
+#ifdef NON_MATCHING
+/* 733 words differ: stage dispatch, shared thread shutdown, register scheduling and string/float relocations (743 of 756 words) */
+s32 movPlay(u8 *name)
+{
+    s32 state;
+    s32 result;
+    s32 mode;
+    movThreadArgs_t *thread;
+    movEventFlags_t *eventFlags;
+
+restart:
+    state = movPlayState;
+    if (state == 0) {
+        /* Open the MPEG stream and allocate the decoder buffers. */
+        movPlayingFlag[0] = 1;
+        movPlayActive = 1;
+        pStream = NULL;
+        movFileName = name;
+        movAvcStream = NULL;
+        if (sceMpegInit() != 0)
+            goto releaseMpeg;
+        movRingbufferMemSize = sceMpegRingbufferQueryMemSize(movRingbufferBlockCount * movRingbufferBlockPackets);
+        if (movRingbufferMemSize < 0)
+            goto releaseMpeg;
+        movMpegMemSize = sceMpegQueryMemSize(0);
+        if (movMpegMemSize < 0)
+            goto releaseMpeg;
+        movRingbufferMem = sysMemZalloc3(movRingbufferMemSize);
+        if (movRingbufferMem == NULL)
+            goto releaseMpeg;
+        movMpegMem = sysMemZalloc3(movMpegMemSize);
+        if (movMpegMem == NULL)
+            goto releaseMpeg;
+        if (sceMpegRingbufferConstruct(&movMpegRingbufferBuf, movRingbufferBlockCount * movRingbufferBlockPackets,
+                                      movRingbufferMem, movRingbufferMemSize, movReadRingbuffer, &movFd) != 0)
+            goto releaseMpeg;
+        if (sceMpegCreate(&movMpeg, movMpegMem, movMpegMemSize, &movMpegRingbufferBuf, 512, 0, 0) != 0)
+            goto releaseMpeg;
+        if (movInitIo(&movFd, movFileName) < 0)
+            goto releaseMpeg;
+        if (movOpenPath(&movFd.fd, movFileName, 1) < 0)
+            goto releaseMpeg;
+        if (movQueryStream(&movMpeg, &movFd, &movStreamSize, &movStreamOffset) != 0)
+            goto releaseMpeg;
+        movAvcStream = sceMpegRegistStream(&movMpeg, 0, 0);
+        if (movAvcStream == NULL)
+            goto releaseMpeg;
+        if (movPreparePlayValueD[0] == 1) {
+            pStream = sceMpegRegistStream(&movMpeg, 1, 0);
+            if (pStream == NULL)
+                goto releaseMpeg;
+        }
+        movAvcEsBuf = sceMpegMallocAvcEsBuf(&movMpeg);
+        if (movAvcEsBuf == NULL)
+            goto releaseMpeg;
+        if (sceMpegInitAu(&movMpeg, movAvcEsBuf, &movMpegAuBuf) != 0)
+            goto releaseMpeg;
+        if (movPreparePlayValueD[0] == 1) {
+            if (sceMpegQueryAtracEsSize(&movMpeg, &movAlignSize, &movAtracEsSize) != 0)
+                goto releaseMpeg;
+            movAtracEsBuf = sysMemAlign(64, movAlignSize);
+            if (movAtracEsBuf == NULL)
+                goto releaseMpeg;
+            if (sceMpegInitAu(&movMpeg, movAtracEsBuf, &playMpegAu) != 0)
+                goto releaseMpeg;
+            movPlayState = 1;
+            state = movPlayState;
+        } else {
+            movPlayState = 1;
+            state = movPlayState;
+        }
+    }
+
+    if (state == 1) {
+        /* Allocate the sample queues and create the worker threads. */
+        movStreamPair_t *streams;
+        movEventFlags_t *flags;
+        movDisplayFrameWork_t *display;
+        movThreadReadWork_t *read;
+        movThreadArgs_t *args;
+
+        sceCtrlSetSamplingMode(1);
+        streams = sysMemZalloc3(sizeof(*streams));
+        movStreamWork = streams;
+        if (streams == NULL)
+            goto releaseWork;
+        streams->avc = movAvcStream;
+        streams->atracAu = &playMpegAu;
+        streams->atrac = pStream;
+        streams->avcAu = &movMpegAuBuf;
+        flags = sysMemZalloc3(sizeof(*flags));
+        movIDBuf = flags;
+        if (flags == NULL)
+            goto releaseWork;
+        flags->control = sceKernelCreateEventFlag(lit_SControlFlag_08c14204, 0x200, 0, NULL);
+        flags->wait = sceKernelCreateEventFlag(lit_SWaitFlag_08c14210, 0x200, 0, NULL);
+        sceDisplaySetVblankCallback(0, movVblankCallback, flags);
+        display = sysMemZalloc3(sizeof(*display));
+        movPreparePlayPtrB = display;
+        if (display == NULL)
+            goto releaseWork;
+        if (movInitDisplay(display, 0x88000, 4, movIDBuf) < 0)
+            goto releaseWork;
+        if (movPreparePlayValueD[0] == state) {
+            movQueueB_t *sound = sysMemZalloc3(sizeof(*sound));
+
+            movSoundWork = sound;
+            if (sound == NULL)
+                goto releaseWork;
+            if (movSoundInit(sound, movAtracEsSize, 4, movIDBuf) < 0)
+                goto releaseWork;
+        }
+        read = sysMemZalloc3(sizeof(*read));
+        movMemWork = read;
+        if (read == NULL)
+            goto releaseWork;
+        read->eventFlag = movIDBuf;
+        read->ringbuffer = &movMpegRingbufferBuf;
+        args = sysMemZalloc3(sizeof(*args));
+        movThreadArg = args;
+        if (args == NULL)
+            goto releaseWork;
+        args->pts = NULL;
+        args->display = movPreparePlayPtrB;
+        args->sound = movSoundWork;
+        args->pts = sysMemZalloc3(6 * sizeof(*args->pts));
+        if (args->pts == NULL)
+            goto releaseWork;
+        args->size = 6;
+        movFramePtsStep = (s32)(2.0f * (90000.0f / sceDisplayGetFramePerSec()));
+        sceKernelChangeThreadPriority(sceKernelGetThreadId(), 62);
+        movThreadDisplayId = sceKernelCreateThread("displayThread", movThreadDisplay, 65, 0x800, 0, NULL);
+        movThreadReadId = sceKernelCreateThread("readThread", movThreadRead, 64, 0x800, 0, NULL);
+        if (movPreparePlayValueD[0] == state) {
+            movThreadSoundId = sceKernelCreateThread("soundThread", movThreadSound, 61, 0x800, 0, NULL);
+            movPlayState = 2;
+            movPlayMode[0] = 0;
+        } else {
+            movPlayState = 2;
+            movPlayMode[0] = 0;
+        }
+        state = movPlayState;
+    }
+
+    if (state == 2) {
+        /* Rewind the stream and reset the queues before starting the threads. */
+        SceOff pos;
+        s32 offset;
+        movDisplayFrameWork_t *display;
+        movThreadReadWork_t *read;
+        movThreadArgs_t *args;
+        movEventFlags_t *flags;
+
+        offset = movStreamOffset;
+        if (movFromMemory != 0) {
+            movReadPos = offset;
+            pos = offset;
+        } else {
+            pos = sceIoLseek(movFd.fd, offset, 0);
+        }
+        if (pos < 0)
+            goto stopThreads;
+        if (movPreparePlayValueD[0] == 1) {
+            movQueueB_t *sound = movSoundWork;
+
+            movSoundFrameCount = 0;
+            movThreadSoundCountB = 0;
+            sound->count = 0;
+            sound->nsMpegAudioDecodePtrIndex = 0;
+            sound->index = 0;
+        }
+        display = movPreparePlayPtrB;
+        movFrame = 0;
+        movFrameCount = 0;
+        display->ptrIndex = 0;
+        display->threadDisplayPtrIndex = 0;
+        display->threadDisplayCount = 0;
+        display->syncMode = 1;
+        sceKernelClearEventFlag(display->event, 0);
+        read = movMemWork;
+        args = movThreadArg;
+        flags = movIDBuf;
+        read->streamSize = movStreamSize;
+        read->state = 1;
+        args->count = 0;
+        args->last = 0;
+        args->head = 0;
+        args->tail = 0;
+        sceKernelClearEventFlag(flags->control, 0);
+        sceKernelClearEventFlag(flags->wait, 0);
+        if (movPreparePlayValueD[0] == 1)
+            sceKernelStartThread(movThreadSoundId, sizeof(movThreadArg), &movThreadArg);
+        sceKernelStartThread(movThreadDisplayId, sizeof(movThreadArg), &movThreadArg);
+        sceKernelStartThread(movThreadReadId, sizeof(movMemWork), &movMemWork);
+        state = 3;
+        movPlayState = 3;
+    }
+
+    if (state != 3)
+        return 1;
+    result = movPlayLoop(&movMpeg, &movMpegRingbufferBuf, movStreamWork, movMemWork, movThreadArg, movIDBuf);
+    if (movPreparePlayFlagD != 0)
+        goto stopThreads;
+    if (result == 0) {
+        if (movPreparePlayValueD[0] == 1)
+            sceKernelWaitThreadEndCB(movThreadSoundId, NULL);
+        sceKernelWaitThreadEndCB(movThreadDisplayId, NULL);
+        sceKernelWaitThreadEndCB(movThreadReadId, NULL);
+        if (--movPlayTimer == 0)
+            goto stopThreads;
+        movPlayState = 2;
+        goto restart;
+    }
+    if (result < 0)
+        goto stopThreads;
+    mode = movPlayMode[0];
+    if (mode == 1) {
+        if (movPreparePlayValueD[0] == mode)
+            sceKernelWaitThreadEndCB(movThreadSoundId, NULL);
+        sceKernelWaitThreadEndCB(movThreadDisplayId, NULL);
+        sceKernelWaitThreadEndCB(movThreadReadId, NULL);
+        movPlayState = 2;
+        if (sceMpegFlushAllStream(&movMpeg) != 0)
+            goto stopThreads;
+        movPlayMode[0] = 0;
+        return 1;
+    }
+    if (mode != 10)
+        return 1;
+
+stopThreads:
+    if (movPreparePlayValueD[0] == 1)
+        sceKernelWaitThreadEndCB(movThreadSoundId, NULL);
+    sceKernelWaitThreadEndCB(movThreadDisplayId, NULL);
+    sceKernelWaitThreadEndCB(movThreadReadId, NULL);
+    if (movPreparePlayValueD[0] == 1)
+        sceKernelTerminateDeleteThread(movThreadSoundId);
+    sceKernelTerminateDeleteThread(movThreadDisplayId);
+    sceKernelTerminateDeleteThread(movThreadReadId);
+
+releaseWork:
+    if (movMemWork != NULL) {
+        sysMemFree_1(movMemWork);
+        movMemWork = NULL;
+    }
+    thread = movThreadArg;
+    if (thread != NULL) {
+        if (thread->pts != NULL) {
+            sysMemFree_1(thread->pts);
+            thread->pts = NULL;
+            thread = movThreadArg;
+        }
+        sysMemFree_1(thread);
+        movThreadArg = NULL;
+    }
+    if (movSoundWork != NULL) {
+        movPlayInitB(movSoundWork);
+        sysMemFree_1(movSoundWork);
+        movSoundWork = NULL;
+    }
+    if (movPreparePlayPtrB != NULL) {
+        movPlayInit(movPreparePlayPtrB);
+        sysMemFree_1(movPreparePlayPtrB);
+        movPreparePlayPtrB = NULL;
+    }
+    eventFlags = movIDBuf;
+    if (eventFlags != NULL) {
+        sceDisplaySetVblankCallback(0, NULL, NULL);
+        sceKernelDeleteEventFlag(eventFlags->control);
+        sceKernelDeleteEventFlag(eventFlags->wait);
+        sysMemFree_1(movIDBuf);
+        movIDBuf = NULL;
+    }
+    if (movStreamWork != NULL) {
+        sysMemFree_1(movStreamWork);
+        movStreamWork = NULL;
+    }
+
+releaseMpeg:
+    if (movPreparePlayValueD[0] == 1) {
+        if (movAtracEsBuf != NULL)
+            sysMemFree_1(movAtracEsBuf);
+        movAtracEsBuf = NULL;
+    }
+    if (movAvcEsBuf != NULL) {
+        sceMpegFreeAvcEsBuf(&movMpeg, movAvcEsBuf);
+        movAvcEsBuf = NULL;
+    }
+    if (movAvcStream != NULL) {
+        sceMpegUnRegistStream(&movMpeg, movAvcStream);
+        movAvcStream = NULL;
+    }
+    if (movPreparePlayValueD[0] == 1 && pStream != NULL) {
+        sceMpegUnRegistStream(&movMpeg, pStream);
+        pStream = NULL;
+    }
+    if (movFromMemory == 0 && movFd.fd >= 0) {
+        sceIoClose(movFd.fd);
+        if (strcmp(movFd.device, lit_SDisc0_08c1422c) != 0)
+            goto releaseDecoder;
+    } else if (strcmp(movFd.device, lit_SDisc0_08c1422c) != 0) {
+        goto releaseDecoder;
+    }
+    sceUmdActivate(2, lit_SDisc0_08c1422c);
+    if (movIoSema >= 0) {
+        SceUID sema;
+
+        sceUmdCancelWaitDriveStat();
+        sceKernelWaitSema(movIoSema, 1, NULL);
+        sema = movIoSema;
+        movIoSema = -1;
+        sceKernelDeleteSema(sema);
+    }
+
+releaseDecoder:
+    sceMpegDelete(&movMpeg);
+    sceMpegRingbufferDestruct(&movMpegRingbufferBuf);
+    sceMpegFinish();
+    if (movMpegMem != NULL) {
+        sysMemFree_1(movMpegMem);
+        movMpegMem = NULL;
+    }
+    if (movRingbufferMem != NULL) {
+        sysMemFree_1(movRingbufferMem);
+        movRingbufferMem = NULL;
+    }
+    movPlaying = 1;
+    movPlayState = 0;
+    movPlayingFlag[0] = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM(movPlay);
+#endif
 
 #ifdef NON_MATCHING
 /* 5 of 164 words differ: nonmatch: 5 words differ, only lit_F64_08c11554 float literal symbol (C gives .rodata.cst4); format string via lit_SDisc0_08c1422c + 0x30 (pool gap) */
