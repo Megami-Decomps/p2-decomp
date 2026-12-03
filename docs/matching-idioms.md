@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| repeated `seh` and a spilled edge coordinate | Pass each line's endpoints to a single inline drawing helper with halfword coordinate parameters. Direct member stores skipped the repeated extensions and combined coordinate snapshots; inlining retained the extensions and the stack slot for the bottom edge. | menuDrawFrameLines |
 | `movn` before shifts in RGB saturation | Keep the saturated channels in byte locals, then pack the channels. The word locals let GCC move the shifts into the saturation arms and branch around them; byte locals restored separate conditional moves and post-clamp shifts. | gteSetPrimBlend |
 | addiu before address setup, then ins (size alignment) | Split four-byte size rounding into an add before binding the array base and a mask after it. GCC interleaved the independent base adjustment between the size add and low-bit clear; a single rounding expression scheduled both size operations after the base adjustment. | evtAtexLoadDone |
 | interleaved sprite address and transform backup loads | Snapshot a fixed-size aligned transform with `memcpy` into a local, then restore it by aggregate assignment. Aggregate assignment in both directions put all the backup loads after the sprite address calculation instead of interleaving the loads with it. | efcField24UpdateSprite |

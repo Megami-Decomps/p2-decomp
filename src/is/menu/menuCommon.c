@@ -11,7 +11,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -30,6 +30,21 @@
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline drawCmd_t *menuDrawFrameEdge(u32 layer, s16 x0, s16 y0, s16 x1, s16 y1, u32 color, s32 dstAlpha)
+{
+    menuLineRec[0].color = color;
+    menuLineRec[0].x = x0;
+    menuLineRec[0].y = y0;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].color = color;
+    menuLineRec[1].x = x1;
+    menuLineRec[1].y = y1;
+    menuLineRec[1].z = 0;
+    if (dstAlpha)
+        return drawCmdCreateLineG2DstAlpha(layer, menuLineRec);
+    return drawCmdCreateLineG2(layer, menuLineRec);
+}
 
 static inline s32 menuDrawPlayTimePanel(s32 alpha, s32 top, s32 left)
 {
@@ -1505,66 +1520,17 @@ INCLUDE_ASM(menuDialogDrawMessage);
 INCLUDE_ASM(menuWinCheckDecide);
 INCLUDE_ASM(menuWinCheckDecideFlash);
 
-#ifdef NON_MATCHING
-/* 146 of 146 words differ: 145 off: shape right (4 lines, a7 tested per call, tail call); retail frame 0x40 keeps x, x16, y, w, x+w in s-regs incl s8 and spills bottom to sp+0, redundant sehs (s16 locals from s32 args?); ours 0x30 */
-drawCmd_t *menuDrawFrameLines(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
+drawCmd_t *menuDrawFrameLines(u32 layer, s16 x, s16 y, s16 width, s16 height, s32 color, s32 dstAlpha)
 {
-    s16 bottom = a3 + a5;
+    s16 bottom = y + height;
+    s16 right;
 
-    menuLineRec[0].color = a6;
-    menuLineRec[0].x = a2;
-    menuLineRec[0].y = bottom + 1;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = a6;
-    menuLineRec[1].x = a2;
-    menuLineRec[1].y = a3 + 1;
-    menuLineRec[1].z = 0;
-    if (a7)
-        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
-    else
-        drawCmdCreateLineG2(a1, menuLineRec);
-
-    menuLineRec[0].color = a6;
-    menuLineRec[0].x = a2;
-    menuLineRec[0].y = a3;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = a6;
-    menuLineRec[1].x = a2 + a4;
-    menuLineRec[1].y = a3;
-    menuLineRec[1].z = 0;
-    if (a7)
-        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
-    else
-        drawCmdCreateLineG2(a1, menuLineRec);
-
-    menuLineRec[0].color = a6;
-    menuLineRec[0].x = a2 + a4;
-    menuLineRec[0].y = a3;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = a6;
-    menuLineRec[1].x = a2 + a4;
-    menuLineRec[1].y = bottom;
-    menuLineRec[1].z = 0;
-    if (a7)
-        drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
-    else
-        drawCmdCreateLineG2(a1, menuLineRec);
-
-    menuLineRec[0].color = a6;
-    menuLineRec[0].x = a2 + a4 + 1;
-    menuLineRec[0].y = bottom;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = a6;
-    menuLineRec[1].x = a2 + 1;
-    menuLineRec[1].y = bottom;
-    menuLineRec[1].z = 0;
-    if (a7)
-        return drawCmdCreateLineG2DstAlpha(a1, menuLineRec);
-    return drawCmdCreateLineG2(a1, menuLineRec);
+    menuDrawFrameEdge(layer, x, bottom + 1, x, y + 1, color, dstAlpha);
+    right = x + width;
+    menuDrawFrameEdge(layer, x, y, right, y, color, dstAlpha);
+    menuDrawFrameEdge(layer, right, y, right, bottom, color, dstAlpha);
+    return menuDrawFrameEdge(layer, right + 1, bottom, x + 1, bottom, color, dstAlpha);
 }
-#else
-INCLUDE_ASM(menuDrawFrameLines);
-#endif
 
 void menuDrawFrameDstAlpha(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
 {
