@@ -5,7 +5,7 @@
 #include "common.h"
 
 void fldCmd_StopEventSound(s32 *a1, u8 *a2);
-s32 fldCmd_WaitEventSound(s32 *a1, u8 *a2);
+void fldCmd_WaitEventSound(s32 *a1, u8 *a2);
 void fldCmd_GetBgmId(u32 *a1, u8 *a2);
 void fldCmd_PlayEventSound(s32 *a1, u8 *a2);
 void fldCmd_MDLMOV(s32 *a1, u8 *a2);
