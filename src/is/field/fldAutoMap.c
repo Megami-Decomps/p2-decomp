@@ -1479,15 +1479,17 @@ INCLUDE_DATA(lit_F135_08c12c4c);
 INCLUDE_DATA(lit_F128_08c12c50);
 
 #ifdef NON_MATCHING
-/* 735 words differ (843 vs 852 total): block layout and register scheduling; jump-table and floating-point literals are split data */
+/* 512 real diffs: cold block order, quad stores and warp draw scheduling */
 void fldDrawAutoMap(void)
 {
     fldTriggerWork_t *work = &fldTriggerWork;
     s32 mode = work->mode;
-    s32 layer;
-    SVECTOR point;
-    s16 nw[2], ne[2], se[2], sw[2];
-    GuVertexCV16 quad[4];
+    struct {
+        s32 layer;
+        SVECTOR point;
+        s16 nw[2], ne[2], se[2], sw[2];
+        GuVertexCV16 quad[4];
+    } draw;
 
     if (work->fldMapDrawPaused)
         return;
@@ -1507,6 +1509,7 @@ void fldDrawAutoMap(void)
             s16 x, y;
             s32 i;
             s32 pixel;
+            const menuAreaMapWork_t *winModes = &menuWinModes;
 
             x = 7;
             do {
@@ -1523,40 +1526,41 @@ void fldDrawAutoMap(void)
             i = 0;
             pixel = 29;
             do {
-                u32 number = menuWinModes.cursorX + i - 15;
+                u32 cursor = winModes->cursorX;
+                u32 number = cursor + (u32)i - 15;
+                s32 leadingX;
 
-                color = -1;
-                if (number != menuWinModes.cursorX)
-                    color = 0xFF4B4B4B;
+                color = number == cursor ? -1 : 0xFF4B4B4B;
+                leadingX = pixel - 6;
                 if (number < 100) {
-                    char *digits = sysSplitDigits(number);
-                    if ((u8)digits[1] != 0)
-                        drawCmdCreateSprite(0xED, 0x95, color, (u8)digits[1] * 6, 0.0f, 6.0f, 9.0f, pixel - 6, 47.0f);
-                    drawCmdCreateSprite(0xED, 0x95, color, (u8)digits[0] * 6, 0.0f, 6.0f, 9.0f, pixel, 47.0f);
+                    const u8 *digits = (const u8 *)sysSplitDigits(number);
+                    if (digits[1] != 0)
+                        drawCmdCreateSprite(0xED, 0x95, color, digits[1] * 6, 0.0f, 6.0f, 9.0f, leadingX, 47.0f);
+                    drawCmdCreateSprite(0xED, 0x95, color, digits[0] * 6, 0.0f, 6.0f, 9.0f, pixel, 47.0f);
                 }
                 i++;
                 pixel += 14;
             } while (i != 30);
             menuDrawLine(0x95, 21, 48, 21, 238, color, color);
 
-            i = 0;
-            pixel = 60;
-            do {
-                u32 number = menuWinModes.cursorY + i - 6;
+            {
+                s32 row = 0;
+                s32 rowPixel = 60;
+                do {
+                    u32 cursor = winModes->cursorY;
+                    u32 number = cursor + (u32)row - 6;
+                    u32 rowColor = number == cursor ? -1 : 0xFF4B4B4B;
 
-                color = -1;
-                if (number != menuWinModes.cursorY)
-                    color = 0xFF4B4B4B;
-                if (number < 100) {
-                    char *digits = sysSplitDigits(number);
-                    f32 yPos = pixel;
-                    if ((u8)digits[1] != 0)
-                        drawCmdCreateSprite(0xED, 0x95, color, (u8)digits[1] * 6, 0.0f, 6.0f, 9.0f, 9.0f, yPos);
-                    drawCmdCreateSprite(0xED, 0x95, color, (u8)digits[0] * 6, 0.0f, 6.0f, 9.0f, 15.0f, yPos);
-                }
-                i++;
-                pixel += 14;
-            } while (i != 13);
+                    if (number < 100) {
+                        const u8 *digits = (const u8 *)sysSplitDigits(number);
+                        if (digits[1] != 0)
+                            drawCmdCreateSprite(0xED, 0x95, rowColor, digits[1] * 6, 0.0f, 6.0f, 9.0f, 9.0f, (f32)rowPixel);
+                        drawCmdCreateSprite(0xED, 0x95, rowColor, digits[0] * 6, 0.0f, 6.0f, 9.0f, 15.0f, (f32)rowPixel);
+                    }
+                    ++row;
+                    rowPixel += 14;
+                } while (row != 13);
+            }
         }
 
         select = work->mapCursor;
@@ -1624,7 +1628,7 @@ void fldDrawAutoMap(void)
         }
 
         timer = ++work->cursorTimer;
-        if (timer == 40) {
+        if ((u32)timer == 40) {
             work->cursorTimer = 0;
             work->cursorFrame = 0;
         } else if (timer < 10) {
@@ -1636,8 +1640,9 @@ void fldDrawAutoMap(void)
         } else if (timer < 40) {
             work->cursorFrame = 1;
         }
-        fldDrawAutoMapCursorQuad(quad, -1, 245, 154);
-        drawCmdCreatePolyG4(0x8D, quad);
+
+        fldDrawAutoMapCursorQuad(draw.quad, -1, 245, 154);
+        drawCmdCreatePolyG4(0x8D, draw.quad);
         if (cursorState == 0)
             color = 0x157B34;
         else if (cursorState == 1)
@@ -1649,68 +1654,76 @@ void fldDrawAutoMap(void)
             color = -1;
         color = menuGetBlinkColorCalc(&cmbClearCharasEndB, color, 100);
         menuUpdateCursorBlink(&cmbClearCharasEndB);
-        fldDrawAutoMapCursorQuad(quad, color, 246, 155);
-        drawCmdCreatePolyG4(0x8C, quad);
-        if (cursorState == 0)
-            color = 0xFF157B34;
-        else if (cursorState == 1)
-            color = 0xFF0000FF;
-        else if (cursorState == 2)
-            color = 0xFFFF0000;
+        fldDrawAutoMapCursorQuad(draw.quad, color, 246, 155);
+        drawCmdCreatePolyG4(0x8C, draw.quad);
+        if (cursorState != 0)
+            goto alternateBorder;
+        color = 0xFF157B34;
+
+    drawBorder:
         menuDrawLine(0x8B, 231, 140, 245, 140, color, color);
         menuDrawLine(0x8B, 245, 140, 245, 154, color, color);
         menuDrawLine(0x8B, 231, 154, 246, 154, color, color);
         menuDrawLine(0x8B, 231, 140, 231, 154, color, color);
 
         frame = work->cursorFrame;
-        if (frame == 2) {
-            cursorWidth = 24;
-            cursorX = 227;
-        } else {
-            cursorWidth = 25;
-            cursorX = 226;
-        }
-        switch (cursorState) {
-        case 0:
+        cursorWidth = frame == 2 ? 24 : 25;
+        cursorX = frame == 2 ? 227 : 226;
+        if (cursorState == 0)
             drawCmdCreateSprite(0xE1, 0x8D, -1, frame * 25, 0.0f, cursorWidth, 25.0f, cursorX, 135.0f);
-            break;
-        case 1:
+        else if (cursorState == 1)
             drawCmdCreateSprite(0xE1, 0x8D, 0xFF0000FF, frame * 25, 25.0f, cursorWidth, 25.0f, cursorX, 135.0f);
-            break;
-        case 2:
+        else if (cursorState == 2)
             drawCmdCreateSprite(0xE1, 0x8D, 0xFFFF0000, frame * 25, 25.0f, cursorWidth, 25.0f, cursorX, 135.0f);
-            break;
-        }
         if (!menuMesBandCheckActive())
             fldDrawFloorLabel(0x7B, menuWinModes.cursorX, menuWinModes.cursorY, 4, 248);
+        goto drawOverlay;
+
+    alternateBorder:
+        if (cursorState == 1)
+            goto blueBorder;
+        if (cursorState == 2)
+            color = 0xFFFF0000;
+        goto drawBorder;
+
+    blueBorder:
+        color = 0xFF0000FF;
+        goto drawBorder;
     } else if (mode == 1) {
         f32 x, z;
         s16 xMin, xMax, zMin, zMax;
         s32 cursorState;
+        s32 mapCursor, x0, y0, map0, skipPlace, skipMob;
         u32 color;
 
         fldMapViewDraw();
+        mapCursor = work->mapCursor;
         x = fldDebugWarpX;
         z = fldDebugWarpZ;
         cursorState = fldCursorDrawMode;
-        if (work->mapCursor) {
+        x0 = work->x0;
+        y0 = work->y0;
+        map0 = work->map0;
+        skipPlace = work->skipPlace;
+        skipMob = work->skipMob;
+        if (mapCursor) {
             if (qstCheckCellOccupied(fldLocation.x, fldLocation.y, ((fldLocation.map << 8) + fldLocation.floor) | 0x8000,
-                                     work->x0, work->y0, work->map0, work->skipPlace, work->skipMob))
+                                     x0, y0, map0, skipPlace, skipMob))
                 cursorState = mode;
         }
 
         xMin = (s32)(x - 128.0f);
         zMin = (s32)(z - 128.0f);
-        fldDrawAutoMapProject(&point, xMin, zMin, nw);
+        fldDrawAutoMapProject(&draw.point, xMin, zMin, draw.nw);
         xMax = (s32)(x + 128.0f);
         zMax = (s32)(z + 128.0f);
-        fldDrawAutoMapProject(&point, xMax, zMin, ne);
-        fldDrawAutoMapProject(&point, xMax, zMax, se);
-        fldDrawAutoMapProject(&point, xMin, zMax, sw);
-        gte_stszotz(&layer);
-        layer = 256;
-        fldDrawAutoMapWarpQuad(quad, -1, nw, ne, se, sw);
-        drawCmdCreatePolyG4(256, quad);
+        fldDrawAutoMapProject(&draw.point, xMax, zMin, draw.ne);
+        fldDrawAutoMapProject(&draw.point, xMax, zMax, draw.se);
+        fldDrawAutoMapProject(&draw.point, xMin, zMax, draw.sw);
+        gte_stszotz(&draw.layer);
+        draw.layer = 256;
+        fldDrawAutoMapWarpQuad(draw.quad, -1, draw.nw, draw.ne, draw.se, draw.sw);
+        drawCmdCreatePolyG4(256, draw.quad);
         if (cursorState == 0)
             color = 0x157B34;
         else if (cursorState == mode)
@@ -1721,18 +1734,18 @@ void fldDrawAutoMap(void)
             color = -1;
         color = menuGetBlinkColorCalc(fldDebugWarpFlagC, color, 100);
         menuUpdateCursorBlink(fldDebugWarpFlagC);
-        fldDrawAutoMapWarpQuad(quad, color, nw, ne, se, sw);
-        drawCmdCreatePolyG4(layer - 1, quad);
+        fldDrawAutoMapWarpQuad(draw.quad, color, draw.nw, draw.ne, draw.se, draw.sw);
+        drawCmdCreatePolyG4(draw.layer - 1, draw.quad);
         if (cursorState == 0)
             color = 0xFF27E072;
         else if (cursorState == 1)
             color = 0xFF0000FF;
         else if (cursorState == 2)
             color = 0xFFFF0000;
-        menuDrawLine(layer - 2, sw[0], sw[1], se[0], se[1], color, color);
-        menuDrawLine(layer - 2, se[0], se[1], ne[0], ne[1], color, color);
-        menuDrawLine(layer - 2, ne[0], ne[1], nw[0], nw[1], color, color);
-        menuDrawLine(layer - 2, nw[0], nw[1], sw[0], sw[1], color, color);
+        menuDrawLine(draw.layer - 2, draw.sw[0], draw.sw[1], draw.se[0], draw.se[1], color, color);
+        menuDrawLine(draw.layer - 2, draw.se[0], draw.se[1], draw.ne[0], draw.ne[1], color, color);
+        menuDrawLine(draw.layer - 2, draw.ne[0], draw.ne[1], draw.nw[0], draw.nw[1], color, color);
+        menuDrawLine(draw.layer - 2, draw.nw[0], draw.nw[1], draw.sw[0], draw.sw[1], color, color);
         work->mapCursor = 0;
         fldCursorDrawMode = 0;
         if (!menuMesBandCheckActive())
@@ -1742,6 +1755,7 @@ void fldDrawAutoMap(void)
             fldDrawFloorLabel(0x20, (s16)(work->x / 100), -(s16)(work->z / 100), 4, 248);
     }
 
+drawOverlay:
     if (work->draw != NULL)
         work->draw();
     if (work->fldObjReload) {
