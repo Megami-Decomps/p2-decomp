@@ -18,7 +18,7 @@ void stsSetupDemonPreNop(void);
 s32 mmpAnalyzeLoadEnemyEntry(mmpAnalyzeLoadEnemyEntryWork_t *, s32);
 s32 mmpAnalyzeGetListValue(u8 index);
 datCharTableRec_t *mmpAnalyzeGetEntryRec(s32);
-void stsSetupDemon(s16 flags, u8 a2);
+void stsSetupDemon(u16 flags, u8 a2);
 s32 cmpGetAnalyzeEntryCount(void);
 datArcana itemFindArcanaByIndex(s32 a1, s32 a2);
 s32 mmpAnalyzeLoadEnemy(s16);

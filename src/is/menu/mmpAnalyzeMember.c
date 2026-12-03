@@ -1,16 +1,148 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "camp/cmpTop.h"
-#include "dungeon/cmbMap.h"
+#include "casino/bjBlackjack.h"
+#include "contact/comUnitLists.h"
 #include "event/evtScript.h"
+#include "field/fldChara.h"
+#include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline s32 mmpAnalyzeMoveArcanaCursor(s32 count, s32 previous, s32 direction)
+{
+    s16 top = mmpAnalyzeBlock.mmpAnalyzeArcanaTop;
+    s16 cursor = mmpAnalyzeBlock.mmpAnalyzeArcanaCursor;
+    s32 next = top + cursor + direction;
+    s16 lastTop = 1;
+    s32 lastCursor = count - 1;
+
+    if (count >= 14) {
+        lastTop = count - 12;
+        lastCursor = 12;
+    }
+    if (next <= 0) {
+        if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+            top = lastTop;
+            cursor = lastCursor;
+        } else {
+            top = 1;
+            cursor = 0;
+        }
+    } else if (next >= count + 1) {
+        if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+            top = 1;
+            cursor = 0;
+        } else {
+            top = lastTop;
+            cursor = lastCursor;
+        }
+    } else {
+        cursor += direction;
+        if (cursor < 0) {
+            top += cursor;
+            cursor = 0;
+        } else if (cursor > lastCursor) {
+            top += cursor - lastCursor;
+            cursor = lastCursor;
+        }
+    }
+    mmpAnalyzeBlock.mmpAnalyzeArcanaTop = top;
+    mmpAnalyzeBlock.mmpAnalyzeArcanaCursor = cursor;
+    if (top + cursor != previous) {
+        sndPlaySe(0, 2);
+        mmpAnalyzeGetEntryRec(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+        return 1;
+    }
+    return 0;
+}
+/* Move the entry cursor by one slot and keep it inside the visible list window. */
+static inline s32 mmpAnalyzeMoveEntryCursor(s32 count, s32 direction)
+{
+    s16 top = mmpAnalyzeBlock.mmpAnalyzeEntryTop;
+    s16 cursor = mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    s32 next = top + cursor + direction;
+    s32 lastTop = 0;
+    s32 lastCursor = count - 1;
+
+    if (count >= 15) {
+        lastTop = count - 14;
+        lastCursor = 13;
+    }
+    if (next < 0) {
+        if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+            top = lastTop;
+            cursor = lastCursor;
+        } else {
+            top = 0;
+            cursor = 0;
+        }
+    } else if (next >= count) {
+        if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+            top = 0;
+            cursor = 0;
+        } else {
+            top = lastTop;
+            cursor = lastCursor;
+        }
+    } else {
+        s32 nextCursor = cursor + direction;
+        if (nextCursor < 0) {
+            top += nextCursor;
+            cursor = 0;
+        } else if (nextCursor > lastCursor) {
+            top += nextCursor - lastCursor;
+            cursor = lastCursor;
+        } else {
+            cursor = nextCursor;
+        }
+    }
+    mmpAnalyzeBlock.mmpAnalyzeEntryTop = top;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = cursor;
+    return top + cursor;
+}
+/* Page jumps clamp at the list ends, regardless of the wrap flag. */
+static inline s32 mmpAnalyzePageArcanaCursor(s32 count, s32 step)
+{
+    s16 top = mmpAnalyzeBlock.mmpAnalyzeArcanaTop;
+    s16 cursor = mmpAnalyzeBlock.mmpAnalyzeArcanaCursor;
+    s32 next = top + cursor + step;
+    s32 lastTop = 1;
+    s32 lastCursor = count - 1;
+
+    if (count >= 14) {
+        lastTop = count - 12;
+        lastCursor = 12;
+    }
+    if (next <= 0) {
+        top = 1;
+        cursor = 0;
+    } else if (next > count) {
+        top = lastTop;
+        cursor = lastCursor;
+    } else {
+        s32 nextCursor = cursor + step;
+        if (nextCursor < 0) {
+            top += nextCursor;
+            cursor = 0;
+        } else if (nextCursor > lastCursor) {
+            top += nextCursor - lastCursor;
+            cursor = lastCursor;
+        } else {
+            cursor = nextCursor;
+        }
+    }
+    mmpAnalyzeBlock.mmpAnalyzeArcanaTop = top;
+    mmpAnalyzeBlock.mmpAnalyzeArcanaCursor = cursor;
+    return top + cursor;
+}
 
 INCLUDE_ASM(mmpAnalyzeStartMoves);
 
@@ -177,7 +309,1216 @@ void mmpAnalyzeDraw(void)
 INCLUDE_ASM(mmpAnalyzeDraw);
 #endif
 
+#ifdef NON_MATCHING
+/* Dispatch/table layout, cursor loops and register allocation (2366 words differ; 47-word size difference) */
+s32 mmpAnalyzeMain(void)
+{
+    s32 direction;
+    s32 count;
+    s32 previousEntry;
+    u16 dialogText[32];
+    u8 contractName[64];
+    s16 oldCursor;
+    s32 arcanaPictureId;
+    s32 detailsPictureId;
+    s16 releasedSlot;
+    s16 rightSlot;
+    s16 previousSkillContract;
+    s16 leftSlot;
+    s16 previousLeftContract;
+    s16 previousRightContract;
+    s16 previousContract;
+    s16 nextSkillContract;
+    s16 prevSkillContract;
+    s16 lastPersonaCursor;
+    s16 lastDemonCursor;
+    s16 previousSlotToCheck;
+    s16 nextSlotToCheck;
+    s32 focusPictureId;
+    s32 contractModelId;
+    s32 contractHelpModelId;
+    s32 oldListMode;
+    s32 firstContract;
+    s32 arcanaIndex;
+    s32 nextPictureTimer;
+    s32 contractDetailsWait;
+    s32 nextDemonModelId;
+    s32 helpModelWait;
+    s32 demonModelWait;
+    s32 releaseAnswer;
+    s32 contractModelWait;
+    s32 contractHelpModelWait;
+    s32 oldContractMode;
+    s32 arcanaCount;
+    s32 arcanaCountDown;
+    s32 arcanaPageCount;
+    s32 pictureChanged;
+    s32 result;
+    s32 pictureTimer;
+    s32 entryIndex;
+    u16 contractDetailsId;
+    u8 newDemonEntry;
+    u8 newPersonaEntry;
+
+    entryIndex = mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    arcanaIndex = mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor;
+    menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzePictureMove);
+    if (mmpAnalyzeModelRequest) {
+        if (mmpAnalyzeModelId >= 0) {
+            mmpAnalyzeModelOn = 0;
+            menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeModelMove, 480, 132, 415, 132, 1, 0, 4);
+            mmpAnalyzeLoadEnemy(mmpAnalyzeModelId);
+            mmpAnalyzeModelOn = 1;
+        } else {
+            mmpAnalyzeModelOn = 0;
+            mmpAnalyzeModelWait = 0;
+        }
+        mmpAnalyzeModelRequest = 0;
+    }
+    if (mmpAnalyzeModelOn == 1) {
+        if (mmpAnalyzeModelId > 0) {
+            menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeModelMove);
+        }
+    }
+
+    switch (mmpAnalyzeBlock.mmpAnalyzeMode) {
+    default:
+
+    case 0:
+            if (!mmpAnalyzeBlock.mmpAnalyzeArcanaFocus) {
+                if (mmpAnalyzeGetListValue(entryIndex) != mmpAnalyzeModelId) {
+                    if (++mmpAnalyzeModelWait >= 31) {
+                        mmpAnalyzeModelWait = 0;
+                        mmpAnalyzeModelId = mmpAnalyzeGetListValue(entryIndex);
+                        mmpAnalyzeModelRequest = 1;
+                    }
+                }
+            }
+            if (menuCheckCancel(NULL, 0, 1)) {
+                mmpAnalyzeBlock.mmpAnalyzeEntryTop = 0;
+                mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+                if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus) {
+                    result = 1;
+                    mmpAnalyzeFree();
+                } else {
+                    result = 0;
+                    mmpAnalyzeBlock.mmpAnalyzeArcanaFocus = 1;
+                    mmpAnalyzeModelOn = 0;
+                }
+                goto finishUpdate;
+            }
+            goto checkContractList;
+
+    case 8:
+        result = 1;
+        if (menuCheckCancel(NULL, 0, 1) != 0) {
+            goto finishUpdate;
+        }
+        if (menuCheckTriangle(0, 0) == 0) {
+            goto updateSkillCursor;
+        }
+        if (stsGetFirstSkillId(0U) == DAT_SKILL_NULL) {
+            goto playDenied;
+        }
+        sndPlaySe(0, 0);
+        stsSetSkillHelpOpen(1);
+        result = 0;
+        mmpAnalyzeBlock.mmpAnalyzeMode = 7;
+        goto finishUpdate;
+
+    case 1:
+        if (menuCheckCancel(NULL, 0, 1) == 0) {
+            goto checkPersonaConfirm;
+        }
+        mmpAnalyzeBlock.mmpAnalyzeEntryTop = 0;
+        result = 1;
+        mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+        if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0) {
+            goto returnToPersonaArcana;
+        }
+        goto handlePersonaScroll;
+
+    case 9:
+        if (menuCheckCancel(NULL, 0, 0) == 0) {
+            goto checkStandaloneSkillHelpStart;
+        }
+        goto closeStandaloneSkillHelp;
+
+    case 7:
+        if (mmpAnalyzeBlock.mmpAnalyzeReturnMode != 4) {
+            goto checkSkillHelpModel;
+        }
+        goto checkContractHelpModel;
+
+    case 6:
+        menuGaugeAnimStep();
+        if (mmpAnalyzeBlock.mmpAnalyzeReturnMode != 4) {
+            goto checkDemonModel;
+        }
+        goto checkContractModel;
+
+    case 5:
+        menuStrCat(contractName, mmpReleaseContractPrefix, (u8 *)datGetName(0, sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FF));
+        menuStrCat((u8 *)dialogText, contractName, mmpReleaseContractText);
+        releaseAnswer = menuDialogRunYesNo(dialogText, &cmpYesNoText, 0);
+        if (releaseAnswer != 1) {
+            goto finishReleaseDialog;
+        }
+        goto releaseContract;
+
+    case 4:
+        contractModelId = sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FF;
+        if (contractModelId == mmpAnalyzeModelId) {
+            goto checkContractActions;
+        }
+        if (mmpAnalyzeModelOn != 0) {
+            goto checkContractActions;
+        }
+        contractModelWait = mmpAnalyzeModelWait + 1;
+        mmpAnalyzeModelWait = contractModelWait;
+        if (contractModelWait < 0x1F) {
+            goto checkContractActions;
+        }
+        mmpAnalyzeModelRequest = 1;
+        mmpAnalyzeModelWait = 0;
+        mmpAnalyzeModelId = contractModelId;
+        goto checkContractActions;
+
+    case 3:
+        if (menuCheckCancel(NULL, 0, 0) == 0) {
+            goto checkPersonaSkillHelpStart;
+        }
+        goto closePersonaSkillHelp;
+
+    case 2:
+        menuGaugeAnimStep();
+        if (menuCheckCancel(NULL, 0, 1) != 0) {
+            goto returnToPersonaList;
+        }
+        if (menuCheckTriangle(0, 0) == 0) {
+            goto browsePersonaSkills;
+        }
+        if (stsGetFirstSkillId(0U) == DAT_SKILL_NULL) {
+            goto denyPersonaSkillHelp;
+        }
+        sndPlaySe(0, 0);
+        stsSetSkillHelpOpen(1);
+        pictureChanged = 0;
+        mmpAnalyzeBlock.mmpAnalyzeMode = 3;
+        goto checkPersonaWrap;
+    }
+
+finishUpdate:
+    pictureTimer = mmpAnalyzeBlock.mmpAnalyzePictureDirty;
+updatePictureTimer:
+    if (pictureTimer == 0) {
+        goto finishMode;
+    }
+    nextPictureTimer = pictureTimer + 1;
+    mmpAnalyzeBlock.mmpAnalyzePictureDirty = nextPictureTimer;
+    if (nextPictureTimer >= 0x1F) {
+        goto refreshDelayedPicture;
+    }
+finishMode:
+    if (result == 1) {
+        goto closePicture;
+    }
+    return result;
+closePicture:
+    fldSetPictureDrawMode(0);
+    return result;
+checkContractList:
+    if (!menuCheckTriangle(0, 0)) {
+        goto checkDemonConfirm;
+    }
+    if (!sysGameWork.contractIds[0]) {
+        goto playDenied;
+    }
+    sndPlaySe(0, 0);
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 4;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    mmpAnalyzeStartMoves();
+    menuStartSideBarMoveIn();
+    if ((sysGameWork.contractIds[0] & 0x7FFF) ||
+        (sysGameWork.contractIds[1] & 0x7FFF) ||
+        (sysGameWork.contractIds[2] & 0x7FFF)) {
+        s32 pass;
+        s32 slot;
+        for (pass = 0; pass < 2; pass++) {
+            for (slot = 0; slot < 2; slot++) {
+                if (!sysGameWork.contractIds[slot]) {
+                    sysGameWork.contractIds[slot] = sysGameWork.contractIds[slot + 1];
+                    sysGameWork.contractIds[slot + 1] = 0;
+                }
+            }
+        }
+    }
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+    for (;;) {
+        s32 moving = menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeContractMove);
+        if ((moving | menuUpdateBarMoves()) == 0)
+            break;
+        if (menuCheckCancel(NULL, 0, 1)) {
+            mmpAnalyzeBlock.mmpAnalyzeMode = 0;
+            goto waitContractAbort;
+        }
+        sysWaitFrame(0);
+    }
+keepMenuOpen:
+    result = 0;
+    goto finishUpdate;
+
+handlePersonaScroll:
+    if (sysPadCheckRepeat(0x10U) == 0) {
+        goto checkPersonaDown;
+    }
+    arcanaCount = cmpGetAnalyzeEntryCount();
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0) {
+        goto movePersonaEntryUp;
+    }
+    pictureChanged = mmpAnalyzeMoveArcanaCursor(arcanaCount, arcanaIndex, -1);
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto queuePersonaPicture;
+
+closeStandaloneSkillHelp:
+    sndPlaySe(0, 1);
+    stsSetSkillHelpOpen(0);
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 8;
+    goto finishUpdate;
+
+checkSkillHelpModel:
+    if (mmpAnalyzeGetListValue((u8) entryIndex) == mmpAnalyzeModelId) {
+        goto checkSkillHelpCancel;
+    }
+    helpModelWait = mmpAnalyzeModelWait + 1;
+    mmpAnalyzeModelWait = helpModelWait;
+    if (helpModelWait >= 0x1F) {
+        goto requestSkillHelpModel;
+    }
+checkSkillHelpCancel:
+    if (menuCheckCancel(NULL, 0, 0) != 0) {
+        goto closeDemonSkillHelp;
+    }
+    if (sysPadCheckTrigger(0x1000U) == 0) {
+        goto updateSkillCursor;
+    }
+closeDemonSkillHelp:
+    sndPlaySe(0, 1);
+    stsSetSkillHelpOpen(0);
+    mmpAnalyzeBlock.mmpAnalyzeMode = 6;
+    menuRunFlashSyncUpdate(&mmpAnalyzeBlock.mmpAnalyzeContractFlashUpdate, &mmpAnalyzeBlock.mmpAnalyzeArcanaFlashFrame);
+    result = 0;
+    goto finishUpdate;
+
+checkDemonModel:
+    if (mmpAnalyzeGetListValue((u8) entryIndex) == mmpAnalyzeModelId) {
+        goto checkDemonDetailsCancel;
+    }
+    demonModelWait = mmpAnalyzeModelWait + 1;
+    mmpAnalyzeModelWait = demonModelWait;
+    if (demonModelWait >= 0x1F) {
+        goto requestDemonModel;
+    }
+checkDemonDetailsCancel:
+    if (menuCheckCancel(NULL, 0, 1) == 0) {
+        goto checkDemonSkillHelp;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeMode = ((u32) mmpAnalyzeBlock.mmpAnalyzeReturnMode >= 0xAU) ? 0 : mmpAnalyzeBlock.mmpAnalyzeReturnMode;
+    mmpAnalyzeStartMoves();
+    stsResetSkillCursor();
+    if (mmpAnalyzeBlock.mmpAnalyzeMode == 0) {
+        goto waitDemonList;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeMode == 4) {
+        goto waitContractList;
+    }
+checkSkillWrap:
+    result = 0;
+    if (sysPadCheckHeld(0x100) != 0) {
+        goto finishUpdate;
+    }
+    if (sysPadCheckHeld(0x200) == 0) {
+        goto enableWrap;
+    }
+    result = 0;
+    goto finishUpdate;
+enableWrap:
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 1;
+    goto finishUpdate;
+
+finishReleaseDialog:
+    if (releaseAnswer <= 0) {
+        goto keepMenuOpen;
+    }
+    result = 0;
+    if (releaseAnswer >= 4) {
+        goto finishUpdate;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeMode = 4;
+    goto finishUpdate;
+
+checkContractActions:
+    if (menuCheckCancel(NULL, 0, 1) != 0) {
+        goto returnToDemonList;
+    }
+    if (sysPadCheckTrigger(0x2000U) == 0) {
+        goto checkReleasePrompt;
+    }
+    firstContract = sysGameWork.cancelIds & 0x7FFF;
+    if (firstContract != 0) {
+        goto countContracts;
+    }
+    if (sysGameWork.statusBasicBuf & 0x7FFF) {
+        goto countContracts;
+    }
+    result = 0;
+    if (!(sysGameWork.analyzeFlags & 0x7FFF)) {
+        goto finishUpdate;
+    }
+countContracts:
+    if (((firstContract != 0) + ((sysGameWork.statusBasicBuf & 0x7FFF) != 0) + ((sysGameWork.analyzeFlags & 0x7FFF) != 0)) < 2) {
+        goto hideContractArrows;
+    }
+    mmpAnalyzeArrowsOn = 1;
+openContractDetails:
+    sndPlaySe(0, 0);
+    menuRunFlashSync(&mmpAnalyzeBlock.mmpAnalyzeContractCursorAnim);
+    result = 0;
+    stsSetupDemon(sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor], 0);
+    oldContractMode = mmpAnalyzeBlock.mmpAnalyzeMode;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 6;
+    mmpAnalyzeBlock.mmpAnalyzeReturnMode = oldContractMode;
+    menuGaugeAnimReset();
+    mmpAnalyzeStartMoves();
+    menuStartSideBarMoveIn();
+    mmpAnalyzeWaitMoves();
+    pictureTimer = mmpAnalyzeBlock.mmpAnalyzePictureDirty;
+    goto updatePictureTimer;
+
+closePersonaSkillHelp:
+    sndPlaySe(0, 1);
+    stsSetSkillHelpOpen(0);
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 2;
+    goto finishUpdate;
+
+refreshDelayedPicture:
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzePictureMove, 0x1E2, 0x22, 0x178, 0x22, 1, 0, 4);
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto block_115;
+    }
+    goto chooseDelayedListPicture;
+block_115:
+    entryIndex = fldLocation.mmpAnalyzeRecBuf[mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor];
+    if (entryIndex < 0x17) {
+        goto loadDelayedPicture;
+    }
+    entryIndex += 0x108;
+loadDelayedPicture:
+    if (entryIndex == mmpAnalyzeBlock.mmpAnalyzePictureId) {
+        goto clearPictureTimer;
+    }
+    mmpAnalyzeBlock.mmpAnalyzePictureId = entryIndex;
+    drawLoadPictureGz(entryIndex, mmpAnalyzeBlock.mmpAnalyzePicture);
+clearPictureTimer:
+    mmpAnalyzeBlock.mmpAnalyzePictureDirty = 0;
+    goto finishMode;
+chooseDelayedListPicture:
+    if (mmpAnalyzeBlock.mmpAnalyzeListKind == 0) {
+        goto loadDelayedPicture;
+    }
+    entryIndex = mmpAnalyzeGetListValue(mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor) + 0x88;
+    goto loadDelayedPicture;
+playDenied:
+    sndPlaySe(0, 4);
+    result = 0;
+    goto finishUpdate;
+checkStandaloneSkillHelpStart:
+    if (sysPadCheckTrigger(0x1000U) != 0) {
+        goto closeStandaloneSkillHelp;
+    }
+updateSkillCursor:
+    stsUpdateSkillCursor(0U);
+    result = 0;
+    goto finishUpdate;
+returnToPersonaList:
+    mmpAnalyzeBlock.mmpAnalyzeMode = 1;
+    mmpAnalyzeStartMoves();
+    pictureChanged = 0;
+    stsResetSkillCursor();
+    mmpAnalyzeWaitMoves();
+checkPersonaWrap:
+    result = 0;
+    if (sysPadCheckHeld(0x100) == 0) {
+        goto checkPersonaRightHeld;
+    }
+queuePersonaPicture:
+    if (pictureChanged == 0) {
+        goto finishUpdate;
+    }
+    mmpAnalyzeBlock.mmpAnalyzePictureDirty = 1;
+    goto finishUpdate;
+returnToDemonList:
+    mmpAnalyzeBlock.mmpAnalyzeMode = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    mmpAnalyzeStartMoves();
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeModelBoxMove, 0x161, 0x1A, 0x161, 0x1A, 0, 0, 4);
+    menuStartSideBarMoveIn();
+    for (;;) {
+        s32 moving = menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeListMove);
+        if ((moving | menuUpdateBarMoves()) == 0)
+            break;
+        sysWaitFrame(0);
+    }
+    result = 0;
+    goto finishUpdate;
+checkPersonaSkillHelpStart:
+    if (sysPadCheckTrigger(0x1000U) != 0) {
+        goto closePersonaSkillHelp;
+    }
+    goto updateSkillCursor;
+checkContractHelpModel:
+    contractHelpModelId = sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FFF;
+    if (contractHelpModelId == mmpAnalyzeModelId) {
+        goto checkSkillHelpCancel;
+    }
+    contractHelpModelWait = mmpAnalyzeModelWait + 1;
+    mmpAnalyzeModelWait = contractHelpModelWait;
+    if (contractHelpModelWait < 0x1F) {
+        goto checkSkillHelpCancel;
+    }
+    mmpAnalyzeModelRequest = 1;
+    mmpAnalyzeModelId = contractHelpModelId;
+    mmpAnalyzeModelWait = 0;
+    goto checkSkillHelpCancel;
+checkContractModel:
+    contractDetailsId = sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor];
+    if (contractDetailsId == mmpAnalyzeModelId) {
+        goto checkDemonDetailsCancel;
+    }
+    if (mmpAnalyzeModelOn != 0) {
+        goto checkDemonDetailsCancel;
+    }
+    contractDetailsWait = mmpAnalyzeModelWait + 1;
+    mmpAnalyzeModelWait = contractDetailsWait;
+    if (contractDetailsWait < 0x1F) {
+        goto checkDemonDetailsCancel;
+    }
+    mmpAnalyzeModelRequest = 1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelId = (s32) contractDetailsId;
+    goto checkDemonDetailsCancel;
+checkPersonaRightHeld:
+    result = 0;
+    if (sysPadCheckHeld(0x200) != 0) {
+        goto queuePersonaPicture;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 1;
+    goto queuePersonaPicture;
+checkPersonaConfirm:
+    if (menuCheckConfirm(NULL, 1, 1) == 0) {
+        goto continuePersonaBrowse;
+    }
+    goto confirmPersona;
+continuePersonaBrowse:
+    result = 0;
+    goto handlePersonaScroll;
+releaseContract:
+    fldGetLocationRun(0, sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor]);
+    releasedSlot = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    if ((sysGameWork.contractIds[releasedSlot] & 0x7FF) <= 0) {
+        goto chooseRemainingContract;
+    }
+closeReleaseDialog:
+    mmpAnalyzeBlock.mmpAnalyzeMode = 4;
+    result = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    goto finishUpdate;
+confirmPersona:
+    if (mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) != 0) {
+        goto selectPersonaArcanaOrEntry;
+    }
+    result = 0;
+    goto finishUpdate;
+selectPersonaArcanaOrEntry:
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0) {
+        goto openPersonaDetails;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeArcanaFocus = 0;
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzePictureMove, 0x1E2, 0x22, 0x178, 0x22, 1, 0, 4);
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto block_161;
+    }
+    goto chooseFocusListPicture;
+block_161:
+    focusPictureId = fldLocation.mmpAnalyzeRecBuf[mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor];
+    if (focusPictureId < 0x17) {
+        goto block_164;
+    }
+    focusPictureId += 0x108;
+block_164:
+    if (focusPictureId == mmpAnalyzeBlock.mmpAnalyzePictureId) {
+        goto resetPersonaCursor;
+    }
+    mmpAnalyzeBlock.mmpAnalyzePictureId = focusPictureId;
+    drawLoadPictureGz(focusPictureId, mmpAnalyzeBlock.mmpAnalyzePicture);
+resetPersonaCursor:
+    mmpAnalyzeBlock.mmpAnalyzeEntryTop = 0;
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+    menuRunFlashSyncUpdate(&mmpAnalyzeBlock.mmpAnalyzeArcanaCursorAnim, &mmpAnalyzeBlock.mmpAnalyzeArcanaFlashFrame);
+    goto finishUpdate;
+checkDemonConfirm:
+    if (menuCheckConfirm(NULL, 1, 1) == 0) {
+        goto checkDemonUp;
+    }
+    result = 0;
+    if (mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) == 0) {
+        goto finishUpdate;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto selectDemonArcana;
+    }
+    goto openDemonDetails;
+selectDemonArcana:
+    mmpAnalyzeBlock.mmpAnalyzeEntryTop = 0;
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeArcanaFocus = 0;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+    menuRunFlashSyncUpdate(&mmpAnalyzeBlock.mmpAnalyzeArcanaCursorAnim, &mmpAnalyzeBlock.mmpAnalyzeArcanaFlashFrame);
+    mmpAnalyzeModelId = entryIndex;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    goto finishUpdate;
+waitContractAbort:
+    mmpAnalyzeModelOn = 0;
+    stsResetSkillCursor();
+    mmpAnalyzeStartMoves();
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeModelBoxMove, 0x161, 0x1A, 0x161, 0x1A, 0, 0, 4);
+    menuStartSideBarMoveIn();
+    for (;;) {
+        s32 moving = menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeListMove);
+        if ((moving | menuUpdateBarMoves()) == 0)
+            break;
+        sysWaitFrame(0);
+    }
+    result = 0;
+    goto finishUpdate;
+checkDemonUp:
+    if (sysPadCheckRepeat(0x10U) == 0) {
+        goto checkDemonDown;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto moveDemonArcanaUp;
+    }
+    goto moveDemonEntryUp;
+moveDemonArcanaUp:
+    mmpAnalyzeMoveArcanaCursor(cmpGetAnalyzeEntryCount(), arcanaIndex, -1);
+clearDemonWrap:
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto finishUpdate;
+checkPersonaDown:
+    if (sysPadCheckRepeat(0x40U) == 0) {
+        goto checkPersonaPageUp;
+    }
+    arcanaCount = cmpGetAnalyzeEntryCount();
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0) {
+        goto movePersonaEntryDown;
+    }
+    pictureChanged = mmpAnalyzeMoveArcanaCursor(arcanaCount, arcanaIndex, 1);
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto queuePersonaPicture;
+waitDemonList:
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeModelBoxMove, 0x161, 0x1A, 0x161, 0x1A, 0, 0, 4);
+    while (menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeListMove) != 0)
+        sysWaitFrame(0);
+    goto checkSkillWrap;
+clearPersonaWrap:
+    pictureChanged = 0;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto queuePersonaPicture;
+checkDemonSkillHelp:
+    if (menuCheckTriangle(0, 0) == 0) {
+        goto browseDemonSkills;
+    }
+    if (stsGetFirstSkillId(0U) == DAT_SKILL_NULL) {
+        goto denyDemonSkillHelp;
+    }
+    sndPlaySe(0, 0);
+    stsSetSkillHelpOpen(1);
+    mmpAnalyzeBlock.mmpAnalyzeMode = 7;
+    goto checkSkillWrap;
+browsePersonaSkills:
+    if (sysPadGetRepeatBits(0x100) != 0)
+        direction = -1;
+    else if (sysPadGetRepeatBits(0x200) != 0)
+        direction = 1;
+    else
+        goto updatePersonaSkillCursor;
+    count = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    if (count < 2 || mmpAnalyzeMoveEntryCursor(count, direction) == entryIndex)
+        goto keepPersonaPicture;
+    sndPlaySe(0, 2);
+    mmpAnalyzeModelId = -1;
+    newPersonaEntry = mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    pictureChanged = 1;
+    if (direction < 0)
+        mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 1;
+    else
+        mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 1;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    mmpAnalyzeModelWait = 0;
+    stsSetupDemon(mmpAnalyzeGetListValue(newPersonaEntry), 0);
+    sysTaskBootNopR(0, 1);
+    stsResetSkillCursor();
+    menuGaugeAnimReset();
+    goto checkPersonaWrap;
+checkPersonaPageUp:
+    if (sysPadCheckRepeatDir(0x80U) == 0) {
+        goto checkPersonaPageDown;
+    }
+    arcanaPageCount = cmpGetAnalyzeEntryCount();
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto movePersonaPageUp;
+    }
+    goto selectFirstPersonaEntry;
+movePersonaPageUp:
+    if (mmpAnalyzePageArcanaCursor(arcanaPageCount, -13) == arcanaIndex)
+        goto finishUpdate;
+finishPersonaPage:
+    sndPlaySe(0, 2);
+    mmpAnalyzeGetEntryRec(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    mmpAnalyzeBlock.mmpAnalyzePictureDirty = 1;
+    goto finishUpdate;
+returnToPersonaArcana:
+    mmpAnalyzeBlock.mmpAnalyzeArcanaFocus = 1;
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzePictureMove, 0x1E2, 0x22, 0x178, 0x22, 1, 0, 4);
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto block_241;
+    }
+    goto choosePersonaListPicture;
+block_241:
+    arcanaPictureId = fldLocation.mmpAnalyzeRecBuf[mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor];
+    if (arcanaPictureId < 0x17) {
+        goto block_244;
+    }
+    arcanaPictureId += 0x108;
+block_244:
+    if (arcanaPictureId == mmpAnalyzeBlock.mmpAnalyzePictureId) {
+        goto continuePersonaBrowse;
+    }
+    mmpAnalyzeBlock.mmpAnalyzePictureId = arcanaPictureId;
+    drawLoadPictureGz(arcanaPictureId, mmpAnalyzeBlock.mmpAnalyzePicture);
+    result = 0;
+    goto handlePersonaScroll;
+moveDemonEntryUp:
+    direction = -1;
+moveDemonEntry:
+    count = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    previousEntry = mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    if (mmpAnalyzeMoveEntryCursor(count, direction) == previousEntry)
+        goto clearDemonWrap;
+    sndPlaySe(0, 2);
+    mmpAnalyzeModelId = -1;
+    result = 0;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto finishUpdate;
+checkReleasePrompt:
+    if (menuCheckSquare(0, 0) == 0) {
+        goto checkPreviousContract;
+    }
+    if (sysGameWork.cancelIds & 0x7FFF) {
+        goto openReleasePrompt;
+    }
+    if (sysGameWork.statusBasicBuf & 0x7FFF) {
+        goto openReleasePrompt;
+    }
+    if (sysGameWork.analyzeFlags & 0x7FFF) {
+        goto openReleasePrompt;
+    }
+    result = 0;
+    goto finishUpdate;
+openReleasePrompt:
+    sndPlaySe(0, 0);
+    menuRunFlashSync(&mmpAnalyzeBlock.mmpAnalyzeContractCursorAnim);
+    mmpAnalyzeBlock.mmpAnalyzeMode = 5;
+    result = 0;
+    mmpAnalyzeStartMoves();
+    goto finishUpdate;
+browseDemonSkills:
+    if (sysPadGetRepeatBits(0x100) == 0) {
+        goto block_266;
+    }
+    if (mmpAnalyzeArrowsOn == 1) {
+        goto selectPreviousSkillEntry;
+    }
+block_266:
+    if (sysPadGetRepeatBits(0x200) == 0) {
+        goto block_268;
+    }
+    if (mmpAnalyzeArrowsOn == 1) {
+        goto block_269;
+    }
+block_268:
+    stsUpdateSkillCursor(0U);
+    goto checkSkillWrap;
+block_269:
+    if (mmpAnalyzeBlock.mmpAnalyzeReturnMode == 4) {
+        goto block_271;
+    }
+    goto moveSkillEntryRight;
+block_271:
+    previousSkillContract = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    do {
+        nextSkillContract = (u16)mmpAnalyzeBlock.mmpAnalyzeContractCursor + 1;
+        mmpAnalyzeBlock.mmpAnalyzeContractCursor = nextSkillContract;
+        if (nextSkillContract >= 3) {
+            if (!mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+                mmpAnalyzeBlock.mmpAnalyzeContractCursor = previousSkillContract;
+                break;
+            }
+            mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+        }
+    } while (!(sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FFF));
+    if (previousSkillContract == mmpAnalyzeBlock.mmpAnalyzeContractCursor) {
+        goto clearSkillWrap;
+    }
+    sndPlaySe(0, 2);
+    mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 1;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    stsSetupDemon(sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FFF, 0U);
+    stsResetSkillCursor();
+    menuGaugeAnimReset();
+clearSkillWrap:
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto checkSkillWrap;
+checkDemonDown:
+    if (sysPadCheckRepeat(0x40U) == 0) {
+        goto checkDemonPageUp;
+    }
+    arcanaCountDown = cmpGetAnalyzeEntryCount();
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0) {
+        goto moveDemonEntryDown;
+    }
+    mmpAnalyzeMoveArcanaCursor(arcanaCountDown, arcanaIndex, 1);
+    goto clearDemonWrap;
+movePersonaEntryUp:
+    direction = -1;
+movePersonaEntry:
+    count = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    if (mmpAnalyzeMoveEntryCursor(count, direction) == entryIndex)
+        goto clearPersonaWrap;
+    sndPlaySe(0, 2);
+    pictureChanged = 1;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto queuePersonaPicture;
+denyPersonaSkillHelp:
+    sndPlaySe(0, 4);
+    pictureChanged = 0;
+    goto checkPersonaWrap;
+openDemonDetails:
+    if (mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) < 2) {
+        goto hideDemonArrows;
+    }
+    mmpAnalyzeArrowsOn = 1;
+showDemonDetails:
+    menuRunFlashSync(&mmpAnalyzeBlock.mmpAnalyzeEntryCursorAnim);
+    oldListMode = mmpAnalyzeBlock.mmpAnalyzeMode;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 6;
+    result = 0;
+    mmpAnalyzeBlock.mmpAnalyzeReturnMode = oldListMode;
+    stsSetupDemon(mmpAnalyzeGetListValue((u8) entryIndex), 0U);
+    sysTaskBootNopR(0, 0);
+    menuGaugeAnimReset();
+    mmpAnalyzeStartMoves();
+    mmpAnalyzeWaitMoves();
+    pictureTimer = mmpAnalyzeBlock.mmpAnalyzePictureDirty;
+    goto updatePictureTimer;
+checkPersonaPageDown:
+    if (sysPadCheckRepeatDir(0x20U) == 0)
+        goto checkPersonaScrollHeld;
+    arcanaPageCount = cmpGetAnalyzeEntryCount();
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus == 0)
+        goto selectLastPersonaEntry;
+    if (mmpAnalyzePageArcanaCursor(arcanaPageCount, 13) == arcanaIndex)
+        goto finishUpdate;
+    goto finishPersonaPage;
+keepPersonaPicture:
+    pictureChanged = 0;
+    goto checkPersonaWrap;
+requestSkillHelpModel:
+    mmpAnalyzeModelRequest = 1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelId = mmpAnalyzeGetListValue((u8) entryIndex);
+    goto checkSkillHelpCancel;
+requestDemonModel:
+    mmpAnalyzeModelWait = 0;
+    nextDemonModelId = mmpAnalyzeGetListValue((u8) entryIndex);
+    mmpAnalyzeModelRequest = 1;
+    mmpAnalyzeModelId = nextDemonModelId;
+    goto checkDemonDetailsCancel;
+choosePersonaListPicture:
+    /* This path has just restored Arcana focus; a list picture is only used for personas. */
+    if (mmpAnalyzeBlock.mmpAnalyzeListKind == 0)
+        goto continuePersonaBrowse;
+    arcanaPictureId = mmpAnalyzeGetListValue(mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor) + 0x88;
+    goto block_244;
+waitContractList:
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzeModelBoxMove, 0x161, 0x1A, 0x161, 0x1A, 0, 0, 4);
+    menuStartSideBarMoveIn();
+    for (;;) {
+        s32 moving = menuMoveUpdate(5, &mmpAnalyzeBlock.mmpAnalyzeContractMove);
+        if ((moving | menuUpdateBarMoves()) == 0)
+            break;
+        sysWaitFrame(0);
+    }
+    goto checkSkillWrap;
+denyDemonSkillHelp:
+    sndPlaySe(0, 4);
+    goto checkSkillWrap;
+checkDemonPageUp:
+    if (sysPadCheckRepeatDir(0x80U) == 0) {
+        goto checkDemonPageDown;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto moveDemonPageUp;
+    }
+    oldCursor = mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+    if (oldCursor == 0) {
+        goto keepMenuOpen;
+    }
+resetDemonModel:
+    sndPlaySe(0, 2);
+    result = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    goto finishUpdate;
+movePersonaEntryDown:
+    direction = 1;
+    goto movePersonaEntry;
+hideContractArrows:
+    mmpAnalyzeArrowsOn = 0;
+    goto openContractDetails;
+updatePersonaSkillCursor:
+    stsUpdateSkillCursor(0U);
+    pictureChanged = 0;
+    goto checkPersonaWrap;
+chooseRemainingContract:
+    if (releasedSlot == releaseAnswer) {
+        goto block_374;
+    }
+    if (releasedSlot != 2) {
+        goto block_372;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = (s16) releaseAnswer;
+    goto closeReleaseDialog;
+block_372:
+    if (releasedSlot != 0) {
+        goto closeReleaseDialog;
+    }
+block_374:
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+    goto closeReleaseDialog;
+selectFirstPersonaEntry:
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = 0;
+    if (entryIndex == mmpAnalyzeBlock.mmpAnalyzeEntryTop) {
+        goto finishUpdate;
+    }
+    sndPlaySe(0, 2);
+schedulePictureRefresh:
+    mmpAnalyzeBlock.mmpAnalyzePictureDirty = 1;
+    goto finishUpdate;
+checkPersonaScrollHeld:
+    if (sysPadCheckHeld(0x10) != 0) {
+        goto finishUpdate;
+    }
+    if (sysPadCheckHeld(0x40) != 0) {
+        goto finishUpdate;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 1;
+    goto finishUpdate;
+checkPreviousContract:
+    if (sysPadCheckRepeat(0x10U) == 0) {
+        goto checkNextContract;
+    }
+    result = 0;
+    if (sysGameWork.cancelIds == 0) {
+        goto finishUpdate;
+    }
+    previousContract = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    previousSlotToCheck = previousContract - 1;
+    do {
+        leftSlot = previousSlotToCheck < 0 ? 2 : previousSlotToCheck;
+        previousSlotToCheck = leftSlot - 1;
+    } while (!(sysGameWork.contractIds[leftSlot] & 0x7FFF));
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = leftSlot;
+    if (previousContract != 0) {
+        goto block_388;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap != 0) {
+        goto block_388;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+block_388:
+    if (previousContract != mmpAnalyzeBlock.mmpAnalyzeContractCursor) {
+        goto block_392;
+    }
+    result = 0;
+    goto finishUpdate;
+block_392:
+    sndPlaySe(0, 2);
+    result = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto finishUpdate;
+selectPreviousSkillEntry:
+    if (mmpAnalyzeBlock.mmpAnalyzeReturnMode == 4) {
+        goto block_401;
+    }
+    goto moveSkillEntryLeft;
+block_401:
+    previousLeftContract = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    do {
+        prevSkillContract = (u16)mmpAnalyzeBlock.mmpAnalyzeContractCursor - 1;
+        mmpAnalyzeBlock.mmpAnalyzeContractCursor = prevSkillContract;
+        if (prevSkillContract < 0) {
+            if (!mmpAnalyzeBlock.mmpAnalyzeCursorWrap) {
+                mmpAnalyzeBlock.mmpAnalyzeContractCursor = previousLeftContract;
+                break;
+            }
+            mmpAnalyzeBlock.mmpAnalyzeContractCursor = 2;
+        }
+    } while (!(sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FFF));
+    goto block_480;
+hideDemonArrows:
+    mmpAnalyzeArrowsOn = 0;
+    goto showDemonDetails;
+openPersonaDetails:
+    menuRunFlashSync(&mmpAnalyzeBlock.mmpAnalyzeEntryCursorAnim);
+    mmpAnalyzeBlock.mmpAnalyzeReturnMode = mmpAnalyzeBlock.mmpAnalyzeMode;
+    mmpAnalyzeBlock.mmpAnalyzeMode = 2;
+    stsSetupDemon(mmpAnalyzeGetListValue((u8) entryIndex), 0U);
+    sysTaskBootNopR(0, 1);
+    menuGaugeAnimReset();
+    if (mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) < 2) {
+        goto hidePersonaArrows;
+    }
+    mmpAnalyzeArrowsOn = 1;
+showPersonaDetails:
+    mmpAnalyzeStartMoves();
+    mmpAnalyzeWaitMoves();
+    menuMoveStart(&mmpAnalyzeBlock.mmpAnalyzePictureMove, 0x1E2, 0x22, 0x178, 0x22, 1, 0, 4);
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto block_416;
+    }
+    goto chooseDetailsListPicture;
+block_416:
+    detailsPictureId = fldLocation.mmpAnalyzeRecBuf[mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor];
+    if (detailsPictureId < 0x17) {
+        goto block_419;
+    }
+    detailsPictureId += 0x108;
+block_419:
+    if (detailsPictureId == mmpAnalyzeBlock.mmpAnalyzePictureId) {
+        goto keepMenuOpen;
+    }
+    mmpAnalyzeBlock.mmpAnalyzePictureId = detailsPictureId;
+    drawLoadPictureGz(detailsPictureId, mmpAnalyzeBlock.mmpAnalyzePicture);
+    result = 0;
+    goto finishUpdate;
+checkDemonPageDown:
+    if (sysPadCheckRepeatDir(0x20U) == 0) {
+        goto checkDemonScrollHeld;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeArcanaFocus != 0) {
+        goto moveDemonPageDown;
+    }
+    goto selectLastDemonEntry;
+moveDemonPageDown:
+    if (mmpAnalyzePageArcanaCursor(cmpGetAnalyzeEntryCount(), 13) == arcanaIndex)
+        goto keepMenuOpen;
+finishDemonPage:
+    sndPlaySe(0, 2);
+    result = 0;
+    mmpAnalyzeGetEntryRec(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    goto finishUpdate;
+moveDemonEntryDown:
+    direction = 1;
+    goto moveDemonEntry;
+selectLastPersonaEntry:
+    lastPersonaCursor = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) - 1;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = lastPersonaCursor;
+    if (entryIndex == (mmpAnalyzeBlock.mmpAnalyzeEntryTop + lastPersonaCursor)) {
+        goto finishUpdate;
+    }
+    sndPlaySe(0, 2);
+    goto schedulePictureRefresh;
+moveDemonPageUp:
+    if (mmpAnalyzePageArcanaCursor(cmpGetAnalyzeEntryCount(), -13) == arcanaIndex)
+        goto keepMenuOpen;
+    goto finishDemonPage;
+moveSkillEntryLeft:
+    direction = -1;
+moveSkillEntry:
+    count = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor);
+    previousEntry = mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    if (mmpAnalyzeMoveEntryCursor(count, direction) == previousEntry)
+        goto clearSkillWrap;
+    sndPlaySe(0, 2);
+    mmpAnalyzeModelId = -1;
+    newDemonEntry = mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    if (direction < 0)
+        mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 1;
+    else
+        mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    stsSetupDemon(mmpAnalyzeGetListValue(newDemonEntry), 0);
+    sysTaskBootNopR(0, 0);
+    stsResetSkillCursor();
+    menuGaugeAnimReset();
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto checkSkillWrap;
+block_480:
+    if (previousLeftContract == mmpAnalyzeBlock.mmpAnalyzeContractCursor) {
+        goto clearSkillWrap;
+    }
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelOn = 0;
+    sndPlaySe(0, 2);
+    mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 1;
+    stsSetupDemon(sysGameWork.contractIds[mmpAnalyzeBlock.mmpAnalyzeContractCursor] & 0x7FFF, 0U);
+    stsResetSkillCursor();
+    menuGaugeAnimReset();
+    mmpAnalyzeBlock.mmpAnalyzeCursorWrap = 0;
+    goto checkSkillWrap;
+checkNextContract:
+    if (sysPadCheckRepeat(0x40U) == 0) {
+        goto checkFirstContract;
+    }
+    result = 0;
+    if (sysGameWork.cancelIds == 0) {
+        goto finishUpdate;
+    }
+    previousRightContract = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    nextSlotToCheck = previousRightContract + 1;
+    do {
+        rightSlot = nextSlotToCheck >= 3 ? 0 : nextSlotToCheck;
+        nextSlotToCheck = rightSlot + 1;
+    } while (!(sysGameWork.contractIds[rightSlot] & 0x7FFF));
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = rightSlot;
+    if (rightSlot != 0) {
+        goto block_490;
+    }
+    if (mmpAnalyzeBlock.mmpAnalyzeCursorWrap != 0) {
+        goto block_490;
+    }
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = previousRightContract;
+block_490:
+    if (previousRightContract != mmpAnalyzeBlock.mmpAnalyzeContractCursor) {
+        goto block_392;
+    }
+    result = 0;
+    goto finishUpdate;
+chooseDetailsListPicture:
+    if (mmpAnalyzeBlock.mmpAnalyzeListKind == 0)
+        goto keepMenuOpen;
+    detailsPictureId = mmpAnalyzeGetListValue(mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor) + 0x88;
+    goto block_419;
+chooseFocusListPicture:
+    if (mmpAnalyzeBlock.mmpAnalyzeListKind == 0)
+        goto resetPersonaCursor;
+    focusPictureId = mmpAnalyzeGetListValue(mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor) + 0x88;
+    goto block_164;
+moveSkillEntryRight:
+    direction = 1;
+    goto moveSkillEntry;
+selectLastDemonEntry:
+    lastDemonCursor = mmpAnalyzeCountAnalyzed(mmpAnalyzeBlock.mmpAnalyzeArcanaTop + mmpAnalyzeBlock.mmpAnalyzeArcanaCursor) - 1;
+    oldCursor = mmpAnalyzeBlock.mmpAnalyzeEntryCursor;
+    mmpAnalyzeBlock.mmpAnalyzeEntryCursor = lastDemonCursor;
+    if (oldCursor != (s16)lastDemonCursor) {
+        goto resetDemonModel;
+    }
+    result = 0;
+    goto finishUpdate;
+checkDemonScrollHeld:
+    result = 0;
+    if (sysPadCheckHeld(0x10) != 0) {
+        goto finishUpdate;
+    }
+    if (sysPadCheckHeld(0x40) == 0) {
+        goto enableWrap;
+    }
+    result = 0;
+    goto finishUpdate;
+hidePersonaArrows:
+    mmpAnalyzeArrowsOn = 0;
+    goto showPersonaDetails;
+checkFirstContract:
+    if (sysPadCheckTrigger(0x80U) == 0) {
+        goto checkLastContract;
+    }
+    result = 0;
+    if (sysGameWork.cancelIds == 0) {
+        goto finishUpdate;
+    }
+    oldCursor = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+    if (oldCursor == 0) {
+        goto finishUpdate;
+    }
+changeContractSelection:
+    sndPlaySe(0, 2);
+    result = 0;
+    mmpAnalyzeModelId = -1;
+    mmpAnalyzeModelWait = 0;
+    mmpAnalyzeModelOn = 0;
+    goto finishUpdate;
+checkLastContract:
+    if (sysPadCheckTrigger(0x20U) == 0) {
+        goto checkDemonScrollHeld;
+    }
+    result = 0;
+    if (sysGameWork.cancelIds == 0) {
+        goto finishUpdate;
+    }
+    oldCursor = mmpAnalyzeBlock.mmpAnalyzeContractCursor;
+    if (sysGameWork.contractIds[2] & 0x7FFF) {
+        mmpAnalyzeBlock.mmpAnalyzeContractCursor = 2;
+    } else if (sysGameWork.contractIds[1] & 0x7FFF) {
+        mmpAnalyzeBlock.mmpAnalyzeContractCursor = 1;
+    } else {
+        mmpAnalyzeBlock.mmpAnalyzeContractCursor = 0;
+    }
+    if (oldCursor != mmpAnalyzeBlock.mmpAnalyzeContractCursor) {
+        goto changeContractSelection;
+    }
+    result = 0;
+    goto finishUpdate;
+}
+#else
 INCLUDE_ASM(mmpAnalyzeMain);
+#endif
+
 INCLUDE_ASM(mmpMemberReset);
 INCLUDE_ASM(mmpMemberStartMoves);
 INCLUDE_ASM(mmpMemberSetMode);

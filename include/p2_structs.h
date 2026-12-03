@@ -1085,9 +1085,14 @@ typedef struct sysGameWork_tag {
     u8 configValue; /* 0x2e3d 1fn w EP 0x606f */
     u8 pad_2e3e[0x2];
     u16 cancelCount; /* 0x2e40 7fn r/rw/w EP 0x3e78 */
-    u16 cancelIds; /* 0x2e42 12fn r/w EP 0x3e7a */
-    u16 statusBasicBuf; /* 0x2e44 4fn r */
-    u16 analyzeFlags; /* 0x2e46 4fn r EP 0x3e7e */
+    union {
+        struct {
+            u16 cancelIds; /* 0x2e42 12fn r/w EP 0x3e7a */
+            u16 statusBasicBuf; /* 0x2e44 4fn r */
+            u16 analyzeFlags; /* 0x2e46 4fn r EP 0x3e7e */
+        };
+        u16 contractIds[3]; /* 0x2e42 indexed in mmpAnalyzeMain */
+    };
     u32 flags[54]; /* 0x2e48 152fn bit array: flags[id >> 5] & 1 << (id & 31) */
     s16 eventId; /* 0x2f20 index of the place name tables (evtGetCurPlaceName) */
     u8 pad_2f22[2];
@@ -43232,7 +43237,10 @@ typedef struct mmpAnalyzeBlock_tag {
     s32 mmpAnalyzeArcanaFlashFrame;  /* 0x1ec lw2 */
     stsDrawSkillHelpWork_t mmpAnalyzeArcanaCursorAnim;  /* 0x1f0 */
     menuRunFlashSyncWork_t mmpAnalyzeEntryCursorAnim;  /* 0x1f4 */
-    menuRunFlashSyncWork_t mmpAnalyzeContractCursorAnim;  /* 0x1f8 */
+    union {
+        menuRunFlashSyncWork_t mmpAnalyzeContractCursorAnim;  /* 0x1f8 */
+        stsDrawSkillHelpWork_t mmpAnalyzeContractFlashUpdate;
+    };
     u8 pad_1fc[0x4];
     s32 mmpAnalyzeArcanaFocus;  /* 0x200 lw20 sw6 */
     s32 mmpAnalyzeListKind;  /* 0x204 lw4 sw4 */
