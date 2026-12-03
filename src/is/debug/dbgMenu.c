@@ -34,6 +34,8 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+INCLUDE_DATA_CST4();
+
 static inline void dbgDungeonGlyphUv(s32 c, f32 *u, f32 *v)
 {
     if (c == '>') {
@@ -337,15 +339,11 @@ void drawGetPictureSize(s32 *w, s32 *h, s32 index)
     *h = sceGiqImageGetHeight(image, 0);
 }
 
-INCLUDE_DATA(lit_F104_08c116a4);
-INCLUDE_DATA(lit_F88_08c116a8);
-INCLUDE_DATA(lit_F120_08c116ac);
-INCLUDE_DATA(lit_F8_08c116b0);
-INCLUDE_DATA(lit_F80_08c116b4);
-INCLUDE_DATA(lit_F16_08c116b8);
-INCLUDE_DATA(lit_F24_08c116bc);
+void dbgDrawStr(const char *text, f32 x, f32 y)
+{
+    dbgEventBgDrawText(text, x, y);
+}
 
-INCLUDE_ASM(dbgDrawStr);
 INCLUDE_DATA(dbgDungeonTable);
 
 INCLUDE_ASM(dbgGetDungeonEntry);
