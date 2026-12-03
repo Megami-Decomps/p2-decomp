@@ -2216,7 +2216,7 @@ typedef struct efcSys_tag {
     efcRec44_t recEnd[3];  /* per group, unit -1 */
     efcSlot_t *slotCur;
     efcSlot_t *slotList;  /* = slot */
-    s32 (*alloc)(s32 size);
+    void (*alloc)(s32 size);
     s32 (*initPoolsProcB)(s32 unused, s32 (*update)(struct efcSys_tag *sys));
     void (*checkRunningNop)(struct sprObj_tag *obj, void *rec, void *arg);
     void (*checkRunningNopB)(struct sprObj_tag *obj, void *rec, void *arg);
@@ -2226,8 +2226,8 @@ typedef struct efcSys_tag {
     void (*playSe)(void *arg);
     void (*checkRunningNopBB)(s32 arg);
     s32 (*ret0)(s32 a0, s32 a1, s32 a2, s32 a3, void *a4, void *rec, s32 a6);
-    s32 heapTop;
-    s32 heapCur;
+    u8 *heapTop;
+    u8 *heapCur;
     void *ptr;
     void *animData;
     void *ptrC;

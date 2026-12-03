@@ -28,7 +28,7 @@ void btlSetEffectBufsSet(void *out, s32 size);
 char *btlSetEffectBufsProc(s16 index);
 void btlSetEffectBufsSetB(void);
 s32 btlSetEffectBufs(s32 unused, s32 (*update)(efcSys_t *sys));
-s32 efcResetEmittersPreNopSet(s32 flags);
+void efcResetEmittersPreNopSet(s32 flags);
 void efcResetEmittersPreNop(void);
 void efcInitWorkPoolNopB(void);
 void efcInitWorkPoolNopC(void);

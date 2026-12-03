@@ -22,6 +22,7 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -250,22 +251,16 @@ INCLUDE_ASM(efcInitPoolsSet);
 INCLUDE_ASM(efcInitPoolsProcB);
 INCLUDE_ASM(efcUpdateSlots);
 
-#ifdef NON_MATCHING
-/* 8 of 9 words differ: nonmatch 8: retail keeps efcFieldSys in v1 (heapCur and slotCur loaded off it) and returns the result in v0 with the heapCur store last; gcc uses a1 and copies the result. Sonnet: try the result in a local returned after the stores */
-s32 efcCheckRunningSet(s32 flags)
+void efcCheckRunningSet(s32 flags)
 {
     efcSlot_t *slotCur;
-    s32 result;
+    void *result;
 
-    result = efcFieldSys->heapCur - (flags & 0xFFFFFFFC);
+    result = efcFieldSys->heapCur - (flags & ~3);
     slotCur = efcFieldSys->slotCur;
+    slotCur->pool = result;
     efcFieldSys->heapCur = result;
-    slotCur->pool = (void *)result;
-    return result;
 }
-#else
-INCLUDE_ASM(efcCheckRunningSet);
-#endif
 
 INCLUDE_ASM(efcCheckRunning);
 
@@ -327,7 +322,7 @@ INCLUDE_ASM(efcInitFieldSysProc);
 
 #ifdef NON_MATCHING
 /* 91 of 116 words differ: nonmatch 91: register assignment (target s2=v7 via seh, s1=a1; ours swapped) and store order differ; proto a5 s32 (no seh); draft is the Hex-Rays body against the header with no casts */
-s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5)
+s32 efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
 {
     s32 v7;
     efcFieldPool_t **p_attr;
