@@ -59,6 +59,22 @@ static inline __attribute__((always_inline)) void menuDrawBattleCommandMark(s32 
     drawCmdCreateSpriteRotAt(0x89, 0x14, 0xFF0000FF, u, v, textureSize, textureSize, drawX, drawY, size, size);
 }
 
+INCLUDE_DATA(D_08CEA48C);
+INCLUDE_DATA(menuDialogCloseRequest);
+INCLUDE_DATA(menuDialogDimFull);
+INCLUDE_DATA(menuDialogNoDim);
+INCLUDE_DATA(menuDialogMessageOnly);
+INCLUDE_DATA(menuDialogPressCount);
+INCLUDE_DATA(menuDialogPressAnim);
+INCLUDE_DATA(menuDialogTimer);
+INCLUDE_DATA(menuDialogState);
+INCLUDE_DATA(menuDialogText2);
+INCLUDE_DATA(menuDialogText);
+INCLUDE_DATA(menuDialogSelect);
+INCLUDE_DATA(cmpSubCursor);
+INCLUDE_DATA(cmpCardListWait);
+INCLUDE_DATA(cmpCardTypeWait);
+
 s32 *menuGetBattlePartyStatus(s32 a1)
 {
     return &menuBattlePartyStatus[34 * a1];
@@ -148,7 +164,28 @@ void menuGetBattlePartyStatusSetValue(s32 a1)
 }
 
 INCLUDE_ASM(menuGetBattlePartyStatusSetValueGet);
+INCLUDE_DATA(lit_F7_08c11df0);
+INCLUDE_DATA(lit_F11_08c11df4);
+
 INCLUDE_ASM(menuGetBattlePartyStatusSetValueDraw);
+INCLUDE_DATA(lit_F2_08c11df8);
+INCLUDE_DATA(lit_F1_08c11dfc);
+INCLUDE_DATA(lit_F25p5_08c11e00);
+INCLUDE_DATA(lit_F2147483600_08c11e04);
+INCLUDE_DATA(lit_Fm12p75_08c11e08);
+INCLUDE_DATA(lit_F255_08c11e0c);
+INCLUDE_DATA(lit_F78_08c11e10);
+INCLUDE_DATA(lit_F64_08c11e14);
+INCLUDE_DATA(lit_Fm4_08c11e18);
+INCLUDE_DATA(lit_Fm1p7_08c11e1c);
+INCLUDE_DATA(lit_F5_08c11e20);
+INCLUDE_DATA(lit_F100_08c11e24);
+INCLUDE_DATA(lit_F38_08c11e28);
+INCLUDE_DATA(lit_F19_08c11e2c);
+INCLUDE_DATA(lit_Fm2_08c11e30);
+INCLUDE_DATA(lit_F4p5_08c11e34);
+INCLUDE_DATA(lit_F360_08c11e38);
+
 INCLUDE_ASM(menuDrawPartyStatusSlot);
 INCLUDE_ASM(menuGetPartyMoveStatusCalc);
 
@@ -161,6 +198,9 @@ s32 evtGetPartyMoveState(void)
 {
     return evtPartyMoveState;
 }
+
+INCLUDE_DATA(lit_F3_08c11e3c);
+INCLUDE_DATA(lit_F5_08c11e40);
 
 #ifdef NON_MATCHING
 /* 26 of 96 words differ: retest */
@@ -201,18 +241,16 @@ s32 evtGetPartyMoveStateDraw(u32 value, s32 x, s32 y, s32 a4, s32 dim, u32 tex, 
 INCLUDE_ASM(evtGetPartyMoveStateDraw);
 #endif
 
-#ifdef NON_MATCHING
-/* 178 of 227 words differ: code shape right, 178 off: stack slots swapped (over sp+16 vs retail 24, color 24 vs 16), alpha/barEnd s3/s2 swapped; local decl order no effect; 225 vs 227 words */
 void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7)
 {
-    s32 alpha;
-    s32 color;
+    s32 over;
     s32 barTop;
+    s32 color;
+    u32 alpha;
     s32 barEnd;
     s32 low;
     s32 len;
     s16 end;
-    s32 over;
     s32 any;
 
     any = a2 != 0;
@@ -225,21 +263,24 @@ void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6,
         over = 1;
         len = 40 * a3 / a2;
     }
-    alpha = a7 << 24;
     if (a6 != 0) {
+        s32 percent = 100 * a2 / a3;
+
+        alpha = (u32)a7 << 24;
         color = alpha | 0xFFFFFF;
         barEnd = color;
         low = 0;
         barTop = alpha | 0x51C484;
-        if (100 * a2 / a3 < 25) {
+        if (percent < 25) {
             barEnd = alpha | 0x2900F5;
             low = 1;
             barTop = alpha | 0x2900F5;
         }
     } else {
-        barEnd = alpha | 0xFFFFFF;
+        alpha = (u32)a7 << 24;
+        color = alpha | 0xFFFFFF;
+        barEnd = color;
         low = 0;
-        color = barEnd;
         barTop = alpha | 0xD19174;
     }
     evtGetPartyMoveStateDraw(a2, a4, a5, a6, low, a1, a7);
@@ -256,9 +297,6 @@ void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6,
     }
     drawCmdCreateSprite(61, a1, color, 0.0f, 0.0f, 48.0f, 8.0f, a4 + 14, a5);
 }
-#else
-INCLUDE_ASM(menuDrawPartyMoveStatusDraw);
-#endif
 
 s32 *menuGetFacilityPartyStatus(s32 index)
 {
@@ -299,6 +337,8 @@ INCLUDE_ASM(menuSetPartyStatusShownSetB);
 INCLUDE_ASM(menuSetPartyStatusShownSetC);
 INCLUDE_ASM(menuSetPartyStatusShownProcB);
 INCLUDE_ASM(menuSetPartyStatusShownSetD);
+INCLUDE_DATA(lit_F50_08c11e4c);
+
 INCLUDE_ASM(menuUpdatePartyStatusSlideProc);
 INCLUDE_ASM(menuUpdatePartyStatusSlide);
 
@@ -405,6 +445,32 @@ INCLUDE_ASM(menuResetPartyMoveStatusUpdate);
 INCLUDE_ASM(menuUpdateFacilityPartyStatus);
 INCLUDE_ASM(menuUpdatePartyStatusMove);
 INCLUDE_ASM(menuGetPartyStatusPos);
+INCLUDE_DATA(menuFacilityStatusLayout);
+INCLUDE_DATA(menuFacilityPartyStatusMode);
+INCLUDE_DATA(menuPartyStatusCount);
+INCLUDE_DATA(evtPartyMoveState);
+INCLUDE_DATA(menuResetPartyStatusUnread);
+INCLUDE_DATA(menuResetPartyStatusUnreadB);
+INCLUDE_DATA(menuResetPartyStatusUnreadC);
+INCLUDE_DATA(menuClearPartyStatusValueB);
+INCLUDE_DATA(D_08CEB264);
+INCLUDE_DATA(menuPartyStatusMember);
+INCLUDE_DATA(menuPartyStatusParam);
+INCLUDE_DATA(menuResetPartyStatusUnreadD);
+INCLUDE_DATA(menuPartyStatusCursorBlink);
+INCLUDE_DATA(menuBattlePartyStatusBuf);
+INCLUDE_DATA(menuFacilityPartyStatusBuf);
+INCLUDE_DATA(menuResetPartyMoveStatusBufB);
+INCLUDE_DATA(menuBattlePartyStatus);
+INCLUDE_DATA(menuPartyPanels);
+INCLUDE_DATA(menuSetPartyStatusShownBuf);
+INCLUDE_DATA(lit_F78_08c11e50);
+INCLUDE_DATA(lit_F16_08c11e54);
+INCLUDE_DATA(lit_F1p46_08c11e58);
+INCLUDE_DATA(lit_F0p73_08c11e5c);
+INCLUDE_DATA(lit_F60_08c11e60);
+INCLUDE_DATA(lit_F44_08c11e64);
+
 INCLUDE_ASM(menuDrawFacilityPartyStatus);
 INCLUDE_ASM(menuResetBattlePartyStatus);
 INCLUDE_ASM(menuResetBattlePartyStatusProc);
@@ -457,6 +523,11 @@ INCLUDE_ASM(evtSelectWaitPartyMovesProc);
 
 INCLUDE_ASM(evtSelectWaitPartyMoves);
 INCLUDE_ASM(menuSetPartyStatusShownWait);
+INCLUDE_DATA(btlCmdMenuFormationWork);
+INCLUDE_DATA(menuPartyStatusProcShown);
+INCLUDE_DATA(D_08CEB9A4);
+INCLUDE_DATA(cmpSkillMemberId);
+
 INCLUDE_ASM(menuInitBattlePartyStatus);
 
 #ifdef NON_MATCHING
@@ -510,6 +581,15 @@ INCLUDE_ASM(menuResetFacilityPartyStatus);
 #endif
 
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
+
+INCLUDE_DATA(menuPartyMoveStatusLayout);
+INCLUDE_DATA(lit_F64_08c11e68);
+INCLUDE_DATA(lit_F16_08c11e6c);
+INCLUDE_DATA(lit_F1p46_08c11e70);
+INCLUDE_DATA(lit_F0p73_08c11e74);
+INCLUDE_DATA(lit_F60_08c11e78);
+INCLUDE_DATA(lit_F44_08c11e7c);
+INCLUDE_DATA(lit_F78_08c11e80);
 
 #ifdef NON_MATCHING
 /* 28 real diffs: initialization bound and first draw-loop cursor scheduling; 20 float relocations */
@@ -672,7 +752,27 @@ settle:
 INCLUDE_ASM(menuDrawPartyMoveStatus);
 #endif
 
+INCLUDE_DATA(lit_F16_08c11e84);
+INCLUDE_DATA(lit_F8_08c11e88);
+INCLUDE_DATA(lit_F7_08c11e8c);
+INCLUDE_DATA(lit_F11_08c11e90);
+INCLUDE_DATA(lit_F48_08c11e94);
+
 INCLUDE_ASM(menuDrawStatusNumber);
+
+INCLUDE_DATA(menuBattleStatusLayout);
+INCLUDE_DATA(lit_JtblDrawBattlePartyStatus_08bfaa20);
+INCLUDE_DATA(D_08BFAA38);
+INCLUDE_DATA(lit_F78_08c11e98);
+INCLUDE_DATA(lit_F16_08c11e9c);
+INCLUDE_DATA(lit_F1p46_08c11ea0);
+INCLUDE_DATA(lit_F0p73_08c11ea4);
+INCLUDE_DATA(lit_F60_08c11ea8);
+INCLUDE_DATA(lit_F44_08c11eac);
+INCLUDE_DATA(lit_F32_08c11eb0);
+INCLUDE_DATA(lit_F160_08c11eb4);
+INCLUDE_DATA(lit_F128_08c11eb8);
+INCLUDE_DATA(lit_F96_08c11ebc);
 
 #ifdef NON_MATCHING
 /* command mark jump table needs a data unit; party record selection and register allocation (932 words differ) */
@@ -894,6 +994,14 @@ updateBlink:
 INCLUDE_ASM(menuDrawBattlePartyStatus);
 #endif
 
+INCLUDE_DATA(lit_F72_08c11ec0);
+INCLUDE_DATA(lit_F16_08c11ec4);
+INCLUDE_DATA(lit_F70_08c11ec8);
+INCLUDE_DATA(lit_F7_08c11ecc);
+INCLUDE_DATA(lit_F11_08c11ed0);
+INCLUDE_DATA(lit_F88_08c11ed4);
+INCLUDE_DATA(lit_F8_08c11ed8);
+
 INCLUDE_ASM(menuDrawGauge);
 INCLUDE_ASM(menuDrawPartyHpSp);
 
@@ -908,6 +1016,9 @@ INCLUDE_ASM(cmpSkillClearMove);
 #endif
 
 INCLUDE_ASM(cmpSkillInitMemberCursor);
+
+INCLUDE_DATA(cmpSkillDrawFlag);
+INCLUDE_DATA(cmpSkillMove);
 
 void cmpSkillClearDrawFlag(void)
 {
@@ -926,6 +1037,20 @@ void cmpSetSkillWinShown(s32 a1)
 {
     cmpSkillWinShown = a1;
 }
+
+INCLUDE_DATA(lit_F201_08c11edc);
+INCLUDE_DATA(lit_F18_08c11ee0);
+INCLUDE_DATA(lit_F16_08c11ee4);
+INCLUDE_DATA(lit_F48_08c11ee8);
+INCLUDE_DATA(lit_F19_08c11eec);
+INCLUDE_DATA(lit_F85_08c11ef0);
+INCLUDE_DATA(lit_F176_08c11ef4);
+INCLUDE_DATA(lit_F40_08c11ef8);
+INCLUDE_DATA(lit_F177_08c11efc);
+INCLUDE_DATA(lit_F38_08c11f00);
+INCLUDE_DATA(lit_F82_08c11f04);
+INCLUDE_DATA(lit_F32_08c11f08);
+INCLUDE_DATA(lit_F56_08c11f0c);
 
 #ifdef NON_MATCHING
 /* 2 real diffs: swapped color argument moves at the second rectangle draw; also float-pool relocations */
@@ -962,8 +1087,15 @@ s32 cmpSkillMoveUpdate(s32 unused)
     return menuMoveUpdate(unused, &cmpSkillMove);
 }
 
+INCLUDE_DATA(cmpSkillModeFlash);
+INCLUDE_DATA(D_08CEBC3C);
+
 INCLUDE_ASM(cmpSkillUpdateModeList);
 INCLUDE_ASM(cmpSkillDrawPanel);
+INCLUDE_DATA(D_08CEBC40);
+INCLUDE_DATA(cmpConfigWork);
+INCLUDE_DATA(D_08CEBC48);
+
 INCLUDE_ASM(cmpConfigResetWork);
 INCLUDE_ASM(cmpConfigApplyBgm);
 
@@ -1026,6 +1158,12 @@ static inline s32 cmpConfigStepDown(s32 *setting, s32 limit)
     *setting = limit;
     return old;
 }
+
+INCLUDE_DATA(lit_JtblConfigUpdateInput_08bfaac4);
+INCLUDE_DATA(lit_JtblConfigUpdateInput_08bfaaf0);
+INCLUDE_DATA(D_08CEBC74);
+INCLUDE_DATA(D_08CEBC7C);
+INCLUDE_DATA(cmpConfigWin);
 
 #ifdef NON_MATCHING
 /* two jump tables in a non-data unit, plus branch/reload scheduling (584 words differ; size 578 vs 607) */
@@ -1276,8 +1414,23 @@ updateStreamVolume:
 INCLUDE_ASM(cmpConfigUpdateInput);
 #endif
 
+INCLUDE_DATA(cmpConfigDrawOptionBoxValueB);
+INCLUDE_DATA(lit_F4_08c11f10);
+INCLUDE_DATA(lit_F8_08c11f14);
+
 INCLUDE_ASM(cmpConfigDrawOptionBox);
+INCLUDE_DATA(lit_F16_08c11f18);
+INCLUDE_DATA(lit_F112_08c11f1c);
+INCLUDE_DATA(lit_F24_08c11f20);
+INCLUDE_DATA(lit_F40_08c11f24);
+INCLUDE_DATA(lit_F32_08c11f28);
+INCLUDE_DATA(lit_F4_08c11f2c);
+INCLUDE_DATA(lit_F8_08c11f30);
+
 INCLUDE_ASM(cmpConfigDrawOptionBar);
+
+INCLUDE_DATA(cmpSystemOptionTexts);
+INCLUDE_DATA(cmpConfigDrawOptionsInitB);
 
 void cmpConfigDrawOptions(void)
 {
@@ -1355,6 +1508,8 @@ void cmpCardFreePicture(void)
     drawFreePicture(cmpCardPictureId);
 }
 
+INCLUDE_DATA(cmpCardPictureDirty);
+
 void cmpSetCardPictureDirty(void)
 {
     cmpCardPictureDirty = 1;
@@ -1368,6 +1523,12 @@ void cmpCardLoadPictureIdNop(s32 a1)
 }
 
 INCLUDE_ASM(cmpItemDrawRow);
+INCLUDE_DATA(cmpItemListCursor);
+INCLUDE_DATA(cmpItemMove);
+INCLUDE_DATA(cmpCardMove);
+INCLUDE_DATA(cmpCardPictureId);
+INCLUDE_DATA(cmpItemTabWork);
+
 INCLUDE_ASM(cmpItemDrawList);
 
 s32 cmpItemDrawListRet1(s32 a1, s32 a2)
@@ -1380,8 +1541,26 @@ INCLUDE_ASM(cmpItemDrawCursor);
 INCLUDE_ASM(cmpCardUpdatePreviewProc);
 INCLUDE_ASM(cmpCardUpdatePreviewInit);
 INCLUDE_ASM(cmpCardUpdatePreview);
+INCLUDE_DATA(lit_JtblFuncIs08888a28_08bfac54);
+
 INCLUDE_ASM(cmpDrawItemWinProc);
+INCLUDE_DATA(D_08BFAD00);
+INCLUDE_DATA(lit_JtblDrawItemWin_08bfad90);
+INCLUDE_DATA(lit_F104_08c11f34);
+INCLUDE_DATA(lit_F64_08c11f38);
+INCLUDE_DATA(lit_F32_08c11f3c);
+INCLUDE_DATA(lit_F16_08c11f40);
+INCLUDE_DATA(lit_F134_08c11f44);
+INCLUDE_DATA(lit_F48_08c11f48);
+
 INCLUDE_ASM(cmpDrawItemWin);
+INCLUDE_DATA(lit_JtblValuableUpdateList_08bfae3c);
+
 INCLUDE_ASM(cmpValuableUpdateList);
+INCLUDE_DATA(lit_F464_08c11f4c);
+INCLUDE_DATA(lit_F224_08c11f50);
+INCLUDE_DATA(lit_F252_08c11f54);
+INCLUDE_DATA(lit_F192_08c11f58);
+
 INCLUDE_ASM(cmpValuableDrawList);
 INCLUDE_ASM(cmpItemInitWin);

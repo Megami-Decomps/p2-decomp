@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| duplicated alpha shifts and saved color registers | Compute the HP percentage before assigning alpha in the HP arm, and assign alpha again in the other arm. In both arms, set the sprite color first and copy it into the bar endpoint color; reversing that assignment in one arm merged a move and swapped the saved registers. | menuDrawPartyMoveStatusDraw |
 | shared digit conversion with `nop` in the call delay slot | Write the digit conversion and its full draw in each label arm. GCC merged the identical call suffix after the two arms had set different conversion arguments. Joining the count first let it instead use the delay slot to move the argument on both paths. | btlDrawTargetInfo |
 | `movn` for a saturated flash coefficient | Bind the ramp's phase offset before branching, narrow the chosen coefficient into a byte local, and store the opacity product before dividing. The phase offset filled the ramp branch's delay slot and the clamp emitted a conditional move instead of branching to a reused full-opacity color. | btlDrawTargetInfo |
 | halfword quad stores followed by color stores | Keep the shared narrowed Y offsets in halfword locals, assign XYZ by vertex, and assign the four colors last in reverse vertex order. This recovered both quad blocks, including a color store in each draw call's delay slot. | btlDrawTargetInfo |

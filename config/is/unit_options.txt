@@ -18,3 +18,4 @@ field/fldAutoMap data
 debug/dbgMenu data
 field/fldGroup data
 effect/efcBloodyHoneymoon data
+menu/menuPartyStatus data
