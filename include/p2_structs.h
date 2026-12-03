@@ -12268,7 +12268,7 @@ typedef struct evtAtexFile_tag {  /* loaded atex file: lw +4 total, lh +8 record
 
 typedef struct evtInitAtexListWorkB_tag {
     u16 id;
-    u16 flag;
+    s16 flag;
     evtAtexFile_t *block;
     s32 size;  /* block bytes: memcpy length, heapLeft -= size */
     s16 *data;  /* script position: frame header {s16 step (words), s16 count, pad}, records from +8 */
@@ -22361,10 +22361,10 @@ typedef struct criGetContentsFileInfoWorkE_tag {
 #endif
 
 typedef struct evtAtexLoadDoneWork_tag {
-    u8 state;  /* 2 */
+    s8 state;  /* 2 */
     u8 pad_1[0x1];
-    u16 id;  /* 2 */
-    s32 data;  /* 3 */
+    s16 id;  /* 2 */
+    evtAtexFile_t *data;  /* 3 */
 } evtAtexLoadDoneWork_t;  /* 0x8 */
 
 #ifndef P2_EP

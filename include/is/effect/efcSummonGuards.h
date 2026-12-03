@@ -41,13 +41,13 @@ extern efcExplosiveGetawayHit_t efcExplosiveGetawayHitTable[128];
 extern u32 efcChillDrillHitTable[3];
 typedef struct efcExplosiveGetawayPools_tag {
     utlPool_t move;
-    u8 moveElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    u8 moveElemData[0x10];
     utlPool_t hit;
-    u8 hitElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    u8 hitElemData[0x10];
     utlPool_t particle;
-    u8 particleElemData[32 * sizeof(efcGetawayParticle_t) - sizeof(utlPoolElem_t)];
+    u8 particleElemData[0x2F8];
     utlPool_t camera;
-    u8 cameraElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    u8 cameraElemData[0x10];
     u8 drawFlags;
 } efcExplosiveGetawayPools_t;  /* 0x38c */
 
