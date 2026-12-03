@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
@@ -765,22 +766,44 @@ evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);
 #endif
 
+static inline __attribute__((always_inline)) void fldQueueHitScript(evtFadePair_t *script, void *hit, u8 kind)
+{
+    evtFadeWork_t *work = evtFadeWork;
+    s32 count = work->buf[work->workBufIndex];
+    s32 id;
+
+    if (script == NULL) {
+        return;
+    }
+    if (((script->w[0].b[1] >> kind) ^ 1) & 1) {
+        return;
+    }
+    if (script->w[0].b[2] == 0) {
+        return;
+    }
+    id = script->w[0].b[0];
+    if (id == 255 || id >= scrSetProcFlagGet() || count == 3) {
+        return;
+    }
+    work->buf[work->workBufIndex] = count + 1;
+    work->scriptsPtr[work->workBufIndex][count] = script;
+    work->scriptsBuf[work->workBufIndex][count] = hit;
+}
+
 #ifdef NON_MATCHING
-/* 65 of 182 words differ: box min/max as if (p0 <= p1) matches; remaining: local script=&seg->d8 null test, (mask>>a4)&1 is srav/xori/andi in retail, a4 re-andi'd, evtFadeWork load before s-reg saves */
+/* 5 register/scheduling diffs: Z register at final X/Z gate and two reversed independent height loads */
 s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkB_t *seg;
-    evtFadeWork_t *work;
     s16 *p0;
     s16 *p1;
     s32 minX;
     s32 maxX;
     s32 minZ;
     s32 maxZ;
+    s32 z;
     s32 y;
-    s32 n;
-    s32 id;
-    evtFadePair_t *script;
+    s32 upperY;
 
     for (seg = evtFadeWork->head1[a5].next; seg != NULL; seg = seg->next) {
         if (seg->flag) {
@@ -802,33 +825,45 @@ s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
             minZ = (s16)(p1[2] - 64);
             maxZ = (s16)(p0[2] + 64);
         }
-        if (!(((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
-            && !(a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)
-            && !(a2[0] >= minX && a2[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+        if ((((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
+            || (a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+            goto height;
+        }
+        if (a2[0] < minX || a2[0] > maxX) {
             continue;
         }
+        z = a2[2];
+        if (z < minZ || z > maxZ) {
+            continue;
+        }
+        upperY = p0[1];
         y = a2[1];
-        if (p0[1] < y || y < p0[1] - 170 || p1[1] < y || y < p1[1] - 170) {
+        if (y <= upperY) {
+            goto lowerHeight;
+        }
+        continue;
+
+height:
+        y = a2[1];
+        upperY = p0[1];
+        if (y > upperY) {
+            continue;
+        }
+lowerHeight:
+        if (y < upperY - 170 || p1[1] < y || y < p1[1] - 170) {
             continue;
         }
         if (!fldObjCheckHitInRangeProc(a1, a2, p0, p1, a3, 0)) {
             continue;
         }
-        work = evtFadeWork;
-        n = work->buf[work->workBufIndex];
-        script = &seg->d8;
-        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
-            id = script->w[0].b[0];
-            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
-                work->buf[work->workBufIndex] = n + 1;
-                work->scriptsPtr[work->workBufIndex][n] = script;
-                work->scriptsBuf[work->workBufIndex][n] = seg;
-            }
-        }
-        seg->flag = 1;
-        return 1;
+        goto selected;
     }
     return 0;
+
+selected:
+    fldQueueHitScript(&seg->d8, seg, a4);
+    seg->flag = 1;
+    return 1;
 }
 #else
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);

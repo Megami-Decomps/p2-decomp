@@ -6,6 +6,8 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| andi after a hit test inside a scan | Jump out of the scan to the inlined accepted-hit handler, rather than handling and returning inside the loop. This kept the handler's byte-argument truncation after the hit call; inside the loop GCC hoisted it to the loop header. | dbgEditorMoveCharaRunTableProcId0 |
+| duplicated lh/lh/slt at entry to a height check | Assign the two height snapshots in opposite orders in the two entry paths before jumping to the shared lower-bound check. The same snapshot order merged both upper-bound tests and removed the cold copy. | dbgEditorMoveCharaRunTableProcId0 |
 | lw before counter stores, bnez after them | Snapshot a prompt's change flag before updating the counters, then pass that flag to the inlined prompt update. This restored the early flag load without combining the later mode/argument halfword comparisons into one word load. | bjUpdateBetInput |
 | addiu after movement-direction test | In a fixed-size pointer table walk, read `*it` and put `++it` in the loop test. Advancing at the load moved the cursor increment before the direction check, while the test form kept the increment at the shared store tail. | bjUpdateBetInput |
 | sltiu, bnez (atlas row selection) | Write the signed UV bias and row as assignments in both arms, starting with the high-index arm. Defaults followed by a low-index override inverted the branch and kept the zero-bias arm in the main path. | menuDrawStatusIcon |
