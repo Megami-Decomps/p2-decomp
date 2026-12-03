@@ -621,7 +621,7 @@ INCLUDE_ASM(mmpAnalyzeInit);
 INCLUDE_DATA(lit_JtblAnalyzeDrawContractFrame_08bfb3c0);
 
 #ifdef NON_MATCHING
-/* 274 of 242 words differ: retest */
+/* 3 real diffs: arrow guard swaps v0 and v1; also jump-table symbols and HI16 pairing */
 void mmpAnalyzeDraw(void)
 {
     if (mmpAnalyzeDrawOn == 0) {
@@ -641,6 +641,18 @@ void mmpAnalyzeDraw(void)
             menuDrawTexture(0x1B, mmpAnalyzeBlock.mmpAnalyzePicture, (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzePictureMove.y >> 16), -1);
         }
         break;
+    case 6:
+        mmpAnalyzeDrawDemonFrames();
+        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
+        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
+        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
+        if (mmpAnalyzeArrowsOn != 0) {
+            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge);
+            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge);
+            mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 0;
+            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
+        }
+        break;
     case 2:
         mmpAnalyzeDrawPersonaFrames();
         stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 1);
@@ -652,8 +664,8 @@ void mmpAnalyzeDraw(void)
         if (mmpAnalyzeArrowsOn != 0) {
             menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge);
             menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge);
-            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
             mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 0;
+            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
         }
         break;
     case 3:
@@ -674,18 +686,6 @@ void mmpAnalyzeDraw(void)
         mmpAnalyzeDrawContractFrame();
         menuDialogDraw(0x11);
         mmpAnalyzeDrawContractList();
-        break;
-    case 6:
-        mmpAnalyzeDrawDemonFrames();
-        stsDrawStatusCardFull(0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16), 0, 0);
-        stsDrawStatusParams(0, 0x17, (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16), (s16)(mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16));
-        stsDrawStatusPersonality(0x17, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 0, 0);
-        if (mmpAnalyzeArrowsOn != 0) {
-            menuDrawSideArrow(0x1B, 0, 356, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge);
-            menuDrawSideArrow(0x1B, 1, 454, 24, 0, mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge);
-            mmpAnalyzeBlock.mmpAnalyzeArrowRightNudge = 0;
-            mmpAnalyzeBlock.mmpAnalyzeArrowLeftNudge = 0;
-        }
         break;
     case 7:
         mmpAnalyzeDrawDemonFrames();
