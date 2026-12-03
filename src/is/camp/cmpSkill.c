@@ -1,13 +1,25 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlMain.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpConsumable.h"
 #include "camp/cmpSkill.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -202,33 +214,32 @@ INCLUDE_ASM(comGetItemCatPrefixCalc);
 INCLUDE_ASM(menuGetTextColor);
 
 #ifdef NON_MATCHING
-/* 21 of 52 words differ: float literal relocs (lit_F16/lit_F80 vs .rodata.cst4) plus branch sense (retail falls through to flags>=9 with -128/16 defaults) and f14 load placement; tried if/else, defaults-then-override, shared size var */
+/* 14 real positional diffs: width literal load is scheduled after the UV conversions and shared by the special-icon path; 2 float relocation diffs */
 s32 menuDrawStatusIcon(u8 flags, u32 a2, s32 a3, s32 a4)
 {
     s32 color = 0;
     s32 col;
     s32 row;
-    f32 u;
-    f32 v;
-    f32 size;
+    f32 u, v, size;
 
     if (flags) {
         color = menuTextColorTable[flags & 0xF];
-        col = -128;
-        row = 16;
-        if (flags < 9) {
+        if (flags >= 9) {
+            col = -128;
+            row = 16;
+        } else {
             col = 0;
             row = 0;
         }
         col = col + flags * 16 - 16;
-        if (flags == 29) {
-            size = 16.0f;
-            u = 80.0f;
-            v = size;
-        } else {
-            size = 16.0f;
+        if (flags != 29) {
             u = col;
+            size = 16.0f;
             v = row;
+        } else {
+            v = 16.0f;
+            u = 80.0f;
+            size = v;
         }
         drawCmdCreateSprite(58, a2, -1, u, v, size, size, a3, a4);
     }
