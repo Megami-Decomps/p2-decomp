@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
@@ -1359,7 +1360,167 @@ INCLUDE_ASM(casSlotMainLoop);
 INCLUDE_ASM(casSlotMain);
 INCLUDE_ASM(casHelpFree);
 INCLUDE_ASM(casHelpInit);
+
+#ifdef NON_MATCHING
+/* literal pools in asm-backed unit and draw/branch scheduling (825 positional words differ; 911 vs 909 words) */
+drawCmd_t *casHelpDraw(void)
+{
+    casHelpWork_t *help = casHelpWork;
+    casHelpInitTable_t *tab;
+    u32 layer = help->layer;
+    u32 tabLayer, panelLayer;
+    s32 timer, phase, blink, glow, state, i, arrowTimer, arrowX;
+    u32 color, lineColors[2];
+    f32 panelX, panelY;
+    s16 y, right;
+
+    timer = help->blinkTimer + 1;
+    help->blinkTimer = timer;
+    if (timer >= 720) {
+        help->blinkTimer = 0;
+    }
+    phase = help->blinkTimer % 60;
+    if (phase < 30) {
+        blink = phase * 100 / 30;
+    } else {
+        blink = 100 - (phase * 100 - 3000) / 30;
+    }
+    color = (u32)(help->percent * 22440 / 10000) << 24;
+    menuDrawRect(layer, 0, 0, 480, 272, color, color, color, color);
+
+    if (casHelpWork->state == 0 || casHelpWork->state == 5) {
+        drawCmdCreateSprite(casGetTexture(6), layer, -1, 136.0f, 0.0f, 40.0f, 16.0f, 12.0f, 249.0f);
+        drawCmdCreateSpriteDstAlpha(casGetTexture(6), layer, ((u32)(blink * 255 / 100) << 24) | 0xFFFFFF,
+                                    136.0f, 0.0f, 40.0f, 16.0f, 12.0f, 249.0f);
+    }
+    help = casHelpWork;
+    state = help->state;
+    if (state == 0) {
+        return drawCmdCreateSprite(casGetTexture(1), layer, -1, 168.0f, 144.0f, 32.0f, 16.0f, 51.0f, 249.0f);
+    }
+    if (state == 5) {
+        drawCmdCreateSprite(casGetTexture(1), layer, -1, 200.0f, 112.0f, 40.0f, 16.0f, 51.0f, 249.0f);
+        help = casHelpWork;
+    }
+
+    timer = help->blinkTimer % 60;
+    tabLayer = help->layer;
+    tab = help->initTable;
+    if (timer < 30) {
+        glow = timer * 75 / 30 + 25;
+    } else {
+        glow = 100 - (timer * 75 - 2250) / 30;
+    }
+    for (i = 0; i < help->count; i++, tab++) {
+        if (i != help->cursor) {
+            drawCmdCreateSpriteDstAlpha(help->valueC, tabLayer, 0x7F585858, 0.0f, 0.0f, 255.0f, 20.0f,
+                                        tab->posX, tab->x);
+            fontDrawStrDrawB(tab->text, (s16)(s32)(tab->posX + 27.0f), (s16)(s32)(tab->x + 3.0f),
+                             14, 14, tabLayer, 0xFF525252, -1, 20);
+        }
+        help = casHelpWork;
+    }
+    if (help->cursor != -1) {
+        tab = &help->initTable[help->cursor];
+        drawCmdCreateSpriteDstAlpha(help->valueC, tabLayer, 0x7F797979, 0.0f, 0.0f, 255.0f, 20.0f, tab->posX, tab->x);
+        drawCmdCreateSpriteDstAlpha(casHelpWork->valueE, tabLayer, 0x33FFFFFF, 0.0f, 0.0f, 255.0f, 20.0f, tab->posX, tab->x);
+        drawCmdCreateSpriteDstAlpha(casHelpWork->valueD, tabLayer, 0x7FFFFFFF, 0.0f, 0.0f, 255.0f, 20.0f, tab->posX, tab->x);
+        drawCmdCreateSpriteDstAlpha(casHelpWork->valueD, tabLayer, ((u32)(glow * 255 / 100) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 255.0f, 20.0f, tab->posX, tab->x);
+        if (casHelpWork->state != 11) {
+            fontDrawStrDrawB(tab->text, (s16)(s32)(tab->posX + 27.0f), (s16)(s32)(tab->x + 3.0f),
+                             14, 14, tabLayer, 0xFFA0A0A0, -1, 20);
+        } else {
+            u32 slideLayer = casHelpWork->layer;
+            for (i = 0; i != 2; i++) {
+                casHelpSlide_t *slide;
+                help = casHelpWork;
+                slide = &help->slide[i];
+                fontDrawStrSpaced(help->initTable[slide->index].text, (s16)(s32)slide->x, (s16)(s32)slide->y,
+                                  14, 14, slideLayer, 0xFFA0A0A0, -1, 20, 1, 40, 295);
+            }
+        }
+    }
+
+    help = casHelpWork;
+    arrowTimer = help->arrowTimer[0];
+    if (arrowTimer == 1 || arrowTimer == 3) {
+        arrowX = 18;
+    } else {
+        arrowX = arrowTimer == 2 ? 17 : 19;
+    }
+    if (help->cursor != 0) {
+        f32 x = arrowX;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+        help = casHelpWork;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(blink * help->panelPercent * 255 / 20000) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+    } else {
+        drawCmdCreateSpriteDstAlpha(help->valueG, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 16.0f, 16.0f, (f32)arrowX, 50.0f);
+    }
+    help = casHelpWork;
+    arrowTimer = help->arrowTimer[1];
+    if (arrowTimer == 1 || arrowTimer == 3) {
+        arrowX = 304;
+    } else {
+        arrowX = arrowTimer == 2 ? 305 : 303;
+    }
+    if (help->cursor != help->count - 1) {
+        f32 x = arrowX;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                    16.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+        help = casHelpWork;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(blink * help->panelPercent * 255 / 20000) << 24) | 0xFFFFFF,
+                                    16.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+    } else {
+        drawCmdCreateSpriteDstAlpha(help->valueG, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                    16.0f, 0.0f, 16.0f, 16.0f, (f32)arrowX, 50.0f);
+    }
+
+    color = (u32)(casHelpWork->percent * 255 / 100) << 24;
+    lineColors[0] = color | 0x191919;
+    lineColors[1] = color | 0x0C0C0C;
+    for (y = 0; y != 272; y++) {
+        color = lineColors[y & 1];
+        menuDrawLineDstAlpha(layer, 0, y, 480, y, color, color);
+    }
+    help = casHelpWork;
+    panelX = help->panelX;
+    panelY = help->panelY;
+    panelLayer = help->layer;
+    menuDrawRect(panelLayer, (s16)(s32)panelX, (s16)(s32)panelY, 480, 137,
+                 0x995B5B5B, 0x99FFFFFF, 0x995B5B5B, 0x99FFFFFF);
+    right = (s16)(s32)(panelX + 480.0f);
+    for (i = 0; i != 137; i++) {
+        y = (s16)(s32)(panelY + (f32)i);
+        color = i & 1 ? 0xFF212121 : 0xFF101010;
+        menuDrawLineDstAlpha(panelLayer, (s16)(s32)(panelX + 0.0f), y, right, y, color, color);
+    }
+    drawCmdCreateSprite(casHelpWork->valueF, panelLayer, 0x7F000000, 0.0f, 0.0f, 460.0f, 130.0f,
+                        panelX + 10.0f, panelY + 3.0f);
+    help = casHelpWork;
+    if (help->cursor != -1 && help->panelX == 0.0f) {
+        char *text = help->init[help->cursor].count[help->page];
+        help->pageText = text;
+        fontDrawStrDrawB(text, (s16)(s32)(panelX + D_08C127AC), (s16)(s32)(panelY + 12.0f),
+                         14, 19, panelLayer, -1, -1, 156);
+        menuDrawWaitIcon(panelLayer, 428, 196, -1, 0xFF939393);
+    }
+    help = casHelpWork;
+    fontDrawStrDrawB(casHelpTitleTable[help->index], 23, 14, 14, 14, layer,
+                     ((u32)(help->percent * 255 / 100) << 24) | 0x5EF9, -1, 20);
+    help = casHelpWork;
+    fontDrawStrDrawB(casHelpTitleTable[help->index], 23, 14, 14, 14, layer,
+                     ((u32)(help->percent * 12750 / 10000) << 24) | 0x5EF9, -1, 20);
+    help = casHelpWork;
+    return drawCmdCreateSprite(help->pictures, layer, ((u32)(help->bgPercent * 255 / 100) << 24) | 0xFFFFFF,
+                               0.0f, 0.0f, 165.0f, 139.0f, 315.0f, 132.0f);
+}
+#else
 INCLUDE_ASM(casHelpDraw);
+#endif
 
 #ifdef NON_MATCHING
 /* Switch table and float pools in non-data unit; block layout and scheduling (1149 words differ) */

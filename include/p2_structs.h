@@ -3762,7 +3762,7 @@ typedef struct mapWork8CECCE4P54Rec_tag {  /* element of casHelpWork_t.pad_54 */
 } mapWork8CECCE4P54Rec_t;  /* 0x20 */
 
 typedef struct casHelpInit_tag {  /* element of casHelpWork_t.field_154 */
-    s32 title;  /* 2 */
+    char *title;  /* 2 */
     char **count;  /* 2 */
 } casHelpInit_t;  /* 0x8 */
 
@@ -3774,7 +3774,7 @@ typedef struct casHelpInitTable_tag {
     float speed;
     s32 delay;
     u8 pad_18[0x4];
-    s32 text;  /* 2 */
+    char *text;  /* 2 */
 } casHelpInitTable_t;  /* 0x20 */
 
 typedef struct {
@@ -3822,7 +3822,7 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     float panelSpeed;  /* 22 */
     s32 panelDelay;  /* 14 */
     u8 pad_178[0x4];
-    s32 pageText;  /* 2 */
+    char *pageText;  /* 2 */
     union {
         struct {
             s32 slides;  /* 6 */

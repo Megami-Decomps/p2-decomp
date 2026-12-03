@@ -181,7 +181,7 @@ extern u8 casSlotRollSpinValueD[6];
 extern u8 casSlotRollSpinBufB[54];
 extern s32 casSlotMainLoopBufD[23];
 extern s32 casSlotMainLoopBufE[19];
-extern u8 casHelpTitleTable[16];
+extern char *casHelpTitleTable[4];
 extern u8 casHelpPageTable[16];
 extern f32 mapInitViewValueB[3];
 extern u8 mapBgFileTable[280];
