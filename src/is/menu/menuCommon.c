@@ -104,29 +104,29 @@ INCLUDE_DATA(menuLineRec);
 INCLUDE_ASM(menuDrawLineDstAlpha);
 
 #ifdef NON_MATCHING
-/* 10 of 30 words differ: nonmatch 10: scheduling only; v[1].x store issues early (a2 ready at entry), retail stores it after v[0].z; y1-before-x1 swaps the addu pair instead of the seh pair; pseudocode store order and an initializer (stores pad) do not fit */
+/* 6 real diffs: narrowing and coordinate store scheduling */
 void menuDrawLineDstAlphaDraw(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, s32 a7, s32 a8, s32 a9)
 {
     GuVertexCV16 v[4];
-    s16 x1 = a4 + a2;
-    s16 y1 = a5 + a3;
+    s16 x1 = a2 + a4;
+    s16 y1 = a3 + a5;
 
     v[0].color = a6;
+    v[1].color = a7;
+    v[2].color = a8;
+    v[3].color = a9;
     v[0].x = a2;
     v[0].y = y1;
     v[0].z = 0;
-    v[1].color = a7;
-    v[1].x = a2;
     v[1].y = a3;
     v[1].z = 0;
-    v[2].color = a8;
     v[2].x = x1;
     v[2].y = y1;
     v[2].z = 0;
-    v[3].color = a9;
     v[3].x = x1;
     v[3].y = a3;
     v[3].z = 0;
+    v[1].x = a2;
     drawCmdAllocLayer(index, v);
 }
 #else
