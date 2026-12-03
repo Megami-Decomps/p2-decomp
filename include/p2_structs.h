@@ -35518,8 +35518,7 @@ typedef struct fldCmdTableWorkG_tag {
 
 typedef struct fldCmdMUKIDIRWork_tag {
     s32 node;  /* 2 */
-    u8 kind;  /* 2 */
-    u8 pad_5[0x3];
+    u32 kind;  /* 2 */
 } fldCmdMUKIDIRWork_t;  /* 0x8 */
 
 typedef struct fldCmdKAGESIZEWork_tag {

@@ -474,8 +474,6 @@ INCLUDE_ASM(fldCmd_FREE2CHRSET);
 INCLUDE_ASM(fldCmd_EVENTOFF);
 INCLUDE_ASM(fldCmd_MUKIRESET);
 
-#ifdef NON_MATCHING
-/* 3 of 33 words differ: retest */
 void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
 {
     s32 node = a1->node;
@@ -491,9 +489,6 @@ void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
         *a2 = 3;
     }
 }
-#else
-INCLUDE_ASM(fldCmd_MUKIDIR);
-#endif
 
 INCLUDE_ASM(fldCmd_MUKIDIR8);
 
