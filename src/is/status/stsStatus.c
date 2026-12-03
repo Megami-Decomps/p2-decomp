@@ -32,19 +32,20 @@ void stsDrawStatusBasicPreNop(void)
 }
 
 #ifdef NON_MATCHING
-/* Float literal pools, block layout and register allocation (781 words differ, 19 words longer) */
+/* 696 real diffs: block layout, scheduling and saved registers; one aligned literal relocation */
 void stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32 alpha)
 {
     u32 opacity = (u32)alpha << 24;
     u32 barColor = opacity | 0x27E072;
     u32 maxColor = opacity | 0x524DF7;
     u32 white;
-    u32 id;
+    s16 id;
     s32 exp;
     s32 element;
     u32 level;
-    s16 nameX;
-    s16 nameY;
+    s32 nameX;
+    s32 nameY;
+    s16 textY;
     s32 levelY;
     char *arcana;
 
@@ -69,19 +70,14 @@ void stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32
 
     nameX = x + 0x38;
     nameY = y + 1;
-    if (kind != 0) {
-        char *name = datGetName(2, id);
-
-        white = opacity | 0xFFFFFF;
-        fontDrawStr(name, nameX, nameY, 14, 19, layer, white, -1, 255);
-        arcana = datGetName(19, datGetArcana(id, 1));
-        goto drawArcana;
-    }
-    if (id >= 0xA0) {
+    if (kind != 0)
+        goto personaName;
+    if ((u16)id >= 0xA0) {
         char *name = datGetName(5, id - 0xA0);
 
         white = opacity | 0xFFFFFF;
-        fontDrawStr(name, nameX, nameY, 14, 19, layer, white, -1, 255);
+        textY = nameY;
+        fontDrawStr(name, nameX, textY, 14, 19, layer, white, -1, 255);
         if (!frmCheckSpecialId(id)) {
             goto enemyArcana;
         }
@@ -89,21 +85,21 @@ void stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32
         char *name = datGetName(0, id);
 
         white = opacity | 0xFFFFFF;
-        fontDrawStr(name, nameX, nameY, 14, 19, layer, white, -1, 255);
+        textY = nameY;
+        fontDrawStr(name, nameX, textY, 14, 19, layer, white, -1, 255);
         if (!frmCheckSpecialId(id)) {
             goto enemyArcana;
         }
     }
-    fontDrawStr(datGetName(21, 11), x + 0x125, nameY, 14, 19, layer, white, -1, 255);
-    levelY = y + 22;
-    menuDrawDigitsColor(level, layer, x + 0x47, levelY, white);
-    goto drawEnemy;
+    fontDrawStr(datGetName(21, 11), x + 0x125, textY, 14, 19, layer, white, -1, 255);
+    goto drawLevel;
 
 enemyArcana:
     arcana = datGetName(19, datGetArcana(id, 0));
     white = opacity | 0xFFFFFF;
 drawArcana:
-    fontDrawStr(arcana, x + 0x102, nameY, 14, 19, layer, white, -1, 255);
+    fontDrawStr(arcana, x + 0x102, textY, 14, 19, layer, white, -1, 255);
+drawLevel:
     levelY = y + 22;
     menuDrawDigitsColor(level, layer, x + 0x47, levelY, white);
     if (kind == 0) {
@@ -111,7 +107,7 @@ drawArcana:
     }
 
     {
-        s16 rankX = x + 0x9D;
+        s32 rankX = x + 0x9D;
         s32 rank;
         s32 charIndex;
         s32 barX, barY;
@@ -152,24 +148,32 @@ drawArcana:
     drawExp:
         barY = y + 24;
         barX = x + 0xD8;
-        for (table = 0; table < 2; table++) {
-            u32 i;
+        table = 0;
+        do {
+            if (table != 0)
+                goto findInStock;
+            count = itemGetPersonaCarryMax();
+            entry = sysGameWork.table;
+        searchTable:
+            if (count != 0) {
+                u32 i = 0;
 
-            if (table == 0) {
-                count = itemGetPersonaCarryMax();
-                entry = sysGameWork.table;
-            } else {
-                count = itemGetPersonaStockMax();
-                entry = sysGameWork.sysGameRecTable;
+                do {
+                    if ((entry->flags & 1) && (entry->id & 0xFFF) == charIndex) {
+                        nextRank = (u8)(entry->statusUnitFlags + 1);
+                        goto foundRank;
+                    }
+                    entry++;
+                } while (++i < count);
             }
-            for (i = 0; i < count; i++, entry++) {
-                if ((entry->flags & 1) && (entry->id & 0xFFF) == charIndex) {
-                    nextRank = (u8)(entry->statusUnitFlags + 1);
-                    goto foundRank;
-                }
-            }
-        }
+        } while (++table < 2);
         nextRank = 0;
+        goto foundRank;
+
+    findInStock:
+        count = itemGetPersonaStockMax();
+        entry = sysGameWork.sysGameRecTable;
+        goto searchTable;
 
     foundRank:
         if ((s8)stsStatusUnit[unit].statusUnitFlags < 8) {
@@ -274,6 +278,17 @@ drawEnemy:
         drawContract:
             drawCmdCreateSprite(0x6E, layer, white, 0.0f, 0.0f, 38.0f, 14.0f, rightX + 0x162, y + 0x7D);
         }
+    }
+    return;
+
+personaName: {
+        char *name = datGetName(2, id);
+
+        white = opacity | 0xFFFFFF;
+        textY = nameY;
+        fontDrawStr(name, nameX, textY, 14, 19, layer, white, -1, 255);
+        arcana = datGetName(19, datGetArcana(id, 1));
+        goto drawArcana;
     }
 }
 #else
