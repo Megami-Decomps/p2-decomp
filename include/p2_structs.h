@@ -1022,8 +1022,13 @@ typedef struct btlFusionWork_tag {
 #ifndef P2_EP
 typedef struct sysGameWork_tag {
     s32 modeId; /* 0x0 sysModeCurrent stored by IS 088211d0 (EP same), compared with mode ids 0 field, 1 event, 3 */
-    u8 autoMapOwner; /* 0x4 2fn r/w set to -1 on reset */
-    u8 value; /* 0x5 1fn w EP 0x4 set to -1 on reset */
+    union {
+        struct {
+            u8 autoMapOwner; /* 0x4 set to -1 on reset */
+            u8 value; /* 0x5 set to -1 on reset */
+        };
+        u8 autoMapOwners[2];
+    };
     u8 pad_6[0x1];
     u8 word; /* 0x7 2fn r/w EP 0x4 set to -1 on reset */
     u8 autoMap[10240]; /* 0x8 0fn memset 0x2800 in Game_ResetState 088544a4 */
@@ -4171,8 +4176,13 @@ typedef struct fldMapEvents_tag {  /* IS ptr 8e9311c; also the 0x28 byte floor r
     u16 w;  /* 3 */
     u16 h;  /* 2 */
     u16 flagId;      /* 0x4 fldGetFloorInfo: sysGameWork flag bit; set means go to nextFloor */
-    u8 nextFloor;    /* 0x6 */
-    u8 pad_7;
+    union {
+        struct {
+            u8 nextFloor;    /* 0x6 */
+            u8 pad_7;
+        };
+        u16 nextFloorFlags;  /* low 15 bits are a floor record index */
+    };
     u8 pad_8[0x4];
     s32 indexB;  /* 2 */
     s32 index;  /* 2 */
@@ -11029,8 +11039,7 @@ typedef struct fldMapWork_tag {    /* fldMapWork; allocated 0x9a00, 0xd5c30 or t
     u8 unused[0x2000];
     u8 primBuf[0x1fa8];
     u16 sceneCount[44];
-    u8 setupFloorBuf;
-    u8 setupFloorBufUnused[0x11ff];
+    u8 setupFloorBuf[0x1200];
     u16 cells[0x2400];              /* x + y * fldMapCellWidth */
     u8 objFrameData[0x41eb0];
     fldMapObj_t cellObjs[3072];     /* x + y * width */
@@ -24268,7 +24277,7 @@ typedef struct sndSeFade_tag {
 /* prim list header passed to fldSetPrimPtrNopV, two per list (indexed by fldWarpFadeIndex) */
 typedef struct fldPrimList_tag {
     s32 value;
-    s32 buf;
+    void *buf;
     s32 valueB;
     s32 valueC;
     s32 valueD;

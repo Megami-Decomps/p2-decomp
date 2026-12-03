@@ -741,7 +741,7 @@ extern s32 fldLoadMapFlagD;
 extern u8 cmbMoveActive[4];
 extern s32 cmbEffectKind;
 extern u8 cmbPlayerBusy[4];
-extern s32 mapTileAttrBase[3];
+extern u8 *mapTileAttrBase[3];
 extern s32 fldLoadMapValueE;
 extern s8 fldPlayerTurnReq[4];
 extern s32 cmbEventReq;

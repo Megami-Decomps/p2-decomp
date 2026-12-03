@@ -1,6 +1,11 @@
 #include "common.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -8,13 +13,16 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/libm/libm.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline u32 fldSetupFloorFlagSet(u16 id)
+{
+    return sysGameWork.flags[id >> 5] & (1U << (id & 31));
+}
 
 INCLUDE_ASM(fldAllocMapWork);
 
@@ -1006,7 +1014,414 @@ INCLUDE_ASM(fldUpdateSceneUpdate);
 INCLUDE_ASM(fldUpdatePlayerPos);
 INCLUDE_ASM(fldUpdatePlayerTile);
 INCLUDE_ASM(fldInitPlayer);
+
+#ifdef NON_MATCHING
+/* branch layout, scheduling and register allocation (1073 words differ) */
+void fldSetupFloor(u32 mode)
+{
+    s32 room;
+    fldMapEvents_t *events;
+    u8 part;
+    s32 i;
+    s32 j;
+    s32 order;
+    s32 prevPart;
+    u8 map;
+    u8 kind;
+    VECTOR pos;
+    SVECTOR rot;
+    const s32 *turn;
+
+    cmbPlayerSprPos.cmbPlayerSprFlags = 0;
+    cmbExitPending = 0;
+    sysModeFieldFlag[0] = 0;
+    cmbExitPendingFlag[0] = 0;
+    fldSetupFloorFlagB = 0;
+    cmbPlayerBusy[0] = 0;
+    cmbBattleReq[0] = 0;
+    sysGameWork.setupFloorState = 0;
+    if (mode == 0) {
+        sysGameWork.poisonSteps = 0;
+        sysGameWork.spRegenSteps = 0;
+        sysGameWork.tickSteps = 0;
+        sysGameWork.slideDirTableCount = 0;
+        sysGameWork.hitTileY = 0;
+        sysGameWork.hitTileX = 0;
+        sysGameWork.setupFloorValue = 0;
+        sysGameWork.setupFloorValueB = 0;
+        goto resetEncounter;
+    }
+    if (mode == 3) {
+resetEncounter:
+        fldLocation.sysBattleArea = 0;
+        fldLocation.encCount = 0;
+        fldLocation.encAreaSetIndex = -1;
+    }
+    room = mapGetRoomId();
+    fldCurMapHdr.floors = fldMapHdr->floors;
+    mapTileAttrBase[0] = (u8 *)fldMapHdr;
+    fldCurMapHdr.hdr = fldMapHdr;
+    {
+        s8 x = fldLocation.x;
+        if (cmbGetMapFileFlag() != 0 && x == -1) {
+            u16 target = room;
+            s16 linked = mapGetRoomLink(target, mapExitNo);
+            s32 floor = fldCurMapHdr.hdr->layerCount - 1;
+            u32 layer;
+            if (linked >= 0) {
+                room = linked;
+                target = linked;
+            }
+            for (layer = 0; layer < (u32)fldCurMapHdr.hdr->layerCount; layer++, floor--) {
+                s32 height;
+                s32 width;
+                s32 y;
+                s32 row;
+                events = &fldCurMapHdr.floors[layer];
+                height = events->h * 2;
+                fldMapEvents = events;
+                width = events->w * 2;
+                for (y = 0, row = 0; y < height; y++, row += 96) {
+                    s32 x;
+                    for (x = 0; x < width; x++) {
+                        s32 cell = fldFloorData->cell[fldCurMapHdr.hdr->layerCount - floor - 1][x + row] & 0x1F;
+                        if (cell != 0 && target == (u16)(cell + mapGetBgGridSizeGet(fldLocation.map, floor) - 1)) {
+                            fldLocation.floor = floor;
+                            goto foundFloor;
+                        }
+                    }
+                }
+            }
+        }
+    }
+foundFloor:
+    part = fldCurMapHdr.hdr->floorEntry[fldLocation.floor];
+    events = &fldCurMapHdr.floors[part];
+    while (fldSetupFloorFlagSet(events->flagId)) {
+        part = events->nextFloor;
+        events = &fldCurMapHdr.floors[part];
+    }
+    fldLocation.field_2 = part;
+    events = &fldCurMapHdr.floors[(u8)fldLocation.field_2];
+    fldMapEvents = events;
+    if (FLD_MAP_LINK_IS_OFFSET(events->cmbExit)) {
+        events->cmbExit = FLD_MAP_LINK_FROM_PTR(mapTileAttrBase[0] + events->cmbExit);
+        events = fldMapEvents;
+    }
+    if (FLD_MAP_LINK_IS_OFFSET(events->valueD)) {
+        events->valueD = FLD_MAP_LINK_FROM_PTR(mapTileAttrBase[0] + events->valueD);
+    }
+    if (FLD_MAP_LINK_IS_OFFSET(events->hdr)) {
+        events->hdr = FLD_MAP_LINK_FROM_PTR(mapTileAttrBase[0] + events->hdr);
+    }
+    if (FLD_MAP_LINK_IS_OFFSET(events->rooms)) {
+        events->rooms = FLD_MAP_LINK_FROM_PTR(mapTileAttrBase[0] + events->rooms);
+    }
+    {
+        s8 x = fldLocation.x;
+        if (cmbGetMapFileFlag() != 0 && x == -1) {
+            const u16 *blocks = (const u16 *)((const u8 *)fldMapHdr + fldMapEvents->indexB);
+            const u16 *tiles = (const u16 *)((const u8 *)fldMapHdr + fldMapEvents->index);
+            s32 height = fldMapEvents->h * 2;
+            s32 width = fldMapEvents->w * 2;
+            u16 target = room;
+            s32 floor = fldLocation.floor;
+            u16 exitTile = mapExitNo + 0x38;
+            s32 x;
+            s32 y;
+            s32 row;
+            for (y = 0, row = 0; y < height; y++, row += 96) {
+                const u16 *tile = tiles + y * width;
+                for (x = 0; x < width; x++, tile++) {
+                    s32 cell = fldFloorData->cell[fldCurMapHdr.hdr->layerCount - floor - 1][x + row] & 0x1F;
+                    if (cell != 0 && target == (u16)(cell + mapGetBgGridSizeGet(fldLocation.map, floor) - 1) && (u8)*tile == exitTile) {
+                        goto placePlayer;
+                    }
+                }
+            }
+            for (y = 0, row = 0; y < height; y++, row += 96) {
+                const u16 *tile = tiles + y * width;
+                for (x = 0; x < width; x++, tile++) {
+                    s32 cell = fldFloorData->cell[fldCurMapHdr.hdr->layerCount - floor - 1][x + row] & 0x1F;
+                    if (cell != 0 && target == (u16)(cell + mapGetBgGridSizeGet(fldLocation.map, floor) - 1) && (u8)*tile == 0x38) {
+                        goto placePlayer;
+                    }
+                }
+            }
+            goto placedPlayer;
+placePlayer:
+            {
+                u32 side = blocks[(y / 2) * (width / 2) + x / 2] >> 8;
+                fldLocation.x = x;
+                fldLocation.y = y;
+                switch (side) {
+                case 0:
+                    fldLocation.dir = 4;
+                    fldLocation.x = x;
+                    fldLocation.y = y + 1;
+                    break;
+                case 0xC0:
+                    fldLocation.dir = 2;
+                    fldLocation.x = x + 1;
+                    fldLocation.y = y;
+                    break;
+                case 0x40:
+                    fldLocation.dir = 6;
+                    fldLocation.x = x - 1;
+                    fldLocation.y = y;
+                    break;
+                case 0x80:
+                    fldLocation.x = x;
+                    fldLocation.y = y - 1;
+                    fldLocation.dir = 0;
+                    break;
+                }
+                fldLocation.field_48 = fldLocation.dir;
+                cmbPlayerSprPos.fldPlayerDir = fldLocation.dir;
+            }
+        }
+    }
+placedPlayer:
+    {
+        u16 w = fldMapEvents->w;
+        u16 h = fldMapEvents->h;
+        u8 width = (u8)w * 2;
+        u8 height = (u8)h * 2;
+        s32 x = fldLocation.x;
+        s32 y = fldLocation.y;
+        fldLocation.field_5 = w;
+        x = x > 0 ? x : 0;
+        y = y > 0 ? y : 0;
+        fldMapBitsStride = ((width & 7) != 0) + (width >> 3);
+        fldLocation.x = x < width ? x : 0;
+        fldLocation.y = y < height ? y : 0;
+        fldLocation.field_6 = h;
+        fldLocation.cellWidth = width;
+        fldLocation.cellHeight = height;
+        bcopy((const u8 *)fldMapHdr + fldMapEvents->indexB, fldMapWork->setupFloorBuf, (u8)w * (u8)h * 2);
+        bcopy((const u8 *)fldMapHdr + fldMapEvents->index, fldMapWork->cells, fldLocation.cellWidth * fldLocation.cellHeight * 2);
+    }
+    for (i = 1; i < 16; i++) {
+        fldSetupFloorValueC[i] = 0xFF;
+        fldSetupFloorBufJ[i] = 0xFF;
+    }
+    order = 0;
+    for (i = 0; i < 16; i++, order++) {
+        part = fldCurMapHdr.hdr->floorEntry[i];
+        if (part != 0xFF) {
+            fldSetupFloorBufJ[part] = i;
+            events = &fldCurMapHdr.floors[part];
+            fldSetupFloorValueC[part] = order;
+            if (events->flagId != 0xFFFF) {
+                do {
+                    s32 alternate = events->nextFloorFlags & 0x7FFF;
+                    events = &fldCurMapHdr.floors[alternate];
+                    fldSetupFloorBufJ[alternate] = i;
+                    if ((s16)events->nextFloorFlags >= 0) {
+                        order++;
+                    }
+                    fldSetupFloorValueC[alternate] = order;
+                } while (events->flagId != 0xFFFF && fldSetupFloorFlagSet(events->flagId));
+            }
+        }
+    }
+    map = fldLocation.map;
+    fldLocation.field_a = i;
+    if (map == 5 && (sysGameWork.flags[8] & 0x40000000)) {
+        goto privateMapBuf;
+    }
+    kind = fldMapFloorKind[map];
+    if (kind == 0xFF) {
+privateMapBuf:
+        fldLocation.fldCurMapBuf = fldLocation.fldMapBufStorage;
+        fldSetupFloorValueD[0] = 0;
+        if (sysGameWork.word != fldLocation.map) {
+            sysGameWork.word = fldLocation.map;
+            memset(fldLocation.fldMapBufStorage, 0, sizeof(fldLocation.fldMapBufStorage));
+        }
+    } else if (kind >= 0x80) {
+        fldLocation.fldCurMapBuf = sysGameWork.autoMap;
+        fldSetupFloorValueD[0] = fldSetupFloorBufG[kind & 0x7F];
+    } else if (fldLocation.sndEventSoundOn != 0) {
+        if (fldLocation.field_2488 != map) {
+            if ((u8)(map - 0x27) < 6) {
+                fldLocation.fldCurMapBuf = (u8 *)fldTempMapBuf;
+                memset(fldTempMapBuf, 0, sizeof(fldTempMapBuf));
+            }
+            fldLocation.field_2488 = fldLocation.map;
+        } else if ((u8)(map - 0x27) < 6) {
+            fldLocation.fldCurMapBuf = (u8 *)fldTempMapBuf;
+        }
+        fldSetupFloorValueD[0] = 0;
+    } else {
+        s32 offset = fldSetupFloorBufF[kind];
+        u8 owner = sysGameWork.autoMapOwners[kind];
+        fldLocation.fldCurMapBuf = sysGameWork.autoMap;
+        fldSetupFloorValueD[0] = offset;
+        if (map != owner) {
+            if (owner == 2 || owner == 29) {
+                if (map == 2 || map == 29) {
+                    goto selectedMapBuf;
+                }
+            } else if (owner == 15 || owner == 36) {
+                if (map == 15 || map == 36) {
+                    goto selectedMapBuf;
+                }
+            } else if (owner == 30 || owner == 37) {
+                if (map == 30 || map == 37) {
+                    goto selectedMapBuf;
+                }
+            } else if (owner == 8 || owner == 24) {
+                if (map == 8 || map == 24) {
+                    goto selectedMapBuf;
+                }
+            }
+            sysGameWork.autoMapOwners[kind] = map;
+            memset(fldLocation.fldCurMapBuf + offset, 0, fldSetupFloorBufE[kind]);
+        }
+    }
+selectedMapBuf:
+    map = fldLocation.map;
+    if (map == 11) {
+        goto scanAttr;
+    }
+    if (map == 19) {
+        goto scanAttr;
+    }
+    if (map == 35) {
+        goto scanAttr;
+    }
+    if (map == 5) {
+        goto scanAttr;
+    }
+    if (map == 6) {
+        goto scanAttr;
+    }
+    if (map != 7) {
+        goto sizeFloorParts;
+    }
+scanAttr:
+    {
+        s32 width = fldLocation.cellWidth;
+        s32 height = fldLocation.cellHeight;
+        u16 *attrs = (u16 *)((u8 *)fldMapHdr + fldMapEvents->cellInfo);
+        s32 roomAttr;
+        for (i = 0; i < height; i++) {
+            for (j = 0; j < width; j++) {
+                roomAttr = (attrs[i * width + j] >> 6) & 0x7F;
+                if (roomAttr != 0) {
+                    goto fillAttr;
+                }
+            }
+        }
+        goto sizeFloorParts;
+fillAttr:
+        for (i = 0; i < fldLocation.cellHeight; i++) {
+            for (j = 0; j < fldLocation.cellWidth; j++) {
+                u16 *attr = &attrs[i * fldLocation.cellWidth + j];
+                if (((*attr >> 6) & 0x7F) == 0) {
+                    *attr |= roomAttr << 6;
+                }
+            }
+        }
+    }
+sizeFloorParts:
+    for (i = 0; i < 16; i++) {
+        if (fldSetupFloorValueC[i] != 0xFF) {
+            events = &fldCurMapHdr.floors[i];
+            fldFloorPartSize[i] = (((events->w * 2) + 7) >> 3) * events->h * 2;
+        }
+    }
+    for (prevPart = 0; prevPart < 16; prevPart++) {
+        if (fldSetupFloorValueC[prevPart] == 0) {
+            break;
+        }
+    }
+    fldFloorPartOffset[prevPart] = 0;
+    for (order = 1; order < 16; order++) {
+        if (fldSetupFloorValueC[order] != 0xFF) {
+            for (i = 0; i < 16; i++) {
+                if (fldSetupFloorValueC[i] == order) {
+                    break;
+                }
+            }
+            fldFloorPartOffset[i] = fldFloorPartOffset[prevPart] + fldFloorPartSize[prevPart];
+            prevPart = i;
+        }
+    }
+    part = fldCurMapHdr.hdr->floorEntry[fldLocation.floor];
+    events = &fldCurMapHdr.floors[part];
+    while (fldSetupFloorFlagSet(events->flagId)) {
+        part = events->nextFloor;
+        events = &fldCurMapHdr.floors[part];
+    }
+    fldMapBits = fldLocation.fldCurMapBuf + fldSetupFloorValueD[0] + fldFloorPartOffset[part];
+    fldLocation.visit.offset = fldSetupFloorValueD[0];
+    fldLocation.visit.flags = fldSetupFloorValueC;
+    fldLocation.visit.partSize = fldFloorPartSize;
+    fldLocation.visit.partOffset = fldFloorPartOffset;
+    if (mode < 2) {
+        s32 x = fldLocation.x;
+        s32 y = fldLocation.y;
+        fldInitPlayer(x * 256 - (x < 1 ? 0x7F : 0x80), 0, (y >= 0 ? 0x7F : 0x80) - y * 256);
+    } else if (mode - 2 < 3) {
+        fldInitPlayer(fldLocation.field_c, 0, fldLocation.field_14);
+    }
+    fldWarpFadePrims0[1].buf = fldSetupFloorBufW;
+    cmbPrimsWork[1].buf = fldMapWork->primBuf;
+    fldWarpFadeParams[1].buf = fldSetupFloorBufU;
+    fldMapNameBuf[0].value = 6;
+    fldMapNameBuf[1].buf = fldSetupFloorBufS;
+    fldWarpFadePrims0[0].value = 4;
+    fldWarpMesBuf[1].buf = fldSetupFloorBufQ;
+    fldWarpFadePrims1[1].buf = fldSetupFloorBufO;
+    fldWarpFadeRecs[1].buf = fldSetupFloorBufM;
+    fldWarpFadePrims0[0].buf = fldSetupFloorBufV;
+    fldWarpFadeParams[0].buf = fldSetupFloorBufT;
+    fldMapNameBuf[0].buf = fldSetupFloorBufR;
+    fldWarpMesBuf[0].buf = fldSetupFloorBufP;
+    fldWarpFadePrims1[0].buf = fldSetupFloorBufN;
+    fldWarpMesBuf[0].value = 2;
+    fldWarpFadeParams[0].value = 2;
+    fldWarpFadePrims1[0].value = 1;
+    fldWarpFadeRecs[0].value = 1;
+    cmbPrimsWork[0].value = 11;
+    fldWarpFadeRecs[0].buf = fldSetupFloorBufL;
+    fldWarpFadePrims0[1].value = 4;
+    cmbPrimsWork[0].buf = fldMapWork;
+    cmbPrimsWork[1].value = 11;
+    fldWarpFadeParams[1].value = 2;
+    fldMapNameBuf[1].value = 6;
+    fldWarpMesBuf[1].value = 2;
+    fldWarpFadePrims1[1].value = 1;
+    fldWarpFadeRecs[1].value = 1;
+    pos.vx = 0;
+    pos.vy = 0;
+    pos.vz = 0;
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = 0;
+    fldObjCalcMatrix(&fldSprBuf, NULL, &pos, &rot);
+    fldObjCalcMatrix(&fldCoordBuf, &fldSprBuf.coord2, &pos, &rot);
+    fldObjCalcMatrix(&fldFloorCoord, &fldCoordBuf.coord2, &pos, &rot);
+    turn = fldSetupFloorBufH[(sysGameWork.inventoryFlags >> 3) & 1];
+    fldPlayerTurnStep = 0x55;
+    fldPlayerTurnTarget[0] = (cmbPlayerSprPos.fldPlayerDir << 9) & 0xFFF;
+    fldPlayerTurned[0] = 1;
+    fldPlayerTurnReq[0] = 0;
+    fldPlayerTurnHold[0] = 0;
+    fldPlayerTurnCount[0] = 0;
+    D_08E93E14[3] = turn[3];
+    fldTurnSign = 0;
+    fldTurnAngle = 0;
+    D_08E93E14[0] = turn[0];
+    D_08E93E14[1] = turn[1];
+    D_08E93E14[2] = turn[2];
+}
+#else
 INCLUDE_ASM(fldSetupFloor);
+#endif
+
 INCLUDE_ASM(fldTimerStart);
 INCLUDE_ASM(fldLoadMapObjs);
 INCLUDE_ASM(fldChangeFloor);
