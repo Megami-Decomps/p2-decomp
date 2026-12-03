@@ -1,18 +1,32 @@
 #include "common.h"
 #include "battle/btlBg.h"
 #include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "dungeon/cmbMap.h"
+#include "event/evtScript.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/menuItem.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
+#include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
 #include "system/sysBoot.h"
+#include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) void fclInitModelIdentity(MATRIX *matrix)
@@ -463,7 +477,333 @@ void casPrizeSetupInit(void)
 
 INCLUDE_ASM(casMenuInit);
 INCLUDE_ASM(casCalcExchangeMax);
+
+#ifdef NON_MATCHING
+/* float/initializer pools and regalloc/scheduling (1535 words differ; -48 words) */
+void casCounterDraw(void)
+{
+    if ((u32)(casNextState - 3) < 2) {
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 431, 6, 1);
+    }
+    if (casPanelFlags & 0x100) {
+        u32 color;
+
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+    if (casPrizeShown) {
+        s32 x = casPrizeMove.x >> 16;
+        s32 y = casPrizeMove.y >> 16;
+        s32 kind = casPrizeKind;
+        s32 icon, ownedLabel, priceLabel, coinLabel, itemLabel;
+        f32 headerY, counterY;
+        s32 row, rowY, textY, iconY;
+        s32 total;
+
+        menuDrawFilledFrame(0x3B, x, y, 464, 17, 0xCA1E1AB9, 0xCA3C38D7);
+        menuDrawFilledFrame(0x3B, x, y + 19, 464, 104, 0xCA1E1AB9, 0xCA000000);
+        menuDrawLine(0x3B, x + 461, y + 20, x + 461, y + 123, 0xCA1E1AB9, 0xCA1E1AB9);
+        if (kind == 0 || kind == 3) {
+            menuDrawFilledFrame(0x3B, x, y + 125, 464, 37, 0xE607084F, 0xCA3C38D7);
+        } else {
+            menuDrawFilledFrame(0x3B, x, y + 125, 464, 19, 0xE607084F, 0xCA3C38D7);
+        }
+        icon = menuGetItemIconId(fldLocation.mmpAnalyzeRecBuf[casPrizeTop]);
+        ownedLabel = shopGetPictureSlotGet(8);
+        priceLabel = shopGetPictureSlotGet(8);
+        coinLabel = shopGetPictureSlotGet(8);
+        itemLabel = shopGetPictureSlotGet(8);
+        counterY = y + 2;
+        drawCmdCreateSprite(0x76, 0x3A, -1, 134.0f, 64.0f, 48.0f, 16.0f, x + 296, counterY);
+        headerY = y + 1;
+        drawCmdCreateSprite(ownedLabel, 0x3A, -1, 0.0f, 48.0f, 40.0f, 16.0f, x + 358, headerY);
+        drawCmdCreateSprite(priceLabel, 0x3A, -1, 40.0f, 48.0f, 48.0f, 16.0f, x + 410, headerY);
+        if (casPrizeKind == 0) {
+            drawCmdCreateSprite(coinLabel, 0x3A, -1, 232.0f, 16.0f, 48.0f, 16.0f, x + 59, headerY);
+        } else if (casPrizeKind == 3) {
+            drawCmdCreateSprite(itemLabel, 0x3A, -1, 232.0f, 48.0f, 48.0f, 16.0f, x + 67, headerY);
+        } else if (icon == 4 || icon == 6) {
+            drawCmdCreateSprite(0x76, 0x3A, -1, 176.0f, 80.0f, 56.0f, 16.0f, x + 56, headerY);
+            drawCmdCreateSprite(0x76, 0x3A, -1, 128.0f, 96.0f, 96.0f, 16.0f, x + 191, headerY);
+        } else if ((u32)(icon - 13) < 3) {
+            drawCmdCreateSprite(0x76, 0x3A, -1, 16.0f, 96.0f, 32.0f, 16.0f, x + 61, headerY);
+            drawCmdCreateSprite(0x76, 0x3A, -1, 80.0f, 80.0f, 48.0f, 16.0f, x + 185, headerY);
+            drawCmdCreateSprite(0x76, 0x3A, -1, 96.0f, 96.0f, 32.0f, 16.0f, x + 250, headerY);
+        } else {
+            drawCmdCreateSprite(0x76, 0x3A, -1, 0.0f, 80.0f, 32.0f, 16.0f, x + 67, headerY);
+            drawCmdCreateSprite(0x76, 0x3A, -1, 32.0f, 80.0f, 48.0f, 16.0f, x + 185, headerY);
+            drawCmdCreateSprite(0x76, 0x3A, -1, 192.0f, 16.0f, 32.0f, 16.0f, x + 249, counterY);
+        }
+        total = casPrizeCount;
+        if (total >= 7) {
+            s32 step = 0x280000 / (total - 6);
+            s32 offset = step * casPrizeTop >> 16;
+            s32 scrollY;
+
+            if (casPrizeTop + casPrizeCursor < total) {
+                scrollY = y + offset + 20;
+            } else {
+                scrollY = y + 60;
+            }
+            menuDrawRect(0x3B, x + 462, scrollY, 2, 63,
+                         0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
+        } else {
+            menuDrawRect(0x3B, x + 462, y + 20, 2, 103,
+                         0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
+        }
+        rowY = y + 23;
+        textY = y + 22;
+        iconY = y + 21;
+        for (row = 0; row < 6; ++row, rowY += 17, textY += 17, iconY += 17) {
+            s16 id, cost;
+            s32 color, rowMode;
+            s32 detailX = x + 413;
+            char *elements[20];
+            itemRec_t *item;
+            f32 textDrawY;
+
+            if (row >= casPrizeCount) {
+                break;
+            }
+            id = fldLocation.mmpAnalyzeRecBuf[casPrizeTop + row];
+            if (id == -1) {
+                break;
+            }
+            cost = datGetItemRec(id)->price / 10;
+            if ((s32)sysGameWork.delta >= cost) {
+                color = -1;
+                rowMode = 2;
+                if ((s32)sysGameWork.delta < (s32)(cost + casCoinCount)) {
+                    color = 0xFF105A2E;
+                    if (!shopGetPendingItemCount(id)) {
+                        color = 0xFF4B4B4B;
+                        rowMode = 1;
+                    }
+                }
+            } else {
+                color = 0xFF4B4B4B;
+                rowMode = 1;
+            }
+            if (row == casPrizeCursor) {
+                if (color == -1 || color == (s32)0xFF105A2E) {
+                    color = 0xFF27E072;
+                }
+                menuDrawPanelBg(0x39, x + 3, iconY, 456, 16, casCounterDrawFlagB, rowMode);
+                if (rowMode == 2) {
+                    shopDrawListArrows(0x2B, x + 413, rowY, 0);
+                }
+            }
+            menuDrawItemTypeIcon(id, 0x31, x + 5, iconY, color);
+            memcpy(elements, casCounterDrawTable, sizeof(elements));
+            item = &datItemRecs[id & 0xFFF];
+            icon = menuGetItemIconId(id);
+            textDrawY = textY;
+            if (casPrizeKind != 0 && casPrizeKind != 3) {
+                if (icon == 4 || icon == 6) {
+                    const itemRec_t *equipment = &datItemRecs[id];
+                    s32 i;
+                    s32 statX = x + 197;
+
+                    for (i = 0; i < 5; ++i, statX += 19) {
+                        s32 value = equipment->memberParam[i / 2] >> ((i % 2) * 4) & 15;
+
+                        if (value == 0) {
+                            drawCmdCreateSprite(0x2D, 0x31, color, 112.0f, 0.0f, 8.0f, 12.0f, statX, rowY);
+                        } else {
+                            menuDrawDigitsColor(value, 0x31, statX + 2, rowY, color);
+                        }
+                    }
+                } else if ((u32)(icon - 13) < 3) {
+                    s32 stat = item->statAdd2;
+                    s32 restriction;
+
+                    menuDrawDigitsColor(stat < 999 ? stat : 999, 0x31, x + 213, rowY, color);
+                    restriction = item->memberMask >> 6;
+                    if (restriction == 1 || restriction == 2) {
+                        fontDrawStr(datGetName(21, restriction + 12), x + 258, textY,
+                                    14, 14, 0x31, color, -1, 1);
+                    } else {
+                        drawCmdCreateSprite(0x2D, 0x31, color, 112.0f, 0.0f, 8.0f, 12.0f, x + 262, textDrawY);
+                    }
+                } else {
+                    s32 stat = item->statAdd0;
+
+                    menuDrawDigitsColor(stat < 999 ? stat : 999, 0x31, x + 217, rowY + 2, color);
+                    fontDrawStr(elements[item->index], x + 260, textY, 14, 14, 0x31, color, -1, 1);
+                }
+            }
+            if (id != -1) {
+                s32 owned = sysGetItemCount(id);
+
+                if ((u32)(id - 76) < 638) {
+                    owned += sysCountEquippedItem(id);
+                }
+                menuDrawAmount(owned, 0x31, x + 338, rowY, color);
+            }
+            menuDrawAmount(cost, 0x31, x + 409, rowY, color);
+            drawCmdCreateSprite(shopGetPictureSlotGet(0), 0x33, 0x24FFFFFF,
+                                0.0f, 0.0f, 44.0f, 14.0f, detailX, textDrawY);
+            if (shopGetPendingItemCount(id) != 0 || color == (s32)0xFF27E072) {
+                drawCmdCreateSprite(0x2D, 0x31, 0xFF27E072, 120.0f, 0.0f, 8.0f, 12.0f, x + 423, rowY);
+                menuDrawAmount(shopGetPendingItemCount(id), 0x31, x + 451, rowY, 0xFF27E072);
+            }
+            if (row == casPrizeCursor) {
+                char *name = NULL;
+
+                if (id < 0x1000) {
+                    name = datGetName(13, id & 0xFFF);
+                } else if (id < 0x2000) {
+                    name = datGetName(9, id & 0xFFF);
+                } else if (id < 0x3000) {
+                    name = datGetName(7, id & 0xFFF);
+                }
+                if (name != NULL) {
+                    fontDrawStr(name, x + 5, y + 127, 14, 14, 0x31, 0xCA07084F, -1, 65);
+                }
+            }
+        }
+        if (casNextState == 4) {
+            menuUpdateCursorBlink(&casCounterDrawFlagB);
+        } else {
+            casCounterDrawFlagB = 0;
+        }
+    }
+    if (casCoinShown) {
+        s32 x = casCoinMove.x >> 16;
+        s32 y = casCoinMove.y >> 16;
+        s32 title = shopGetPictureSlotGet(8);
+        s32 rate = shopGetPictureSlotGet(8);
+        s32 coins = shopGetPictureSlotGet(8);
+        s32 countBg = shopGetPictureSlotGet(1);
+        s32 countFrame = shopGetPictureSlotGet(1);
+        s32 digitOffsets[] = {0, 8, 16, 29, 37, 45, 58};
+        f32 labelY;
+        f32 countY;
+        f32 countX;
+        f32 phase;
+        s32 opacity;
+
+        menuDrawFilledFrame(0x3B, x, y, 464, 17, 0xCA1E1AB9, 0xCA3C38D7);
+        menuDrawFilledFrame(0x3B, x, y + 19, 464, 53, 0xCA1E1AB9, 0xCA000000);
+        menuDrawLine(0x3B, x + 461, y + 20, x + 461, y + 72, 0xCA1E1AB9, 0xCA1E1AB9);
+        menuDrawRect(0x3B, x + 462, y + 20, 2, 52, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
+        labelY = y + 1;
+        drawCmdCreateSprite(title, 0x39, -1, 192.0f, 32.0f, 32.0f, 16.0f, x + 67, labelY);
+        drawCmdCreateSprite(rate, 0x39, -1, 152.0f, 16.0f, 32.0f, 16.0f, x + 306, labelY);
+        drawCmdCreateSprite(coins, 0x39, -1, 224.0f, 32.0f, 56.0f, 16.0f, x + 386, labelY);
+        menuDrawItemIcon(2, 0x39, x + 5, y + 38, -1);
+        countY = y + 38;
+        fontDrawStr(casCounterStrTable, x + 25, y + 38, 14, 14, 0x39, -1, -1, 10);
+        drawCmdCreateSprite(0x31, 0x39, -1, 0.0f, 0.0f, 16.0f, 16.0f, x + 293, countY);
+        menuDrawAmount(100, 0x39, x + 338, y + 40, -1);
+        drawCmdCreateSprite(0x2D, 0x39, -1, 120.0f, 0.0f, 8.0f, 12.0f, x + 342, y + 40);
+        casDrawDigits(casCoinCount, 0x39, x + 440, y + 40);
+        shopDrawCountArrows(0x39, x - digitOffsets[casDigitCursor] + 439, y + 26);
+        countX = x + 370;
+        drawCmdCreateSprite(countFrame, 0x3A, -1, 0.0f, 16.0f, 88.0f, 16.0f, countX, countY);
+        if (sysGetFrameInterval() == 0) {
+            phase = (f32)((u32)sysTaskFrameCount % 60);
+        } else {
+            phase = (f32)((u32)sysTaskFrameCount % 30) * 2.0f;
+        }
+        if (phase <= 20.0f) {
+            opacity = phase * 5.0f;
+        } else {
+            opacity = (60.0f - phase) * 2.5f;
+        }
+        opacity = (opacity * 204) / 100;
+        drawCmdCreateSprite(countBg, 0x3A, 0xFF000000, 0.0f, 0.0f, 88.0f, 16.0f, countX, countY);
+        drawCmdCreateSprite(countBg, 0x3A, ((u32)opacity << 24) | 0xFFFFFF,
+                            0.0f, 0.0f, 88.0f, 16.0f, countX, countY);
+    }
+    menuDrawFacilityPartyStatus();
+    {
+        s32 arrows[] = {18, 19, 20};
+        u32 colors[] = {0xFF878787, 0xFF4CCEFF, 0xFF27E072, 0xFFB8B8B8, 0xFF2900FE};
+        s16 id = fldLocation.mmpAnalyzeRecBuf[casPrizeTop + casPrizeCursor];
+        u32 i;
+
+        if (casPrizeKind == 0 || casPrizeKind == 3 || !casPrizeShown) {
+            return;
+        }
+        for (i = 0; i < casMemberCount; ++i) {
+            s32 slots[2][8];
+            sysGameRec_t *member;
+            sysGameRec_t current, proposed, preview;
+            u32 x, y;
+            s32 icon, category;
+            s32 *slot;
+            s16 before, after;
+            s32 arrow;
+            u32 color;
+
+            menuGetPartyStatusPos(i, &x, &y);
+            memcpy(slots, casCounterDrawInitB, sizeof(slots));
+            icon = menuGetItemIconId(id);
+            if (icon == 7 || icon == 9 || icon == 10 || icon == 8 || icon == 11 || icon == 12) {
+                category = 0;
+            } else if ((u32)(icon - 13) < 3 || icon == 4 || icon == 6) {
+                category = 1;
+            } else {
+                category = 2;
+            }
+            member = &sysGameWork.member[D_08D078B4[i]];
+            if (category < 2) {
+                for (slot = slots[category]; *slot != -1; ++slot) {
+                    if (member->equip[*slot] == id) {
+                        break;
+                    }
+                }
+                if (*slot != -1 || member->equip[4] == id) {
+                    fontDrawEventStr(evtMesGetEntry(&shopMesTable, 12), x + 18, y + 22,
+                                     14, 14, 0x1C, colors[1], 0x1103, 3);
+                    continue;
+                }
+                if (sysPreviewMemberEquip(&preview, member, id) == 0) {
+                    stsPreviewPartyEquip(i, member->refreshMemberStatsCount, &current);
+                    before = current.battleStats[category];
+                    stsPreviewPartyEquip(i, id, &proposed);
+                    after = proposed.battleStats[category];
+                    if (after == before) {
+                        color = colors[3];
+                        arrow = 1;
+                    } else if (after <= before) {
+                        color = colors[4];
+                        arrow = 2;
+                    } else {
+                        color = colors[2];
+                        arrow = 0;
+                    }
+                    menuDrawAmount(before, 0x1C, x + 36, y + 24, -1);
+                    menuDrawAmount(after, 0x1C, x + 76, y + 24, color);
+                    drawCmdCreateSprite(0x2D, 0x1C, color, arrows[arrow] * 8, 0.0f, 8.0f, 12.0f,
+                                        (s32)(x + 36), (s32)(y + 24));
+                    continue;
+                }
+            }
+            fontDrawEventStr(evtMesGetEntry(&shopMesTable, 13), x + 12, y + 22,
+                             14, 14, 0x1C, colors[0], 0x1103, 4);
+        }
+    }
+}
+#else
 INCLUDE_ASM(casCounterDraw);
+#endif
+
 INCLUDE_ASM(casPrizeListUpdate);
 INCLUDE_ASM(casExchangeInput);
 INCLUDE_ASM(fclSummonBuildItemList);

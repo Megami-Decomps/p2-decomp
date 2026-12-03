@@ -23,7 +23,7 @@ void casPrizeListInit(void);
 void casPrizeSetupInit(void);
 s32 casMenuInit(void);
 s32 casCalcExchangeMax(void);
-s32 casCounterDraw(void);
+void casCounterDraw(void);
 s32 casPrizeListUpdate(void);
 s32 casExchangeInput(void);
 void fclSummonBuildItemList(void);
@@ -277,8 +277,8 @@ extern s32 *fclPersonaMutateEffectInitPtrB;
 extern s16 fclPersonaMutateEffectSprImage[6144];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 casCounterDrawInitB[64];
-extern u8 casCounterDrawTable[80];
+extern s32 casCounterDrawInitB[2][8];
+extern char *casCounterDrawTable[20];
 extern s32 fclSummonBuildTable[2];
 extern SVECTOR fclEffectDrawModelValueC[3];
 extern s32 fclPersonaStockListSrcs[2];

@@ -5719,7 +5719,7 @@ typedef struct btlCmdMenuWork_tag {
 
 /* Item table record, .data IS 08c6534c [1226] / EP 08ccdde0 [1377], indexed by item id & 0xfff. */
 typedef struct itemRec_tag {
-    u8 pad_0[4];
+    union { u8 pad_0[4]; s32 price; };
     u8 type;                    /* +4, read with (id & 0x7fff) */
     u8 index;
     s16 statAdd0;               /* added to unit stat word 30 */
