@@ -193,11 +193,12 @@ static inline __attribute__((always_inline)) void dbgDungeonNumber(s32 value, f3
 /* The debug font uses a single 8x8 tile for each character. */
 static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
 {
+    f32 tileSize = 8.0f;
     f32 u = 0.0f;
     f32 v = 0.0f;
-    s8 c = *text;
+    s8 c;
 
-    while (c != '\0') {
+    while ((c = *text) != '\0') {
         drawCmdCreateSpriteRecWork_t glyph;
         s32 index;
 
@@ -242,12 +243,11 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char 
         glyph.clut = 1;
         glyph.u = u;
         glyph.v = v;
-        glyph.w = 8.0f;
-        glyph.h = 8.0f;
+        glyph.w = tileSize;
+        glyph.h = tileSize;
         drawCmdCreateSpriteRec(&glyph, 0xFFFFFFFF, x, y);
         text++;
-        x += 8.0f;
-        c = *text;
+        x += tileSize;
     }
 }
 static inline __attribute__((always_inline)) void dbgEventBgDrawHex(char *text, u32 value, f32 x, f32 y)
@@ -846,7 +846,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3131 real positional diffs: f27 save and renderer layout; aligned through room glyph setup */
+/* 3119 real positional diffs: f27 save and renderer layout; arrow space tail recovered */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
