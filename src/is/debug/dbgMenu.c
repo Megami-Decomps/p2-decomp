@@ -852,14 +852,13 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3149 real positional diffs: missing f27 save; shifted room label and left-arrow entry */
+/* 3149 real positional diffs: missing f27 save and inlined renderer register allocation/layout */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
     s32 pos;
     s16 cursor[2];
     char text[4];
-    s32 rotated[4];
     s16 p0[2], p1[2], p2[2], p3[2];
 
     if (state == 0) {
@@ -876,9 +875,13 @@ void dbgEventBgUpdate(void)
                 dbgEventBgLoaded = 0;
             }
         }
-        dbgEventBgDrawText("PSP NEW  ", 204.0f, 116.0f);
-        dbgEventBgDrawText("PS  ORG  ", 204.0f, 124.0f);
-        dbgEventBgDrawText(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116));
+        {
+            drawCmdCreateSpriteRecWork_t glyph;
+
+            dbgEventBgDrawTextTo("PSP NEW  ", 204.0f, 116.0f, &glyph);
+            dbgEventBgDrawTextTo("PS  ORG  ", 204.0f, 124.0f, &glyph);
+            dbgEventBgDrawTextTo(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116), &glyph);
+        }
     } else if (state == 1) {
         s32 increment = sysPadCheckHeld(0x200) ? 16 : 1;
 
@@ -933,6 +936,7 @@ void dbgEventBgUpdate(void)
         dbgEventBgDrawText(">", 252.0f, 132.0f);
     } else {
         s32 movement[4] = {0, 0, 0, 0};
+        s32 rotated[4];
         s32 speed;
         s16 rotY;
         s32 held;
