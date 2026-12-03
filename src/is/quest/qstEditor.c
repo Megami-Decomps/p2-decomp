@@ -1083,10 +1083,13 @@ INCLUDE_ASM(qstFindPlaceInRoom);
 INCLUDE_ASM(qstDrawPlaceInfo);
 
 #ifdef NON_MATCHING
-/* jump table and float pools in non-data unit; case layout and scheduling (487 positional words differ, 585 vs 573 words) */
+/* 468 real positional diffs: panel/cursor case layout and register scheduling; float pool and jump table also need a data unit */
 void qstNpcPlaceDraw(void)
 {
     s32 showList;
+    qstPhaseBackup_t *phase;
+    qstPlace_t *place;
+    s32 npc;
 
     switch (qstNpcPlaceCurSub) {
     case 2:
@@ -1101,12 +1104,77 @@ void qstNpcPlaceDraw(void)
         /* fall through */
     default:
         showList = 1;
-        break;
+
+drawStrip:
+        menuStripDraw();
+        if (showList != 0) {
+            s32 shown = qstNpcPlaceListShown;
+            s32 opacity = qstNpcPlaceListPanel.alpha >> 16;
+            s32 x = qstNpcPlaceListPanel.x >> 16;
+            s32 y = qstNpcPlaceListPanel.y >> 16;
+
+            if (shown == 0) {
+                qstDrawNpcList((s32)0xDEADBEEF, 0, 0, 0);
+            } else {
+                qstDrawNpcList(0x20, x, y, opacity);
+            }
+        }
+        return;
+
+drawInfo: {
+        s32 opacity = qstNpcPlaceInfoPanel.alpha >> 16;
+        s32 x = qstNpcPlaceInfoPanel.x >> 16;
+        s32 y = qstNpcPlaceInfoPanel.y >> 16;
+        u8 backgroundAlpha = (u32)(opacity * 229) / 100;
+        u32 background = (u32)backgroundAlpha << 24;
+        u32 title = background | 0x3C38D7;
+        u32 frame = background | 0x1E1AB9;
+        u16 picture = phase->npc[npc].picture;
+        s16 contentY = y + 20;
+        s16 left, right, center, top, middle, bottom;
+        u8 spriteAlpha;
+        s32 image;
+
+        menuDrawRect(0x20, x, y, 145, 18, title, title, title, title);
+        menuDrawFrame(0x1F, x, y, 145, 18, frame);
+        menuDrawFrame(0x1F, x, contentY, 145, 145, frame);
+        menuDrawRect(0x20, x, contentY, 145, 145, background, background, background, background);
+        left = x + 39;
+        middle = y + 136;
+        center = x + 72;
+        top = y + 125;
+        right = x + 105;
+        spriteAlpha = (u32)(opacity * 255) / 100;
+        drawCmdCreateSprite(0xE4, 0x1E, ((u32)spriteAlpha << 24) | 0x080A75,
+                            32.0f, 16.0f, 48.0f, 16.0f, x + 49, y + 1);
+        bottom = y + 147;
+        menuDrawLine(0x20, left, middle, center, top, frame, frame);
+        menuDrawLine(0x20, center, top, right, middle, frame, frame);
+        menuDrawLine(0x20, right, middle, center, bottom, frame, frame);
+        menuDrawLine(0x20, center, bottom, left, middle, frame, frame);
+        image = qstFindNpcImage(picture);
+        if (image >= 0) {
+            qstDrawNpcImage(image, 0, x + 72, y + 136, 0x1C);
+        }
+        if (menuMesBandCheckActive() != 0 && menuMesBandCloseGet() == 0) {
+            fontDrawMesStr((char *)phase->npc[place->npc - 1].message,
+                           46, 200, 14, 14, 25, 0xFFFFFFFF, -1, 256);
+            qstDrawPlaceInfo(place->reaction, 1, -77);
+        }
+        goto drawDialog;
+    }
+
+drawDialog:
+        menuDialogDraw(12);
+    case 7:
+        showList = 0;
+        goto drawStrip;
+
     case 4:
         showList = 0;
         qstDrawNpcList(0x20, qstNpcPlaceNpcPanel.x >> 16, qstNpcPlaceNpcPanel.y >> 16,
                        qstNpcPlaceNpcPanel.alpha >> 16);
-        break;
+        goto drawStrip;
     case 5: {
         s32 opacity = qstNpcPlaceBoxPanel.alpha >> 16;
         u8 backgroundAlpha = (u32)(opacity * 229) / 100;
@@ -1164,107 +1232,43 @@ void qstNpcPlaceDraw(void)
         menuUpdateCursorBlink(&qstNpcPlaceReactFlash);
         showList = 0;
         fontDrawMesStr(qstNpcPlaceReactTexts[qstNpcPlaceReact], textX, infoY, 14, 14, 26, infoText, -1, 32);
-        break;
+        goto drawStrip;
     }
     case 6:
         qstDrawPlaceInfo(qstNpcPlaceReact, 0, 0);
         showList = 0;
         qstNpcPlaceDrawCursorNpc();
         menuDialogDraw(12);
-        break;
-    case 9: {
-        qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
-        qstPlace_t *place;
-        s32 npc;
+        goto drawStrip;
+    case 9:
+        phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
 
         if (qstNpcPlaceHover == 0 || qstNpcPlaceIndex == 0) {
             goto drawDialog;
         }
         place = &phase->place[qstNpcPlaceIndex - 1];
         npc = place->npc - 1;
-        if (qstNpcPlaceInfoShown == 0) {
-            goto previewReaction;
-        }
-        {
-            s32 opacity = qstNpcPlaceInfoPanel.alpha >> 16;
-            s32 x = qstNpcPlaceInfoPanel.x >> 16;
-            s32 y = qstNpcPlaceInfoPanel.y >> 16;
-            u8 backgroundAlpha = (u32)(opacity * 229) / 100;
-            u32 background = (u32)backgroundAlpha << 24;
-            u32 title = background | 0x3C38D7;
-            u32 frame = background | 0x1E1AB9;
-            u16 picture = phase->npc[npc].picture;
-            s16 contentY = y + 20;
-            s16 left, right, center, top, middle, bottom;
-            u8 spriteAlpha;
-            s32 image;
-
-            menuDrawRect(0x20, x, y, 145, 18, title, title, title, title);
-            menuDrawFrame(0x1F, x, y, 145, 18, frame);
-            menuDrawFrame(0x1F, x, contentY, 145, 145, frame);
-            menuDrawRect(0x20, x, contentY, 145, 145, background, background, background, background);
-            left = x + 39;
-            middle = y + 136;
-            center = x + 72;
-            top = y + 125;
-            right = x + 105;
-            spriteAlpha = (u32)(opacity * 255) / 100;
-            drawCmdCreateSprite(0xE4, 0x1E, ((u32)spriteAlpha << 24) | 0x080A75,
-                                32.0f, 16.0f, 48.0f, 16.0f, x + 49, y + 1);
-            bottom = y + 147;
-            menuDrawLine(0x20, left, middle, center, top, frame, frame);
-            menuDrawLine(0x20, center, top, right, middle, frame, frame);
-            menuDrawLine(0x20, right, middle, center, bottom, frame, frame);
-            menuDrawLine(0x20, center, bottom, left, middle, frame, frame);
-            image = qstFindNpcImage(picture);
-            if (image >= 0) {
-                qstDrawNpcImage(image, 0, x + 72, y + 136, 0x1C);
-            }
-            if (menuMesBandCheckActive() != 0 && menuMesBandCloseGet() == 0) {
-                fontDrawMesStr((char *)phase->npc[place->npc - 1].message,
-                               46, 200, 14, 14, 25, 0xFFFFFFFF, -1, 256);
-                qstDrawPlaceInfo(place->reaction, 1, -77);
-            }
-        }
-        goto drawDialog;
-    previewReaction:
+        if (qstNpcPlaceInfoShown != 0)
+            goto drawInfo;
         qstDrawPlaceInfo(place->reaction, 0, 0);
         menuDialogDraw(12);
         showList = 0;
-        break;
-    }
-    drawDialog:
-        menuDialogDraw(12);
-        /* fall through */
-    case 7:
-        showList = 0;
-        break;
+        goto drawStrip;
     case 8:
-        if (qstNpcPlaceDirDone[0] != 0) {
-            showList = 0;
-            qstNpcPlaceDrawCursorNpc();
-        } else {
-            qstDrawDirBoxDim(&qstNpcPlaceBoxPanel, 1, qstNpcPlaceDir);
-            qstDrawDirMarker(&qstNpcPlaceBoxPanel, ~qstNpcPlaceMarker, 2, qstNpcPlaceDir);
-            qstDrawPlaceInfo(qstNpcPlaceReact, 0, 0);
-            showList = 0;
-            qstNpcPlaceDrawCursorNpc();
-        }
-        break;
+        if (qstNpcPlaceDirDone[0] == 0)
+            goto drawDirection;
+        showList = 0;
+        qstNpcPlaceDrawCursorNpc();
+        goto drawStrip;
     }
-    menuStripDraw();
-    if (showList != 0) {
-        s32 shown = qstNpcPlaceListShown;
-        s32 opacity = qstNpcPlaceListPanel.alpha >> 16;
-        s32 x = qstNpcPlaceListPanel.x >> 16;
-        s32 y = qstNpcPlaceListPanel.y >> 16;
 
-        if (shown == 0) {
-            qstDrawNpcList((s32)0xDEADBEEF, 0, 0, 0);
-        } else {
-            qstDrawNpcList(0x20, x, y, opacity);
-        }
-    }
+drawDirection:
+    qstDrawDirBoxDim(&qstNpcPlaceBoxPanel, 1, qstNpcPlaceDir);
+    qstDrawDirMarker(&qstNpcPlaceBoxPanel, ~qstNpcPlaceMarker, 2, qstNpcPlaceDir);
+    qstDrawPlaceInfo(qstNpcPlaceReact, 0, 0);
+    showList = 0;
+    qstNpcPlaceDrawCursorNpc();
+    goto drawStrip;
 }
 #else
 INCLUDE_ASM(qstNpcPlaceDraw);
