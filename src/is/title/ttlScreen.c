@@ -231,18 +231,17 @@ INCLUDE_DATA(lit_F172_08c11980);
 INCLUDE_DATA(lit_F16_08c11984);
 
 #ifdef NON_MATCHING
-/* 192 of 224 words differ: retest */
+/* 1 real diff: particle address addu operand order; 38 float relocations */
 void ttlUpdateParticles(void)
 {
     f32 inc;
+    ttlWork_t *work;
+    f32 maxAlpha;
     f32 angle;
     s32 x;
     s32 y;
     s32 dx;
     s32 i;
-    f32 off;
-    ttlAddParticleWork_t *p;
-    f32 alpha;
 
     ttlWork->animTimer = (s32)((sysGetFrameInterval() ? 2.0f : 1.0f) + (f32)(s32)ttlWork->animTimer);
     if (ttlWork->animTimer >= 24) {
@@ -250,60 +249,68 @@ void ttlUpdateParticles(void)
     }
     inc = sysGetFrameInterval() ? 25.5f : 12.75f;
     if (!ttlWork->particlesFlag) {
+        maxAlpha = 255.0f;
         ttlWork->emitterAlpha = inc + ttlWork->emitterAlpha;
-        if (ttlWork->emitterAlpha > 255.0f) {
+        if (maxAlpha < ttlWork->emitterAlpha) {
+            ttlWork->emitterAlpha = maxAlpha;
             ttlWork->particlesFlag = 1;
-            ttlWork->emitterAlpha = 255.0f;
         }
     }
     sysGetFrameInterval();
-    angle = 180.0f;
-    if (ttlWork->emitterAngle >= 180.0f) {
-        angle = ttlWork->emitterAngle - 0.45f;
-    }
-    ttlWork->emitterAngle = angle;
-    if (!ttlWork->followCursor) {
-        angle = ttlWork->emitterAngle * 0.0174532f;
-        ttlWork->savedEmitterX = cosf(angle) * 128.0f + 284.0f - 24.0f;
-        ttlWork->emitterY = sinf(angle) * -128.0f + 95.0f - 24.0f - 24.0f;
+    work = ttlWork;
+    if (work->emitterAngle < 180.0f) {
+        work->emitterAngle = 180.0f;
     } else {
-        x = (s32)ttlWork->savedEmitterX;
-        y = (s32)ttlWork->emitterY;
+        work->emitterAngle -= 0.45f;
+    }
+    if (!work->followCursor) {
+        angle = work->emitterAngle;
+        angle *= 0.0174532f;
+        work->savedEmitterX = cosf(angle) * 128.0f + 284.0f - 24.0f;
+        work->emitterY = sinf(angle) * -128.0f + 95.0f - 24.0f - 24.0f;
+    } else {
+        x = (s32)work->savedEmitterX;
+        y = (s32)work->emitterY;
         if (x < 0) {
-            ttlWork->savedEmitterX = 0;
+            work->savedEmitterX = 0;
         }
         if (y < 0) {
-            ttlWork->emitterY = 0;
+            work->emitterY = 0;
         }
         if (x + 48 >= 480) {
-            ttlWork->savedEmitterX = 432.0f;
+            work->savedEmitterX = 432.0f;
         }
         if (y + 48 >= 272) {
-            ttlWork->emitterY = 224.0f;
+            work->emitterY = 224.0f;
         }
     }
-    dx = (ttlWork->flags & 0x80) ? 6 : -6;
+    dx = (work->flags & 0x80) ? 6 : -6;
     for (i = 0; i < 164; i++) {
-        p = &ttlWork->particles[i];
-        if (p->percent > 0.0f) {
-            p->x = p->x + p->speed;
-            p->y = p->y + p->speedY;
-            p->speedY = p->speedY + p->accelY;
-            p->scale = p->scale + p->scaleStep;
-            if (p->percent < 172.0f && p->scale > 20000) {
-                p->scale = 20000;
-            }
-            alpha = p->percent - p->fade;
-            p->percent = alpha;
-            if (alpha <= 0.0f) {
-                p->percent = 0.0f;
-            }
+        ttlAddParticleWork_t *p = &work->particles[i];
+        f32 alpha;
+
+        if (p->percent <= 0.0f) {
+            continue;
+        }
+        p->x = p->x + p->speed;
+        p->y = p->y + p->speedY;
+        p->speedY = p->speedY + p->accelY;
+        p->scale = p->scale + p->scaleStep;
+        if (p->percent < 172.0f && p->scale > 20000) {
+            p->scale = 20000;
+        }
+        alpha = p->percent - p->fade;
+        p->percent = alpha;
+        if (alpha <= 0.0f) {
+            p->percent = 0.0f;
         }
     }
-    off = (f32)dx;
-    ttlAddParticle((s32)(ttlWork->savedEmitterX + 24.0f + off), (s32)(ttlWork->emitterY + 24.0f + 16.0f));
+    ttlAddParticle((s32)((work->savedEmitterX + 24.0f) + (f32)dx), (s32)(work->emitterY + 24.0f + 16.0f));
     if (ttlRandBelow(2) == 1) {
-        ttlAddParticle((s32)(off + (ttlWork->savedEmitterX + 24.0f)), (s32)(ttlWork->emitterY + 24.0f + 16.0f));
+        ttlWork_t *next = ttlWork;
+        f32 emitX = next->savedEmitterX + 24.0f;
+        f32 emitY = next->emitterY + 24.0f;
+        ttlAddParticle((s32)((f32)dx + emitX), (s32)(emitY + 16.0f));
     }
 }
 #else
