@@ -16,7 +16,7 @@ the shape, and a function that shows it.
 | epilogue order, extra lui v0 | A callee whose result the caller ignores and whose asm shows no return: declare callee and caller void; an s32 callee makes gcc move the store after the frame restore. | mmpModeFuncTableDrawId9 |
 | bnez, break 7 | Do not call a break: writing `x / v` emits the divide by zero check itself. | fldCmd_CENTER_t1 |
 | duplicated jal after a switch | When the default arm already has the argument to a shared call, branch directly to the call label from that arm. Have the other arms reload the argument before the label. Reloading after all arms made GCC duplicate the call and its branches in 14 places instead of one. | btlActRunSkill |
-| lh +2 | High half of a u32 flag word: `(s16)(w >> 16)` gives lh off+2. | fldCmdTableSetId141 |
+| lh +2, HI16 addend | `(s16)(w >> 16)` narrows the load to `lh off+2` but can leave the HI16 relocation on `off`. Use the named halfword member of the flag-word overlay to put both relocations on `off+2`. | fldCmdTableSetId141 |
 | jal, addiu sp (no tail j) | A wrapper that returns a call's result tail calls (`j`) unless the callee returns a sub-word or s64 type (s16, u8, s64). Retail jal and frame with no extension after it: declare the callee s16 (check its asm for a seh on the returned value). | efcStartFieldEffectProc |
 | slt, lhu | A u16 table value compared with a signed constant (`> 0x7FFF`) needs a signed s32 local: u32 gives sltu and a different register order. | rsin |
 | li v0,3 sb, lw index after call | fldCmd_* handlers are void (v0 scratch); a call result stored through a temp stops gcc hoisting the `*a1` index load above the call. | fldCmd_GetItemName |

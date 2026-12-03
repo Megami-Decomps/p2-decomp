@@ -23,16 +23,11 @@ void fldCmdTableSetId140(u32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 12 words differ: HI16 addend 0x2F18 vs target 0x2F1A: target loads sysGameWork+0x2F1A as s16; flags[52]>>16 reuses the 0x2F18 hi and reorders PRX relocs */
 void fldCmdTableSetId141(u32 *a1, u8 *a2)
 {
-    scrWork->bank.vars[*a1] = (s16)(sysGameWork.flags[52] >> 16);
+    scrWork->bank.vars[*a1] = sysGameWork.fieldStepTicks;
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmdTableSetId141);
-#endif
 
 INCLUDE_ASM(fldCmd_LOADGRP);
 INCLUDE_ASM(fldCmd_SETGRP);
