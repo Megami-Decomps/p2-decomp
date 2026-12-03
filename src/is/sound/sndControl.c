@@ -23,23 +23,51 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 sndFadeHasKey(s32 key)
+{
+    sndSeFade_t *scan = sndSeFadeList;
+
+    do {
+        if (scan->step && key == scan->note + (scan->bank << 8)) {
+            return 1;
+        }
+    } while (++scan != &sndSeFadeList[16]);
+    return 0;
+}
+static inline sndSeFade_t *sndFadeFindFree(void)
+{
+    sndSeFade_t *scan = sndSeFadeList;
+
+    do {
+        if (scan->step == 0) {
+            return scan;
+        }
+    } while (++scan != &sndSeFadeList[16]);
+    return NULL;
+}
+
+static inline u32 sndFadeNonzeroVoiceBank(s32 slot)
+{
+    if (slot == 2) {
+        return 1;
+    }
+    if (slot == 3) {
+        return 2;
+    }
+    if ((u32)(slot - 4) < 12) {
+        return 3;
+    }
+    if ((u32)(slot - 16) < 16) {
+        return 4;
+    }
+    return 0;
+}
+
 static inline u32 sndFadeVoiceBank(s32 slot)
 {
-    u32 voice = 0;
-
-    if (slot != 0) {
-        if (slot == 2) {
-            voice = 1;
-        } else if (slot == 3) {
-            voice = 2;
-        } else if ((u32)(slot - 4) < 12) {
-            voice = 3;
-        } else if ((u32)(slot - 16) < 16) {
-            voice = 4;
-        }
-    }
-    return voice;
+    return slot == 0 ? 0 : sndFadeNonzeroVoiceBank(slot);
 }
+
 static inline void sndFadeStopNote(s32 slot, s32 note)
 {
     if (!sndBankBuf[slot]) {
@@ -670,7 +698,7 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 274 real diffs: early bank and fade paths recovered; stop/exit merging and scan layout still differ */
+/* 139 real diffs: fade scan bounds, saved registers and scaling/exit scheduling */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
     s32 key = (slot << 8) + note;
@@ -689,7 +717,6 @@ s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
     s32 scaledTarget;
     s32 volume;
     s32 result;
-    sndSeFade_t *scan;
     sndSeFade_t *fade;
 
     if (sysGetConfig(3) == 0) {
@@ -727,31 +754,20 @@ haveBank:
     if (!voices) {
         goto failed;
     }
-    scan = sndSeFadeList;
-scanActive:
-    if (scan->step) {
-        if (key == scan->note + (scan->bank << 8)) {
-            goto failed;
-        }
+    if (sndFadeHasKey(key)) {
+        goto failed;
     }
-    if (++scan != &sndSeFadeList[16]) {
-        goto scanActive;
-    }
-
     target = vol << 12 >> 7;
-    fade = sndSeFadeList;
-scanFree:
-    if (!fade->step) {
-        goto found;
+    fade = sndFadeFindFree();
+    if (!fade) {
+        goto failed;
     }
-    if (++fade != &sndSeFadeList[16]) {
-        goto scanFree;
-    }
-    goto failed;
 
-found:
+    voice = 0;
+    if (!baseSlot) {
+        voice = sndFadeNonzeroVoiceBank(slot);
+    }
     memset(fade, 0, sizeof(*fade));
-    voice = baseSlot ? 0 : sndFadeVoiceBank(slot);
     sceKernelWaitSemaCB(sndSema, 1, NULL);
     voices = sceSsGetVoice(voice, key);
     bit = 0;
@@ -807,7 +823,34 @@ gotLevel:
         note -= 256;
         slot = 1;
     }
-    sndFadeStopNote(slot, note);
+    if (sndBankBuf[slot]) {
+        SceUID sema = sndSema;
+        sndNoteKey = (slot << 8) + note;
+        sceKernelWaitSemaCB(sema, 1, NULL);
+        if (slot == 0) {
+            voice = 0;
+        } else {
+            switch (slot) {
+            case 2:
+                voice = 1;
+                break;
+            case 3:
+                voice = 2;
+                break;
+            default:
+                if ((u32)(slot - 4) < 12) {
+                    voice = 3;
+                } else if ((u32)(slot - 16) < 16) {
+                    voice = 4;
+                } else {
+                    voice = 0;
+                }
+                break;
+            }
+        }
+        sceSsNoteOff(voice, 0x40, sndNoteKey);
+        sceKernelSignalSema(sndSema, 1);
+    }
     return 0;
 }
 #else
