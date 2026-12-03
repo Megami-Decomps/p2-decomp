@@ -1,8 +1,9 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
-#include "battle/btlPreload.h"
 #include "effect/efcBloodyHoneymoon.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 
@@ -29,46 +30,58 @@ s32 efcBloodyHoneymoonUpdateHit2(efcObj_t *a1)
     return -1;
 }
 
-#ifdef NON_MATCHING
-/* 44 of 72 words differ: compiles with header fn ptr types, rec[g][i]; was 44 of 72 */
 s32 efcBloodyHoneymoonInitHit(efcBloodyHoneymoonHit_t *a1)
 {
-    efcSlot_t *v1;
-    evtInitAtexListWork_t *animData;
-    s16 *anim;
-    s16 v5;
-    efcSlot_t *v6;
-    efcSys_t *v7;
-    efcBloodyHoneymoon_t *slotCur;
-    s32 v10;
-    s16 v11;
+    efcSlot_t *slot = efcBloodyHoneymoonSlotCur;
+    efcSys_t *sys;
+    s16 objIndex;
 
-    v1 = efcBloodyHoneymoonSlotCur;
-    animData = efcBloodyHoneymoonSlotCur->animData;
-    anim = (s16 *)efcBloodyHoneymoonSlotCur->anim;
-    a1->slotCur = (efcBloodyHoneymoon_t *)efcBloodyHoneymoonSlotCur;
-    v5 = sprObjCreate(&v1->x, &v1->attr, anim, animData);
-    a1->objIndex = v5;
-    sprObjSetAnim(v5, 2, 0);
-    v6 = efcBloodyHoneymoonSlotCur;
-    v7 = efcBloodyHoneymoonSys;
+    a1->slotCur = slot;
+    objIndex = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    a1->objIndex = objIndex;
+    sprObjSetAnim(objIndex, 2, 0);
+    slot = efcBloodyHoneymoonSlotCur;
+    sys = efcBloodyHoneymoonSys;
     fldCharaSprPool->obj[(s16)a1->objIndex].fade = 0;
     a1->scale = 4096;
-    v7->checkRunningNopCB(v6->group, v6->index);
-    slotCur = a1->slotCur;
-    v11 = 0;
-    v10 = 128;
-    efcBloodyHoneymoonSys->ret0(0, 0, 16, 48, &v10, &efcBloodyHoneymoonSys->rec[slotCur->count][slotCur->targetCount].efcRec44P4, 64);
+    sys->checkRunningNopCB(slot->group, slot->index);
+    {
+        struct __attribute__((packed)) HitParams {
+            s32 value;
+            s16 flags;
+        };
+        static const struct __attribute__((aligned(4))) {
+            struct HitParams params;
+        } defaults = { { 128, 0 } };
+        struct HitParams params __attribute__((aligned(4))) = defaults.params;
+        slot = a1->slotCur;
+        sys = efcBloodyHoneymoonSys;
+        sys->ret0(0, 0, 16, 48, &params,
+            &(sys->rec[slot->group] + slot->index)->efcRec44P4, 64);
+    }
     return 0;
 }
-#else
-INCLUDE_ASM(efcBloodyHoneymoonInitHit);
-#endif
+
+INCLUDE_DATA(efcBloodyHoneymoonHitTable);
+INCLUDE_DATA(efcBloodyHoneymoonPool);
+INCLUDE_DATA(efcBloodyHoneymoonRunning);
+INCLUDE_DATA(efcBloodyHoneymoonSlotCur);
+INCLUDE_DATA(efcBloodyHoneymoonSys);
+INCLUDE_DATA(efcBloodyHoneymoonMainSlotCur);
+INCLUDE_DATA(efcBloodyHoneymoonMainSys);
 
 INCLUDE_ASM(efcBloodyHoneymoonHitMain);
+INCLUDE_DATA(efcBloodyHoneymoonTable);
+
 INCLUDE_ASM(efcBloodyHoneymoonUpdateHit);
 INCLUDE_ASM(efcKillerWindInitSprite);
 INCLUDE_ASM(efcKillerWindUpdateHit);
 INCLUDE_ASM(efcKillerWindInitShard);
 INCLUDE_ASM(efcKillerWindUpdateShard);
+INCLUDE_DATA(efcKillerWindPool);
+INCLUDE_DATA(efcKillerWindSlotCur);
+INCLUDE_DATA(efcKillerWindSpriteSys);
+INCLUDE_DATA(efcKillerWindSlotCurB);
+INCLUDE_DATA(efcKillerWindSys);
+
 INCLUDE_ASM(efcSkillKillerWind);

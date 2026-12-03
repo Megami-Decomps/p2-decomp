@@ -20679,7 +20679,7 @@ typedef struct efcBloodyHoneymoon_tag {  /* efcBloodyHoneymoonHit_t.field_8 */
 
 typedef struct efcBloodyHoneymoonHit_tag {
     u8 pad_0[0x8];
-    efcBloodyHoneymoon_t *slotCur;  /* 2 */
+    efcSlot_t *slotCur;  /* 2 */
     u16 objIndex;  /* 2 */
     u16 scale;  /* 1 */
 } efcBloodyHoneymoonHit_t;  /* 0x10 */
