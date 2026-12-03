@@ -1,16 +1,22 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "font/fontIconChar.h"
 #include "font/fontStrWidth.h"
@@ -23,7 +29,6 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fontDrawStrChars);
@@ -236,81 +241,154 @@ INCLUDE_ASM(fontDrawStrRight);
 #endif
 
 #ifdef NON_MATCHING
-/* 307 of 312 words differ: nonmatch 307/312 first draft (251 vs 312 words); prologue 112 vs 128 frame; same char loop as fontDrawStrCenter, return count */
+/* 268 real diffs: restored substitution dispatch and glyph advances; loop layout and literal relocations still differ */
 s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
 {
-    s16 x = a2;
-    s16 y = a3;
-    s32 count;
-    s16 c;
     drawCmdCreateSpriteRecWork_t rec;
+    s32 y = a3;
+    s16 glyphAdvance = a4;
+    s16 x;
+    s16 raw;
+    s16 c;
+    s16 term = a8;
+    s32 count;
+    s32 halfLine;
+    u16 *name;
+    s16 n;
 
     if (a9 <= 0) {
         return 0;
     }
-    c = (a1[0] << 8) + (u8)a1[1];
-    if (a8 == c) {
+    raw = a1[0] * 256 + (u8)a1[1];
+    if (term == raw) {
         return 0;
     }
+    halfLine = a5 / 2;
+    x = a2;
     count = 0;
+    c = (raw ^ -1048) ? raw : 1191;
     for (;;) {
-        if (c == -1048) {
-            c = 1191;
-        }
         if (c == -253) {
-            y = y + a5;
+            y = (s16)(y + a5);
             x = a2;
-        } else if (c == -252) {
-            x = a2;
-            y = y + a5 / 2;
-        } else if (c == -254 || c == -3 || c == -2) {
-        } else if (c == -32448) {
-            x = x + a4;
-        } else if ((u16)(c + 192) < 0x22) {
-            fontDrawIconChar(c, a6, x, y, a7, 0);
-            x = x + 17;
-        } else if ((u16)(c + 224) < 0x17) {
-            fontSetColorCode(c, &a7);
-        } else if ((u16)(c + 240) < 0xD) {
-            u16 *name = sysGameWork.heroLastName;
-            s16 n = (s16)((name[0] << 8) | (name[0] >> 8));
-
-            fontDrawStrCharsUnread = 1;
-            while (n != -1) {
-                if (n != -253 && n != -252) {
-                    if (n != -32448) {
-                        rec.picture = (n / 256) + 13;
-                        rec.u = (f32)(16 * (n & 0xF) + 1);
-                        rec.v = (f32)(n & 0xF0);
-                        rec.w = 14.0f;
-                        rec.h = 16.0f;
-                        rec.clut = a6;
-                        drawCmdCreateSpriteRec(&rec, a7, (f32)x, (f32)y);
-                    }
-                    x = x + 14;
-                }
-                name++;
-                n = (s16)((name[0] << 8) | (name[0] >> 8));
-            }
-        } else {
-            rec.picture = (c / 256) + 13;
-            rec.w = 14.0f;
-            rec.u = (f32)(16 * (c & 0xF) + 1);
-            rec.v = (f32)(c & 0xF0);
-            rec.h = 16.0f;
-            rec.clut = a6;
-            drawCmdCreateSpriteRec(&rec, a7, (f32)(a4 / 2 + x - 8), (f32)y);
-            x = x + a4;
+            goto advance;
         }
-        count++;
+        if (c == -252) {
+            x = a2;
+            y = (s16)(y + halfLine);
+            goto advance;
+        }
+        if (c == -254 || c == -3 || c == -2) {
+            goto advance;
+        }
+        if (c == -32448) {
+            goto space;
+        }
+        if ((u16)(c + 192) < 34) {
+            fontDrawIconChar(c, a6, x, y, a7, 0);
+            x += 17;
+            goto advance;
+        }
+        if ((u16)(c + 224) < 23) {
+            fontSetColorCode(c, &a7);
+            goto advance;
+        }
+        if ((u16)(c + 240) < 13) {
+            s32 unread = 0;
+            fontDrawStrCharsUnread = 0;
+            switch (c) {
+            default:
+                unread = 1;
+                name = sysGameWork.heroLastName;
+                break;
+            case -240:
+                name = sysGameWork.heroLastName;
+                unread = 1;
+                break;
+            case -239:
+                name = sysGameWork.heroFirstName;
+                unread = 1;
+                break;
+            case -238:
+                name = sysGameWork.heroNickname;
+                unread = 1;
+                break;
+            case -237:
+                name = fldLocation.fontStrArg_0;
+                break;
+            case -236:
+                name = fldLocation.fontStrArg_1;
+                break;
+            case -235:
+                name = fldLocation.fontStrArg_2;
+                break;
+            case -234:
+                name = fldLocation.fontStrArg_3;
+                break;
+            case -233:
+                name = fldLocation.fontDrawStrCenterValueC;
+                break;
+            case -232:
+                name = fldLocation.fontDrawStrCenterValueD;
+                break;
+            case -231:
+                name = fldLocation.fontStrArg_6;
+                break;
+            case -230:
+                name = fldLocation.fontStrArg_7;
+                break;
+            case -229:
+                name = fldLocation.fontStrArg_8;
+                break;
+            case -228:
+                name = fldLocation.fontStrArg_9;
+                break;
+            }
+            fontDrawStrCharsUnread = unread;
+            n = (s16)((name[0] << 8) | (name[0] >> 8));
+            if (n != -1) {
+                f32 glyphWidth = 14.0f;
+                f32 glyphHeight = 16.0f;
+                do {
+                    if (n != -253 && n != -252) {
+                        if (n != -32448) {
+                            rec.picture = n / 256 + 13;
+                            rec.u = (f32)(16 * (n & 0xF) + 1);
+                            rec.v = (f32)(n & 0xF0);
+                            rec.w = glyphWidth;
+                            rec.h = glyphHeight;
+                            rec.clut = a6;
+                            glyphAdvance = 14;
+                            drawCmdCreateSpriteRec(&rec, a7, (f32)x, (f32)y);
+                        }
+                        x += 14;
+                    }
+                    ++name;
+                    n = (s16)((name[0] << 8) | (name[0] >> 8));
+                } while (n != -1);
+            }
+            goto advance;
+        }
+        rec.picture = c / 256 + 13;
+        rec.u = (f32)(16 * (c & 0xF) + 1);
+        rec.v = (f32)(c & 0xF0);
+        rec.w = 14.0f;
+        rec.h = 16.0f;
+        rec.clut = a6;
+        drawCmdCreateSpriteRec(&rec, a7, (f32)(glyphAdvance / 2 + x - 8), (f32)y);
+space:
+        x += glyphAdvance;
+advance:
+        ++count;
         if (count == a9) {
             break;
         }
-        a1 += 2;
-        c = (a1[0] << 8) + (u8)a1[1];
-        if (a8 == c) {
+        raw = a1[2] * 256 + (u8)a1[3];
+        if (term == raw) {
             break;
         }
+        a1 += 2;
+        c = (raw ^ -1048) ? raw : 1191;
     }
     return count;
 }
