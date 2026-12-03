@@ -274,6 +274,10 @@ static inline void bngSetReelBallList(bngIdleReelBalls_t *head, const u8 *number
     }
 }
 
+INCLUDE_DATA(casMesBackToTown);
+INCLUDE_DATA(casMesQuestPlay);
+INCLUDE_DATA(casMesTheater);
+
 INCLUDE_ASM(casRunModePrompt);
 
 s32 fldPlayEncounterTransitionArg0Arg1(void)
@@ -291,11 +295,37 @@ s32 casGetTexture(s32 index)
 }
 
 INCLUDE_ASM(casDrawWipe);
+INCLUDE_DATA(lit_F8_08c1218c);
+INCLUDE_DATA(lit_F16_08c12190);
+
 INCLUDE_ASM(casDrawNumber);
 INCLUDE_ASM(casDrawBanner);
+INCLUDE_DATA(lit_F96_08c12194);
+INCLUDE_DATA(lit_F32_08c12198);
+INCLUDE_DATA(lit_F40_08c1219c);
+INCLUDE_DATA(lit_F8_08c121a0);
+
 INCLUDE_ASM(casDrawCountBox);
+INCLUDE_DATA(lit_F96_08c121a4);
+INCLUDE_DATA(lit_F32_08c121a8);
+INCLUDE_DATA(lit_F40_08c121ac);
+INCLUDE_DATA(lit_F72_08c121b0);
+INCLUDE_DATA(lit_F8_08c121b4);
+INCLUDE_DATA(lit_F80_08c121b8);
+INCLUDE_DATA(lit_F16_08c121bc);
+
 INCLUDE_ASM(casDrawRateBox);
+INCLUDE_DATA(lit_F96_08c121c0);
+INCLUDE_DATA(lit_F32_08c121c4);
+INCLUDE_DATA(lit_F80_08c121c8);
+INCLUDE_DATA(lit_F144_08c121cc);
+INCLUDE_DATA(lit_F8_08c121d0);
+
 INCLUDE_ASM(casDrawCoinBox);
+INCLUDE_DATA(lit_F8_08c121d4);
+INCLUDE_DATA(lit_F9_08c121d8);
+INCLUDE_DATA(lit_F380_08c121dc);
+
 INCLUDE_ASM(casDrawButtonPrompts);
 INCLUDE_ASM(casDrawPromptIcon);
 INCLUDE_ASM(casDrawPromptIconAt);
@@ -303,8 +333,6 @@ INCLUDE_ASM(casResetScreen);
 INCLUDE_ASM(bngInitCards);
 INCLUDE_ASM(bngSetReelTarget);
 
-#ifdef NON_MATCHING
-/* 8 real diffs: case 1 coordinate SEH order and animation index registers; float literals need a data unit */
 void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture, s32 card, s16 flags, s16 alpha)
 {
     u32 bottom[4];
@@ -335,48 +363,6 @@ void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture,
     blinkTop[3] = halfTint | 0x00D2FF;
 
     switch (mode) {
-    case 1:
-        bngDrawMarkedNumber(layer, x, y, number, texture);
-        light = top[card];
-        dark = bottom[card];
-        left = x - 3;
-        topEdge = y - 1;
-        menuDrawRect(layer, left, topEdge, 20, 18, light, dark, light, dark);
-        if (anims[card].active) {
-            light = blinkTop[card];
-            dark = blinkBottom[card];
-            menuDrawLineDstAlphaDraw(layer, left, topEdge, 20, 18, light, dark, light, dark);
-        }
-        break;
-    case 2:
-        if (number < 10) {
-            if (number > 0) {
-                f32 u = number * 21;
-                f32 spriteX = x - 3;
-                f32 spriteY = y - 3;
-                f32 size = 21.0f;
-                f32 v = 32.0f;
-                drawCmdCreateSprite(texture, layer, -1, u, v, size, size, spriteX, spriteY);
-                drawCmdCreateSpriteDstAlpha(texture, layer, tint | 0xFFFFFF, u, v, size, size, spriteX, spriteY);
-            }
-        } else {
-            f32 spriteY = y - 3;
-            f32 tensX = x - 7;
-            f32 tens = (number / 10) * 21;
-            f32 size = 21.0f;
-            f32 v = 32.0f;
-            f32 ones;
-            f32 onesX;
-            u32 color;
-            drawCmdCreateSprite(texture, layer, -1, tens, v, size, size, tensX, spriteY);
-            ones = (number % 10) * 21;
-            onesX = x + 2;
-            drawCmdCreateSprite(texture, layer, -1, ones, v, size, size, onesX, spriteY);
-            color = tint | 0xFFFFFF;
-            drawCmdCreateSpriteDstAlpha(texture, layer, color, tens, v, size, size, tensX, spriteY);
-            drawCmdCreateSpriteDstAlpha(texture, layer, color, ones, v, size, size, onesX, spriteY);
-        }
-        break;
     case 0:
         if (number >= 10) {
             f32 w = 14.0f;
@@ -394,6 +380,45 @@ void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture,
         dark = (u32)flags << 24;
         menuDrawRect(layer, left, topEdge, 18, 18, dark, dark, dark, dark);
         break;
+    case 1:
+        bngDrawMarkedNumber(layer, x, y, number, texture);
+        light = top[card];
+        dark = bottom[card];
+        menuDrawRect(layer, x - 3, y - 1, 20, 18, light, dark, light, dark);
+        if (anims[card].active) {
+            light = blinkTop[card];
+            dark = blinkBottom[card];
+            menuDrawLineDstAlphaDraw(layer, x - 3, y - 1, 20, 18, light, dark, light, dark);
+        }
+        break;
+    case 2:
+        if (number >= 10) {
+            f32 spriteY = y - 3;
+            f32 tensX = x - 7;
+            f32 tens = (number / 10) * 21;
+            f32 size = 21.0f;
+            f32 v = 32.0f;
+            f32 ones;
+            f32 onesX;
+            u32 color;
+            drawCmdCreateSprite(texture, layer, -1, tens, v, size, size, tensX, spriteY);
+            ones = (number % 10) * 21;
+            onesX = x + 2;
+            drawCmdCreateSprite(texture, layer, -1, ones, v, size, size, onesX, spriteY);
+            color = tint | 0xFFFFFF;
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, tens, v, size, size, tensX, spriteY);
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, ones, v, size, size, onesX, spriteY);
+        } else if (number > 0) {
+            f32 u = number * 21;
+            f32 spriteX = x - 3;
+            f32 spriteY = y - 3;
+            f32 size = 21.0f;
+            f32 v = 32.0f;
+            drawCmdCreateSprite(texture, layer, -1, u, v, size, size, spriteX, spriteY);
+            tint |= 0xFFFFFF;
+            drawCmdCreateSpriteDstAlpha(texture, layer, tint, u, v, size, size, spriteX, spriteY);
+        }
+        return;
     case 3:
         bngDrawMarkedNumber(layer, x, y, number, texture);
         light = top[card];
@@ -402,17 +427,78 @@ void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture,
         break;
     }
 }
-#else
-INCLUDE_ASM(bngDrawCardCell);
-#endif
+
+INCLUDE_DATA(lit_InitDrawGroupPanel_08bfcec4);
+INCLUDE_DATA(lit_F23_08c121f8);
+INCLUDE_DATA(lit_F32_08c121fc);
+INCLUDE_DATA(lit_F15_08c12200);
+INCLUDE_DATA(lit_F16_08c12204);
+INCLUDE_DATA(lit_F8_08c12208);
+INCLUDE_DATA(lit_F44_08c1220c);
+INCLUDE_DATA(lit_F52_08c12210);
+INCLUDE_DATA(lit_F160_08c12214);
+INCLUDE_DATA(lit_F152_08c12218);
 
 INCLUDE_ASM(bngDrawGroupPanel);
+INCLUDE_DATA(bngPanelsTable);
+INCLUDE_DATA(lit_F280_08c1221c);
+INCLUDE_DATA(lit_F8_08c12220);
+INCLUDE_DATA(lit_F112_08c12224);
+INCLUDE_DATA(lit_F168_08c12228);
+INCLUDE_DATA(lit_F40_08c1222c);
+INCLUDE_DATA(lit_F72_08c12230);
+INCLUDE_DATA(lit_F24_08c12234);
+INCLUDE_DATA(lit_F208_08c12238);
+INCLUDE_DATA(lit_F96_08c1223c);
+INCLUDE_DATA(lit_F16_08c12240);
+INCLUDE_DATA(lit_F144_08c12244);
+INCLUDE_DATA(lit_F128_08c12248);
+INCLUDE_DATA(lit_F192_08c1224c);
+INCLUDE_DATA(lit_F48_08c12250);
+INCLUDE_DATA(lit_F100_08c12254);
+INCLUDE_DATA(lit_F18_08c12258);
+INCLUDE_DATA(lit_F70_08c1225c);
+INCLUDE_DATA(lit_F17_08c12260);
+INCLUDE_DATA(lit_F83_08c12264);
+
 INCLUDE_ASM(bngDrawPanels);
 INCLUDE_ASM(bngDrawCardFrame);
+INCLUDE_DATA(lit_F23_08c12268);
+INCLUDE_DATA(lit_F32_08c1226c);
+INCLUDE_DATA(lit_F15_08c12270);
+INCLUDE_DATA(lit_F16_08c12274);
+INCLUDE_DATA(lit_F8_08c12278);
+INCLUDE_DATA(lit_F7_08c1227c);
+INCLUDE_DATA(lit_F9_08c12280);
+
 INCLUDE_ASM(bngDrawBall);
+INCLUDE_DATA(lit_F32_08c12284);
+INCLUDE_DATA(lit_F15_08c12288);
+INCLUDE_DATA(lit_F16_08c1228c);
+INCLUDE_DATA(lit_F8_08c12290);
+INCLUDE_DATA(lit_F7_08c12294);
+INCLUDE_DATA(lit_F9_08c12298);
+INCLUDE_DATA(lit_F27_08c1229c);
+INCLUDE_DATA(lit_F23_08c122a0);
+
 INCLUDE_ASM(bngDrawReelBall);
+INCLUDE_DATA(bngPanelLayout_0);
+INCLUDE_DATA(bngPanelLayout_1);
+INCLUDE_DATA(bngPanelLayout_2);
+
 INCLUDE_ASM(bngSetPanelLayout);
+INCLUDE_DATA(bngBingoTextY);
+INCLUDE_DATA(lit_InitDrawBingoText_08bfd02c);
+
 INCLUDE_ASM(bngDrawBingoText);
+
+INCLUDE_DATA(lit_InitDrawCards_08bfd040);
+INCLUDE_DATA(lit_InitDrawCards_08bfd050);
+INCLUDE_DATA(lit_InitDrawCards_08bfd060);
+INCLUDE_DATA(lit_F16_08c122a4);
+INCLUDE_DATA(lit_F6_08c122a8);
+INCLUDE_DATA(lit_F11_08c122ac);
+INCLUDE_DATA(lit_SGfff_08c122b0);
 
 #ifdef NON_MATCHING
 /* literal pools, register allocation and branch layout (611 words differ) */
@@ -588,7 +674,16 @@ void bngDrawCards(void)
 INCLUDE_ASM(bngDrawCards);
 #endif
 
+INCLUDE_DATA(bngRoundEndLayout);
+
 INCLUDE_ASM(bngUpdateRoundEnd);
+
+INCLUDE_DATA(bngLineTable);
+INCLUDE_DATA(bngGroupSlots);
+INCLUDE_DATA(D_08C4BAB8);
+INCLUDE_DATA(bngReelOffsetTable);
+INCLUDE_DATA(D_08C4BB08);
+INCLUDE_DATA(bngRoundTable);
 
 #ifdef NON_MATCHING
 /* register allocation, branch layout and scheduling (728 words differ) */
@@ -1011,6 +1106,44 @@ INCLUDE_ASM(bngUpdateCall);
 
 INCLUDE_ASM(bngStartRound);
 
+INCLUDE_DATA(lit_InitDrawWindows_08bfd188);
+INCLUDE_DATA(lit_InitDrawWindows_08bfd1a8);
+INCLUDE_DATA(lit_InitDrawWindows_08bfd1ac);
+INCLUDE_DATA(lit_JtblDrawWindows_08bfd1c4);
+INCLUDE_DATA(lit_F8_08c122b8);
+INCLUDE_DATA(lit_F48_08c122bc);
+INCLUDE_DATA(lit_F24_08c122c0);
+INCLUDE_DATA(lit_F72_08c122c4);
+INCLUDE_DATA(lit_F16_08c122c8);
+INCLUDE_DATA(lit_F128_08c122cc);
+INCLUDE_DATA(lit_F80_08c122d0);
+INCLUDE_DATA(lit_F32_08c122d4);
+INCLUDE_DATA(lit_F120_08c122d8);
+INCLUDE_DATA(lit_F136_08c122dc);
+INCLUDE_DATA(lit_F170_08c122e0);
+INCLUDE_DATA(lit_F250_08c122e4);
+INCLUDE_DATA(lit_F177_08c122e8);
+INCLUDE_DATA(lit_F198_08c122ec);
+INCLUDE_DATA(lit_F219_08c122f0);
+INCLUDE_DATA(lit_F152_08c122f4);
+INCLUDE_DATA(lit_F181_08c122f8);
+INCLUDE_DATA(lit_F56_08c122fc);
+INCLUDE_DATA(lit_F112_08c12300);
+INCLUDE_DATA(lit_F40_08c12304);
+INCLUDE_DATA(lit_F202_08c12308);
+INCLUDE_DATA(lit_F88_08c1230c);
+INCLUDE_DATA(lit_F146_08c12310);
+INCLUDE_DATA(lit_F168_08c12314);
+INCLUDE_DATA(lit_F55_08c12318);
+INCLUDE_DATA(lit_F223_08c1231c);
+INCLUDE_DATA(lit_F96_08c12320);
+INCLUDE_DATA(lit_F200_08c12324);
+INCLUDE_DATA(lit_F144_08c12328);
+INCLUDE_DATA(lit_F64_08c1232c);
+INCLUDE_DATA(lit_F207_08c12330);
+INCLUDE_DATA(lit_F142_08c12334);
+INCLUDE_DATA(lit_F224_08c12338);
+
 #ifdef NON_MATCHING
 /* same-unit texture call CSE, scheduling and literal tables (1308 words differ; 1275/1332 words) */
 void bngDrawWindows(void)
@@ -1387,6 +1520,72 @@ updateBanner:
 #else
 INCLUDE_ASM(bngDrawWindows);
 #endif
+
+INCLUDE_DATA(bngDrawColors);
+INCLUDE_DATA(bngDrawIndexTable);
+INCLUDE_DATA(bngDrawInitB);
+INCLUDE_DATA(lit_InitDraw_08bfd2e8);
+INCLUDE_DATA(lit_InitDraw_08bfd2f8);
+INCLUDE_DATA(lit_F480_08c1233c);
+INCLUDE_DATA(lit_F272_08c12340);
+INCLUDE_DATA(lit_F360_08c12344);
+INCLUDE_DATA(lit_F0p017444445_08c12348);
+INCLUDE_DATA(lit_F82_08c1234c);
+INCLUDE_DATA(lit_F209_08c12350);
+INCLUDE_DATA(lit_F385_08c12354);
+INCLUDE_DATA(lit_F36_08c12358);
+INCLUDE_DATA(lit_F21_08c1235c);
+INCLUDE_DATA(lit_F264_08c12360);
+INCLUDE_DATA(lit_F96_08c12364);
+INCLUDE_DATA(lit_F88_08c12368);
+INCLUDE_DATA(lit_F380_08c1236c);
+INCLUDE_DATA(lit_F32_08c12370);
+INCLUDE_DATA(lit_F24_08c12374);
+INCLUDE_DATA(lit_F112_08c12378);
+INCLUDE_DATA(lit_F225_08c1237c);
+INCLUDE_DATA(lit_F56_08c12380);
+INCLUDE_DATA(lit_F407_08c12384);
+INCLUDE_DATA(lit_F64_08c12388);
+INCLUDE_DATA(lit_F160_08c1238c);
+INCLUDE_DATA(lit_F8_08c12390);
+INCLUDE_DATA(lit_F16_08c12394);
+INCLUDE_DATA(lit_F435_08c12398);
+INCLUDE_DATA(lit_F144_08c1239c);
+INCLUDE_DATA(lit_F445_08c123a0);
+INCLUDE_DATA(lit_F453_08c123a4);
+INCLUDE_DATA(lit_F441_08c123a8);
+INCLUDE_DATA(lit_F449_08c123ac);
+INCLUDE_DATA(lit_F457_08c123b0);
+INCLUDE_DATA(lit_F120_08c123b4);
+INCLUDE_DATA(lit_F378_08c123b8);
+INCLUDE_DATA(lit_F30_08c123bc);
+INCLUDE_DATA(lit_F130_08c123c0);
+INCLUDE_DATA(lit_F12_08c123c4);
+INCLUDE_DATA(lit_F46_08c123c8);
+INCLUDE_DATA(lit_F63_08c123cc);
+INCLUDE_DATA(lit_F136_08c123d0);
+INCLUDE_DATA(lit_F109_08c123d4);
+INCLUDE_DATA(lit_F83_08c123d8);
+INCLUDE_DATA(lit_F103_08c123dc);
+INCLUDE_DATA(lit_F13_08c123e0);
+INCLUDE_DATA(lit_F142_08c123e4);
+INCLUDE_DATA(lit_F91_08c123e8);
+INCLUDE_DATA(lit_F111_08c123ec);
+INCLUDE_DATA(lit_F9_08c123f0);
+INCLUDE_DATA(lit_F138_08c123f4);
+INCLUDE_DATA(lit_F80_08c123f8);
+INCLUDE_DATA(lit_F15_08c123fc);
+INCLUDE_DATA(lit_F14_08c12400);
+INCLUDE_DATA(lit_F23_08c12404);
+INCLUDE_DATA(lit_F224_08c12408);
+INCLUDE_DATA(lit_F229_08c1240c);
+INCLUDE_DATA(lit_F34_08c12410);
+INCLUDE_DATA(lit_F256_08c12414);
+INCLUDE_DATA(lit_F233_08c12418);
+INCLUDE_DATA(lit_F7_08c1241c);
+INCLUDE_DATA(lit_F237_08c12420);
+INCLUDE_DATA(lit_F235_08c12424);
+INCLUDE_DATA(lit_F240_08c12428);
 
 #ifdef NON_MATCHING
 /* Repeated casGetTexture calls merge with its C body visible; register allocation and render scheduling differ (1847 words differ; 1729/1852 words; 1807 with opaque getter) */
@@ -1856,6 +2055,10 @@ drawCmd_t *bngDraw(void)
 INCLUDE_ASM(bngDraw);
 #endif
 
+INCLUDE_DATA(lit_InitUpdateGameEnd_08bfd308);
+INCLUDE_DATA(lit_InitUpdateGameEnd_08bfd328);
+INCLUDE_DATA(lit_JtblUpdateGameEnd_08bfd348);
+
 #ifdef NON_MATCHING
 /* jump table in non-data unit, branch layout and scheduling (665 words differ) */
 void bngUpdateGameEnd(void)
@@ -2189,6 +2392,30 @@ INCLUDE_ASM(bngUpdateGameEnd);
 #endif
 
 INCLUDE_ASM(bngUpdateGroupSelect);
+
+INCLUDE_DATA(bngCallRateInit);
+INCLUDE_DATA(bngGroupStopCurve);
+INCLUDE_DATA(bngCallStopCurve);
+INCLUDE_DATA(bngMainLoopInitB);
+INCLUDE_DATA(bngLoopTable);
+INCLUDE_DATA(lit_S66_08bfd3c4);
+INCLUDE_DATA(lit_JtblMainLoop_08bfd3f8);
+INCLUDE_DATA(lit_JtblMainLoop_08bfd428);
+INCLUDE_DATA(lit_JtblMainLoop_08bfd43c);
+INCLUDE_DATA(lit_JtblMainLoop_08bfd468);
+INCLUDE_DATA(bngSkipArmed);
+INCLUDE_DATA(bngGroupReelLaps);
+INCLUDE_DATA(bngGroupReelLastPos);
+INCLUDE_DATA(bngGroupReelPrevOffset);
+INCLUDE_DATA(bngTextures);
+INCLUDE_DATA(bngDigitTexture);
+INCLUDE_DATA(D_08CEC8C0);
+INCLUDE_DATA(bngQuitRequest);
+INCLUDE_DATA(bngMaxBetRequest);
+INCLUDE_DATA(bngGroupReelActive);
+INCLUDE_DATA(bngQuickMode);
+INCLUDE_DATA(bngCallCount);
+INCLUDE_DATA(bngState);
 
 #ifdef NON_MATCHING
 /* switch tables need a data unit; frame layout, loop scheduling and register allocation differ (2003 words differ; size 2038 vs 2018) */
@@ -2868,6 +3095,15 @@ invalidBet:
 INCLUDE_ASM(bngMainLoop);
 #endif
 
+INCLUDE_DATA(bngCallReelNumbers);
+INCLUDE_DATA(bngSpareReelNumbers);
+INCLUDE_DATA(bngIdleReelNumbers);
+INCLUDE_DATA(bngMainLayout);
+INCLUDE_DATA(bngMainUnread);
+INCLUDE_DATA(bngMainBuf);
+INCLUDE_DATA(bngMainUnreadB);
+INCLUDE_DATA(bngFrameCount);
+
 #ifdef NON_MATCHING
 /* register allocation and scheduling; callback constant and split texture end relocs (927 words differ) */
 void bngMain(void)
@@ -3221,13 +3457,25 @@ INCLUDE_ASM(pkrStepDiscard);
 INCLUDE_ASM(pkrInitDiscard);
 INCLUDE_ASM(pkrStepCardFlip);
 INCLUDE_ASM(pkrInitCardFlip);
+INCLUDE_DATA(lit_InitStepDeal_08bfd588);
+
 INCLUDE_ASM(pkrStepDeal);
 INCLUDE_ASM(pkrShuffleDeck);
 INCLUDE_ASM(pkrDrawCardFrame);
+INCLUDE_DATA(lit_F8_08c1242c);
+INCLUDE_DATA(lit_F16_08c12430);
+
 INCLUDE_ASM(pkrDrawDigits);
 INCLUDE_ASM(pkrStartDeal);
 INCLUDE_ASM(pkrInitDeal);
+INCLUDE_DATA(pkrPayoutTable);
+
 INCLUDE_ASM(pkrInitHand);
+INCLUDE_DATA(lit_InitCheckHand_08bfd5c4);
+INCLUDE_DATA(pkrCheckHandInitB);
+INCLUDE_DATA(lit_InitCheckHand_08bfd648);
+INCLUDE_DATA(lit_InitCheckHand_08bfd658);
+
 INCLUDE_ASM(pkrCheckHand);
 static inline s32 pkrMin(s32 a, s32 b)
 {
@@ -3358,6 +3606,28 @@ static inline void pkrUpdateAnimation(void)
     }
     pkrCardsReversed = i == 2;
 }
+
+INCLUDE_DATA(lit_InitMainLoop_08bfd65c);
+INCLUDE_DATA(lit_InitMainLoop_08bfd664);
+INCLUDE_DATA(pkrMainLoopInitB);
+INCLUDE_DATA(pkrLoopFuncTable);
+INCLUDE_DATA(lit_JtblMainLoop_08bfd710);
+INCLUDE_DATA(D_08BFD734);
+INCLUDE_DATA(pkrSkipArmed);
+INCLUDE_DATA(pkrIdleFrames);
+INCLUDE_DATA(pkrCrossErrorLatch);
+INCLUDE_DATA(lit_F40_08c12434);
+INCLUDE_DATA(lit_F32_08c12438);
+INCLUDE_DATA(lit_F280_08c1243c);
+INCLUDE_DATA(lit_F8_08c12440);
+INCLUDE_DATA(lit_F48_08c12444);
+INCLUDE_DATA(lit_F24_08c12448);
+INCLUDE_DATA(lit_F72_08c1244c);
+INCLUDE_DATA(lit_F80_08c12450);
+INCLUDE_DATA(lit_F16_08c12454);
+INCLUDE_DATA(lit_F96_08c12458);
+INCLUDE_DATA(lit_F208_08c1245c);
+INCLUDE_DATA(lit_F160_08c12460);
 
 #ifdef NON_MATCHING
 /* switch and loop layout, register allocation, scheduling (2143 words differ; 2144/2180 words) */
@@ -3927,6 +4197,15 @@ finish:
 INCLUDE_ASM(pkrMainLoop);
 #endif
 
+INCLUDE_DATA(pkrRankWeights);
+INCLUDE_DATA(pkrCardsReversed);
+INCLUDE_DATA(pkrHandText);
+INCLUDE_DATA(pkrTableLuck);
+INCLUDE_DATA(D_08C4BFAC);
+INCLUDE_DATA(pkrLuckLevel);
+INCLUDE_DATA(pkrDeckNext);
+INCLUDE_DATA(pkrCards);
+
 #ifdef NON_MATCHING
 /* register allocation, branch layout and scheduling (617 words differ) */
 void pkrMain(void)
@@ -4186,6 +4465,16 @@ void pkrMain(void)
 INCLUDE_ASM(pkrMain);
 #endif
 
+INCLUDE_DATA(pkrPipPositions);
+INCLUDE_DATA(pkrPipLayout);
+INCLUDE_DATA(pkrAcePipLayout);
+INCLUDE_DATA(lit_F64_08c12464);
+INCLUDE_DATA(lit_F96_08c12468);
+INCLUDE_DATA(lit_F32_08c1246c);
+INCLUDE_DATA(lit_F10_08c12470);
+INCLUDE_DATA(lit_F72_08c12474);
+INCLUDE_DATA(lit_F104_08c12478);
+
 #ifdef NON_MATCHING
 /* Register allocation and merged render paths (1794 words differ; 1801/1892 words) */
 void pkrDrawCard(pkrDrawCardWork_t *card, u32 layer, u8 second, u8 third, s32 decorate)
@@ -4439,6 +4728,82 @@ finishLabel:
 #else
 INCLUDE_ASM(pkrDrawCard);
 #endif
+
+INCLUDE_DATA(pkrOddsLabels);
+INCLUDE_DATA(pkrPromptTable);
+INCLUDE_DATA(lit_InitDraw_08bfd7c0);
+INCLUDE_DATA(lit_InitDraw_08bfd7e0);
+INCLUDE_DATA(pkrDrawBuf);
+INCLUDE_DATA(pkrState);
+INCLUDE_DATA(pkrFrameCount);
+INCLUDE_DATA(pkrHelpText);
+INCLUDE_DATA(pkrScreenRect);
+INCLUDE_DATA(pkrJoker);
+INCLUDE_DATA(pkrMainValueE);
+INCLUDE_DATA(pkrOddsWindow);
+INCLUDE_DATA(pkrIdleBanner);
+INCLUDE_DATA(pkrLoseBanner);
+INCLUDE_DATA(pkrWinBanner);
+INCLUDE_DATA(pkrMainValueF);
+INCLUDE_DATA(pkrCursor);
+INCLUDE_DATA(pkrFlipIndex);
+INCLUDE_DATA(pkrCardMove);
+INCLUDE_DATA(pkrDealAnim);
+INCLUDE_DATA(pkrRankTable);
+INCLUDE_DATA(pkrAnimFlags);
+INCLUDE_DATA(pkrHeld);
+INCLUDE_DATA(pkrPayouts);
+INCLUDE_DATA(pkrHandCards);
+INCLUDE_DATA(pkrHandRank);
+INCLUDE_DATA(pkrHandCounts);
+INCLUDE_DATA(pkrSortedHand);
+INCLUDE_DATA(pkrPrompts);
+INCLUDE_DATA(pkrCoinWork);
+INCLUDE_DATA(pkrDeck);
+INCLUDE_DATA(pkrMainValueG);
+INCLUDE_DATA(pkrMainValueH);
+INCLUDE_DATA(pkrCardTextures);
+INCLUDE_DATA(D_08CECAFC);
+INCLUDE_DATA(pkrTextures);
+INCLUDE_DATA(D_08CECB0C);
+INCLUDE_DATA(pkrHeldTexture);
+INCLUDE_DATA(D_08CECB14);
+INCLUDE_DATA(pkrScoreTexture);
+INCLUDE_DATA(pkrTableTexture);
+INCLUDE_DATA(lit_F168_08c1247c);
+INCLUDE_DATA(lit_F40_08c12480);
+INCLUDE_DATA(lit_F156_08c12484);
+INCLUDE_DATA(lit_F280_08c12488);
+INCLUDE_DATA(lit_F8_08c1248c);
+INCLUDE_DATA(lit_F48_08c12490);
+INCLUDE_DATA(lit_F24_08c12494);
+INCLUDE_DATA(lit_F16_08c12498);
+INCLUDE_DATA(lit_F176_08c1249c);
+INCLUDE_DATA(lit_F32_08c124a0);
+INCLUDE_DATA(lit_F80_08c124a4);
+INCLUDE_DATA(lit_F64_08c124a8);
+INCLUDE_DATA(lit_F144_08c124ac);
+INCLUDE_DATA(lit_F224_08c124b0);
+INCLUDE_DATA(lit_F128_08c124b4);
+INCLUDE_DATA(lit_F96_08c124b8);
+INCLUDE_DATA(lit_F56_08c124bc);
+INCLUDE_DATA(lit_F211_08c124c0);
+INCLUDE_DATA(lit_F142_08c124c4);
+INCLUDE_DATA(lit_F480_08c124c8);
+INCLUDE_DATA(lit_F272_08c124cc);
+INCLUDE_DATA(lit_F97_08c124d0);
+INCLUDE_DATA(lit_F268_08c124d4);
+INCLUDE_DATA(lit_F22_08c124d8);
+INCLUDE_DATA(lit_F104_08c124dc);
+INCLUDE_DATA(lit_F15_08c124e0);
+INCLUDE_DATA(lit_F14_08c124e4);
+INCLUDE_DATA(lit_F302_08c124e8);
+INCLUDE_DATA(lit_F9_08c124ec);
+INCLUDE_DATA(lit_F264_08c124f0);
+INCLUDE_DATA(lit_F108_08c124f4);
+INCLUDE_DATA(lit_F18_08c124f8);
+INCLUDE_DATA(lit_F152_08c124fc);
+INCLUDE_DATA(lit_F139_08c12500);
 
 #ifdef NON_MATCHING
 /* same-unit texture call CSE, scheduling and literal tables (1202 words differ; 1205/1196 words) */
