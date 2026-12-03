@@ -1,14 +1,16 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
-#include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
@@ -344,7 +346,157 @@ INCLUDE_ASM(movTestUpdateTrigger);
 INCLUDE_ASM(movTestDrawMovieList);
 INCLUDE_ASM(movTestInitBgm);
 INCLUDE_ASM(movTestDrawBgmEntry);
+
+#ifdef NON_MATCHING
+/* Scheduling and loop/block layout, plus sprite float literal relocations (501 positional words differ; 559 vs 570 words) */
+void movTestDrawPlayer(void)
+{
+    u8 quotedName[64];
+    u8 nowPlaying[64];
+    u8 withNote[64];
+    movTestBgm_t *entry;
+    menuMove_t *playerMove;
+    char *modeName;
+    u8 *note;
+    s32 i, width, playing, seconds, tenths, hundredths;
+    s32 scrollY, scrollHeight;
+    s16 listX, y;
+    u32 alpha, footerFrame, selected, modeBg, footerHighlight, white, normal, dim;
+    s32 elapsed;
+    s32 panelAlpha = movTestPlayerAlpha;
+    s32 labelAlpha = movTestPlayerTextAlpha;
+    u32 textAlpha;
+
+    alpha = (u32)panelAlpha << 24;
+    textAlpha = (u32)labelAlpha << 24;
+    white = textAlpha | 0xFFFFFF;
+    footerFrame = alpha | 0x07084F;
+    selected = textAlpha | 0x27E072;
+    normal = textAlpha | 0x1010D8;
+    dim = textAlpha | 0x878787;
+    modeBg = textAlpha | 0x080A75;
+    footerHighlight = alpha | 0x3C38D7;
+    elapsed = movTestBgmCursor.elapsed;
+    movTestDrawPlayerPanel(movTestBgmListMove.x >> 16, 1, labelAlpha, panelAlpha);
+    listX = movTestBgmListMove.x >> 16;
+    {
+        u32 listAlpha = (u32)(u8)movTestPlayerAlpha << 24;
+        menuDrawRect(27, listX + 107, 57, 365, 154, listAlpha, listAlpha, listAlpha, listAlpha);
+        menuDrawFrame(27, listX + 106, 56, 366, 155, listAlpha | 0x1E1AB9);
+    }
+    scrollHeight = movTestInitBgmValueE;
+    scrollY = movTestInitBgmValueF;
+    movTestDrawScrollBar(scrollY, 155, scrollHeight, movTestBgmListMove.x >> 16,
+                         movTestPlayerTextAlpha, movTestPlayerAlpha);
+    if (movTestMenuState[0] == 3) {
+        if (movTestInitFlagD == 1) {
+            menuDrawPanelBg(25, movTestBgmCursor.panelX, movTestBgmCursor.panelY + 17 * movTestBgmCursor.row + 1,
+                            361, 16, movTestBgmScroll.anim, 2);
+            if (movTestBgmScrollPos[0]) {
+                s32 active = menuRunFlashSyncUpdate(&movTestBgmScroll, movTestBgmScrollPos);
+                movTestBgmScrollPos[0] = active ? movTestBgmScrollPos[0] : 0;
+            } else {
+                menuUpdateCursorBlink(&movTestBgmScroll.anim);
+            }
+        }
+    }
+
+    entry = movTestBgmEntries;
+    i = 0;
+    do {
+        if ((u32)entry->row < 9) {
+            if (movTestMenuState[0] == 3) {
+                if ((movTestBgmCursor.selection == i || movTestBgmCursor.playing == i) && movTestInitFlagD) {
+                    movTestDrawBgmEntry(24, i, selected, selected);
+                    continue;
+                }
+            }
+            movTestDrawBgmEntry(24, i, normal, dim);
+        }
+    } while (++entry, ++i != 114);
+    movTestUpdateBlink();
+
+    menuDrawRect(26, (movTestBgmListMove.x >> 16) + 107, 219, 100, 18,
+                 footerHighlight, footerHighlight, footerHighlight, footerHighlight);
+    menuDrawRect(26, (movTestBgmListMove.x >> 16) + 207, 219, 268, 18, alpha, alpha, alpha, alpha);
+    menuDrawFrame(26, (movTestBgmListMove.x >> 16) + 106, 218, 369, 19, footerFrame);
+    drawCmdCreateSprite(*movTestMoviePictures[20], 26, modeBg, 112.0f, 0.0f, 72.0f, 16.0f,
+                        (movTestBgmListMove.x >> 16) + 121, 220.0f);
+
+    modeName = &movTestModeNames[movTestBgmCursor.mode * 18];
+    width = 0;
+    {
+        const u8 *scan = (const u8 *)modeName;
+        do {
+            if (*scan++ == 0xFF) {
+                width /= 2;
+                break;
+            }
+        } while (++width != 18);
+    }
+    fontDrawStr(modeName, width * -7 + (movTestBgmListMove.x >> 16) + 341, 221, 14, 14, 24, white, -1, 255);
+
+    playerMove = &movTestPlayerMove;
+    menuDrawRect(26, 0, (playerMove->y >> 16) + 246, 480, 4, 0xFF020143, 0xFF1D19B9, 0xFF020143, 0xFF1D19B9);
+    y = 250;
+    do {
+        if (y & 1)
+            menuDrawLine(26, 0, y, (playerMove->y >> 16) + 480, y, 0xCE030303, 0xCE030303);
+        else
+            menuDrawLine(26, 0, y, (playerMove->y >> 16) + 480, y, 0xCE060525, 0xCE060525);
+    } while (++y != 326);
+    playing = movTestBgmCursor.playing;
+    if (playing == -1) {
+        fontDrawStr(movTestNoTrackText, 46, (movTestPlayerMove.y >> 16) + 254, 14, 14, 24, white, -1, 255);
+    } else {
+        menuStrCat(quotedName, movTestQuote, &movTestDrawPlayerBufB[playing * 34]);
+        menuStrCat(nowPlaying, quotedName, movTestNowPlayingMes);
+        switch (movTestNoteFrame) {
+        case 0:
+            fontDrawStr((char *)nowPlaying, 46, 254, 14, 14, 24, white, -1, 255);
+            break;
+        case 1:
+            note = movTestNote1;
+            goto appendNote;
+        case 2:
+            note = movTestNote2;
+            goto appendNote;
+        case 3:
+            note = movTestNote3;
+appendNote:
+            menuStrCat(withNote, nowPlaying, note);
+            fontDrawStr((char *)withNote, 46, 254, 14, 14, 24, white, -1, 255);
+            break;
+        }
+    }
+
+    if (movTestBgmCursor.playing != -1) {
+        seconds = elapsed / 1000;
+        menuDrawDigit(seconds, 24, 429, (movTestPlayerMove.y >> 16) + 255, white);
+        elapsed -= seconds * 1000;
+        tenths = elapsed / 100;
+        menuDrawDigit(tenths, 24, 437, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(11, 24, 443, (movTestPlayerMove.y >> 16) + 255, white);
+        elapsed -= tenths * 100;
+        hundredths = elapsed / 10;
+        menuDrawDigit(hundredths, 24, 450, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(elapsed - hundredths * 10, 24, 458, (movTestPlayerMove.y >> 16) + 255, white);
+        movTestDrawProc(&movTestPlayerTextAlpha, 255);
+        movTestDrawProc(&movTestPlayerAlpha, 204);
+    } else {
+        menuDrawDigit(14, 24, 429, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(14, 24, 437, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(11, 24, 443, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(14, 24, 450, (movTestPlayerMove.y >> 16) + 255, white);
+        menuDrawDigit(14, 24, 458, (movTestPlayerMove.y >> 16) + 255, white);
+        movTestDrawProc(&movTestPlayerTextAlpha, 255);
+        movTestDrawProc(&movTestPlayerAlpha, 204);
+    }
+}
+#else
 INCLUDE_ASM(movTestDrawPlayer);
+#endif
+
 INCLUDE_ASM(movTestBgmPageInit);
 INCLUDE_ASM(movTestBgmPageUpdateMoves);
 INCLUDE_ASM(movTestSetBgmEntryValue);
