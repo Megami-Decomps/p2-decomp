@@ -1,9 +1,15 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlProject.h"
+#include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcField03.h"
+#include "effect/efcRagnarok.h"
+#include "facility/fclVelvetRoom.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcField03InitSprite);
 INCLUDE_ASM(efcField03Update);
@@ -129,7 +135,53 @@ INCLUDE_ASM(efcField_23);
 INCLUDE_ASM(efcField23EmitParticle);
 INCLUDE_ASM(efcField23Update);
 INCLUDE_ASM(efcField24InitSprite);
+
+#ifdef NON_MATCHING
+/* 61 words off (34 register-only); saved registers and fixed-point division/multiply scheduling */
+s32 efcField24UpdateSprite(efcObj_t *obj)
+{
+    efcSlot_t *slot = obj->slot;
+    efcFieldList_t *pool = efcFieldPool;
+    s16 spriteIndex = obj->sprObjB;
+    s16 index = slot->index;
+    efcFieldXform_t *current = &pool->xformStorage[index];
+    efcFieldXform_t saved;
+    sprPool_t *sprPool = fldCharaSprPool;
+    sprObj_t *sprite = &sprPool->obj[spriteIndex];
+    efcFieldXform_t *target = current + sizeof(pool->xforms) / sizeof(*current);
+    s32 frame;
+    s32 dx, dy, dz;
+    u8 state;
+
+    memcpy(&saved, current, sizeof(saved));
+    if (sprite->frame >= (u16)sprite->sprAnimEntry->frameCount - 1) {
+        state = pool->states[index];
+        if (state == 0) {
+            sprObjFree(spriteIndex);
+            return -1;
+        }
+        if (state == 1) {
+            sprite->sprAnimEntryIndex = 0xFF;
+            sprObjSetAnim(obj->sprObjB, 0, 0);
+            obj->hdr.frame = state;
+        }
+    }
+    frame = obj->hdr.frame;
+    frame = frame < 30 ? frame : 30;
+    dz = (s32)((u32)frame * ((s32)(((u32)target->z - current->z) << 8) / 30)) >> 8;
+    dx = (s32)((u32)frame * ((s32)(((u32)target->x - current->x) << 8) / 30)) >> 8;
+    dy = (s32)((u32)frame * ((s32)(((u32)target->y - current->y) << 8) / 30)) >> 8;
+    current->z += dz;
+    current->x += dx;
+    current->y += dy;
+    efcField24Sys->checkRunningNop(sprite, current, NULL);
+    *current = saved;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcField24UpdateSprite);
+#endif
+
 INCLUDE_ASM(efcField_24);
 INCLUDE_ASM(efcField25InitSprite);
 INCLUDE_ASM(efcField_25);

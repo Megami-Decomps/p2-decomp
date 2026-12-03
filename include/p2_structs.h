@@ -43946,8 +43946,13 @@ typedef struct efcFieldList_tag {
     efcFieldNode_t *tail;  /* 0x10 lw/sw: efcStartFieldEffect */
     efcFieldNode_t *free;  /* 0x14 */
     u8 pad_18[0x4];
-    efcFieldXform_t xforms[2][16];  /* 0x1c: efcCheckRunningRetProc [a2][a1], per slot index */
-    efcFieldXform_t xformsB[16];  /* 0x41c: efcField39UpdateTrail, efcField02Update */
+    union {
+        struct {
+            efcFieldXform_t xforms[2][16];  /* 0x1c: efcCheckRunningRetProc [a2][a1], per slot index */
+            efcFieldXform_t xformsB[16];  /* 0x41c: efcField39UpdateTrail, efcField02Update */
+        };
+        efcFieldXform_t xformStorage[48];
+    };
     u8 states[16];  /* 0x61c lbu: efcField01UpdateSprite, per slot index */
 } efcFieldList_t;  /* 0x62c */
 #endif
