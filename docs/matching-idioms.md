@@ -6,6 +6,8 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| shared byte-latch tail and duplicate `lui` | Give the empty-wallet check its own feedback and latch store before testing the stake cap. GCC merged the identical feedback at a later pass and retained the saved `1` and both latch-address paths; one lexically shared error block needed two new `li` instructions. | bjUpdateBetInput |
+| halfword cursor write in a branch delay slot | Snapshot the first prompt's change flag and the next row before publishing the swap cursor's visual fields. Passing that snapshot to the prompt setter left the row write in the later change branch's delay slot and retained the prompt base for the second setter. | bjUpdateBetInput |
 | `lui` / `sb` around a clear call | A side-effect-only clear wrapper can tail-jump to `memset` without exposing its pointer result. Declaring the wrapper void kept the last byte reset in the call's delay slot and recovered the post-call state-store schedule. | bjUpdateBetInput (`j_memset`) |
 | saved `s32` in a byte-latch error tail | Compare a signed word snapshot as `u32` when equality cannot change (e.g. matching state `1`). This preserved the snapshot for the later byte stores instead of replacing each with its own load of `1`. At the two-guard error join GCC also kept the earlier address materialization in an ordinary branch delay slot. | bjUpdateBetInput |
 | `sw` before `subu` (counter update) | Set the target before subtracting the shown value from the target member, and write the absolute amount before framing arithmetic. The same operations using only the target local and grouping all final stores moved the first store into the branch delay slot. | bjUpdateBetInput |

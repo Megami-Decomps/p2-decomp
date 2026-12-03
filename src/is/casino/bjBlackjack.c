@@ -1275,7 +1275,7 @@ static inline __attribute__((always_inline)) void bjSetBetPrompt(bjPromptState_t
 }
 
 #ifdef NON_MATCHING
-/* 147 positional words differ: reverse traversal, prompt tails and register allocation/scheduling (size exact) */
+/* 102 positional words differ: bounds-safe reverse traversal and prompt-tail order/register scheduling (size exact) */
 s32 bjUpdateBetInput(void)
 {
     bjBetPanelAnim_t *panel = bjBetPanelAnim;
@@ -1370,13 +1370,12 @@ s32 bjUpdateBetInput(void)
             j_memset(targets, 0, sizeof(*targets));
             availableBet = bjBetTotal;
             coins = bjCoinWork;
-            available = coins->count;
             limit = bjMemberCount * 10;
             count = bjMemberCount;
-            available += *availableBet;
-            remaining = limit < available ? limit : available;
             target = targets->targets + count;
             entry += count;
+            available = coins->count + *availableBet;
+            remaining = limit < available ? limit : available;
             change = 0;
             for (i = 0; i < bjMemberCount; i++, target--, entry--) {
                 s16 bet = remaining / count;
@@ -1411,7 +1410,7 @@ s32 bjUpdateBetInput(void)
         switch (cursor->betBetInputFlag) {
         case 0: {
             s32 column = cursor->count;
-            if ((u32)column == 1) {
+            if (column == 1) {
                 goto circleAddBet;
             }
             if (column == 2) {
@@ -1423,25 +1422,30 @@ s32 bjUpdateBetInput(void)
                     sndPlaySe(0, 0);
                     if (bjMemberCount >= 2) {
                         bjBetCursor_t *swap = bjBetCursor;
-                        s32 column = swap->count;
+                        s16 column = swap->count;
                         s32 row = swap->betEntriesIndex;
-                        u16 x;
+                        u32 swapY;
+                        s32 changed;
+                        u16 x, nextRow;
                         bjPrompts_t *prompts;
 
-                        swap->betInputIndex = row;
                         x = bjBetCursorX[column];
+                        swap->betInputIndex = row;
                         swap->betInputValueC = column == 0;
+                        swapY = ((u32)row << 4) + 130;
                         swap->betInputFlag = 1;
                         swap->betPanelFlag = 0;
                         swap->arrowPulseUp = 0;
-                        swap->swapSrcY = row * 16 + 130;
                         cursor->betBetInputFlag = 1;
                         prompts = bjPrompts;
-                        cursor->betEntriesIndex++;
-                        swap->x = x;
+                        nextRow = (u16)cursor->betEntriesIndex + 1;
+                        swap->swapSrcY = swapY;
+                        changed = prompts->first.changed;
                         swap->cursorAlpha = 127;
                         swap->pulseAlpha[1] = 255;
-                        bjSetBetPrompt(&prompts->first, 1, 0);
+                        swap->x = x;
+                        cursor->betEntriesIndex = nextRow;
+                        bjSetBetPromptWithStatus(&prompts->first, changed, 1, 0);
                         bjSetBetPrompt(&prompts->second, 3, 2);
                     }
                 }
@@ -1449,7 +1453,14 @@ s32 bjUpdateBetInput(void)
             break;
 
         circleAddBet:
-            if (bjCoinWork->count > 0) {
+            if (bjCoinWork->count <= 0) {
+                if (bjCircleErrorLatch == 0) {
+                    sndPlaySe(0, 4);
+                }
+                bjCircleErrorLatch = 1;
+                break;
+            }
+            {
                 s32 bet = (s16)entries[cursor->betEntriesIndex].bet + 1;
                 if (bet < 11) {
                     bjCoinWork_t *coins;
@@ -1472,7 +1483,7 @@ s32 bjUpdateBetInput(void)
             if (bjCircleErrorLatch == 0) {
                 sndPlaySe(0, 4);
             }
-            bjCircleErrorLatch = column;
+            bjCircleErrorLatch = 1;
             break;
 
         circleToggleManual:
