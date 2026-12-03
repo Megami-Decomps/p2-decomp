@@ -11286,9 +11286,15 @@ typedef struct bngCalledBalls_tag {
             s32 callBuf;  /* 4 */
         };
         u8 rateInit[0x1C];
+        s32 rates[7];
     };
-    u8 buf;  /* 2 */
-    u8 pad_21[0xb];
+    union {
+        struct {
+            u8 buf;  /* 2 */
+            u8 pad_21[0xb];
+        };
+        u8 highlighted[12];
+    };
     bngUpdateRoundEndWork_t roundBuf[10];
 } bngCalledBalls_t;  /* 0x16c */
 
@@ -11697,10 +11703,22 @@ typedef struct bngButtons_tag {
     u16 valueB;  /* 12 */
 } bngButtons_t;  /* 0x4 */
 
+typedef struct bngEndTile_tag {
+    u16 xFraction;
+    s16 x;
+    u16 yFraction;
+    s16 y;
+} bngEndTile_t;
+
 typedef struct bngEndTiles_tag {
-    s32 tiles;  /* 12 */
-    s32 valueB;  /* 12 */
-    u8 pad_8[0x38];
+    union {
+        struct {
+            s32 tiles;  /* 12 */
+            s32 valueB;  /* 12 */
+            u8 pad_8[0x38];
+        };
+        bngEndTile_t entries[8];
+    };
     s32 count;  /* 16 */
     u16 scrollX;  /* 10 */
     u16 valueD;  /* 2 */
@@ -12010,8 +12028,13 @@ typedef struct bngRollingBall_tag {
     u16 number;  /* 4 */
     u8 pad_2[0x2];
     s32 ball;  /* 4 */
-    u16 spin;  /* 6 */
-    u8 callValueBUnused[0x2];
+    union {
+        struct {
+            u16 spin;  /* 6 */
+            u8 callValueBUnused[0x2];
+        };
+        s32 spinPhase;
+    };
     u8 callFlag;  /* 4 */
     u8 pad_d[0x1];
     u16 x;  /* 4 */

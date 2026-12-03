@@ -223,7 +223,475 @@ INCLUDE_ASM(bngUpdateRoundEnd);
 INCLUDE_ASM(bngUpdateCall);
 INCLUDE_ASM(bngStartRound);
 INCLUDE_ASM(bngDrawWindows);
+
+#ifdef NON_MATCHING
+/* Repeated casGetTexture calls merge with its C body visible; register allocation and render scheduling differ (1847 words differ; 1729/1852 words; 1807 with opaque getter) */
+drawCmd_t *bngDraw(void)
+{
+    s32 canBet = 0;
+    s32 bet = 0;
+    s32 i;
+    s16 alpha;
+    bngRollingBall_t *rolling;
+    bngCalledBalls_t *called;
+    bngGroupPanel_t *group;
+    bngCallWork_t *call;
+    s32 calledCount;
+    s32 firstHighlight, rowHighlight;
+    s32 listTop, listMiddle, listBottom, noRate, rateDigits;
+    s32 callTop, callArrow, callFooter, callSingle;
+    s32 calledFrame, calledFill, calledLabel;
+    u32 reelLayer, reelBackLayer;
+    bngReelStop_t *stop;
+    bngBallReel_t *reel;
+    bngEndWork_t *end;
+    s32 callNumber;
+    s8 reelRows[12][16] __attribute__((aligned(4)));
+    s8 reelGaps[12] __attribute__((aligned(4)));
+    s32 reelColors[12];
+
+    if (bngState == 0) {
+        if (!*bngQuitRequest) {
+            canBet = 1;
+            bet = casCoinWork->entries[1].value;
+        }
+        if (bngMaxBetRequest) {
+            canBet = 0;
+            bet = 0;
+        }
+    }
+    drawCmdCreateSprite(bngTextures[20], 54, -1, 0, 0, 480.0f, 272.0f, 0, 0);
+
+    if (bngEndWork->drawFlag) {
+        if (bngEndWork->value) {
+            pkrCardSprite_t tiles[8] = {
+                {casGetTexture(8), 120, 0, 40, 32},
+                {casGetTexture(8), 120, 32, 40, 32},
+                {casGetTexture(8), 160, 0, 40, 32},
+                {casGetTexture(8), 160, 32, 40, 32},
+                {casGetTexture(8), 200, 0, 40, 32},
+                {casGetTexture(8), 200, 32, 40, 32},
+                {casGetTexture(8), 240, 0, 40, 32},
+                {casGetTexture(8), 240, 32, 40, 32},
+            };
+            const bngEndTile_t *pos = bngEndTiles->entries;
+            const pkrCardSprite_t *tile = tiles;
+            for (i = 0; i < 8; i++, pos++, tile++) {
+                drawCmdCreateSprite(tile->texture, 12, -1, tile->u, tile->v, tile->width, tile->height,
+                                    pos->x, pos->y + (i % 2) * 32);
+            }
+        } else {
+            pkrCardSprite_t tiles[12] = {
+                {casGetTexture(13), 400, 64, 40, 32},
+                {casGetTexture(13), 400, 96, 40, 32},
+                {casGetTexture(13), 320, 0, 40, 32},
+                {casGetTexture(13), 320, 32, 40, 32},
+                {casGetTexture(13), 40, 64, 40, 32},
+                {casGetTexture(13), 40, 96, 40, 32},
+                {casGetTexture(13), 360, 128, 40, 32},
+                {casGetTexture(13), 360, 160, 40, 32},
+                {casGetTexture(13), 400, 64, 40, 64},
+                {casGetTexture(13), 320, 0, 40, 64},
+                {casGetTexture(13), 40, 64, 40, 64},
+                {casGetTexture(13), 360, 128, 40, 64},
+            };
+            const s32 quadX[4] = {187, 214, 239, 264};
+            const s32 pivotX[4] = {55, 28, 3, -22};
+            const bngEndTiles_t *banner = bngEndTiles;
+            const bngEndTile_t *pos = banner->entries;
+            f32 scale = ((s16)banner->scrollX + 720) / 360.0f;
+            if (bngEndWork->state != 1) {
+                const pkrCardSprite_t *tile = tiles;
+                for (i = 0; i < 8; i++, pos++, tile++) {
+                    drawCmdCreateSprite(tile->texture, 12, -1, tile->u, tile->v, tile->width, tile->height,
+                                        pos->x, pos->y + (i % 2) * 32);
+                }
+            } else {
+                const pkrCardSprite_t *tile = tiles + 8;
+                for (i = 0; i < 4; i++, pos += 2, tile++) {
+                    s32 y = pos->y;
+                    j_drawCmdCreateQuad(tile->texture, 12, -1, quadX[i], y, tile->width, tile->height,
+                                        tile->u, tile->v, pivotX[i], y / 2, scale, scale,
+                                        (s16)banner->scrollX * 0.017444445f);
+                }
+            }
+        }
+    }
+
+    if (bngDropBall->flag) {
+        bngDropBall_t *drop = bngDropBall;
+        s32 y;
+        drop->speedY += 0x10000;
+        drop->y += drop->speedY;
+        y = drop->y >> 16;
+        if (y >= 272) {
+            drop->flag = 0;
+        } else {
+            bngDrawReelBall(12, drop->x >> 16, y, drop->valueG + (drop->ball >> 4), 2, -1, 0);
+        }
+    }
+    rolling = bngRollingBall;
+    if (rolling->callFlag) {
+        s16 y = rolling->y;
+        if (y < -20) {
+            bngCalledBalls_t *work;
+            bngUpdateRoundEndWork_t *ball;
+            s32 index, next;
+            rolling->callFlag = 0;
+            work = bngCalledBalls;
+            index = work->index;
+            if (index >= 10) {
+                index = 9;
+                next = 10;
+            } else {
+                next = index + 1;
+            }
+            ball = &work->roundBuf[index];
+            j_memcpy(&ball->number, rolling, 8);
+            ball->state = 1;
+            ball->count = 0x17F0000;
+            work->index = next;
+            ball->y = -21;
+            ball->speedY = 0x80000;
+        } else {
+            s16 accum = (s16)rolling->accum + rolling->speed;
+            s32 spin;
+            s16 x;
+            s16 bounce;
+            if (accum >= 94) {
+                s16 steps = accum / 94;
+                if (!steps)
+                    steps = 1;
+                y += steps * rolling->stepY;
+                accum -= steps * 94;
+            }
+            spin = (u32)rolling->spinPhase + 0x2B9310;
+            rolling->accum = accum;
+            rolling->y = y;
+            rolling->spinPhase = spin;
+            x = rolling->x;
+            bounce = rsin(spin >> 16) >> 5;
+            bngDrawBall(12, x, y - bounce, (s16)rolling->number, 1);
+        }
+    }
+    bngDrawBingoText();
+
+    called = bngCalledBalls;
+    group = bngGroupPanel;
+    call = bngCallWork;
+    calledCount = called->index;
+    firstHighlight = bngTextures[13];
+    rowHighlight = bngTextures[14];
+    listTop = casGetTexture(12);
+    listMiddle = casGetTexture(12);
+    listBottom = casGetTexture(12);
+    noRate = casGetTexture(3);
+    rateDigits = casGetTexture(3);
+    callTop = casGetTexture(5);
+    callArrow = casGetTexture(5);
+    callFooter = casGetTexture(5);
+    callSingle = casGetTexture(5);
+    drawCmdCreateSprite(bngTextures[15], 16, -1, 0, 0, 82.0f, 209.0f, 385.0f, 36.0f);
+    for (i = 0; i < 10; i++) {
+        if ((u32)bngState < 7 && called->highlighted[i] == 1) {
+            if (i == bngCallCount - 1 && call->drawValue == 2)
+                continue;
+            if (i >= 4) {
+                drawCmdCreateSpriteDstAlpha(rowHighlight, 16, 0x8CFFFFFF, 0, 0, 82.0f, 21.0f,
+                                            385.0f, 36 + i * 21);
+            } else {
+                s32 y;
+                for (y = 36; y != 120; y += 21) {
+                    drawCmdCreateSpriteDstAlpha(firstHighlight, 16, 0x8CFFFFFF, 0, 0, 82.0f, 21.0f,
+                                                385.0f, y);
+                }
+            }
+        }
+    }
+    if (call->drawValue == 2) {
+        called->highlighted[bngCallCount - 1] = 1;
+        if (bngCallCount >= 5) {
+            menuDrawRect(16, 385, bngCallCount * 21 + 15, 82, 21, 0xFF2018E0, 0xFF2018E0, 0x002018E0, 0x002018E0);
+        } else {
+            menuDrawRect(16, 385, 36, 82, 84, 0xFF2018E0, 0xFF2018E0, 0x002018E0, 0x002018E0);
+        }
+    }
+    drawCmdCreateSprite(listTop, 16, -1, 264.0f, 0, 96.0f, 88.0f, 380.0f, 32.0f);
+    for (i = 120; i != 225; i += 21)
+        drawCmdCreateSprite(listMiddle, 16, -1, 264.0f, 88.0f, 96.0f, 24.0f, 380.0f, i);
+    drawCmdCreateSprite(listBottom, 16, -1, 264.0f, 112.0f, 96.0f, 24.0f, 380.0f, 225.0f);
+
+    if (!group->state) {
+        const s32 *rate = called->rates;
+        s32 y = 101;
+        for (i = 0; i < 7; i++, rate++, y += 21) {
+            switch (*rate) {
+            case 0:
+                break;
+            case -1:
+                drawCmdCreateSprite(noRate, 16, -1, 0, 32.0f, 56.0f, 24.0f, 407.0f, 64.0f);
+                break;
+            case -2:
+                drawCmdCreateSprite(rateDigits, 16, -1, 160.0f, 32.0f, 8.0f, 16.0f, 435.0f, y);
+                drawCmdCreateSprite(rateDigits, 16, -1, 144.0f, 32.0f, 8.0f, 16.0f, 445.0f, y);
+                break;
+            default:
+                if (i > 0) {
+                    f32 lastX;
+                    if (*rate < 100) {
+                        drawCmdCreateSprite(rateDigits, 16, -1, 160.0f, 32.0f, 8.0f, 16.0f, 435.0f, y);
+                        drawCmdCreateSprite(rateDigits, 16, -1, 64 + *rate / 10 * 8, 32.0f, 8.0f, 16.0f, 445.0f, y);
+                        lastX = 453.0f;
+                    } else {
+                        drawCmdCreateSprite(rateDigits, 16, -1, 160.0f, 32.0f, 8.0f, 16.0f, 435.0f, y);
+                        drawCmdCreateSprite(rateDigits, 16, -1, 64 + *rate / 100 * 8, 32.0f, 8.0f, 16.0f, 441.0f, y);
+                        drawCmdCreateSprite(rateDigits, 16, -1, 64 + (*rate / 10 % 10) * 8, 32.0f, 8.0f, 16.0f, 449.0f, y);
+                        lastX = 457.0f;
+                    }
+                    drawCmdCreateSprite(rateDigits, 16, -1, 64 + *rate % 10 * 8, 32.0f, 8.0f, 16.0f, lastX, y);
+                }
+                break;
+            }
+        }
+    }
+    if (call->drawValue == 2) {
+        if (bngCallCount < 5) {
+            drawCmdCreateSprite(callTop, 16, -1, 112.0f, 120.0f, 96.0f, 16.0f, 378.0f, 30.0f);
+            drawCmdCreateSpriteRotAt(callArrow, 16, -1, 112.0f, 130.0f, 96.0f, 12.0f, 378.0f, 46.0f, 96.0f, 63.0f);
+            drawCmdCreateSprite(callFooter, 16, -1, 112.0f, 136.0f, 96.0f, 16.0f, 378.0f, 109.0f);
+        } else {
+            drawCmdCreateSprite(callSingle, 16, -1, 112.0f, 120.0f, 96.0f, 32.0f, 378.0f, bngCallCount * 21 + 9);
+        }
+    }
+
+    {
+        bngCalledBalls_t *work = bngCalledBalls;
+        bngUpdateRoundEndWork_t *ball = work->roundBuf;
+        s32 count = work->index;
+        s32 stopped = 0;
+        s32 targetY = 35;
+        for (i = 0; i < count; i++, ball++, targetY += 21) {
+            s32 speed, y;
+            switch (ball->state) {
+            case 1:
+                speed = ball->speedY;
+                y = ball->y + speed;
+                if (y >= targetY * 65536) {
+                    if (speed >= 0x80000)
+                        sndPlayCasinoSe(0x5309);
+                    speed = -speed;
+                    if (speed < -0x30000) {
+                        speed = -0x28000;
+                    } else {
+                        if (speed == 0)
+                            ball->state = 0;
+                        speed += 0x8000;
+                    }
+                    ball->y = targetY * 65536;
+                    ball->speedY = speed;
+                } else {
+                    ball->y = y;
+                    ball->speedY = speed + 0x8000;
+                }
+                break;
+            case 2:
+                speed = ball->speedY + ball->accelY;
+                y = ball->y + speed;
+                ball->count += ball->speed;
+                if (y > 0x1100000)
+                    ball->state = 3;
+                ball->y = y;
+                ball->speedY = speed;
+                break;
+            case 3:
+                if (++stopped >= count)
+                    work->index = 0;
+                break;
+            }
+        }
+    }
+    for (i = 0; i < calledCount; i++) {
+        const bngUpdateRoundEndWork_t *ball = &called->roundBuf[i];
+        if (ball->state != 3)
+            bngDrawBall(15, ball->count >> 16, ball->y >> 16, ball->number, 1);
+    }
+
+    calledFrame = bngTextures[16];
+    casGetTexture(12);
+    casGetTexture(12);
+    calledLabel = bngTextures[4];
+    calledFill = bngTextures[17];
+    for (i = 142; i < 246; i++) {
+        s32 color = i & 1 ? 0x8C212121 : 0x8C050505;
+        menuDrawLine(15, 13, i, 96, i, color, color);
+    }
+    drawCmdCreateSprite(calledFill, 15, 0x8CFFFFFF, 0, 0, 83.0f, 103.0f, 13.0f, 142.0f);
+    drawCmdCreateSprite(calledFrame, 15, -1, 0, 0, 91.0f, 111.0f, 9.0f, 138.0f);
+    if ((u32)bngState < 3) {
+        drawCmdCreateSprite(calledLabel, 15, -1, 0, 0, 80.0f, 16.0f, 15.0f, 144.0f);
+    } else if ((u32)bngState < 7 || ((u32)bngState >= 10 && !bngGroupReelActive)) {
+        drawCmdCreateSprite(calledLabel, 15, -1, 80.0f, 0, 64.0f, 16.0f, 16.0f, 144.0f);
+    } else {
+        drawCmdCreateSprite(calledLabel, 15, -1, 144.0f, 0, 32.0f, 16.0f, 14.0f, 144.0f);
+    }
+
+    {
+        bngBoardEntry_t *entry = bngNumberBoard;
+        for (i = 0; i < 30; i++, entry++) {
+            if (entry->moving) {
+                s16 y = entry->y;
+                s16 ty = entry->ty;
+                if (y != ty) {
+                    if (ty < y) {
+                        s16 nextY = y - 8;
+                        y = ty < nextY ? nextY : ty;
+                    } else {
+                        s16 nextY = y + 8;
+                        y = ty < nextY ? ty : nextY;
+                    }
+                    entry->y = y;
+                }
+                if (y == 280) {
+                    entry->ty = y;
+                    entry->moving = 0;
+                    entry->x = 15;
+                    entry->y = y;
+                    entry->tx = 15;
+                } else {
+                    s16 x = entry->x;
+                    s16 tx = entry->tx;
+                    if (x != tx) {
+                        if (tx < x) {
+                            s16 nextX = x - 6;
+                            x = tx < nextX ? nextX : tx;
+                        } else {
+                            s16 nextX = x + 6;
+                            x = tx < nextX ? tx : nextX;
+                        }
+                        entry->x = x;
+                    }
+                }
+            }
+        }
+    }
+    {
+        const bngBoardEntry_t *entry = bngNumberBoard + 30;
+        for (i = 0; i < 30; i++) {
+            entry--;
+            if (entry->moving)
+                bngDrawBall(15, entry->x, entry->y, entry->number, 1);
+        }
+    }
+
+    stop = bngReelStop;
+    reel = bngBallReel;
+    end = bngEndWork;
+    callNumber = bngCallOrder[bngCallCount];
+    memcpy(reelGaps, bngDrawInitB, sizeof(reelGaps));
+    memcpy(reelRows, bngDrawIndexTable, sizeof(reelRows));
+    memcpy(reelColors, bngDrawColors, sizeof(reelColors));
+    reelLayer = 16;
+    reelBackLayer = 15;
+    if ((u32)bngState < 8) {
+        reelLayer = 19;
+        reelBackLayer = 18;
+    }
+    drawCmdCreateSprite(bngTextures[19], reelLayer, -1, 0, 0, 23.0f, 224.0f, 229.0f, 24.0f);
+    drawCmdCreateSprite(bngTextures[18], reelBackLayer, -1, 0, 0, 34.0f, 256.0f, 224.0f, 8.0f);
+    if ((u32)bngState >= 3) {
+        s16 pos = reel->callFlags >> 16;
+        s32 phase = pos & 15;
+        s32 index = pos >> 4;
+        s16 y = 240;
+        s8 centerGap = reelGaps[5];
+        for (i = 0; i < 12; i++) {
+            const bngIdleReelBalls_t *ball;
+            s32 number;
+            s16 ballY;
+            s8 gap = reelGaps[i];
+            if (i == 5)
+                gap = centerGap + reel->callCount;
+            y -= gap;
+            ballY = y + reelRows[i][phase];
+            if (ballY < 12 || (bngState == 11 && i == bngState)) {
+                index++;
+                continue;
+            }
+            if (index >= 82)
+                index = 0;
+            ball = reel->idleReelBalls[index++];
+            if (!ball)
+                continue;
+            number = ball->numberHigh + (ball->numberLow >> 4);
+            if ((u16)(number - 1) >= 30)
+                continue;
+            if (!bngGroupReelActive) {
+                s32 outline = (number == callNumber && stop->state == 5) ? 2 : 0;
+                s32 flash = bngTextures[2];
+                s32 digits = bngTextures[9];
+                s32 ballTex = bngTextures[1];
+                u32 color = reelColors[i];
+                if (outline) {
+                    drawCmdCreateSprite(flash, reelLayer, -1, 0, 0, 23.0f, 23.0f, 229.0f, ballY);
+                    drawCmdCreateSprite(flash, reelLayer, -1, 0, 0, 23.0f, 23.0f, 229.0f, ballY);
+                }
+                if (number < 11) {
+                    drawCmdCreateSprite(ballTex, reelLayer, color, 32.0f, 0, 15.0f, 15.0f, 233.0f, ballY + 4);
+                } else if (number < 20) {
+                    drawCmdCreateSprite(ballTex, reelLayer, color, 0, 0, 15.0f, 15.0f, 233.0f, ballY + 4);
+                } else {
+                    drawCmdCreateSprite(ballTex, reelLayer, color, 16.0f, 0, 15.0f, 15.0f, 233.0f, ballY + 4);
+                }
+                if (number < 10) {
+                    drawCmdCreateSprite(digits, reelLayer, color, number * 7, 8.0f, 7.0f, 9.0f, 237.0f, ballY + 7);
+                } else {
+                    drawCmdCreateSprite(digits, reelLayer, color, number / 10 * 7, 8.0f, 7.0f, 9.0f, 235.0f, ballY + 7);
+                    drawCmdCreateSprite(digits, reelLayer, color, number % 10 * 7, 8.0f, 7.0f, 9.0f, 240.0f, ballY + 7);
+                }
+            } else {
+                s32 mode = 0;
+                if (bngState == 9 && i == 5)
+                    mode = end->value ? 2 : 1;
+                bngDrawReelBall(reelLayer, 229, ballY, number, mode, reelColors[i], (s16)end->alpha);
+            }
+        }
+    }
+
+    bngDrawCards();
+    bngDrawPanels();
+    if ((bngState == 0 && bngInfoWindow->state < 2) || (u32)bngState >= 7) {
+        alpha = bngDimFade->layer + bngDimFade->alphaStep;
+        bngDimFade->layer = alpha;
+        if ((s16)bngDimFade->targetAlpha < alpha) {
+            alpha = (s16)bngDimFade->targetAlpha;
+            bngDimFade->layer = alpha;
+        }
+    } else {
+        alpha = bngDimFade->layer - bngDimFade->alphaStep;
+        bngDimFade->layer = alpha;
+        if (alpha < (s16)bngDimFade->alpha) {
+            alpha = (s16)bngDimFade->alpha;
+            bngDimFade->layer = alpha;
+        }
+    }
+    if (alpha) {
+        u32 color = (u32)alpha << 24;
+        menuDrawRect((u32)bngState < 6 ? 16 : 17, 0, 0, 480, 272, color, color, color, color);
+    }
+    bngDrawWindows();
+    bngDrawGroupPanel();
+    casDrawRateBox(casCoinWork->entries[3].value, 8, 66);
+    casDrawCountBox(casCoinWork->entries[0].value, 8, 35);
+    casDrawCoinBox(casCoinWork->entries[2].value, 8, 97);
+    if ((u32)bngState >= 2)
+        return casDrawButtonPrompts(0, 1, canBet, bet);
+    casDrawWipe();
+    return casDrawButtonPrompts(0, 1, canBet, bet);
+}
+#else
 INCLUDE_ASM(bngDraw);
+#endif
+
 INCLUDE_ASM(bngUpdateGameEnd);
 INCLUDE_ASM(bngUpdateGroupSelect);
 
