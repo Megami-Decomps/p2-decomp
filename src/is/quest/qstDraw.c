@@ -5,18 +5,124 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
+#include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlMessage.h"
+
+#ifdef NON_MATCHING
+/* The output record types overlay the raw save-file buffer. */
+typedef u16 qstSaveHalfword_t __attribute__((may_alias));
+typedef qstPictureStartSelect_t qstSavePicture_t __attribute__((may_alias));
+typedef struct __attribute__((may_alias)) qstSaveFileIndex {
+    u32 headerOffset;
+    u32 phaseOffsets[64];
+} qstSaveFileIndex_t;
+typedef struct __attribute__((may_alias)) qstSaveFileHeader {
+    u32 tag;
+    s32 state[3];
+    u8 filler[8];
+} qstSaveFileHeader_t;
+typedef struct __attribute__((may_alias)) qstSaveTaggedWord {
+    u32 tag;
+    s32 value;
+} qstSaveTaggedWord_t;
+typedef struct __attribute__((may_alias)) qstSavePhaseLength {
+    u32 size;
+} qstSavePhaseLength_t;
+typedef struct __attribute__((may_alias)) qstSavePhaseHeader {
+    u32 tag;
+    u16 index;
+    u16 active;
+    s32 textSize;
+} qstSavePhaseHeader_t;
+typedef struct __attribute__((may_alias)) qstSavePhaseMap {
+    u32 mapTag;
+    s32 map;
+    u32 positionTag;
+    s32 x;
+    s32 z;
+    u16 room;
+    s16 direction;
+} qstSavePhaseMap_t;
+typedef struct __attribute__((may_alias)) qstSavePhaseSettings {
+    u32 settingsTag;
+    s32 room;
+    s16 rank;
+    u16 reserved[15];
+} qstSavePhaseSettings_t;
+typedef struct __attribute__((may_alias)) qstSaveNpcPlacement {
+    u32 used;
+    u16 picture;
+    u8 messageType;
+    u8 reaction;
+    s16 room;
+    s16 dir;
+    u32 x;
+    u32 z;
+    s32 textSize;
+} qstSaveNpcPlacement_t;
+typedef struct __attribute__((may_alias)) qstSaveSceneOrigin {
+    s32 dir;
+    s32 roomOrTriggerX;
+    s32 x;
+    s32 z;
+} qstSaveSceneOrigin_t;
+typedef struct __attribute__((may_alias)) qstSaveSceneHeader {
+    u32 tag;
+    qstSaveSceneOrigin_t initial;
+    qstSaveSceneOrigin_t ending;
+    u32 value;
+    s32 count;
+} qstSaveSceneHeader_t;
+static inline __attribute__((always_inline)) u8 *qstSaveTextPayload(u8 *out, u8 *text,
+                                                                   s32 *bytes, s32 *padding)
+{
+    qstSaveHalfword_t *dst = (qstSaveHalfword_t *)out;
+    s32 words = *bytes / 2;
+    s32 i = 0;
+    const u8 *src = text;
+    if (words <= 0)
+        goto pad;
+copyWord:
+    *dst++ = (src[0] << 8) | src[1];
+    src += 2;
+    if (++i < words)
+        goto copyWord;
+pad:
+    words = *padding / 2;
+    i = 0;
+    if (words <= 0)
+        return (u8 *)dst;
+padWord:
+    *dst++ = 0xFFFF;
+    if (++i < words)
+        goto padWord;
+    return (u8 *)dst;
+}
+static inline __attribute__((always_inline)) u8 *qstSaveTaggedText(u8 *out, u8 *text, u32 tag,
+                                                                  s32 write, s32 *bytes, s32 *padding)
+{
+    qstSaveTaggedWord_t *record = (qstSaveTaggedWord_t *)out;
+    if (write)
+        record->tag = tag;
+    qstMeasureText(text, bytes, padding);
+    if (write)
+        record->value = *bytes;
+    return qstSaveTextPayload((u8 *)(record + 1), text, bytes, padding);
+}
+#endif
 
 static inline __attribute__((always_inline)) f32 qstPhaseTitleUsage(s32 count, s32 x, s32 y,
                                                                  u32 layer, u32 color)
@@ -161,7 +267,243 @@ INCLUDE_ASM(qstGetDirName);
 INCLUDE_ASM(qstGetSpeakerBuf);
 INCLUDE_ASM(qstGetTextBuf);
 INCLUDE_ASM(qstCheckHasEndScene);
+
+#ifdef NON_MATCHING
+/* Save-stream loop layout, phase indexing and scheduling (618 words differ; 34 shorter) */
+s32 qstBuildSaveData(s32 write, s32 *size)
+{
+    s32 textSize, padding;
+    u32 phaseOffsets[64];
+    u8 *base = qstGetSaveQuestFilePtr(0);
+    qstSaveFileIndex_t *file = (qstSaveFileIndex_t *)base;
+    qstSaveFileHeader_t *header;
+    qstSaveTaggedWord_t *mapSet;
+    u32 headerOffset;
+    u8 *out;
+    s32 i;
+    u32 *phaseOffset;
+    u32 *directory = file->phaseOffsets;
+    u32 *slot = directory;
+
+    if (write)
+        file->headerOffset = 0xCCCCCCCC;
+    i = 0;
+    if (write) {
+        do {
+            *slot++ = 0x33333333;
+        } while (++i != 64);
+    } else {
+        do {
+            slot++;
+        } while (++i != 64);
+    }
+    header = (qstSaveFileHeader_t *)slot;
+    headerOffset = (u8 *)header - base;
+    if (write) {
+        header->tag = 0x1000;
+        header->state[0] = -1;
+        header->state[1] = -1;
+        header->state[2] = -1;
+    }
+    out = header->filler;
+    i = 0;
+    if (write) {
+        do {
+            *out++ = 0x33;
+        } while (++i != 8);
+    } else {
+        do {
+            out++;
+        } while (++i != 8);
+    }
+    out = qstSaveTaggedText(out, (u8 *)&work1411E8Ptr->sub[0], 0x1001, write, &textSize, &padding);
+    out = qstSaveTaggedText(out, (u8 *)&work1411E8Ptr->sub[1], 0x1002, write, &textSize, &padding);
+    out = qstSaveTaggedText(out, (u8 *)&work1411E8Ptr->sub[2], 0x1003, write, &textSize, &padding);
+    mapSet = (qstSaveTaggedWord_t *)out;
+    if (write) {
+        mapSet->tag = 0x1004;
+        mapSet->value = work1411E8Ptr->set;
+    }
+    out = (u8 *)(mapSet + 1);
+
+    phaseOffset = phaseOffsets;
+    for (; phaseOffset < phaseOffsets + work1411E8Ptr->recCount; phaseOffset++) {
+        s32 phaseIndex = phaseOffset - phaseOffsets;
+        qstSavePhaseLength_t *phaseLength = (qstSavePhaseLength_t *)out;
+        qstSavePhaseHeader_t *phaseHeader;
+        qstSavePhaseMap_t *map;
+        qstSavePhaseSettings_t *settings;
+        qstSaveTaggedWord_t *places;
+        qstSaveTaggedWord_t *pictures;
+        qstSaveSceneHeader_t *scene;
+        qstSavePicture_t *savedPicture;
+        u8 *title;
+        s32 placeCount = 0;
+        s32 j;
+
+        *phaseOffset = out - base;
+        if (write)
+            phaseLength->size = 0xCCCCCCCC;
+        phaseHeader = (qstSavePhaseHeader_t *)(phaseLength + 1);
+        if (write) {
+            phaseHeader->tag = 0x1005;
+            phaseHeader->index = phaseIndex;
+            phaseHeader->active = 1;
+        }
+        title = work1411E8Ptr->rec[phaseIndex].count;
+        qstMeasureText(title, &textSize, &padding);
+        if (write)
+            phaseHeader->textSize = textSize;
+        out = qstSaveTextPayload((u8 *)(phaseHeader + 1), title, &textSize, &padding);
+        map = (qstSavePhaseMap_t *)out;
+        if (write) {
+            map->mapTag = 0x1006;
+            map->positionTag = 0x1007;
+            map->map = work1411E8Ptr->rec[phaseIndex].buf[0].dir;
+            map->x = work1411E8Ptr->rec[phaseIndex].buf[0].x;
+            map->z = work1411E8Ptr->rec[phaseIndex].buf[0].z;
+            map->room = work1411E8Ptr->rec[phaseIndex].buf[0].roomId;
+        }
+        if (work1411E8Ptr->rec[phaseIndex].buf[0].roomId & 0x8000) {
+            if (write)
+                map->direction = work1411E8Ptr->rec[phaseIndex].buf[1].dir;
+        } else {
+            if (write)
+                map->direction = (u16)work1411E8Ptr->rec[phaseIndex].buf[1].dir >> 1;
+        }
+        settings = (qstSavePhaseSettings_t *)(map + 1);
+        if (write) {
+            settings->settingsTag = 0x1008;
+            settings->room = work1411E8Ptr->rec[phaseIndex].buf[1].roomId;
+            settings->rank = work1411E8Ptr->rec[phaseIndex].buf[1].x;
+            settings->reserved[0] = 0;
+            settings->reserved[1] = 0;
+            settings->reserved[2] = 0;
+            settings->reserved[3] = 0;
+            settings->reserved[4] = 0;
+            settings->reserved[5] = 0;
+            settings->reserved[6] = 0;
+            settings->reserved[7] = 0;
+            settings->reserved[8] = 0;
+            settings->reserved[9] = 0;
+            settings->reserved[10] = 0;
+            settings->reserved[11] = 0;
+            settings->reserved[12] = 0;
+            settings->reserved[13] = 0;
+            settings->reserved[14] = 0;
+        }
+        places = (qstSaveTaggedWord_t *)(settings + 1);
+        if (write) {
+            places->tag = 0x1009;
+            places->value = 0xCCCCCCCC;
+        }
+        out = (u8 *)(places + 1);
+        for (j = 0; j < 32; j++) {
+            qstPhaseBackup_t *phase = &work1411E8Ptr->rec[phaseIndex];
+            qstPlace_t *place = &phase->place[j];
+            if (place->used) {
+                qstSaveNpcPlacement_t *record = (qstSaveNpcPlacement_t *)out;
+                qstNpc_t *npc = &phase->npc[place->npc - 1];
+                if (write) {
+                    record->used = place->used;
+                    record->picture = npc->picture;
+                }
+                if (write)
+                    record->messageType = (u8)npc->msgType;
+                if (place->reaction) {
+                    if (write)
+                        record->reaction = 1;
+                } else {
+                    if (write)
+                        record->reaction = 4;
+                }
+                if (write)
+                    record->room = place->room;
+                if (place->room < 0) {
+                    if (write)
+                        record->dir = place->dir;
+                } else {
+                    if (write)
+                        record->dir = (s32)place->dir / 2;
+                }
+                if (write) {
+                    record->x = place->x;
+                    record->z = place->z;
+                }
+                qstMeasureText(npc->message, &textSize, &padding);
+                if (write)
+                    record->textSize = textSize;
+                out = qstSaveTextPayload((u8 *)(record + 1), npc->message, &textSize, &padding);
+                placeCount++;
+            }
+        }
+        pictures = (qstSaveTaggedWord_t *)out;
+        if (write) {
+            places->value = placeCount;
+            pictures->tag = 0x100A;
+        }
+        if (write)
+            pictures->value = 0xCCCCCCCC;
+        savedPicture = (qstSavePicture_t *)(pictures + 1);
+        if (write) {
+            qstPictureStartSelect_t *picture = work1411E8Ptr->rec[phaseIndex].bufB;
+            s32 count = 0;
+            for (j = 0; j < 16; j++) {
+                if (picture[j].used) {
+                    savedPicture->used = picture[j].used;
+                    savedPicture->id = picture[j].id;
+                    savedPicture->x = picture[j].x;
+                    savedPicture->dir = (u16)picture[j].dir >> 1;
+                    savedPicture->z = picture[j].z;
+                    savedPicture++;
+                    count++;
+                }
+            }
+            pictures->value = count;
+            scene = (qstSaveSceneHeader_t *)savedPicture;
+            scene->tag = 0x100B;
+            if (write) {
+                qstPhaseBackup_t *phase = &work1411E8Ptr->rec[phaseIndex];
+                scene->initial.dir = phase->buf[2].dir - 1;
+                scene->initial.roomOrTriggerX = phase->buf[2].roomId;
+                scene->initial.x = phase->buf[2].x;
+                scene->initial.z = phase->buf[2].z;
+                scene->ending.dir = phase->buf[3].dir;
+                scene->ending.roomOrTriggerX = phase->buf[3].triggerX;
+                scene->ending.x = phase->buf[3].x;
+                scene->ending.z = phase->buf[3].z;
+                scene->value = phase->value;
+                scene->count = phase->buf_count;
+            }
+        } else {
+            qstPictureStartSelect_t *picture = work1411E8Ptr->rec[phaseIndex].bufB;
+            for (j = 0; j < 16; j++, picture++) {
+                if (picture->used)
+                    savedPicture++;
+            }
+            scene = (qstSaveSceneHeader_t *)savedPicture;
+        }
+        out = (u8 *)(scene + 1);
+        memcpy(out, work1411E8Ptr->rec[phaseIndex].scene, work1411E8Ptr->rec[phaseIndex].buf_used);
+        out += work1411E8Ptr->rec[phaseIndex].buf_used;
+        if (write)
+            phaseLength->size = out - (u8 *)phaseHeader;
+    }
+    *size = out - base;
+    if (write)
+        file->headerOffset = headerOffset;
+    if (write) {
+        u32 *src = phaseOffsets;
+        u32 *dst = directory;
+        for (i = 0; i < work1411E8Ptr->recCount; i++)
+            *dst++ = *src++;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(qstBuildSaveData);
+#endif
+
 INCLUDE_ASM(qstCalcPrice);
 INCLUDE_ASM(qstCalcLevel);
 INCLUDE_ASM(qstCountItemScenes);

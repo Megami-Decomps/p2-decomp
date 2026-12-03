@@ -32,7 +32,7 @@ char *qstGetDirName(u32 dir);
 u8 *qstGetSpeakerBuf(void);
 u8 *qstGetTextBuf(u32 index);
 s32 qstCheckHasEndScene(void);
-void qstBuildSaveData(s32 write, s32 *size);
+s32 qstBuildSaveData(s32 write, s32 *size);
 s32 qstCalcPrice(void);
 s32 qstCalcLevel(void);
 s32 qstCountItemScenes(void);
