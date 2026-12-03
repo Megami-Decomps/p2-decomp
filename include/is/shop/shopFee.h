@@ -114,7 +114,7 @@ extern s32 shopFeeStartUpdateUnread;
 extern s32 shopFeeInputFlagE;
 extern s32 shopFeeInitValueB;
 extern u8 shopFeeDecideResult[4];
-extern menuMove_t shopFeeMoveWork;
+extern shopFeeMoveWork_t shopFeeMoveWork;
 extern s16 shopFeeRunDrawValueB[25];
 extern s32 shopFeeInputValueD[2];
 

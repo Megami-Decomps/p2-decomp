@@ -1,21 +1,22 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 static inline s32 shopFeeIsFlagSet(u16 flag)
@@ -64,8 +65,6 @@ INCLUDE_ASM(shopFeeInputInit);
 INCLUDE_ASM(shopFeeInput);
 INCLUDE_ASM(shopFeeInputMesInit);
 
-#ifdef NON_MATCHING
-/* 8 of 52 words differ: retest */
 void shopFeeListMesUpdate(void)
 {
     if ((shopFeeFlags & 4) == 0) {
@@ -78,13 +77,10 @@ void shopFeeListMesUpdate(void)
         evtMesWinClose(shopFeeMesWin);
         menuMesBandClose(0);
         shopFeeState = 1;
-        shopFeeInputValueD[0] = -1;
-        shopFeeListScroll.anim = 0;
+        shopFeeMoveWork.inputValueD[0] = -1;
+        shopFeeMoveWork.listScroll.anim = 0;
     }
 }
-#else
-INCLUDE_ASM(shopFeeListMesUpdate);
-#endif
 
 INCLUDE_ASM(shopFeeStartDecide);
 INCLUDE_ASM(shopFeeMain);
@@ -446,8 +442,8 @@ drawChoices:
     }
 
     if ((u32)(shopFeeState - 1) < 4) {
-        s32 y = shopFeeMoveWork.y >> 16;
-        s32 x = shopFeeMoveWork.x >> 16;
+        s32 y = shopFeeMoveWork.move.y >> 16;
+        s32 x = shopFeeMoveWork.move.x >> 16;
         s32 headingA = shopGetPictureSlotGet(8);
         s32 headingB = shopGetPictureSlotGet(8);
         s16 frameY = y + 19;

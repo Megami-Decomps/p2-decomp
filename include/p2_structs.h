@@ -22767,6 +22767,21 @@ typedef struct stsDrawSkillHelpWork_tag {
     s32 anim;  /* 8 */
 } stsDrawSkillHelpWork_t;  /* 0x4 */
 
+#ifndef P2_EP
+typedef struct shopFeeMoveWork_tag {
+    menuMove_t move;
+    menuMove_t listMove;
+    u8 unknown68[0x68];
+    menuMove_t inputMove;
+    s32 listOffset;
+    stsDrawSkillHelpWork_t listScroll;
+    s32 listScrollPos;
+    menuRunFlashSyncWork_t inputValueC;
+    s32 unknown114[2];
+    s32 inputValueD[2];
+} shopFeeMoveWork_t;  /* 0x124 */
+#endif
+
 /* Summon list panel work, addressed from fclSummonSetPanelsFlagB in IS. */
 typedef struct fclSummonPanelsWork_tag {
     s32 active;
