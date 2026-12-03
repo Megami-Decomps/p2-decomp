@@ -21,8 +21,6 @@ s32 efcBalzacInitSprite(efcBalzacSprite_t *a1)
 
 INCLUDE_ASM(efcBalzacUpdateSprite);
 
-#ifdef NON_MATCHING
-/* 1 real diff: the non-initialization branch also reloads the sprite slot; retail jumps past that reload using the initial slot value */
 s32 efcSkillBalzac(efcSys_t *sys)
 {
     efcBalzacSysB = sys;
@@ -38,6 +36,3 @@ s32 efcSkillBalzac(efcSys_t *sys)
     utlPoolUpdate(efcBalzacSpriteSlotCur->pool);
     return utlPoolCount(efcBalzacSpriteSlotCur->pool) != 0;
 }
-#else
-INCLUDE_ASM(efcSkillBalzac);
-#endif
