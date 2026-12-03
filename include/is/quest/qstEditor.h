@@ -349,7 +349,7 @@ void qstSceneBgmInit(void);
 void qstSceneSeInit(void);
 void qstSceneDrawItemList(void);
 s32 qstSceneDraw(void);
-void qstSceneEditMsgCopy(s16 a1, s16 a2, s16 a3, s16 a4);
+void qstSceneEditMsgCopy(s32 a1, u16 a2, u16 a3, u16 a4);
 s32 qstSceneMsgInputUpdate(void);
 s32 ttlNameEntryConfirmProc(u8 *a1, s32 a2);
 s32 ttlNameEntryConfirmProcB(s32 a1, s32 a2);

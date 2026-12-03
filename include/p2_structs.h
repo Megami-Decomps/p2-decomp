@@ -985,12 +985,17 @@ typedef struct qstDeletePhaseWork_t {
             u8 sceneEditMsgValueUnused[0x4];
         };
     };
-    u8 textBufBuf[4];  /* 4fn rw also +1:1,+2:1,+3:1 */
-    u8 textBufBufUnused[0x10];
-    u8 pad_1409fc[0x7e0];
-    s32 topMenuMapValue;  /* 3 */
-    s32 topMenuMapValueB;  /* 6 */
-    s32 topMenuMapValueC;  /* 9 */
+    union {  /* 0x1409e8: eight text input buffers in the scene editor */
+        u8 sceneMsgText[8][0x100];
+        struct {
+            u8 textBufBuf[4];  /* 4fn rw also +1:1,+2:1,+3:1 */
+            u8 textBufBufUnused[0x10];
+            u8 pad_1409fc[0x7e0];
+            s32 topMenuMapValue;  /* 3 */
+            s32 topMenuMapValueB;  /* 6 */
+            s32 topMenuMapValueC;  /* 9 */
+        };
+    };
 } qstDeletePhaseWork_t;  /* 0x1411e8, merged 1 */
 #endif
 

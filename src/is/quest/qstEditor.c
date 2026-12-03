@@ -17,6 +17,7 @@
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
@@ -31,6 +32,87 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline u16 qstSceneReadInputGlyph(const u8 *p)
+{
+    return (p[0] << 8) | p[1];
+}
+static inline __attribute__((always_inline)) s32 qstSceneInputTextSize(const u8 *text)
+{
+    s32 count = 1;
+
+    /* Size includes the terminating glyph. */
+    if (qstSceneReadInputGlyph(text) == 0xFFFF)
+        return 2;
+    do {
+        count++;
+        text += 2;
+    } while (qstSceneReadInputGlyph(text) != 0xFFFF);
+    return count * 2;
+}
+static inline __attribute__((always_inline)) u16 *qstSceneWriteInputText(u16 *out, const u8 *text, s32 len)
+{
+    s32 i;
+    s32 count = len >> 1;
+    s32 pad = len % 4;
+
+    if (count > 0) {
+        i = 0;
+        do {
+            *out++ = qstSceneReadInputGlyph(text);
+            text += 2;
+            i++;
+        } while (i != count);
+    }
+    pad /= 2;
+    if (pad > 0) {
+        i = 0;
+        do {
+            *out++ = 0xFFFF;
+            i++;
+        } while (i != pad);
+    }
+    return out;
+}
+static inline __attribute__((always_inline)) void qstSceneWriteMsg(qstScene_t *scene, qstDeletePhaseWork_t *work,
+        s32 entrySize, s32 textCount, s32 a1, u16 a2, u16 a3, u16 a4)
+{
+    s32 len;
+    s32 i;
+    u16 *out;
+    qstSceneEditMsgCopyWork_t *size;
+    qstSceneEditMsgCopyWorkC_t *count;
+    const u8 (*text)[0x100];
+
+    scene->size = entrySize - 2;
+    scene->kind = 0x1001;
+    scene->data.args[0] = a1;
+    scene->data.args[1] = a2;
+    scene->data.args[2] = a3;
+    scene->data.args[3] = a4;
+
+    /* The speaker text precedes the count and length-prefixed dialogue lines. */
+    size = (qstSceneEditMsgCopyWork_t *)(scene + 1);
+    len = qstSceneInputTextSize(work->qstGetSpeakerBufBuf);
+    size->value = len;
+    out = qstSceneWriteInputText((u16 *)(size + 1), work->qstGetSpeakerBufBuf, len);
+    count = (qstSceneEditMsgCopyWorkC_t *)out;
+    count->value = textCount;
+    size = (qstSceneEditMsgCopyWork_t *)(count + 1);
+
+    if (textCount > 0) {
+        text = work->sceneMsgText;
+        i = 0;
+        do {
+            len = qstSceneInputTextSize(*text);
+            size->value = len;
+            out = qstSceneWriteInputText((u16 *)(size + 1), *text, len);
+            size = (qstSceneEditMsgCopyWork_t *)out;
+            text++;
+            i++;
+        } while (i != textCount);
+    }
+}
 
 static inline __attribute__((always_inline)) void qstPhaseListCopyScroll(s32 direction)
 {
@@ -2365,7 +2447,74 @@ s32 qstSceneDraw(void)
 INCLUDE_ASM(qstSceneDraw);
 #endif
 
+#ifdef NON_MATCHING
+/* inlined text loop layout and register scheduling (626 words differ; 651 vs 654) */
+void qstSceneEditMsgCopy(s32 a1, u16 a2, u16 a3, u16 a4)
+{
+    u8 *base = (u8 *)qstGetScene(0);
+    qstScene_t *scene = qstGetScene(qstSceneIndex);
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    s32 offset = (u8 *)scene - base;
+    s32 speakerLen = qstSceneInputTextSize(work->qstGetSpeakerBufBuf);
+    s32 size = (speakerLen + (s32)(sizeof(qstScene_t) + sizeof(qstSceneEditMsgCopyWork_t))) + (speakerLen % 4);
+    const u8 (*text)[0x100];
+    s32 count;
+    s32 i;
+    s32 oldSize;
+    s32 tailSize;
+    qstPhaseBackup_t *phase;
+
+    for (text = work->sceneMsgText, count = 0; count < 8; count++, text++) {
+        if (qstSceneReadInputGlyph(*text) == 0xFFFF)
+            break;
+    }
+    size += sizeof(qstSceneEditMsgCopyWorkC_t);
+    for (text = work->sceneMsgText, i = 0; i < count; i++, text++) {
+        s32 len = qstSceneInputTextSize(*text);
+        size = size + (s32)sizeof(qstSceneEditMsgCopyWork_t) + len + (len % 4);
+    }
+
+    if (qstSceneMode == 0) {
+        /* Insert after the current entry, or append when the cursor is at the end. */
+        phase = &work->rec[work->cur_rec];
+        if (phase->buf_count != qstSceneIndex) {
+            offset += (scene->sizeBytes[1] << 8 | scene->sizeBytes[0]) + 2;
+            tailSize = phase->buf_used - offset;
+            memcpy(work->editRec.scene, base + offset, tailSize);
+            work = work1411E8Ptr;
+            qstSceneWriteMsg((qstScene_t *)&work->rec[work->cur_rec].scene[offset], work,
+                             size, count, a1, a2, a3, a4);
+            memcpy(base + (offset + size), work->editRec.scene, tailSize);
+        } else {
+            qstSceneWriteMsg((qstScene_t *)&phase->scene[phase->buf_used], work,
+                             size, count, a1, a2, a3, a4);
+        }
+        work = work1411E8Ptr;
+        if (work->rec[work->cur_rec].buf_count > 0)
+            qstSceneSelIndex[0]++;
+    } else {
+        /* Replace the current entry and keep the following entries. */
+        phase = &work->rec[work->cur_rec];
+        oldSize = (scene->sizeBytes[1] << 8 | scene->sizeBytes[0]) + 2;
+        offset += oldSize;
+        tailSize = phase->buf_used - offset;
+        memcpy(work->editRec.scene, base + offset, tailSize);
+        work = work1411E8Ptr;
+        work->rec[work->cur_rec].buf_used -= oldSize;
+        work->rec[work->cur_rec].buf_count--;
+        offset -= oldSize;
+        qstSceneWriteMsg((qstScene_t *)&work->rec[work->cur_rec].scene[offset], work,
+                         size, count, a1, a2, a3, a4);
+        memcpy(base + (offset + size), work->editRec.scene, tailSize);
+    }
+    work = work1411E8Ptr;
+    work->rec[work->cur_rec].buf_used += size;
+    work->rec[work->cur_rec].buf_count++;
+}
+#else
 INCLUDE_ASM(qstSceneEditMsgCopy);
+#endif
+
 INCLUDE_ASM(qstSceneMsgInputUpdate);
 INCLUDE_ASM(ttlNameEntryConfirmProc);
 INCLUDE_ASM(ttlNameEntryConfirmProcB);
