@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
@@ -22,10 +23,12 @@
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -35,7 +38,6 @@
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
-#include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
@@ -46,6 +48,20 @@ typedef struct fclSummonIcon_tag {
     s32 width;
     s32 height;
 } fclSummonIcon_t;
+static inline s32 fclSummonDoubleChannel(u8 channel)
+{
+    s32 doubled = channel * 2;
+    return doubled < 255 ? doubled : 255;
+}
+static inline void fclSummonEffectDrawSetColor(fclSummonEffectDrawScratch_t *work,
+                                               const btlEffectNodeMatricesWorkBHead_t *node)
+{
+    s32 scale = work->scale;
+    work->red = (node->red * scale) >> 12;
+    work->blue = (node->blue * scale) >> 12;
+    work->green = (node->green * scale) >> 12;
+}
+
 static inline __attribute__((always_inline)) s32 casExchangeReadDigits(void)
 {
     char *digit = casDigits;
@@ -2715,7 +2731,259 @@ void fclAllocEffectWorkNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* Register allocation, loop layout and quad setup scheduling (591 words differ; 601 vs 603 words) */
+void fclSummonEffectDrawDraw(char flags, s32 drawArg)
+{
+    s32 bank = flags & 1;
+    fclSummonEffectDrawScratch_t *work;
+    btlCalcEffectNodeMatricesWorkB_t *rec;
+    btlEffectNodeMatricesWorkBHead_t *node;
+    s32 i;
+
+    sysMemWork->bufIndex = bank;
+    sysMemWork->bufCur = sysMemWork->bufBase;
+    work = &btlGetScratchBuf(0)->summonEffectDraw;
+    work->drawArg = drawArg;
+    rec = sysMemWork->rec;
+    work->pool = sysMemWork;
+    sysMemWork->valueB = 0;
+    work->rec = rec;
+
+    for (i = 0; i < sysMemWork->recCount; i++) {
+        work->bankValue = rec->bankValue[bank];
+        work->node = rec->head;
+        for (node = work->node; node != NULL; node = work->node) {
+            union {
+                MATRIX matrix;
+                struct { s32 basis[5]; VECTOR origin; };
+            } local;
+            s16 scale = rec->scale;
+            s16 age = node->age;
+            s16 fadeIn = rec->fadeIn;
+            SVECTOR *cornerOffset;
+            fclSummonScreenPoint_t *screen;
+            s32 j;
+            s16 x, y, z;
+            s16 reflectedY, reflectedVelocity;
+            fclSummonScreenPoint_t updatedPoint;
+
+            work->scale = scale;
+            if (age < fadeIn) {
+                work->scale = (scale * rsin((age * 1024) / fadeIn)) >> 12;
+                rec = work->rec;
+                node = work->node;
+            }
+            work->fadeTime = rec->fadeIn + rec->hold;
+            if (work->fadeTime < node->age) {
+                work->fadeTime = node->age - work->fadeTime;
+                scale = work->scale;
+                work->scale = (scale * rsin((work->fadeTime * 1024) / rec->fadeOut + 1024)) >> 12;
+                node = work->node;
+                rec = work->rec;
+                fclSummonEffectDrawSetColor(work, node);
+                if (rec->allocItemFlags & 0x2000) {
+                    work->node = node->head;
+                    continue;
+                }
+            } else {
+                fclSummonEffectDrawSetColor(work, node);
+                if (rec->allocItemFlags & 0x2000) {
+                    work->node = node->head;
+                    continue;
+                }
+            }
+
+            work->transformWords[0] = 0x1000;
+            x = node->width >> 1;
+            work->halfWidth = x;
+            work->transformWords[2] = 0x1000;
+            y = node->height >> 1;
+            work->halfHeight = y;
+            z = node->quadZ;
+            work->transformWords[1] = 0;
+            work->corners[0].vx = -x;
+            work->transformWords[3] = 0;
+            work->corners[1].vx = x;
+            work->transformWords[4] = 0x1000;
+            work->corners[2].vx = -x;
+            work->corners[3].vx = x;
+            work->transform.t[0] = 0;
+            work->corners[0].vy = -y;
+            work->corners[2].vy = y;
+            work->corners[0].vz = z;
+            work->corners[1].vy = -y;
+            work->corners[3].vy = y;
+            work->corners[3].vz = z;
+            work->corners[2].vz = z;
+            work->corners[1].vz = z;
+            work->transform.t[1] = 0;
+            work->transform.t[2] = 0;
+            PushMatrix();
+            gteLoadRotMatrixProc(work->node->angles, work->transformWords);
+            node = work->node;
+            work->transform.t[1] = node->position.vy >> 3;
+            work->transform.t[2] = node->position.vz >> 3;
+            work->transform.t[0] = node->position.vx >> 3;
+            local.matrix = work->transform;
+            if (work->rec->allocItemFlags & 0x20) {
+                MATRIX rollMatrix;
+                VECTOR rotated;
+                work->roll.vx = 0;
+                work->roll.vz = node->rotation.vz;
+                work->roll.vy = 0;
+                gteLoadRotMatrix(&work->roll, &rollMatrix);
+                ApplyMatrixLV(&rollMatrix, &local.origin, &rotated);
+                local.origin.vx = rotated.vx;
+                local.origin.vy = rotated.vy;
+                local.origin.vz = rotated.vz;
+            }
+            gte_SetRotMatrix(btlGetViewMatrix());
+            gte_SetTransMatrix(btlGetViewMatrix());
+            cornerOffset = work->corners;
+            screen = work->screen;
+            j = 0;
+            do {
+                SVECTOR corner;
+                corner.vx = local.origin.vx + cornerOffset->vx;
+                corner.vy = local.origin.vy + cornerOffset->vy;
+                corner.vz = local.origin.vz + cornerOffset->vz;
+                cornerOffset++;
+                gte_ldv0(&corner);
+                gteRtpsMap();
+                if (j == 0)
+                    gte_stsz(&work->depth);
+                j++;
+                gte_stsxy(screen->xy);
+                screen++;
+            } while (j != 4);
+            PopMatrix();
+            if (work->rec->allocItemFlags & 4) {
+                POLY_GT4 prim;
+                f32 corners[12];
+                u32 color;
+                s32 u0, u1, v0, v1, layer;
+                drawCmd_t *cmd;
+
+                prim.r0 = 9;
+                *(u8 *)&prim.x0 = 0x2C;
+                btlGetScratchBufNopESet(&prim, (work->rec->allocItemFlags >> 10) & 1);
+                memcpy(&prim.x0, &work->screen[0], sizeof(work->screen[0]));
+                memcpy(&prim.x1, &work->screen[1], sizeof(work->screen[1]));
+                memcpy(&prim.x2, &work->screen[2], sizeof(work->screen[2]));
+                memcpy(&prim.x3, &work->screen[3], sizeof(work->screen[3]));
+                prim.r0 = work->red;
+                prim.g0 = work->green;
+                prim.b0 = work->blue;
+                rec = work->rec;
+                prim.tpage = btlGetScratchBufPreNopGet((rec->allocItemFlags >> 8) & 3,
+                                                       (rec->allocItemFlags >> 11) & 3, rec->pageX, rec->pageY);
+                rec = work->rec;
+                prim.clut = btlGetWorkMemNopGet(rec->clutX, rec->clutY);
+                u0 = work->textureU;
+                prim.u2 = u0;
+                prim.u0 = u0;
+                u1 = (u8)(work->textureU + work->rec->textureWidth - 1);
+                prim.u3 = u1;
+                prim.u1 = u1;
+                v0 = work->textureV;
+                prim.v1 = v0;
+                prim.v0 = v0;
+                color = fclSummonDoubleChannel(prim.r0) | (fclSummonDoubleChannel(prim.g0) << 8) |
+                        (fclSummonDoubleChannel(prim.b0) << 16);
+                v1 = (u8)(work->textureV + work->rec->textureHeight - 1);
+                prim.v3 = v1;
+                prim.v2 = v1;
+                layer = (s32)work->depth / 4 + 0x100;
+                memset(corners, 0, sizeof(corners));
+                if (color != 0)
+                    color |= 0xFF000000U;
+                corners[0] = prim.x0;
+                corners[3] = prim.x1;
+                corners[6] = prim.x2;
+                corners[9] = prim.x3;
+                corners[1] = prim.y0;
+                corners[4] = prim.y1;
+                corners[7] = prim.y2;
+                corners[10] = prim.y3;
+                cmd = drawCmdCreateSpriteScaled(0x10A, layer, color, corners, u1 - u0, v1 - v0, u0, v0);
+                cmd->clutOffset = 0;
+                gteSetPrimBlend((prim.tpage >> 5) & 3, cmd, 0);
+            } else {
+                GuVertexCV16 quad[4];
+                /* The untextured fallback uses the low halfword for both coordinates. */
+                quad[0].y = work->screen[0].xy[0];
+                quad[1].y = work->screen[1].xy[0];
+                quad[2].y = work->screen[2].xy[0];
+                quad[3].y = work->screen[3].xy[0];
+                quad[0].color = -1;
+                quad[0].x = work->screen[0].xy[0];
+                quad[1].x = work->screen[1].xy[0];
+                quad[2].x = work->screen[2].xy[0];
+                quad[3].x = work->screen[3].xy[0];
+                quad[3].color = -1;
+                quad[2].color = -1;
+                quad[1].color = -1;
+                drawCmdCreatePolyG4(10, quad);
+            }
+            node = work->node;
+            rec = work->rec;
+            node->position.vx += node->velocity.vx;
+            node->position.vz += node->velocity.vz;
+            node->velocity.vx += node->acceleration.vx;
+            node->velocity.vz += node->acceleration.vz;
+            node->rotation.vx += node->angularVelocity.vx;
+            node->rotation.vy += node->angularVelocity.vy;
+            node->rotation.vz += node->angularVelocity.vz;
+            node->angularVelocity.vx += node->angularAcceleration.vx;
+            node->angularVelocity.vy += node->angularAcceleration.vy;
+            node->angularVelocity.vz += node->angularAcceleration.vz;
+            node->position.vy += node->velocity.vy;
+            node->velocity.vy += node->acceleration.vy;
+            if ((rec->allocItemFlags & 0x10) && node->position.vy > 0) {
+                reflectedY = -node->position.vy;
+                reflectedVelocity = -node->velocity.vy;
+                node->position.vy = reflectedY;
+                node->velocity.vy = reflectedVelocity;
+                node->position.vy = (reflectedY * rec->bounceScale) >> 12;
+                node->velocity.vy = (reflectedVelocity * rec->bounceScale) >> 12;
+            }
+            gteRtpsMapClip(node->position.vx >> 1, node->position.vy >> 1, node->position.vz >> 1);
+            gte_stsxy(updatedPoint.xy);
+            node = work->node;
+            rec = work->rec;
+            work->node = node->head;
+        }
+
+        work->link = &rec->head;
+        work->node = rec->head;
+        rec->field04Value = 0;
+        if (work->node != NULL) {
+            do {
+                node = work->node;
+                node->age++;
+                if (rec->limit < node->age) {
+                    node->value = 0;
+                } else {
+                    *work->link = node;
+                    work->pool->valueB++;
+                    work->link = &work->node->head;
+                    rec->field04Value++;
+                }
+                work->node = work->node->head;
+            } while (work->node != NULL);
+            work->rec = ++rec;
+            *work->link = NULL;
+        } else {
+            *work->link = NULL;
+            work->rec = ++rec;
+        }
+    }
+}
+#else
 INCLUDE_ASM(fclSummonEffectDrawDraw);
+#endif
+
 INCLUDE_ASM(fclSummonEffectInitModelProc);
 
 #ifdef NON_MATCHING

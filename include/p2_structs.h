@@ -6193,16 +6193,45 @@ typedef struct comScreenScale_tag {
 typedef struct btlEffectNodeMatricesWorkBHead_tag {  /* btlCalcEffectNodeMatricesWorkB_t.head */
     struct btlEffectNodeMatricesWorkBHead_tag * head;  /* 6 */
     s32 value;  /* 18 */
-} btlEffectNodeMatricesWorkBHead_t;  /* 0x8 */
+    u8 unused8[2];
+    s16 age;
+    s16 width, height, quadZ;
+    u8 unused12[0xa];
+    SVECTOR position;
+    SVECTOR velocity;
+    SVECTOR acceleration;
+    union {
+        s16 angles[4];
+        SVECTOR rotation;
+    };
+    SVECTOR angularVelocity;
+    SVECTOR angularAcceleration;
+    u8 red, green, blue;
+    u8 unused4f;
+} btlEffectNodeMatricesWorkBHead_t;  /* 0x50 */
 
 typedef struct btlCalcEffectNodeMatricesWorkB_tag {
     s32 allocItemFlags;                  /* cleared at init */
-    u8 pad_4[8];
+    union {
+        u8 pad_4[8];
+        s32 bankValue[2];
+    };
     s32 field04Value;
     s16 scale;                 /* set by 08964130 */
-    u8 pad_12[8];
+    union {
+        u8 pad_12[8];
+        struct { s16 bounceScale, fadeIn, hold, fadeOut; };
+    };
     s16 limit;                  /* item counter limit */
-    u8 pad_1c[0x10];
+    union {
+        u8 pad_1c[0x10];
+        struct {
+            s16 pageX, pageY;
+            u8 textureHeight, unused21;
+            u8 textureWidth, unused23;
+            s16 clutX, clutY;
+        };
+    };
     btlEffectNodeMatricesWorkBHead_t *head;  /* 24 */
     u8 pad_30[0x4c];
 } btlCalcEffectNodeMatricesWorkB_t;               /* 0x7c */
@@ -6226,6 +6255,35 @@ typedef struct efcRecPool_tag {
     s32 valueB;
     efcRecPoolItem_t *item;
 } efcRecPool_t;                  /* 0x2c */
+
+typedef union fclSummonScreenPoint_tag {
+    s16 xy[2];
+    s32 packed;
+} fclSummonScreenPoint_t;
+
+typedef struct fclSummonEffectDrawScratch_tag {
+    efcRecPool_t *pool;
+    btlCalcEffectNodeMatricesWorkB_t *rec;
+    btlEffectNodeMatricesWorkBHead_t *node;
+    btlEffectNodeMatricesWorkBHead_t **link;
+    s32 drawArg;
+    union {
+        MATRIX transform;
+        s32 transformWords[8];
+    };  /* 0x14 */
+    u8 unused34[0x20];
+    s32 bankValue;  /* 0x54 */
+    u32 depth;
+    s16 scale, fadeTime;
+    SVECTOR roll;
+    SVECTOR corners[4];  /* 0x68 */
+    fclSummonScreenPoint_t screen[4];  /* 0x88 */
+    s16 halfWidth, halfHeight;
+    u8 red, green, blue;
+    u8 unused9f[9];
+    u8 textureU, unusedA9;
+    u8 textureV;
+} fclSummonEffectDrawScratch_t;  /* 0xac */
 
 /* Battle list cursor, IS 08e550ec (alloc 12, 0882ee30). */
 typedef struct btlItemMenuWork_tag {
@@ -31887,6 +31945,7 @@ typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order 
     fclEffectModelTris_t f89ec4a0;
     fclEffectModel_t f89ef158;
     btlBgTableDrawId22Scratch_t drawId22;
+    fclSummonEffectDrawScratch_t summonEffectDraw;
     btlScratchEp898F01C_t fe898f01c;
     unkScratchEp8990BEC_t fe8990bec;
     unkScratchEp89912F4_t fe89912f4;
