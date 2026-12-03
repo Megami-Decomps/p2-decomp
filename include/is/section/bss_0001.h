@@ -542,7 +542,7 @@ extern s32 stsSkillScroll;
 extern u16 stsHelpPersonaId[18];
 extern u8 fclSummonSetPreviewBufB[19];
 extern s8 stsStatusHelpFlag[9];
-extern u8 cmpEquipDrawItemListBuf[172];
+extern s16 cmpEquipDrawItemListBuf[86];
 extern s16 cmpSkillInitCursorUnread[14];
 extern u8 cmpItemListInitDone[4];
 extern u8 stsStatusUnitBuf[20];

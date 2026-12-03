@@ -10,6 +10,7 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
@@ -19,6 +20,22 @@
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void cmpEquipDrawLayoutSprite(
+    const cmpEquipItemLayout_t *layout, u32 layer, u32 color, s32 x, s32 y)
+{
+    drawCmdCreateSprite(layout->sprite, layer, color, layout->u, layout->v,
+                        layout->width, layout->height, x, y);
+}
+
+static inline __attribute__((always_inline)) void cmpEquipDrawLayoutSpriteDstAlpha(
+    const cmpEquipItemLayout_t *layout, u32 layer, u32 color, s32 x, s32 y)
+{
+    drawCmdCreateSpriteDstAlpha(layout->sprite, layer, color, layout->u, layout->v,
+                                layout->width, layout->height, x, y);
+}
+#endif
 
 INCLUDE_ASM(cmpEquipInitMoves);
 INCLUDE_ASM(cmpEquipSetBuf);
@@ -250,7 +267,235 @@ void cmpEquipDrawList(void)
 INCLUDE_ASM(cmpEquipDrawList);
 #endif
 
+#ifdef NON_MATCHING
+/* Register allocation and branch layout in the stat preview drawing (791 words differ; 859 vs 853 words) */
+void cmpEquipDrawItemList(void)
+{
+    s16 baseX = cmpEquipWork.move.x >> 16;
+    s32 baseY = cmpEquipWork.move.y >> 16;
+    s32 itemIndex = cmpEquipWork.cursor + cmpEquipWork.scroll + 1;
+    cmpEquipItemLayout_t slots[5];
+    cmpEquipItemLayout_t labels[9];
+    cmpEquipItemLayout_t numbers[5];
+    s32 current[5];
+    s32 changed[5];
+    sysGameRec_t preview;
+    const cmpEquipItemLayout_t *label;
+    s32 firstRow;
+    s32 lineY;
+    s32 columnX;
+    s32 textY;
+    s16 frameY;
+    u16 y;
+    s32 i;
+    s32 prevItem;
+    s32 showSelection;
+    s32 showPreview = 0;
+    u32 valueLayer = 0x17;
+    const s16 *item;
+    s32 dash;
+
+    memcpy(slots, cmpEquipItemLayout_2, sizeof(slots));
+    firstRow = baseY + 5;
+    menuDrawRect(0x1a, baseX, baseY, 480, 94, 0x99000000, 0x99000000, 0x99000000, 0x99000000);
+    columnX = baseX + 10;
+    frameY = baseY + 4;
+    menuDrawRect(0x19, columnX, frameY, 54, 86, 0x99000000, 0x99000000, 0x99000000, 0x99000000);
+    textY = firstRow;
+    for (label = slots; label != slots + 5; label++, textY += 17) {
+        cmpEquipDrawLayoutSprite(label, 0x17, 0xff3c38d7, baseX + 13, textY);
+    }
+    menuDrawFrame(0x18, columnX, frameY, 53, 85, 0xff1e1ab9);
+    y = frameY + 17;
+    for (i = 0; i < 4; i++, y += 17) {
+        menuDrawLine(0x18, columnX, y, columnX + 53, y, 0xff1e1ab9, 0xff1e1ab9);
+    }
+
+    memcpy(labels, cmpEquipItemLayout_1, sizeof(labels));
+    memcpy(numbers, cmpEquipItemLayout_0, sizeof(numbers));
+    columnX = baseX + 258;
+    menuDrawFrameDstAlpha(0x18, columnX, frameY, 91, 85, 0xff090838);
+    for (lineY = 0; lineY != 85; lineY += 17) {
+        menuDrawLineDstAlphaDraw(0x19, columnX + 1, (u16)firstRow + lineY, 18, 16,
+                                 0xcc3b4187, 0xcc3b4187, 0xcc3b4187, 0xcc3b4187);
+    }
+    y = frameY + 17;
+    for (i = 4; i != 0; i--, y += 17) {
+        menuDrawLineDstAlpha(0x18, columnX + 1, y, columnX + 91, y, 0xff090838, 0xff090838);
+    }
+    textY = firstRow;
+    for (label = labels; label != labels + 5; label++, textY += 17) {
+        cmpEquipDrawLayoutSprite(label, 0x17, 0xff0a0e2a, baseX + 260, textY);
+    }
+
+    columnX = baseX + 351;
+    menuDrawFrameDstAlpha(0x18, columnX, frameY, 124, 68, 0xff090838);
+    for (lineY = 0; lineY != 68; lineY += 17) {
+        menuDrawLineDstAlphaDraw(0x19, columnX + 1, (u16)firstRow + lineY, 51, 16,
+                                 0xcc3b4187, 0xcc3b4187, 0xcc3b4187, 0xcc3b4187);
+    }
+    y = frameY + 17;
+    for (i = 3; i != 0; i--, y += 17) {
+        menuDrawLineDstAlpha(0x18, columnX + 1, y, columnX + 124, y, 0xff090838, 0xff090838);
+    }
+    label = labels + 5;
+    textY = firstRow;
+    cmpEquipDrawLayoutSprite(label, 0x17, 0xff0a0e2a, columnX + 3, textY);
+    for (i = 1; i < 4; i++) {
+        label++;
+        textY += 17;
+        cmpEquipDrawLayoutSprite(label, 0x17, 0xff0a0e2a, columnX + 1, textY);
+    }
+
+    item = cmpEquipDrawItemListBuf;
+    showSelection = (u32)(cmpEquipWork.buf - 1) < 6;
+    for (i = 0, lineY = 0; i < 5; i++, lineY += 17, item++) {
+        u32 color = 0xffffffff;
+        if (cmpEquipWork.slot == i && showSelection) {
+            color = 0xff27e072;
+        }
+        if (*item == 0) {
+            fontDrawStr(datGetName(0x15, 12), baseX + 68, (u16)firstRow + lineY,
+                        14, 19, 0x17, color, -1, 255);
+        } else {
+            menuDrawItemTypeIcon(*item, 0x17, baseX + 68, firstRow + lineY, color);
+        }
+    }
+    if (cmpEquipWork.buf == 1) {
+        cmpEquipWork.slotFlag = 0;
+        menuDrawPanelBg(0x19, baseX + 66, firstRow + cmpEquipWork.slot * 17, 168, 16,
+                        cmpEquipWork.slotFlash.anim, 2);
+        menuUpdateCursorBlink(&cmpEquipWork.slotFlash.anim);
+        valueLayer = 0x19;
+    } else if ((u32)(cmpEquipWork.buf - 2) < 5) {
+        menuDrawPanelBg(0x19, baseX + 66, firstRow + cmpEquipWork.slot * 17, 168, 16, -1, 2);
+        valueLayer = 0x19;
+    }
+    prevItem = fldLocation.mmpAnalyzeRecBuf[itemIndex];
+    if ((datItemRecs[prevItem & 0xfff].memberMask >> ((stsStatusUnit->id - 1) & 31)) & 1) {
+        showPreview = 1;
+        stsPreviewPartyEquip(cmpEquipWork.win->cursor, prevItem, &preview);
+        cmpEquipWork.equipPower[0] = (s16)preview.equipPower;
+        cmpEquipWork.equipPower[3] = (s16)preview.refreshMemberStatsCount;
+        cmpEquipWork.equipPower[1] = preview.rateBonus;
+        cmpEquipWork.equipPower[2] = (s16)preview.equipPowerB;
+    }
+    if ((u32)(cmpEquipWork.buf - 2) >= 5) {
+        showPreview = 0;
+    }
+    current[0] = (s8)stsStatusUnit->stats[0];
+    current[1] = (s8)stsStatusUnit->stats[1];
+    current[2] = (s8)stsStatusUnit->stats[2];
+    current[3] = (s8)stsStatusUnit->stats[3];
+    current[4] = (s8)stsStatusUnit->stats[4];
+    if (showPreview) {
+        changed[0] = (s8)preview.stats[0];
+        changed[1] = (s8)preview.stats[1];
+        changed[2] = (s8)preview.stats[2];
+        changed[3] = (s8)preview.stats[3];
+        changed[4] = (s8)preview.stats[4];
+    }
+    dash = numbers[0].sprite;
+    textY = baseY + 7;
+    for (i = 0; i < 5; i++, textY += 17) {
+        s32 now = current[i];
+        if (now >= 100) {
+            current[i] = now = 99;
+        } else if (now < 0) {
+            current[i] = now = 0;
+        }
+        menuDrawNumberAdd(now, valueLayer, baseX + 295, textY, 0xffffffff);
+        if (showPreview) {
+            s32 next = changed[i];
+            u32 color;
+            s32 icon;
+            if (next < now) {
+                color = 0xff2900fe;
+                cmpEquipDrawLayoutSpriteDstAlpha(&numbers[4], valueLayer, color, baseX + 309, textY);
+            } else {
+                if (next > now) {
+                    color = 0xff27e072;
+                    icon = 2;
+                } else {
+                    color = 0xffb8b8b8;
+                    icon = 3;
+                }
+                cmpEquipDrawLayoutSpriteDstAlpha(&numbers[icon], valueLayer, color, baseX + 309, textY);
+            }
+            if (next >= 100) {
+                changed[i] = 99;
+            } else if (next < 0) {
+                changed[i] = 0;
+            }
+            menuDrawNumberAdd(changed[i], valueLayer, baseX + 335, textY, color);
+        } else {
+            f32 u = numbers[0].u;
+            f32 v = numbers[0].v;
+            f32 w = numbers[0].width;
+            f32 h = numbers[0].height;
+            f32 y = textY;
+            drawCmdCreateSpriteDstAlpha(dash, valueLayer, -1, u, v, w, h, baseX + 329, y);
+            drawCmdCreateSpriteDstAlpha(dash, valueLayer, -1, u, v, w, h, baseX + 337, y);
+        }
+    }
+    current[0] = (s16)stsStatusUnit->battleStats[0];
+    current[1] = (s16)stsStatusUnit->battleStats[1];
+    current[2] = (s16)stsStatusUnit->battleStats[2];
+    current[3] = (s16)stsStatusUnit->battleStats[3];
+    if (showPreview) {
+        changed[0] = (s16)preview.battleStats[0];
+        changed[1] = (s16)preview.battleStats[1];
+        changed[2] = (s16)preview.battleStats[2];
+        changed[3] = (s16)preview.battleStats[3];
+    }
+    textY = baseY + 7;
+    for (i = 0; i < 4; i++, textY += 17) {
+        s32 now = current[i];
+        menuDrawNumberAdd(now, valueLayer, baseX + 422, textY, 0xffffffff);
+        if (now >= 1000) {
+            current[i] = 999;
+        } else if (now < 0) {
+            current[i] = 0;
+        }
+        if (showPreview) {
+            s32 next = changed[i];
+            u32 color;
+            s32 icon;
+            if (next < current[i]) {
+                color = 0xff2900fe;
+                cmpEquipDrawLayoutSpriteDstAlpha(&numbers[4], valueLayer, color, baseX + 435, textY);
+            } else {
+                if (next > current[i]) {
+                    color = 0xff27e072;
+                    icon = 2;
+                } else {
+                    color = 0xffb8b8b8;
+                    icon = 3;
+                }
+                cmpEquipDrawLayoutSpriteDstAlpha(&numbers[icon], valueLayer, color, baseX + 435, textY);
+            }
+            if (next >= 1000) {
+                changed[i] = 999;
+            } else if (next < 0) {
+                changed[i] = 0;
+            }
+            menuDrawNumberAdd(changed[i], valueLayer, baseX + 462, textY, color);
+        } else {
+            f32 u = numbers[0].u;
+            f32 v = numbers[0].v;
+            f32 w = numbers[0].width;
+            f32 h = numbers[0].height;
+            f32 y = textY;
+            drawCmdCreateSpriteDstAlpha(dash, valueLayer, -1, u, v, w, h, baseX + 448, y);
+            drawCmdCreateSpriteDstAlpha(dash, valueLayer, -1, u, v, w, h, baseX + 456, y);
+            drawCmdCreateSpriteDstAlpha(dash, valueLayer, -1, u, v, w, h, baseX + 464, y);
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmpEquipDrawItemList);
+#endif
+
 INCLUDE_ASM(cmpEquipDrawArrows);
 
 #ifdef NON_MATCHING
