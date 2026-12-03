@@ -2184,7 +2184,10 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     s16 id;  /* 12 */
     u8 sprObjCreateState;  /* 1717 */
     u8 speed;  /* 1 */
-    s32 color;  /* 12 */
+    union {
+        s32 color;  /* 12 */
+        struct { u8 colorR, colorG, colorB, colorA; };
+    };
     s16 fade;  /* 27 */
     s16 baseScale;  /* 8 */
     u8 tintR;  /* 2 */
@@ -3190,7 +3193,7 @@ typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of
     struct btlCalcEffectNodeMatricesWorkC_tag * effectNodeMatricesBuf;  /* 78 */
     s32 effectNodesBuf;  /* 37 */
     s32 field47Value;  /* 35 */
-    u8 pad_4c[0x2];
+    union { u8 pad_4c[2]; u8 polyOptions[2]; };
     s16 effectNodeMatricesValueD;  /* 44 */
     s16 scale;  /* 13 */
     s16 effectNodeMatricesValueE;  /* 70 */
@@ -3198,18 +3201,26 @@ typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of
 typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_t.field_50 */
     s16 bufIndex;  /* 586 */
     s16 value;  /* 240 */
-    struct btlSprObj_tag *sprObj;  /* 72 */
+    union {
+        struct btlSprObj_tag *sprObj;  /* 72 */
+        s16 spriteIndex;
+    };
     s32 effectNodeMatricesValue;  /* 12 */
     s32 flags;  /* 64 */
     struct btlEffectNodeMatrix_tag * parent;  /* 24 */
-    s32 scale;  /* 14 */
-    s32 effectNodeMatrixValueB;  /* 14 */
-    s32 scaleB;  /* 14 */
-    s32 effectNodeMatrixValueD;  /* 14 */
-    s32 scaleC;  /* 14 */
-    s32 effectNodeMatrixValueF;  /* 18 */
-    s32 effectNodeMatrixValueG;  /* 18 */
-    s32 effectNodeMatrixValueH;  /* 18 */
+    union {
+        MATRIX matrix;
+        struct {
+            s32 scale;  /* 14 */
+            s32 effectNodeMatrixValueB;  /* 14 */
+            s32 scaleB;  /* 14 */
+            s32 effectNodeMatrixValueD;  /* 14 */
+            s32 scaleC;  /* 14 */
+            s32 effectNodeMatrixValueF;  /* 18 */
+            s32 effectNodeMatrixValueG;  /* 18 */
+            s32 effectNodeMatrixValueH;  /* 18 */
+        };
+    };
     u8 pad_34[0x20];
     s32 nodeMatrixScaledBuf;  /* 26 */
     u16 nodeMatrixScaledValue;  /* 32 */
@@ -12521,7 +12532,10 @@ typedef struct efcSkillDarkWork_tag {
 typedef struct drawCmdWork_tag {
     u16 flags;  /* 9 */
     s16 camOffZ;  /* 6 */
-    s32 valueB;  /* 5 */
+    union {
+        s32 valueB;
+        s16 xy[2];
+    };
     u16 valueC;  /* 3 */
     u16 valueD;  /* 5 */
 } drawCmdWork_t;  /* 0xc */
@@ -30650,8 +30664,135 @@ typedef struct efcField47DrawWork_tag {  /* IS 8ceec38 view of function 89d4ab8 
     u8 pad_72[0x1f8e];
 } efcField47DrawWork_t;  /* 0x2000 */
 
+#endif
+
+typedef struct btlDrawEffectNodesWorkH_tag {
+    u8 pad_0[0x4];
+    u8 value;  /* 2 */
+    u8 pad_5[0x3];
+    u8 valueB;  /* 2 */
+    u8 pad_9[0x3];
+} btlDrawEffectNodesWorkH_t;  /* 0xc */
+
+#ifndef P2_EP
+typedef union btlEffectDrawUV_tag {
+    u32 word;
+    struct { u8 u, v; u16 page; };
+} btlEffectDrawUV_t;
+
+typedef union btlEffectDrawRgb_tag {
+    u32 word;
+    struct { u8 r, g, b, code; };
+} btlEffectDrawRgb_t;
+
+typedef union btlEffectDrawXY_tag {
+    s32 word;
+    s16 *ptr;
+} btlEffectDrawXY_t;
+
+typedef struct btlEffectPackedPrimHeader_tag {
+    s16 count;
+    u8 flags;
+    u8 code;
+} btlEffectPackedPrimHeader_t;
+
+typedef struct btlEffectPackedGT3_tag {
+    btlEffectPackedPrimHeader_t header;
+    btlEffectDrawUV_t uv[3];
+    btlEffectDrawRgb_t rgb[3];
+    s16 index[3];
+    u16 indexUnused;
+} btlEffectPackedGT3_t;  /* 0x24 */
+
+typedef union btlEffectPackedPrims_tag {
+    btlEffectPackedPrimHeader_t header;
+    btlEffectPackedGT3_t gt3;
+    struct { btlEffectPackedPrimHeader_t header; u32 words[3]; } f3;
+    struct { btlEffectPackedPrimHeader_t header; u32 words[4]; } ft3;
+    struct { btlEffectPackedPrimHeader_t header; u32 words[6]; } g4;
+} btlEffectPackedPrims_t;
+
+typedef union btlEffectDrawGT3_tag {
+    POLY_GT3 poly;
+    struct {
+        u32 tag;
+        struct {
+            btlEffectDrawRgb_t rgb;
+            btlEffectDrawXY_t xy;
+            btlEffectDrawUV_t uv;
+        } vertex[3];
+    };
+} btlEffectDrawGT3_t;  /* 0x28 */
+
+typedef union btlEffectDrawFT3_tag {
+    POLY_FT3 poly;
+    btlDrawEffectNodesWorkH_t setup;
+    eflwBranchFuncTableWork_t semiTrans;
+    struct {
+        u32 tag;
+        btlEffectDrawRgb_t rgb;
+        struct {
+            btlEffectDrawXY_t xy;
+            btlEffectDrawUV_t uv;
+        } vertex[3];
+    };
+} btlEffectDrawFT3_t;  /* 0x20 */
+
+typedef union btlEffectDrawPrims_tag {
+    btlEffectDrawGT3_t gt3;
+    btlEffectDrawFT3_t ft3;
+} btlEffectDrawPrims_t;
+
+typedef struct btlEffectGroundScratch_tag {
+    SVECTOR vertices[3];
+    u8 unused_18[0x10];
+    VECTOR rotated;
+    u8 unused_38[0xC];
+    drawCmdWork_t projected[3];
+    s32 depth[3];
+    MATRIX view;
+    MATRIX rotation;
+    s32 projH;
+    u32 geomOffset[2];
+    s32 deltaX[3];
+    s32 deltaZ[3];
+    union { s32 camOffset[3]; u32 camOffsetWords[3]; };
+} btlEffectGroundScratch_t;  /* 0xe4 */
+
+typedef struct btlEffectPolyScratch_tag {
+    SVECTOR *vertices;
+    s32 vertexCount;
+    s32 valueB;
+    s32 valueC;
+    btlEffectPackedPrims_t *commandBase;
+    u32 commandCount;
+    s32 valueE;
+    btlEffectDrawPrims_t *prims;
+    btlEffectPackedPrims_t *commands;
+    s32 *layerOverride;
+    s32 count;  /* commands consumed by the draw helper */
+    s32 layer;
+    s32 shadeR;
+    s32 shadeG;
+    s32 shadeB;
+    s32 (*depthToLayer)(s32, s8);
+    s32 cull;
+    s16 options[2];
+    MATRIX *transform;
+    btlEffectDrawGT3_t triangle;
+    btlEffectDrawFT3_t overlay;
+    u32 drawPage[2];
+    u8 unused_9c[0x78];
+    btlEffectDrawRgb_t normalRgb[3];
+    btlEffectDrawRgb_t overlayRgb[3];
+    s32 alpha[3];
+    s16 overlayUV[3][2];
+} btlEffectPolyScratch_t;  /* 0x144 */
+
 typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order shared by IS and EP */
     btlScratch_t btl;
+    btlEffectGroundScratch_t effectGround;
+    btlEffectPolyScratch_t effectPoly;
     sysScratch_t sys;
     efcScratch_t efc;
     cmbiScratch_t cmbi;
@@ -34178,14 +34319,6 @@ typedef struct btlGetWorkMemWork_tag {
     u8 valueB;  /* 2 */
     u8 pad_9[0x3];
 } btlGetWorkMemWork_t;  /* 0xc */
-
-typedef struct btlDrawEffectNodesWorkH_tag {
-    u8 pad_0[0x4];
-    u8 value;  /* 2 */
-    u8 pad_5[0x3];
-    u8 valueB;  /* 2 */
-    u8 pad_9[0x3];
-} btlDrawEffectNodesWorkH_t;  /* 0xc */
 
 typedef struct btlGetWorkMemWorkB_tag {
     u8 pad_0[0x4];
@@ -38732,12 +38865,12 @@ typedef struct frmShadowSlots_tag {
 } frmShadowSlots_t;  /* 0x4 */
 #ifndef P2_EP
 typedef struct btlSprObj_tag {
-    s32 buf;
+    union { s32 buf; SVECTOR *groundVertices; };
     s32 value;
     s32 valueB;
     s32 valueC;
-    void *ptr;
-    s32 sxy;
+    union { void *ptr; btlEffectPackedPrims_t *commands; };
+    union { s32 sxy; u32 commandCount; };
     s32 valueE;
 } btlSprObj_t;  /* 0x1c */
 #endif

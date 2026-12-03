@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void);
+MATRIX *btlGetViewMatrix(void);
 s32 btlGetViewMatrixSet(s32 a1, s32 a2, s32 a3);
 void btlGetCameraPos(s16 *pos);
 void btlCameraUpdate(void);
@@ -40,7 +40,7 @@ s32 btlGetBgmStartChannelCalc(void);
 extern btlClearLightsPtr_t *btlClearLightsPtr;
 extern u8 btlDemonSeTable[10912];
 extern s32 btlDebugWork[4];
-extern btlCalcEffectNodeMatrixWork_t btlViewMatrix;
+extern MATRIX btlViewMatrix;
 extern s16 btlPlayIntroProcValue[5];
 extern s32 *btlQueueUpdateValueH;
 extern s32 btlQueueBuf[16][33];

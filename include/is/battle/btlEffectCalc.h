@@ -68,7 +68,7 @@ s32 btlCalcEffectNodeMatrices(void);
 void btlDrawEffectNodesDraw(void);
 void btlDrawEffectNodesDrawB(void);
 void btlDrawEffectNodesDrawC(btlInitEffectTableWork_t *unkTable54Rec);
-s32 btlDrawEffectNodes(s32 a1, s32 a2, s32 a3, s32 a4);
+void *btlDrawEffectNodes(s32 *layerOverride, s32 layer, void *prims, s32 projMode);
 s32 btlGetRecBufEntryProc(void);
 void btlGetRecBufEntrySet(s32 index, s32 a2);
 s32 btlGetRecBufEntry(s32 index);
@@ -100,10 +100,10 @@ extern s32 btlRecBuf[8];
 extern char btlRandBuf[3];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 btlDrawEffectNodesValue[6];
+extern SVECTOR btlDrawEffectNodesValue[3];
 extern s32 btlInitEffectTablePtrB;
 extern s32 btlCalcEffectNodeMatricesValue;
 extern s32 btlDrawEffectNodesValueB;
-extern s32 btlDrawEffectNodesValueC[8];
+extern MATRIX btlDrawEffectNodesValueC;
 
 #endif

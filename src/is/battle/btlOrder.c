@@ -246,7 +246,7 @@ void SetDrawStp(s32 a1, s32 a2)
 {
 }
 
-void SetDrawTPage(s32 a1, s32 a2, s32 a3, s32 a4)
+void SetDrawTPage(void *a1, s32 a2, s32 a3, s32 a4)
 {
 }
 
@@ -644,7 +644,7 @@ s32 PCcreat(char *name, s32 perms)
     return 0;
 }
 
-void sndFadeOutNopD(s32 a1, s32 a2)
+void sndFadeOutNopD(void *a1, s32 a2)
 {
 }
 

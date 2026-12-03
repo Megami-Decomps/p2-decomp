@@ -1,9 +1,506 @@
 #include "common.h"
+#include "battle/btlBg.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "battle/btlText.h"
+#include "casino/bjBlackjack.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
+#include "system/sysMain.h"
+
+static inline s32 btlClampGroundUV(s32 coord)
+{
+    if (coord < 0) {
+        return 0;
+    }
+    return coord < 63 ? coord : 63;
+}
+static inline __attribute__((always_inline)) void btlDrawEffectGround(
+    btlSprObj_t *mesh, btlEffectGroundScratch_t *work, drawCmdWork_t *dst)
+{
+    SVECTOR angle;
+    s32 camX, camY, camZ;
+    s32 xStep, zStep;
+    s32 xLo, xHi, zLo, zHi;
+    s32 xWave, zWave;
+    s32 triangles;
+    s32 i, j;
+    const SVECTOR *input;
+
+    btlDrawEffectNodesValueB = sysTaskFrameCount & 4095;
+    xWave = btlDrawEffectNodesValueB * 13;
+    zWave = btlDrawEffectNodesValueB * 8;
+    work->view = *btlGetViewMatrix();
+    memset(&work->rotation, 0, sizeof(work->rotation));
+    work->rotation.m[0][0] = 4096;
+    work->rotation.m[1][1] = 4096;
+    work->rotation.m[2][2] = 4096;
+    angle.vx = 0;
+    angle.vy = (btlDrawEffectNodesValueB * 3) & 4095;
+    angle.vz = 0;
+    gteLoadRotMatrix(&angle, &work->rotation);
+    work->projH = gteGetH();
+    ReadGeomOffset(&work->geomOffset[0], &work->geomOffset[1]);
+    if (btlBgInitNopIdGetB()) {
+        sndFadeOutNopFSet(work->camOffsetWords, 0, 0, 0);
+        camX = 0;
+        camY = 0;
+        camZ = 0;
+    } else {
+        btlDrawEffectNodesSetB(work->camOffset);
+        camX = btlCameraWork->targetX + work->camOffset[0];
+        camY = btlCameraWork->posY + work->camOffset[1];
+        camZ = btlCameraWork->posZ + work->camOffset[2];
+    }
+    SetRotMatrix(&work->view);
+    SetTransMatrix(&work->view);
+
+    xStep = camX < 0 ? -576 : 576;
+    zStep = camZ < 0 ? -576 : 576;
+    xLo = camX - (xStep >> 1);
+    zLo = camZ - (zStep >> 1);
+    xHi = 65536;
+    zHi = 65536;
+    if (xStep < 0) {
+        xHi = xLo;
+        xLo = -65536;
+    }
+    if (zStep < 0) {
+        zHi = zLo;
+        zLo = -65536;
+    }
+    triangles = (mesh->value + 2) / 3;
+    input = mesh->groundVertices;
+    for (i = 0; i < triangles; i++) {
+        s32 visible = 0;
+
+        for (j = 0; j < 3; j++, input++) {
+            SVECTOR *vertex = &work->vertices[j];
+            s32 dx, dz, radiusSq, radius;
+
+            vertex->vx = input->vx;
+            vertex->vy = input->vy;
+            vertex->vz = input->vz;
+            if (vertex->vx < xLo || vertex->vx > xHi) {
+                vertex->vx += xStep;
+            }
+            if (vertex->vz < zLo || vertex->vz > zHi) {
+                vertex->vz += zStep;
+            }
+            dz = vertex->vz - camZ;
+            work->rotated.vz = dz;
+            dx = vertex->vx - camX;
+            radiusSq = dx * dx + dz * dz;
+            work->rotated.vx = dx;
+            work->rotated.vy = vertex->vy - camY;
+            radius = (s32)((u32)radiusSq << 12) / 68644;
+            work->deltaX[j] = dx;
+            work->deltaZ[j] = dz;
+            if ((u32)(radiusSq - 0x6184) <= 0xAAA0) {
+                s32 amplitude = ((radiusSq < 0x6184 ? 4 : 7) * radius) >> 12;
+                vertex->vx += (amplitude * rsin(xWave + vertex->vx * 69)) >> 12;
+                vertex->vz += (amplitude * rsin(zWave + vertex->vz * 51)) >> 12;
+            }
+            vertex->vx -= work->camOffset[0];
+            vertex->vz -= work->camOffset[2];
+            visible += radiusSq <= 0x18124;
+            vertex->vy = input->vy + ((rsin(radius >> 2) * 7) >> 12);
+        }
+        if (!visible) {
+            for (j = 0; j < 3; j++, dst++) {
+                dst->flags = 0;
+            }
+            continue;
+        }
+
+        gte_ldv3c(work->vertices);
+        gte_rtpt();
+        work->projected[2].camOffZ = 4096;
+        work->projected[1].camOffZ = 4096;
+        work->projected[0].camOffZ = 4096;
+        work->projected[2].flags = 0;
+        work->projected[1].flags = 0;
+        work->projected[0].flags = 0;
+        gte_stsxy0(work->projected[0].xy);
+        gte_stsxy1(work->projected[1].xy);
+        gte_stsxy2(work->projected[2].xy);
+        gte_stsz3(&work->depth[0], &work->depth[1], &work->depth[2]);
+        gte_SetRotMatrix(&work->rotation);
+        gte_SetTransMatrix(&work->rotation);
+        for (j = 0; j < 3; j++, dst++) {
+            drawCmdWork_t *projected = &work->projected[j];
+            s32 dx = work->deltaX[j];
+            s32 dz = work->deltaZ[j];
+            s32 radiusSq = dx * dx + dz * dz;
+
+            projected->valueC = work->depth[j] >> 2;
+            projected->flags = radiusSq <= 68644;
+            if (radiusSq > 0x8163) {
+                s32 d = radiusSq < 68644 ? radiusSq : 68644;
+                s32 absX = dx > -dx ? dx : -dx;
+                s32 absZ = dz > -dz ? dz : -dz;
+                s32 longest = absZ >= absX ? dz : dx;
+                s32 scale = 4096;
+                s32 fade, u, v;
+
+                projected->camOffZ = 4096 - (((d - 0x8164) << 12) / 35520);
+                if (longest != 0) {
+                    scale = 0x1000000 / (longest > -longest ? longest : -longest);
+                }
+                work->vertices[0].vx = (scale * dx) >> 12;
+                work->vertices[0].vz = (scale * dz) >> 12;
+                gte_ldv0(&work->vertices[0]);
+                gte_rt();
+                projected->flags |= 6;
+                if (projected->xy[1] >= 121) {
+                    projected->flags &= ~4;
+                }
+                dst->valueB = projected->valueB;
+                dst->flags = projected->flags;
+                dst->camOffZ = projected->camOffZ;
+                fade = 4096 - projected->camOffZ;
+                dst->valueC = projected->valueC;
+                gte_stlvnl(&work->rotated);
+                u = btlClampGroundUV(((fade * work->rotated.vx) >> 19) + 32);
+                v = btlClampGroundUV(((fade * work->rotated.vz) >> 19) + 32);
+                projected->valueD = u | (v << 8);
+                dst->valueD = projected->valueD;
+            } else {
+                dst->flags = projected->flags;
+                dst->valueB = projected->valueB;
+                dst->camOffZ = projected->camOffZ;
+                dst->valueC = projected->valueC;
+                dst->valueD = 0x2020;
+            }
+        }
+        gte_SetRotMatrix(&work->view);
+        gte_SetTransMatrix(&work->view);
+    }
+}
+static inline __attribute__((always_inline)) void btlInitPrimScratch(
+    btlEffectPolyScratch_t *work, btlSprObj_t *mesh, btlEffectPackedPrims_t *commands,
+    btlEffectDrawPrims_t *prims, s32 *layerOverride, s32 layer,
+    btlInitEffectTableWork_t *effect, MATRIX *transform, s32 red, s32 green, s32 blue)
+{
+    work->vertices = mesh->groundVertices;
+    work->vertexCount = mesh->value;
+    work->valueB = mesh->valueB;
+    work->valueC = mesh->valueC;
+    work->commandBase = mesh->commands;
+    work->commandCount = mesh->commandCount;
+    work->valueE = mesh->valueE;
+    work->prims = prims;
+    work->commands = commands;
+    work->layerOverride = layerOverride;
+    work->layer = layer;
+    work->shadeR = red;
+    work->shadeG = green;
+    work->shadeB = blue;
+    work->transform = transform;
+    work->cull = effect->flagsB & 0x200;
+    work->depthToLayer = btlEffectNodeDrawFuncs[(effect->flagsB >> 7) & 3];
+}
+static inline __attribute__((always_inline)) void btlTransformPrimVertex(
+    SVECTOR *vertex, s32 projMode, MATRIX *transform)
+{
+    if (projMode == 2) {
+        vertex->vx = (vertex->vx * 23) >> 3;
+        vertex->vy = (vertex->vy * 23) >> 3;
+        vertex->vz = (vertex->vz * 23) >> 3;
+    }
+    if (transform != NULL) {
+        MATRIX translate;
+        MATRIX result;
+
+        translate.m[0][0] = 4096;
+        translate.m[0][1] = 0;
+        translate.m[0][2] = 0;
+        translate.m[1][0] = 0;
+        translate.m[1][1] = 4096;
+        translate.m[1][2] = 0;
+        translate.m[2][0] = 0;
+        translate.m[2][1] = 0;
+        translate.m[2][2] = 4096;
+        translate.t[0] = vertex->vx;
+        translate.t[1] = vertex->vy;
+        translate.t[2] = vertex->vz;
+        gteSetPrimBlendProc(transform, &translate, &result);
+        vertex->vx = result.t[0];
+        vertex->vy = result.t[1];
+        vertex->vz = result.t[2];
+    }
+}
+static inline __attribute__((always_inline)) u32 btlEffectPrimColor(u8 r, u8 g, u8 b)
+{
+    u32 result = btlBgInitNopIdCalc(r, g, b, 0);
+    return result ? result | 0xFF000000 : 0;
+}
+static inline __attribute__((always_inline)) void btlDrawEffectPrimGT3(
+    const POLY_GT3 *poly, s32 depthLayer, s32 *layerOverride)
+{
+    u32 color = btlBgInitNopIdCalc(poly->r0, poly->g0, poly->b0, 255);
+    u32 layer = *layerOverride;
+    drawCmd_t *cmd;
+    s32 type;
+
+    if (!layer) {
+        layer = depthLayer;
+    }
+    cmd = drawCmdAlloc(layer);
+    cmd->vertex_count = 3;
+    cmd->layer = layer;
+    cmd->color = color;
+    cmd->flags = 1;
+    cmd->vtx.tcv[0].u = poly->u0;
+    cmd->vtx.tcv[0].v = poly->v0;
+    cmd->vtx.tcv[1].u = poly->u1;
+    cmd->vtx.tcv[1].v = poly->v1;
+    cmd->vtx.tcv[2].u = poly->u2;
+    cmd->vtx.tcv[2].v = poly->v2;
+    if (btlProjMode != 1) {
+        type = (poly->tpage & 31) + 0xF2;
+        if (poly->code & 2) {
+            drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+        }
+    } else {
+        cmd->flags = 0x48;
+        if (poly->code & 2) {
+            drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+        }
+        type = -0x50;
+    }
+    cmd->type = type;
+    cmd->vtx.tcv[0].x = poly->x0;
+    cmd->vtx.tcv[0].y = poly->y0;
+    cmd->vtx.tcv[1].x = poly->x1;
+    cmd->vtx.tcv[1].y = poly->y1;
+    cmd->vtx.tcv[2].x = poly->x2;
+    cmd->vtx.tcv[2].y = poly->y2;
+    cmd->vtx.tcv[0].color = btlEffectPrimColor(poly->r0, poly->g0, poly->b0);
+    cmd->vtx.tcv[1].color = btlEffectPrimColor(poly->r1, poly->g1, poly->b1);
+    cmd->vtx.tcv[2].color = btlEffectPrimColor(poly->r2, poly->g2, poly->b2);
+}
+static inline __attribute__((always_inline)) void btlDrawEffectPrimOverlay(
+    const POLY_GT3 *poly, s32 *layerOverride)
+{
+    u32 color = btlBgInitNopIdCalc(poly->r0, poly->g0, poly->b0, 255);
+    u32 layer = *layerOverride;
+    drawCmd_t *cmd = drawCmdAlloc(layer);
+    s32 type;
+
+    cmd->layer = layer;
+    cmd->vertex_count = 3;
+    cmd->color = color;
+    cmd->flags = 1;
+    cmd->vtx.tcv[0].u = poly->u2;
+    cmd->vtx.tcv[0].v = poly->v2;
+    cmd->vtx.tcv[1].u = poly->u0;
+    cmd->vtx.tcv[1].v = poly->v0;
+    cmd->vtx.tcv[2].u = poly->u1;
+    cmd->vtx.tcv[2].v = poly->v1;
+    if (btlProjMode == 0) {
+        type = (poly->tpage & 31) + 0xF2;
+        if (poly->code & 2) {
+            drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+        }
+    } else {
+        cmd->flags = 0x48;
+        if (poly->code & 2) {
+            drawCmdSetSemiTrans((poly->tpage >> 5) & 3, cmd);
+        }
+        type = -0x50;
+    }
+    cmd->type = type;
+    cmd->vtx.tcv[0].x = poly->x2;
+    cmd->vtx.tcv[0].y = poly->y2;
+    cmd->vtx.tcv[1].x = poly->x0;
+    cmd->vtx.tcv[1].y = poly->y0;
+    cmd->vtx.tcv[2].x = poly->x1;
+    cmd->vtx.tcv[2].y = poly->y1;
+    cmd->vtx.tcv[0].color = btlEffectPrimColor(poly->r2, poly->g2, poly->b2);
+    cmd->vtx.tcv[1].color = btlEffectPrimColor(poly->r0, poly->g0, poly->b0);
+    cmd->vtx.tcv[2].color = btlEffectPrimColor(poly->r1, poly->g1, poly->b1);
+}
+static inline __attribute__((always_inline)) void btlProjectEffectGT3(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedGT3_t *packets = &work->commands->gt3;
+    SVECTOR *vertices = work->vertices;
+    s32 count = packets->header.count;
+    btlEffectDrawGT3_t *output = &work->prims->gt3;
+    btlEffectDrawGT3_t *tmp = &btlGetScratchBuf(0)->effectPoly.triangle;
+    s32 i;
+
+    for (i = 0; i < count; ++i, ++packets) {
+        s32 projMode;
+        u32 depth;
+        s32 area;
+
+        gte_ldv0(&vertices[packets->index[0]]);
+        gte_ldv1(&vertices[packets->index[1]]);
+        gte_ldv2(&vertices[packets->index[2]]);
+        projMode = btlProjMode;
+        btlTransformPrimVertex(&gteV0, projMode, work->transform);
+        btlTransformPrimVertex(&gteV1, projMode, work->transform);
+        btlTransformPrimVertex(&gteV2, projMode, work->transform);
+        if (projMode != 2) {
+            gte_rtpt();
+        } else {
+            gteRtptMap();
+        }
+        tmp->vertex[0].uv = packets->uv[0];
+        tmp->vertex[1].uv = packets->uv[1];
+        tmp->vertex[2].uv = packets->uv[2];
+        tmp->poly.r0 = packets->rgb[0].r * work->shadeR >> 12;
+        tmp->poly.g0 = packets->rgb[0].g * work->shadeG >> 12;
+        tmp->poly.b0 = packets->rgb[0].b * work->shadeB >> 12;
+        tmp->poly.r1 = packets->rgb[1].r * work->shadeR >> 12;
+        tmp->poly.g1 = packets->rgb[1].g * work->shadeG >> 12;
+        tmp->poly.b1 = packets->rgb[1].b * work->shadeB >> 12;
+        gte_stsxy3_gt3(&tmp->poly);
+        gte_stsz(&depth);
+        gte_nclip();
+        tmp->poly.r2 = packets->rgb[2].r * work->shadeR >> 12;
+        tmp->poly.g2 = packets->rgb[2].g * work->shadeG >> 12;
+        tmp->poly.b2 = packets->rgb[2].b * work->shadeB >> 12;
+        gte_stopz(&area);
+        if (!work->cull || area >= 0) {
+            s32 depthLayer;
+
+            tmp->tag = 0x09000000;
+            tmp->poly.tpage = packets->uv[1].page;
+            tmp->poly.clut = packets->uv[0].page;
+            tmp->poly.code = (packets->header.code & 2) | 0x34;
+            *output = *tmp;
+            depthLayer = btlProjMode != 2 ? (s32)depth / 4 + 0x100 : depth + 0x100;
+            btlDrawEffectPrimGT3(&output->poly, depthLayer, work->layerOverride);
+            output++;
+        }
+    }
+    work->count = i;
+    work->prims = (btlEffectDrawPrims_t *)output;
+    work->commands = (btlEffectPackedPrims_t *)packets;
+}
+static inline __attribute__((always_inline)) void btlProjectGroundGT3(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedGT3_t *packets = &work->commands->gt3;
+    btlEffectDrawPrims_t *output = work->prims;
+    s32 count = packets->header.count;
+    btlEffectPolyScratch_t *scratch = &btlGetScratchBuf(0)->effectPoly;
+    drawCmdWork_t *projected = drawCmdWork;
+    btlEffectDrawGT3_t *tmp = &scratch->triangle;
+    s32 i;
+
+    SetDrawTPage(scratch->drawPage, 0, 1, 0x40);
+    scratch->normalRgb[0].code = 0x34;
+    scratch->overlayRgb[0].code = 0x32;
+    btlDrawEffectNodesSet(&scratch->overlay.setup);
+    btlGetScratchBufNopESet(&scratch->overlay.semiTrans, 1);
+    sndFadeOutNopD(&scratch->overlay, 1);
+    scratch->overlay.poly.tpage = 0x54;
+    scratch->overlay.poly.clut = 0x3E10;
+
+    for (i = 0; i < count; ++i, ++packets) {
+        s32 visible = 0;
+        s32 fade = 0;
+        s32 addOverlay = 0;
+        s32 area;
+        s32 j;
+
+        for (j = 0; j < 3; j++) {
+            drawCmdWork_t *p = &projected[packets->index[j]];
+
+            scratch->overlayUV[j][0] = (u8)p->valueD;
+            visible += p->flags & 1;
+            scratch->overlayUV[j][1] = p->valueD >> 8;
+            tmp->vertex[j].xy.word = p->valueB;
+            tmp->vertex[j].rgb = packets->rgb[j];
+            scratch->alpha[j] = p->camOffZ;
+            if (p->flags & 2) {
+                u8 shade = (p->camOffZ * 255) >> 12;
+                fade++;
+                addOverlay++;
+                scratch->overlayRgb[j].r = shade;
+                scratch->overlayRgb[j].b = shade;
+                scratch->overlayRgb[j].g = shade;
+            } else {
+                scratch->normalRgb[j].word = 0x34808080;
+                scratch->overlayRgb[j].word = 0x32FFFFFF;
+            }
+            if (!(p->flags & 4)) {
+                addOverlay = 0;
+            }
+        }
+        if (!visible) {
+            continue;
+        }
+
+        /* This path passes the packed XY words as the GTE load addresses. */
+        gte_ldsxy0(tmp->vertex[0].xy.ptr);
+        gte_ldsxy1(tmp->vertex[1].xy.ptr);
+        gte_ldsxy2(tmp->vertex[2].xy.ptr);
+        gte_nclip();
+        tmp->poly.tpage = (packets->uv[1].page & ~0x60) | 0x20;
+        tmp->poly.code = 0x34;
+        tmp->poly.clut = packets->uv[0].page;
+        gte_stopz(&area);
+        if (area >= 0) {
+            continue;
+        }
+        if (((tmp->poly.x0 & tmp->poly.x1 & tmp->poly.x2) |
+             (tmp->poly.y0 & tmp->poly.y1 & tmp->poly.y2)) & 0x8000) {
+            continue;
+        }
+        if (fade) {
+            tmp->poly.b0 = tmp->poly.b0 * scratch->alpha[0] >> 12;
+            tmp->poly.b1 = tmp->poly.b1 * scratch->alpha[1] >> 12;
+            tmp->poly.b2 = tmp->poly.b2 * scratch->alpha[2] >> 12;
+            tmp->poly.r0 = tmp->poly.r0 * scratch->alpha[0] >> 12;
+            tmp->poly.g0 = tmp->poly.g0 * scratch->alpha[0] >> 12;
+            tmp->poly.r1 = tmp->poly.r1 * scratch->alpha[1] >> 12;
+            tmp->poly.g1 = tmp->poly.g1 * scratch->alpha[1] >> 12;
+            tmp->poly.r2 = tmp->poly.r2 * scratch->alpha[2] >> 12;
+            tmp->poly.g2 = tmp->poly.g2 * scratch->alpha[2] >> 12;
+            if (addOverlay) {
+                tmp->poly.code |= 2;
+            }
+        }
+        for (j = 0; j < 3; j++) {
+            tmp->vertex[j].uv.u = packets->uv[j].u;
+            tmp->vertex[j].uv.v = packets->uv[j].v;
+        }
+        output->gt3 = *tmp;
+        output->gt3.poly.code |= packets->header.code & 2;
+        output = (btlEffectDrawPrims_t *)(&output->gt3 + 1);
+        if (addOverlay) {
+            btlEffectDrawFT3_t *overlay = &output->ft3;
+
+            overlay->vertex[0].xy = tmp->vertex[0].xy;
+            overlay->vertex[1].xy = tmp->vertex[1].xy;
+            overlay->poly.u0 = scratch->overlayUV[0][0];
+            overlay->vertex[2].xy = tmp->vertex[2].xy;
+            overlay->poly.v0 = scratch->overlayUV[0][1] - 128;
+            overlay->poly.u1 = scratch->overlayUV[1][0];
+            overlay->poly.v1 = scratch->overlayUV[1][1] - 128;
+            overlay->poly.u2 = scratch->overlayUV[2][0];
+            overlay->poly.tpage = scratch->overlay.poly.tpage;
+            overlay->poly.v2 = scratch->overlayUV[2][1] - 128;
+            overlay->poly.clut = scratch->overlay.poly.clut;
+            overlay->rgb = scratch->overlay.rgb;
+            /* The PSP converter reads a GT3 view of the overlay packet. */
+            btlDrawEffectPrimOverlay(&output->gt3.poly, work->layerOverride);
+            output = (btlEffectDrawPrims_t *)(overlay + 1);
+        }
+    }
+    work->prims = output;
+    work->count = i;
+    work->commands = (btlEffectPackedPrims_t *)packets;
+}
 
 INCLUDE_ASM(btlSetCmdWindowCursorRun);
 
@@ -254,7 +751,206 @@ INCLUDE_ASM(btlCalcEffectNodeMatrices);
 INCLUDE_ASM(btlDrawEffectNodesDraw);
 INCLUDE_ASM(btlDrawEffectNodesDrawB);
 INCLUDE_ASM(btlDrawEffectNodesDrawC);
+
+#ifdef NON_MATCHING
+/* Packed primitive jump table and inlined projection scheduling/stack allocation (2000 positional words differ; 1992 vs. 2036 total) */
+void *btlDrawEffectNodes(s32 *layerOverride, s32 layer, void *prims, s32 projMode)
+{
+    btlEffectNodeMatrix_t *node;
+    MATRIX view;
+    MATRIX identity;
+    MATRIX active;
+    s32 projection;
+    s32 i;
+
+    btlProjMode = projMode;
+    node = btlEffectTable->nodeMatrices;
+    projection = gteGetH();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+    btlCalcEffectNodeMatrices();
+    identity.m[0][0] = 4096;
+    identity.m[0][1] = 0;
+    identity.m[0][2] = 0;
+    identity.m[1][0] = 0;
+    identity.m[1][1] = 4096;
+    identity.m[1][2] = 0;
+    identity.m[2][0] = 0;
+    identity.m[2][1] = 0;
+    identity.m[2][2] = 4096;
+    identity.t[0] = 0;
+    identity.t[1] = 0;
+    identity.t[2] = 0;
+    view = *btlGetViewMatrix();
+    PushMatrix();
+
+    for (i = 0; i < btlEffectTable->dataCount; i++, node++) {
+        btlInitEffectTableWork_t *effect;
+        s32 kind;
+        s32 scale;
+        s32 scaleX, scaleY, scaleZ;
+
+        if (node->bufIndex == -1) {
+            continue;
+        }
+        effect = &btlEffectTable->objs[node->bufIndex];
+        if (!(effect->flagsB & 1)) {
+            continue;
+        }
+        if (!(effect->flagsB & 2)) {
+            continue;
+        }
+        if (effect->effectNodesBuf < 2) {
+            continue;
+        }
+        kind = (s8)(node->flags >> 24);
+        scale = effect->scale;
+        if (kind == 3 || kind == 47) {
+            continue;
+        }
+        btlCalcEffectNodeMatrix(node, 0);
+        if (node->sprObj == (btlSprObj_t *)-1) {
+            continue;
+        }
+        view = *btlGetViewMatrix();
+        active = *(effect->flagsB & 0x10 ? &identity : &view);
+        btlDrawEffectNodesValueC = node->matrix;
+        gte_SetRotMatrix(&active);
+        gte_SetTransMatrix(&active);
+        scale = scale * (s16)node->scaleD >> 12;
+        scaleZ = (s16)node->scaleZ * scale >> 12;
+        scaleX = (s16)node->scaleX * scale >> 12;
+        scaleY = (s16)node->scaleY * scale >> 12;
+
+        switch ((s8)(node->flags >> 24)) {
+        case 0: {
+            btlSprObj_t *mesh = node->sprObj;
+            btlEffectPackedPrims_t *commands = mesh->commands;
+            drawCmdWork_t *dst = drawCmdWork;
+            btlScratchBuf_t *scratch = btlGetScratchBuf(0);
+            u32 n;
+
+            if (effect->flagsB & 0x40) {
+                btlDrawEffectGround(mesh, &scratch->effectGround, dst);
+            }
+            for (n = 0; n < mesh->commandCount; n++) {
+                btlEffectPolyScratch_t *work;
+
+                switch (commands->header.code & ~2) {
+                case 0x20:
+                    commands = (void *)(&commands->f3 + 1);
+                    break;
+                case 0x30:
+                    commands = (void *)(&commands->ft3 + 1);
+                    break;
+                case 0x34:
+                case 0x39:
+                    commands = (void *)(&commands->g4 + 1);
+                    break;
+                case 0x25:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    btlInitPrimScratch(work, mesh, commands, prims, layerOverride, layer,
+                                       effect, &node->matrix, scaleX, scaleY, scaleZ);
+                    btlDrawEffectNodesDraw();
+                    commands = work->commands;
+                    n += work->count - 1;
+                    break;
+                case 0x2D:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    btlInitPrimScratch(work, mesh, commands, prims, layerOverride, layer,
+                                       effect, &node->matrix, scaleX, scaleY, scaleZ);
+                    work->options[0] = effect->polyOptions[0];
+                    work->options[1] = effect->polyOptions[1];
+                    btlDrawEffectNodesDrawB();
+                    commands = work->commands;
+                    n += work->count - 1;
+                    break;
+                case 0x35:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    btlInitPrimScratch(work, mesh, commands, prims, layerOverride, layer,
+                                       effect, &node->matrix, scaleX, scaleY, scaleZ);
+                    if (effect->flagsB & 0x40) {
+                        btlProjectGroundGT3();
+                    } else {
+                        btlProjectEffectGT3();
+                    }
+                    commands = work->commands;
+                    n += work->count - 1;
+                    break;
+                case 0x3C: {
+                    btlEffectPolyScratch_t *state;
+                    btlEffectPackedPrims_t *commandsSaved;
+                    btlEffectDrawPrims_t *primsSaved;
+
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    btlInitPrimScratch(work, mesh, commands, prims, layerOverride, layer,
+                                       effect, &node->matrix, scaleX, scaleY, scaleZ);
+                    state = &btlGetScratchBuf(0)->effectPoly;
+                    commandsSaved = state->commands;
+                    primsSaved = state->prims;
+                    btlGetScratchBuf(0);
+                    state->count = 0;
+                    state->commands = commandsSaved;
+                    state->prims = primsSaved;
+                    commands = work->commands;
+                    n += work->count - 1;
+                    break;
+                }
+                case 0x3D:
+                    work = &btlGetScratchBuf(0)->effectPoly;
+                    btlInitPrimScratch(work, mesh, commands, prims, layerOverride, layer,
+                                       effect, &node->matrix, scaleX, scaleY, scaleZ);
+                    btlDrawEffectNodesDrawC(effect);
+                    commands = work->commands;
+                    n += work->count - 1;
+                    break;
+                }
+            }
+            break;
+        }
+        case 2: {
+            sprObj_t *sprite = &fldCharaSprPool->obj[node->spriteIndex];
+            SVECTOR center = btlDrawEffectNodesValue[0];
+            u32 depth;
+            s32 priority;
+            s16 spriteScale;
+
+            gte_ldv0(&center);
+            gte_rtps();
+            gte_stsxy(&sprite->x);
+            gte_stsz(&depth);
+            priority = btlEffectNodeDrawFuncs[(effect->flagsB >> 7) & 3](depth, layer);
+            sprite->colorR = (scaleX * 255) >> 12;
+            sprite->colorG = (scaleY * 255) >> 12;
+            sprite->colorB = (scaleZ * 255) >> 12;
+            sprite->prio = priority;
+            spriteScale = ((projection << 12) / (s32)depth) * node->nodeMatrixScaledBufB >> 12;
+            sprite->scale = spriteScale * btlInitEffectTablePtrB >> 12;
+            if (effect->flagsB & 0x4000) {
+                sprite->flags |= 8;
+            } else {
+                sprite->flags &= ~8;
+            }
+            break;
+        }
+        case 5:
+            efcField47DrawValueF[2] = (scaleZ * 255) >> 12;
+            efcField47DrawValueF[0] = (scaleX * 255) >> 12;
+            efcField47DrawValueF[1] = (scaleY * 255) >> 12;
+            break;
+        }
+    }
+    PopMatrix();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+    return prims;
+}
+#else
 INCLUDE_ASM(btlDrawEffectNodes);
+#endif
+
 INCLUDE_ASM(btlGetRecBufEntryProc);
 
 void btlGetRecBufEntrySet(s32 index, s32 a2)

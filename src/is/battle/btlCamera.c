@@ -2,7 +2,7 @@
 #include "battle/btlCamera.h"
 #include "section/bss_0001.h"
 
-btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void)
+MATRIX *btlGetViewMatrix(void)
 {
     return &btlViewMatrix;
 }
