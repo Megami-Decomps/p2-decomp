@@ -1421,7 +1421,259 @@ void fclSummonItemPickInit(void)
 
 INCLUDE_ASM(fclSummonStatusUpdate);
 INCLUDE_ASM(fclSummonDecideUpdate);
+
+#ifdef NON_MATCHING
+/* Register allocation, scheduling and branch layout differ; compiler-generated script-name literals and jump table need a data unit (501 positional words differ; 559 vs 561 words). */
+void fclSummonPersonaListUpdate(void)
+{
+    fclSummonPanelsWork_t *panels;
+    s32 position = fclSummonSetPanelsFlagB.personaTop;
+    s32 selection = fclSummonSetPanelsFlagB.personaCursor;
+    s32 index = position + selection;
+    s16 persona = fclSummonPersonaList[index];
+    s32 titleMoving;
+    s32 error;
+    const fclSummonCostsRec_t *cost;
+    u16 personaId;
+    s16 cursor;
+    s16 top;
+    char debug[256];
+
+    cursor = selection;
+    top = position - 1;
+    sprintf(debug, lit_SCURDPERSONAD_08c16b3c, index, persona);
+    shopUpdatePictureMove();
+    titleMoving = menuMoveUpdate(5, &fclSummonTitleMove);
+    if (menuUpdatePartyStatusMove(5) || titleMoving) {
+        return;
+    }
+    if (fclSummonNgShown == 0) {
+        goto readInput;
+    }
+    if (fclSummonScrStatus[0] == 3) {
+        goto dismissError;
+    }
+afterError:
+    if (fclSummonNextState == 1) {
+        return;
+    }
+advancePicture:
+    if (++fclSummonModelWait >= 13) {
+        s16 shown = fclSummonPersonaList[fclSummonSetPanelsFlagB.personaTop + fclSummonSetPanelsFlagB.personaCursor];
+        fclSummonModelWait = 12;
+        shopUpdatePicture(shown, 0, 0);
+    }
+    return;
+
+updatePicture:
+    if (fclSummonNextState != 1) {
+        goto advancePicture;
+    }
+    return;
+
+readInput:
+    panels = &fclSummonSetPanelsFlagB;
+    if (sysPadCheckTrigger(0x4000)) {
+        fclSummonNextState = 1;
+        sndPlaySe(0, 1);
+        panels->personaTop = 1;
+        panels->personaCursor = 0;
+        fclSummonFlags &= ~2;
+        shopSetPicture(fclSummonArcana.arcana, 1, 0);
+        goto updatePicture;
+    }
+    if (!sysPadCheckTrigger(0x2000)) {
+        goto checkPreview;
+    }
+    personaId = persona;
+    cost = &fclSummonCosts[persona];
+    if ((u32)fclSummonLevelCap >= (u8)datCharTable[personaId & 0xFFF].level) {
+        goto checkCarry;
+    }
+    sndPlaySe(0, 4);
+    error = 0;
+showError:
+    {
+        char carried[] = "SMN_NG_PST";
+        char stored[] = "SMN_NG_VST";
+        char level[] = "SMN_NG_LV";
+        char material[] = "SMN_NG_MTRL";
+        char full[] = "SMN_NG_FULL";
+        char tarot[] = "SMN_NG_TAROT";
+        const char *script;
+        shopDrawOneTimeListValueB[0] = 1;
+        fclSummonPanelFlags |= 0x4000;
+        fclSummonNgShown = 1;
+        switch (error) {
+        case 0: script = level; break;
+        case 1: script = carried; break;
+        case 2: script = stored; break;
+        case 3: script = full; break;
+        case 4: script = tarot; break;
+        case 5: script = material; break;
+        default: script = NULL; break;
+        }
+        scrStartProcByName(script, fclSummonScrStatus);
+        shopSetAltPicMode(1);
+        goto updatePicture;
+    }
+
+checkPreview:
+    if (!sysPadCheckTrigger(0x8000)) {
+        goto checkUp;
+    }
+    menuMoveStart(&fclSummonStatusMove, -352, 26, 4, 26, 1, 0, 4);
+    menuMoveStart(&fclSummonParamMove, -352, 124, 4, 124, 1, 0, 4);
+    menuMoveStart(&fclSummonHelpMove, 4, 272, 4, 213, 1, 0, 4);
+    menuMoveStart(&fclSummonSkillMove, 480, 168, 306, 168, 1, 0, 4);
+    fclSummonPreviewRank[0] = 15;
+    fclSummonPersona = persona;
+    fclSummonNextState = 5;
+    sndPlaySe(0, 0);
+    fclSummonSkillHelpOpen = 0;
+    panels->arcanaBlink.anim = 0;
+    panels->arcanaBlinkOn = 0;
+    panels->personaBlink.anim = 0;
+    stsResetSkillCursor();
+    fclSummonModelWait = 0;
+    shopUpdatePicture(persona, 0, 1);
+    goto updatePicture;
+
+dismissError:
+    shopSetAltPicMode(0);
+    evtMesBoxClose();
+    fclSummonPanelFlags &= ~0x4000;
+    shopDrawOneTimeListCountB.values[0] = -1;
+    shopDrawOneTimeListCountB.values[2] = 0;
+    while (qstSetNpcFlagGet()) {
+        sysWaitFrame(0);
+    }
+    fclSummonNgShown = 0;
+    goto afterError;
+
+checkCarry:
+    if (itemFindPersona(persona, 0) != NULL) {
+        sndPlaySe(0, 4);
+        error = 1;
+        goto showError;
+    }
+    goto checkStock;
+
+checkUp:
+    if (!sysPadCheckRepeat(0x10)) {
+        goto checkDown;
+    }
+    if (panels->personaCursor + panels->personaTop != 1) {
+        fclSummonModelWait = 0;
+    }
+    if (menuListMoveWrapPress(10, panels->personaCount, &cursor, &top, 0) == 1) {
+        goto cursorMoved;
+    }
+writeCursor:
+    panels->personaTop = top + 1;
+    panels->personaCursor = cursor;
+    goto updatePicture;
+
+checkStock:
+    if (itemFindPersona(persona, 1) != NULL) {
+        sndPlaySe(0, 4);
+        error = 2;
+        goto showError;
+    }
+    goto checkCost;
+
+checkDown:
+    if (!sysPadCheckRepeat(0x40)) {
+        goto checkPageUp;
+    }
+    if (panels->personaTop + panels->personaCursor != panels->personaCount) {
+        fclSummonModelWait = 0;
+    }
+    if (menuListMoveWrapPress(10, panels->personaCount, &cursor, &top, 1) != 1) {
+        goto writeCursor;
+    }
+cursorMoved:
+    sndPlaySe(0, 2);
+    goto writeCursor;
+
+checkPageUp:
+    if (!sysPadCheckRepeatDir(0x80)) {
+        goto checkPageDown;
+    }
+    if (panels->personaCursor + panels->personaTop != 0) {
+        fclSummonModelWait = 0;
+    }
+    if (menuListMovePage(10, panels->personaCount, &cursor, &top, 0) == 1) {
+        sndPlaySe(0, 2);
+    }
+    goto writeCursor;
+
+checkCost:
+    if (itemFindFreePersona(1, 0, 0) == NULL) {
+        goto stockFull;
+    }
+    if (sysGetItemCount(datGetArcana(persona, 1) + 0x2000) < (u16)cost->cost) {
+        goto notEnoughTarot;
+    }
+    if ((cost->flags & 2) && sysGetItemCount(cost->kind) == 0) {
+        goto missingItem;
+    }
+    fclSummonItemStep = 0;
+    sndPlaySe(0, 0);
+    menuRunFlashSync(&fclSummonPersonaBlink);
+    fclSummonSetPanelsFlagB.personaBlink.anim = -1;
+    if (persona != fclSummonArcana.persona) {
+        if (fclSummonArcana.item != 0) {
+            fclSummonArcana.item = 0;
+        }
+        if (fclSummonArcana.statItem != 0) {
+            fclSummonArcana.statItem = 0;
+        }
+    }
+    fclSummonArcana.persona = personaId;
+    fclSummonNextState = 3;
+    menuMoveStart(&fclSummonLeftMove, -244, 71, 4, 71, 1, 0, 4);
+    menuMoveStart(&fclSummonRightMove, 700, 71, 256, 71, 1, 0, 4);
+    menuSetFacilityPartyStatusMode(0);
+    fclSummonSetPanelsFlagB.itemTop = 1;
+    fclSummonSetPanelsFlagB.itemCursor = 0;
+    fclSummonSetPanelsFlagB.arcanaBlink.anim = 0;
+    fclSummonSetPanelsFlagB.arcanaBlinkOn = 0;
+    fclSummonSetPanelsFlagB.personaBlink.anim = 0;
+    fclSummonSetPanelsFlagB.statItemTop = 1;
+    fclSummonSetPanelsFlagB.statItemCursor = 0;
+    goto updatePicture;
+
+checkPageDown:
+    if (!sysPadCheckRepeatDir(0x20)) {
+        menuUpdateCursorRepeat();
+        goto updatePicture;
+    }
+    if (panels->personaTop + panels->personaCursor != panels->personaCount) {
+        fclSummonModelWait = 0;
+    }
+    if (menuListMovePage(10, panels->personaCount, &cursor, &top, 1) == 1) {
+        sndPlaySe(0, 2);
+    }
+    goto writeCursor;
+
+notEnoughTarot:
+    sndPlaySe(0, 4);
+    error = 4;
+    goto showError;
+stockFull:
+    sndPlaySe(0, 4);
+    error = 3;
+    goto showError;
+missingItem:
+    sndPlaySe(0, 4);
+    error = 5;
+    goto showError;
+}
+#else
 INCLUDE_ASM(fclSummonPersonaListUpdate);
+#endif
+
 INCLUDE_ASM(fclSummonSetPreview);
 INCLUDE_ASM(fclSummonArcanaListUpdate);
 INCLUDE_ASM(fclSummonItemPickUpdate);
@@ -1480,7 +1732,7 @@ s32 fclSummonSetPanels(s32 mask)
                     u32 i;
 
                     memset(fclSummonPersonas, -1, 0x16);
-                    arcana = fclSummonArcana[0];
+                    arcana = fclSummonArcana.arcana;
                     panels->personaCount = 0;
                     if (fclSummonTable[arcana].count == 0) {
                         goto personaListReady;
@@ -1531,11 +1783,11 @@ s32 fclSummonSetPanels(s32 mask)
                             }
 appendPersona:
                             count = panels->personaCount + 1;
-                            fclSummonPersonas[count] = i + fclSummonTable[fclSummonArcana[0]].first;
+                            fclSummonPersonas[count] = i + fclSummonTable[fclSummonArcana.arcana].first;
                             panels->personaCount = count;
                         }
 nextPersona:
-                        arcana = fclSummonArcana[0];
+                        arcana = fclSummonArcana.arcana;
                     } while (++i < fclSummonTable[arcana].count);
 personaListReady:
                     panels->value18 = 1;

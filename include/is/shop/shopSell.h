@@ -132,7 +132,13 @@ extern s32 fclSummonNgShown;
 extern s8 fclSummonPreviewRank[2];
 extern u8 fclSummonScrStatus[2];
 extern s32 fclSummonModelWait;
-extern u16 fclSummonArcana[1];
+extern struct fclSummonArcanaWork_tag {
+    u16 arcana;
+    u16 persona;
+    u16 value4;
+    u16 item;
+    u16 statItem;
+} fclSummonArcana;
 extern s32 fclSummonLevelCap;
 extern s32 fclSummonPanelFlags;
 extern s32 fclSummonFlags;
