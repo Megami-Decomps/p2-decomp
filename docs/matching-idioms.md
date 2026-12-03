@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| addiu before address setup, then ins (size alignment) | Split four-byte size rounding into an add before binding the array base and a mask after it. GCC interleaved the independent base adjustment between the size add and low-bit clear; a single rounding expression scheduled both size operations after the base adjustment. | evtAtexLoadDone |
 | interleaved sprite address and transform backup loads | Snapshot a fixed-size aligned transform with `memcpy` into a local, then restore it by aggregate assignment. Aggregate assignment in both directions put all the backup loads after the sprite address calculation instead of interleaving the loads with it. | efcField24UpdateSprite |
 | rematerialized `li` / `addiu` in a flag dispatch loop | Apply the initial flag update directly to the work record, then snapshot its flags at the top of a counted `for` loop. An initial snapshot plus a reload at the loop's tail hoisted the mask constant and two table addresses into saved registers; loading at the top restored the retail prologue and both continuation paths. | comReqTextUpdate |
 | repeated `andi` and an early `bnez` | Preserve independent byte guards in the inlined draw helpers and their wrapper. Flattening the guards into the wrapper removed the second mask and moved the early return epilogue to the end. | mmpMemberDrawPortraitDraw |
