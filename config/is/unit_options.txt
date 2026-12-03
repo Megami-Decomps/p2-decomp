@@ -4,3 +4,4 @@ field/fldParty data
 gte/gteRotMatrix data
 movie/movPlayer data
 menu/menuWin data
+menu/menuCommon data

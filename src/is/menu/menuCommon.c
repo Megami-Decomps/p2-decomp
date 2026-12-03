@@ -97,6 +97,8 @@ static inline s32 UpdateBarMove(menuMove_t *m)
     return 1;
 }
 
+INCLUDE_DATA(menuLineRec);
+
 INCLUDE_ASM(menuDrawLineDstAlpha);
 
 #ifdef NON_MATCHING
@@ -162,8 +164,6 @@ INCLUDE_ASM(menuGetBlinkColorCalc);
 INCLUDE_ASM(menuGetBlinkColorWait);
 INCLUDE_ASM(mmpDrawNameFrameWait);
 
-#ifdef NON_MATCHING
-/* 3 of 87 words differ: only the float literal relocs (lit_F12/F21/F11 vs .rodata.cst4); code identical */
 u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 {
     s32 color = ((a6 * 204 / 100) << 24) | 0xFFFFFF;
@@ -173,9 +173,10 @@ u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
     drawCmdCreateSpriteRotAt(55, a1, color, 11.0f, 0.0f, mmpDrawNameFrameValueB, 21.0f, a2 + 12, a3, a4 - 24, 21.0f);
     return a1;
 }
-#else
-INCLUDE_ASM(mmpDrawNameFrame);
-#endif
+
+INCLUDE_DATA(mmpDrawNameFrameValueB);
+INCLUDE_DATA(lit_F476_08c11c50);
+INCLUDE_DATA(lit_F108_08c11c54);
 
 #ifdef NON_MATCHING
 /* 13 of 21 words differ: retest */
@@ -187,6 +188,9 @@ s32 menuDialogDrawBoxDraw(u32 p1, s32 p7, s32 p8)
 #else
 INCLUDE_ASM(menuDialogDrawBoxDraw);
 #endif
+
+INCLUDE_DATA(lit_F476_08c11c58);
+INCLUDE_DATA(lit_F71_08c11c5c);
 
 INCLUDE_ASM(menuDialogDrawBoxDrawB);
 
@@ -366,8 +370,24 @@ s32 menuDialogDrawBox(u32 layer, s32 frame, s32 duration, u16 *text, u16 *text2,
     return boxAlpha;
 }
 #else
+INCLUDE_DATA(menuDialogDrawBoxInitE);
+INCLUDE_DATA(menuDialogDrawBoxInitF);
+INCLUDE_DATA(menuDialogDrawBoxInitG);
+INCLUDE_DATA(menuDialogDrawBoxInitH);
+INCLUDE_DATA(lit_InitFuncIs08869b80_08bf9f70);
+INCLUDE_DATA(lit_F8_08c11c60);
+INCLUDE_DATA(lit_F472_08c11c64);
+
 INCLUDE_ASM(menuDialogDrawBox);
 #endif
+
+INCLUDE_DATA(menuDialogDrawTextInitE);
+INCLUDE_DATA(menuDialogDrawTextInitF);
+INCLUDE_DATA(menuDialogDrawTextInitG);
+INCLUDE_DATA(menuDialogDrawTextInitH);
+INCLUDE_DATA(lit_InitFuncIs0886a584_08bfa388);
+INCLUDE_DATA(lit_F8_08c11c68);
+INCLUDE_DATA(lit_F472_08c11c6c);
 
 INCLUDE_ASM(menuDialogDrawText);
 INCLUDE_ASM(ttlQuestNetDrawDraw);
@@ -377,21 +397,34 @@ INCLUDE_ASM(btlMesFadeDrawDraw);
 INCLUDE_ASM(ttlQuestNetDrawDrawB);
 INCLUDE_ASM(menuDrawDigitDrawB);
 
-#ifdef NON_MATCHING
-/* 2 of 17 words differ: retest */
 void menuDrawDigit(s32 a1, u32 p1, s16 p7, s16 p8, s32 p2)
 {
-    drawCmdCreateSprite(45, p1, p2, (float)(8 * a1), 0.0f, 2097152.5f, menuDrawDigitValueB, (float)p7, (float)p8);
+    drawCmdCreateSprite(45, p1, p2, (float)(8 * a1), 0.0f, 8.0f, menuDrawDigitValueB, (float)p7, (float)p8);
 }
-#else
-INCLUDE_ASM(menuDrawDigit);
-#endif
+
+INCLUDE_DATA(menuDrawDigitValueB);
+INCLUDE_DATA(D_08C11C78);
 
 INCLUDE_ASM(menuDrawDigitDrawC);
+INCLUDE_DATA(lit_F8_08c11c80);
+INCLUDE_DATA(lit_F12_08c11c84);
+
 INCLUDE_ASM(menuDrawDigitChars);
+INCLUDE_DATA(lit_F8_08c11c88);
+INCLUDE_DATA(lit_F12_08c11c8c);
+
 INCLUDE_ASM(menuDrawDigitCharsDraw);
+INCLUDE_DATA(lit_F8_08c11c90);
+INCLUDE_DATA(lit_F16_08c11c94);
+
 INCLUDE_ASM(menuDrawDigitCharsDrawB);
+INCLUDE_DATA(lit_F8_08c11c98);
+INCLUDE_DATA(lit_F16_08c11c9c);
+
 INCLUDE_ASM(fontDrawNumberDraw);
+INCLUDE_DATA(lit_InitDrawNumber_08bfa3a0);
+INCLUDE_DATA(fontDrawNumberValueB);
+
 INCLUDE_ASM(fontDrawNumber);
 
 #ifdef NON_MATCHING
@@ -459,6 +492,8 @@ void menuSetMoneyDelta(s32 delta)
 
 INCLUDE_ASM(menuCheckCanPay);
 INCLUDE_ASM(menuApplyMoneyDelta);
+INCLUDE_DATA(lit_InitCountMoneyDelta_08c11ca0);
+
 INCLUDE_ASM(menuCountMoneyDelta);
 
 #ifdef NON_MATCHING
@@ -570,7 +605,11 @@ s32 menuUpdateListCursorArg1Arg1(u32 *a1, s32 *a2, u32 a3, u32 a4)
 
 INCLUDE_ASM(menuUpdateListCursorArg0Arg1);
 INCLUDE_ASM(menuUpdateListCursorArgArgUpdate);
+INCLUDE_DATA(lit_F16_08c11ca4);
+
 INCLUDE_ASM(btlDrawLabelFrame);
+INCLUDE_DATA(lit_F16_08c11ca8);
+
 INCLUDE_ASM(btlResultDrawExpBar);
 
 #ifdef NON_MATCHING
@@ -722,6 +761,9 @@ char *menuMoneyWinGetText(void)
     return menuMoneyWinText;
 }
 
+INCLUDE_DATA(lit_F100_08c11cac);
+INCLUDE_DATA(lit_F2147483600_08c11cb0);
+
 INCLUDE_ASM(menuMoneyWinGetTextProc);
 
 void menuMoneyWinGetTextNop(void)
@@ -747,15 +789,10 @@ void evtLoadPic(s32 a1, s32 index)
     }
 }
 
-#ifdef NON_MATCHING
-/* 2 of 15 words differ: retest */
 s32 menuCheckMesPicActiveProc(u32 p0, s32 p1, s32 p2, s32 p3, u32 p4, s32 p5)
 {
     return drawFreeAllPicturesProcB(p1, p0, p4, p5, (float)p2, (float)p3, 192.0f, 192.0f, 0.0f, 0.0f);
 }
-#else
-INCLUDE_ASM(menuCheckMesPicActiveProc);
-#endif
 
 s32 menuCheckMesPicActive(void)
 {
@@ -774,6 +811,26 @@ s32 menuGetMesPicMode()
 
 INCLUDE_ASM(menuMesPicCheckMoving);
 
+INCLUDE_DATA(menuMesPicAltMode);
+INCLUDE_DATA(menuMoneyWinFlag);
+INCLUDE_DATA(menuMesPicMode);
+INCLUDE_DATA(menuMesPicUpdateValueB);
+INCLUDE_DATA(menuMesPicWork);
+INCLUDE_DATA(D_08CE91C0);
+INCLUDE_DATA(menuMoneyWinState);
+INCLUDE_DATA(menuMoneyWinSlot);
+INCLUDE_DATA(menuMoneyWinText);
+INCLUDE_DATA(D_08CE9204);
+INCLUDE_DATA(menuMoneyWinTextDone);
+INCLUDE_DATA(menuMesBandWork);
+INCLUDE_DATA(menuMesBandCount);
+INCLUDE_DATA(qstNpcFlag);
+INCLUDE_DATA(menuBgScrollB);
+INCLUDE_DATA(menuBgScrollBFrac);
+INCLUDE_DATA(menuBgScrollA);
+INCLUDE_DATA(menuBgScrollAFrac);
+INCLUDE_DATA(menuBgCells);
+
 void menuSetMesPicAltMode(s32 a1)
 {
     menuMesPicAltMode = a1;
@@ -788,6 +845,9 @@ void menuLoadMesPicPreNop(void)
 }
 
 INCLUDE_ASM(menuLoadMesPic);
+
+INCLUDE_DATA(lit_F129_08c11cb8);
+INCLUDE_DATA(lit_F73_08c11cbc);
 
 #ifdef NON_MATCHING
 /* 13 of 15 words differ: retest */
@@ -808,6 +868,9 @@ void drawLoadPictureGzPreNop(void)
 }
 
 INCLUDE_ASM(drawLoadPictureGz);
+INCLUDE_DATA(lit_F80_08c11cc0);
+INCLUDE_DATA(lit_F120_08c11cc4);
+
 INCLUDE_ASM(menuDrawTexture);
 INCLUDE_ASM(menuDrawTextureProc);
 INCLUDE_ASM(menuRunFlashSync);
@@ -832,6 +895,10 @@ s32 menuRunFlashSyncUpdate(stsDrawSkillHelpWork_t *a1, s32 *a2)
     return ret;
 }
 
+INCLUDE_DATA(menuDrawParamFrameInitB);
+INCLUDE_DATA(lit_F272_08c11cc8);
+INCLUDE_DATA(lit_F86_08c11ccc);
+
 INCLUDE_ASM(menuDrawParamFrame);
 
 void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
@@ -844,7 +911,14 @@ void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
     menuDrawParamFrame(a1, a2, a3, a4, a5);
 }
 
+INCLUDE_DATA(lit_F20_08c11cd0);
+INCLUDE_DATA(lit_F5_08c11cd4);
+INCLUDE_DATA(lit_F60_08c11cd8);
+INCLUDE_DATA(lit_F2p5_08c11cdc);
+
 INCLUDE_ASM(menuDrawSpriteGlow);
+INCLUDE_DATA(menuSideArrowSprites);
+
 INCLUDE_ASM(menuDrawSideArrow);
 
 s32 menuGetStrLen(u8 *str)
@@ -1027,9 +1101,22 @@ void func_0886E65C(void)
     menuDialogDimFull = 1;
 }
 
+INCLUDE_DATA(lit_F8_08c11ce0);
+INCLUDE_DATA(lit_F472_08c11ce4);
+INCLUDE_DATA(lit_F464_08c11ce8);
+INCLUDE_DATA(lit_F108_08c11cec);
+INCLUDE_DATA(lit_F1p01em43_08c11cf0);
+INCLUDE_DATA(lit_F2p52em43_08c11cf4);
+INCLUDE_DATA(lit_SN_08c11cf8);
+
 INCLUDE_ASM(menuDrawNoticeWindow);
 INCLUDE_ASM(menuClearSavedCursors);
 INCLUDE_ASM(menuGetPartyIndex);
+INCLUDE_DATA(lit_F464_08c11cfc);
+INCLUDE_DATA(lit_F24_08c11d00);
+INCLUDE_DATA(lit_F23_08c11d04);
+INCLUDE_DATA(lit_F84_08c11d08);
+
 INCLUDE_ASM(menuDrawVBar);
 INCLUDE_ASM(menuListMoveWrap);
 INCLUDE_ASM(menuListMoveWrapPress);
@@ -1104,8 +1191,17 @@ INCLUDE_ASM(menuDrawRect);
 #endif
 
 INCLUDE_ASM(menuUpdateSidePanels);
+INCLUDE_DATA(lit_F8_08c11d0c);
+INCLUDE_DATA(lit_F16_08c11d10);
+
 INCLUDE_ASM(menuDrawNumberSmall);
+INCLUDE_DATA(lit_F8_08c11d14);
+INCLUDE_DATA(lit_F16_08c11d18);
+
 INCLUDE_ASM(menuDrawNumber);
+INCLUDE_DATA(lit_F8_08c11d1c);
+INCLUDE_DATA(lit_F12_08c11d20);
+
 INCLUDE_ASM(menuDrawNumberAdd);
 
 #ifdef NON_MATCHING
@@ -1124,6 +1220,13 @@ INCLUDE_ASM(menuUpdateBarMoves);
 INCLUDE_ASM(menuUpdateSubBarMove);
 INCLUDE_ASM(menuCheckConfirm);
 INCLUDE_ASM(menuDialogRunYesNo);
+
+INCLUDE_DATA(lit_F195_08c11d24);
+INCLUDE_DATA(lit_F0p1333_08c11d28);
+INCLUDE_DATA(lit_F1_08c11d2c);
+INCLUDE_DATA(lit_F10_08c11d30);
+INCLUDE_DATA(lit_F162_08c11d34);
+INCLUDE_DATA(lit_F0p4333_08c11d38);
 
 #ifdef NON_MATCHING
 /* 319 of 363 words differ: full C; needs gap menuBgCells as menuSetBgOnWork_t[510] (header u8[4700]); vertex stores field-wise vs retail word stores, loops unrolled differently */
@@ -1247,6 +1350,9 @@ void menuDrawBackground(void)
 INCLUDE_ASM(menuDrawBackground);
 #endif
 
+INCLUDE_DATA(menuWaitIconOfsX);
+INCLUDE_DATA(menuWaitIconOfsY);
+
 #ifdef NON_MATCHING
 /* 29 of 96 words differ: retest */
 s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff)
@@ -1290,6 +1396,14 @@ s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff)
 #else
 INCLUDE_ASM(menuDrawWaitIcon);
 #endif
+
+INCLUDE_DATA(menuGaugeOrder);
+INCLUDE_DATA(lit_F5_08c11d3c);
+INCLUDE_DATA(lit_F14_08c11d40);
+INCLUDE_DATA(lit_F8_08c11d44);
+INCLUDE_DATA(lit_F1_08c11d48);
+INCLUDE_DATA(lit_F13_08c11d4c);
+INCLUDE_DATA(lit_F16_08c11d50);
 
 INCLUDE_ASM(menuDrawSegmentGauge);
 INCLUDE_ASM(menuDialogDrawMessage);
@@ -1369,6 +1483,25 @@ drawCmd_t *menuDrawFrame(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6)
 
 INCLUDE_ASM(menuDrawFrameDraw);
 INCLUDE_ASM(menuDrawFilledFrame);
+
+INCLUDE_DATA(menuAffinityGlyphs);
+INCLUDE_DATA(lit_F72_08c11d54);
+INCLUDE_DATA(lit_F112_08c11d58);
+INCLUDE_DATA(lit_F32_08c11d5c);
+INCLUDE_DATA(lit_F16_08c11d60);
+INCLUDE_DATA(lit_F48_08c11d64);
+INCLUDE_DATA(lit_F96_08c11d68);
+INCLUDE_DATA(lit_F192_08c11d6c);
+INCLUDE_DATA(lit_F160_08c11d70);
+INCLUDE_DATA(lit_F128_08c11d74);
+INCLUDE_DATA(lit_F176_08c11d78);
+INCLUDE_DATA(lit_F40_08c11d7c);
+INCLUDE_DATA(lit_F80_08c11d80);
+INCLUDE_DATA(lit_F64_08c11d84);
+INCLUDE_DATA(lit_F88_08c11d88);
+INCLUDE_DATA(lit_F152_08c11d8c);
+INCLUDE_DATA(lit_F348_08c11d90);
+INCLUDE_DATA(lit_F36_08c11d94);
 
 #ifdef NON_MATCHING
 /* float literal pools in non-data unit; register allocation and scheduling (924 words differ; 894 vs 933 words) */
@@ -1530,6 +1663,9 @@ void menuDrawCardFrameArg100(u32 a1, s32 a2, s32 a3, u32 a4)
     menuDrawCardFrame(a1, a2, a3, a4, 100);
 }
 
+INCLUDE_DATA(lit_F32_08c11d98);
+INCLUDE_DATA(lit_F16_08c11d9c);
+
 INCLUDE_ASM(menuDrawPersonalityFrame);
 
 void j_menuDrawPersonalityFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
@@ -1557,6 +1693,8 @@ drawCmd_t *menuDrawLine(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
 
 INCLUDE_ASM(menuWinResetCursorRepeatProc);
 INCLUDE_ASM(menuWinResetCursorRepeat);
+INCLUDE_DATA(lit_InitFuncIs08872f18_08bfa6c8);
+
 INCLUDE_ASM(menuWinResetCursorRepeatProcB);
 
 #ifdef NON_MATCHING
@@ -1875,6 +2013,8 @@ drawTintRows:
     }
 }
 #else
+INCLUDE_DATA(ttlLogoColors);
+
 INCLUDE_ASM(ttlDrawLogo);
 #endif
 
@@ -2180,8 +2320,16 @@ s32 btlCmdMenuDrawItemPanel(menuWin_t *win, s32 style, u32 layer, s32 x, s32 y,
     return 0;
 }
 #else
+INCLUDE_DATA(btlCmdMenuDrawItemPanelInitE);
+INCLUDE_DATA(btlCmdMenuDrawItemPanelInitF);
+INCLUDE_DATA(btlCmdMenuDrawItemPanelInitG);
+INCLUDE_DATA(btlCmdMenuDrawItemPanelInitH);
+
 INCLUDE_ASM(btlCmdMenuDrawItemPanel);
 #endif
+
+INCLUDE_DATA(btlCmdMenuDrawItemPanelEndB);
+INCLUDE_DATA(btlDrawChoicePanelInitB);
 
 INCLUDE_ASM(btlDrawChoicePanel);
 
@@ -2264,6 +2412,9 @@ void menuDrawHelpBarArg24(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32
 
 INCLUDE_ASM(menuDrawHelpBarPlain);
 INCLUDE_ASM(menuDrawStripedBox);
+
+INCLUDE_DATA(menuBoxBgColor);
+INCLUDE_DATA(menuDialogDrawBoxBgValueB);
 
 #ifdef NON_MATCHING
 /* 314 of 316 words differ: retest */
@@ -2507,6 +2658,16 @@ INCLUDE_ASM(menuDialogDraw);
 
 INCLUDE_ASM(menuDrawFadeBox);
 INCLUDE_ASM(qstPhaseListDrawBar);
+
+INCLUDE_DATA(evtSelectDrawBoxBufB);
+INCLUDE_DATA(ttlLogoColorTable);
+INCLUDE_DATA(D_08C48294);
+INCLUDE_DATA(ttlLogoStepTable);
+INCLUDE_DATA(qstPhaseListTable);
+INCLUDE_DATA(ttlLogoFadeColorTable);
+INCLUDE_DATA(ttlLogoPosTable);
+INCLUDE_DATA(btlLabelFrameXY);
+INCLUDE_DATA(drawButtonPromptTable);
 
 #ifdef NON_MATCHING
 /* 455 of 458 words differ: nonmatch 456: compiles against current header; 422 vs 458 words, structure far off */
@@ -2852,6 +3013,11 @@ s32 menuMesBandUpdate(void)
 INCLUDE_ASM(menuMesBandUpdate);
 #endif
 
+INCLUDE_DATA(lit_F56_08c11da0);
+INCLUDE_DATA(lit_F32_08c11da4);
+INCLUDE_DATA(lit_F40_08c11da8);
+INCLUDE_DATA(lit_F16_08c11dac);
+
 INCLUDE_ASM(menuDrawSkillListFrame);
 
 void j_menuDrawSkillListFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
@@ -2865,12 +3031,26 @@ void menuDrawSkillListFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
 }
 
 INCLUDE_ASM(menuDrawShadedPanel);
+INCLUDE_DATA(lit_F8_08c11db0);
+INCLUDE_DATA(lit_F12_08c11db4);
+
 INCLUDE_ASM(menuDrawDigits);
+INCLUDE_DATA(lit_F8_08c11db8);
+INCLUDE_DATA(lit_F12_08c11dbc);
+
 INCLUDE_ASM(menuDrawDigitsColor);
+INCLUDE_DATA(lit_F8_08c11dc0);
+INCLUDE_DATA(lit_F12_08c11dc4);
+INCLUDE_DATA(lit_F168_08c11dc8);
+
 INCLUDE_ASM(menuDrawMoneyDigits);
 INCLUDE_ASM(ttlQuestNetDrawDrawC);
 INCLUDE_ASM(menuDrawMoneyWindowDraw);
+INCLUDE_DATA(menuMoneyWindowTable);
+
 INCLUDE_ASM(menuDrawMoneyWindow);
+
+INCLUDE_DATA(lit_F16_08c11dcc);
 
 #ifdef NON_MATCHING
 /* 194 of 198 words differ: retest */
@@ -2939,6 +3119,12 @@ void menuDrawMoney(void)
 #else
 INCLUDE_ASM(menuDrawMoney);
 #endif
+
+INCLUDE_DATA(lit_F64_08c11dd0);
+INCLUDE_DATA(lit_F16_08c11dd4);
+INCLUDE_DATA(lit_F8_08c11dd8);
+INCLUDE_DATA(lit_F12_08c11ddc);
+INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
 /* 259 of 301 words differ: 259 off, 272 vs 301 words: retail addresses D_08E63F96 slots off menuSidePanelMoves (s16 view, header gap) and keeps x/y on the stack; hour digit loop is a for with started flag, retail unrolls the skip path differently */
@@ -3089,12 +3275,31 @@ INCLUDE_ASM(menuDrawAll);
 #endif
 
 INCLUDE_ASM(menuStripInit);
+INCLUDE_DATA(lit_InitStripDraw_08c11de4);
+INCLUDE_DATA(lit_InitStripDraw_08c11de8);
+
 INCLUDE_ASM(menuStripDraw);
 INCLUDE_ASM(menuMesPicUpdateUpdate);
 INCLUDE_ASM(menuMesPicUpdateUpdateB);
+INCLUDE_DATA(lit_F192_08c11dec);
+
 INCLUDE_ASM(menuMesPicUpdate);
 INCLUDE_ASM(cmpTopStartSidePanelsOut);
 INCLUDE_ASM(menuMoneyWinStartClose);
+INCLUDE_DATA(menuMoneyWinLayout);
+INCLUDE_DATA(menuBgAlphaTable);
+INCLUDE_DATA(menuBgCellAlpha);
+INCLUDE_DATA(menuBgCellColors);
+INCLUDE_DATA(btlPanelTextColors);
+INCLUDE_DATA(btlPanelFillColors);
+INCLUDE_DATA(btlCmdMenuDrawItemPanelBufB);
+INCLUDE_DATA(D_08C48D68);
+INCLUDE_DATA(ttlColorTable);
+INCLUDE_DATA(ttlStepTable);
+INCLUDE_DATA(ttlTintColorTable);
+INCLUDE_DATA(ttlFlashColorTable);
+INCLUDE_DATA(cmpTopHelpLabel);
+
 INCLUDE_ASM(menuMoneyWinDraw);
 INCLUDE_ASM(menuMoneyWinUpdate);
 INCLUDE_ASM(menuMoneyWinOpen);
