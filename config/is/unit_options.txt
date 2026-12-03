@@ -13,7 +13,9 @@ facility/fclPersona data
 menu/mmpAnalyzeMember data
 
 field/fldMain data
+casino/casCommon data
 casino/bngBingo data
+casino/pkrPoker data
 field/fldAutoMap data
 debug/dbgMenu data
 field/fldGroup data
