@@ -379,7 +379,15 @@ extern s32 sysGuSwapVblanks;
 extern s32 sysGuSwapLastVcount;
 extern s32 filePowerCallbackSlot;
 extern s8 D_08C1A268;
-extern s32 drawFadeWork[6];
+typedef struct drawFadeWork_tag {
+    s32 type;
+    u32 layer;
+    f32 u;
+    f32 v;
+    f32 width;
+    f32 height;
+} drawFadeWork_t;
+extern drawFadeWork_t drawFadeWork;
 extern s32 sysPowerTickDelay;
 extern s32 dbgCharViewMode;
 extern s32 mainValueB;

@@ -35,6 +35,85 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void drawFadeDrawQuad(u32 layer, s32 level, f32 x, f32 y)
+{
+    u32 color = drawFadeUpdateValueB[0] | (drawFadeUpdateValueB[1] << 8) |
+                (drawFadeUpdateValueB[2] << 16) | ((u32)level << 24);
+    s32 type = drawFadeWork.type;
+    f32 u = drawFadeWork.u;
+    f32 v = drawFadeWork.v;
+    f32 width = drawFadeWork.width;
+    f32 height = drawFadeWork.height;
+    drawCmd_t *cmd;
+    u16 u0, v0, u1, v1;
+    s16 x0, y0, x1, y1;
+    GuVertexTV16 *vtx1;
+    GuVertexTV16 *vtx2;
+    GuVertexTV16 *vtx3;
+
+    if (layer >= 0x1000 || drawCmdCount >= 2048) {
+        cmd = &drawCmdDummy;
+    } else {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(*cmd));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] != NULL) {
+            drawCmdLayerTail[layer]->next = cmd;
+        } else {
+            drawCmdLayerHead[layer] = cmd;
+        }
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    }
+
+    cmd->layer = layer;
+    cmd->type = type;
+    cmd->color = color;
+    u0 = (u32)u;
+    cmd->tv[0].u = u0;
+    v0 = (u32)v;
+    cmd->tv[0].v = v0;
+    vtx1 = &cmd->tv[1];
+    u1 = (u32)(width + u);
+    vtx1->u = u1;
+    vtx1->v = v0;
+    vtx2 = &cmd->tv[2];
+    vtx2->u = u0;
+    v1 = (u32)(height + v);
+    vtx3 = &cmd->tv[3];
+    vtx2->v = v1;
+    vtx3->u = u1;
+    vtx3->v = v1;
+
+    if (drawCmdFlag[0]) {
+        x = 240.0f - (240.0f - x) * drawScreenScale.x;
+        y = 136.0f - (136.0f - y) * drawScreenScale.y;
+        width *= drawScreenScale.x;
+        height *= drawScreenScale.y;
+    }
+    x0 = (s32)x;
+    y0 = (s32)y;
+    x1 = (s32)(x + width);
+    y1 = (s32)(y + height);
+    cmd->tv[0].z = 0;
+    cmd->tv[0].x = x0;
+    cmd->tv[0].y = y0;
+    vtx1->y = y0;
+    vtx1->z = 0;
+    vtx1->x = x1;
+    vtx2->x = x0;
+    vtx2->z = 0;
+    vtx2->y = y1;
+    vtx3->x = x1;
+    vtx3->y = y1;
+    vtx3->z = 0;
+}
+#endif
+
 INCLUDE_ASM(sysPowerTick);
 
 void sysIncPowerTickDelay(void)
@@ -3486,7 +3565,142 @@ drawCmd_t *drawCmdCreateSpriteScaled(s32 p0, u32 p1, s32 p2, float *p3, float p4
 INCLUDE_ASM(drawCmdCreateSpriteScaled);
 #endif
 
+#ifdef NON_MATCHING
+/* Float literal pools, branch layout and register allocation (977 words differ; 999 vs 998 words) */
+void drawFadeUpdate(void)
+{
+    s32 level;
+    s32 inProgress;
+    s32 target;
+    s32 state = drawFadeState;
+    u32 layer = drawFadeLayer;
+
+    drawFadeWork.layer = layer;
+    if (state == 1) {
+        level = drawFadeLevel - drawFadeFrames;
+        target = drawFadeTarget;
+        inProgress = target < level;
+        goto blackFade;
+    }
+    if (state == 2) {
+        level = drawFadeLevel + drawFadeFrames;
+        target = drawFadeTarget;
+        inProgress = level < target;
+blackFade:
+        drawFadeUpdateValueB[0] = 0;
+        drawFadeUpdateValueB[1] = 0;
+        drawFadeUpdateValueB[2] = 0;
+        drawFadeLevel = level;
+        if (!inProgress) {
+            goto complete;
+        }
+        goto drawFade;
+    }
+    if (state == 3) {
+        level = drawFadeLevel - drawFadeFrames;
+        inProgress = drawFadeTarget < level;
+        goto whiteFade;
+    }
+    if (state == 4) {
+        level = drawFadeLevel + drawFadeFrames;
+        inProgress = level < drawFadeTarget;
+whiteFade:
+        drawFadeUpdateValueB[0] = 255;
+        drawFadeUpdateValueB[1] = 255;
+        drawFadeUpdateValueB[2] = 255;
+        drawFadeLevel = level;
+        if (!inProgress) {
+            target = drawFadeTarget;
+            goto complete;
+        }
+        goto drawFade;
+    }
+    if (state == 5) {
+        if (--sysGameTimer[0] == 0) {
+            drawFadeState = 0;
+            level = drawFadeTarget;
+            drawFadeLevel = level;
+            goto drawFade;
+        }
+        drawCmdCursor[0] -= drawFadeStep;
+        level = drawCmdCursor[0] >> 16;
+        target = drawFadeTarget;
+        drawFadeLevel = level;
+        if (target >= level) {
+            goto complete;
+        }
+        goto drawFade;
+    }
+    if (state == 6) {
+        if (--sysGameTimer[0] == 0) {
+            drawFadeState = 0;
+            level = drawFadeTarget;
+            drawFadeLevel = level;
+            goto drawFade;
+        }
+        drawCmdCursor[0] += drawFadeStep;
+        level = drawCmdCursor[0] >> 16;
+        target = drawFadeTarget;
+        drawFadeLevel = level;
+        if (level < target) {
+            goto drawFade;
+        }
+complete:
+        drawFadeLevel = target;
+        drawFadeState = 0;
+        level = target;
+    } else {
+        level = drawFadeLevel;
+    }
+drawFade:
+    if (level != 0) {
+        drawFadeDrawQuad(layer, level, 0.0f, 0.0f);
+        drawFadeDrawQuad(drawFadeWork.layer, drawFadeLevel, 240.0f, 0.0f);
+        drawFadeDrawQuad(drawFadeWork.layer, drawFadeLevel, 0.0f, 136.0f);
+        drawFadeDrawQuad(drawFadeWork.layer, drawFadeLevel, 240.0f, 136.0f);
+    }
+
+    if (drawFadeBusy && fldCmdTex_addrBuf != NULL) {
+        s32 height = drawFadeScaleY[0] * 272 / 4096;
+        s32 width = drawFadeScaleX[0] * 480 / 4096;
+        s32 y = 136 - height / 2;
+        s32 x = 240 - width / 2;
+        f32 bottom = y + height;
+        f32 left = x;
+        f32 top = y;
+        s32 step = drawFadeScaleX[0] / 64;
+        s32 u;
+        mmpFacilityQuad_t quad;
+
+        /* The fade strips have no depth. Retail leaves these slots unwritten. */
+        quad.pos[0][2] = 0.0f;
+        quad.pos[1][2] = 0.0f;
+        quad.pos[2][2] = 0.0f;
+        quad.pos[3][2] = 0.0f;
+        for (u = 0; u < 512; u += 64) {
+            f32 right;
+
+            x += step;
+            right = x;
+            quad.pos[0][0] = left;
+            quad.pos[0][1] = top;
+            quad.pos[1][0] = right;
+            quad.pos[1][1] = top;
+            quad.pos[2][0] = left;
+            quad.pos[2][1] = bottom;
+            quad.pos[3][0] = right;
+            quad.pos[3][1] = bottom;
+            left = right;
+            drawCmdCreateSpriteScaled(-90, drawFadeLayer + 1, drawFadeInitValueB,
+                                      quad.flat, 64.0f, 272.0f, u, 0.0f)->tex_addr = fldCmdTex_addrBuf;
+        }
+    }
+    sysFlushDraw();
+}
+#else
 INCLUDE_ASM(drawFadeUpdate);
+#endif
+
 INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
 INCLUDE_ASM(drawCmdCreateSpriteScalePct);
 
