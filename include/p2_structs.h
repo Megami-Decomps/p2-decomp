@@ -11709,31 +11709,51 @@ typedef struct casSlotMainPtrN_tag {
     s32 extraShown;  /* 4 */
 } casSlotMainPtrN_t;  /* 0x20 */
 
-typedef struct pkrOddsWindow_tag {
-    u8 flag;  /* 18 */
+typedef struct pkrOddsPane_tag {
+    u8 open;
     u8 pad_1[0x17];
     union {
         struct {
             u16 xFraction;
-            s16 x;  /* 4 */
+            s16 x;
         };
         s32 xFixed;
     };
-    s32 y;  /* 12 */
-    s32 targetX;  /* 2 */
-    s32 targetY;  /* 8 */
-    u8 panelOpen;  /* 22 */
-    u8 pad_29[0x17];
+    s32 y;
+    s32 targetX;
+    s32 targetY;
+} pkrOddsPane_t;  /* 0x28 */
+
+typedef struct pkrOddsWindow_tag {
     union {
+        pkrOddsPane_t panes[2];
         struct {
-            u16 panelXFraction;
-            s16 panelX;  /* 4 */
+            u8 flag;  /* 18 */
+            u8 pad_1[0x17];
+            union {
+                struct {
+                    u16 xFraction;
+                    s16 x;  /* 4 */
+                };
+                s32 xFixed;
+            };
+            s32 y;  /* 12 */
+            s32 targetX;  /* 2 */
+            s32 targetY;  /* 8 */
+            u8 panelOpen;  /* 22 */
+            u8 pad_29[0x17];
+            union {
+                struct {
+                    u16 panelXFraction;
+                    s16 panelX;  /* 4 */
+                };
+                s32 panelXFixed;
+            };
+            s32 panelY;  /* 10 */
+            s32 panelTargetX;  /* 2 */
+            s32 panelTargetY;  /* 14 */
         };
-        s32 panelXFixed;
     };
-    s32 panelY;  /* 10 */
-    s32 panelTargetX;  /* 2 */
-    s32 panelTargetY;  /* 14 */
 } pkrOddsWindow_t;  /* 0x50 */
 
 typedef struct bjBetEntries_tag {

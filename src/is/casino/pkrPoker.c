@@ -1,11 +1,26 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -18,6 +33,40 @@ typedef struct pkrCardSprite_tag {
     s32 width;
     s32 height;
 } pkrCardSprite_t;
+static inline __attribute__((always_inline)) s16 pkrUpdateIdleBanner(pkrIdleBanner_t *idle, pkrOddsPane_t *panel)
+{
+    s16 bannerY;
+    s32 x;
+    switch (idle->requestedMode) {
+    case 1:
+        bannerY = idle->x >> 16;
+        break;
+    case 2:
+        panel->targetY = 272 << 16;
+        idle->speed += 0x8000;
+        x = idle->x - idle->speed;
+        idle->x = x;
+        if (x <= -80 * 65536) {
+            idle->show = 0;
+            if (pkrOddsWindow->panelOpen != 0)
+                pkrOddsWindow->panelOpen = 0;
+        }
+        bannerY = x >> 16;
+        break;
+    case 0:
+        idle->speed -= 0x8000;
+        x = idle->x + idle->speed;
+        idle->x = x;
+        if (idle->speed <= 0)
+            idle->requestedMode = 1;
+        bannerY = x >> 16;
+        break;
+    default:
+        bannerY = -20;
+        break;
+    }
+    return bannerY;
+}
 
 static inline __attribute__((always_inline)) void pkrFreeTextureSlots(s32 *slot, s32 *end)
 {
@@ -1428,11 +1477,11 @@ INCLUDE_DATA(lit_F152_08c124fc);
 INCLUDE_DATA(lit_F139_08c12500);
 
 #ifdef NON_MATCHING
-/* Scheduling and literal tables (1193 words differ; 1206/1196 words). */
+/* 1012 real diffs: banner and panel scheduling, later draw-loop layout */
 void pkrDraw(void)
 {
     pkrIdleBanner_t *idle = pkrIdleBanner;
-    pkrOddsWindow_t *window = pkrOddsWindow;
+    pkrOddsPane_t *panel = &pkrOddsWindow->panes[1];
     s32 bannerTexture = casGetTexture(9);
     pkrPrompts_t *prompts;
     const u32 *mainButtons, *subButtons;
@@ -1444,56 +1493,39 @@ void pkrDraw(void)
     u8 *handCards, *held;
     s32 direction, cursor;
     pkrHelpText_t *help;
-    s16 alpha, target;
+    s16 alpha, target, bannerY;
 
-    if (idle->show != 0) {
-        s32 bannerY = -20;
+    if (idle->show == 0)
+        goto updatePromptBlink;
+    {
         s32 panelY, panelTarget;
         s16 top, bottom;
-        s32 panelX, frameTexture, icon0, icon1, text0, text1, text2, text3, text4;
+        s32 panelX, drawY, text4, text3, text2, text1, text0, icon1, icon0, frameTexture;
         u16 left, right;
         f32 frameX, iconX, textX, valueX, textY;
 
-        if (idle->requestedMode == 1) {
-            bannerY = idle->x >> 16;
-        } else if (idle->requestedMode == 2) {
-            window->panelTargetY = 272 << 16;
-            idle->speed += 0x8000;
-            idle->x -= idle->speed;
-            bannerY = idle->x >> 16;
-            if (idle->x <= -80 * 65536) {
-                idle->show = 0;
-                if (pkrOddsWindow->panelOpen != 0)
-                    pkrOddsWindow->panelOpen = 0;
-            }
-        } else if (idle->requestedMode == 0) {
-            idle->speed -= 0x8000;
-            idle->x += idle->speed;
-            bannerY = idle->x >> 16;
-            if (idle->speed <= 0)
-                idle->requestedMode = 1;
-        }
+        bannerY = pkrUpdateIdleBanner(idle, panel);
         drawCmdCreateSprite(bannerTexture, 9, -1, 0.0f, 0.0f, 168.0f, 40.0f, 156.0f, bannerY);
 
-        panelY = window->panelY;
-        panelTarget = window->panelTargetY;
+        panelY = panel->y;
+        panelTarget = panel->targetY;
         if (panelY < panelTarget) {
             panelY += idle->speed;
-            window->panelY = panelY;
+            panel->y = panelY;
             if (panelY >= panelTarget) {
                 panelY = panelTarget;
-                window->panelY = panelY;
+                panel->y = panelY;
             }
         } else if (panelY > panelTarget) {
             panelY -= idle->speed;
-            window->panelY = panelY;
+            panel->y = panelY;
             if (panelY <= panelTarget) {
                 panelY = panelTarget;
-                window->panelY = panelY;
+                panel->y = panelY;
             }
         }
-        y = panelY >> 16;
-        panelX = window->panelX;
+        drawY = panelY >> 16;
+        panelX = panel->x;
         frameTexture = casGetTexture(11);
         icon0 = casGetTexture(6);
         icon1 = casGetTexture(6);
@@ -1507,11 +1539,11 @@ void pkrDraw(void)
         left = panelX;
         right = panelX + 4;
         frameX = panelX;
-        menuDrawRect(11, panelX + 6, y + 6, 261, 49, colors[1], colors[1], colors[2], colors[2]);
-        drawCmdCreateSprite(frameTexture, 11, colors[3], 0.0f, 0.0f, 280.0f, 8.0f, frameX, y);
-        drawFreeAllPicturesProcB(frameTexture, 11, colors[3], 1, frameX, y + 53, 280.0f, 8.0f, 0.0f, 0.0f);
-        top = y + 8;
-        bottom = y + 53;
+        menuDrawRect(11, panelX + 6, drawY + 6, 261, 49, colors[1], colors[1], colors[2], colors[2]);
+        drawCmdCreateSprite(frameTexture, 11, colors[3], 0.0f, 0.0f, 280.0f, 8.0f, frameX, drawY);
+        drawFreeAllPicturesProcB(frameTexture, 11, colors[3], 1, frameX, drawY + 53, 280.0f, 8.0f, 0.0f, 0.0f);
+        top = drawY + 8;
+        bottom = drawY + 53;
         for (i = 4; i != 6; i++) {
             s32 color = colors[i];
             menuDrawLine(11, left, top, left, bottom, color, color);
@@ -1523,20 +1555,21 @@ void pkrDraw(void)
             left += 271;
         }
         iconX = panelX + 34;
-        drawCmdCreateSprite(icon0, 11, colors[3], 48.0f, 0.0f, 24.0f, 24.0f, iconX, y + 7);
-        drawCmdCreateSprite(icon1, 11, colors[3], 0.0f, 0.0f, 24.0f, 24.0f, iconX, y + 28);
+        drawCmdCreateSprite(icon0, 11, colors[3], 48.0f, 0.0f, 24.0f, 24.0f, iconX, drawY + 7);
+        drawCmdCreateSprite(icon1, 11, colors[3], 0.0f, 0.0f, 24.0f, 24.0f, iconX, drawY + 28);
         textX = panelX + 63;
-        textY = y + 10;
+        textY = drawY + 10;
         drawCmdCreateSprite(text0, 11, colors[3], 0.0f, 0.0f, 48.0f, 16.0f, textX, textY);
         drawCmdCreateSprite(text1, 11, colors[3], 176.0f, 0.0f, 32.0f, 16.0f, panelX + 119, textY);
         valueX = panelX + 159;
         drawCmdCreateSprite(text3, 11, colors[3], 48.0f, 0.0f, 80.0f, 16.0f, valueX, textY);
-        textY = y + 34;
+        textY = drawY + 34;
         drawCmdCreateSprite(text0, 11, colors[3], 0.0f, 0.0f, 48.0f, 16.0f, textX, textY);
         drawCmdCreateSprite(text2, 11, colors[3], 176.0f, 0.0f, 16.0f, 16.0f, panelX + 135, textY);
         drawCmdCreateSprite(text4, 11, colors[3], 48.0f, 0.0f, 64.0f, 16.0f, valueX, textY);
     }
 
+updatePromptBlink:
     if ((u32)pkrState[0] < 2 || idle->pulse != 0) {
         s16 pulse;
         s16 scroll;
