@@ -304,7 +304,7 @@ extern btlFusionMesWork_t *btlFusionMesWork;
 extern btlTargetNameList_t *btlTargetNameList;
 extern char btlActUnits[];
 extern s16 btlActEffectId;
-extern btlCmd_t btlActTargets;
+extern char btlActTargets[];
 extern s16 btlActTargetType;
 extern s16 btlActSkillId;
 extern u8 btlInfoBarBuf[48];

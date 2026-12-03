@@ -7,16 +7,35 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlSprite.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "debug/dbgMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
+#include "menu/menuCommon.h"
 #include "menu/menuWin.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "title/ttlScreen.h"
+
+static inline s32 btlSkillMax(s32 a, s32 b)
+{
+    return a > b ? a : b;
+}
+static inline s32 btlSkillMin(s32 a, s32 b)
+{
+    return a < b ? a : b;
+}
 
 INCLUDE_ASM(btlInitMenuLayoutsProc);
 INCLUDE_ASM(btlInitMenuLayouts);
@@ -859,7 +878,7 @@ void btlSeqAddReviveUnit(s32 a1)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
 }
 
-void btlSeqAddRemoveUnit(s32 a1)
+void btlSeqAddRemoveUnit(void)
 {
   btlActRecoverHpSpWork_t *p;
 
@@ -2103,7 +2122,402 @@ INCLUDE_ASM(btlActReviveUnits);
 INCLUDE_ASM(btlSeqAddEffectWait);
 INCLUDE_ASM(btlActRunAttack);
 INCLUDE_ASM(btlActAddAttackSeq);
+
+#ifdef NON_MATCHING
+/* Jump tables in an asm-backed data unit, register allocation and scheduling (883 words differ) */
+void btlActRunSkill(btlCmd_t *results, const char *targets, const char *units)
+{
+    const char *lists[2] = { targets, units };
+    const char **list = lists;
+    const char *target;
+    s32 pass = 0;
+    s32 dead;
+    s32 down = 0;
+    s32 hitEffect;
+    btlCmd_t *result;
+    frmUnit_t *unit;
+    u8 unitIndex;
+    u32 kind;
+
+nextList:
+    target = *list;
+    if (*target == -1) {
+        goto advanceList;
+    }
+nextTarget:
+    dead = 0;
+    hitEffect = 0;
+    result = results;
+    if ((s8)result->type == -1) {
+        goto finishTarget;
+    }
+checkResult:
+    if ((s8)result->unit != *target) {
+        goto nextResult;
+    }
+    if (pass != 0) {
+        if (pass != 1 || (s8)result->type >= 0) {
+            goto nextResult;
+        }
+    } else if ((s8)result->type < 0) {
+        goto nextResult;
+    }
+    btlSeqAddSetUnit((u8)*target);
+    unitIndex = result->unit;
+    unit = &frmUnitWork->unit[unitIndex];
+    kind = result->type & 0x3F;
+    switch (kind) {
+    case 0:
+        if (!(unit->unitsFlags & 0x20)) {
+            btlSeqAddSetUnit(unitIndex);
+            btlSeqAddReviveUnitProc(1);
+        }
+        btlActRecoverHpSp(0, result->unit, result->amount);
+        break;
+    case 1:
+        if (!(unit->unitsFlags & 0x20)) {
+            s32 ailment = 0;
+            btlSeqAddSetUnit(unitIndex);
+            btlSeqAddReviveUnitProc(0);
+            btlSeqAddWaitEffect(5);
+            btlGetUnitStatus((s8)frmUnitWork->unit[result->unit].index);
+            if (frmUnitWork->unit[(u8)*units].cmd == 1) {
+                if (btlGetSkillKind(btlActSkillId) != 2 || btlActSkillId == 0xF5 || btlActSkillId == 0xFA) {
+                    ailment = 1;
+                }
+            }
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddClearAilment(*units, ailment);
+            btlClearUnitAilment(result->unit, ailment + result->amount);
+        }
+        break;
+    case 2:
+        if (btlGetUnitStatus((s8)unit->index)->flags & 0x40000) {
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddClearAilment(*units, 2);
+            btlClearUnitAilment(result->unit, result->amount);
+            btlSeqAddClearAilment(*units, 0x12);
+            btlClearUnitAilment(result->unit, result->amount);
+        }
+        btlSeqAddSetUnit(result->unit);
+        btlSeqAddMoveCameraProc((s8)result->unit, 0x200);
+        btlSeqAddReviveUnitProc(5);
+        if (btlCheckEffectSkip() != 0 || btlCheckEffectSkipStub() != 0) {
+            btlSeqAddWait(30);
+        } else {
+            btlSeqAddWaitEffect(5);
+            btlSeqAddWait(12);
+        }
+        break;
+    case 3:
+    case 4:
+    case 29:
+    case 30:
+    case 31:
+        {
+            btlPartyRec_t *record = btlGetUnitRec((s8)unit->index);
+            btlUnitStatus_t *status = btlGetUnitStatus((s8)unit->index);
+            s32 baseDamage = result->amount;
+            s32 damage, delta, statusFlags;
+            frmUnit_t *hitUnit;
+            btlPartyRec_t *hitRecord;
+
+            if (record->cmdMaskTableIndex == 1) {
+                break;
+            }
+            damage = btlSkillMax(baseDamage, 1);
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddMoveCameraProc((s8)result->unit, 0x200);
+            hitUnit = &frmUnitWork->unit[result->unit];
+            hitRecord = btlGetUnitRec((s8)hitUnit->index);
+            if (!(result->type & 0x40)) {
+                frmCmdArgs_t args;
+                s32 allowed;
+                if ((hitUnit->unitsFlags & 0x1E) == 2) {
+                    s32 scaled = (baseDamage * 4096) / 8;
+                    baseDamage = btlSkillMax((scaled * 6) >> 12, 1);
+                }
+                args.mode = 1;
+                damage = btlSkillMax(baseDamage, 1);
+                args.unit = hitUnit->unit;
+                args.skillTargetSide = 0;
+                allowed = frmCheckUnitCmdAllowed(&args);
+                if (allowed == 1) {
+                    damage = btlSkillMax(baseDamage, allowed);
+                    if (hitUnit->cmd == 3 && (u8)(hitRecord->cmdMaskTableIndex - 4) >= 2) {
+                        s32 reduced = baseDamage / 4;
+                        damage = reduced > 0 ? btlSkillMax(reduced, allowed) : allowed;
+                    }
+                }
+            }
+            delta = -damage;
+            statusFlags = status->flags;
+            if (delta + hitRecord->hp < 0) {
+                delta = -hitRecord->hp;
+            }
+            if (statusFlags & 0x400) {
+                damage = btlSkillMin(btlSkillMax(damage >> 3, 1), record->sp);
+                delta = -damage;
+            }
+
+            if (kind == 4) {
+                btlSeqAddReviveUnitProc(2);
+                statusFlags = status->flags;
+            } else if (kind == 29) {
+                btlSeqAddReviveUnitProc(3);
+                statusFlags = status->flags;
+            } else if (kind == 30) {
+                btlSeqAddReviveUnitProc(4);
+                statusFlags = status->flags;
+            } else if (kind == 31) {
+                btlSeqAddReviveUnitProc(5);
+                if (btlCheckEffectSkip() != 0 || btlCheckEffectSkipStub() != 0) {
+                    btlSeqAddWait(30);
+                } else {
+                    btlSeqAddWaitEffect(5);
+                    btlSeqAddWait(12);
+                }
+                statusFlags = status->flags;
+            }
+
+            if (statusFlags & 0x400) {
+                btlSeqAddHpSpCost((s16)delta);
+            } else {
+                btlSeqAddHpSpRecover((s16)delta);
+            }
+            btlSeqCmdStartHpChangeProc((s16)damage, 0);
+            if (btlCheckEffectSkip() != 0 || btlCheckEffectSkipStub() != 0) {
+                btlSeqAddWait(6);
+            } else {
+                btlSeqAddWaitEffect(10);
+            }
+            if (status->flags & 0x400) {
+                record->sp += delta;
+            } else {
+                record->hp += delta;
+            }
+
+            if (btlValueWork[btlActSkillId].act == 6 || btlValueWork[btlActSkillId].act == 12) {
+                if (btlGetUnitRec((s8)unit->index)->cmdMaskTableIndex == 12) {
+                    btlSeqAddAddItemProcC(0);
+                    btlGetUnitRec((s8)unit->index)->cmdMaskTableIndex = 0;
+                    frmUnitWork->unit[result->unit].statusValue = 0;
+                }
+            }
+            hitEffect = 1;
+        }
+        break;
+    case 7:
+    case 9:
+        btlActRecoverHpSp(kind == 9, unitIndex, result->amount);
+        break;
+    case 8:
+        {
+            btlPartyRec_t *record = btlGetUnitRec((s8)unit->index);
+            s16 hp = result->amount;
+            btlSeqAddSetUnit(result->unit);
+            btlActRunSkillProc(hp);
+            unit->hpMax += hp;
+            record->hpMax += hp;
+        }
+        break;
+    case 11:
+        {
+            btlPartyRec_t *record = btlGetUnitRec((s8)unit->index);
+            s32 statusIndex = record->cmdMaskTableIndex;
+            s32 mask = result->amount;
+            s32 bit;
+            for (bit = 1; bit != 13; bit++) {
+                if (((mask >> bit) & 1) && bit == statusIndex) {
+                    s32 order;
+                    btlSeqAddSetUnit(result->unit);
+                    btlSeqAddAddItemProcC(0);
+                    if ((frmUnitWork->unit[result->unit].unitsFlags & 0x1E) == 2) {
+                        btlSeqCmdSetEnemyHighlightProc();
+                    }
+                    btlSeqAddWait(3);
+                    record->cmdMaskTableIndex = 0;
+                    frmUnitWork->unit[result->unit].statusValue = 0;
+                    for (order = btlActPos - 1; order >= 0; order--) {
+                        if (btlGetActOrder()[order]->unit == (s8)result->unit) {
+                            goto statusRemoved;
+                        }
+                    }
+                    frmUnitWork->unit[result->unit].turnState = 0;
+                    btlSeqAddAddItemProc(0);
+statusRemoved:
+                    if (bit == 1) {
+                        goto nextResult;
+                    }
+                    break;
+                }
+            }
+        }
+        break;
+    case 13:
+        btlActSetAilment(result, (u8)*target, (u8)*units);
+        break;
+    case 14:
+        {
+            s32 stat = result->amount >> 8;
+            s8 amount = result->amount;
+            btlPartyRec_t *record = btlGetUnitRec((s8)unit->index);
+            btlUnitStatus_t *status = btlGetUnitStatus((s8)frmUnitWork->unit[result->unit].index);
+            if ((u8)stat < 5) {
+                s32 original = record->statValues[stat];
+                amount = btlSkillMin(original + amount, 99) - original;
+            }
+            switch (stat) {
+            case 0:
+                status->stBonus = amount;
+                break;
+            case 1:
+                status->maBonus = amount;
+                break;
+            case 2:
+                status->enBonus = amount;
+                break;
+            case 3:
+                status->agBonus = amount;
+                frmRollUnitSpeed(result->unit);
+                break;
+            case 4:
+                status->luBonus = amount;
+                break;
+            case 5:
+                status->mode = amount;
+                break;
+            case 6:
+                status->modeB = amount;
+                break;
+            case 7:
+                status->modeC = amount;
+                break;
+            case 8:
+                status->modeD = amount;
+                break;
+            }
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddSetStatMod((s8)stat, amount);
+        }
+        break;
+    case 15:
+        {
+            btlUnitStatus_t *status = btlGetUnitStatus((s8)unit->index);
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddSetStatMod(5, 1);
+            btlSeqAddSetStatMod(6, 1);
+            btlSeqAddSetStatMod(7, 1);
+            btlSeqAddSetStatMod(8, 1);
+            status->modeD = 1;
+            status->mode = 1;
+            status->modeB = 1;
+            status->modeC = 1;
+        }
+        break;
+    case 16:
+        {
+            frmUnit_t *removed;
+            btlSeqAddSetUnit(unitIndex);
+            btlSeqAddRemoveUnit();
+            removed = &frmUnitWork->unit[result->unit];
+            frmUnmarkEnableArea(removed->enableX, removed->enableZ, removed->modelWidth);
+            btlGetUnitRec((s8)removed->index)->cmdMaskTableIndex = 1;
+            btlGetUnitRec((s8)removed->index)->flags |= 0x10000;
+            removed->unitsFlags |= 0x20;
+            dead = 1;
+        }
+        break;
+    case 17:
+        if (btlActSkillId == 0x4E) {
+            frmUnit_t *source = &frmUnitWork->unit[(u8)*units];
+            if ((source->unitsFlags & 0x1E) == 2 && source->cmd == 1) {
+                btlActPaySp(source);
+                btlSeqAddWaitGaugeTasks();
+                btlSeqAddWait(2);
+            }
+            btlActSetPostCmdUpdate(0);
+        }
+        btlSeqAddSetPhase(2);
+        return;
+    case 20:
+        btlSeqAddHalveMoney(result->amount);
+        break;
+    case 22:
+        btlSeqAddSetUnit(unitIndex);
+        btlSeqAddApplyAilment(*units, result->amount);
+        btlActApplyAilment(*units, result->unit, result->amount);
+        if (result->amount == 0xB || result->amount == 0x13) {
+            btlSeqAddSetUnit(result->unit);
+            btlSeqAddMoveCameraProc((s8)result->unit, 0x200);
+            btlSeqAddAddItemProcC(0x1D);
+            btlSeqAddWait(30);
+        }
+        break;
+    case 23:
+        btlSeqAddSetUnit(unitIndex);
+        btlSeqAddClearAilment(*units, result->amount);
+        btlClearUnitAilment(result->unit, result->amount);
+        break;
+    case 32:
+        btlActSetAilment(result, (u8)*target, (u8)*units);
+        btlSeqAddReviveUnitProc(4);
+        break;
+    case 33:
+        btlSeqCmdStartHpChangeProc(0, 0);
+        break;
+    case 34:
+        btlSeqAddReviveUnitProc(5);
+        break;
+    default:
+        goto checkDead;
+    }
+
+    unitIndex = result->unit;
+    goto checkDead;
+nextResult:
+    result++;
+    if ((s8)result->type != -1) {
+        goto checkResult;
+    }
+finishTarget:
+    if (!dead) {
+        if (hitEffect == 1) {
+            btlSeqAddStartEffectProcB(*target);
+        }
+        btlSeqAddSetUnit((u8)*target);
+        btlSeqAddResetUnitAnim();
+    }
+    target++;
+    if (*target != -1) {
+        goto nextTarget;
+    }
+advanceList:
+    list++;
+    pass++;
+    if (pass != 2) {
+        goto nextList;
+    }
+
+    goto waitForEffects;
+
+checkDead:
+    if (btlActCheckUnitDead((s8)unitIndex, &dead, &down) == 1) {
+        if ((btlGetUnitRec((s8)unit->index)->id & 0x1FF) == 0xBD) {
+            goto waitForEffects;
+        }
+        goto finishTarget;
+    }
+    goto nextResult;
+
+waitForEffects:
+    btlSeqAddWaitEffect(10);
+    btlSeqAddWaitGaugeTasks();
+}
+#else
 INCLUDE_ASM(btlActRunSkill);
+#endif
+
 INCLUDE_ASM(btlActUseItemSkill);
 INCLUDE_ASM(btlActCmd_Item);
 INCLUDE_ASM(btlEnemyAiTableProcId6);

@@ -2402,7 +2402,13 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s32 homePosZ;  /* 104 */
     s16 fusionCount;  /* 7 */
     s16 scale;  /* 64 */
-    s32 w;  /* 49 */
+    union {
+        s32 w;  /* 49 */
+        struct {
+            s16 enableX;
+            s16 enableZ;
+        };
+    };
     union {
         frmUnitSprObj_t sprObj[2];
         struct {
@@ -2437,7 +2443,9 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 modelSlot;  /* 17 */
     s8 order;
     u8 skillRank;
-    u8 pad_6a[0x6];
+    u8 pad_6a;
+    u8 statusValue;
+    u8 pad_6c[0x4];
     union {
         struct {
             s32 matrix;  /* 6 */
@@ -17718,11 +17726,16 @@ typedef struct btlPartyRec_tag {
     s16 placeFormationUnitsFlags;  /* 5 */
     u8 cmdMaskTableIndex;  /* 87 */
     u8 range;  /* 23 */
-    s8 st;
-    s8 ma;
-    u8 en;  /* 3 */
-    u8 ag;  /* 13 */
-    u8 lu;  /* 7 */
+    union {
+        struct {
+            s8 st;
+            s8 ma;
+            u8 en;  /* 3 */
+            u8 ag;  /* 13 */
+            u8 lu;  /* 7 */
+        };
+        s8 statValues[5];
+    };
     u8 pad_f[0x1];
     s16 hp;  /* 79 */
     s16 hpMax;  /* 49 */
@@ -17787,7 +17800,10 @@ typedef struct btlUnitStatus_tag {
     u8 pad_20[0x6];
     u8 stBonus;
     u8 maBonus;
-    u8 pad_28[0x4];
+    u8 enBonus;
+    u8 agBonus;
+    u8 luBonus;
+    u8 pad_2b;
     s16 mode;  /* 4 */
     s16 modeB;  /* 4 */
     s16 modeC;  /* 4 */
