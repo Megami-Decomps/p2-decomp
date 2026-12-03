@@ -20,19 +20,14 @@
 INCLUDE_DATA(evtInitBgWorkUnread);
 INCLUDE_DATA(evtBgWork);
 
-#ifdef NON_MATCHING
-/* 6 of 19 words differ: retest */
 void evtInitBgWork(evtBgWork_t *a1)
 {
-    evtBgWork = a1;
     evtInitBgWorkUnread = a1;
+    evtBgWork = a1;
     a1->pool = evtPoolInit(a1 + 1, 0x120, 36);
-    a1->tail = a1;
     a1->head = NULL;
+    a1->tail = a1;
 }
-#else
-INCLUDE_ASM(evtInitBgWork);
-#endif
 
 INCLUDE_ASM(dbgModelEditUpdateInit);
 INCLUDE_ASM(dbgModelEditUpdateProc);
