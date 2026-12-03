@@ -1018,8 +1018,6 @@ INCLUDE_ASM(menuStrCat);
 
 INCLUDE_ASM(menuMoveInit);
 
-#ifdef NON_MATCHING
-/* 56 of 82 words differ: div by 4 stays a div in retail (li a2,4; div): local frames=4 used as divisor; layout of the frames==0 branch otherwise close */
 s32 menuMoveUpdate(s32 unused, menuMove_t *move)
 {
     s32 state;
@@ -1030,7 +1028,6 @@ s32 menuMoveUpdate(s32 unused, menuMove_t *move)
     s32 target;
     s32 x;
     s32 y;
-    s32 step;
 
     state = move->state;
     if (state == 1) {
@@ -1041,18 +1038,13 @@ s32 menuMoveUpdate(s32 unused, menuMove_t *move)
         }
         frames = move->frames;
         if (frames == 0) {
-            frames = 4;
-            target = move->alphaTarget << 16;
-            step = ((100 - (s16)move->alphaTarget) << 16) / frames;
-            x = move->toX;
-            y = move->toY;
-            move->x = x;
+            move->x = move->toX;
+            move->y = move->toY;
             move->state = 2;
-            move->y = y;
-            move->alpha = target;
-            move->frames = frames;
+            move->alpha = (u32)move->alphaTarget << 16;
+            move->frames = 4;
             move->alphaTarget = 100;
-            move->alphaStep = step;
+            move->alphaStep = (s32)((u32)(move->alphaTarget - (move->alpha >> 16)) << 16) / move->frames;
             return 1;
         }
         alpha = move->alpha + move->alphaStep;
@@ -1085,9 +1077,6 @@ s32 menuMoveUpdate(s32 unused, menuMove_t *move)
     }
     return 1;
 }
-#else
-INCLUDE_ASM(menuMoveUpdate);
-#endif
 
 INCLUDE_ASM(menuGetCharName);
 INCLUDE_ASM(menuListMove);
