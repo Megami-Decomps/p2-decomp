@@ -24289,6 +24289,13 @@ typedef struct efcDoublePierceHit_tag {
     u16 sprObj;  /* 1 */
 } efcDoublePierceHit_t;  /* 0x10 */
 
+typedef struct efcDoublePiercePools_tag {
+    utlPool_t attack;
+    u8 attackElemData[16 - sizeof(utlPoolElem_t)];
+    utlPool_t hit;
+    u8 hitElemData[8 * sizeof(efcDoublePierceHit_t) - sizeof(utlPoolElem_t)];
+} efcDoublePiercePools_t;  /* 0xb0 */
+
 typedef struct efcBreikonzertShard_tag {
     utlPoolElem_t hdr;
     s32 slot;  /* 1 */
