@@ -2,7 +2,9 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcStraightSlash.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcStraightSlashInitModel);
 
@@ -18,8 +20,6 @@ s32 efcStraightSlashUpdateModel(efcStraightSlashModel_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 56 words differ: retest */
 s32 efcStraightSlashInitHit(efcStraightSlashHit_t *a1)
 {
     efcSlot_t *slot;
@@ -41,9 +41,6 @@ s32 efcStraightSlashInitHit(efcStraightSlashHit_t *a1)
     }
     return ret;
 }
-#else
-INCLUDE_ASM(efcStraightSlashInitHit);
-#endif
 
 INCLUDE_ASM(efcSkillStraightSlash);
 INCLUDE_ASM(efcStraightSlashUpdateHit);
