@@ -74,7 +74,7 @@ INCLUDE_ASM(shopSellOpenUpdate);
 INCLUDE_ASM(shopSellEndInit);
 
 #ifdef NON_MATCHING
-/* float/initializer pools, block layout, and regalloc (1166 words differ; 40 words shorter) */
+/* 1160 real diffs: branch layout and register allocation */
 void shopDrawSell(void)
 {
     if (shopSellState == 3) {
@@ -103,20 +103,21 @@ void shopDrawSell(void)
     }
 
     if (shopSellList.visible != 0) {
-        s16 x = shopSellList.panelMove.x >> 16;
-        s16 y = shopSellList.panelMove.y >> 16;
-        s16 listY = y + 20;
-        s16 edgeX = x + 461;
+        s32 x = shopSellList.panelMove.x >> 16;
+        s32 y = shopSellList.panelMove.y >> 16;
+        s16 listY, edgeX;
         s32 icon, sellHeader, ownedHeader, priceHeader;
         f32 topY, headerY;
         s32 count;
         s32 row;
-        s16 textY;
+        s32 textY;
         s32 priceBgY;
         u16 statLabelY;
 
         menuDrawFilledFrame(0x3B, x, y, 464, 17, 0xCA1E1AB9, 0xCA3C38D7);
         menuDrawFilledFrame(0x3B, x, y + 19, 464, 104, 0xCA1E1AB9, 0xCA000000);
+        edgeX = x + 461;
+        listY = y + 20;
         menuDrawLine(0x3B, edgeX, listY, edgeX, y + 123, 0xCA1E1AB9, 0xCA1E1AB9);
         if (shopSellListKind == 5) {
             menuDrawFilledFrame(0x3B, x, y + 125, 464, 37, 0xE607084F, 0xCA3C38D7);
@@ -183,19 +184,15 @@ void shopDrawSell(void)
             f32 bgY;
             s32 arrowsX = x + 413;
 
-            switch (rate) {
-            case 0:
-                price = price * 3 / 4;
-                break;
-            case 1:
+            if (rate == 1) {
                 price /= 2;
-                break;
-            case 2:
+            } else if (rate == 0) {
+                price = price * 3 / 4;
+            } else if (rate == 2) {
                 price /= 4;
-                break;
             }
             color = (datGetItemRec(item)->flags & 4) ? 0xFF4B4B4B : -1;
-            if ((u32)price + (u32)sysGameWork.money + (u32)shopSellTotal > 999999999U) {
+            if ((u32)price + ((u32)sysGameWork.money + (u32)shopSellTotal) > 999999999U) {
                 color = 0xFF4B4B4B;
                 hitsLimit = 1;
             }
@@ -222,7 +219,7 @@ void shopDrawSell(void)
                 }
                 if (icon < 7) {
                     itemRec_t *params = &datItemRecs[item];
-                    s16 posX = x + 197;
+                    s32 posX = x + 197;
                     s32 i;
                     for (i = 0; i != 5; i++, posX += 19) {
                         s32 digit = (params->memberParam[i / 2] >> ((i % 2) * 4)) & 15;

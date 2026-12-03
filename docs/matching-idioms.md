@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `addu` on two global loads, then `addu` with a local | Group the two unsigned balance reads before adding the local sale price (`price + (money + pendingTotal)`). Adding the price to the first balance in source scheduled that addition before the limit's `lui` instead of combining the two loaded balances first. | shopDrawSell |
 | `sll` before `jal`, `andi` in the delay slot (angle field) | Shift the unsigned flag byte into the angle range before masking (`(flags << 10) & 0xC00`), rather than masking its low bits first. GCC kept the instruction order and scheduled the final mask in the delay slot of the sine/cosine call. | frmDrawUnits |
 | separate cursors, color branches and delay slots in adjacent digit loops | Give the second axis its own loop index, screen coordinate and selected color rather than reusing the first loop's locals. Cast the row pixel directly at both draws: the separated loop recovered the comparison branch instead of `movn`, and kept the coordinate conversion after the leading-digit test. | fldDrawAutoMap |
 | coordinate truncations around an unsigned float conversion | Snapshot the coordinates as `s32` before converting the alpha from `f32` to `u32`, then convert those coordinates back to float at the draw call. The two `trunc.w.s` instructions stay on opposite sides of the unsigned conversion's threshold branch; converting alpha first postponed both coordinate loads. | ttlDrawParticles |
