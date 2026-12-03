@@ -21,6 +21,7 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -2222,7 +2223,186 @@ INCLUDE_ASM(btlFormationMoveDown);
 INCLUDE_ASM(btlFusionCheckAnyReady);
 INCLUDE_ASM(btlFusionSetGroup);
 INCLUDE_ASM(btlFusionSetGroupProc);
+
+#ifdef NON_MATCHING
+/* register allocation, branch scheduling and float literal pools (593 words differ) */
+u32 btlOrderHelpDrawFusionCond(btlOrderHelpFusionCond_t *win)
+{
+    s32 offsets[6];
+    frmCmdArgs_t args;
+    s32 fade = (btlFusionCondWork->helpX * 100 + 43500) / 440;
+    s32 cursor;
+    s16 x, y;
+    u32 opacity, frame, color, alpha, white;
+    f32 top, height, labelV;
+    s16 divider, gridY;
+    u32 grid;
+    s32 i;
+    s16 orderX, rowBase;
+    s32 labelX;
+    u32 fusionAlpha, firstFusion, secondFusion;
+    s8 *order;
+
+    __builtin_memcpy(offsets, btlCmdMenuSkillTable, sizeof(offsets));
+    cursor = btlOrderMenuGetCursor(0);
+    x = btlFusionCondWork->helpX;
+    y = btlFusionCondWork->helpY;
+    opacity = (u32)(fade * 230 / 100) << 24;
+    color = opacity | 0x3C38D7;
+    frame = opacity | 0x1E1AB9;
+    menuDrawRect(33, x, y, 432, 18, color, color, color, color);
+    menuDrawFrame(32, x, y, 431, 17, frame);
+
+    labelV = 32.0f;
+    top = y + 2;
+    height = 16.0f;
+    alpha = (u32)(fade * 255 / 100) << 24;
+    white = alpha | 0xFFFFFF;
+    drawCmdCreateSprite(118, 31, white, 120.0f, labelV, labelV, height, x + 39, top);
+    drawCmdCreateSprite(118, 31, white, labelV, 48.0f, labelV, height, x + 165, top);
+    drawCmdCreateSprite(118, 31, white, 64.0f, 48.0f, 72.0f, height, x + 313, top);
+
+    x = btlFusionCondWork->helpX;
+    y = btlFusionCondWork->helpY + 19;
+    menuDrawRect(33, x, y, 432, 90, opacity, opacity, opacity, opacity);
+    menuDrawFrame(32, x, y, 431, 89, frame);
+    divider = x + 265;
+    menuDrawLine(32, divider, y, divider, y + 90, frame, frame);
+    grid = alpha | 0x090838;
+    gridY = y + 19;
+    i = 0;
+    do {
+        menuDrawLine(32, x + 1, gridY, divider, gridY, grid, grid);
+        i++;
+        gridY += 17;
+    } while (i != 4);
+
+    orderX = btlFusionCondWork->helpX;
+    rowBase = btlFusionCondWork->helpY - 46;
+    btlCmdMenuPersonaClearRecs();
+    fusionAlpha = (u32)(fade * 77 / 100) << 24;
+    firstFusion = fusionAlpha | 0xFFFF0D;
+    order = btlCmdMenuWork.order;
+    secondFusion = fusionAlpha | 0x2A93FA;
+    labelX = orderX - 5;
+
+    for (i = 0; i != 5; i++, order++) {
+        s8 unitIndex = *order;
+        u8 index;
+        frmUnit_t *unit;
+        btlPartyRec_t *rec;
+        char *name;
+        char *cmdName;
+        s32 allowed, group, member;
+        btlFusionGroup_t *entry;
+        u8 id;
+        s16 labelLeft, textY;
+        s32 rowY;
+
+        if (unitIndex == -1)
+            continue;
+        index = unitIndex;
+        unit = &frmUnitWork->unit[index];
+        rec = btlGetUnitRec((s8)unit->index);
+        name = btlGetUnitName(btlPartyRec[(s8)unit->index].gameRec.id);
+        args.unit = unitIndex;
+        args.mode = 0;
+        args.skillTargetSide = 0;
+        allowed = frmCheckUnitCmdAllowed(&args);
+        id = unit->unit;
+        entry = btlOrderHelpDrawFusionCondValueB->group;
+        for (group = 0; group != 2; group++, entry++) {
+            s16 count = entry->count;
+            if (count <= 0)
+                continue;
+            if (entry->member[0] == id) {
+                member = 0;
+                goto groupFound;
+            }
+            {
+                const u8 *members = sysGameWork.fusion.group[group].member + 1;
+                for (member = 1; member != count; member++, members++) {
+                    if (*members == id)
+                        goto groupFound;
+                }
+            }
+        }
+        group = -1;
+    groupFound:
+        if (group != sysGameWork.fusion.sel) {
+            u32 bg = alpha | 0x101160;
+            labelLeft = labelX;
+            textY = rowBase + 68;
+            menuDrawRect(24, labelLeft + 8, textY, 15, 15, bg, bg, bg, bg);
+            rowY = rowBase + 68;
+            btlDrawSpriteEntry(i, 23, orderX + 3, rowY, alpha | 0x4548A0);
+            color = white;
+        } else {
+            rowY = rowBase + 68;
+            menuStartBarMoveInIfMovedProc(id);
+            color = alpha | 0x27E072;
+            btlDrawSpriteEntry(i, 23, orderX + 3, rowY, color);
+            textY = rowBase + 68;
+            labelLeft = labelX;
+        }
+        if (!allowed)
+            color = alpha | 0x4B4B4B;
+        fontDrawStr(name, labelLeft + 28, textY, 14, 14, 23, color, -1, 5);
+        if (allowed)
+            cmdName = btlGetUnitCmdName(unit->unit);
+        else
+            cmdName = btlGetMemberListName((s8)rec->gameRec.cmdMaskTableIndex + 19);
+        fontDrawEventStr((u16 *)cmdName, orderX + 121, rowBase + 69, 14, 14, 23, color, 0x1101, 10);
+        if (allowed) {
+            frmUnit_t *cmdUnit = &frmUnitWork->unit[index];
+            switch (cmdUnit->cmd) {
+            case 1:
+                drawSkillIcon(cmdUnit->skillId, 23, orderX + 101, rowY, color);
+                break;
+            case 0:
+                btlDrawLabelFrame(btlFusionOrderCharIconTable[(u8)cmdUnit->unit], orderX + 101, rowY, 23, color);
+                break;
+            case 2:
+                btlDrawItemIcon(cmdUnit->skillId, 29, orderX + 101, rowY, color);
+                break;
+            case 3:
+                btlDrawLabelFrame(45, orderX + 101, rowY, 29, color);
+                break;
+            }
+        }
+        if (group < 0) {
+            fontDrawStr(btlCmdMenuStrTable, labelLeft + 293, textY, 14, 14, 23, color, -1, 10);
+        } else if (member == 0) {
+            btlFusionGroup_t *fusion = &sysGameWork.fusion.group[group];
+            s32 offset = offsets[fusion->count];
+            u32 fusionColor;
+            drawSkillIcon(fusion->skillId, 23, orderX + 268, rowBase + offset - 1, color);
+            fontDrawStr(datGetName(14, fusion->skillId), labelLeft + 293, rowBase + offset - 1,
+                        14, 14, 23, color, -1, 10);
+            fusionColor = group == 0 ? firstFusion : secondFusion;
+            menuDrawRect(33, labelLeft + 271, textY, 165, fusion->count * 17 - 1,
+                         fusionColor, fusionColor, fusionColor, fusionColor);
+        }
+        rowBase += 17;
+    }
+
+    if (cursor > 0) {
+        btlOrderGroup_t *group = sysGameWork.fusion.order;
+        s32 rows = 0;
+        for (i = 0; i != cursor; i++, group++)
+            rows += group->count;
+        menuDrawPanelBg(28, btlFusionCondWork->helpX + 3, btlFusionCondWork->helpY + rows * 17 + 22,
+                        426, sysGameWork.fusion.order[i].count * 17 - 1, win->buf, 2);
+        return menuUpdateCursorBlink(&win->buf);
+    }
+    menuDrawPanelBg(28, btlFusionCondWork->helpX + 3, btlFusionCondWork->helpY + 22,
+                    426, sysGameWork.fusion.order[0].count * 17 - 1, win->buf, 2);
+    return menuUpdateCursorBlink(&win->buf);
+}
+#else
 INCLUDE_ASM(btlOrderHelpDrawFusionCond);
+#endif
+
 INCLUDE_ASM(btlFusionBuildOrder);
 INCLUDE_ASM(btlFusionBuildOrderProc);
 INCLUDE_ASM(btlFusionOrderStart);
