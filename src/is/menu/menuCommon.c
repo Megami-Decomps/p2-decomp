@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "casino/bjBlackjack.h"
@@ -3221,8 +3223,6 @@ void menuDrawPlayTime(void)
 INCLUDE_ASM(menuDrawPlayTime);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 98 words differ: only diff: &menuWinTable[6] vs retail menuWinCursor (same address, next symbol) */
 void menuDrawAll(void)
 {
     menuWin_t *win;
@@ -3270,9 +3270,6 @@ void menuDrawAll(void)
         }
     }
 }
-#else
-INCLUDE_ASM(menuDrawAll);
-#endif
 
 INCLUDE_ASM(menuStripInit);
 INCLUDE_DATA(lit_InitStripDraw_08c11de4);
