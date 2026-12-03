@@ -6,6 +6,9 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| slti after alternative width calculations | Computing the frame-width comparison once after both text-rendering arms, rather than carrying separate flags through those arms, recovered the saved-register assignments for the banner pointer, width, and suffix. | fldDrawPlaceName |
+| addu in a draw-call delay slot | Construct the final glyph pointer after the penultimate draw in C. GCC hoisted the calculation into that call's delay slot in one inlined copy; spelling it before the call put it ahead of the draw arguments and reordered both copies. | fldDrawPlaceName |
+| lw/sw (two-glyph literal) | An initialized local `u16` pair emitted a word copy from the literal pool where an equivalent initialized `u32` packed word emitted `lui`/`ori` instead. | fldDrawPlaceName |
 | seh | An s16 parameter is sign extended (seh) in the function that takes it. A pass-through wrapper whose asm has no seh takes s32. | btlShowMesWaitCb |
 | lw before a callee's seh | A callee can narrow a word argument for a nested call. Check the direct caller: a script wrapper forwarding a full word (`lw`, not `lh`) needs a word parameter even when the callee uses `seh` before forwarding the narrowed value. | fldCmd_CHARATOUMEI_t1 |
 | seh after lhu in dispatch | A `switch ((s16)member)` on a shared `u16` field emitted the retail `seh` before the first case tests; switching on the member as unsigned gave `andi 0xffff` instead. | bjDrawBetPanel |

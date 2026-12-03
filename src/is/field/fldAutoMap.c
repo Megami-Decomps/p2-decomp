@@ -48,8 +48,8 @@ static inline __attribute__((always_inline)) void fldDrawPlaceNameCompassGlyphs(
     glyph = &glyphs[(index + 80) & 127];
     fldDrawPlaceNameDraw(122, -1, x + glyph->x, y + glyph->y);
     glyph = &glyphs[(index + 96) & 127];
-    last = &glyphs[(index + 112) & 127];
     fldDrawPlaceNameDraw(122, 2, x + glyph->x, y + glyph->y);
+    last = &glyphs[(index + 112) & 127];
     fldDrawPlaceNameDraw(122, -1, x + last->x, y + last->y);
 }
 static inline void fldDrawPlaceNameCompassFrame(s16 x, s16 y)
@@ -380,7 +380,7 @@ INCLUDE_ASM(fldWaitDebugWarp);
 INCLUDE_ASM(qstGetEditPosXyz);
 
 #ifdef NON_MATCHING
-/* Register allocation, scheduling and separator literal relocation (117 words differ) */
+/* 35 real diffs: text argument scheduling, room-width clamp ordering, and two shared-epilogue branches; separator literal has two data relocations */
 void fldDrawPlaceName(void)
 {
     menuPlaceName_t *banner = &menuPlaceNameShown;
@@ -403,11 +403,11 @@ void fldDrawPlaceName(void)
             }
 
             width = fontGetStrWidth((char *)name, -1, 32);
-            frameWidth = 164;
             centerX = 70;
+            frameWidth = 164;
             if (width >= 140) {
-                frameWidth = width + 24;
                 centerX = width >> 1;
+                frameWidth = width + 24;
             }
             textX = banner->x + centerX;
             textY = banner->y + yOffset;
@@ -440,7 +440,7 @@ void fldDrawPlaceName(void)
             }
         } else {
             fldFloorState_t *floor = sysGetModeFieldIndex();
-            s32 shortName, width, yOffset, room, compassX, compassY;
+            s32 width, yOffset, room, compassX, compassY;
             u16 *suffix;
 
             if (banner->shown == 0) {
@@ -463,8 +463,8 @@ void fldDrawPlaceName(void)
                     width = 140;
                     centerX = 70;
                 }
-                shortName = 0;
-                fontDrawStrCenter((char *)name, banner->x + centerX + 12, banner->y + yOffset + 3,
+                centerX += 12;
+                fontDrawStrCenter((char *)name, banner->x + centerX, banner->y + yOffset + 3,
                                   14, 14, 123, 0xFFFFFFFF, -1, 32);
             } else {
                 s32 total = fontGetEventStrWidth(floor->floorEntryTable->name, 4096, 10);
@@ -483,20 +483,18 @@ void fldDrawPlaceName(void)
                 fontDrawEventStr(floor->floorEntryTable->name, xOffset + banner->x + 12, yOffset + banner->y + 3,
                                  14, 14, 123, 0xFFFFFFFF, 4096, 10);
                 width = fontGetEventStrWidth(floor->floorEntryTable->name, 4096, 10);
-                shortName = width < 140;
                 if (suffix != NULL && *suffix != 0) {
                     u32 color = banner->valueD != 0 ? 0xFF555555 : 0xFFFFFFFF;
                     if (fontDrawEventStr(suffix, width + (xOffset + banner->x) + 26, yOffset + banner->y + 3,
                                          14, 14, 123, color, 4096, 10) > 0) {
-                        u32 separator = 0xFFFF0600; /* glyph 0x0600 followed by the terminator */
-                        fontDrawStr((char *)&separator, banner->x + xOffset + width + 12, banner->y + yOffset + 3,
+                        u16 separator[2] = {0x0600, 0xFFFF};
+                        fontDrawStr((char *)separator, banner->x + xOffset + width + 12, banner->y + yOffset + 3,
                                     14, 14, 123, color, -1, 1);
                         width += fontGetEventStrWidth(suffix, 4096, 10) + 14;
-                        shortName = width < 140;
                     }
                 }
             }
-            mmpDrawNameFrame(124, banner->x, yOffset + banner->y, shortName ? 164 : width + 24, 21, 100);
+            mmpDrawNameFrame(124, banner->x, yOffset + banner->y, width < 140 ? 164 : width + 24, 21, 100);
             fldTimerDraw();
             compassX = -(u32)banner->x;
             compassY = banner->y;
