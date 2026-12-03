@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -18,6 +19,7 @@
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -302,13 +304,15 @@ INCLUDE_ASM(bngInitCards);
 INCLUDE_ASM(bngSetReelTarget);
 
 #ifdef NON_MATCHING
-/* float literal pool relocations, register allocation and scheduling (82 words differ) */
+/* 8 real diffs: case 1 coordinate SEH order and animation index registers; float literals need a data unit */
 void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture, s32 card, s16 flags, s16 alpha)
 {
     u32 bottom[4];
     u32 top[4];
     u32 blinkBottom[4];
     u32 blinkTop[4];
+    u32 light, dark;
+    s16 left, topEdge;
     u32 tint = (u32)alpha << 24;
     u32 halfTint = (u32)(u8)(alpha / 2) << 24;
     bngBingoAnim_t *anims = bngBingoAnims;
@@ -331,9 +335,7 @@ void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture,
     blinkTop[3] = halfTint | 0x00D2FF;
 
     switch (mode) {
-    case 1: {
-        s16 topEdge, left;
-        u32 light, dark;
+    case 1:
         bngDrawMarkedNumber(layer, x, y, number, texture);
         light = top[card];
         dark = bottom[card];
@@ -346,66 +348,58 @@ void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture,
             menuDrawLineDstAlphaDraw(layer, left, topEdge, 20, 18, light, dark, light, dark);
         }
         break;
-    }
     case 2:
         if (number < 10) {
             if (number > 0) {
                 f32 u = number * 21;
-                f32 left = x - 3;
-                f32 topEdge = y - 3;
+                f32 spriteX = x - 3;
+                f32 spriteY = y - 3;
                 f32 size = 21.0f;
                 f32 v = 32.0f;
-                drawCmdCreateSprite(texture, layer, -1, u, v, size, size, left, topEdge);
-                drawCmdCreateSpriteDstAlpha(texture, layer, tint | 0xFFFFFF, u, v, size, size, left, topEdge);
+                drawCmdCreateSprite(texture, layer, -1, u, v, size, size, spriteX, spriteY);
+                drawCmdCreateSpriteDstAlpha(texture, layer, tint | 0xFFFFFF, u, v, size, size, spriteX, spriteY);
             }
         } else {
-            f32 topEdge = y - 3;
-            f32 left = x - 7;
+            f32 spriteY = y - 3;
+            f32 tensX = x - 7;
             f32 tens = (number / 10) * 21;
             f32 size = 21.0f;
             f32 v = 32.0f;
             f32 ones;
-            f32 right;
+            f32 onesX;
             u32 color;
-            drawCmdCreateSprite(texture, layer, -1, tens, v, size, size, left, topEdge);
+            drawCmdCreateSprite(texture, layer, -1, tens, v, size, size, tensX, spriteY);
             ones = (number % 10) * 21;
-            right = x + 2;
-            drawCmdCreateSprite(texture, layer, -1, ones, v, size, size, right, topEdge);
+            onesX = x + 2;
+            drawCmdCreateSprite(texture, layer, -1, ones, v, size, size, onesX, spriteY);
             color = tint | 0xFFFFFF;
-            drawCmdCreateSpriteDstAlpha(texture, layer, color, tens, v, size, size, left, topEdge);
-            drawCmdCreateSpriteDstAlpha(texture, layer, color, ones, v, size, size, right, topEdge);
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, tens, v, size, size, tensX, spriteY);
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, ones, v, size, size, onesX, spriteY);
         }
         break;
-    case 0: {
-        s16 left, topEdge;
-        u32 color;
-        if (number < 10) {
-            if (number > 0) {
-                drawCmdCreateSprite(texture, layer, -1, number * 14, 0.0f, 14.0f, 15.0f, x, y);
-            } else if (number == 0) {
-                drawCmdCreateSprite(texture, layer, -1, 140.0f, 16.0f, 14.0f, 15.0f, x, y);
-            }
-        } else {
+    case 0:
+        if (number >= 10) {
             f32 w = 14.0f;
             f32 h = 15.0f;
-            f32 topEdge = y;
-            drawCmdCreateSprite(texture, layer, -1, (number / 10) * 14, 0.0f, w, h, x - 4, topEdge);
-            drawCmdCreateSprite(texture, layer, -1, (number % 10) * 14, 0.0f, w, h, x + 4, topEdge);
+            f32 spriteY = y;
+            drawCmdCreateSprite(texture, layer, -1, (number / 10) * 14, 0.0f, w, h, x - 4, spriteY);
+            drawCmdCreateSprite(texture, layer, -1, (number % 10) * 14, 0.0f, w, h, x + 4, spriteY);
+        } else if (number > 0) {
+            drawCmdCreateSprite(texture, layer, -1, number * 14, 0.0f, 14.0f, 15.0f, x, y);
+        } else if (number == 0) {
+            drawCmdCreateSprite(texture, layer, -1, 140.0f, 16.0f, 14.0f, 15.0f, x, y);
         }
-        left = x - 1;
         topEdge = y - 1;
-        color = (u32)flags << 24;
-        menuDrawRect(layer, left, topEdge, 18, 18, color, color, color, color);
+        left = x - 1;
+        dark = (u32)flags << 24;
+        menuDrawRect(layer, left, topEdge, 18, 18, dark, dark, dark, dark);
         break;
-    }
-    case 3: {
-        u32 light, dark;
+    case 3:
         bngDrawMarkedNumber(layer, x, y, number, texture);
         light = top[card];
         dark = bottom[card];
         menuDrawRect(layer, x - 3, y - 1, 20, 18, light, dark, light, dark);
         break;
-    }
     }
 }
 #else
