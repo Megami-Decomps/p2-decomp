@@ -52,26 +52,20 @@ s32 *cmpTopWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpTopWaitOpen);
 #endif
 
-#ifdef NON_MATCHING
-/* 20 of 37 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 *cmpTopWaitOpenBarsDrop(menuWin_t *a1)
+void cmpTopWaitOpenBarsDrop(menuWin_t *win)
 {
-    s32 updated;
-    s32 v3;
-    s32 *result;
+    s32 opening = menuWinUpdateOpen(win);
+    s32 pictures;
+    s32 bars;
 
-    updated = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
-    v3 = updated | menuMesPicUpdateUpdate();
-    result = (s32 *)(menuUpdateBarMoves() | v3);
-    if (!result)
-        menuWinSetUpdate(a1->index, cmpTopUpdate);
-    return result;
+    pictures = menuMesPicUpdateUpdate();
+    bars = menuUpdateBarMoves();
+    if ((bars | (opening | pictures)) != 0)
+        return;
+    menuWinSetUpdate(win->index, cmpTopUpdate);
 }
-#else
-INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
-#endif
 
 void cmpTopWaitOpenBarsIn(menuWin_t *win)
 {

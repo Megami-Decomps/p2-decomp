@@ -13,7 +13,7 @@ void cmpInitSubMenuListArgProc(s32 *a1, s32 a2, s32 a3);
 void cmpInitSubMenuListArg98(u32 *a1, s32 a2);
 void cmpInitSubMenuListArgProcB(u32 *a1, s32 a2, s32 a3);
 s32 *cmpTopWaitOpen(menuWin_t *a1);
-s32 *cmpTopWaitOpenBarsDrop(menuWin_t *a1);
+void cmpTopWaitOpenBarsDrop(menuWin_t *win);
 void cmpTopWaitOpenBarsIn(menuWin_t *a1);
 s32 *cmpTopUpdate(menuWin_t *);
 void cmpTopDraw(menuWin_t *menuWin);
