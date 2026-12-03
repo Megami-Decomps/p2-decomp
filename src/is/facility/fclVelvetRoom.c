@@ -3276,8 +3276,6 @@ INCLUDE_ASM(fclPersonaStockDrawPrompts);
 INCLUDE_ASM(fclPersonaStockClearWork);
 INCLUDE_ASM(fclPersonaStockInit);
 
-#ifdef NON_MATCHING
-/* 6 of 47 words differ: nonmatch 6: retail keeps the PrevState value in v1 across the init call in the else path; draft reloads the global. Cluster E00325 siblings not drafted */
 s32 fclPersonaStockRunState(void)
 {
     s32 (*init)();
@@ -3295,9 +3293,6 @@ s32 fclPersonaStockRunState(void)
         return fclPersonaStockStateTable[fclPersonaStockPrevState].update(0);
     }
 }
-#else
-INCLUDE_ASM(fclPersonaStockRunState);
-#endif
 
 INCLUDE_ASM(fclPersonaStockStartInit);
 
