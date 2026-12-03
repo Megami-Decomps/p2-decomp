@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbFrontEvent.h"
@@ -21,6 +22,7 @@
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -29,6 +31,31 @@
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline s8 cmbHitCellX(s32 center, s32 edge)
+{
+    s32 pos = (center + edge > 0 ? 255 : 0) + center;
+    return (pos + edge) / 256;
+}
+static inline s8 cmbHitCellZ(s32 center, s32 edge)
+{
+    s32 pos = (center + edge < 0 ? -255 : 0) + center;
+    return -((pos + edge) / 256);
+}
+static inline s32 cmbHitCellEdge(s32 pos)
+{
+    return (pos < 0 ? pos + 255 : pos) & ~255;
+}
+static inline s32 cmbHitMin(s32 a, s32 b)
+{
+    return a < b ? a : b;
+}
+static inline s32 cmbHitShapeAt(u16 tile, s32 cellX, s32 cellZ, s32 x, s32 z)
+{
+    s32 row = cmbHitMin((256 - cellZ * 256 - z) / 128, 1);
+    s32 col = cmbHitMin((256 + x - cellX * 256) / 128, 1);
+    return cmbHitShapeTable[((tile & 15) * 2 + row) * 2 + col];
+}
 
 static inline __attribute__((always_inline)) void cmbSetFloorSlide(u8 dir, s16 *pos)
 {
@@ -1241,7 +1268,390 @@ s32 cmbGetExitTarget(void)
 INCLUDE_ASM(cmbRunObjChain);
 INCLUDE_ASM(cmbStopObjChain);
 INCLUDE_ASM(cmbPlayAmbientSe);
+
+#ifdef NON_MATCHING
+/* Register allocation and branch scheduling around tile scans and overlap caps (1018 words differ) */
+s32 cmbCheckMapHit(cmbCheckMapHitWork_t *hit, fldPlayerMove_t *move, s32 direct)
+{
+    struct {
+        SVECTOR delta;
+        u16 oldTile[4];
+    } __attribute__((aligned(4))) scratch;
+    const u16 *cells = fldGetMapWork()->cells;
+    s8 oldLeft, oldRight, oldTop, oldBottom;
+    s8 left, right, top, bottom;
+    s32 active;
+    s32 eventHit = 0;
+    s32 blocked = 0;
+    s16 x, z;
+    s16 xMin, xMax, zMax, zMin;
+    s32 i;
+    u16 *tile;
+    u16 overlap;
+
+    if (direct) {
+        scratch.delta.vx = move->pos;
+        scratch.delta.vy = move->count;
+        scratch.delta.vz = move->z;
+    } else {
+        gte_ldv0(&move->vector);
+        gte_rt();
+        gte_stsv(&scratch.delta);
+    }
+    hit->pos3 = scratch.delta;
+
+    if (fldLocation.sndEventSoundOn) {
+        goto previousTiles;
+    }
+    active = 1;
+
+nextTiles:
+    x = fldInitPlayerValueB.camOffset[0] + (u16)scratch.delta.vx;
+    z = fldInitPlayerValueB.camOffset[2] + (u16)scratch.delta.vz;
+    left = cmbHitCellX(x, -95);
+    xMin = x - 96;
+    xMax = x + 96;
+    zMax = z + 96;
+    zMin = z - 96;
+    hit->corners[0].vx = xMin;
+    hit->corners[1].vx = xMax;
+    hit->corners[0].vz = zMax;
+    hit->corners[2].vz = zMin;
+    hit->pos.vx = x;
+    hit->pos.vz = z;
+    hit->corners[2].vx = xMin;
+    hit->corners[3].vx = xMax;
+    hit->corners[1].vz = zMax;
+    hit->corners[3].vz = zMin;
+    hit->corners[3].vy = 0;
+    hit->corners[2].vy = 0;
+    hit->corners[1].vy = 0;
+    hit->corners[0].vy = 0;
+
+    if (left < 0 || left >= fldLocation.cellWidth) {
+        return 0xFFFF;
+    }
+    right = cmbHitCellX(x, 96);
+    if (right < 0 || right >= fldLocation.cellWidth) {
+        return 0xFFFF;
+    }
+    top = cmbHitCellZ(z, 96);
+    if (top < 0 || top >= fldLocation.cellHeight) {
+        return 0xFFFF;
+    }
+    bottom = cmbHitCellZ(z, -95);
+    if (bottom < 0 || bottom >= fldLocation.cellHeight) {
+        return 0xFFFF;
+    }
+    hit->cellX[0] = left;
+    hit->cellZ[2] = bottom;
+    hit->cellX[2] = left;
+    hit->cellZ[3] = bottom;
+    hit->cellX[1] = right;
+    hit->cellZ[0] = top;
+    hit->cellX[3] = right;
+    hit->cellZ[1] = top;
+    hit->w[0] = cells[left + top * fldLocation.cellWidth];
+    hit->w[1] = cells[right + top * fldLocation.cellWidth];
+    hit->w[2] = cells[left + bottom * fldLocation.cellWidth];
+    hit->w[3] = cells[right + bottom * fldLocation.cellWidth];
+
+    if (fldLocation.sndEventSoundOn) {
+        if (direct && !active) {
+            hit->cellX[0] = oldLeft;
+            hit->cellX[2] = oldLeft;
+            hit->cellX[1] = oldRight;
+            hit->cellZ[0] = oldTop;
+            hit->cellZ[2] = oldBottom;
+            hit->cellX[3] = oldRight;
+            hit->cellZ[1] = oldTop;
+            hit->cellZ[3] = oldBottom;
+            hit->w[0] = cells[oldLeft + oldTop * fldLocation.cellWidth];
+            hit->w[1] = cells[oldRight + oldTop * fldLocation.cellWidth];
+            hit->w[2] = cells[oldLeft + oldBottom * fldLocation.cellWidth];
+            hit->w[3] = cells[oldRight + oldBottom * fldLocation.cellWidth];
+            active = 1;
+        }
+    }
+
+    for (tile = hit->w, i = 0; i != 4; i++, tile++) {
+        u16 cell = *tile;
+        if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+            const fldMapEventsHdr_t *event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[cell & 0x3FF];
+            u16 flag = event->flag;
+            if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31)))) {
+                if (fldLocation.sndEventSoundOn && !direct) {
+                    if (qstGetPictureHitType((u16)event->bank)) {
+                        active = 0;
+                        *tile = 0;
+                        continue;
+                    }
+                }
+                if (!active) {
+                    *tile = 0;
+                } else {
+                    eventHit |= 0x4000;
+                    *tile |= 0x8000;
+                }
+            }
+        }
+    }
+
+    x = hit->corners[0].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap > 192) {
+        goto capWidth0;
+    }
+    hit->h[0] = overlap;
+    z = hit->corners[0].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap > 192) {
+        goto capHeight0;
+    }
+storeHeight0:
+    hit->areaA[0] = overlap;
+    x = hit->corners[1].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap > 192) {
+        goto capWidth1;
+    }
+storeWidth1:
+    hit->h[1] = overlap;
+    z = hit->corners[1].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap > 192) {
+        goto capHeight1;
+    }
+storeHeight1:
+    hit->areaA[1] = overlap;
+    x = hit->corners[2].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap > 192) {
+        goto capWidth2;
+    }
+storeWidth2:
+    hit->h[2] = overlap;
+    z = hit->corners[2].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap > 192) {
+        goto capHeight2;
+    }
+storeHeight2:
+    hit->areaA[2] = overlap;
+    x = hit->corners[3].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap > 192) {
+        goto capWidth3;
+    }
+storeWidth3:
+    hit->h[3] = overlap;
+    z = hit->corners[3].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap > 192) {
+        goto capHeight3;
+    }
+storeHeight3:
+    hit->areaA[3] = overlap;
+
+testMovement:
+    if (scratch.delta.vx != 0) {
+        s32 row = -((hit->pos.vz < 0 ? hit->pos.vz - 255 : hit->pos.vz) / 256);
+        s32 col;
+        s16 edgeX;
+        u16 cell;
+
+        if (scratch.delta.vx < 0) {
+            cell = cells[left + row * fldLocation.cellWidth];
+            if ((cell & 0x6000) != 0x6000) {
+                goto testZMovement;
+            }
+            col = left;
+            edgeX = cmbHitWork.pos.vx - 96;
+        } else {
+            cell = cells[right + row * fldLocation.cellWidth];
+            if ((cell & 0x6000) != 0x6000) {
+                goto testZMovement;
+            }
+            col = right;
+            edgeX = cmbHitWork.pos.vx + 96;
+        }
+        if (cmbHitShapeAt(cell, col, row, edgeX, cmbHitWork.pos.vz)) {
+            blocked = 0x8000;
+        }
+    }
+
+testZMovement:
+    if (scratch.delta.vz != 0) {
+        s32 col = (hit->pos.vx > 0 ? hit->pos.vx + 255 : hit->pos.vx) / 256;
+        if (scratch.delta.vz < 0) {
+            u16 cell = cells[col + bottom * fldLocation.cellWidth];
+            if ((cell & 0x6000) == 0x6000 &&
+                cmbHitShapeAt(cell, col, bottom, cmbHitWork.pos.vx, (s16)(cmbHitWork.pos.vz - 96))) {
+                blocked |= 0x8000;
+            }
+        } else {
+            u16 cell = cells[col + top * fldLocation.cellWidth];
+            if ((cell & 0x6000) == 0x6000 &&
+                cmbHitShapeAt(cell, col, top, cmbHitWork.pos.vx, (s16)(cmbHitWork.pos.vz + 96))) {
+                blocked |= 0x8000;
+            }
+        }
+    }
+
+    for (i = 0, tile = hit->w; i != 4; i++, tile++) {
+        u16 cell = *tile;
+        if ((cell & 0x6000) == 0x6000) {
+            const SVECTOR *corner = &hit->corners[i];
+            if (!cmbHitShapeAt(cell, hit->cellX[i], hit->cellZ[i], corner->vx, corner->vz)) {
+                *tile = cell & 0x7FFF;
+            }
+        }
+    }
+    return ((hit->w[0] | hit->w[1] | hit->w[2] | hit->w[3]) & 0x8000) | blocked | eventHit;
+
+capWidth0:
+    hit->h[0] = 192;
+    z = hit->corners[0].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap <= 192) {
+        goto storeHeight0;
+    }
+    goto capHeight0;
+
+capHeight0:
+    hit->areaA[0] = 192;
+    x = hit->corners[1].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap <= 192) {
+        goto storeWidth1;
+    }
+    goto capWidth1;
+
+capWidth1:
+    hit->h[1] = 192;
+    z = hit->corners[1].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap <= 192) {
+        goto storeHeight1;
+    }
+    goto capHeight1;
+
+capHeight1:
+    hit->areaA[1] = 192;
+    x = hit->corners[2].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap <= 192) {
+        goto storeWidth2;
+    }
+    goto capWidth2;
+
+capWidth2:
+    hit->h[2] = 192;
+    z = hit->corners[2].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap <= 192) {
+        goto storeHeight2;
+    }
+    goto capHeight2;
+
+capHeight2:
+    hit->areaA[2] = 192;
+    x = hit->corners[3].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap <= 192) {
+        goto storeWidth3;
+    }
+    goto capWidth3;
+
+capWidth3:
+    hit->h[3] = 192;
+    z = hit->corners[3].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap <= 192) {
+        goto storeHeight3;
+    }
+    goto capHeight3;
+
+capHeight3:
+    hit->areaA[3] = 192;
+    goto testMovement;
+
+previousTiles:
+    {
+        u16 *oldTile = scratch.oldTile;
+        u16 *p;
+
+        x = fldInitPlayerValueB.camOffset[0];
+        z = fldInitPlayerValueB.camOffset[2];
+        oldLeft = cmbHitCellX(x, -95);
+        hit->pos.vx = x;
+        hit->pos.vz = z;
+        if (oldLeft < 0 || oldLeft >= fldLocation.cellWidth) {
+            oldLeft = -1;
+        }
+        oldRight = cmbHitCellX(x, 96);
+        if (oldRight < 0 || oldRight >= fldLocation.cellWidth) {
+            oldRight = -1;
+        }
+        oldTop = cmbHitCellZ(z, 96);
+        if (oldTop < 0 || oldTop >= fldLocation.cellHeight) {
+            oldTop = -1;
+        }
+        oldBottom = cmbHitCellZ(z, -95);
+        if (oldBottom < 0 || oldBottom >= fldLocation.cellHeight) {
+            oldBottom = -1;
+        }
+
+        oldTile[0] = 0;
+        oldTile[1] = 0;
+        oldTile[2] = 0;
+        oldTile[3] = 0;
+        if (oldLeft >= 0 && oldTop >= 0) {
+            oldTile[0] = cells[oldLeft + oldTop * fldLocation.cellWidth];
+        }
+        if (oldTop >= 0 && oldRight >= 0) {
+            oldTile[1] = cells[oldRight + oldTop * fldLocation.cellWidth];
+        }
+        if (oldLeft >= 0 && oldBottom >= 0) {
+            oldTile[2] = cells[oldLeft + oldBottom * fldLocation.cellWidth];
+        }
+        if (oldRight >= 0 && oldBottom >= 0) {
+            oldTile[3] = cells[oldRight + oldBottom * fldLocation.cellWidth];
+        }
+
+        p = oldTile;
+        active = 1;
+        if (direct) {
+            do {
+                u16 cell = *p++;
+                if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+                    const fldMapEventsHdr_t *event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[cell & 0x3FF];
+                    u16 flag = event->flag;
+                    if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31)))) {
+                        active = 0;
+                    }
+                }
+            } while (p != oldTile + 4);
+        } else {
+            do {
+                u16 cell = *p++;
+                if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+                    s32 index = cell & 0x3FF;
+                    s32 type = qstGetPictureHitType((u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank);
+                    u16 flag = FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].flag;
+                    if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) && type == 0) {
+                        active = 0;
+                    }
+                }
+            } while (p != oldTile + 4);
+        }
+    }
+    goto nextTiles;
+}
+#else
 INCLUDE_ASM(cmbCheckMapHit);
+#endif
+
 INCLUDE_ASM(cmbMovePlayerHit);
 INCLUDE_ASM(cmbRunExit);
 INCLUDE_ASM(cmbRunExitEntry);
