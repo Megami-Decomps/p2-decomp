@@ -193,7 +193,8 @@ static inline __attribute__((always_inline)) void dbgDungeonNumber(s32 value, f3
 }
 
 /* The debug font uses a single 8x8 tile for each character. */
-static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
+static inline __attribute__((always_inline)) void dbgEventBgDrawTextTo(const char *text, f32 x, f32 y,
+                                                                       drawCmdCreateSpriteRecWork_t *glyph)
 {
     f32 tileSize = 8.0f;
     f32 upperRowV = 8.0f;
@@ -202,7 +203,6 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char 
     s8 c;
 
     while ((c = *text) != '\0') {
-        drawCmdCreateSpriteRecWork_t glyph;
         s32 index;
 
         if (c == ' ') {
@@ -242,17 +242,24 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char 
             u = index * 8;
             v = 16.0f;
         }
-        glyph.picture = 5;
-        glyph.clut = 1;
-        glyph.u = u;
-        glyph.v = v;
-        glyph.w = tileSize;
-        glyph.h = tileSize;
-        drawCmdCreateSpriteRec(&glyph, 0xFFFFFFFF, x, y);
+        glyph->picture = 5;
+        glyph->clut = 1;
+        glyph->u = u;
+        glyph->v = v;
+        glyph->w = tileSize;
+        glyph->h = tileSize;
+        drawCmdCreateSpriteRec(glyph, 0xFFFFFFFF, x, y);
         text++;
         x += tileSize;
     }
 }
+static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
+{
+    drawCmdCreateSpriteRecWork_t glyph;
+
+    dbgEventBgDrawTextTo(text, x, y, &glyph);
+}
+
 static inline __attribute__((always_inline)) void dbgEventBgDrawHex(char *text, u32 value, f32 x, f32 y)
 {
     s32 digit;
@@ -845,7 +852,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3091 real positional diffs: missing f27 save and inlined renderer layout */
+/* 3149 real positional diffs: missing f27 save; shifted room label and left-arrow entry */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
@@ -916,8 +923,12 @@ void dbgEventBgUpdate(void)
         } else if (dbgMenuActive.fileIndex >= 0x200) {
             dbgMenuActive.fileIndex = 0;
         }
-        dbgEventBgDrawText("EBG NO   ", 204.0f, 116.0f);
-        dbgEventBgDrawText("<", 220.0f, 132.0f);
+        {
+            drawCmdCreateSpriteRecWork_t glyph;
+
+            dbgEventBgDrawTextTo("EBG NO   ", 204.0f, 116.0f, &glyph);
+            dbgEventBgDrawTextTo("<", 220.0f, 132.0f, &glyph);
+        }
         dbgEventBgDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
         dbgEventBgDrawText(">", 252.0f, 132.0f);
     } else {
