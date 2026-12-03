@@ -2636,18 +2636,13 @@ INCLUDE_ASM(menuDialogDrawBoxBg);
 
 INCLUDE_ASM(menuDrawBoxBg);
 
-#ifdef NON_MATCHING
-/* 21 of 8 words differ: retest */
 u32 menuDrawPanelBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index2)
 {
-    if (a6 < 0) {
-        return menuDrawBoxBg(index, a2, a3, a4, a5, 100, index2);
+    if (a6 >= 0) {
+        return menuDialogDrawBoxBg(index, a2, a3, a4, a5, 100, a6, index2);
     }
-    return menuDialogDrawBoxBg(index, a2, a3, a4, a5, 100, a6, index2);
+    return menuDrawBoxBg(index, a2, a3, a4, a5, 100, index2);
 }
-#else
-INCLUDE_ASM(menuDrawPanelBg);
-#endif
 
 #ifdef NON_MATCHING
 /* 180 of 214 words differ: nonmatch: structured C, 180 words off; retail has shared labels (func_08875BD4 tail return, goto LABEL_5 shape), pass 2 try goto-ish layout */
