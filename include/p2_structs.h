@@ -2532,6 +2532,12 @@ typedef struct __attribute__((packed)) btlCmdMenuFusionUpdateWork_tag {
     s8 valueB;
 } btlCmdMenuFusionUpdateWork_t;
 #ifndef P2_EP
+typedef struct btlCmdMenuUnitListEntry_tag {
+    s32 state;
+    s32 unitIndex;
+    s32 cursorStyle;
+} btlCmdMenuUnitListEntry_t;
+
 typedef struct btlWork_tag {  /* IS ptr 8e551a4, alloc [480] */
     u8 pad_0[0x4];
     s32 pos;  /* 27 */

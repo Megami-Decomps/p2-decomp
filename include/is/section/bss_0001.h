@@ -59,7 +59,7 @@ extern u32 saveIcon1FileSize;
 extern u32 saveIcon0FileSize;
 extern u32 savePic1FileSize[2];
 extern btlItemMenuWork_t *btlItemMenuWork;
-extern s32 btlCmdMenuUnitList[];
+extern btlCmdMenuUnitListEntry_t btlCmdMenuUnitList[10];
 extern s32 btlAnalyzeUnitIndex;
 extern btlWork_t *btlWork;
 extern u16 *btlChoiceStrs[11];

@@ -1,17 +1,27 @@
 #include "common.h"
+#include "battle/btlAttack.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
+#include "casino/bjBlackjack.h"
+#include "contact/comCmd.h"
+#include "contact/comUnitLists.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
+#include "field/fldQuest.h"
 #include "font/fontIconChar.h"
 #include "font/fontStrWidth.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -783,7 +793,344 @@ void btlCmdMenuItemTargetDraw(menuWin_t *menuWin)
     btlDrawActionName();
 }
 
+static inline void btlTargetInfoVertex(GuVertexCV16 *vertex, u32 color, s16 x, s16 y)
+{
+    vertex->color = color;
+    vertex->x = x;
+    vertex->y = y;
+    vertex->z = 0;
+}
+
+static inline s32 btlTargetInfoOffset(s32 value)
+{
+    if (sysGameWork.flags[0x1F] & 0x40000000) {
+        return btlTargetInfoLayout_2[value];
+    }
+    if (sysGameWork.flags[0x20] & 2) {
+        return btlTargetInfoLayout_0[value];
+    }
+    return btlTargetInfoLayout_1[value];
+}
+
+static inline __attribute__((always_inline)) void btlTargetInfoFlashQuad(GuVertexCV16 *quad, u32 color)
+{
+    drawCmd_t *cmd;
+
+    quad[0].color = color;
+    quad[1].color = color;
+    quad[2].color = color;
+    quad[3].color = color;
+    cmd = drawCmdAlloc(0x13);
+    cmd->layer = 0x13;
+    cmd->type = -0x80;
+    *drawCmdGetVertex(cmd, 0) = quad[0];
+    *drawCmdGetVertex(cmd, 1) = quad[1];
+    *drawCmdGetVertex(cmd, 2) = quad[2];
+    *drawCmdGetVertex(cmd, 3) = quad[3];
+}
+
+#ifdef NON_MATCHING
+/* Quad stores, register scheduling and external float literals differ (1093 positional words off, 1483 vs 1474 words). */
+void btlDrawTargetInfo(void)
+{
+    typedef struct {
+        u32 outer;
+        u32 inner;
+    } EmotionColors;
+    btlCmdMenuUnitListEntry_t *entry;
+    btlPartyRec_t *unit;
+    s32 selected = 0;
+    s16 id = 0;
+    s32 opacity, x, y, panelX, panelY;
+    s32 phase, pulse, arcana, items;
+    u32 shadeAlpha, alpha, white, red, darkRed, frame, blue, blueFrame;
+    u32 itemColor, personalityColor, flashColor, background;
+    GuVertexCV16 trim[4];
+    GuVertexCV16 divider[3][4];
+    GuVertexCV16 chartBackground[4];
+    GuVertexCV16 chartTop[4], chartRight[4], chartLeft[4], chartBottom[4];
+    EmotionColors colors[4], cappedColors[4];
+    s32 top, right, left, bottom, limit;
+    s32 capMask, cappedCount, i;
+    s16 offset;
+    f32 chartX1, chartX2, chartY1, chartY2;
+    u32 redIcon, greenIcon, yellowIcon, blueIcon;
+
+    btlWork->beginBattleMesCount++;
+    opacity = (100 * (btlWork->selX >> 16) - 48000) / -203;
+    shadeAlpha = (u32)(opacity * 230 / 100) << 24;
+    alpha = (u32)(opacity * 255 / 100) << 24;
+    white = alpha | 0xFFFFFF;
+    red = shadeAlpha | 0x3C38D7;
+    darkRed = shadeAlpha | 0x1E1AB9;
+    frame = alpha | 0x1E1AB9;
+    blue = shadeAlpha | 0x101160;
+    blueFrame = alpha | 0x07084F;
+
+    if (sysGetFrameInterval() != 0) {
+        btlWork->beginBattleMesCount++;
+    }
+    if (btlWork->index == 0xFF) {
+        return;
+    }
+    entry = btlCmdMenuUnitList;
+    do {
+        selected += entry->state != 0;
+        entry++;
+    } while (entry != btlCmdMenuUnitList + 10);
+    /* Show one shared panel only if all selected targets have the same ID. */
+    if (selected >= 2) {
+        for (entry = btlCmdMenuUnitList; entry != btlCmdMenuUnitList + 10; entry++) {
+            if (entry->state != 0) {
+                unit = btlGetUnitRec(frmUnitWork->unit[(u8)entry->unitIndex].index);
+                if (id == 0) {
+                    id = unit->id;
+                } else if (id != unit->id) {
+                    return;
+                }
+            }
+        }
+    }
+
+    unit = btlGetUnitRec(frmUnitWork->unit[(u8)btlWork->index].index);
+    y = btlWork->selY >> 16;
+    x = btlWork->selX >> 16;
+    fontDrawStr(datGetEnemyName(unit->id), x + 56, y + 1, 14, 14, 0x14, white, -1, 10);
+    menuDrawRect(0x16, x + 51, y, 150, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
+    menuDrawFrame(0x15, x, y, 200, 17, frame);
+    menuDrawRect(0x16, x + 1, y + 1, 51, 17, red, red, red, red);
+    menuDrawRect(0x15, x + 10, y + 2, 34, 14, darkRed, darkRed, darkRed, darkRed);
+    btlTargetInfoVertex(&trim[0], darkRed, x + 11, y + 2);
+    btlTargetInfoVertex(&trim[1], darkRed, x + 8, y + 5);
+    btlTargetInfoVertex(&trim[2], darkRed, x + 11, y + 16);
+    btlTargetInfoVertex(&trim[3], darkRed, x + 8, y + 13);
+    drawCmdCreatePolyG4(0x15, trim);
+    btlTargetInfoVertex(&trim[0], darkRed, x + 43, y + 2);
+    btlTargetInfoVertex(&trim[1], darkRed, x + 46, y + 4);
+    btlTargetInfoVertex(&trim[2], darkRed, x + 43, y + 16);
+    btlTargetInfoVertex(&trim[3], darkRed, x + 46, y + 14);
+    drawCmdCreatePolyG4(0x15, trim);
+
+    if (gwGetMoneyCalc(unit->id) != 0) {
+        phase = (u32)btlWork->beginBattleMesCount % 60;
+        if (phase < 20) {
+            pulse = phase * 127 / 20 + 128;
+        } else {
+            pulse = (phase - 20) * -127 / 40 + 255;
+        }
+        pulse = pulse < 256 ? (u8)pulse : 255;
+        flashColor = ((u32)(opacity * pulse / 100) << 24) | 0xFFFFFF;
+        drawCmdCreateSprite(0x6E, 0x14, flashColor, 0.0f, 0.0f, 38.0f, 14.0f, x + 8, y + 2);
+    }
+    if (btlWork->detail != 1) {
+        return;
+    }
+
+    y = btlWork->selY >> 16;
+    x = btlWork->selX >> 16;
+    panelY = y + 19;
+    menuDrawFrame(0x15, x, panelY, 49, 17, frame);
+    menuDrawRect(0x16, x, panelY, 21, 18, red, red, red, red);
+    menuDrawRect(0x16, x + 21, panelY, 29, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
+    drawCmdCreateSprite(0x76, 0x14, white, 0.0f, 112.0f, 16.0f, 16.0f, x + 3, y + 20);
+    menuDrawDigitChars((u8 *)sysSplitDigits(datGetEnemyRec(unit->id & 0xFFF)->level) + 1,
+                      0x14, x + 27, panelY + 4, 2, 0, 1, white);
+
+    y = btlWork->selY >> 16;
+    x = btlWork->selX >> 16;
+    panelX = x + 51;
+    panelY = y + 19;
+    menuDrawFrame(0x15, panelX, panelY, 149, 17, frame);
+    menuDrawRect(0x16, panelX + 80, panelY, 70, 18, red, red, red, red);
+    menuDrawRect(0x16, panelX, panelY, 79, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
+    btlTargetInfoVertex(&divider[0][0], shadeAlpha, 79, 1);
+    btlTargetInfoVertex(&divider[0][1], shadeAlpha, 79, 17);
+    btlTargetInfoVertex(&divider[0][2], shadeAlpha, 86, 8);
+    btlTargetInfoVertex(&divider[0][3], shadeAlpha, 86, 9);
+    btlTargetInfoVertex(&divider[1][0], red, 79, 1);
+    btlTargetInfoVertex(&divider[1][1], red, 86, 9);
+    btlTargetInfoVertex(&divider[1][2], red, 86, 1);
+    btlTargetInfoVertex(&divider[1][3], red, 86, 1);
+    btlTargetInfoVertex(&divider[2][0], red, 79, 17);
+    btlTargetInfoVertex(&divider[2][1], red, 86, 9);
+    btlTargetInfoVertex(&divider[2][2], red, 86, 17);
+    btlTargetInfoVertex(&divider[2][3], red, 86, 17);
+    for (i = 0; i < 3; i++) {
+        divider[i][0].x += panelX;
+        divider[i][0].y += panelY;
+        divider[i][1].x += panelX;
+        divider[i][1].y += panelY;
+        divider[i][2].x += panelX;
+        divider[i][2].y += panelY;
+        divider[i][3].x += panelX;
+        divider[i][3].y += panelY;
+    }
+    drawCmdCreatePolyG4(0x15, divider[0]);
+    drawCmdCreatePolyG4(0x15, divider[1]);
+    drawCmdCreatePolyG4(0x15, divider[2]);
+    drawCmdCreateSprite(0x8E, 0x14, white, 0.0f, 0.0f, 13.0f, 13.0f, x + 140, y + 22);
+    itemColor = alpha | 0x080A75;
+    drawCmdCreateSprite(0x2D, 0x14, itemColor, 120.0f, 0.0f, 8.0f, 12.0f, x + 154, y + 23);
+    arcana = datGetArcana(unit->id, 0);
+    if (arcana >= 34) {
+        fontDrawStr(datGetName(0x15, 11), panelX + 33, panelY + 1, 14, 14, 0x15, white, -1, 5);
+        items = 0;
+    } else {
+        fontDrawStr(datGetName(0x13, arcana), panelX + 5, panelY + 1, 14, 14, 0x15, white, -1, 5);
+        items = gwGetItemCount(comGetArcana(unit->id) | 0x2000);
+    }
+    menuDrawDigitChars((u8 *)sysSplitDigits(items) + 2, 0x14, panelX + 115, panelY + 4, 3, 0, 1, itemColor);
+
+    y = btlWork->selY >> 16;
+    x = btlWork->selX >> 16;
+    panelY = y + 38;
+    menuDrawFrame(0x15, x, panelY, 200, 17, blueFrame);
+    menuDrawRect(0x16, x, panelY, 52, 18, blue, blue, blue, blue);
+    menuDrawRect(0x16, x + 52, panelY, 149, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
+    personalityColor = alpha | 0x4548A0;
+    drawCmdCreateSprite(0x78, 0x14, personalityColor, 0.0f, 0.0f, 32.0f, 16.0f, x + 10, y + 39);
+    btlDrawTargetPersonality(btlWork->personality, x + 56, y + 39, unit->id, 0x14, personalityColor);
+
+    x = btlWork->selX >> 16;
+    y = btlWork->selY >> 16;
+    drawCmdCreateSprite(0x90, 0x16, white, 0.0f, 0.0f, 79.0f, 79.0f, x + 122, y + 57);
+    chartX1 = x + 124;
+    chartY1 = y + 59;
+    redIcon = alpha | 0x1900E1;
+    drawCmdCreateSprite(0x8F, 0x15, redIcon, 0.0f, 0.0f, 32.0f, 32.0f, chartX1, chartY1);
+    chartX2 = x + 167;
+    greenIcon = alpha | 0x00FF6C;
+    drawCmdCreateSprite(0x8F, 0x15, greenIcon, 32.0f, 0.0f, 32.0f, 32.0f, chartX2, chartY1);
+    chartY2 = y + 102;
+    yellowIcon = alpha | 0x00E4FF;
+    drawCmdCreateSprite(0x8F, 0x15, yellowIcon, 64.0f, 0.0f, 32.0f, 32.0f, chartX1, chartY2);
+    blueIcon = alpha | 0xFF5A00;
+    drawCmdCreateSprite(0x8F, 0x15, blueIcon, 96.0f, 0.0f, 32.0f, 32.0f, chartX2, chartY2);
+
+    y = (btlWork->selY >> 16) + 66;
+    x = (btlWork->selX >> 16) + 131;
+    background = (u32)(opacity * 128 / 100) << 24;
+    btlTargetInfoVertex(&chartBackground[0], background, x + 30, y);
+    btlTargetInfoVertex(&chartBackground[1], background, x + 61, y + 30);
+    btlTargetInfoVertex(&chartBackground[2], background, x, y + 31);
+    btlTargetInfoVertex(&chartBackground[3], background, x + 31, y + 61);
+    drawCmdCreatePolyG4(0x15, chartBackground);
+
+    top = btlWork->countB[2];
+    right = btlWork->countB[1];
+    bottom = btlWork->countB[3];
+    left = btlWork->countB[0];
+    limit = emtGetEmotionMax() + 1;
+    if (comCheckUnitSelectable((u8)btlWork->index) != 1) {
+        const s32 *rect = btlTargetInfoRects[btlWork->index];
+        bottom = rect[3];
+        top = rect[2];
+        right = rect[1];
+        left = rect[0];
+    }
+    capMask = top >= limit;
+    if (right >= limit) {
+        capMask |= 2;
+    }
+    if (left >= limit) {
+        capMask |= 4;
+    }
+    if (bottom >= limit) {
+        capMask |= 8;
+    }
+    colors[0].outer = alpha;
+    colors[0].inner = redIcon;
+    colors[1].outer = alpha;
+    colors[1].inner = greenIcon;
+    colors[2].outer = alpha;
+    colors[2].inner = yellowIcon;
+    colors[3].outer = alpha;
+    colors[3].inner = blueIcon;
+    cappedCount = 0;
+    for (i = 0; i < 4; i++) {
+        if ((capMask >> i) & 1) {
+            cappedColors[cappedCount++] = colors[i];
+        }
+    }
+    /* At the cap, cycle the whole chart through the capped emotions' colors. */
+    if (capMask != 0) {
+        s32 cycleCount = cappedCount > 1 ? cappedCount : 1;
+        EmotionColors color = cappedColors[((u32)btlWork->beginBattleMesCount / 60) % (u32)cycleCount];
+
+        for (i = 0; i < 4; i++) {
+            colors[i] = color;
+        }
+        top = right = left = bottom = limit;
+    }
+    phase = (u32)btlWork->beginBattleMesCount % 60;
+    if (phase < 30) {
+        pulse = phase * 179 / 30;
+    } else {
+        pulse = 179 - (phase - 30) * 179 / 30;
+    }
+    pulse = pulse < 256 ? (u8)pulse : 255;
+    flashColor = ((u32)(opacity * pulse / 100) << 24) | 0xFFFFFF;
+
+    btlTargetInfoVertex(&chartTop[0], colors[0].outer, x + 30, y + 1);
+    btlTargetInfoVertex(&chartTop[1], colors[0].outer, x + 1, y + 30);
+    btlTargetInfoVertex(&chartTop[2], colors[0].inner, x + 30, y + 30);
+    btlTargetInfoVertex(&chartTop[3], colors[0].inner, x + 30, y + 30);
+    offset = btlTargetInfoOffset(top);
+    chartTop[2].x -= offset;
+    chartTop[2].y -= offset;
+    chartTop[3].x -= offset;
+    chartTop[3].y -= offset;
+    drawCmdCreatePolyG4(0x14, chartTop);
+    if (capMask != 0) {
+        btlTargetInfoFlashQuad(chartTop, flashColor);
+    }
+
+    btlTargetInfoVertex(&chartRight[0], colors[1].outer, x + 31, y);
+    btlTargetInfoVertex(&chartRight[1], colors[1].outer, x + 61, y + 30);
+    btlTargetInfoVertex(&chartRight[2], colors[1].inner, x + 31, y + 30);
+    btlTargetInfoVertex(&chartRight[3], colors[1].inner, x + 31, y + 30);
+    offset = btlTargetInfoOffset(right);
+    chartRight[2].x += offset;
+    chartRight[2].y -= offset;
+    chartRight[3].x += offset;
+    chartRight[3].y -= offset;
+    drawCmdCreatePolyG4(0x14, chartRight);
+    if (capMask != 0) {
+        btlTargetInfoFlashQuad(chartRight, flashColor);
+    }
+
+    btlTargetInfoVertex(&chartLeft[0], colors[2].outer, x + 1, y + 31);
+    btlTargetInfoVertex(&chartLeft[1], colors[2].outer, x + 30, y + 60);
+    btlTargetInfoVertex(&chartLeft[2], colors[2].inner, x + 30, y + 31);
+    btlTargetInfoVertex(&chartLeft[3], colors[2].inner, x + 30, y + 31);
+    offset = btlTargetInfoOffset(left);
+    chartLeft[2].x -= offset;
+    chartLeft[2].y += offset;
+    chartLeft[3].x -= offset;
+    chartLeft[3].y += offset;
+    drawCmdCreatePolyG4(0x14, chartLeft);
+    if (capMask != 0) {
+        btlTargetInfoFlashQuad(chartLeft, flashColor);
+    }
+
+    btlTargetInfoVertex(&chartBottom[0], colors[3].outer, x + 61, y + 31);
+    btlTargetInfoVertex(&chartBottom[1], colors[3].outer, x + 31, y + 61);
+    btlTargetInfoVertex(&chartBottom[2], colors[3].inner, x + 31, y + 31);
+    btlTargetInfoVertex(&chartBottom[3], colors[3].inner, x + 31, y + 31);
+    offset = btlTargetInfoOffset(bottom);
+    chartBottom[2].x += offset;
+    chartBottom[2].y += offset;
+    chartBottom[3].x += offset;
+    chartBottom[3].y += offset;
+    drawCmdCreatePolyG4(0x14, chartBottom);
+    if (capMask != 0) {
+        btlTargetInfoFlashQuad(chartBottom, flashColor);
+    }
+}
+#else
 INCLUDE_ASM(btlDrawTargetInfo);
+#endif
+
 INCLUDE_ASM(btlChoiceWinDraw);
 
 void btlPartySelWinDrawHelp(menuWin_t *menuWin)

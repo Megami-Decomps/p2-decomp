@@ -92,7 +92,7 @@ extern s32 btlMesFadeState;
 extern s32 btlEffectSkipOn;
 extern s32 btlWaitIconWork[4];
 extern s32 btlWaitIconShow;
-extern u8 btlTargetInfoRects[256];
+extern s32 btlTargetInfoRects[16][4];
 extern s32 D_08CE35BC;
 extern s32 D_08CE35C0;
 extern s32 D_08CE35C4;
