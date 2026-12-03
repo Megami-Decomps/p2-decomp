@@ -605,8 +605,6 @@ INCLUDE_ASM(fldSetCameraFromPlayer);
 INCLUDE_ASM(fldInitCoords);
 INCLUDE_ASM(fldSetObjFrame);
 
-#ifdef NON_MATCHING
-/* 28 of 117 words differ: 28 words (13 reg-only): retail loads timer/verts/objValue/polys in source order and keeps timer in s7, mat/mode in s6/s5; ours s5, s7/s6 and polys load earlier; tried decl reorder, merged FT3 condition (53). Header gap: polys u8 * needs per-kind casts (header_gaps.tsv) */
 void fldDrawObjPrims(fldMapObj_t *obj, void *mat, s32 mode, s32 a4, s32 a5)
 {
     fldDrawObjPrimsWork_t *prims;
@@ -618,14 +616,14 @@ void fldDrawObjPrims(fldMapObj_t *obj, void *mat, s32 mode, s32 a4, s32 a5)
     s32 count;
 
     prims = obj->prims;
-    count = prims->timer;
-    verts = prims->verts;
     objValue = prims->objValue;
-    poly = prims->polys;
-    if (count == 0)
-        return;
     n = prims->timer;
+    poly = prims->polys;
+    verts = prims->verts;
+    if (n == 0)
+        return;
     skip = a4 == 3 && a5 == 0x14;
+    count = n;
     while (n != 0) {
         switch (poly[3] & 0xFD) {
         case 0x2C:
@@ -635,11 +633,14 @@ void fldDrawObjPrims(fldMapObj_t *obj, void *mat, s32 mode, s32 a4, s32 a5)
             break;
         case 0x24:
             if (fldLocation.mapFloor != 13)
-                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
-            else if (!skip)
-                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
-            else if (count - 1 != n && count - 2 != n && count - 3 != n)
-                cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+                goto drawFT3;
+            if (!skip)
+                goto drawFT3;
+            if ((u32)n == (u32)count - 1 || (u32)n == (u32)count - 2 || (u32)n == (u32)count - 3)
+                goto nextFT3;
+        drawFT3:
+            cmbDrawObjPolyFT3((cmbDrawObjPolyFT3Work_t *)poly, verts, objValue, fldPrimPtr, 1, mode, mat, obj);
+        nextFT3:
             n--;
             poly += 24;
             break;
@@ -656,9 +657,6 @@ void fldDrawObjPrims(fldMapObj_t *obj, void *mat, s32 mode, s32 a4, s32 a5)
         }
     }
 }
-#else
-INCLUDE_ASM(fldDrawObjPrims);
-#endif
 
 void fldDrawObjPrimsNop(void)
 {
