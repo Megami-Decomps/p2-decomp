@@ -867,7 +867,7 @@ s32 movQueryStream(SceMpeg *a1, movReadStreamWork_t *a2, SceInt32 *a3, SceInt32 
 }
 
 #ifdef NON_MATCHING
-/* Shared asm strings must remain; named arrays plus fixed-size memcpy change strcpy's instruction scheduling. */
+/* only data relocations differ (14 words): prefixes and the semaphore name are shared with asm; using named arrays changes the inlined strcpy schedule */
 s32 movInitIo(movReadStreamWork_t *file, u8 *path)
 {
     SceUID sema;
