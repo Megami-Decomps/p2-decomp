@@ -113,6 +113,31 @@ static inline __attribute__((always_inline)) void dbgDungeonText(const char *tex
         c = *++text;
     } while (c != 0);
 }
+/* These fields advance the cursor before drawing each tile, including spaces. */
+static inline __attribute__((always_inline)) void dbgBgmVoiceDrawValue(const char *text, f32 x, f32 y, drawCmdCreateSpriteRecWork_t *glyph)
+{
+    f32 u = 0.0f;
+    f32 v = 0.0f;
+    s32 c = *text;
+
+    while (c != '\0') {
+        if (c == ' ') {
+            u = 0.0f;
+            v = 0.0f;
+        } else {
+            dbgDungeonGlyphUv(c, &u, &v);
+        }
+        glyph->picture = 5;
+        glyph->clut = 1;
+        glyph->u = u;
+        glyph->v = v;
+        glyph->w = 8.0f;
+        glyph->h = 8.0f;
+        x += 8.0f;
+        drawCmdCreateSpriteRec(glyph, 0xFFFFFFFF, x, y);
+        c = *++text;
+    }
+}
 static inline void dbgDungeonHex(char text[4], u32 num)
 {
     s32 digit;
@@ -292,7 +317,97 @@ INCLUDE_ASM(dbgEditorUpdate);
 INCLUDE_ASM(dbgLoadMenuPicture);
 INCLUDE_ASM(dbgMenuInit);
 INCLUDE_ASM(drawLoadPictureFileRetry);
+
+#ifdef NON_MATCHING
+/* Glyph-loop layout and register scheduling differ; external float pool (1517 positional words off, 1526 vs 1500 words). */
+void dbgBgmVoiceUpdate(void)
+{
+    char text[4];
+    drawCmdCreateSpriteRecWork_t glyph;
+    s32 active = D_08CE35C4;
+    s32 mode;
+    s32 count = 144;
+    s32 step;
+    const char *name;
+
+    switch (active) {
+    case 1:
+        mode = D_08CE35C0;
+        if (mode != 0 && mode != active) {
+            count = 312;
+        }
+        step = sysPadCheckHeld(0x200) ? 16 : 1;
+        if (sysPadCheckTrigger(0x2000)) {
+            if (D_08CE35C0 == 0) {
+                sndStopStream(0);
+                sndWaitStream(0);
+                sndStreamRequestWait(dbgMenuValue, 0, 0x8000);
+            } else if (D_08CE35C0 == 1) {
+                sndStopStream(0);
+                sndWaitStream(0);
+                sndStreamRequestWait(count + dbgMenuValue, 0, 0x8000);
+            } else {
+                sndStopStream(1);
+                sndWaitStream(1);
+                sndPlayBgmDefault(dbgMenuValue, 1);
+            }
+        } else if (sysPadCheckTrigger(0x4000)) {
+            D_08CE35C4 = 0;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            dbgMenuValue -= step;
+            if ((s32)dbgMenuValue < 0) {
+                dbgMenuValue = count - 1;
+            }
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            dbgMenuValue += step;
+            if ((s32)dbgMenuValue > count - 1) {
+                dbgMenuValue = 0;
+            }
+        }
+
+        mode = D_08CE35C0;
+        if (mode == 0) {
+            name = dbgBgmNameTable[dbgMenuValue];
+        } else if (mode == 1) {
+            name = dbgBgmArrangeNameTable[dbgMenuValue];
+        } else {
+            name = dbgVoiceNameTable[dbgMenuValue];
+        }
+        dbgDungeonText(lit_SNO_08c16154, 204.0f, 116.0f, 0, &glyph);
+        dbgDungeonText(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
+        dbgDungeonHex(text, dbgMenuValue);
+        dbgBgmVoiceDrawValue(text, 228.0f, 132.0f, &glyph);
+        dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
+        dbgBgmVoiceDrawValue(name, 220.0f, 140.0f, &glyph);
+        break;
+
+    case 0:
+        if (sysPadCheckTrigger(0x2000)) {
+            D_08CE35C4 = 1;
+            dbgMenuValue = 0;
+        } else if (sysPadCheckTrigger(0x4000)) {
+            dbgMenuActive[0] = 0;
+            sndFadeEventSound(0x3167, 0, 180);
+        } else if (sysPadCheckTriggerBits(0x10)) {
+            if (--D_08CE35C0 < 0) {
+                D_08CE35C0 = 2;
+            }
+        } else if (sysPadCheckTriggerBits(0x40)) {
+            mode = ++D_08CE35C0;
+            D_08CE35C0 = mode < 3 ? mode : 0;
+        }
+
+        dbgDungeonText(lit_SBGMORG_08c1612c, 204.0f, 116.0f, 0, &glyph);
+        dbgDungeonText(lit_SBGMARG_08c16138, 204.0f, 124.0f, 0, &glyph);
+        dbgDungeonText(lit_SVOICE_08c16144, 204.0f, 132.0f, 0, &glyph);
+        dbgDungeonText(lit_SSym_08c16150, 196.0f, 116 + D_08CE35C0 * 8, 0, &glyph);
+        break;
+    }
+}
+#else
 INCLUDE_ASM(dbgBgmVoiceUpdate);
+#endif
+
 static inline __attribute__((always_inline)) void dbgCharViewDrawHex(char *text, u32 value, f32 x, f32 y)
 {
     text[0] = (value >> 8) & 0xf;
