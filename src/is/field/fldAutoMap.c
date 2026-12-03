@@ -162,31 +162,26 @@ static inline __attribute__((always_inline)) s32 menuAreaMapOverride(s32 x, s32 
     return -1;
 }
 
-#ifdef NON_MATCHING
-/* 10 of 34 words differ: nonmatch 10: retail walks an s32 *alpha pointer (start markers[0].alpha, end &dbgEditorMoveCharaValueB, x/y at -8/-4, first alpha stored before the loop); array index loop gives IV at markers+0x30 end markers+0xA0; pointer-walk draft was 24 off */
 void menuResetWinModes(void)
 {
-    s32 i;
+    menuAreaMarker_t *marker;
 
     memset(&menuWinModes, 0, sizeof(menuWinModes));
     menuWinModes.slide = 146;
-    menuWinModes.markShown = 0;
-    menuResetWinModesCountB = 0;
     menuWinModes.open = 0;
     menuWinModes.field_10 = 0;
-    i = 0;
+    menuWinModes.markShown = 0;
+    menuResetWinModesCountB = 0;
+    marker = menuWinModes.markers;
     do {
-        menuWinModes.markers[i].x = 0;
-        menuWinModes.markers[i].y = 0;
-        menuWinModes.markers[i].alpha = 0;
-        i++;
-    } while (i != 7);
+        marker->alpha = 0;
+        marker->x = 0;
+        marker->y = 0;
+        marker++;
+    } while (marker != &menuWinModes.markers[7]);
     menuResetWinModesFlagE = 0;
     menuResetWinModesFlagD = 0;
 }
-#else
-INCLUDE_ASM(menuResetWinModes);
-#endif
 
 s32 menuGetWinMode(void)
 {
