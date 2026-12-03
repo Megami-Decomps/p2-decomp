@@ -976,13 +976,15 @@ typedef struct qstDeletePhaseWork_t {
     s32 cur_rec;  /* 0x308 index into rec, read by 218 functions */
     qstPhaseBackup_t rec[64];  /* 0x30c */
     qstPhaseBackup_t editRec;  /* 0x13ba0c edit copy of one rec, committed by 08a32148 */
-    union {  /* 0x1408e8 name buffer: bytes, also copied as words */
-        u8 qstGetSpeakerBufBuf[0x20];
-        u32 field_1408e8w[8];
+    union {  /* 0x1408e8: input editor copies the entire 0x100-byte buffer */
+        u8 qstGetSpeakerBufBuf[0x100];
+        struct {
+            u32 field_1408e8w[8];
+            u8 unused[0xd8];
+            u16 sceneEditMsgValue[2];  /* 2fn w */
+            u8 sceneEditMsgValueUnused[0x4];
+        };
     };
-    u8 unused[0xd8];
-    u16 sceneEditMsgValue[2];  /* 2fn w */
-    u8 sceneEditMsgValueUnused[0x4];
     u8 textBufBuf[4];  /* 4fn rw also +1:1,+2:1,+3:1 */
     u8 textBufBufUnused[0x10];
     u8 pad_1409fc[0x7e0];

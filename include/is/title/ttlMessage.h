@@ -16,7 +16,7 @@ void ttlNameEntryConfirm(void);
 void ttlMessageSetKeyText(u8 *a1, s32 a2);
 void ttlMessageUpdateInput(void);
 void ttlMessageEnd(void);
-s32 ttlMessageRun(s32, char *);
+s32 ttlMessageRun(s32 mode, u8 *text, s32 a3, s32 a4, s32 a5);
 s32 ttlRunMessageFaded(void);
 s32 ttlNameEntryRun(void);
 void ttlMessageDraw(void);

@@ -26,6 +26,7 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlMessage.h"
 
 static inline __attribute__((always_inline)) void qstPictureSelectHelp(s32 textId)
 {
@@ -955,7 +956,151 @@ void qstMsgInputInit(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 514 words differ (765 vs 771 total): block layout, register allocation and scheduling of inline text copies */
+void qstMsgInputUpdate(void)
+{
+    qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+    qstNpc_t *npc = &phase->npc[qstNpcTop + qstNpcCursor];
+
+    qstClearHelpBarShown();
+    if (qstButtonCursor == 0) {
+        u8 *message;
+
+        if (qstPrevScreen == 11 && npc->msgType == 0) {
+            const u8 *glyph;
+            s32 i;
+
+            memset(work1411E8Ptr->qstGetSpeakerBufBuf, 0xFF, 0x100);
+            for (glyph = npc->message, i = 0; i < 0x34; glyph += 2, i += 2) {
+                u8 hi = glyph[0];
+                u8 lo = glyph[1];
+
+                if ((hi ^ 0xFF) == 0) {
+                    if (lo == 0xFF)
+                        break;
+                    if (lo == 3) {
+                        i += 2;
+                        break;
+                    }
+                }
+                work1411E8Ptr->qstGetSpeakerBufBuf[i] = hi;
+                work1411E8Ptr->qstGetSpeakerBufBuf[i + 1] = lo;
+            }
+            message = npc->message;
+            memcpy(qstMsgBody, message + i, 0x100 - i);
+        } else {
+            s32 category;
+            s32 nameIndex;
+            s32 pictureId;
+
+            message = npc->message;
+            memset(work1411E8Ptr->qstGetSpeakerBufBuf, 0xFF, 0x100);
+            memset(message, 0xFF, 0x100);
+            memset(qstMsgBody, 0xFF, 0x100);
+            pictureId = qstPrevScreen == 11 ? npc->picture : qstPickedPictureId;
+            if (qstFindPicture(pictureId, &category, &nameIndex)) {
+                const u8 *name = NULL;
+                s32 i;
+
+                switch (category) {
+                case 1:
+                    name = qstNameListDemon[nameIndex];
+                    break;
+                case 2:
+                    name = qstNameListOther[nameIndex];
+                    break;
+                case 0:
+                    name = qstNameListHuman[nameIndex];
+                    break;
+                }
+                if (name != NULL) {
+                    for (i = 0; i < 0x100; i++, name++) {
+                        u8 ch = name[0];
+                        if (ch == 0xFF && name[1] == ch)
+                            break;
+                        work1411E8Ptr->qstGetSpeakerBufBuf[i] = ch;
+                    }
+                }
+            }
+        }
+
+        memset(qstMsgInputSaveBuf, -1, 0x100);
+        memset(qstMsgInputUpdateBuf, -1, 0x100);
+        memcpy(qstMsgInputSaveBuf, work1411E8Ptr->qstGetSpeakerBufBuf, 0x100);
+        memcpy(qstMsgInputUpdateBuf, qstMsgBody, 0x100);
+
+        for (;;) {
+            u8 *glyph;
+            s32 i;
+
+            qstEditorMainFlagC[0] = 1;
+            if (ttlMessageRun(13, work1411E8Ptr->qstGetSpeakerBufBuf, 0, 0, 0)) {
+                qstMsgTypeNextSub = 1;
+                memcpy(work1411E8Ptr->qstGetSpeakerBufBuf, qstMsgInputSaveBuf, 0x100);
+                return;
+            }
+            if (ttlMessageRun(11, qstMsgBody, 0, 0, 0)) {
+                memcpy(qstMsgBody, qstMsgInputUpdateBuf, 0x100);
+                continue;
+            }
+
+            for (glyph = message, i = 0; i < 0x34; glyph += 2, i += 2) {
+                u8 hi = work1411E8Ptr->qstGetSpeakerBufBuf[i];
+                u8 lo = work1411E8Ptr->qstGetSpeakerBufBuf[i + 1];
+
+                if ((hi ^ 0xFF) == 0) {
+                    if (lo == 0xFF)
+                        break;
+                    if (lo == 3) {
+                        i += 2;
+                        break;
+                    }
+                }
+                glyph[0] = hi;
+                glyph[1] = lo;
+            }
+            message[i] = 0xFF;
+            message[i + 1] = 3;
+            i += 2;
+            memcpy(message + i, qstMsgBody, 0x100 - i);
+            break;
+        }
+    } else {
+        u8 *message = npc->message;
+
+        if (qstPrevScreen == 11 && npc->msgType != 0) {
+            memcpy(qstMsgBody, message, 0x100);
+        } else {
+            memset(message, 0xFF, 0x100);
+            memset(qstMsgBody, 0xFF, 0x100);
+        }
+        memset(qstMsgInputSaveBuf, -1, 0x100);
+        memcpy(qstMsgInputSaveBuf, qstMsgBody, 0x100);
+        qstEditorMainFlagC[0] = 1;
+        if (ttlMessageRun(12, qstMsgBody, 0, 0, 0)) {
+            memcpy(qstMsgBody, qstMsgInputSaveBuf, 0x100);
+            qstMsgTypeNextSub = 1;
+            return;
+        }
+        memcpy(message, qstMsgBody, 0x100);
+    }
+
+    if (qstMsgReturnFlag != 1 && qstPrevScreen != 11) {
+        qstNextScreen = 9;
+        npc->msgType = qstButtonCursor;
+        npc->used = qstNpcTop + qstNpcCursor + 2;
+        npc->picture = qstPickedPictureId;
+    } else {
+        qstNextScreen = 11;
+        npc->msgType = qstButtonCursor;
+        qstMsgReturnFlag = 0;
+    }
+}
+#else
 INCLUDE_ASM(qstMsgInputUpdate);
+#endif
+
 INCLUDE_ASM(qstEventUpdate);
 INCLUDE_ASM(qstEventRunWidgets);
 INCLUDE_ASM(qstEventSelectInit);
