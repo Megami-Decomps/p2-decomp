@@ -1,10 +1,14 @@
 #include "common.h"
+#include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "dungeon/cmbMap.h"
+#include "encount/encRoll.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -18,7 +22,10 @@
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
 #include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
 #include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -1243,19 +1250,16 @@ void fldMapViewDraw(void)
 }
 
 #ifdef NON_MATCHING
-/* 149 of 158 words differ: no gap now; size 157 vs 158, early-return/branch order differs (first draft, not tuned); fldTexAnimApply is returned by Hex-Rays (result tail) */
-s32 fldDraw(void)
+/* 57 of 158 words differ: branch layout and scheduling. */
+void fldDraw(void)
 {
     ScePspFMatrix4 saved;
     GuVertexCV16 v[3];
-    s32 result;
 
-    result = menuGetBgOn();
-    if (result)
-        return result;
-    result = menuGetWinMode();
-    if (result == 2)
-        return result;
+    if (menuGetBgOn())
+        return;
+    if (menuGetWinMode() == 2)
+        return;
     saved = sysGuProjMatrix;
     if (fldLocation.map == 12 || fldLocation.map == 40 || fldLocation.map == 42 || fldLocation.map == 43
         || fldLocation.map == 44)
@@ -1284,15 +1288,12 @@ s32 fldDraw(void)
     }
     if (fldLoadMapValueF[0])
         fldDngEfctDraw((s32)&fldWarpFadeParams[fldWarpFadeIndex]);
-    result = cmbRunMemberScriptFlagB[0];
-    if (!result) {
-        if (!(fldLoadMapValueE && cmbPlayerBusy[0]))
-            fldTexAnimStep();
-        result = fldLoadMapValueE;
-        if (!fldLoadMapValueE || !cmbPlayerBusy[0])
-            fldTexAnimApply();
-    }
-    return result;
+    if (cmbRunMemberScriptFlagB[0])
+        return;
+    if (!fldLoadMapValueE || !cmbPlayerBusy[0])
+        fldTexAnimStep();
+    if (!cmbRunMemberScriptFlagB[0] && (!fldLoadMapValueE || !cmbPlayerBusy[0]))
+        fldTexAnimApply();
 }
 #else
 INCLUDE_ASM(fldDraw);
@@ -1306,7 +1307,7 @@ INCLUDE_ASM(fldPlayMapBgm);
 INCLUDE_ASM(fldUpdateSceneInit);
 
 #ifdef NON_MATCHING
-/* 139 of 144 words differ: no gap now; function epilogue/early-exit placement differs (target puts the bg-on return epilogue first with a nop); nested and early-return forms tried */
+/* 142 of 144 words differ: early-exit layout; the retail tail call sets unused arguments to cmbSetRoomName. */
 void fldUpdateScene(void)
 {
     s32 cell;
@@ -1340,7 +1341,7 @@ void fldUpdateScene(void)
                     fldWarpCount[0] = 0;
                 }
             }
-            cmbSetRoomName((s32)&fldMapNameBuf[fldWarpFadeIndex]);
+            cmbSetRoomName();
         }
     }
 }
@@ -1973,7 +1974,413 @@ INCLUDE_ASM(fldPlayerInput);
 
 INCLUDE_ASM(cmbUpdatePlayerMove);
 INCLUDE_ASM(cmbUpdatePlayerFrame);
+
+#ifdef NON_MATCHING
+/* branch layout, register allocation and scheduling (719 words differ; 773 vs 782 words) */
+void sysModeFieldInit(s32 mode)
+{
+    enum { MAP_SCRIPT_OFFSET = 0x80000 };
+    fldLocation_t *loc = &fldLocation;
+    sysGameWork_t *game = &sysGameWork;
+    fldGroupWork_t *group;
+    s32 map;
+    u32 bgm;
+
+    cmbPlayerMarkOn = 0;
+    cmbLastProcTile = 0;
+    cmbClearExitEvent();
+    drawFreeScenePictures();
+    evtWorkAllocMes();
+    evtMesClearChars();
+    evtResetPartyPanelDelay();
+    group = (void *)sysMemZalloc(sizeof(*group));
+    fldMapWorkPtr = group;
+    fldInitGroupWork(group, NULL, 0, 320, 256);
+    cmbEventReq = 0;
+    fldLoadMap(0);
+    sysFlushPendingFrames();
+    if (loc->id >= 0) {
+        cmbSaveMesArg();
+        cmbLoadScript((u8 *)fldMapHdr + MAP_SCRIPT_OFFSET, loc->id, 1, 0);
+    }
+    fldReloadQuestFloor();
+    map = loc->map;
+    if (!loc->sndEventSoundOn) {
+        if (map < 0 || map >= 45)
+            map = 0;
+        if (map == 4) {
+            if (game->flags[0] & 0x20000000)
+                bgm = 0x33;
+            else
+                bgm = fldMapBgmTable[map];
+        } else if (map == 5) {
+            if (game->flags[8] & 0x40000000)
+                bgm = 0x34;
+            else
+                bgm = fldMapBgmTable[map];
+        } else {
+            if (map == 0 && (game->flags[24] & 0x400)) {
+                sndPlayBgmDefault(0x10, 0);
+                goto startAmbient;
+            }
+            bgm = fldMapBgmTable[map];
+        }
+        sndPlayBgmDefault(bgm, 0);
+startAmbient:
+        if (loc->map == 12)
+            sndPlaySe(0x20, 12);
+    } else {
+        fldPlayMapBgm(0);
+    }
+    if (!loc->sndEventSoundOn) {
+        fldWaitFrames(1);
+        loc->field_24 = 0;
+        drawFadeInBlack(16);
+        do {
+            fldWaitFrames(1);
+        } while (drawFadeGetState() != 0);
+    } else {
+        loc->field_24 = 0;
+    }
+    fldMarkPlayerCell();
+    if (fldLoadMapValueE && !cmbPlayerBusy[0]) {
+        sndPlaySe(0x20, 12);
+        sndPlaySe(0x20, 13);
+    }
+    if (loc->id >= 0) {
+        void *script = (u8 *)fldMapHdr + MAP_SCRIPT_OFFSET;
+
+        cmbStartScript(script, 0);
+        loc->id = -1;
+    }
+    sysCallbackAdd(fldDraw, 0);
+    menuResetWork();
+    if (!loc->sndEventSoundOn) {
+        menuSetPartyMoveStatusMode(1);
+        menuSetWinMode(2, 1);
+        menuPlaceNameSetMode(3);
+    }
+
+    while (cmbExitPending != -1) {
+        if (cmbEventReq) {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            if (loc->field_247c != -1) {
+                fldLoadQuest(loc->field_247c);
+                loc->field_23f0 = 0;
+                if (!fldCheckQuestReturn()) {
+                    fldStartQuest(loc->field_247c);
+                    loc->field_10b0 = fldLoadMapWait;
+                    loc->field_10ac = 0x2E3;
+                    loc->sysModeRequest = 0;
+                    cmbEventReq = 0;
+                } else {
+                    fldStartQuest(loc->field_247c);
+                    cmbEventReq = 0;
+                }
+            } else {
+                qstExitQuest(1);
+                fldFreeStartEvent();
+                cmpExitCode = 0;
+            }
+            break;
+        }
+        if (fldSetupFloorFlagB) {
+            fldSetupFloorFlagB = 0;
+            cmbRunExit(&cmbSavedExit, 2);
+            continue;
+        }
+        if (cmbUpdatePlayerMove())
+            break;
+        switch (cmbExitPending) {
+        case -1:
+            goto cleanup;
+        case 1: {
+            s32 z = fldInitPlayerValueB.camOffset[2];
+            s32 x = fldInitPlayerValueB.camOffset[0];
+            s32 y = fldInitPlayerValueB.camOffset[1];
+            s32 playerDir = cmbPlayerSprPos.fldPlayerDir;
+            s32 encCount = loc->encCount;
+            u32 fieldMap = loc->map;
+            u32 floor = loc->floor;
+            s32 tileX = loc->x;
+            s32 tileY = loc->y;
+            s32 valueH = loc->field_18;
+            u32 dir = loc->dir;
+
+            game->playerDir = playerDir;
+            game->encCount = encCount;
+            game->locMap = fieldMap;
+            game->locFloor = floor;
+            game->locX = tileX;
+            game->locY = tileY;
+            game->playerX = x;
+            game->playerY = y;
+            game->playerZ = z;
+            game->saveLocationValueH = valueH;
+            game->locDir = dir;
+            loc->field_c = x;
+            loc->field_10 = y;
+            loc->field_14 = z;
+            game->modeId = 0;
+            menuSetWinMode(3, 0);
+            menuPlaceNameSetMode(2);
+            cmpStart();
+campFrame:
+            if (!cmbPlayerBusy[0]) {
+campIdleFrame:
+                btlWaitOneFrame(0);
+                btlUpdatePadKeyState();
+                menuWinUpdateAll();
+                if (menuCheckFirstWinActive())
+                    goto campFrame;
+            } else {
+                do {
+                    fldUpdateWarpFade(&fldWarpFadeRecs[fldWarpFadeIndex]);
+                    btlWaitOneFrame(0);
+                    btlUpdatePadKeyState();
+                    menuWinUpdateAll();
+                    if (!menuCheckFirstWinActive())
+                        goto finishCamp;
+                } while (cmbPlayerBusy[0]);
+                goto campIdleFrame;
+            }
+finishCamp:
+            menuSetPartyMoveStatusMode(1);
+            menuSetWinMode(2, 1);
+            menuPlaceNameSetMode(3);
+            menuCheckFirstWinActiveProc();
+            if (cmpExitCode == 1) {
+                loc->sysModeRequest = -4;
+                cmbExitPending = -1;
+                cmpExitCode = 0;
+            } else if (cmpExitCode == 2) {
+                loc->sysModeRequest = 4;
+                cmbExitPending = -1;
+                fldFreeStartEventProc();
+                cmpExitCode = 0;
+            } else {
+                cmbPlayerBusy[0] = 0;
+                cmbExitPending = 0;
+                cmbSetMapBitNop(game->ambientSe, -1);
+            }
+            continue;
+        }
+        case 2: {
+            s32 z = fldInitPlayerValueB.camOffset[2];
+            s32 x = fldInitPlayerValueB.camOffset[0];
+            s32 y = fldInitPlayerValueB.camOffset[1];
+
+            loc->field_14 = z;
+            loc->field_c = x;
+            loc->field_10 = y;
+            menuSetPartyMoveStatusMode(3);
+            menuPlaceNameSetMode(4);
+            fldStartEditPos();
+editFrame:
+            if (!cmbPlayerBusy[0]) {
+editIdleFrame:
+                btlWaitOneFrame(0);
+                btlUpdatePadKeyState();
+                menuWinUpdateAll();
+                if (menuGetWinMode() == 2)
+                    goto editFrame;
+            } else {
+                do {
+                    fldUpdateWarpFade(&fldWarpFadeRecs[fldWarpFadeIndex]);
+                    btlWaitOneFrame(0);
+                    btlUpdatePadKeyState();
+                    menuWinUpdateAll();
+                    if (menuGetWinMode() != 2)
+                        goto finishEdit;
+                } while (cmbPlayerBusy[0]);
+                goto editIdleFrame;
+            }
+finishEdit:
+            menuSetPartyMoveStatusMode(2);
+            menuSetWinMode(2, 1);
+            menuPlaceNameSetMode(3);
+            cmbExitPending = 0;
+            cmbSetMapBitNop(game->ambientSe, -1);
+            continue;
+        }
+        default:
+            break;
+        }
+
+        if (!cmbScriptState) {
+            s16 step = encStepRate[0];
+            s32 count;
+            s32 flagId;
+            const s32 *flagCursor;
+
+            count = game->tickSteps + step;
+            game->tickSteps = count;
+            if (count >= 0x100) {
+                game->tickSteps = count - 0x100;
+                game->fieldStepTicks += 2;
+            }
+            count = game->spRegenSteps + step;
+            game->spRegenSteps = count;
+            if (count >= 0x300) {
+                game->spRegenSteps = count - 0x300;
+                cmbRegenPartySp();
+            }
+            count = game->poisonSteps + step;
+            game->poisonSteps = count;
+            if (count >= 0x800) {
+                game->poisonSteps = count - 0x800;
+                cmbUpdatePoison();
+            }
+            for (flagId = sysModeFieldInitValueB, flagCursor = sysModeFieldInitTable;
+                 flagId != -1; flagId = *flagCursor++) {
+                s32 wordIndex = flagId / 32;
+                u32 mask = 1U << (flagId & 31);
+                u32 flags = game->flags[wordIndex];
+
+                if (flags & mask) {
+                    count = game->flagClearSteps + step;
+                    game->flagClearSteps = count;
+                    if (count > 0x2FFFF) {
+                        game->flags[wordIndex] = flags & ~mask;
+                        game->flagClearSteps = 0;
+                    }
+                }
+            }
+            if ((game->flags[2] & 0x01000000) || (game->flags[2] & 0x08000000)) {
+                count = game->avoidSteps + step;
+                game->avoidSteps = count;
+                if (count > 0xFFFF) {
+                    game->avoidSteps = 0;
+                    fldEndEncAvoid();
+                    game->flags[2] &= ~0x09000000;
+                }
+            }
+            if ((game->flags[43] & 0x40000000) || (s32)game->flags[43] < 0) {
+                count = game->rateSteps + step;
+                game->rateSteps = count;
+                if (count > 0xFFFF) {
+                    game->rateSteps = 0;
+                    fldEndEncRate();
+                    game->flags[43] &= 0x3FFFFFFF;
+                }
+            }
+            cmbUpdateMemberTimers(step);
+            cmbRefreshAilmentSpr();
+
+            if (!cmbScriptState) {
+                s32 savedCount;
+                s32 questEncounter;
+
+                if (cmbBattleReq[0]) {
+                    savedCount = loc->encCount;
+                    loc->encCount = 0;
+                    if (encCheckStep(0x7FFF) == 1)
+                        goto startBattle;
+                    goto clearBattleRequest;
+                }
+                if (!loc->sndEventSoundOn) {
+                    const u16 *cells = (const void *)((const u8 *)fldMapHdr + fldMapEvents->cellInfo);
+                    s32 tile = loc->x + loc->y * loc->cellWidth;
+
+                    loc->sysBattleArea = (cells[tile] >> 6) & 0x7F;
+                    questEncounter = 0;
+                } else {
+                    fldGetQuestDataWork_t *quest = fldGetQuestData();
+
+                    loc->sysBattleArea = quest->battleArea + 0x4F;
+                    sysSetDifficulty(1);
+                    if ((u32)(loc->map - 0x27) < 2 || loc->map == 0x2B)
+                        fldSetBattleFieldId(6);
+                    else
+                        fldSetBattleFieldId(0x1C);
+                    if (!quest->rate || !quest->battleArea)
+                        goto testExit;
+                    questEncounter = 1;
+                }
+                step = encStepRate[0];
+                if (game->flags[43] & 0x40000000)
+                    step >>= 1;
+                else if ((s32)game->flags[43] < 0)
+                    step *= 2;
+                savedCount = 0;
+                if (questEncounter) {
+                    encForceGroup = -1;
+                    encForceSet = -1;
+                }
+                if (encCheckStep(step) == 1) {
+startBattle: {
+                        void *frame = sysFrameTexBuf;
+
+                        drawResetFadeScaleProc(frame);
+                        loc->field_1120 = cmbPlayerSprPos.cmbPlayerSprDir;
+                        loc->sysModeRequest = 0x1002;
+                        loc->field_10ac = 0x2E2;
+                        loc->field_10b0 = fldPlayEncounterTransitionArg1Arg0;
+                        cmbExitPending = -1;
+                    }
+                }
+clearBattleRequest:
+                if (cmbBattleReq[0]) {
+                    loc->encCount = savedCount;
+                    cmbBattleReq[0] = 0;
+                }
+            }
+testExit:
+            if (cmbExitPending == -1) {
+                s32 dir = cmbPlayerSprPos.fldPlayerDir;
+                s32 z = fldInitPlayerValueB.camOffset[2];
+                s32 x = fldInitPlayerValueB.camOffset[0];
+                s32 y = fldInitPlayerValueB.camOffset[1];
+
+                loc->field_14 = z;
+                loc->field_23ec = dir;
+                loc->field_c = x;
+                loc->field_10 = y;
+                loc->field_48 = dir;
+                sndFadeOutPreNop();
+                sysModeFieldFlag[0] = 0;
+                fldWaitFrames(3);
+                break;
+            }
+        }
+        evtUpdatePartyPanel();
+        fldUpdateScene();
+        if (cmbPlayerBusy[0])
+            fldUpdateWarpFade(&fldWarpFadeRecs[fldWarpFadeIndex]);
+        btlWaitOneFrame(0);
+        btlUpdatePadKeyState();
+        if (cmbExitPending != -1 && !cmbScriptState && loc->fldTimerRunning &&
+            !loc->field_10d0 && !loc->fldTimerFrames) {
+            void *frame = sysFrameTexBuf;
+
+            drawResetFadeScaleProc(frame);
+            loc->field_116a = 0x8D;
+            btlSetCmdWindowCursorNopCRun();
+            cmbExitPending = -1;
+        }
+    }
+
+cleanup:
+    if (loc->map != 12)
+        sndStopSe(0x20, 14);
+    if (!drawGetFadeBusy()) {
+        drawFadeOutBlack(16);
+        drawFadeWait();
+    }
+    sndStopSe(0x20, 12);
+    sndStopSe(0x20, 13);
+    evtWorkFreeMes();
+    sysCallbackRemove(fldDraw);
+    menuSetPartyMoveStatusMode(0);
+    menuSetWinMode(3, 1);
+    menuPlaceNameSetMode(2);
+    drawFreeScenePictures();
+    menuResetWork();
+}
+#else
 INCLUDE_ASM(sysModeFieldInit);
+#endif
 
 void dbgMenuUpdateProc(void)
 {

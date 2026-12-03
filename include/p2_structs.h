@@ -1115,7 +1115,7 @@ typedef struct sysGameWork_tag {
     u32 playerY; /* 0x283c 3fn r/w EP 0x3840 */
     u32 playerZ; /* 0x2840 3fn r/w EP 0x3844 */
     u32 saveLocationValueH; /* 0x2844 3fn r/w EP 0x3848 */
-    struct dbgDungeonViewUpdateValueB_tag * locDir; /* 0x2848 3fn r/w EP 0x384c */
+    u32 locDir; /* 0x2848 saved facing, from fldLocation.dir */
     u32 playerDir; /* 0x284c 3fn r/w EP 0x3850 */
     u32 encCount; /* 0x2850 3fn r/w EP 0x3854 */
     u32 tickSteps; /* 0x2854 3fn r/rw/w */
@@ -1166,7 +1166,15 @@ typedef struct sysGameWork_tag {
         };
         u16 contractIds[3]; /* 0x2e42 indexed in mmpAnalyzeMain */
     };
-    u32 flags[54]; /* 0x2e48 152fn bit array: flags[id >> 5] & 1 << (id & 31) */
+    union {
+        u32 flags[54]; /* 0x2e48 bit array: flags[id >> 5] & 1 << (id & 31) */
+        struct {
+            u32 eventFlags[52];
+            s16 field_2f18;
+            s16 fieldStepTicks; /* 0x2f1a advanced by field steps */
+            u32 field_2f1c;
+        };
+    };
     s16 eventId; /* 0x2f20 index of the place name tables (evtGetCurPlaceName) */
     u8 pad_2f22[2];
     u16 flagsValue; /* 0x2f24 3fn r/w EP 0x403c */

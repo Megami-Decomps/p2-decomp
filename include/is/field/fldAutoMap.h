@@ -70,7 +70,7 @@ void qstWaitWarp(s32 a1, s32 a2);
 void menuShowPlaceName(void);
 s32 menuWinMapRestore(void);
 s32 menuWinUpdateMap(void);
-void fldStartEditPos(s32 a1);
+void fldStartEditPos(void);
 void fldLeaveMap(s32);
 void qstTriggerPosExit(s32 a1, s32 a2);
 void fldDebugWarp(s32 a1, s32 a2);
