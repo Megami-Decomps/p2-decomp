@@ -313,7 +313,196 @@ INCLUDE_ASM(qstDrawTriggerPanel);
 #endif
 
 INCLUDE_ASM(qstDrawNpcCount);
+
+#ifdef NON_MATCHING
+/* Float and local array literal pools, register allocation and digit-loop layout (928 words differ) */
+void qstDrawStartPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small)
+{
+    qstStartPanelLayout_t panels = qstStartPanelLayout2;
+    qstStartPanelLayout_t labels = qstStartPanelLayout;
+    qstPhaseBackup_t *phase;
+    s32 mapSet, room;
+    s16 left, top;
+    u32 borderLayer, textLayer, textAlpha, color;
+    s32 shift;
+    s32 gridX, gridZ, npcCount;
+    s32 coordX, textX, zDigitX;
+    f32 digitY;
+    qstNpc_t *npc;
+    s32 remaining;
+    char *name;
+
+    if (index >= 64) {
+        return;
+    }
+    if (edit) {
+        phase = &work1411E8Ptr->editRec;
+        mapSet = phase->buf[0].headerBytes[1];
+        room = phase->buf[0].roomId;
+    } else {
+        phase = &work1411E8Ptr->rec[index];
+        mapSet = phase->buf[0].headerBytes[1];
+        room = phase->buf[0].roomId;
+    }
+    if (small) {
+        u32 border = qstTriggerAlpha(alpha, 204) | 0x1E1AB9;
+        u32 fill;
+        u32 panelColor;
+        borderLayer = layer - 1;
+        left = x;
+        top = y;
+        menuDrawFrame(borderLayer, left, top, 223, 78, border);
+        fill = qstTriggerAlpha(alpha, 127) | 0x1E1AB9;
+        menuDrawRect(layer, left, top, 223, 78, fill, fill, fill, fill);
+        panelColor = qstTriggerAlpha(alpha, 229) | 0xFFFFFF;
+        qstTriggerTiles(panels.tiles, panels.tiles + 6, borderLayer, panelColor, x - 132, y);
+        textAlpha = qstTriggerAlpha(alpha, 255);
+        qstTriggerTiles(labels.tiles, labels.tiles + 6, layer - 2, textAlpha | 0x080A75, x - 132, y);
+        shift = -132;
+    } else {
+        u32 border = qstTriggerAlpha(alpha, 204) | 0x1E1AB9;
+        u32 fill;
+        u32 imageAlpha;
+        borderLayer = layer - 1;
+        left = x;
+        top = y;
+        menuDrawFrame(borderLayer, left, top, 355, 78, border);
+        fill = qstTriggerAlpha(alpha, 127) | 0x1E1AB9;
+        menuDrawRect(layer, left, top, 355, 78, fill, fill, fill, fill);
+        menuDrawFrame(borderLayer, left + 2, top + 2, 130, 74, border);
+        imageAlpha = qstTriggerAlpha(alpha, 229);
+        menuDrawRect(borderLayer, left + 3, top + 3, 129, 73, imageAlpha, imageAlpha, imageAlpha, imageAlpha);
+        if (qstStartImageLoaded != 0) {
+            menuLoadMesPicNopDraw(borderLayer, qstStartImageSlot, x + 3, y + 3,
+                                  qstTriggerAlpha(alpha, 255) | 0xFFFFFF, 1);
+        }
+        qstTriggerTiles(panels.tiles, panels.tiles + 6, borderLayer, imageAlpha | 0xFFFFFF, x, y);
+        textAlpha = qstTriggerAlpha(alpha, 255);
+        qstTriggerTiles(labels.tiles, labels.tiles + 6, layer - 2, textAlpha | 0x080A75, x, y);
+        shift = 0;
+    }
+
+    name = NULL;
+    if (mapSet != 0 && (u32)(mapSet - 39) < 6) {
+        if (room >= 0x2700) {
+            name = qstRoomNameTable[mapSet * 13 + (room & 0xFF) - 38 * 13];
+        } else {
+            name = datGetName(26, mapGetRoomInfo(room & 0x1FF)[12]);
+        }
+    }
+    textX = shift + (s16)x;
+    color = textAlpha | 0xFFFFFF;
+    textLayer = layer - 6;
+    fontDrawStrCenter(name != NULL ? name : qstMesDashes, textX + 273, top + 21, 14, 14, textLayer, color, -1, 255);
+
+    if (phase->buf[0].roomId & 0x8000) {
+        gridX = phase->buf[0].x;
+        gridZ = phase->buf[0].z;
+    } else {
+        gridX = phase->buf[0].x / 100;
+        gridZ = phase->buf[0].z / -100;
+    }
+    coordX = shift + x;
+    digitY = (f32)(y + 43);
+    qstTriggerDigits(gridX, coordX + 213, digitY, textLayer, color);
+    drawCmdCreateSprite(45, textLayer, color, 80.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 219), digitY);
+    if (gridZ >= 100) {
+        zDigitX = coordX + 241;
+    } else if (gridZ >= 10) {
+        zDigitX = coordX + 233;
+    } else {
+        zDigitX = coordX + 225;
+    }
+    if (gridZ == 0) {
+        drawCmdCreateSprite(45, textLayer, color, 0.0f, 0.0f, 8.0f, 12.0f, (f32)zDigitX, digitY);
+    } else {
+        while (gridZ >= 10) {
+            s32 next = gridZ / 10;
+            drawCmdCreateSprite(45, textLayer, color, (f32)((gridZ % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)zDigitX, digitY);
+            gridZ = next;
+            zDigitX -= 8;
+        }
+        if (gridZ != 0) {
+            drawCmdCreateSprite(45, textLayer, color, (f32)(gridZ * 8), 0.0f, 8.0f, 12.0f, (f32)zDigitX, digitY);
+        }
+    }
+
+    npc = phase->npc;
+    remaining = 32;
+    npcCount = 0;
+    do {
+        npcCount += npc->used != 0;
+        npc++;
+    } while (--remaining != 0);
+    {
+        s32 digitX = coordX + 316;
+        if (npcCount == 0) {
+            goto drawFinalCountDigit;
+        }
+        if (npcCount >= 10) {
+            do {
+                s32 next = npcCount / 10;
+                drawCmdCreateSprite(45, textLayer, color, (f32)((npcCount % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+                npcCount = next;
+                digitX -= 8;
+                if (npcCount < 10) {
+                    break;
+                }
+                next = npcCount / 10;
+                drawCmdCreateSprite(45, textLayer, color, (f32)((npcCount % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+                npcCount = next;
+                digitX -= 8;
+            } while (npcCount >= 10);
+        }
+        if (npcCount != 0) {
+drawFinalCountDigit:
+            drawCmdCreateSprite(45, textLayer, color, (f32)(npcCount * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+        }
+    }
+    drawCmdCreateSprite(45, textLayer, color, 128.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 322), digitY);
+    drawCmdCreateSprite(45, textLayer, color, 16.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 336), digitY);
+    drawCmdCreateSprite(45, textLayer, color, 24.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 328), digitY);
+
+    if (phase->buf[1].roomId) {
+        s32 rank;
+        s32 first[7];
+        s32 last[7] = { 11, 21, 30, 40, 49, 60, 80 };
+        menuDrawDigit(phase->buf[1].roomId, textLayer, textX + 218, top + 62, color);
+        first[0] = qstPanelFuncTable[0];
+        first[1] = qstPanelFuncTable[1];
+        first[2] = qstPanelFuncTable[2];
+        first[3] = qstPanelFuncTable[3];
+        first[4] = qstPanelFuncTable[4];
+        first[5] = qstPanelFuncTable[5];
+        first[6] = qstPanelFuncTable[6];
+        rank = phase->buf[1].x;
+        if (rank > 0) {
+            s32 lastRank = last[rank - 1];
+            s32 rangeY = y + 62;
+            menuDrawDigitsColor(first[rank - 1], textLayer, coordX + 311, rangeY, color);
+            drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 323), (f32)rangeY);
+            if (phase->buf[1].x != 7) {
+                menuDrawDigitsColor(lastRank, textLayer, coordX + 339, rangeY, color);
+            }
+        } else {
+            f32 rangeY = (f32)(y + 62);
+            drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 311), rangeY);
+            drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 323), rangeY);
+            drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 335), rangeY);
+        }
+    } else {
+        f32 rangeY;
+        fontDrawMesStr(qstMesFloorNone, textX + 208, top + 61, 14, 14, textLayer, color, -1, 2);
+        rangeY = (f32)(y + 62);
+        drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 311), rangeY);
+        drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 323), rangeY);
+        drawCmdCreateSprite(45, textLayer, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(coordX + 335), rangeY);
+    }
+}
+#else
 INCLUDE_ASM(qstDrawStartPanel);
+#endif
+
 INCLUDE_ASM(qstDrawPhasePanels);
 INCLUDE_ASM(qstDrawPhaseTitle);
 INCLUDE_ASM(qstDrawEventSummary);

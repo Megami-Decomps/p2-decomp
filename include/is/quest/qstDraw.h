@@ -119,8 +119,12 @@ typedef struct {
 extern const qstTriggerPanelLayout_t qstTriggerPanelLayout;
 extern const qstTriggerPanelLayout2_t qstTriggerPanelLayout2;
 extern s32 qstPanelFuncTable[12];
-extern u8 qstStartPanelLayout[168];
-extern u8 qstStartPanelLayout2[552];
+typedef struct {
+    qstTriggerPanelTile_t tiles[6];
+} qstStartPanelLayout_t;
+
+extern const qstStartPanelLayout_t qstStartPanelLayout;
+extern const qstStartPanelLayout_t qstStartPanelLayout2; /* start panel prefix */
 extern s32 qstFloorNames[4];
 extern u8 qstEventSummaryLayout[140];
 extern u8 qstDirNames[32];
