@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| sll/addu (recomputed audio key) | Put the bank check and note-off sequence in a small inline helper that takes the bank and note separately. Writing the key expression directly in the caller let GCC reuse the key computed before the configuration call; the helper restored the shift and add between the bank check and the semaphore wait. | sndFadeSe |
 | shared byte-latch tail and duplicate `lui` | Give the empty-wallet check its own feedback and latch store before testing the stake cap. GCC merged the identical feedback at a later pass and retained the saved `1` and both latch-address paths; one lexically shared error block needed two new `li` instructions. | bjUpdateBetInput |
 | halfword cursor write in a branch delay slot | Snapshot the first prompt's change flag and the next row before publishing the swap cursor's visual fields. Passing that snapshot to the prompt setter left the row write in the later change branch's delay slot and retained the prompt base for the second setter. | bjUpdateBetInput |
 | `lui` / `sb` around a clear call | A side-effect-only clear wrapper can tail-jump to `memset` without exposing its pointer result. Declaring the wrapper void kept the last byte reset in the call's delay slot and recovered the post-call state-store schedule. | bjUpdateBetInput (`j_memset`) |

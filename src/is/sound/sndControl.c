@@ -1,7 +1,11 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "dungeon/cmbMap.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceSas/sceSas.h"
@@ -9,12 +13,43 @@
 #include "lib/sceSs/sceSsKeyOffByID.h"
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
 #include "lib/sceWave/sceWave.h"
+#include "quest/qstDraw.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline u32 sndFadeVoiceBank(s32 slot)
+{
+    u32 voice = 0;
+
+    if (slot != 0) {
+        if (slot == 2) {
+            voice = 1;
+        } else if (slot == 3) {
+            voice = 2;
+        } else if ((u32)(slot - 4) < 12) {
+            voice = 3;
+        } else if ((u32)(slot - 16) < 16) {
+            voice = 4;
+        }
+    }
+    return voice;
+}
+static inline void sndFadeStopNote(s32 slot, s32 note)
+{
+    if (!sndBankBuf[slot]) {
+        return;
+    }
+    sndNoteKey = note + (slot << 8);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    sceSsNoteOff(sndFadeVoiceBank(slot), 0x40, sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+}
 
 INCLUDE_ASM(sndThreadSndp);
 
@@ -639,152 +674,144 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 329 of 337 words differ: full C, structure follows pseudocode only loosely (merged duplicate bank checks and tail NoteOff); original has sysGetConfig(3) test first and separate no-config path; not tuned */
+/* 274 real diffs: early bank and fade paths recovered; stop/exit merging and scan layout still differ */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
-    s32 key;
-    s32 stopSlot;
-    s32 stopNote;
-    s32 moved;
-    u32 voice;
-    s32 voices;
-    s32 bit;
+    s32 key = (slot << 8) + note;
+    s32 baseSlot;
     s32 target;
+    s32 moved;
+    s32 checkSlot;
+    s32 checkNote;
+    u32 voice;
+    u32 voices;
+    s32 bit;
     s32 cur;
     s32 level;
     s32 levelR;
     s32 scaled;
+    s32 scaledTarget;
+    s32 volume;
+    s32 result;
+    sndSeFade_t *scan;
     sndSeFade_t *fade;
 
-    key = (slot << 8) + note;
-    stopSlot = slot;
-    stopNote = note;
-    moved = slot == 0 && note >= 256;
-    if (moved) {
-        stopSlot = 1;
-        stopNote = note - 256;
-    }
-    if (!sndBankBuf[stopSlot]) {
+    if (sysGetConfig(3) == 0) {
+        if (slot == 0 && note >= 256) {
+            note -= 256;
+            slot = 1;
+        }
+        sndFadeStopNote(slot, note);
         return 0;
     }
+
+    baseSlot = slot == 0;
+    moved = baseSlot & (note >= 256);
+    checkSlot = slot;
+    checkNote = note;
+    if (!moved) {
+        goto checkBank;
+    }
+    checkNote = note - 256;
+    checkSlot = 1;
+checkBank:
+    if (sndBankBuf[checkSlot]) {
+        goto haveBank;
+    }
+failed:
+    result = 0;
+done:
+    return result;
+
+haveBank:
+    sndNoteKey = checkNote + (checkSlot << 8);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voices = sceSsGetVoice(sndFadeVoiceBank(checkSlot), sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+    if (!voices) {
+        goto failed;
+    }
+    scan = sndSeFadeList;
+scanActive:
+    if (scan->step) {
+        if (key == scan->note + (scan->bank << 8)) {
+            goto failed;
+        }
+    }
+    if (++scan != &sndSeFadeList[16]) {
+        goto scanActive;
+    }
+
+    target = vol << 12 >> 7;
+    fade = sndSeFadeList;
+scanFree:
+    if (!fade->step) {
+        goto found;
+    }
+    if (++fade != &sndSeFadeList[16]) {
+        goto scanFree;
+    }
+    goto failed;
+
+found:
+    memset(fade, 0, sizeof(*fade));
+    voice = baseSlot ? 0 : sndFadeVoiceBank(slot);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voices = sceSsGetVoice(voice, key);
+    bit = 0;
+    sceKernelSignalSema(sndSema, 1);
+    do {
+        if (voices & (1U << bit)) {
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            sceSsVoiceGetLevel(bit, &level, &levelR);
+            sceKernelSignalSema(sndSema, 1);
+            fade->vol = level;
+            cur = level;
+            goto gotLevel;
+        }
+    } while (++bit != 32);
+    cur = fade->vol;
+
+gotLevel:
+    scaled = 0;
     if (sysGetConfig(3)) {
-        sndNoteKey = stopNote + (stopSlot << 8);
-        sceKernelWaitSemaCB(sndSema, 1, NULL);
-        if (stopSlot != 0) {
-            voice = 1;
-            if (stopSlot != 2) {
-                voice = 2;
-                if (stopSlot != 3) {
-                    voice = 3;
-                    if ((u32)(stopSlot - 4) >= 12) {
-                        voice = 4;
-                        if ((u32)(stopSlot - 16) >= 16) {
-                            voice = 0;
-                        }
-                    }
-                }
-            }
-        } else {
-            voice = 0;
-        }
-        voices = sceSsGetVoice(voice, sndNoteKey);
-        sceKernelSignalSema(sndSema, 1);
-        if (!voices) {
-            return 0;
-        }
-        for (fade = sndSeFadeList; fade != &sndSeFadeList[16]; fade++) {
-            if (fade->step && key == fade->note + (fade->bank << 8)) {
-                return 0;
-            }
-        }
-        target = vol << 12 >> 7;
-        for (fade = sndSeFadeList; fade->step; fade++) {
-            if (fade == &sndSeFadeList[16]) {
-                return 0;
-            }
-        }
-        fade->step = 0;
-        fade->vol = 0;
-        fade->target = 0;
-        fade->bank = 0;
-        fade->note = 0;
-        if (slot != 0) {
-            voice = 1;
-            if (slot != 2) {
-                voice = 2;
-                if (slot != 3) {
-                    voice = 3;
-                    if ((u32)(slot - 4) >= 12) {
-                        voice = 4;
-                        if ((u32)(slot - 16) >= 16) {
-                            voice = 0;
-                        }
-                    }
-                }
-            }
-        } else {
-            voice = 0;
-        }
-        sceKernelWaitSemaCB(sndSema, 1, NULL);
-        voices = sceSsGetVoice(voice, key);
-        sceKernelSignalSema(sndSema, 1);
-        for (bit = 0; bit != 32; bit++) {
-            if (voices & (1 << bit)) {
-                sceKernelWaitSemaCB(sndSema, 1, NULL);
-                sceSsVoiceGetLevel(bit, &level, &levelR);
-                sceKernelSignalSema(sndSema, 1);
-                fade->vol = level;
-                break;
-            }
-        }
-        cur = fade->vol;
-        scaled = 0;
-        if (sysGetConfig(3) && cur) {
+        if (cur) {
             scaled = cur * sysGetConfig(3) / 4;
         }
-        fade->vol = scaled;
-        if (sndSeVolume != 3200 && scaled) {
-            fade->vol = scaled * sndSeVolume / 3200;
-        }
-        fade->target = target;
-        scaled = 0;
-        if (sysGetConfig(3) && target) {
-            scaled = target * sysGetConfig(3) / 4;
-        }
-        cur = fade->vol;
-        fade->target = scaled;
-        fade->bank = slot;
-        fade->note = note;
-        if (cur != scaled) {
-            if (cur < scaled) {
-                fade->step = (scaled - cur) / frames;
-            } else {
-                fade->step = -((cur - scaled) / frames);
-            }
-            return 1;
+    }
+    fade->vol = scaled;
+    volume = sndSeVolume;
+    if (volume != 3200) {
+        if (scaled) {
+            fade->vol = scaled * volume / 3200;
         }
     }
-    sndNoteKey = stopNote + (stopSlot << 8);
-    sceKernelWaitSemaCB(sndSema, 1, NULL);
-    if (stopSlot != 0) {
-        voice = 1;
-        if (stopSlot != 2) {
-            voice = 2;
-            if (stopSlot != 3) {
-                voice = 3;
-                if ((u32)(stopSlot - 4) >= 12) {
-                    voice = 4;
-                    if ((u32)(stopSlot - 16) >= 16) {
-                        voice = 0;
-                    }
-                }
-            }
+    fade->target = target;
+    scaledTarget = 0;
+    if (sysGetConfig(3)) {
+        if (target) {
+            scaledTarget = target * sysGetConfig(3) / 4;
         }
-    } else {
-        voice = 0;
     }
-    sceSsNoteOff(voice, 0x40, sndNoteKey);
-    sceKernelSignalSema(sndSema, 1);
+    cur = fade->vol;
+    fade->target = scaledTarget;
+    fade->bank = slot;
+    fade->note = note;
+    if (cur != scaledTarget) {
+        if (cur < scaledTarget) {
+            result = 1;
+            fade->step = (scaledTarget - cur) / frames;
+            goto done;
+        }
+        result = 1;
+        fade->step = -((cur - scaledTarget) / frames);
+        goto done;
+    }
+    if (moved) {
+        note -= 256;
+        slot = 1;
+    }
+    sndFadeStopNote(slot, note);
     return 0;
 }
 #else
