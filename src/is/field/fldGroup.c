@@ -1,11 +1,12 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcSkill142.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -158,7 +159,75 @@ INCLUDE_DATA(evtFadeState);
 INCLUDE_DATA(fldFadeSetParamsPtrC);
 INCLUDE_DATA(fldFadeSetParamsPtrD);
 
+#ifdef NON_MATCHING
+/* RGB division/store scheduling (8 words differ) */
+void fldFadeSetTarget(s32 index, s32 color, s16 state, s32 speed, u8 *status)
+{
+    s32 r = color & 0xFF;
+    s32 g = ((u32)color >> 8) & 0xFF;
+    u8 *curB;
+    s32 b = ((u32)color >> 16) & 0xFF;
+    fldFadeSetTargetWork_t *target = fldFadeSetParamsPtrD->target;
+    evtRunFadeWork_t *old = target->fade[index];
+    u8 *curR = &target->r[index];
+    u8 *curG = &target->g[index];
+    evtRunFadeWork_t *fade;
+    s32 dr, dg, db;
+    s32 rr, rg, rb;
+    s32 ar, ag, ab;
+    s32 distance;
+    s32 frames;
+
+    curB = &target->b[index];
+    if (old != NULL) {
+        *old->fadeStatus = 3;
+    } else {
+        target->fade[index] = &fldFadeSetParamsPtrC->fadeWork[index];
+    }
+    fade = target->fade[index];
+    if ((u32)*curR == (u32)r && (u32)*curG == (u32)g && (u32)*curB == (u32)b) {
+        target->fade[index] = NULL;
+        *status = 3;
+        return;
+    }
+
+    fade->hold = state;
+    dr = r - *curR;
+    dg = g - *curG;
+    db = b - *curB;
+    ar = dr > -dr ? dr : -dr;
+    ag = dg > -dg ? dg : -dg;
+    ab = db > -db ? db : -db;
+    fade->frames = speed * 2;
+    distance = (u32)evtInitObjPoolCalcB(ar, ag, ab) << 12;
+    frames = distance / fade->frames;
+    fade->frameStep = distance;
+    dr *= 4096;
+    dg *= 4096;
+    db *= 4096;
+    rr = dr / frames;
+    rg = dg / frames;
+    rb = db / frames;
+    fade->stepR = rr;
+    fade->stepG = rg;
+    fade->stepB = rb;
+    if (index == 0) {
+        evtFadeState = state;
+        evtFadeFrames = frames;
+        fldFadeSetTargetProc(fldFadeSetParamsValueB);
+    }
+    fade->colorR = r;
+    fade->colorG = g;
+    fade->colorB = b;
+    fade->curR = *curR << 12;
+    fade->curG = *curG << 12;
+    fade->curB = *curB << 12;
+    *status = 2;
+    fade->fadeStatus = status;
+}
+#else
 INCLUDE_ASM(fldFadeSetTarget);
+#endif
 
 void evtRunFade(s32 a1)
 {

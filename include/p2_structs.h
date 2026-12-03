@@ -13103,6 +13103,22 @@ typedef struct pkrLoseBanner_tag {
     u16 speed;  /* 8 */
 } pkrLoseBanner_t;  /* 0xc */
 
+typedef struct evtRunFadeWork_tag {
+    u8 colorR;
+    u8 colorG;
+    u8 colorB;
+    u8 hold;
+    s32 curR;  /* 20.12 */
+    s32 curG;
+    s32 curB;
+    s32 stepR;  /* (dst - cur) << 12 / frames */
+    s32 stepG;
+    s32 stepB;
+    s32 frames;
+    s32 frameStep;
+    u8 *fadeStatus;  /* 3 when done */
+} evtRunFadeWork_t;  /* 0x28 */
+
 typedef struct fldFadeSetParamsPtrC_tag {
     s32 value;  /* 2 */
     s32 buf;  /* 2 */
@@ -13120,7 +13136,8 @@ typedef struct fldFadeSetParamsPtrC_tag {
     u8 mode;  /* 2 */
     s32 fade;  /* 2 */
     s32 outsideFade;  /* 2 */
-} fldFadeSetParamsPtrC_t;  /* 0x1f0 */
+    evtRunFadeWork_t fadeWork[2];
+} fldFadeSetParamsPtrC_t;  /* 0x240 */
 
 typedef struct btlItemWork_tag {
     u16 id;
@@ -13248,22 +13265,6 @@ typedef struct efcThunderCrushWork_tag {
     efcThunderCrush_t valueB[2];  /* 6 */
 } efcThunderCrushWork_t;  /* 0x14 */
 
-
-typedef struct evtRunFadeWork_tag {
-    u8 colorR;
-    u8 colorG;
-    u8 colorB;
-    u8 hold;
-    s32 curR;  /* 20.12 */
-    s32 curG;
-    s32 curB;
-    s32 stepR;  /* (dst - cur) << 12 / frames */
-    s32 stepG;
-    s32 stepB;
-    s32 frames;
-    s32 frameStep;
-    u8 *fadeStatus;  /* 3 when done */
-} evtRunFadeWork_t;  /* 0x28 */
 
 typedef struct fldFadeSetTargetWork_tag {  /* index 0 inside, 1 outside */
     u8 pad_0[0x1d4];
