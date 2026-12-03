@@ -39038,7 +39038,8 @@ typedef struct shopFeeInputFunc_tag {
     s16 boughtFlag;
     u8 index;
     u8 count;
-    u16 showFlags[12];
+    u16 showFlags[6];
+    u16 enableFlags[6];
     u8 titleMes[8];
     u8 bodyMes[8];
     s32 flagOpCount;

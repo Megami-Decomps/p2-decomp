@@ -1,10 +1,25 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
+#include "section/bss_0001.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline s32 shopFeeIsFlagSet(u16 flag)
+{
+    return (sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) != 0;
+}
 
 #ifdef NON_MATCHING
 /* 6 of 51 words differ: 6 words: retail duplicates the update tail and the inner copy reuses the ==7 load (move v0,v1), ours reloads; Hex-Rays early-return form, local cur, cur set in both arms all worse (42-50) */
@@ -79,7 +94,214 @@ INCLUDE_ASM(shopFeeDraw);
 INCLUDE_ASM(shopFeeRunInit);
 INCLUDE_ASM(shopFeeInputMesUpdate);
 INCLUDE_ASM(shopFeeListMesInit);
+
+#ifdef NON_MATCHING
+/* float literal pools, control flow and register allocation (861 words differ) */
+drawCmd_t *shopFeeRunDraw(void)
+{
+    u32 overlay;
+    s32 state = shopFeeState;
+    if (state == 1 || state == 5) {
+        s16 id;
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        id = fldLocation.mmpAnalyzeRecBuf[shopFeeStartUpdateValueB + shopFeeStartUpdateSaveB];
+        if (shopFeeIsFlagSet(shopFeeInputFuncTable[id].boughtFlag)) {
+            drawButtonPrompt(0x14, 335, 6, 27);
+            goto drawChoices;
+        }
+    } else if (state == 2) {
+        drawButtonPrompt(0x14, 335, 6, 27);
+        drawButtonPrompt(0x14, 383, 6, 0);
+        goto drawCancel;
+    } else if ((u32)(state - 3) < 2) {
+    drawCancel:
+        drawButtonPrompt(0x14, 431, 6, 1);
+    }
+    if (shopFeeState == 5) {
+        s32 x = shopFeeInputMoveWork.x >> 16;
+        s32 y = shopFeeInputMoveWork.y >> 16;
+        s32 alpha = shopFeeInputMoveWork.alpha >> 16;
+        u32 fill = (u32)(alpha * 178 / 100) << 24;
+        u32 textAlpha = (u32)(alpha * 255 / 100) << 24;
+        u32 outline = fill | 0x1E1AB9;
+        u32 labelColor = textAlpha | 0x878787;
+        u32 textColor = textAlpha | 0x3C38D7;
+        u32 colors[2] = { fill, fill | 0x07085D };
+        s16 id = fldLocation.mmpAnalyzeRecBuf[shopFeeStartUpdateSaveB + shopFeeStartUpdateValueB];
+        const shopFeeInputFunc_t *rumor = &shopFeeInputFuncTable[id];
+        u16 rowY;
+        s32 row;
+        s16 dividerY;
+        s16 labelX;
+
+        menuDrawFrame(0x3B, x, y, 291, 70, outline);
+        dividerY = y + 35;
+        menuDrawLine(0x3B, x, dividerY, x + 291, dividerY, outline, outline);
+        rowY = y;
+        for (row = 0; row != 4; row++, rowY += 17) {
+            u32 color = colors[row % 2];
+            menuDrawRect(0x3C, x + 1, rowY + 1 + (row >= 2), 290, 17, color, color, color, color);
+        }
+        labelX = x + 6;
+        fontDrawStr(shopFeeRunRumorTypeLabel, labelX, y + 2, 14, 14, 0x32, labelColor, -1, 5);
+        fontDrawStr(shopFeeRunRumorTextLabel, labelX, y + 37, 14, 14, 0x32, labelColor, -1, 5);
+        fontDrawEventStr(evtMesGetEntry(&shopFeeMesTable_2, rumor->index), x + 6, y + 19, 14, 14, 0x32, textColor, 0x1103, 20);
+        fontDrawEventStr(evtMesGetEntry(&shopFeeMesTable_1, rumor->titleMes[shopFeeRunMesIndex]),
+                         x + 6, y + 54, 14, 14, 0x32, textColor, 0x1103, 20);
+    }
+
+drawChoices:
+    state = shopFeeState;
+    if ((u32)(state - 1) < 4) {
+        s16 id = fldLocation.mmpAnalyzeRecBuf[shopFeeStartUpdateSaveB + shopFeeStartUpdateValueB];
+        s32 y = shopFeeListMove.y >> 16;
+        s32 x = shopFeeListMove.x >> 16;
+        const shopFeeInputFunc_t *rumor = &shopFeeInputFuncTable[id];
+        s32 heading = shopGetPictureSlotGet(8);
+        s16 frameY = y + 19;
+        s16 right = x + 370;
+        u16 lineY;
+        s32 i, visibleRow;
+        s32 rowY;
+
+        menuDrawFilledFrame(0x3B, x, y, 369, 17, 0xCA1E1AB9, 0xCA3C38D7);
+        menuDrawFrame(0x3A, x, frameY, 369, 87, 0xCA1E1AB9);
+        menuDrawRect(0x3B, x, frameY, 369, 87, 0xCA000000, 0xCA000000, 0xCA000000, 0xCA000000);
+        for (i = 0, lineY = y + 37; i != 4; i++, lineY += 17) {
+            menuDrawLine(0x10, x, lineY, right, lineY, 0x441D1AA9, 0x441D1AA9);
+        }
+        drawCmdCreateSprite(heading, 0x3A, -1, 176.0f, 48.0f, 56.0f, 18.0f, (f32)(x + 157), (f32)(y + 1));
+        rowY = y;
+        visibleRow = 0;
+        i = 0;
+        if (rumor->count != 0) {
+            s32 count = rumor->count;
+            do {
+                if (shopFeeIsFlagSet(rumor->showFlags[i])) {
+                    u32 color = -1;
+                    if (shopFeeIsFlagSet(rumor->boughtFlag) && !shopFeeIsFlagSet(rumor->enableFlags[i])) {
+                        color = 0xFF4B4B4B;
+                    }
+                    if ((u32)(shopFeeState - 2) < 2) {
+                        if (color == (u32)-1) {
+                            if (visibleRow == shopFeeInputCursor) {
+                                menuDrawPanelBg(0x39, x + 3, rowY + 21, 364, 16, shopFeeInputValueC.anim, 2);
+                                color = 0xFF27E072;
+                                shopFeeRunMesIndex = i;
+                            }
+                        }
+                    }
+                    fontDrawEventStr(evtMesGetEntry(&shopFeeMesTable_1, rumor->titleMes[i]),
+                                     x + 6, rowY + 21, 14, 14, 0x31, color, 0x1103, 20);
+                    rowY += 17;
+                    visibleRow++;
+                    count = rumor->count;
+                }
+            } while (++i < count);
+        }
+        if (shopFeeState == 2) {
+            if (shopFeeInputValueC.anim >= 0) {
+                menuUpdateCursorBlink(&shopFeeInputValueC.anim);
+            } else {
+                shopFeeInputValueC.anim = 0;
+                menuUpdateCursorBlink(&shopFeeInputValueC.anim);
+            }
+        }
+        if (shopFeeListScrollPos != 0 && menuRunFlashSyncUpdate(&shopFeeListScroll, &shopFeeListScrollPos) == 0) {
+            shopFeeListScroll.anim = -1;
+            shopFeeListScrollPos = 0;
+        }
+    }
+
+    if ((u32)(shopFeeState - 1) < 4) {
+        s32 y = shopFeeMoveWork.y >> 16;
+        s32 x = shopFeeMoveWork.x >> 16;
+        s32 headingA = shopGetPictureSlotGet(8);
+        s32 headingB = shopGetPictureSlotGet(8);
+        s16 frameY = y + 19;
+        s32 boughtIcon = shopGetPictureSlotGet(4);
+        s32 priceIcon = shopGetPictureSlotGet(0);
+        s16 dividerX;
+        s32 row, rowY;
+        f32 headingY;
+        f32 headingV = 48.0f;
+        f32 headingHeight = 16.0f;
+
+        menuDrawFilledFrame(0x3B, x, y, 369, 17, 0xCA1E1AB9, 0xCA3C38D7);
+        menuDrawFrame(0x3A, x, frameY, 369, 104, 0xCA1E1AB9);
+        dividerX = x + 366;
+        menuDrawLine(0x3A, dividerX, y + 20, dividerX, y + 123, 0xCA1E1AB9, 0xCA1E1AB9);
+        menuDrawRect(0x3B, x, frameY, 369, 104, 0xCA000000, 0xCA000000, 0xCA000000, 0xCA000000);
+        headingY = (f32)(y + 1);
+        drawCmdCreateSprite(headingA, 0x3A, -1, 88.0f, headingV, 56.0f, headingHeight, (f32)(x + 118), headingY);
+        drawCmdCreateSprite(headingB, 0x3A, -1, 144.0f, headingV, 32.0f, headingHeight, (f32)(x + 312), headingY);
+        shopSetCountArrowsDraw(0x3B, x + 367, y + 20, 2, 103, shopFeeStartUpdateValueB - 1,
+                               shopFeeStartUpdateSaveB, shopFeeListCursor - 1, 6, 255);
+        rowY = y + 21;
+        for (row = 0; row != 6; row++, rowY += 17) {
+            s16 id = fldLocation.mmpAnalyzeRecBuf[shopFeeStartUpdateValueB + row];
+            const shopFeeInputFunc_t *rumor;
+            u32 color;
+            s32 style = 1;
+            s32 bought;
+            if (id == -1) {
+                break;
+            }
+            rumor = &shopFeeInputFuncTable[id];
+            if (shopFeeIsFlagSet(rumor->boughtFlag)) {
+                color = 0xFF4B4B4B;
+            } else {
+                color = -1;
+                if (shopFeeStartUpdateSaveB == row) {
+                    color = 0xFF27E072;
+                    style = 2;
+                }
+            }
+            fontDrawEventStr(evtMesGetEntry(&shopFeeMesTable_2, rumor->index),
+                             x + 6, rowY, 14, 14, 0x31, color, 0x1103, 20);
+            bought = shopFeeIsFlagSet(rumor->boughtFlag);
+            if (shopFeeStartUpdateSaveB == row) {
+                menuDrawPanelBg(0x39, x + 3, rowY, 361, 16, shopFeeListScroll.anim, style);
+            }
+            if (bought) {
+                drawCmdCreateSprite(boughtIcon, 0x31, -1, 0.0f, 0.0f, 46.0f, 16.0f, (f32)(x + 305), (f32)rowY);
+                continue;
+            }
+            if (shopFeeStartUpdateSaveB != row) {
+                drawCmdCreateSprite(priceIcon, 0x31, 0x24FFFFFF, 0.0f, 0.0f, 44.0f, 14.0f, (f32)(x + 306), (f32)(rowY + 1));
+            }
+        }
+        if (shopFeeState == 1) {
+            if (shopFeeListScroll.anim >= 0) {
+                menuUpdateCursorBlink(&shopFeeListScroll.anim);
+            } else {
+                shopFeeListScroll.anim = 0;
+                menuUpdateCursorBlink(&shopFeeListScroll.anim);
+            }
+        }
+    }
+
+    if (shopFeeInputValueD[0] < 0) {
+        shopFeeInputValueD[1] -= 15;
+        if (shopFeeInputValueD[1] < 0) {
+            shopFeeInputValueD[0] = 0;
+            shopFeeInputValueD[1] = 0;
+        }
+    } else if (shopFeeInputValueD[0] > 0) {
+        shopFeeInputValueD[1] += 15;
+        if (shopFeeInputValueD[1] > 128) {
+            shopFeeInputValueD[1] = 128;
+            shopFeeInputValueD[0] = 0;
+        }
+    }
+    overlay = (u32)(u8)shopFeeInputValueD[1] << 24;
+    return menuDrawRect(0x1C, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
+}
+#else
 INCLUDE_ASM(shopFeeRunDraw);
+#endif
+
 INCLUDE_ASM(shopClearMoneyWinText);
 
 void shopSetPurposeHelp(void)

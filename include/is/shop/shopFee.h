@@ -64,8 +64,8 @@ extern s32 shopFeeMesWin;
 extern s32 shopFeeMesId;
 extern s16 shopFeeListIds[6];
 extern menuMove_t shopFeeListMove;
-extern u32 shopFeeInputMoveWork;
-extern menuRunFlashSyncWork_t shopFeeListScroll;
+extern menuMove_t shopFeeInputMoveWork;
+extern stsDrawSkillHelpWork_t shopFeeListScroll;
 extern s32 shopFeeListScrollPos;
 extern menuRunFlashSyncWork_t shopFeeInputValueC;
 
@@ -114,7 +114,7 @@ extern s32 shopFeeStartUpdateUnread;
 extern s32 shopFeeInputFlagE;
 extern s32 shopFeeInitValueB;
 extern u8 shopFeeDecideResult[4];
-extern u8 shopFeeMoveWork[2];
+extern menuMove_t shopFeeMoveWork;
 extern s16 shopFeeRunDrawValueB[25];
 extern s32 shopFeeInputValueD[2];
 
