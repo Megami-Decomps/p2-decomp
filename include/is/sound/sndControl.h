@@ -20,7 +20,7 @@ s32 sndStopSe(s32 slot, s32 note);
 s32 sndEnd(void);
 s32 sndGetBgmId(void);
 void sndWaitStream(s32 ch);
-void sndInitWork(void);
+s32 sndInitWork(void);
 void sndInitSystemSe(void);
 void sndLoadVelvetBank(s32 kind);
 s32 sndLoadTimeaBank(s32 kind);
@@ -103,11 +103,19 @@ extern u32 sndBankStateSize;
 extern u32 sndBankBodySize;
 extern u32 sndBankHeadSize[3];
 
+/* Header and first effect record of the embedded PPEF data. */
+typedef struct sndEffectParamFile_tag {
+    char signature[8];
+    u32 version;
+    sceSsSetEffectParamWorkB_t effect;
+} sndEffectParamFile_t;
+
+extern const sndEffectParamFile_t sndEffectParam;
+
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 sndBtlBankFileTable[8192];
 extern u8 sndUnitBankFileTable[4096];
 extern u8 sndVoiceFileTable[2048];
-extern u8 sndEffectParam[128];
 extern s32 D_08BF5494[2];
 extern s32 sndCasinoFileTable[8];
 extern const char *dbgBgmArrangeNameTable[144];

@@ -224,11 +224,9 @@ void sndWaitStream(s32 ch)
     } while (sndStreamCheckActive(ch));
 }
 
-#ifdef NON_MATCHING
-/* 18 of 38 words differ: loop end is &sndBankStateSize (=sndBankLoadedId+66 reloc), ours uses array+66; sndEffectParam sym; 18 words */
-void sndInitWork(void)
+s32 sndInitWork(void)
 {
-    s32 *buf;
+    u32 **buf;
     s32 *id;
 
     sndInitWorkUnreadC = 1;
@@ -238,16 +236,14 @@ void sndInitWork(void)
     sndInitWorkUnread = 0;
     sndInitWorkUnreadD[0] = 0;
     do {
-        *buf++ = 0;
+        *buf++ = NULL;
         *id++ = 0;
     } while (buf != sndBankBuf + 66);
     memset(sndSeFadeList, 0, sizeof(sndSeFadeList));
     sndSeVolume = 3200;
-    sceSsSetEffectParam(sndEffectParam);
+    return sceSsSetEffectParam((const sceSsSetEffectParamWorkB_t *)
+            ((u32)&sndEffectParam + __builtin_offsetof(sndEffectParamFile_t, effect))) == 0;
 }
-#else
-INCLUDE_ASM(sndInitWork);
-#endif
 
 #ifdef NON_MATCHING
 /* 98 of 98 words differ: all words shifted by reg alloc: retail keeps only &pack in s2 and &size as move a2,sp, ours also holds &size in a saved reg; sndBankBuf is u32 *[66] now so no (s32) cast on it */
