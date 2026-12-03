@@ -160,8 +160,6 @@ INCLUDE_DATA(fldFadeSetParamsPtrD);
 
 INCLUDE_ASM(fldFadeSetTarget);
 
-#ifdef NON_MATCHING
-/* 2 real diffs: branch targets around the second fade slot and state-address load */
 void evtRunFade(s32 a1)
 {
     fldFadeSetParamsPtrD_t *params = fldFadeSetParamsPtrD;
@@ -173,18 +171,10 @@ void evtRunFade(s32 a1)
         return;
     }
     fade = target->fade[0];
-    if (target->flags & 4) {
-        if (fade == NULL) {
-            evtRunFadeWork_t *second = target->fade[1];
-
-            if (second != NULL) {
-                fade = second;
-                goto run_second;
-            }
-            target->flags = 0;
-            params->target = NULL;
-            return;
-        }
+    if ((target->flags & 4) && fade == NULL && target->fade[1] == NULL) {
+        target->flags = 0;
+        params->target = NULL;
+        return;
     }
     if (fade != NULL) {
         evtRunFadeSetSlot(fade, target, 0);
@@ -193,7 +183,6 @@ void evtRunFade(s32 a1)
     } else {
         fade = target->fade[1];
     }
-run_second:
     if (fade != NULL) {
         evtRunFadeSetSlot(fade, target, 1);
         target->fade[1] = NULL;
@@ -207,9 +196,6 @@ run_second:
     }
     evtFadeState = -1;
 }
-#else
-INCLUDE_ASM(evtRunFade);
-#endif
 
 INCLUDE_DATA(fldGroupData);
 INCLUDE_DATA(fldGroupWork);
