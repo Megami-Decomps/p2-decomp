@@ -852,13 +852,23 @@ typedef struct qstPlace_tag {
     u8 option;                  /* EP only */
 } qstPlace_t;  /* 0x20 */
 
-/* Quest scene item, qstPhaseBackup_t.buf stream (qstGetScene); next item at size + 2. */
+typedef struct __attribute__((packed)) {
+    u16 size;
+    u16 kind;
+} qstSceneHeader_t;
+
+/* Quest scene item, qstPhaseBackup_t scene stream (qstGetScene); next item at size + 2. */
 typedef struct qstScene_tag {
     union {
-        u16 size;               /* bytes after this field */
-        u8 sizeBytes[2];        /* little-endian size in the scene stream */
+        struct {
+            union {
+                u16 size;       /* bytes after this field */
+                u8 sizeBytes[2];
+            };
+            u16 kind;           /* 0x1001 .. 0x1014 */
+        };
+        qstSceneHeader_t header;
     };
-    u16 kind;                   /* 0x1001 .. 0x1014 */
     union {
         s32 value;              /* kinds 0x100a, 0x100e, 0x1014 */
         s16 args[4];            /* kind 0x1001 */
@@ -872,10 +882,20 @@ typedef struct qstDrawTriggerPanelWork_tag {  /* element of qstDeletePhaseWorkB_
 } qstDrawTriggerPanelWork_t;  /* 0x10 */
 
 typedef struct qstDeletePhaseWorkB_tag {
-    s32 dir;
-    qstDrawTriggerPanelWork_t *slotCursor;  /* 3 */
+    union {
+        s32 dir;
+        u8 headerBytes[4];
+    };
+    union {
+        qstDrawTriggerPanelWork_t *slotCursor;  /* 3 */
+        s32 roomId;
+        s32 triggerX;
+    };
     s32 x;
-    u16 percent[2];
+    union {
+        u16 percent[2];
+        s32 z;
+    };
 } qstDeletePhaseWorkB_t;  /* 0x10 */
 
 typedef struct qstPhaseBackup_t {

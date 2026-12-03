@@ -49,8 +49,8 @@ void qstClearEntries(void);
 void qstFreeRoomImages(void);
 void qstUpdateItemSceneAllowed(void);
 void qstDrawSceneSummary(s32 a1, s32 a2, qstDrawSceneSummaryWork_t *a3, u32 a4, s32 a5, s32 a6, u32 a7);
-void qstDrawSceneDetail(s32 a1, s32 a2, qstDrawSceneDetailWork_t *a3, u32 a4, s32 a5, s16 a6, u32 a7);
-s32 qstDrawTriggerPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
+void qstDrawSceneDetail(s32 a1, s32 a2, qstScene_t *a3, u32 a4, s32 a5, s16 a6, u32 a7);
+void qstDrawTriggerPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 drawCmd_t *qstDrawNpcCount(s32 a1, s32 a2, s32 a3, s32 a4);
 void qstDrawStartPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 s32 qstDrawPhasePanels(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit);
@@ -87,10 +87,37 @@ extern u8 qstSceneNameTable[168];
 extern s32 qstDecimalPoint;
 extern u8 qstSceneHelpTable[168];
 extern u8 qstIconTable[320];
-extern u8 qstSceneIconTable[168];
+typedef struct {
+    s32 kind;
+    s32 icon;
+} qstSceneIconEntry_t;
+
+typedef struct {
+    qstSceneIconEntry_t entries[21];
+} qstSceneIconTable_t;
+
+extern const qstSceneIconTable_t qstSceneIconTable;
 extern s32 qstLevelTable[8];
-extern u8 qstTriggerPanelLayout[112];
-extern u8 qstTriggerPanelLayout2[140];
+typedef struct {
+    s32 texture;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+    s32 x;
+    s32 y;
+} qstTriggerPanelTile_t;
+
+typedef struct {
+    qstTriggerPanelTile_t tiles[4];
+} qstTriggerPanelLayout_t;
+
+typedef struct {
+    qstTriggerPanelTile_t tiles[5];
+} qstTriggerPanelLayout2_t;
+
+extern const qstTriggerPanelLayout_t qstTriggerPanelLayout;
+extern const qstTriggerPanelLayout2_t qstTriggerPanelLayout2;
 extern s32 qstPanelFuncTable[12];
 extern u8 qstStartPanelLayout[168];
 extern u8 qstStartPanelLayout2[552];
