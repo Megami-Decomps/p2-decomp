@@ -6,9 +6,10 @@
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
-#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
@@ -19,7 +20,6 @@
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
-#include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
@@ -39,16 +39,11 @@ void shopSellStateInitNopId6(void)
 {
 }
 
-#ifdef NON_MATCHING
-/* 1 of 5 words differ: nonmatch 1: only the lui pairing differs (retail HI16 has no LO16 in unit, ours pairs +1ce8). Same case as the idiom 'lui [hi X lo +far]'; void return (proto_fixes row) */
 void shopSellExitUpdate(void)
 {
     shopSellState = 7;
     menuSetMoneyDelta(0);
 }
-#else
-INCLUDE_ASM(shopSellExitUpdate);
-#endif
 
 void shopSellStateInitNopId1(void)
 {
