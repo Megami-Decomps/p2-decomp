@@ -423,8 +423,6 @@ INCLUDE_ASM(movSoundInit);
 
 INCLUDE_ASM(movResetSoundCount);
 
-#ifdef NON_MATCHING
-/* 2 of 58 words differ: nonmatch: 2 words differ, end pointer &movPcmBufs[2] is named movPlayEndResult in retail (same address, symbol only); index loop for i<2 gives the rest */
 s32 movPlayInitB(movQueueB_t *sound)
 {
     s32 i;
@@ -452,9 +450,6 @@ s32 movPlayInitB(movQueueB_t *sound)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(movPlayInitB);
-#endif
 
 INCLUDE_ASM(movSoundInitSetField24);
 INCLUDE_ASM(movSoundWrite);
