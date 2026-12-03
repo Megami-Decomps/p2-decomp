@@ -30,10 +30,17 @@
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "system/sysMain.h"
+
+static inline void btlOrderMenuDrawListSprite(const btlOrderMenuListSprite_t *sprite, u32 layer, s32 x, f32 y)
+{
+    drawCmdCreateSprite(sprite->texture, layer, -1, sprite->u, sprite->v,
+                        sprite->width, sprite->height, x, y);
+}
 
 static inline void btlDrawSkillListSprite(const btlResultStatSprite_t *sprite, u32 layer, u32 color, f32 x, f32 y)
 {
@@ -1543,7 +1550,157 @@ INCLUDE_ASM(btlSetPartySlotParam);
 INCLUDE_ASM(btlSetPartyHighlight);
 INCLUDE_ASM(btlSetEnemyHighlight);
 INCLUDE_ASM(btlClearEnemyHighlight);
+
+#ifdef NON_MATCHING
+/* Scanline and row loop scheduling, register allocation, and literal relocations (564 words differ; 606 vs 608 words) */
+void btlOrderMenuDrawList(void)
+{
+    s32 group;
+    s32 y = 0;
+    s16 panelX = btlCmdMenuPersonaWork->slide.x >> 16;
+    s16 offset = panelX - 0x1BC;
+    s32 i;
+    s32 index;
+    btlCmdMenuPersonaWorkRecs_t *rec;
+    btlFusionDrawCondWork_t *slot;
+
+    do {
+        s32 next = y + 1;
+        s32 end = y + 2;
+        menuDrawLine(27, panelX, y, 480, next, 0x7F2E2E2E, 0x7F2E2E2E);
+        menuDrawLine(27, panelX, next, 480, end, 0x7F000000, 0x7F000000);
+        y = end;
+    } while (y != 272);
+    btlOrderMenuDrawListSprite(&btlOrderMenuListPos[0], 26, offset + 0x1BA, 46.0f);
+
+    index = btlCmdMenuPersonaWork->recsIndex;
+    group = 0x80;
+    if (index != 0x80) {
+        rec = &btlCmdMenuPersonaWork->recs[index];
+        if (rec->buf != 0 && rec->buf != 6) {
+            slot = rec->ptr;
+            if (slot != NULL && (slot->partySlotParamFlags & 0x1F) == 3 && slot->fusionIcon == 3)
+                group = btlFusionFindGroup(NULL, (s8)slot->enemyHighlightValue);
+        }
+    }
+
+    i = 0;
+    do {
+        const btlOrderMenuListSprite_t *sprite;
+        s32 color, rowGroup, highlight, flags;
+        s32 percent, rest;
+        s32 width, height, dx, dy;
+
+        rec = &btlCmdMenuPersonaWork->recs[i];
+        if (rec->buf == 0 || rec->buf == 6)
+            goto nextRow;
+        slot = rec->ptr;
+        color = (slot->orderMenuValue ^ 2) == 0 ? 0xFF808080 : -1;
+        rowGroup = btlFusionFindGroup(NULL, (s8)slot->enemyHighlightValue);
+        if (rowGroup == 0) {
+            if (((sysGameWork.fusionMenuBuf[btlGetFusionWorkGetB(0)] >> 1) & 3) != 2)
+                menuDrawRect(26, rec->x + 33, rec->y, 2, 12, -0xF3, -1, -0xF3, -1);
+        } else if (rowGroup == 1) {
+            if (((sysGameWork.fusionMenuBuf[btlGetFusionWorkGetB(1)] >> 1) & 3) != 2)
+                menuDrawRect(26, rec->x + 33, rec->y, 2, 12, 0xFF2A93FA, -1, 0xFF2A93FA, -1);
+        }
+
+        if (group != -1 && group == rowGroup)
+            goto markHighlight;
+        highlight = 0;
+        if (rec->bufC != 0) {
+markHighlight:
+            highlight = 1;
+        }
+        percent = rec->percent;
+        rest = 100 - percent;
+        flags = rec->flags;
+        width = btlOrderMenuListPos[7].width * percent / 100;
+        height = btlOrderMenuListPos[7].height * percent / 100;
+        dx = btlOrderMenuListPos[7].width * rest / 200;
+        dy = btlOrderMenuListPos[7].height * rest / 200;
+        if (!(flags & 0x8000)) {
+            if (flags >= 8)
+                flags = 7;
+            else if (flags == 2 && menuGetBattlePartyStatusSetValueGet())
+                flags = 11;
+            sprite = &btlOrderMenuListPos[flags];
+            drawCmdCreateSpriteRotAt(sprite->texture, 26, color, sprite->u, sprite->v, sprite->width,
+                                     sprite->height, dx + rec->x, dy + rec->y, width, height);
+        } else {
+            sprite = &btlOrderMenuListPos[7];
+            drawCmdCreateSpriteRotAt(sprite->texture, 26, color, sprite->u, sprite->v, sprite->width,
+                                     sprite->height, dx + rec->x, dy + rec->y, width, height);
+        }
+
+        if (highlight) {
+            s32 phase = btlCmdMenuPersonaWork->orderMenuRebuildCount % 60;
+            s32 intensity;
+            u32 highlightColor;
+
+            if (phase < 20)
+                intensity = (phase << 9) + 0x2800;
+            else
+                intensity = (100 - phase) << 8;
+            highlightColor = ((u32)(intensity / 100) << 24) | 0x27E072;
+            menuDrawLineDstAlphaDraw(26, rec->x, rec->y, 32, 12,
+                                    highlightColor, highlightColor, highlightColor, highlightColor);
+        }
+        if (slot->partySlotParamFlags & 0x20) {
+            i++;
+            menuDrawLineDstAlphaDraw(26, rec->x + dx, rec->y + dy, width, height,
+                                    0xFF2900F5, 0xFF2900F5, 0xFF2900F5, 0xFF2900F5);
+            continue;
+        }
+        if ((slot->partySlotParamFlags & 0x1F) == 3) {
+            s8 icon = slot->fusionIcon;
+            if (icon == 4)
+                btlOrderMenuDrawListSprite(&btlOrderMenuListPos[9], 25, rec->x + 12, rec->y + 5);
+            else if (icon == 3)
+                btlOrderMenuDrawListSprite(&btlOrderMenuListPos[10], 25, rec->x + 12, rec->y + 5);
+        }
+nextRow:
+        i++;
+    } while (i != 11);
+
+    index = btlCmdMenuPersonaWork->recsIndex;
+    if (index < 0x80 && btlCmdMenuPersonaWork->orderMenuValue == 0) {
+        s16 phase = btlCmdMenuPersonaWork->orderMenuRebuildCount % 40;
+        s32 shift = 0;
+        if (phase >= 10) {
+            shift = 1;
+            if (phase >= 20) {
+                shift = 2;
+                if (phase >= 30)
+                    shift = 1;
+            }
+        }
+        btlOrderMenuDrawListSprite(&btlOrderMenuListPos[8], 24, offset + shift + 0x1AA,
+                                   btlCmdMenuPersonaWork->recs[index].y + 3);
+        if (btlCmdMenuPersonaWork->orderMenuRebuildCount % 40 < 20) {
+            rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->recsIndex];
+            menuDrawFrame(25, rec->x - 1, rec->y - 1, 33, 13, 0xCC27E072);
+            rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->recsIndex];
+            menuDrawFrame(25, rec->x, rec->y, 31, 11, 0xCC157B35);
+        }
+        btlOrderMenuDrawListWait(-1);
+        slot = btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->recsIndex].ptr;
+        if ((slot->partySlotParamFlags & 0x1E) == 2)
+            btlOrderMenuDrawListWait(slot->partySlot);
+        return;
+    }
+    index = btlCmdMenuPersonaWork->index;
+    if (index != -1 && btlCmdMenuPersonaWork->orderMenuRebuildCount % 40 < 20) {
+        rec = &btlCmdMenuPersonaWork->recs[index];
+        menuDrawFrame(25, rec->x - 1, rec->y - 1, 33, 13, 0xCC27E072);
+        rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->index];
+        menuDrawFrame(25, rec->x, rec->y, 31, 11, 0xCC157B35);
+    }
+}
+#else
 INCLUDE_ASM(btlOrderMenuDrawList);
+#endif
+
 INCLUDE_ASM(btlClearCmdMenuPersonaWorkProc);
 INCLUDE_ASM(btlSavePartyStatsRun);
 

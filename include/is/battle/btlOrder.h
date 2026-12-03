@@ -248,7 +248,7 @@ btlFusionDrawCondWork_t *btlSetPartySlotParam(s32 a1, s32 a2);
 s32 btlSetPartyHighlight(s16 charId);
 void btlSetEnemyHighlight(s8 id);
 void btlClearEnemyHighlight(void);
-s32 btlOrderMenuDrawList(void);
+void btlOrderMenuDrawList(void);
 s32 btlClearCmdMenuPersonaWorkProc(u8);
 s32 btlSavePartyStatsRun(void);
 s32 btlClearCmdMenuPersonaWorkProcB(void);
@@ -367,7 +367,12 @@ extern u32 btlResultExpWinWaveTable[5];
 extern char btlResultStatWinStatNames[28];
 extern u32 btlFusionCutInLineY[19];
 extern btlFusionCutInChars_t **btlFusionCutInAnimTable[8];
-extern s32 btlOrderMenuListPos[];
+typedef struct btlOrderMenuListSprite_tag {
+    s32 texture;
+    s32 u, v, width, height;
+} btlOrderMenuListSprite_t;  /* 0x14 */
+
+extern btlOrderMenuListSprite_t btlOrderMenuListPos[12];
 extern u32 btlOrderMenuCharIconTable[6];
 extern float btlConditionListPos[][3];
 extern char btlFusionCondStateNames[4][6];

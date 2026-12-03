@@ -24,7 +24,7 @@ s32 btlCmdMenuTopWaitOpen(u32 *a1);
 void btlCmdMenuTopDraw(menuWin_t *menuWin);
 void frmCheckSkillCmdProc(u8 a1);
 u32 *btlCmdMenuOpenNextProc(void);
-s32 *btlOrderMenuDrawListWait(s16 a1);
+void btlOrderMenuDrawListWait(s16 a1);
 s32 btlCmdMenuOpenNext(u32 *arg);
 void btlCmdMenuMemberDraw(menuWin_t *menuWin);
 void btlCmdMenuAttackTargetWaitOpenWait(btlMenuAttackTargetWaitOpenWork_t *a1);

@@ -3818,7 +3818,14 @@ typedef struct btlFusionDrawCondWork_tag {  /* target of btlWork8E66C84.field_58
     s16 partySlotParamFlags;  /* 12 */
     u8 pad_2[0x2];
     u8 enemyHighlightValue;  /* 6 */
-    u8 pad_5[0x42];
+    union {
+        u8 pad_5[0x42];
+        struct {
+            s8 partySlot;
+            u8 unused[0xa];
+            s8 fusionIcon;
+        };
+    };
     u8 orderMenuValue;  /* 4 */
 } btlFusionDrawCondWork_t;  /* 0x48 */
 typedef struct btlOrderMenuRebuildValueB_tag {  /* btlCmdMenuPersonaWork_t.pad_10 */
@@ -3861,7 +3868,7 @@ typedef struct btlCmdMenuPersonaWork_tag {  /* IS ptr 8e66c84 / 8ef90a8 */
     s32 recsIndex;  /* 27 */
     s32 index;  /* 27 */
     s32 valueF;  /* 42 */
-    s32 orderMenuRebuildCount;  /* 13 */
+    u32 orderMenuRebuildCount;  /* 13 */
     u8 pad_2f0[0x14];
     s32 orderMenuValue;  /* 32 */
 } btlCmdMenuPersonaWork_t;  /* 0x308 */
