@@ -153,7 +153,246 @@ INCLUDE_ASM(fclPersonaMutateEffectMain);
 INCLUDE_ASM(fclPersonaMutateEffectInitModel);
 INCLUDE_ASM(fclPersonaMutateEffectWaitModel);
 INCLUDE_ASM(fclPersonaMutateEffectShowSprite);
+
+#ifdef NON_MATCHING
+/* register/stack allocation and branch scheduling, plus float pool relocations (576 words differ; size 626 vs 627) */
+void cdsDraw(void)
+{
+    struct {
+        s32 picture;
+        s32 u;
+        s32 v;
+        s32 width;
+        s32 height;
+    } tabs[5], *tab;
+    s32 tabPicture0, tabPicture1, tabPicture2, tabPicture3, tabPicture4;
+    s32 titlePicture, ownedPicture, pricePicture;
+    s32 *hidden;
+    menuMove_t *move;
+    s32 i;
+    s32 x, y;
+    s16 frameX, frameY;
+    s32 opacity, state;
+    s32 rowY, amountBaseY;
+    s16 dividerX, dividerY;
+    f32 titleY;
+    u32 alpha, panelAlpha;
+    u32 white, selected, gray, helpColor, dividerColor, frameColor, edgeColor;
+    s32 hideCursor;
+
+    if ((u32)cdsBuyInputState < 4) {
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 431, 6, 1);
+    }
+    tabPicture0 = shopGetPictureSlotGet(2);
+    tabPicture1 = shopGetPictureSlotGet(2);
+    tabPicture2 = shopGetPictureSlotGet(2);
+    tabPicture3 = shopGetPictureSlotGet(2);
+    tabPicture4 = shopGetPictureSlotGet(2);
+    tabs[0].picture = tabPicture0;
+    tabs[0].u = 0;
+    tabs[0].v = 0;
+    tabs[0].width = 48;
+    tabs[0].height = 16;
+    tabs[1].picture = tabPicture1;
+    tabs[1].u = 0;
+    tabs[1].v = 16;
+    tabs[1].width = 72;
+    tabs[1].height = 16;
+    tabs[2].picture = tabPicture2;
+    tabs[2].u = 0;
+    tabs[2].v = 32;
+    tabs[2].width = 48;
+    tabs[2].height = 16;
+    tabs[3].picture = tabPicture3;
+    tabs[3].u = 0;
+    tabs[3].v = 48;
+    tabs[3].width = 64;
+    tabs[3].height = 16;
+    tabs[4].picture = tabPicture4;
+    tabs[4].u = 0;
+    tabs[4].v = 64;
+    tabs[4].width = 56;
+    tabs[4].height = 16;
+    tab = tabs;
+    hidden = cdsWidgets;
+    move = cdsBuyInputMoveBuf;
+    i = 0;
+    do {
+        if (*hidden == 0) {
+            s16 tabX = move->x >> 16;
+            s16 tabY = move->y >> 16;
+            s32 tabOpacity, mode, blink;
+            u32 tabAlpha, color;
+
+            if (cdsClosingFlag != 0) {
+                tabOpacity = 100 - (move->alpha >> 16);
+                tabAlpha = (u32)(tabOpacity * 255 / 100) << 24;
+                blink = cdsDrawValueB.anim;
+                color = tabAlpha | 0x1010D8;
+                mode = 3;
+                if (cdsBuyInputStrIndex == i) {
+                    goto selectedTab;
+                }
+            } else {
+                tabOpacity = move->alpha >> 16;
+                tabAlpha = (u32)(tabOpacity * 255 / 100) << 24;
+                blink = cdsDrawValueB.anim;
+                color = tabAlpha | 0x1010D8;
+                mode = 3;
+                if (cdsBuyInputStrIndex == i) {
+selectedTab:
+                    color = tabAlpha | 0x27E072;
+                    mode = 2;
+                }
+            }
+            menuDrawFadeBox(0x20, tabX, tabY, 90, 16, tabOpacity, blink, mode);
+            drawCmdCreateSprite(tab->picture, 0x20, color, tab->u, tab->v, tab->width, tab->height, tabX + 1, tabY);
+        }
+        i++;
+        hidden++;
+        tab++;
+        move++;
+    } while (i != 5);
+
+    if (cdsBuyInputState == 2) {
+        s32 blink = cdsDrawValueB.anim;
+        cdsDrawValueB.anim = blink < 0 ? 0 : blink;
+        menuUpdateCursorBlink(&cdsDrawValueB.anim);
+    }
+    if (cdsDrawFlagD != 0 && menuRunFlashSyncUpdate(&cdsDrawValueB, &cdsDrawFlagD) == 0) {
+        cdsDrawValueB.anim = -1;
+        cdsDrawFlagD = 0;
+    }
+
+    x = cdsWinMove.x >> 16;
+    y = cdsWinMove.y >> 16;
+    if (cdsClosingFlag != 0) {
+        opacity = 100 - (cdsWinMove.alpha >> 16);
+    } else {
+        opacity = cdsWinMove.alpha >> 16;
+    }
+    panelAlpha = (u32)(opacity * 229 / 100) << 24;
+    alpha = (u32)(opacity * 255 / 100) << 24;
+    white = alpha | 0xFFFFFF;
+    helpColor = panelAlpha | 0x07084F;
+    dividerColor = alpha | 0x1E2DEB;
+    state = cdsBuyInputState;
+    hideCursor = ((u32)state - 1 < 2) | (state == 4);
+    selected = alpha | 0x27E072;
+    frameColor = panelAlpha | 0x1E1AB9;
+    gray = alpha | 0x4B4B4B;
+    titlePicture = shopGetPictureSlotGet(8);
+    ownedPicture = shopGetPictureSlotGet(8);
+    frameY = y;
+    edgeColor = panelAlpha | 0x3C38D7;
+    frameX = x;
+    pricePicture = shopGetPictureSlotGet(8);
+
+    menuDrawFilledFrame(0x20, frameX, frameY, 347, 17, frameColor, edgeColor);
+    menuDrawFilledFrame(0x20, frameX, frameY + 19, 347, 104, frameColor, panelAlpha);
+    menuDrawFilledFrame(0x20, frameX, frameY + 125, 347, 19, helpColor, edgeColor);
+    dividerY = frameY + 20;
+    dividerX = frameX + 344;
+    menuDrawLine(0x20, dividerX, dividerY, dividerX, frameY + 123, frameColor, frameColor);
+    titleY = y + 1;
+    drawCmdCreateSprite(titlePicture, 0x20, white, 136.0f, 32.0f, 56.0f, 16.0f, x + 56, titleY);
+    drawCmdCreateSprite(ownedPicture, 0x20, white, 224.0f, 0.0f, 48.0f, 16.0f, x + 227, titleY);
+    drawCmdCreateSprite(pricePicture, 0x20, white, 152.0f, 16.0f, 32.0f, 16.0f, x + 305, titleY);
+    menuDrawRect(0x20, frameX + 345, dividerY, 2, 103, dividerColor, dividerColor, dividerColor, dividerColor);
+
+    if (cdsBuyInputPressCount > 0) {
+        i = 0;
+        rowY = y + 21;
+        amountBaseY = y;
+        do {
+            s16 genre = cdsBuyInputStrIndex;
+            cdsStockTableRecPRecView_t *stock = cdsStockTable[genre];
+            u16 row = i;
+            s16 ownedFlag = stock[(s16)row].ownedFlag;
+            cdsStockTableRecPRecView_t *entry = stock + i;
+            s16 price = entry->price;
+            s32 owned = (sysGameWork.flags[ownedFlag / 32] & (1u << (ownedFlag & 31))) != 0;
+            s16 item = entry->itemId;
+            s16 availability;
+            u32 color;
+            s32 panelMode, amountY;
+
+            if (row == 4 && genre == 3) {
+                owned = (sysGameWork.flags[0x1A] & 0x2000) ? owned : 2;
+            }
+            availability = owned;
+            if (availability != 2) {
+                color = gray;
+                if (sysGameWork.money >= price) {
+                    color = white;
+                    panelMode = 2;
+                    if (availability == 1) {
+                        color = gray;
+                        goto inactive;
+                    }
+                } else {
+inactive:
+                    panelMode = 1;
+                }
+                if (hideCursor == 0) {
+                    if (i == cdsBuyInputPressFlag) {
+                        menuDrawPanelBg(0x1F, x + 3, rowY, 339, 16, cdsBuyInputCursorBlink.anim, panelMode);
+                        color = color == 0xFFFFFFFF ? selected : color;
+                    }
+                }
+                if (cdsBuyInputOptEnabled[cdsBuyInputStrIndex] != 0) {
+                    if (cdsBuyInputStrIndex != 3 || i != 4) {
+                        shopDrawBlinkSprite(0x1C, x + 7, rowY);
+                    }
+                }
+                if (i == 4 && cdsBuyInputStrIndex == 3 && cdsInitFlagE != 0) {
+                    shopDrawBlinkSprite(0x1C, x + 7, y + 89);
+                }
+                menuDrawItemTypeIcon(item, 0x1E, x + 5, rowY, color);
+                amountY = amountBaseY + 23;
+                menuDrawAmount(availability == 1, 0x1E, x + 267, amountY, color);
+                menuDrawAmount(price, 0x1E, x + 338, amountY, color);
+            }
+            i++;
+            rowY += 17;
+            amountBaseY += 17;
+        } while (i < cdsBuyInputPressCount);
+    }
+    fontDrawStr(cdsStockStrTable[cdsBuyInputStrIndex], frameX + 5, frameY + 127, 14, 14, 0x1E, helpColor, -1, 0x20);
+    if (cdsBuyInputState == 3) {
+        s32 blink = cdsBuyInputCursorBlink.anim;
+        cdsBuyInputCursorBlink.anim = blink < 0 ? 0 : blink;
+        menuUpdateCursorBlink(&cdsBuyInputCursorBlink.anim);
+    }
+    if (cdsDrawFlagC[0] != 0 && menuRunFlashSyncUpdate(&cdsBuyInputCursorBlink, cdsDrawFlagC) == 0) {
+        cdsBuyInputCursorBlink.anim = -1;
+        cdsDrawFlagC[0] = 0;
+    }
+    if (cdsFlags & 4) {
+        s32 direction = shopDrawOneTimeListValueB[0];
+        u32 color;
+        if (direction < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (direction > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+}
+#else
 INCLUDE_ASM(cdsDraw);
+#endif
+
 INCLUDE_ASM(cdsMain);
 
 void cdsStateInitNopId0(void)
