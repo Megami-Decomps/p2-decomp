@@ -162,7 +162,7 @@ extern s32 efcGreatMagnusPos_379;
 extern s32 efcHyperZiongaPos_380;
 extern s32 efcHyperZiongaPos_381;
 extern s32 efcHyperZiongaPos_382;
-extern s32 efcWondrousAquesPos_383;
+extern s32 *efcWondrousAquesPos_383;
 extern s32 efcWondrousAquesPos_384;
 extern s32 efcWondrousAquesPos_385;
 
