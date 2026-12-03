@@ -505,7 +505,198 @@ INCLUDE_ASM(qstDrawStartPanel);
 
 INCLUDE_ASM(qstDrawPhasePanels);
 INCLUDE_ASM(qstDrawPhaseTitle);
+
+#ifdef NON_MATCHING
+/* float literal pool, scheduling and cross-jumped text/digit paths (693 words differ) */
+void qstDrawEventSummary(u32 layer, s32 x, s32 y, s32 alpha)
+{
+    qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+    u32 textAlpha = qstTriggerAlpha(alpha, 255);
+    u32 color = textAlpha | 0xFFFFFF;
+    qstTriggerPanelLayout2_t layout = qstEventSummaryLayout;
+    u32 textLayer;
+    u32 tint;
+    s32 i, kind, mapSet, room;
+    s32 gridX, gridZ;
+    s32 drawX, total, remaining;
+    f32 drawY;
+    char *title;
+    char *roomName;
+    s16 textX = x;
+    s16 textY = y;
+    f32 glyph;
+    s16 roomY;
+
+    drawCmdCreateSprite(layout.tiles[0].texture, layer, qstTriggerAlpha(alpha, 229) | 0xFFFFFF,
+                        layout.tiles[0].u, layout.tiles[0].v, layout.tiles[0].width,
+                        layout.tiles[0].height, layout.tiles[0].x + x, layout.tiles[0].y + y);
+    i = 1;
+    tint = textAlpha | 0x080A75;
+    do {
+        const qstTriggerPanelTile_t *tile = &layout.tiles[i];
+        drawCmdCreateSprite(tile->texture, layer, tint, tile->u, tile->v,
+                            tile->width, tile->height, x + tile->x, y + tile->y);
+        ++i;
+        tint = i == 4 ? textAlpha | 0x0A0E2A : textAlpha | 0x080A75;
+    } while (i < 5);
+
+    kind = phase->buf[2].dir;
+    if (kind <= 0) {
+        title = qstMesUnregistered;
+        roomName = qstMesUnregistered;
+        gridX = 0;
+        gridZ = 0;
+    } else {
+        title = datGetName(26, kind + 28);
+        kind = phase->buf[2].dir;
+        mapSet = phase->buf[0].headerBytes[1];
+        if (kind == 1) {
+            room = phase->buf[0].roomId;
+            if (mapSet == 0) {
+                roomName = NULL;
+            } else if ((u32)(mapSet - 39) >= 6) {
+                roomName = NULL;
+            } else if (room >= 0x2700) {
+                roomName = qstRoomNameTable[(mapSet - 38) * 13 + (room & 0xFF)];
+            } else {
+                roomName = datGetName(26, mapGetRoomInfo(room & 0x1FF)[12]);
+                room = phase->buf[0].roomId;
+            }
+            gridX = phase->buf[0].x;
+            gridZ = phase->buf[0].z;
+            if (!(room & 0x8000))
+                goto worldCoords;
+        } else if ((u32)(kind - 2) < 3) {
+            room = phase->buf[2].roomId;
+            if (mapSet == 0) {
+                roomName = NULL;
+            } else if ((u32)(mapSet - 39) >= 6) {
+                roomName = NULL;
+            } else if (room >= 0x2700) {
+                roomName = qstRoomNameTable[(mapSet - 38) * 13 + (room & 0xFF)];
+            } else {
+                roomName = datGetName(26, mapGetRoomInfo(room & 0x1FF)[12]);
+                room = phase->buf[2].roomId;
+            }
+            gridX = phase->buf[3].triggerX;
+            gridZ = phase->buf[3].x;
+            if (!(room & 0x8000))
+                goto worldCoords;
+            gridX = (gridX + 128) / 256;
+            gridZ = -((gridZ - 128) / 256);
+        } else {
+            room = phase->buf[2].roomId;
+            if (mapSet == 0) {
+                roomName = NULL;
+            } else if ((u32)(mapSet - 39) >= 6) {
+                roomName = NULL;
+            } else if (room >= 0x2700) {
+                roomName = qstRoomNameTable[(mapSet - 38) * 13 + (room & 0xFF)];
+            } else {
+                roomName = datGetName(26, mapGetRoomInfo(room & 0x1FF)[12]);
+            }
+            gridX = 0;
+            gridZ = 0;
+        }
+    }
+
+    textLayer = layer - 6;
+    fontDrawStrCenter(title, textX + 227, textY + 2, 14, 14, textLayer, color, -1, 24);
+    if (roomName == NULL)
+        goto unknownRoom;
+    roomY = textY + 20;
+    goto drawRoom;
+
+worldCoords:
+    gridZ /= -100;
+    gridX /= 100;
+    textLayer = layer - 6;
+    fontDrawStrCenter(title, textX + 227, textY + 2, 14, 14, textLayer, color, -1, 24);
+    roomY = textY + 20;
+    if (roomName == NULL) {
+unknownRoom:
+        roomName = qstMesUnregistered;
+        gridX = 0;
+        gridZ = 0;
+        roomY = textY + 20;
+    }
+drawRoom:
+    fontDrawStrCenter(roomName, textX + 146, roomY, 14, 14, textLayer, color, -1, 255);
+
+    drawY = (f32)(y + 22);
+    drawX = x + 294;
+    if (gridX == 0) {
+        glyph = 0.0f;
+        goto drawLastX;
+    }
+    while (gridX >= 10) {
+        s32 next = gridX / 10;
+        drawCmdCreateSprite(45, textLayer, color, (f32)((gridX % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+        gridX = next;
+        drawX -= 8;
+    }
+    if (gridX != 0) {
+        glyph = (f32)(gridX * 8);
+drawLastX:
+        drawCmdCreateSprite(45, textLayer, color, glyph, 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+    }
+    drawCmdCreateSprite(45, textLayer, color, 80.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 300), drawY);
+    drawX = x + 322;
+    if (gridZ < 100) {
+        drawX = x + 314;
+        if (gridZ < 10) {
+            drawX = x + 306;
+            if (gridZ == 0) {
+                drawCmdCreateSprite(45, textLayer, color, 0.0f, 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+                goto drawUsed;
+            }
+        }
+    }
+    while (gridZ >= 10) {
+        s32 next = gridZ / 10;
+        drawCmdCreateSprite(45, textLayer, color, (f32)((gridZ % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+        gridZ = next;
+        drawX -= 8;
+    }
+    if (gridZ != 0)
+        drawCmdCreateSprite(45, textLayer, color, (f32)(gridZ * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+
+drawUsed:
+    drawY = (f32)(y + 41);
+    total = phase->buf_used;
+    drawX = x + 259;
+    if (total == 0) {
+        glyph = 0.0f;
+        goto drawLastUsed;
+    }
+    while (total >= 10) {
+        s32 next = total / 10;
+        drawCmdCreateSprite(45, textLayer, color, (f32)((total % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+        total = next;
+        drawX -= 8;
+    }
+    if (total != 0) {
+        glyph = (f32)(total * 8);
+drawLastUsed:
+        drawCmdCreateSprite(45, textLayer, color, glyph, 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+    }
+    drawCmdCreateSprite(45, layer, color, 128.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 265), drawY);
+
+    drawX = x + 305;
+    remaining = 4;
+    total = 10000;
+    do {
+        s32 next = total / 10;
+        drawCmdCreateSprite(45, textLayer, color, (f32)((total % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+        total = next;
+        drawX -= 8;
+    } while (--remaining != 0);
+    if (total != 0)
+        drawCmdCreateSprite(45, textLayer, color, (f32)(total * 8), 0.0f, 8.0f, 12.0f, (f32)drawX, drawY);
+}
+#else
 INCLUDE_ASM(qstDrawEventSummary);
+#endif
 
 #ifdef NON_MATCHING
 /* Float literal pool, register allocation and duplicated draw paths (983 words differ) */
