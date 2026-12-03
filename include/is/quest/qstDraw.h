@@ -56,7 +56,7 @@ void qstDrawStartPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, 
 s32 qstDrawPhasePanels(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit);
 void qstDrawPhaseTitle(u32 layer, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 void qstDrawEventSummary(u32 layer, s32 x, s32 y, s32 alpha);
-s32 qstDrawSceneList(u32 layer, s32 x, s32 y, s32 alpha);
+void qstDrawSceneList(u32 layer, s32 x, s32 y, s32 alpha);
 void qstDrawSpriteDecimal(s32 whole, s32 frac, u32 layer, s32 x, s32 y, s32 color);
 void qstDrawSpriteFraction(s32 a, s32 b, u32 layer, s32 x, s32 y, s32 color);
 drawCmd_t *qstDrawSpriteNumUnit(s32 a1, u32 a2, s32 a3, s32 a4, s32 a5);

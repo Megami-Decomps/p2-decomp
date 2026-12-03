@@ -873,6 +873,11 @@ typedef struct __attribute__((packed)) {
     u16 kind;
 } qstSceneHeader_t;
 
+typedef struct __attribute__((packed)) {
+    qstSceneHeader_t header;
+    u16 flag;
+} qstSceneFlagHeader_t;
+
 /* Quest scene item, qstPhaseBackup_t scene stream (qstGetScene); next item at size + 2. */
 typedef struct qstScene_tag {
     union {

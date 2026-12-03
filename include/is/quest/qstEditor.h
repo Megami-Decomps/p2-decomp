@@ -270,7 +270,7 @@ void qstEventExitInit();
 void qstEventExitUpdate(void);
 s32 qstEventUpdateListPanel(void);
 s32 qstEventUpdateMenuPanel(void);
-s32 qstEventDraw(void);
+void qstEventDraw(void);
 qstScene_t *qstGetScene(s32 index);
 s32 qstEventSceneDeleteUpdate(void);
 s32 qstEventInit(void);

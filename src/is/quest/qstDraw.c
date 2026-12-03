@@ -1,6 +1,8 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "casino/bjBlackjack.h"
+#include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -11,6 +13,7 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
@@ -314,7 +317,300 @@ INCLUDE_ASM(qstDrawStartPanel);
 INCLUDE_ASM(qstDrawPhasePanels);
 INCLUDE_ASM(qstDrawPhaseTitle);
 INCLUDE_ASM(qstDrawEventSummary);
+
+#ifdef NON_MATCHING
+/* Float literal pool, register allocation and duplicated draw paths (983 words differ) */
+void qstDrawSceneList(u32 layer, s32 x, s32 y, s32 alpha)
+{
+    u8 *scene;
+    s32 slot;
+    s16 panelX;
+    u16 frameX;
+    s32 numberOffset;
+    u32 spriteLayer;
+    u32 bgAlpha, fgAlpha, bgColor, fgColor, digitColor;
+    u32 frameColor, stripColor, summaryColor;
+    s32 i;
+
+    if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count <= 0) {
+        qstDrawSceneListFlagD[0] = 0;
+        return;
+    }
+
+    bgAlpha = qstTriggerAlpha(alpha, 229);
+    fgAlpha = qstTriggerAlpha(alpha, 255);
+    bgColor = bgAlpha | 0xFFFFFF;
+    digitColor = fgAlpha | 0x080A75;
+    frameColor = bgAlpha | 0x1E1AB9;
+    stripColor = bgAlpha | 0x3C38D7;
+    summaryColor = fgAlpha | 0x06074F;
+    fgColor = fgAlpha | 0xFFFFFF;
+    drawCmdCreateSprite(0xEB, layer, bgColor, 0.0f, 0.0f, 332.0f, 130.0f, (f32)x, (f32)y);
+    spriteLayer = layer - 1;
+    drawCmdCreateSprite(0xE4, spriteLayer, digitColor, 56.0f, 176.0f, 88.0f, 16.0f, (f32)(x + 122), (f32)(y + 1));
+
+    scene = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene;
+    if (qstSceneTop >= 2) {
+        s32 skip = qstSceneTop - 1;
+        if (skip != 0) {
+            i = 0;
+            do {
+                const qstSceneHeader_t *header = (const qstSceneHeader_t *)scene;
+                scene += header->size + 2;
+            } while (++i != skip);
+        }
+    }
+
+    frameX = x - 34;
+    panelX = x - 33;
+    numberOffset = -37;
+    for (slot = -1; slot != 10; slot++, numberOffset += 37, panelX += 37, frameX += 37) {
+        s32 index = qstSceneTop + slot;
+        u8 *current = scene;
+        const qstSceneHeader_t *header;
+        qstDrawSceneSummaryWork_t *summary;
+        u32 iconLayer;
+        u32 iconColor;
+        s16 kind;
+        s32 size;
+        s32 flag;
+        s32 icon, entry;
+        s32 number, digitX, indent;
+        s16 frameY;
+        qstSceneIconTable_t icons;
+        f32 digitY, digitWidth, digitHeight;
+
+        if (index < 0) {
+            continue;
+        }
+        if (index >= work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count) {
+            break;
+        }
+        header = (const qstSceneHeader_t *)current;
+        kind = header->kind;
+        size = header->size;
+        scene = current + size + 2;
+        flag = 0;
+        if (kind == 0x1001) {
+            flag = ((const qstSceneFlagHeader_t *)current)->flag;
+        }
+        if (slot == -1) {
+            continue;
+        }
+        if (slot == 9) {
+            break;
+        }
+
+        frameY = (s16)y + 24;
+        menuDrawRect(layer, (s16)frameX, frameY, 29, 16, stripColor, stripColor, stripColor, stripColor);
+        menuDrawFrame(spriteLayer, (s16)frameX, frameY, 29, 16, frameColor);
+        summary = (qstDrawSceneSummaryWork_t *)current;
+        if (qstSceneCursor == slot && qstSceneCopySrc < 0 && qstSceneAddPos < 0) {
+            const qstPhaseBackup_t *phase;
+            switch (qstButtonCursor) {
+            case 2:
+                if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count >= 64) {
+                    goto listFull;
+                }
+                goto sceneAvailable;
+            case 4:
+                phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+                if (phase->buf_count >= 64) {
+                    goto listFull;
+                }
+                if (kind == 0x1008 && qstItemSceneAllowed == 0) {
+                    iconColor = fgAlpha | 0x4B4B4B;
+                    menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, qstCursorPulse, 1);
+                    qstDrawSceneListFlagE[0] = 1;
+                    qstDrawSceneListFlagF = 0;
+                    qstDrawSceneListFlagD[0] = 0;
+                    qstDrawSceneListUnread[0] = (u16)kind;
+                } else if (10000 - phase->buf_used < size) {
+                    iconColor = fgAlpha | 0x4B4B4B;
+                    menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, qstCursorPulse, 1);
+                    qstDrawSceneListFlagF = 0;
+                    goto setSceneFlags;
+                } else {
+                    menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, qstCursorPulse, 2);
+                    iconColor = 0xFF27E072;
+                    qstDrawSceneListFlagF = 1;
+                    qstDrawSceneListFlagE[0] = 0;
+                    qstDrawSceneListFlagD[0] = 0;
+                    qstDrawSceneListUnread[0] = (u16)kind;
+                }
+                break;
+            default:
+sceneAvailable:
+                menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, qstCursorPulse, 2);
+                qstDrawSceneListFlagF = 1;
+                iconColor = 0xFF27E072;
+setSceneFlags:
+                qstDrawSceneListFlagE[0] = 0;
+                qstDrawSceneListFlagD[0] = 0;
+                qstDrawSceneListUnread[0] = (u16)kind;
+                break;
+listFull:
+                iconColor = fgAlpha | 0x4B4B4B;
+                menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, qstCursorPulse, 1);
+                qstDrawSceneListFlagD[0] = 1;
+                qstDrawSceneListFlagF = 0;
+                qstDrawSceneListFlagE[0] = 0;
+                qstDrawSceneListUnread[0] = (u16)kind;
+                break;
+            }
+            iconLayer = layer - 6;
+            qstDrawSceneSummary((u16)kind, flag, summary, iconLayer, x + 5, y + 78, summaryColor);
+        } else {
+            index = qstSceneTop + slot;
+            if (index == qstSceneCopySrc || index == qstSceneAddPos) {
+                qstHoverScene = summary;
+                qstHoverSceneType = (u16)kind;
+                iconLayer = layer - 6;
+                qstHoverSceneFlag = flag;
+                menuDrawPanelBg(spriteLayer, panelX, y + 43, 28, 26, 0, 2);
+                iconColor = 0xFF27E072;
+            } else {
+                frameY = (s16)y + 42;
+                menuDrawRect(layer, (s16)frameX, frameY, 29, 27, bgAlpha, bgAlpha, bgAlpha, bgAlpha);
+                menuDrawFrame(spriteLayer, (s16)frameX, frameY, 29, 27, frameColor);
+                iconColor = fgColor;
+                iconLayer = layer - 6;
+            }
+        }
+
+        index = qstSceneTop + slot;
+        indent = 8;
+        if (index >= 9) {
+            indent = index >= 99 ? 0 : 4;
+        }
+        number = index + 1;
+        digitX = x - indent + numberOffset + 22;
+        if (number >= 999) {
+            s32 count = 2;
+            digitY = (f32)(y + 27);
+            digitWidth = 8.0f;
+            digitHeight = 12.0f;
+            number = 999;
+            do {
+                s32 next = number / 10;
+                drawCmdCreateSprite(0x2D, spriteLayer, digitColor, (f32)((number % 10) * 8), 0.0f, digitWidth, digitHeight, (f32)digitX, digitY);
+                digitX -= 8;
+                number = next;
+            } while (--count != 0);
+            if (number != 0) {
+                drawCmdCreateSprite(0x2D, spriteLayer, digitColor, (f32)(number * 8), 0.0f, digitWidth, digitHeight, (f32)digitX, digitY);
+            }
+        } else {
+            digitY = (f32)(y + 27);
+            if (number == 0) {
+                goto drawLastDigit;
+            }
+            if (number < 10) {
+                goto drawLastDigit;
+            }
+            do {
+                s32 next = number / 10;
+                drawCmdCreateSprite(0x2D, spriteLayer, digitColor, (f32)((number % 10) * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+                digitX -= 8;
+                number = next;
+            } while (number >= 10);
+            if (number != 0) {
+drawLastDigit:
+                drawCmdCreateSprite(0x2D, spriteLayer, digitColor, (f32)(number * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+            }
+        }
+
+        icons = qstSceneIconTable;
+        for (entry = 0; icons.entries[entry].kind != -1; entry++) {
+            if (icons.entries[entry].kind == (u16)kind) {
+                icon = icons.entries[entry].icon;
+                if (kind == 0x1001) {
+                    icon = flag == 0;
+                }
+                goto drawListIcon;
+            }
+        }
+        icon = 0;
+drawListIcon:
+        qstDrawIcon(icon, iconLayer, panelX + 6, y + 48, iconColor);
+        if (qstSceneCopySrc == -1 && qstSceneAddPos == qstSceneCopySrc && slot < 8 &&
+            qstSceneTop + slot < work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count - 1) {
+            drawCmdCreateSprite(0xE0, spriteLayer, -1, 0.0f, 0.0f, 4.0f, 8.0f, (f32)(panelX + 31), (f32)(y + 52));
+        }
+    }
+
+    if (qstSceneCopySrc != -1) {
+        if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count >= 2) {
+            menuDrawSpriteGlow(0xDB, spriteLayer, 0, 32, 16, 24, x - 16, y + 37);
+            menuDrawSpriteGlow(0xDB, spriteLayer, 24, 32, 16, 24, x + 332, y + 37);
+        }
+        if (qstHoverSceneType < 0) {
+            goto drawDestination;
+        }
+        qstDrawSceneSummary(qstHoverSceneType, qstHoverSceneFlag, qstHoverScene, layer - 6, x + 5, y + 78, summaryColor);
+        goto drawDestination;
+    }
+    if (qstSceneAddPos != qstSceneCopySrc) {
+        if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count >= 2) {
+            menuDrawSpriteGlow(0xDB, spriteLayer, 0, 32, 16, 24, x - 16, y + 37);
+            menuDrawSpriteGlow(0xDB, spriteLayer, 24, 32, 16, 24, x + 332, y + 37);
+        }
+        if (qstHoverSceneType >= 0) {
+            qstDrawSceneSummary(qstHoverSceneType, qstHoverSceneFlag, qstHoverScene, layer - 6, x + 5, y + 78, summaryColor);
+        }
+        goto drawDestination;
+    }
+    if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count >= 2) {
+        menuDrawSpriteGlow(0xDB, spriteLayer, 0, 32, 16, 24, x - 16, y + 37);
+        menuDrawSpriteGlow(0xDB, spriteLayer, 24, 32, 16, 24, x + 332, y + 37);
+    }
+
+drawDestination:
+    {
+        s32 destX;
+        f32 u, v, width, spriteX, spriteY;
+        f32 arrowX;
+        u32 destLayer;
+        if (qstSceneCopySrc != -1) {
+            destX = x + qstSceneCopyDst * 37;
+        } else if (qstSceneAddPos != qstSceneCopySrc) {
+            destX = x + qstSceneAddDst * 37;
+        } else {
+            goto updateCursor;
+        }
+        if (qstSceneBlinkOn != 0) {
+            u = 0.0f;
+            v = 0.0f;
+            width = 5.0f;
+            spriteX = (f32)(destX + 34);
+            spriteY = (f32)(y + 25);
+        } else {
+            u = 1.0f;
+            v = 1.0f;
+            width = 3.0f;
+            spriteX = (f32)(destX + 35);
+            spriteY = (f32)(y + 26);
+        }
+        destLayer = layer - 7;
+        drawCmdCreateSprite(0xDD, destLayer, bgColor, u, v, width, 44.0f, spriteX, spriteY);
+        arrowX = (f32)(destX + 28);
+        drawCmdCreateSprite(0xDB, destLayer, bgColor, 48.0f, 24.0f, 16.0f, 16.0f, arrowX, (f32)(y + 14));
+        drawCmdCreateSprite(0xDB, destLayer, bgColor, 48.0f, 40.0f, 16.0f, 16.0f, arrowX, (f32)(y + 63));
+        if (++qstSceneBlinkTimer != 41) {
+            goto updateCursor;
+        }
+        qstSceneBlinkTimer = 0;
+        qstSceneBlinkOn ^= 1;
+        menuUpdateCursorBlink(&qstCursorPulse);
+        return;
+    }
+updateCursor:
+    menuUpdateCursorBlink(&qstCursorPulse);
+}
+#else
 INCLUDE_ASM(qstDrawSceneList);
+#endif
+
 INCLUDE_ASM(qstDrawSpriteDecimal);
 INCLUDE_ASM(qstDrawSpriteFraction);
 INCLUDE_ASM(qstDrawSpriteNumUnit);
