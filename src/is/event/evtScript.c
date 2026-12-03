@@ -47,6 +47,17 @@
 
 INCLUDE_DATA(evtQuakeWork);
 INCLUDE_DATA(evtQuakeMove);
+static inline evtMesLink_t evtMesRecycleListHead(evtMesLink_t *head, evtMesPoolInitWork_t *pool)
+{
+    evtMesLink_t block = *head;
+    evtMesBlock_t *node = EVTMES_BLOCK_FROM_LINK(block);
+
+    *head = node->next;
+    node->next = pool->next;
+    pool->next = block;
+    ++pool->count;
+    return block;
+}
 
 INCLUDE_ASM(evtQuakeInit);
 
@@ -892,51 +903,61 @@ void evtMesTextSetDelay(cmbTextWork_t *text, s16 n)
 }
 
 #ifdef NON_MATCHING
-/* 88 of 110 words differ: logic written (append, 4-list free via heads/tails stack arrays, block free, src free); with integer links the first loop reloads the tails like retail; register allocation and the free loops differ */
+/* 63 real diffs: free-list pool base scheduling and register allocation */
 s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src)
 {
-    evtMesLink_t *heads[4];
-    evtMesLink_t *tails[4];
-    evtMesBlock_t *node;
+    evtMesLink_t heads[4];
+    evtMesLink_t tails[4];
+    evtMesPoolInitWork_t *pool;
+    evtMesLink_t *tailIt;
+    evtMesLink_t *headIt;
     evtMesLink_t block;
     s32 i;
 
     dst->count += src->count;
     for (i = 0; i < 2; i++) {
+        evtMesLink_t *head = &src->head[i];
+
         *EVTMES_SLOT_FROM_LINK(src->tail[i]) = *EVTMES_SLOT_FROM_LINK(dst->tail[i]);
         *EVTMES_SLOT_FROM_LINK(dst->tail[i]) = src->head[i];
         dst->tail[i] = src->tail[i];
-        src->head[i] = EVTMES_LINK_END;
-        src->tail[i] = EVTMES_LINK_FROM_SLOT(&src->head[i]);
+        *head = EVTMES_LINK_END;
+        src->tail[i] = EVTMES_LINK_FROM_SLOT(head);
     }
     for (i = 0; i < 2; i++) {
-        heads[i] = &src->head[i];
-        heads[i + 2] = &src->glyphHead[i];
-        tails[i] = EVTMES_SLOT_FROM_LINK(src->tail[i]);
-        tails[i + 2] = EVTMES_SLOT_FROM_LINK(src->glyphTail[i]);
+        heads[i] = EVTMES_LINK_FROM_SLOT(&src->head[i]);
+        heads[i + 2] = EVTMES_LINK_FROM_SLOT(&src->glyphHead[i]);
+        tails[i] = src->tail[i];
+        tails[i + 2] = src->glyphTail[i];
     }
-    for (i = 0; i < 4; i++) {
-        if (*heads[i] != EVTMES_LINK_END) {
-            do {
-                node = EVTMES_BLOCK_FROM_LINK(*heads[i]);
-                *heads[i] = node->next;
-                node->next = evtMesPool.next;
-                evtMesPool.next = EVTMES_LINK_FROM_BLOCK(node);
-                evtMesPool.count++;
-            } while (&node->next != tails[i]);
+    pool = &evtMesPool;
+    tailIt = tails;
+    headIt = heads;
+    do {
+        evtMesLink_t *head = EVTMES_SLOT_FROM_LINK(*headIt);
+        block = *head;
+        if (block != EVTMES_LINK_END) {
+            block = evtMesRecycleListHead(head, pool);
+            if (block != *tailIt) {
+                do {
+                    block = evtMesRecycleListHead(EVTMES_SLOT_FROM_LINK(*headIt), pool);
+                } while (*tailIt != block);
+            }
         }
-    }
+        ++headIt;
+        ++tailIt;
+    } while (headIt != heads + 4);
     for (i = 0; i < 2; i++) {
         block = src->block[i];
         if (block != EVTMES_LINK_END) {
-            EVTMES_BLOCK_FROM_LINK(block)->next = evtMesPool.next;
-            evtMesPool.next = src->block[i];
-            evtMesPool.count++;
+            EVTMES_BLOCK_FROM_LINK(block)->next = pool->next;
+            pool->next = src->block[i];
+            pool->count++;
         }
     }
-    src->next = evtMesPool.next;
-    evtMesPool.next = EVTMES_LINK_FROM_BLOCK(src);
-    return ++evtMesPool.count;
+    src->next = pool->next;
+    pool->next = EVTMES_LINK_FROM_BLOCK(src);
+    return ++pool->count;
 }
 #else
 INCLUDE_ASM(evtMesTextAppend);
