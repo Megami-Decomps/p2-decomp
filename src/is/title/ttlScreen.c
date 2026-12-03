@@ -496,7 +496,7 @@ INCLUDE_DATA(lit_F32_08c119f8);
 INCLUDE_DATA(lit_F400_08c119fc);
 
 #ifdef NON_MATCHING
-/* Two jump tables and float literals need a data unit; scheduling and branch layout shift the positional comparison (395 words differ, 567/570 words) */
+/* 155 real diffs: remaining cursor and fade-path scheduling/layout, plus data relocations */
 void ttlDraw(void)
 {
     s32 cursor;
@@ -657,15 +657,15 @@ void ttlDraw(void)
     }
     cursor = ttlCursor;
     if (work->menuReady) {
-        if (cursor != 6) {
+        if (cursor == 6) {
+            menuDrawRect(31, 463, ttlSubCursor * 15 + 204, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            menuDrawRect(31, 464, ttlSubCursor * 15 + 205, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
+            cursor = ttlCursor;
+        } else {
             s32 y = cursor * 15 + 159;
             menuDrawRect(31, 463, y, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
             y = ttlCursor * 15 + 160;
             menuDrawRect(31, 464, y, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
-            cursor = ttlCursor;
-        } else {
-            menuDrawRect(31, 463, ttlSubCursor * 15 + 204, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
-            menuDrawRect(31, 464, ttlSubCursor * 15 + 205, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
             cursor = ttlCursor;
         }
     }
