@@ -1,5 +1,7 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
+#include "battle/btlPreload.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
@@ -334,8 +336,6 @@ INCLUDE_ASM(sysModeNewGame);
 INCLUDE_ASM(sysGameResetState);
 INCLUDE_ASM(sysGameMainLoop);
 
-#ifdef NON_MATCHING
-/* 29 of 102 words differ: 29 words: casts of sysTaskBootTextTable/MesAutoSave (header u8/char arrays, see header_gaps) change lui/addiu scheduling and li s0,30 slot; sysFlags.data[2] is byte_8E592CA */
 void sysTaskBoot(void)
 {
     s32 main;
@@ -346,7 +346,7 @@ void sysTaskBoot(void)
         sysWaitFrame(0);
         main = saveAutoLoadMain(SAVE_KIND_SYSI, 0);
     } while (!main);
-    sysBootSaveText = (u16 *)sysTaskBootMesAutoSave;
+    sysBootSaveText = sysTaskBootMesAutoSave;
     sysBootSaveTextX = 48;
     sysBootSaveTextY = 101;
     sysCallbackAdd(sysBootDrawSaveText, 0);
@@ -367,7 +367,7 @@ void sysTaskBoot(void)
         do {
             sysWaitFrame(0);
             n--;
-            saveDrawText((const u16 *)sysTaskBootTextTable, 128, 128);
+            saveDrawText(sysTaskBootTextTable, 128, 128);
         } while (n);
     }
     drawFadeOutBlack(16);
@@ -376,9 +376,6 @@ void sysTaskBoot(void)
     fldLocation.sysModeTitleFlagD = 0;
     sysTaskSetMain(sysGameMainLoop);
 }
-#else
-INCLUDE_ASM(sysTaskBoot);
-#endif
 
 void sysTaskBootNop(void)
 {
