@@ -276,7 +276,7 @@ s32 efcGetActCameraId(void)
 INCLUDE_ASM(efcGetActCameraIdSet);
 
 #ifdef NON_MATCHING
-/* 10 real diffs: loop-entry cursor copies and first back-branch operand order */
+/* 9 real diffs: the compiler sinks both loop-entry cursor copies past their guards */
 void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*alloc)(void *out, s32 size))
 {
     efcInitWorkPoolWorkB_t *effects;
@@ -285,6 +285,7 @@ void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*
     efcInitWorkPoolWorkC_t *rec;
     u8 *buf;
     s32 i;
+    u32 effectIndex;
     s32 count;
 
     if (!alloc) {
@@ -298,9 +299,11 @@ void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*
     pool->effects = effects;
     count = pool->effectCount;
     if (count > 0) {
-        for (i = 0; i != count; ++i) {
-            (effect++)->flags = 0;
-        }
+        effectIndex = 0;
+        do {
+            effect->flags = 0;
+            ++effect;
+        } while (++effectIndex != (u32)count);
     }
     recs = (efcInitWorkPoolWorkC_t *)(effects + effectCount);
     pool->recCount = recCount;
