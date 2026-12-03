@@ -32,6 +32,12 @@ typedef struct bjDrawTile_tag {
     s32 texture;
     s32 u, v, w, h;
 } bjDrawTile_t;
+
+static inline s32 bjCardProjectCoord(s32 pos, s32 origin, s32 pan)
+{
+    return (s16)(pos - pan + origin);
+}
+
 static inline __attribute__((always_inline)) bjStartRoundBuf_t *bjQueueScatterCards(
     bjCardScatter_t *scatter, bjStartRoundBuf_t *entry, bjPlayerB_t *player, s32 hand)
 {
@@ -153,7 +159,7 @@ INCLUDE_ASM(bjCheckStandHighCard);
 INCLUDE_ASM(bjCheckStandSoft19);
 
 #ifdef NON_MATCHING
-/* pip loop layout, coordinate loads and register scheduling (379 words differ; 568 vs 570 words) */
+/* 320 of 570 positional words differ: pip-loop setup, draw scheduling and saved-register allocation */
 void bjDrawCard(bjCard_t *card, u8 shaded, u32 layer)
 {
     bjDrawTile_t tiles[] = {
@@ -184,11 +190,11 @@ void bjDrawCard(bjCard_t *card, u8 shaded, u32 layer)
     bjCamera_t *camera = bjCamera;
 
     if (card->dealerFlag) {
-        x = (s16)(card->screenX - (u16)camera->high + 240);
-        y = (s16)(card->screenY + 136);
+        x = bjCardProjectCoord(card->screenX, 240, (u16)camera->high);
+        y = bjCardProjectCoord(card->screenY, 136, 0);
     } else {
-        x = (s16)(card->screenX + 240);
-        y = (s16)(card->screenY + 136);
+        x = bjCardProjectCoord(card->screenX, 240, 0);
+        y = bjCardProjectCoord(card->screenY, 136, 0);
     }
     if ((u16)(x + 32) >= 545 || y < -48)
         return;
@@ -218,7 +224,7 @@ void bjDrawCard(bjCard_t *card, u8 shaded, u32 layer)
             s32 i = 0;
 
             do {
-                s32 pip = *pips;
+                s32 pip = pips[i];
                 const bjPipPosition_t *pos = &positions[pip];
 
                 if (pip != 0) {
@@ -232,7 +238,6 @@ void bjDrawCard(bjCard_t *card, u8 shaded, u32 layer)
                     }
                 }
                 i++;
-                pips++;
             } while (i < card->rank);
             suit = card->suit;
         }
