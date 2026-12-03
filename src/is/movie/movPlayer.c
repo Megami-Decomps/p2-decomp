@@ -2603,11 +2603,13 @@ INCLUDE_ASM(saveInitListDelete);
 #endif
 
 #ifdef NON_MATCHING
-/* 82 of 105 words differ: nonmatch 82 of 105 (74 words vs 105): 0x9CC is saveProcC.set now typed; retail takes a fresh lui per saveUtilitySavedataWork+0x9E8/0x9CC/0x9B4/0x99C (split globals gap) and orders the work and size selection as two separate if chains with duplicated saveInitParam call tails */
+/* 35 aligned real diffs: savedata member address reuse, scheduling, and branch layout */
 void saveInitAutoLoad(void)
 {
     void *work;
     SceSize size;
+    saveProc_t *proc;
+    void (*setEnd)(saveProc_t *, s32, saveProcFunc);
 
     if ((u32)(saveKind - 3) < 3) {
         work = saveGetDataWork(saveKind);
@@ -2617,20 +2619,33 @@ void saveInitAutoLoad(void)
         work = &saveGameData;
     }
     if ((u32)(saveKind - 4) < 2) {
-        size = saveGetBlockSize(saveKind);
-    } else if (saveKind == 2) {
-        size = 1032;
+        goto blockSize;
+    }
+    if (saveKind == 2) {
+        size = sizeof(saveSysData);
     } else if ((u32)(saveKind - 3) < 3) {
-        size = saveGetBlockSize(saveKind);
+        goto blockSize;
     } else {
-        size = 21340;
+        size = sizeof(saveGameData);
     }
     saveInitParam(PSP_UTILITY_SAVEDATA_AUTOLOAD, work, size);
+
+startLoad:
     sceUtilitySavedataInitStart(&saveUtilitySavedataWork.params);
-    saveUtilitySavedataWork.saveProcC.set(&saveUtilitySavedataWork.saveProcC, 0, saveProcWaitAutoLoad);
-    saveUtilitySavedataWork.saveProcB.set(&saveUtilitySavedataWork.saveProcB, 0, saveProcAutoLoad);
+    proc = &saveUtilitySavedataWork.saveProcC;
+    proc->set(proc, 0, saveProcWaitAutoLoad);
+    proc = &saveUtilitySavedataWork.saveProcB;
+    proc->set(proc, 0, saveProcAutoLoad);
+    proc = &saveUtilitySavedataWork.saveProc;
+    setEnd = proc->set;
     saveStatus = 3;
-    saveUtilitySavedataWork.saveProc.set(&saveUtilitySavedataWork.saveProc, 1, saveProcEndSub);
+    setEnd(proc, 1, saveProcEndSub);
+    return;
+
+blockSize:
+    size = saveGetBlockSize(saveKind);
+    saveInitParam(PSP_UTILITY_SAVEDATA_AUTOLOAD, work, size);
+    goto startLoad;
 }
 #else
 INCLUDE_ASM(saveInitAutoLoad);
