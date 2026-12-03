@@ -1,14 +1,15 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "effect/efcGry.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillZan);
 INCLUDE_ASM(efcSkillGry);
 
-#ifdef NON_MATCHING
-/* 6 of 54 words differ: header gap: efcGrySprite_t.slotCur void * aliases the void * anim load, so gcc keeps the sw above the loads (inline-args form, as efcKingFrostInitShard which matches with an s32 slot); locals form also 6 */
 s32 efcGryInitSprite(efcGrySprite_t *a1)
 {
     efcSlot_t *slot = efcGrySpriteSlotCur;
@@ -26,9 +27,6 @@ s32 efcGryInitSprite(efcGrySprite_t *a1)
     a1->offsetZ = rand() % 24 + 12;
     return 0;
 }
-#else
-INCLUDE_ASM(efcGryInitSprite);
-#endif
 
 INCLUDE_ASM(efcGryUpdateSprite);
 INCLUDE_ASM(efcGryHitMain);
