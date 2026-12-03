@@ -49,7 +49,7 @@ void qstClearEntries(void);
 void qstFreeRoomImages(void);
 void qstUpdateItemSceneAllowed(void);
 void qstDrawSceneSummary(s32 a1, s32 a2, qstDrawSceneSummaryWork_t *a3, u32 a4, s32 a5, s32 a6, u32 a7);
-void qstDrawSceneDetail(s32 a1, s32 a2, qstScene_t *a3, u32 a4, s32 a5, s16 a6, u32 a7);
+void qstDrawSceneDetail(s32 a1, s32 a2, qstScene_t *a3, u32 a4, s32 a5, s32 a6, u32 a7);
 void qstDrawTriggerPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 drawCmd_t *qstDrawNpcCount(s32 a1, s32 a2, s32 a3, s32 a4);
 void qstDrawStartPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);

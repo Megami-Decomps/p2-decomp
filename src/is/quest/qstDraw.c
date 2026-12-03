@@ -808,7 +808,250 @@ foundFormation:
 INCLUDE_ASM(qstDrawSceneSummary);
 #endif
 
+#ifdef NON_MATCHING
+/* Jump table in a non-data unit; register allocation and block scheduling (530 words differ, 601 vs 599 words). */
+void qstDrawSceneDetail(s32 kind, s32 flag, qstScene_t *scene, u32 layer, s32 x, s32 y, u32 color)
+{
+    const u8 *label;
+    s16 textX, textY;
+
+    switch (kind) {
+    case 0x1001: {
+        const qstDrawSceneSummaryWork_t *message = (const void *)scene;
+        const struct {
+            qstSceneEditMsgCopyWorkC_t lineCount;
+            u8 firstLineLength[4];
+            u16 glyphs[0];
+        } *dialogue;
+        s32 speakerLength, lineLength;
+
+        memset(qstSceneLine1, -1, sizeof(qstSceneLine1));
+        memset(qstSceneLine2, -1, sizeof(qstSceneLine2));
+        /* The length-prefixed speaker text precedes the dialogue line count. */
+        speakerLength = message->value | ((u32)message->valueB << 8) |
+                        ((u32)message->valueC << 16) | ((u32)message->valueD << 24);
+        dialogue = (const void *)(message->speakerBytes + (speakerLength + speakerLength % 4));
+        lineLength = dialogue->firstLineLength[0] | ((u32)dialogue->firstLineLength[1] << 8) |
+                     ((u32)dialogue->firstLineLength[2] << 16) | ((u32)dialogue->firstLineLength[3] << 24);
+
+        if ((u16)scene->data.args[0] == 0) {
+            const u16 *glyphs = dialogue->glyphs;
+            s32 count = lineLength / 2;
+            s32 column = 0;
+            s32 i;
+
+            if (count > 0) {
+                u16 glyph = *glyphs;
+                if (glyph == 0xFF03)
+                    goto longSystemText;
+                if (glyph != 0xFFFF) {
+                    i = 0;
+                    do {
+                        qstSceneSummaryCopyGlyph((u8 *)qstSceneLine1, &column, glyph, glyphs);
+                        if (++i == count)
+                            break;
+                        glyph = *++glyphs;
+                        if (glyph == 0xFF03)
+                            goto longSystemText;
+                    } while (glyph != 0xFFFF);
+                }
+            }
+            textX = x;
+            textY = y;
+            label = qstMesSysTextShort;
+            fldLocation.fontStrArg_0 = qstSceneLine1;
+        } else {
+            qstSceneSummaryCopyLine(qstSceneLine1, message->speakerGlyphs, speakerLength / 2);
+            qstSceneSummaryCopyLine(qstSceneLine2, dialogue->glyphs, lineLength / 2);
+            textX = x;
+            textY = y;
+            label = qstMesTalkText;
+            fldLocation.fontStrArg_0 = qstSceneLine1;
+            fldLocation.fontStrArg_1 = qstSceneLine2;
+        }
+        break;
+    longSystemText:
+        textX = x;
+        textY = y;
+        label = qstMesSysTextLong;
+        fldLocation.fontStrArg_0 = qstSceneLine1;
+        fldLocation.fontStrArg_1 = qstSceneLine2;
+        break;
+    }
+    case 0x1004:
+        textX = x;
+        textY = y;
+        label = qstMesHelpQuestEnd;
+        break;
+    case 0x1005: {
+        s32 ticks = scene->data.value / 6;
+        if (ticks != 0) {
+            s32 whole = ticks / 10;
+            s32 drawX = whole >= 10 ? x + 84 : x + 70;
+            s32 decimal = qstDecimalPoint;
+            s32 fraction = ticks - whole * 10;
+
+            fontDrawNumber(whole, layer, drawX, y, color);
+            textY = y;
+            fontDrawStr((char *)&decimal, drawX + 14, textY, 14, 14, layer, color, -1, 32);
+            fontDrawNumber(fraction, layer, drawX + 28, y, color);
+            textX = x;
+            label = ticks < 100 ? qstMesWaitLabel : qstMesWaitLabelLong;
+        } else {
+            s32 decimal = qstDecimalPoint;
+
+            fontDrawNumber(0, layer, x + 70, y, color);
+            textY = y;
+            fontDrawStr((char *)&decimal, x + 84, textY, 14, 14, layer, color, -1, 32);
+            fontDrawNumber(0, layer, x + 98, y, color);
+            textX = x;
+            label = qstMesWaitLabel;
+        }
+        break;
+    }
+    case 0x1006: {
+        const char *ids = qstFormationIds;
+        const u8 *formation;
+        char *name, *race;
+        s32 level;
+        s32 count, i;
+        u16 area = scene->data.args[1];
+
+        *qstFormationCursor = 0;
+        *qstFormationTop = 0;
+        i = 0;
+        do {
+            u8 id = *ids;
+            u8 firstSet = encGetSet(encGetArea(area)->set[0])[1];
+            if (firstSet != 0 && id == firstSet)
+                goto foundFormation;
+            menuListMove(8, 38, qstFormationCursor, qstFormationTop, 1);
+            i++;
+            ids++;
+        } while (i != 38);
+        *qstFormationCursor = 0;
+        *qstFormationTop = 0;
+    foundFormation:
+        formation = (const u8 *)encGetFormation((u8)(&qstFormationIds[*qstFormationCursor])[*qstFormationTop]);
+        count = (formation[0] != 0) + (formation[1] != 0) + (formation[2] != 0);
+        if (count <= 0) {
+            level = 0;
+            race = NULL;
+            name = NULL;
+        } else {
+            s32 oldFlag = btlItemMenuFlag;
+            i = 0;
+            do {
+                u8 enemy;
+                btlItemMenuFlag = 1;
+                enemy = formation[i++];
+                level = datGetEnemyRec(enemy)->level;
+                name = datGetName(0, enemy);
+                race = datGetName(21, (u8)datGetEnemyRec(enemy)->field_a >> 5);
+                btlItemMenuFlag = oldFlag;
+            } while (i != count);
+        }
+        textX = x;
+        textY = y;
+        fontDrawStr(name, textX + 84, textY, 14, 14, layer, color, -1, 255);
+        fontDrawNumber(level, layer, x + (level >= 10 ? 56 : 42), y, color);
+        fontDrawStr(qstAttrNames[(u16)scene->data.args[0]], textX + 280, textY, 14, 14, layer, color, -1, 255);
+        fontDrawStr(race, textX + 42, textY + 14, 14, 14, layer, color, -1, 255);
+        label = qstMesBattleLabel;
+        break;
+    }
+    case 0x100A:
+        textX = x;
+        textY = y;
+        label = qstMesHelpFadeIn;
+        break;
+    case 0x100B:
+        textX = x;
+        fldLocation.fontStrArg_0 = (u16 *)datGetName(26, scene->data.value + 38);
+        textY = y;
+        label = qstMesSceneFadeOut;
+        break;
+    case 0x100C:
+        textX = x;
+        textY = y;
+        label = qstMesHelpFlash;
+        break;
+    case 0x100D:
+        textX = x;
+        textY = y;
+        label = qstMesHelpQuake;
+        break;
+    case 0x100F:
+        textX = x;
+        fldLocation.fontStrArg_0 = (u16 *)datGetName(33, scene->data.value);
+        textY = y;
+        label = qstMesSeLabel;
+        fldLocation.fontStrArg_1 = (u16 *)datGetName(28, scene->data.value + 33);
+        break;
+    case 0x1010:
+        textX = x;
+        fldLocation.fontStrArg_0 = (u16 *)datGetName(31, scene->data.value - 8);
+        textY = y;
+        label = qstMesPictureLabel;
+        break;
+    case 0x1011:
+        textX = x;
+        textY = y;
+        label = qstMesHelpPictureErase;
+        break;
+    case 0x1012:
+        textX = x;
+        textY = y;
+        label = qstMesHelpNpcShow;
+        break;
+    case 0x1013:
+        textX = x;
+        textY = y;
+        label = qstMesHelpNpcHide;
+        break;
+    case 0x100E:
+    case 0x1014: {
+        u16 first = qstBgmIds[0];
+        s32 id = scene->data.value;
+        s32 nameIndex = 0;
+
+        if (id != first && first != 0xFFFF) {
+            const u16 *entry = qstSceneBgmTable;
+            u16 current;
+            do {
+                current = *entry++;
+                nameIndex++;
+                if (current == id)
+                    break;
+                if (current == 0xFFFF) {
+                    nameIndex = 0;
+                    break;
+                }
+            } while (1);
+        }
+        fldLocation.fontStrArg_0 = (u16 *)datGetName(28, nameIndex);
+        textX = x;
+        textY = y;
+        label = qstMesBgmLabel;
+        break;
+    }
+    case 0x1008:
+        textX = x;
+        textY = y;
+        qstDrawItemCount((u16)scene->data.args[0], (u16)scene->data.args[1], layer, x + 42, y, color);
+        label = qstMesItemLabel;
+        break;
+    default:
+        textX = x;
+        textY = y;
+        label = NULL;
+        break;
+    }
+    fontDrawStr((char *)label, textX, textY, 14, 14, layer, color, -1, 32);
+}
+#else
 INCLUDE_ASM(qstDrawSceneDetail);
+#endif
 
 #ifdef NON_MATCHING
 /* Float pools in non-data unit; digit loop layout and register allocation (1088 words differ) */
