@@ -1,27 +1,61 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "camp/cmpEquip.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+typedef union {
+    MATRIX matrix;
+    s32 basis[5];
+} btlEffectFT4Matrix_t;
+static inline __attribute__((always_inline)) s32 btlTransformFT4Vertex(
+    SVECTOR *vertex, s32 mode, MATRIX *transform, btlEffectFT4Matrix_t *translate, MATRIX *result)
+{
+    if (mode == 2) {
+        vertex->vx = (vertex->vx * 23) >> 3;
+        vertex->vy = (vertex->vy * 23) >> 3;
+        vertex->vz = (vertex->vz * 23) >> 3;
+    }
+    if (transform != NULL) {
+        translate->matrix.t[0] = vertex->vx;
+        translate->matrix.t[1] = vertex->vy;
+        translate->matrix.t[2] = vertex->vz;
+        translate->basis[0] = 4096;
+        translate->basis[1] = 0;
+        translate->basis[2] = 4096;
+        translate->basis[3] = 0;
+        translate->basis[4] = 4096;
+        gteSetPrimBlendProc(transform, &translate->matrix, result);
+        vertex->vx = result->t[0];
+        vertex->vy = result->t[1];
+        vertex->vz = result->t[2];
+        mode = btlProjMode;
+    }
+    return mode;
+}
 
 static inline __attribute__((always_inline)) void btlShadeGT4Vertex(
     btlEffectDrawRgb_t *rgb, const btlEffectDrawRgb_t *source, btlEffectPolyScratch_t *work)
@@ -1550,7 +1584,132 @@ INCLUDE_ASM(btlCalcEffectNodeMatrices);
 #endif
 
 INCLUDE_ASM(btlDrawEffectNodesDraw);
+
+#ifdef NON_MATCHING
+/* Projection/cull block layout and scheduling (540 positional words differ; 561 vs 564 words) */
+void btlDrawEffectNodesDrawB(void)
+{
+    btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+    btlEffectPackedFT4_t *packet = &work->commands->ft4;
+    SVECTOR *vertices = work->vertices;
+    s32 count = packet->header.count;
+    POLY_FT4 *out = &work->prims->ft4;
+    POLY_FT4 *quad = &btlGetScratchBuf(0)->effectPoly.quad;
+    u32 depth, farDepth;
+    s32 area, z0, z1, z2;
+    btlEffectFT4Matrix_t first, second;
+    s32 i = 0;
+
+    if (count <= 0) {
+        work->count = i;
+        work->commands = (btlEffectPackedPrims_t *)packet;
+        work->prims = (btlEffectDrawPrims_t *)out;
+        return;
+    }
+    do {
+        s32 mode, layer, type;
+        u32 color;
+        drawCmd_t *cmd;
+
+        gte_ldv0(&vertices[packet->index[0]]);
+        gte_ldv1(&vertices[packet->index[1]]);
+        gte_ldv2(&vertices[packet->index[2]]);
+        mode = btlTransformFT4Vertex(&gteV0, btlProjMode, work->transform, &first, &second.matrix);
+        mode = btlTransformFT4Vertex(&gteV1, mode, work->transform, &second, &first.matrix);
+        mode = btlTransformFT4Vertex(&gteV2, mode, work->transform, &first, &second.matrix);
+        if (mode == 2)
+            gteRtptMap();
+        else
+            gte_rtpt();
+        quad->u0 = packet->uv[0].u + (u8)work->options[0];
+        quad->v0 = packet->uv[0].v + (u8)work->options[1];
+        quad->u1 = packet->uv[1].u + (u8)work->options[0];
+        quad->v1 = packet->uv[1].v + (u8)work->options[1];
+        quad->u2 = packet->uv[2].u + (u8)work->options[0];
+        quad->v2 = packet->uv[2].v + (u8)work->options[1];
+        quad->r0 = (packet->rgb.r * work->shadeR) >> 12;
+        quad->g0 = (packet->rgb.g * work->shadeG) >> 12;
+        quad->b0 = (packet->rgb.b * work->shadeB) >> 12;
+        gte_stsxy3_ft4(quad);
+        gte_stsz(&depth);
+        gte_stsz3(&z0, &z1, &z2);
+        gte_nclip();
+        quad->tpage = packet->uv[1].page;
+        quad->clut = packet->uv[0].page;
+        gte_stopz(&area);
+        if (work->cull && area >= 0)
+            goto advancePacket;
+
+        gte_ldv0(&vertices[packet->index[3]]);
+        mode = btlTransformFT4Vertex(&gteV0, btlProjMode, work->transform, &second, &first.matrix);
+        if (mode == 2)
+            gteRtpsMap();
+        else
+            gte_rtps();
+        quad->u3 = packet->uv[3].u + (u8)work->options[0];
+        quad->v3 = packet->uv[3].v + (u8)work->options[1];
+        quad->code = (packet->header.code & 2) | 0x2C;
+        gte_stsxy(&quad->x3);
+        gte_stsz(&farDepth);
+        quad->tag = 0x09000000;
+        *out = *quad;
+        work->depthToLayer(depth, work->layer);
+        depth = z0;
+        if (btlProjMode == 2) {
+            depth = (z0 + z1 + z2 + (s32)farDepth) / 4;
+            layer = (s32)depth + 256;
+        } else {
+            layer = (s32)depth / 4 + 256;
+        }
+        if (btlProjMode == 1) {
+            s32 camera = efcGetActCameraId();
+            if (camera == 0xAF || camera == 0x119 || camera == 0x11A || camera == 0x139)
+                layer = 256;
+        }
+        color = btlBgInitNopIdCalc(out->r0, out->g0, out->b0, 255);
+        if (*work->layerOverride != 0)
+            layer = *work->layerOverride;
+        cmd = drawCmdAlloc(layer);
+        cmd->layer = layer;
+        cmd->color = color;
+        cmd->tv[0].u = out->u0;
+        cmd->tv[0].v = out->v0;
+        cmd->tv[1].u = out->u1;
+        cmd->tv[1].v = out->v1;
+        cmd->tv[2].u = out->u2;
+        cmd->tv[2].v = out->v2;
+        cmd->tv[3].u = out->u3;
+        cmd->tv[3].v = out->v3;
+        if (btlProjMode != 1) {
+            type = (out->tpage & 31) + 0xF2;
+            if (out->code & 2)
+                drawCmdSetSemiTrans((out->tpage >> 5) & 3, cmd);
+        } else {
+            cmd->flags = 0x48;
+            if (out->code & 2)
+                drawCmdSetSemiTrans((out->tpage >> 5) & 3, cmd);
+            type = -0x50;
+        }
+        cmd->type = type;
+        cmd->tv[0].x = out->x0;
+        cmd->tv[0].y = out->y0;
+        cmd->tv[1].x = out->x1;
+        cmd->tv[1].y = out->y1;
+        cmd->tv[2].x = out->x2;
+        cmd->tv[2].y = out->y2;
+        cmd->tv[3].x = out->x3;
+        cmd->tv[3].y = out->y3;
+        out++;
+advancePacket:
+        packet++;
+    } while (++i != count);
+    work->prims = (btlEffectDrawPrims_t *)out;
+    work->commands = (btlEffectPackedPrims_t *)packet;
+    work->count = i;
+}
+#else
 INCLUDE_ASM(btlDrawEffectNodesDrawB);
+#endif
 
 #ifdef NON_MATCHING
 /* Projection and clipping block layout, scratch color literals and register allocation (1043 words differ) */
