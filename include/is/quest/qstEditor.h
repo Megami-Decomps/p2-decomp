@@ -278,7 +278,7 @@ s32 qstEventSaveUpdate(void);
 s32 qstTriggerUpdate(void);
 s32 qstTriggerRunWidgets(void);
 void qstTriggerTypeInit(void);
-s32 qstTriggerInit(void);
+void qstTriggerInit(void);
 s32 qstTriggerTypeUpdate(void);
 s32 qstTriggerPictureInit(void);
 void qstTriggerPictureUpdate(void);

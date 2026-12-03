@@ -5,12 +5,15 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -2649,7 +2652,69 @@ INCLUDE_ASM(qstEventSaveUpdate);
 INCLUDE_ASM(qstTriggerUpdate);
 INCLUDE_ASM(qstTriggerRunWidgets);
 INCLUDE_ASM(qstTriggerTypeInit);
-INCLUDE_ASM(qstTriggerInit);
+
+void qstTriggerInit(void)
+{
+    s32 prev = qstPrevScreen;
+    s32 valid = qstPickResult.valid;
+
+    if (prev == 13) {
+        if (valid != 0) {
+            qstTriggerNextSub = 2;
+            qstTriggerCurSub = 0;
+        } else {
+            s32 textId = 0x65;
+            s32 oldLabel;
+            s32 label = 0x1C;
+
+            qstTriggerNextSub = 5;
+            qstTriggerTypeInit();
+            oldLabel = qstHelpBarLabel;
+            qstHelpTextId = textId;
+            qstHelpBarLabelPrev = oldLabel;
+            qstHelpLabel = label;
+            qstHelpBarLabel = label;
+            qstHelpMode = 0;
+        }
+    } else if (prev == 6) {
+        if (valid != 0) {
+            qstTriggerInitUnreadB = qstPickResult.value;
+            qstTriggerInitUnread = qstPickResult.unread;
+            qstTriggerMarker = qstPickResult.phaseCreateMarker;
+            qstTriggerDir = qstPickResult.dir;
+            qstTriggerInitUnreadC = 1;
+            qstTriggerNextSub = prev;
+        } else {
+            qstTriggerNextSub = qstTriggerSavedSub;
+        }
+    } else {
+        s32 next = 5;
+        s32 type = qstTriggerTypeDefault;
+        s32 (**widget)(void) = qstTriggerWidgets;
+        s32 (**end)(void) = qstTriggerWidgets + 3;
+
+        qstTriggerCurSub = next;
+        qstTriggerNextSub = next;
+        qstTriggerType = type;
+        do {
+            *widget = NULL;
+        } while (++widget != end);
+        qstInitButtonMoves();
+        qstTriggerTypeInit();
+    }
+    qstClearNpcImages();
+    qstTriggerChanged = 0;
+    qstPickResult.valid = 0;
+    qstPickResult.value = 0;
+    qstPickResult.unread = 0;
+    qstPickResult.phaseCreateMarker = 0;
+    qstPickResult.dir = 0;
+    qstPickResult.buf[0] = 0;
+    qstPickResult.buf[1] = 0;
+    qstPickResult.buf[2] = 0;
+    drawFadeInBlack(16);
+}
+
 INCLUDE_ASM(qstTriggerTypeUpdate);
 INCLUDE_ASM(qstTriggerPictureInit);
 
