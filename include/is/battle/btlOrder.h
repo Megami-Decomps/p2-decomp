@@ -290,7 +290,7 @@ u32 btlFusionCondResetLayoutProc(char flags);
 u8 *btlFusionCondResetLayout(void);
 void mmpCondInitInit(void);
 void btlFusionDrawCond(s32 a1);
-s32 btlFusionFindGroup(u32 *, u8);
+s32 btlFusionFindGroup(u32 *, s32);
 s32 btlFusionRestoreGroups(void);
 s32 btlGetFusionWorkGet(s32);
 s32 btlGetFusionWorkGetB(s32);

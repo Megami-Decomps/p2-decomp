@@ -1,14 +1,78 @@
 #include "common.h"
 #include "battle/btlMenuOp.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpStatus.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void cmpPersonaApplyChange(sysGameRec_t *member, s32 index)
+{
+    s32 i;
+    const sysGameRec_t *persona;
+    s16 cursor;
+    s32 group = btlFusionFindGroup(NULL, cmpPersonaWork.menuWin->cursor);
+
+    if (group >= 0) {
+        btlGetFusionWork(group);
+    }
+    sndPlaySe(0, 5);
+    sndPlaySe(0, 0);
+    /* Keep the selected row while rebuilding the stock and owner lists. */
+    cursor = cmpPersonaWork.cursor;
+    member->persona = cmpPersonaWork.count[index];
+    cmpPersonaWork.cursor = cursor;
+    cmpPersonaWork.total = 0;
+    for (i = 0; i < (s32)itemGetPersonaCarryMax(); i++) {
+        cmpPersonaWork.count[i] = 0;
+        cmpPersonaWork.owners[i] = -1;
+    }
+    persona = sysGameWork.table;
+    for (i = 0; i < (s32)itemGetPersonaCarryMax();) {
+        if (persona->id & 0x7fff) {
+            s32 slot;
+            const sysGameRec_t *party = sysGameWork.member;
+
+            cmpPersonaWork.count[cmpPersonaWork.total] = i;
+            for (slot = 0; slot < 6; slot++, party++) {
+                if ((party->flags & 1) && i == party->persona) {
+                    cmpPersonaWork.owners[cmpPersonaWork.total] = sysGameWork.member[slot].id;
+                    cmpPersonaWork.total++;
+                    goto nextPersona;
+                }
+            }
+            cmpPersonaWork.total++;
+        }
+nextPersona:
+        i++;
+        persona++;
+    }
+    btlClearCursorMemory(1, member->id);
+    cmpSetStatusPersona(cmpPersonaWork.menuWin->cursor);
+    btlPersonaChangeStock = cmpPersonaWork.count[index];
+    btlPersonaChangeApply();
+    cmpPersonaWork.blinkSync = 0;
+    cmpPersonaWork.flag = 1;
+    cmpPersonaWork.blink = 0;
+    btlPersonaChangeNewId = fldLocation.btlGameRecs[btlPersonaChangeStock].personaChangeOldId;
+    cmpPersonaWaitMoves();
+    cmpPersonaWork.flag = 0;
+    cmpPersonaWork.blink = 0;
+    menuMoveStart(&cmpPersonaWork.scrollMove, 0, -224, 0, 292, 1, 0, 30);
+}
 
 #ifdef NON_MATCHING
 static inline __attribute__((always_inline)) void cmpPersonaSelectOwned(void)
@@ -398,6 +462,193 @@ listMove:
 INCLUDE_ASM(cmpPersonaUpdateList);
 #endif
 
+#ifdef NON_MATCHING
+/* Branch layout and register allocation (731 words differ; 735 vs 745 words) */
+s32 cmpPersonaChangeUpdate(void)
+{
+    const u8 *slots = perPartyList.slot;
+    sysGameRec_t *members = sysGameWork.member;
+    sysGameRec_t *member = &members[slots[cmpPersonaWork.menuWin->cursor]];
+    s32 state = cmpPersonaWork.state;
+    s32 moved;
+    s32 index;
+    s32 compat;
+    s32 autoHelp;
+    s32 slot;
+    s32 result;
+    s32 cardMoveState;
+
+    if (state == 2) {
+        goto card;
+    }
+    if (state == 3) {
+        goto skillHelp;
+    }
+
+    if (!sysPadCheckHeld(0x100)) {
+        goto rightHeld;
+    }
+    result = menuCheckCancel(NULL, 0, 1);
+    if (result) {
+        goto titleUpdate;
+    }
+    goto listInput;
+
+rightHeld:
+    sysPadCheckHeld(0x200);
+    if (menuCheckCancel(NULL, 0, 1)) {
+        result = 1;
+        goto titleUpdate;
+    }
+listInput:
+    if (menuCheckConfirm(cmpPersonaWork.menuWin, 0, 0)) {
+        index = cmpPersonaWork.cursor + cmpPersonaWork.scroll;
+        compat = cmpGetPersonaCompat(sysGameWork.table[cmpPersonaWork.count[index]].id & 0x7fff,
+                                     slots[cmpPersonaWork.menuWin->cursor]);
+        if (cmpPersonaWork.owners[index] == -1 && compat != 4) {
+            cmpPersonaApplyChange(member, index);
+        } else {
+            sndPlaySe(0, 4);
+        }
+    } else if (sysPadCheckRepeat(0x10) && cmpPersonaWork.total >= 2) {
+        if (menuListMoveWrapPress(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 0) == 1) {
+            goto listMoved;
+        }
+    } else if (sysPadCheckRepeat(0x40) && cmpPersonaWork.total >= 2) {
+        if (menuListMoveWrapPress(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 1) == 1) {
+            goto listMoved;
+        }
+    } else if (sysPadCheckRepeatDir(0x80)) {
+        if (menuListMovePage(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 0) == 1) {
+            goto listMoved;
+        }
+    } else if (sysPadCheckRepeatDir(0x20)) {
+        if (menuListMovePage(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 1) == 1) {
+listMoved:
+            sndPlaySe(0, 2);
+            cmpSetStatusPersonaId(cmpPersonaWork.count[cmpPersonaWork.cursor + cmpPersonaWork.scroll],
+                                  cmpPersonaWork.menuWin->cursor);
+        }
+    } else if (menuCheckSquare(0, 1)) {
+        menuGaugeAnimReset();
+        cmpPersonaWork.state = 2;
+        cmpSetStatusPersonaId(cmpPersonaWork.count[cmpPersonaWork.cursor + cmpPersonaWork.scroll],
+                              cmpPersonaWork.menuWin->cursor);
+        cmpPersonaWork.value = 0;
+        stsResetSkillCursor();
+        cmpPersonaInitMoves();
+        menuMoveStart(&cmpPersonaWork.move, 4, 26, 4, 26, 0, 0, 4);
+        cmpPersonaWork.move.alphaTarget = 100;
+        cmpPersonaWork.move.alpha = 100 << 16;
+        cmpPersonaWaitMoves();
+    } else {
+        menuUpdateCursorRepeat();
+    }
+    result = 0;
+titleUpdate:
+    menuMoveUpdate(5, &cmpPersonaWork.titleMove);
+    return result;
+
+card:
+    autoHelp = 0;
+    if (!sysPadCheckHeld(0x100)) {
+        autoHelp = -1;
+        if (sysPadCheckHeld(0x200)) {
+            autoHelp = 0;
+        }
+    }
+    if (menuCheckCancel(NULL, 0, 1)) {
+        drawFreePicture(cmpPersonaWork.slot);
+        cmpPersonaWork.state = 1;
+        cmpPersonaMoveResult[0] = 1;
+        cmpPersonaInitMovesFlagB = 0;
+        stsResetSkillCursor();
+        cmpPersonaInitMoves();
+        menuMoveStart(&cmpPersonaWork.move, 4, 26, 4, 26, 0, 0, 4);
+        cmpPersonaWork.move.alphaTarget = 100;
+        cmpPersonaWork.move.alpha = 100 << 16;
+        cmpPersonaWaitMoves();
+        return 0;
+    }
+    if (menuCheckTriangle(0, 0)) {
+        if (stsGetFirstSkillId(0) != DAT_SKILL_NULL) {
+            sndPlaySe(0, 0);
+            stsSetSkillHelpOpen(1);
+            cmpPersonaWork.state = 3;
+        } else {
+            goto cardError;
+        }
+    } else if (sysPadGetRepeatBits(0x100) && cmpPersonaWork.total >= 2) {
+        moved = menuListMoveWrapPress(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 0);
+        if (moved == 1) {
+            cmpPersonaWork.leftArrowOn = moved;
+            goto cardMoved;
+        }
+    } else if (sysPadGetRepeatBits(0x200) && cmpPersonaWork.total >= 2) {
+        moved = menuListMoveWrapPress(7, cmpPersonaWork.total, &cmpPersonaWork.cursor, &cmpPersonaWork.scroll, 1);
+        if (moved == 1) {
+            cmpPersonaWork.rightArrowOn = moved;
+cardMoved:
+            sndPlaySe(0, 2);
+            cmpSetStatusPersonaId(cmpPersonaWork.count[cmpPersonaWork.cursor + cmpPersonaWork.scroll],
+                                  cmpPersonaWork.menuWin->cursor);
+            cmpPersonaMoveResult[0] = moved;
+            cmpPersonaInitMovesFlagB = 0;
+            stsResetSkillCursor();
+            menuGaugeAnimReset();
+        }
+    } else if (menuCheckConfirm(cmpPersonaWork.menuWin, 0, 0) && !cmpPersonaMoveResult[0]) {
+        index = cmpPersonaWork.cursor + cmpPersonaWork.scroll;
+        if (cmpPersonaSubMode) {
+            cmpPersonaApplyChange(member, index);
+        } else {
+cardError:
+            sndPlaySe(0, 4);
+        }
+    } else {
+        menuUpdateCursorRepeat();
+        stsUpdateSkillCursor(0);
+    }
+    cardMoveState = cmpPersonaInitMovesFlagB;
+    if (autoHelp == -1 && !cardMoveState) {
+        drawFreePicture(cmpPersonaWork.slot);
+        slot = drawFindFreePictureSlot();
+        cmpPersonaWork.slot = slot;
+        stsSetStatusHelp(0, slot, 0);
+        menuMoveStart(&cmpPersonaWork.cardMove, 480, 34, 376, 34, 1, 0, 4);
+        cmpPersonaInitMovesFlagB = 1;
+        return 0;
+    }
+    goto cardUpdate;
+
+skillHelp:
+    if (menuCheckCancel(NULL, 0, 0) || sysPadCheckTrigger(0x1000)) {
+        sndPlaySe(0, 1);
+        stsSetSkillHelpOpen(0);
+        cmpPersonaWork.state = 2;
+    } else {
+        stsUpdateSkillCursor(0);
+    }
+    cardMoveState = cmpPersonaInitMovesFlagB;
+    if (!cardMoveState) {
+        drawFreePicture(cmpPersonaWork.slot);
+        slot = drawFindFreePictureSlot();
+        cmpPersonaWork.slot = slot;
+        stsSetStatusHelp(0, slot, 0);
+        menuMoveStart(&cmpPersonaWork.cardMove, 480, 34, 376, 34, 1, 0, 4);
+        cmpPersonaInitMovesFlagB = 1;
+        return 0;
+    }
+cardUpdate:
+    if (cardMoveState == 1) {
+        cmpPersonaMoveResult[0] = menuMoveUpdate(5, &cmpPersonaWork.cardMove);
+        menuGaugeAnimStep();
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(cmpPersonaChangeUpdate);
+#endif
+
 INCLUDE_ASM(cmpPersonaDrawCard);
 INCLUDE_ASM(btlCmdMenuDrawPersonaCard);
