@@ -12895,7 +12895,7 @@ typedef struct efcTargetList_tag {
     s32 mode;                   /* 0 skips empty records */
     s16 done;                   /* records finished, counted up by the hit loop */
     s16 count;                  /* records filled, at most 16 */
-    s32 sub;                    /* hit main function */
+    s32 (*sub)(struct efcSys_tag *sys); /* hit main function */
     efcTargetRec_t rec[16];
 } efcTargetList_t;  /* 0x4c */
 #endif

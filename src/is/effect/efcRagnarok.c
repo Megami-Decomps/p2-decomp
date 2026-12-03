@@ -1,7 +1,11 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "effect/efcRagnarok.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcBlackHoleInitParticle);
 INCLUDE_ASM(efcBlackHoleUpdateParticle);
@@ -41,8 +45,9 @@ INCLUDE_ASM(efcTrimurtiUpdateSprite);
 INCLUDE_ASM(efcSkillTrimurti);
 INCLUDE_ASM(efcTrimurtiUpdateModel);
 
-s32 efcDeathSpiritInitModel(efcObj_t *obj)
+s32 efcDeathSpiritInitModel(void *elem)
 {
+    efcObj_t *obj = elem;
     efcSlot_t *slot;
     s16 index;
     s32 tpage;
@@ -63,7 +68,139 @@ s32 efcDeathSpiritInitModel(efcObj_t *obj)
 INCLUDE_ASM(efcDeathSpiritUpdateSprite);
 INCLUDE_ASM(efcDeathSpiritInitSpirit);
 INCLUDE_ASM(efcDeathSpiritUpdateSpirit);
+
+#ifdef NON_MATCHING
+/* Target-loop control flow, register allocation and delay-slot scheduling (239 words differ; 244 vs. 250 words). */
+s32 efcSkillDeathSpirit(efcSys_t *sys)
+{
+    s32 split;
+    s16 frame;
+    efcDeathSpiritPools_t *pools;
+    efcTargetList_t *list;
+    efcTargetRec_t *rec;
+    s32 i;
+    s16 count;
+
+    efcDeathSpiritSysCopy = sys;
+    efcDeathSpiritSlotCopy = sys->slotCur;
+    efcDeathSpiritSys = sys;
+    efcDeathSpiritSlot = sys->slotCur;
+    if (efcDeathSpiritSlot->frame == 0) {
+        goto initialize;
+    }
+
+begin:
+    split = efcDeathSpiritFrames[1];
+    frame = efcDeathSpiritSlot->frame;
+    efcDeathSpiritPools = efcDeathSpiritSlot->pool;
+    if (frame >= split) {
+        goto spiritPhase;
+    }
+    if ((frame ^ 1) & 1) {
+        goto spritePhase;
+    }
+
+update:
+    list = efcDeathSpiritTargetList;
+    pools = efcDeathSpiritPools;
+    frame = efcDeathSpiritSlot->frame;
+    count = list->count;
+    rec = list->rec;
+    if (count > 0) {
+        i = 0;
+        do {
+            s16 hitFrame = rec++->frame;
+            if (hitFrame == frame) {
+                efcRec44_t *target = efcDeathSpiritSys->rec[2] + i;
+                if (target->unit != -1 && (list->mode == 0 || target->mode != 0)) {
+                    s32 index = efcDeathSpiritSys->initPoolsProcB(0, list->sub);
+                    if (index != -1) {
+                        efcDeathSpiritSys->slotList[index].index = i;
+                    }
+                }
+                efcDeathSpiritTargetList->done++;
+            }
+            list = efcDeathSpiritTargetList;
+            count = list->count;
+        } while (++i < count);
+    }
+    pools->targetsPending = list->done < count;
+    utlPoolUpdate(&efcDeathSpiritPools->model);
+    utlPoolUpdate(&efcDeathSpiritPools->sprite);
+    utlPoolUpdate(&efcDeathSpiritPools->spirit);
+    if (efcDeathSpiritPools->targetsPending) {
+        return 1;
+    }
+    if (utlPoolCount(&efcDeathSpiritPools->model) || utlPoolCount(&efcDeathSpiritPools->sprite)) {
+        return 1;
+    }
+    if (utlPoolCount(&efcDeathSpiritPools->spirit)) {
+        return 1;
+    }
+    return 0;
+
+spritePhase:
+    i = 4;
+    do {
+        --i;
+        utlPoolAlloc(&efcDeathSpiritPools->sprite);
+    } while (i != 0);
+    split = efcDeathSpiritFrames[1];
+    frame = efcDeathSpiritSlot->frame;
+    if (frame < split) {
+        goto update;
+    }
+spiritPhase:
+    if (frame < split + 16 && ((frame ^ 1) & 1)) {
+        i = 4;
+        do {
+            --i;
+            utlPoolAlloc(&efcDeathSpiritPools->spirit);
+        } while (i != 0);
+    }
+    goto update;
+
+initialize:
+    sys->alloc(sizeof(*efcDeathSpiritPools));
+    pools = efcDeathSpiritSlot->pool;
+    pools->targetsPending = 1;
+    efcDeathSpiritPools = pools;
+    utlPoolInit(&pools->model, 1, 32, efcDeathSpiritInitModel, efcDeathSpiritUpdateModel);
+    utlPoolAlloc(&efcDeathSpiritPools->model);
+    utlPoolInit(&efcDeathSpiritPools->sprite, 32, 32, efcDeathSpiritInitSprite, efcDeathSpiritUpdateSprite);
+    utlPoolInit(&efcDeathSpiritPools->spirit, 32, 32, efcDeathSpiritInitSpirit, efcDeathSpiritUpdateSpirit);
+    {
+        u16 hitFrame = efcDeathSpiritFrames[1] + 4;
+        efcRec44_t *target;
+        s32 filled = 0;
+        list = efcDeathSpiritTargetList;
+        list->sub = efcDeathSpiritHitMain;
+        rec = list->rec;
+        list->mode = 0;
+        list->done = 0;
+        list->count = 0;
+        i = 0;
+        do {
+            rec++->frame = -1;
+        } while (++i != 16);
+        rec = list->rec;
+        target = efcDeathSpiritSys->rec[2];
+        do {
+            if (target++->unit == -1) {
+                break;
+            }
+            ++filled;
+            rec++->frame = hitFrame;
+            hitFrame = (u16)(hitFrame + 2);
+        } while (filled != 16);
+        list->count = filled;
+    }
+    goto begin;
+}
+#else
 INCLUDE_ASM(efcSkillDeathSpirit);
+#endif
+
 INCLUDE_ASM(efcDeathSpiritInitHit);
 INCLUDE_ASM(efcDeathSpiritInitHitSpirit);
 INCLUDE_ASM(efcDeathSpiritUpdateHitSpirit);
