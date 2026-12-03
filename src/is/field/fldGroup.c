@@ -28,6 +28,17 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline void evtRunFadeSetSlot(evtRunFadeWork_t *fade, fldFadeSetTargetWork_t *target, s32 slot)
+{
+    target->r[slot] = fade->colorR;
+    target->g[slot] = fade->colorG;
+    target->b[slot] = fade->colorB;
+    *fade->fadeStatus = 3;
+    if (fade->hold) {
+        target->flags |= 4;
+    }
+}
+
 void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
 {
     mmpFadeInside(a1[0], a1[1], a1[2]);
@@ -141,7 +152,7 @@ INCLUDE_ASM(fldFadeSetTargetProc);
 INCLUDE_ASM(fldFadeSetTarget);
 
 #ifdef NON_MATCHING
-/* 38 of 94 words differ: retest */
+/* 2 real diffs: branch targets around the second fade slot and state-address load */
 void evtRunFade(s32 a1)
 {
     fldFadeSetParamsPtrD_t *params = fldFadeSetParamsPtrD;
@@ -153,30 +164,29 @@ void evtRunFade(s32 a1)
         return;
     }
     fade = target->fade[0];
-    if ((target->flags & 4) && fade == NULL && target->fade[1] == NULL) {
-        target->flags = 0;
-        params->target = NULL;
-        return;
+    if (target->flags & 4) {
+        if (fade == NULL) {
+            evtRunFadeWork_t *second = target->fade[1];
+
+            if (second != NULL) {
+                fade = second;
+                goto run_second;
+            }
+            target->flags = 0;
+            params->target = NULL;
+            return;
+        }
     }
     if (fade != NULL) {
-        target->r[0] = fade->colorR;
-        target->g[0] = fade->colorG;
-        target->b[0] = fade->colorB;
-        *fade->fadeStatus = 3;
-        if (fade->hold) {
-            target->flags |= 4;
-        }
+        evtRunFadeSetSlot(fade, target, 0);
+        fade = target->fade[1];
         target->fade[0] = NULL;
+    } else {
+        fade = target->fade[1];
     }
-    fade = target->fade[1];
+run_second:
     if (fade != NULL) {
-        target->r[1] = fade->colorR;
-        target->g[1] = fade->colorG;
-        target->b[1] = fade->colorB;
-        *fade->fadeStatus = 3;
-        if (fade->hold) {
-            target->flags |= 4;
-        }
+        evtRunFadeSetSlot(fade, target, 1);
         target->fade[1] = NULL;
     }
     if (evtFadeState == 1) {
