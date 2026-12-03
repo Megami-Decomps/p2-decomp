@@ -350,13 +350,10 @@ s32 movFreeIoSema(void)
   return 0;
 }
 
-INCLUDE_DATA(lit_SSoundLockSema_08c141f4);
-
-#ifdef NON_MATCHING
-/* 12 real diffs: semaphore argument scheduling and buffer allocation branch/reload; other differences are the string pool and equivalent PCM end-pointer relocations */
 s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags_t *eventFlag)
 {
     s32 ret;
+    void **allocated;
     s32 i;
 
     sound->eventFlag = eventFlag;
@@ -367,33 +364,38 @@ s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags
     movPcmBufs[1] = NULL;
     movPcmBufs[0] = NULL;
     ret = -1;
-    if (sceWaveAudioSetSample(0, 2048) == 0) {
-        sound->semaid = sceKernelCreateSema("sound_lockSema", 0, 1, 1, NULL);
-        sound->buffers = sysMemZalloc3(4 * count);
-        if (sound->buffers) {
-            for (i = 0; i < count; i++) {
-                sound->buffers[i] = NULL;
-            }
-            for (i = 0; i < count; i++) {
-                sound->buffers[i] = sysMemAlign(0x40, bufferSize);
-                if (!sound->buffers[i]) {
-                    goto cleanup;
-                }
-            }
-            sound->bufferPts = sysMemZalloc3(4 * count);
-            if (sound->bufferPts) {
-                for (i = 0; i < 2; i++) {
-                    movPcmBufs[i] = sysMemZalloc3(bufferSize);
-                    if (!movPcmBufs[i]) {
-                        ret = 0;
-                        goto cleanup;
-                    }
-                }
-                movAudioPtsOffset = 4179;
-                return 0;
-            }
+    if (sceWaveAudioSetSample(0, 2048) != 0) {
+        goto cleanup;
+    }
+    sound->semaid = sceKernelCreateSema("sound_lockSema", 0, 1, 1, NULL);
+    allocated = sysMemZalloc3(4 * count);
+    sound->buffers = allocated;
+    if (allocated == NULL) {
+        goto cleanup;
+    }
+    for (i = 0; i < count; i++) {
+        allocated[i] = NULL;
+    }
+    for (i = 0; i < count; i++) {
+        sound->buffers[i] = sysMemAlign(0x40, bufferSize);
+        if (!sound->buffers[i]) {
+            goto cleanup;
         }
     }
+    sound->bufferPts = sysMemZalloc3(4 * count);
+    if (sound->bufferPts == NULL) {
+        goto cleanup;
+    }
+    for (i = 0; i < 2; i++) {
+        movPcmBufs[i] = sysMemZalloc3(bufferSize);
+        if (!movPcmBufs[i]) {
+            ret = 0;
+            goto cleanup;
+        }
+    }
+    movAudioPtsOffset = 4179;
+    return 0;
+
 cleanup:
     if (sound->buffers) {
         for (i = 0; i < sound->capacity; i++) {
@@ -419,9 +421,6 @@ cleanup:
     }
     return ret;
 }
-#else
-INCLUDE_ASM(movSoundInit);
-#endif
 
 INCLUDE_ASM(movResetSoundCount);
 
