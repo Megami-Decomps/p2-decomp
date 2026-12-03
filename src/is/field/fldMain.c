@@ -669,7 +669,7 @@ s32 qstGetMapName(u16 index)
 }
 
 INCLUDE_ASM(fldGetMapBgmId);
-INCLUDE_ASM(func_08981340);
+INCLUDE_ASM(sndGetBgmIdCore);
 INCLUDE_ASM(fldTimerTick);
 
 void fldTimerStop()

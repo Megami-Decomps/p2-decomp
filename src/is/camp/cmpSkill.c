@@ -50,7 +50,7 @@ INCLUDE_ASM(btlDrawActionNameDraw);
 INCLUDE_ASM(menuDrawSkillName);
 INCLUDE_ASM(fontDrawIconCharDraw);
 INCLUDE_ASM(evtMesSetSkillIconText);
-INCLUDE_ASM(func_0885A2B4);
+INCLUDE_ASM(fontDrawIconSprite);
 INCLUDE_ASM(drawSkillIcon);
 INCLUDE_ASM(stsDrawSkillName);
 

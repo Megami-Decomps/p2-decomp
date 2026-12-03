@@ -745,10 +745,10 @@ INCLUDE_ASM(btlCheckSkillBlocked);
 #endif
 
 INCLUDE_ASM(btlCheckSkillUsable);
-INCLUDE_ASM(func_088ED988);
+INCLUDE_ASM(btlRestoreSkillCursor);
 INCLUDE_ASM(btlSaveSkillCursor);
 
-void func_088EDA7C(u32 *a1, s16 a2)
+void btlSetMenuSkill(u32 *a1, s16 a2)
 {
     btlMenuSkillBuf = a1;
     btlMenuSkillId = a2;
@@ -888,7 +888,7 @@ INCLUDE_ASM(btlOrderMenuDrawList);
 INCLUDE_ASM(btlClearCmdMenuPersonaWorkProc);
 INCLUDE_ASM(btlSavePartyStatsRun);
 
-void func_088F5878(void)
+void cmpCondUpdateNop(void)
 {
 }
 
@@ -903,12 +903,12 @@ void btlClearCmdMenuPersonaWork(void)
 
 INCLUDE_ASM(btlOrderMenuDraw);
 
-s32 func_088F66B4(saveKind_t kind)
+s32 btlOrderMenuDrawFormation(saveKind_t kind)
 {
     return btlOrderMenuDraw(kind, 0);
 }
 
-s32 func_088F66BC(drawCmd_t *a1)
+s32 btlOrderMenuDrawOrder(drawCmd_t *a1)
 {
     return btlOrderMenuDraw(a1, 1);
 }
@@ -949,7 +949,7 @@ void btlOrderMenuSetRecWork(frmUnit_t *unkWork8E8AF80P4)
   btlOrderMenuRecWork = (btlOrderMenuRec_t *)unkWork8E8AF80P4;
 }
 
-INCLUDE_ASM(func_088F898C);
+INCLUDE_ASM(sprPoolUpdateObjsCore);
 INCLUDE_ASM(btlCheckOrderUnitSpecial);
 INCLUDE_ASM(stsCheckUnitValid);
 INCLUDE_ASM(btlFusionCondCreate);
@@ -967,15 +967,15 @@ INCLUDE_ASM(btlFusionCondResetLayoutProc);
 INCLUDE_ASM(btlFusionCondResetLayout);
 INCLUDE_ASM(mmpCondInitInit);
 INCLUDE_ASM(btlFusionDrawCond);
-INCLUDE_ASM(func_088FA5D4);
+INCLUDE_ASM(btlFusionDrawCondHelp);
 
-void func_088FA5DC(void)
+void btlFusionDrawCondMmp(void)
 {
     btlFusionDrawCond(1);
 }
 
 INCLUDE_ASM(btlFusionFindGroup);
-INCLUDE_ASM(func_088FA66C);
+INCLUDE_ASM(btlOrderMenuInitFusion);
 INCLUDE_ASM(btlFusionRestoreGroups);
 INCLUDE_ASM(btlGetFusionWorkGet);
 INCLUDE_ASM(btlGetFusionWorkGetB);

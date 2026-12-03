@@ -17,7 +17,7 @@ void sysHealPartyPreNopB(void)
 
 INCLUDE_ASM(sysHealParty);
 INCLUDE_ASM(menuGetItemIconId);
-INCLUDE_ASM(func_08858250);
+INCLUDE_ASM(fontDrawIconPoint);
 INCLUDE_ASM(menuDrawItemNameByKind);
 
 s32 menuDrawItemName(s32 itemId, u32 color, s32 x, s32 y, u32 alpha)

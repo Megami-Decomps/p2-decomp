@@ -131,6 +131,7 @@ s32 __sfvwrite(FILE *fp, struct __suio *uio);
 s32 iswspace(wint_t c);
 char *_setlocale_r(struct _reent *, s32 category, const char *locale);
 char *__locale_charset(void);
+char **__localeconv_l(void);
 char *setlocale(s32 category, const char *locale);
 struct lconv *localeconv(void);
 _off_t _lseek_r(struct _reent *, s32, _off_t, s32);

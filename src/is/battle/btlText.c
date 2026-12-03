@@ -67,7 +67,7 @@ void btlGetDemonSeNop(void)
 {
 }
 
-INCLUDE_ASM(func_0891D4B4);
+INCLUDE_ASM(btlTextSelectFrame);
 INCLUDE_ASM(btlLinkTextWork);
 INCLUDE_ASM(btlCloseTextWork);
 INCLUDE_ASM(btlCloseTextWorkSet);
@@ -213,7 +213,7 @@ void btlInitTextWorkNop(void)
 INCLUDE_ASM(sysModeBattleProcC);
 INCLUDE_ASM(btlQueueClear);
 INCLUDE_ASM(btlQueueSetEnable);
-INCLUDE_ASM(func_0891E904);
+INCLUDE_ASM(btlSetQueueValue);
 INCLUDE_ASM(btlQueuePeek);
 
 void btlQueuePeekNop(void)

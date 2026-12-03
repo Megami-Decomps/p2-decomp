@@ -33,7 +33,7 @@ INCLUDE_ASM(btlAddTotalExpRecord);
 INCLUDE_ASM(btlCalcLevelUp);
 INCLUDE_ASM(btlResultCalcLevelUpGains);
 INCLUDE_ASM(btlSkipWinLearnSkillProc);
-INCLUDE_ASM(func_08958514);
+INCLUDE_ASM(btlResultExpWinResetCount);
 INCLUDE_ASM(btlSkipWin_LearnSkill);
 INCLUDE_ASM(btlSkipWin_RankUp);
 INCLUDE_ASM(btlSkipWin_StatUp);

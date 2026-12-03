@@ -224,7 +224,7 @@ s32 fclAllocEffectWorkCalc(void)
     return 0;
 }
 
-void func_089F0DB8(s32 index)
+void mdlRecClear(s32 index)
 {
     btlCalcEffectNodeMatricesWorkB_t *rec = &sysMemWork->rec[index];
     btlEffectNodeMatricesWorkBHead_t *head;

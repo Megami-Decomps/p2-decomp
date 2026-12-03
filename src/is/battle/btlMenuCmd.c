@@ -106,8 +106,8 @@ void btlMemberListSetScroll(s32 pos, s32 y, s32 h)
 
 INCLUDE_ASM(btlMemberListSetEndLabels);
 INCLUDE_ASM(btlMemberListSetOrderMode);
-INCLUDE_ASM(func_0892DBD8);
-INCLUDE_ASM(func_0892DBE8);
+INCLUDE_ASM(btlMemberListSetValue);
+INCLUDE_ASM(btlMemberListClearValue);
 
 void btlMemberListClearHighlight(void)
 {

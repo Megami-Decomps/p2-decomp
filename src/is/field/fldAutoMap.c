@@ -80,8 +80,8 @@ INCLUDE_ASM(menuDrawAreaMark);
 INCLUDE_ASM(menuDrawAreaMapIcon);
 INCLUDE_ASM(mapGetTileAttr);
 INCLUDE_ASM(menuClearWinModes);
-INCLUDE_ASM(func_089A3944);
-INCLUDE_ASM(func_089A3980);
+INCLUDE_ASM(menuResetPlaceName);
+INCLUDE_ASM(menuSetPlaceName);
 
 #ifdef NON_MATCHING
 /* 7 of 112 words differ: 7 off: 4 are the 14.0f literal reloc (.rodata.cst4 vs lit_F14_08c12c00, needs data unit), 3 v0/v1 swap in 16*(a2-1); (a2-1)*16 same */

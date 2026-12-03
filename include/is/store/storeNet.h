@@ -5,6 +5,7 @@
 #include "common.h"
 
 void dbgTransTestUpdate(void);
+s32 adhocSetTransferState(s32);
 s32 adhocGetTransferState(void);
 s32 adhocGetSendSize(void);
 void adhocUpdateTransferInputProc(void);
@@ -26,6 +27,7 @@ void netTerm(void);
 s32 adhocDisconnect(void);
 s32 net_init(void);
 s32 adhocUpdateTransferInput(void);
+s64 ttlQuestNetSetRecvBuf(void *);
 s32 adhocDisconnectRet1(s32 a1);
 void adhocDisconnectNop(void);
 s32 adhocParentReadData(s32, void **, size_t *);

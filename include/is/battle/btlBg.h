@@ -18,6 +18,7 @@ s32 btlAddTotalExpRecord(void);
 s16 btlCalcLevelUp(u8 unit, s32 apply);
 s32 btlResultCalcLevelUpGains(u8 index, s16 a2, u8 *a3);
 s32 btlSkipWinLearnSkillProc(s16 *a1, btlSkipWinLearnSkill_t *a2, u8 *a3, s32 a4, s32 a5);
+s32 btlResultExpWinResetCount(void);
 s32 btlSkipWin_LearnSkill(char index);
 s32 btlSkipWin_RankUp(char index);
 s32 btlSkipWin_StatUp(char index);

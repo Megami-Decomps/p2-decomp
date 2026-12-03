@@ -8,6 +8,7 @@ s32 btlBgTableDrawId25(void);
 void sysModeBattleInitB(void *a1);
 void efcSetFadeEntries(efcFadeEntries_t *btlWork8CF73F4);
 s32 efcSetFadeEntriesSet(s32 a1, char a2);
+void efcSetFadeEntryRgb(s32 index, s16 r, s16 g, s16 b);
 void sysModeBattleSet(s32 a1, s32 a2, s32 a3);
 s32 comRunFadeRequestsGet(s32);
 void btlDrawFadeEntries(btlDrawFadeEntriesWork_t *a1, s32 a2);

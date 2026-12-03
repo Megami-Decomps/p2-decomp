@@ -17,7 +17,7 @@ void btlAnalyzeHideInfo(void)
 
 INCLUDE_ASM(btlAnalyzeShowTabs);
 INCLUDE_ASM(btlAnalyzeHideTabs);
-INCLUDE_ASM(func_0893109C);
+INCLUDE_ASM(btlAnalyzeOpenPage);
 INCLUDE_ASM(btlAnalyzeCloseSkillPage);
 INCLUDE_ASM(btlAnalyzeCloseStatsPage);
 INCLUDE_ASM(btlAnalyzeCloseDescPage);

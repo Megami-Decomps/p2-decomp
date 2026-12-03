@@ -13,6 +13,7 @@ u16 *comInitSelWinBufProcD(u16 *a1, u16 *a2);
 void comInitSelWinBuf(s32 a1);
 s32 comShowSelWinText(s32 a1);
 void comSetFaceFadePreNop(s32 a1);
+s32 *comSelWinHideText(void);
 s32 comCheckSelWinTextShown(void);
 s32 comStartScriptTaskProc(void);
 s32 comCheckSelWinTextShownGet(char a1);

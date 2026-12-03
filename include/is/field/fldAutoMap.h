@@ -13,6 +13,8 @@ void menuDrawAreaMark(s32 index, s32 a2, s32 a3, s32 a4);
 void menuDrawAreaMapIcon(s32 a1, s32 a2, s32 p7, s32 p8, s32 a5);
 s32 mapGetTileAttr(s32 a1, s32 a2);
 void menuClearWinModes(void);
+s32 *menuResetPlaceName(void);
+void menuSetPlaceName(s16 *name, s16 value);
 void fldDrawPlaceNameDraw(u32 a1, s32 a2, s32 p7, s32 p8);
 s32 fldGetDebugWarpFlagProc(s32 a1);
 s32 fldGetDebugWarpFlag(void);

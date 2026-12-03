@@ -84,7 +84,7 @@ s32 btlEcmCheckLoadDone(void *args)
 INCLUDE_ASM(btlEcmCmdMload);
 INCLUDE_ASM(btlEcmPlayDemonSe);
 INCLUDE_ASM(btlEcmCheckSeLoaded);
-INCLUDE_ASM(func_0896B0BC);
+INCLUDE_ASM(btlEcmWaitSeLoaded);
 INCLUDE_ASM(btlEcmStopDemonSe);
 INCLUDE_ASM(btlEcmCmdEvent);
 

@@ -31,9 +31,9 @@ s32 btlCloseFusionCondTextProc(void)
 
 INCLUDE_ASM(btlCloseFusionCondTextProcB);
 INCLUDE_ASM(btlFusionCondUpdatePreviewProc);
-INCLUDE_ASM(func_0892EF68);
+INCLUDE_ASM(btlFusionCondPreviewOn);
 INCLUDE_ASM(btlFusionCondUpdatePreviewProcB);
-INCLUDE_ASM(func_0892F030);
+INCLUDE_ASM(btlFusionCondPreviewSetAlpha);
 INCLUDE_ASM(btlFusionBuildSpellListProc);
 INCLUDE_ASM(btlFusionBuildSpellList);
 INCLUDE_ASM(btlFusionCondInitProc);

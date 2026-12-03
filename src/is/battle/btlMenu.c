@@ -11,7 +11,7 @@ INCLUDE_ASM(btlMenuTopResetValue);
 
 void btlMenuToggleSetCursor(void)
 {
-    func_0893B510(btlMenuToggleValue);
+    btlMenuToggleSetRow(btlMenuToggleValue);
 }
 
 INCLUDE_ASM(btlMenuToggleInit);

@@ -149,8 +149,6 @@ extern s32 ttlExtraTextTable[4];
 extern s32 ttlQuestNetHelpTable[5];
 extern s32 ttlQuestRoomNames[8];
 extern f32 D_08C1198C;
-extern u8 D_08C24E04[88];
-extern u8 D_08C24E64[40];
 extern u8 ttlQuestNetText_SendDone[32];
 extern u8 ttlQuestNetText_Cancel[16];
 extern u8 ttlQuestNetText_Receiving[52];

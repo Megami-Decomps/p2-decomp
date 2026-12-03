@@ -74,6 +74,7 @@ void btlUpdateTaskNop(void);
 s32 btlGetStageAreaId(s32 area);
 s32 btlMakeBossMesNames(void);
 u16 *btlGetBossMes(s16 id);
+s32 *datFindBossMesName(s16);
 void btlPlayCharVoice(s16 charId, s16 voice);
 void btlPlayCharVoiceNop(void);
 void btlClearMesNamesLoaded(void);

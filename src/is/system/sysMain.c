@@ -2594,7 +2594,7 @@ s32 drawFadeOutBlack(s32 a1)
     }
 }
 
-INCLUDE_ASM(func_0880B498);
+INCLUDE_ASM(drawFadeSetParams);
 INCLUDE_ASM(drawFadeInWhite);
 INCLUDE_ASM(drawFadeInWhiteRange);
 INCLUDE_ASM(drawFadeOutWhite);
@@ -2656,7 +2656,7 @@ void sysInvertFrameBufThunk(s32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
   sysInvertFrameBuf(a1);
 }
 
-INCLUDE_ASM(func_0880B714);
+INCLUDE_ASM(drawFadeSetTarget);
 
 void drawFadeInBlackFrames(s32 a1)
 {

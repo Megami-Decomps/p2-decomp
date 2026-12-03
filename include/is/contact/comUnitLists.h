@@ -33,6 +33,7 @@ s32 gwAddItem(s16 itemId, s32 count);
 char *gwGetItemMesName(s16 a1);
 s32 gwCheckMoneyMax(void);
 s32 gwGetMoney();
+s32 comAddMoney(s32);
 s32 comCmdMXCRDJMPGet(void);
 s32 gwGetMoneyCalc(u16 a1);
 void fldGetLocationRun(s16 a1, u16 index);

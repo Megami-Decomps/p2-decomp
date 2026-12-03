@@ -139,7 +139,7 @@ void fldCmd_FREESTP_t2(s32 *a1, u8 *a2)
 void fldCmd_FREESTA_t2(void)
 {
     cmbStartFree();
-    func_08997054();
+    sndStopEventSounds();
 }
 
 INCLUDE_ASM(fldCmd_SetCharaEventScript);

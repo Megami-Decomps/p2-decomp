@@ -28,7 +28,7 @@ evtModelNode_t *evtDrawModelCalc(s16 id)
     return NULL;
 }
 
-INCLUDE_ASM(func_089B623C);
+INCLUDE_ASM(fldFindModelAnim);
 INCLUDE_ASM(evtDrawModel);
 INCLUDE_ASM(evtDrawModelObj);
 INCLUDE_ASM(evtModelPoolInit);

@@ -35,6 +35,7 @@ void btlLightSetColor(s32 a1, u8 a2, u8 a3, u8 a4);
 void btlUpdateLightsDraw(btlClearLightsWork_t *a1);
 void btlUpdateLights(void);
 void btlCameraStopShakeNop(void);
+void btlSetBgmStartChannel(s32 (*a1)());
 s32 btlGetBgmStartChannel(void);
 s32 btlGetBgmStartChannelCalc(void);
 extern btlClearLightsPtr_t *btlClearLightsPtr;

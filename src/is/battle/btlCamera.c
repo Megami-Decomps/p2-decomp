@@ -67,7 +67,7 @@ void btlCameraStopShakeNop(void)
 {
 }
 
-void func_0891C854(s32 (*a1)())
+void btlSetBgmStartChannel(s32 (*a1)())
 {
     btlBgmStartChannel = a1;
 }

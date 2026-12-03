@@ -65,7 +65,7 @@ void cmpLoadInit(menuWin_t *menuWin);
 void cmpLoadDraw(menuWin_t *menuWin);
 s32 cmpTitleInit(void);
 void cmpTitleDraw(menuWin_t *menuWin);
-s32 cmpRetireInit(void);
+void cmpRetireInit(void);
 void cmpRetireDraw(menuWin_t *menuWin);
 s32 cmpStatusDraw(menuWin_t *win);
 s32 cmpItemUpdate(menuWin_t *win);

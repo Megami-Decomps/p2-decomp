@@ -789,7 +789,7 @@ void menuDialogSetNoDim(void)
     menuDialogNoDim = 1;
 }
 
-void func_0886E65C(void)
+void cmpSetDialogDimFull(void)
 {
     menuDialogDimFull = 1;
 }

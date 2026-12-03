@@ -87,6 +87,7 @@ void fclEffectFreeWork(s32 a1);
 void fclEffectFreeWorkNop(void);
 void fclAllocEffectWork(s32 a1, s32 a2);
 s32 fclAllocEffectWorkCalc(void);
+void mdlRecClear(s32 index);
 void fclAllocEffectWorkSet(s32 index, s16 a2);
 btlCalcEffectNodeMatricesWorkB_t *fclAllocEffectWorkNopSet(s32 index, s16 a2);
 void fclAllocEffectWorkNopProc(s32 index, u32 *a2, u32 *a3, s32 *a4);

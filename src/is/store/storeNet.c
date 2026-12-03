@@ -4,7 +4,7 @@
 #include "store/storeNet.h"
 
 INCLUDE_ASM(dbgTransTestUpdate);
-INCLUDE_ASM(func_08A51E6C);
+INCLUDE_ASM(adhocSetTransferState);
 
 s32 adhocGetTransferState(void)
 {
@@ -35,7 +35,7 @@ INCLUDE_ASM(netTerm);
 INCLUDE_ASM(adhocDisconnect);
 INCLUDE_ASM(net_init);
 INCLUDE_ASM(adhocUpdateTransferInput);
-INCLUDE_ASM(func_08A53018);
+INCLUDE_ASM(ttlQuestNetSetRecvBuf);
 
 s32 adhocDisconnectRet1(s32 a1)
 {

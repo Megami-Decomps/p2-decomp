@@ -10,7 +10,7 @@ void efcSetFadeEntries(efcFadeEntries_t *btlWork8CF73F4)
 }
 
 INCLUDE_ASM(efcSetFadeEntriesSet);
-INCLUDE_ASM(func_0895FA6C);
+INCLUDE_ASM(efcSetFadeEntryRgb);
 INCLUDE_ASM(sysModeBattleSet);
 INCLUDE_ASM(comRunFadeRequestsGet);
 INCLUDE_ASM(btlDrawFadeEntries);

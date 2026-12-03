@@ -73,6 +73,7 @@ void fldCmdPEFECTProc(s32 a1, s32 a2);
 void fldObjLoadBankTaskProc(fldCmdTableWorkB_t *, s16, s16, s16, s32, s32, u8, u8, u8 *);
 s32 fldObjLoadBankTask(fldObjLoadBankTaskWorkB_t *, fldObjLoadBankTaskWork_t *);
 void fldObjLoadBankTaskProcB(fldDrawObjsWork_t *obj, s32 rgb, s16 mode, s32 frames, u8 *status);
+void fldStartCharaAnime(fldDrawObjsWork_t *obj, s16 loops, s32 a3, u8 *a4);
 s32 fldCmdALLMUKIProc(s32);
 void fclSummonEffectStartAnimeCalc(fclSummonEffectStartAnimeWork_t *);
 void fldObjSetAnime(fldDrawObjsWork_t *a1, s16 a2, s32 a3);

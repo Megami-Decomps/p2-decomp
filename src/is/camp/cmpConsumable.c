@@ -49,7 +49,7 @@ INCLUDE_ASM(cmpGetConsumableBufGet);
 
 INCLUDE_ASM(cmpCheckConsumableUsable);
 INCLUDE_ASM(cmpGetConsumableMode);
-INCLUDE_ASM(func_0885FF80);
+INCLUDE_ASM(cmpConsumableSelect);
 
 s32 cmpGetConsumableUsed(void)
 {

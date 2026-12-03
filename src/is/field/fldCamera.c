@@ -27,7 +27,7 @@ INCLUDE_ASM(fldCameraUpdateSet);
 INCLUDE_ASM(fldCameraUpdate);
 INCLUDE_ASM(fldCameraCalcRotY);
 INCLUDE_ASM(fldGetCameraRotY);
-INCLUDE_ASM(func_088CF21C);
+INCLUDE_ASM(fldCameraWaitView);
 INCLUDE_ASM(fldCameraStepTurn);
 
 #ifdef NON_MATCHING

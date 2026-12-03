@@ -474,7 +474,7 @@ s32 sndPlayVelvetSe(s32 note)
 }
 
 INCLUDE_ASM(sndPlayCasinoSe);
-INCLUDE_ASM(func_08846654);
+INCLUDE_ASM(sndSetBgmVolume);
 INCLUDE_ASM(sndPlayUnitSe);
 INCLUDE_ASM(sndPlayVoice);
 INCLUDE_ASM(sndApplySeVolume);

@@ -82,7 +82,7 @@ s32 efcCheckPoolBusy(void)
     return 0;
 }
 
-void func_089640E0(s32 a1)
+void efcRecPoolClearRec(s32 a1)
 {
     btlCalcEffectNodeMatricesWorkB_t *rec = &efcRecPool->rec[a1];
     btlEffectNodeMatricesWorkBHead_t *head;

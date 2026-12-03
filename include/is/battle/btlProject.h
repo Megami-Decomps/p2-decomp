@@ -10,6 +10,7 @@ void eflwPlayTimeaBranchEventClearValue(void);
 s32 eflwPlayTimeaBranchEventGetValue(void);
 void efcInitRecPool(efcRecPool_t *a1, s32 index, s32 a3, s32 (*a4)(u8 **a1, s32 index));
 s32 efcCheckPoolBusy(void);
+void efcRecPoolClearRec(s32 a1);
 void efcAllocItemSet(s32 index, s16 a2);
 void efcAllocItemSetB(s32 index, s16 a2);
 s32 efcAllocItem(s32 index, u32 *a2, u32 *a3, s32 *a4);

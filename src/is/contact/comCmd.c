@@ -100,7 +100,7 @@ INCLUDE_ASM(comInitSpriteWork);
 #endif
 
 INCLUDE_ASM(comSetSpriteFlag);
-INCLUDE_ASM(func_0896FC28);
+INCLUDE_ASM(comSpriteReset);
 INCLUDE_ASM(comResetSpriteAnims);
 INCLUDE_ASM(comCmdVIEWMOVEGet);
 INCLUDE_ASM(comUpdateSpriteLoad);
@@ -220,7 +220,7 @@ INCLUDE_ASM(comResetSceneRun);
 INCLUDE_ASM(comReqTextUpdate);
 INCLUDE_ASM(comReqObjectMoveUpdate);
 INCLUDE_ASM(comUpdateMesWindows);
-INCLUDE_ASM(func_08972000);
+INCLUDE_ASM(comInitForBattleTable);
 INCLUDE_ASM(comGetBattleSetRec);
 
 void scrSetReg(s32 index, s32 a2)

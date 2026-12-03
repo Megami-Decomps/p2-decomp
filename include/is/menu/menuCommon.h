@@ -129,6 +129,7 @@ void menuGaugeAnimStep(void);
 void menuDialogInitYesNo(s32 defaultFirst);
 void menuDialogRequestClose(void);
 void menuDialogSetNoDim(void);
+void cmpSetDialogDimFull(void);
 void menuDrawNoticeWindow(u32 layer, s32 time, s32 duration, char *line1, char *line2, char *line3, char *line4, s32 open);
 void menuClearSavedCursors(void);
 s32 menuGetPartyIndex(s32 charId);

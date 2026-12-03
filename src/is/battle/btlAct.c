@@ -112,12 +112,12 @@ INCLUDE_ASM(btlMenuToggleInitProc);
 
 #ifdef NON_MATCHING
 /* 11 of 12 words differ: error: needs u8 flags at btlMenuToggleWork_t+0x1c (inside pad_18[0xa]); draft omits the flags |= 4 line */
-void func_0893B510(s32 a1)
+void btlMenuToggleSetRow(s32 a1)
 {
     btlMenuToggleWork->value = 14 * a1 + 3;
 }
 #else
-INCLUDE_ASM(func_0893B510);
+INCLUDE_ASM(btlMenuToggleSetRow);
 #endif
 
 void btlCloseMenuToggleText(void)

@@ -216,7 +216,7 @@ u16 *btlGetBossMes(s16 id) {
     return (u16 *)((char *)btlBossMesTable + btlBossMesTable[id - 159]);
 }
 
-INCLUDE_ASM(func_0890289C);
+INCLUDE_ASM(datFindBossMesName);
 INCLUDE_ASM(btlPlayCharVoice);
 
 void btlPlayCharVoiceNop(void)

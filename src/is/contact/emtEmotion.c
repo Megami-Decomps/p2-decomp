@@ -120,7 +120,7 @@ void emtOpenHelpWindow(void)
     frmClearEnableMap();
 }
 
-INCLUDE_ASM(func_0897D8E0);
+INCLUDE_ASM(emtSetStage);
 INCLUDE_ASM(emtFindFreePos);
 INCLUDE_ASM(emtGetCirclePos);
 INCLUDE_ASM(emtGetStageOffset);
@@ -128,8 +128,8 @@ INCLUDE_ASM(emtAddDirOffset);
 INCLUDE_ASM(emtGetStageCenter);
 INCLUDE_ASM(emtGetStageDir);
 INCLUDE_ASM(emtConvertDir);
-INCLUDE_ASM(func_0897DDE8);
-INCLUDE_ASM(func_0897DE28);
+INCLUDE_ASM(emtStageSpotOn);
+INCLUDE_ASM(emtSpotFree);
 INCLUDE_ASM(emtCreateSpotModels);
 INCLUDE_ASM(emtUpdateSpotModels);
 INCLUDE_ASM(emtFreeSpotModels);

@@ -50,7 +50,7 @@ s32 gwGetMoney()
   return sysGameWork.money;
 }
 
-INCLUDE_ASM(func_0897C5F4);
+INCLUDE_ASM(comAddMoney);
 INCLUDE_ASM(comCmdMXCRDJMPGet);
 INCLUDE_ASM(gwGetMoneyCalc);
 INCLUDE_ASM(fldGetLocationRun);

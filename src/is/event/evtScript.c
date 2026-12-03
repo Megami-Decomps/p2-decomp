@@ -605,9 +605,9 @@ void evtPicUpdateLoad(void)
     }
 }
 
-INCLUDE_ASM(func_088D541C);
+INCLUDE_ASM(fldCmdTableProcId32Core);
 INCLUDE_ASM(evtPicCreate);
-INCLUDE_ASM(func_088D5804);
+INCLUDE_ASM(fldMovePicToPos);
 INCLUDE_ASM(evtPicDraw);
 INCLUDE_ASM(evtGetQuestRankName);
 INCLUDE_ASM(evtGetQuestRank);

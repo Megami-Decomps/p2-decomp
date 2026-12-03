@@ -192,7 +192,7 @@ void cmbSetProjection(void)
 INCLUDE_ASM(cmbSetProjection);
 #endif
 
-INCLUDE_ASM(func_0898DED8);
+INCLUDE_ASM(fldFadeSet);
 INCLUDE_ASM(fldFadeInsideSet);
 INCLUDE_ASM(fldFadeOutsideSet);
 INCLUDE_ASM(fldFadeInsideWait);
@@ -1385,7 +1385,7 @@ s32 cmbGetEffectTex(void)
     return cmbEffectTex;
 }
 
-void func_08996C44(void)
+void cmbClearEffectTex(void)
 {
     cmbEffectTex = 0;
 }
@@ -1545,7 +1545,7 @@ INCLUDE_ASM(cmbLoadMapEntry);
 #endif
 
 INCLUDE_ASM(cmbLoadFloorDataCb);
-INCLUDE_ASM(func_08997054);
+INCLUDE_ASM(sndStopEventSounds);
 INCLUDE_ASM(cmbTurnCurrentChara);
 INCLUDE_ASM(cmbGetPlayerScreenPos);
 INCLUDE_ASM(cmbGetPlayerCell);
