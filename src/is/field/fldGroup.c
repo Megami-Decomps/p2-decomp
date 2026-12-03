@@ -1,20 +1,29 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
@@ -82,15 +91,10 @@ void fldFadeInitWork(fldFadeSetParamsPtrC_t *fadeWork8CEDF08, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEventSelectInitDraw);
 
-#ifdef NON_MATCHING
-/* 1 of 5 words differ: 1 word: tail j goes to func_0880B498 (alabel in drawFadeSetParams, not the function symbol); draft otherwise exact */
-s32 fldFadeSetParamsProc(s32 a1)
+void fldFadeSetParamsProc(s32 frames)
 {
-    return drawFadeSetParams(0, 255, a1, 0x21);
+    func_0880B498(0, 255, frames, 0x21);
 }
-#else
-INCLUDE_ASM(fldFadeSetParamsProc);
-#endif
 
 #ifdef NON_MATCHING
 /* 23 of 25 words differ: proto per proof row */

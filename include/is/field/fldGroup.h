@@ -18,7 +18,7 @@ void fldCmd_SYMBOL_SET(u8 *a1, u8 *a2);
 void fldCmd_MOVIE2MMP_t3(u32 *a1, u8 *a2);
 void fldFadeInitWork(fldFadeSetParamsPtrC_t *fadeWork8CEDF08, s32 a2, s32 a3);
 s32 dbgEventSelectInitDraw(s32 a1);
-s32 fldFadeSetParamsProc(s32);
+void fldFadeSetParamsProc(s32 frames);
 void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5);
 s32 fldFadeCheckBusy(s32 a1);
 s32 fldFadeSetTargetProc(s32 a1);

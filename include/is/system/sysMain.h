@@ -207,6 +207,7 @@ s32 drawFadeInBlackRange(s32 a1, s32 a2, s32 a3, u32 a4);
 s32 drawFadeOutBlack(s32 a1);
 void drawFadeInWhite(s32 a1);
 s32 drawFadeInWhiteRange(s32 a1, s32 a2, s32 a3, u32 a4);
+void func_0880B498(s32 start, s32 target, s32 frames, u32 layer);
 void drawFadeOutWhite(s32 a1);
 s32 drawFadeOutWhiteRange(s32 a1, s32 a2, s32 a3, u32 a4);
 void drawResetFadeScaleProc(s32 *a1);
