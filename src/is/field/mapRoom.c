@@ -3,23 +3,67 @@
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceGum/sceGumLoadContext.h"
+#include "lib/sceGum/sceGumScale.h"
 #include "lib/sceVfpu/sceVfpu.h"
 #include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline __attribute__((always_inline)) void mapDrawModelUpdateNode(mapDrawModelWorkB_t *model, s32 *scale)
+{
+    PushMatrix();
+    scale[0] = model->scaleX;
+    scale[1] = model->scaleY;
+    scale[2] = model->scaleZ;
+    model->node->m = mapDrawModelValueD;
+    scale[3] = 0;
+    gteLoadRotMatrixZYX(&model->rotation.vx, &model->node->m);
+    ScaleMatrixL(model->node->m.m[0], scale);
+    TransMatrix(&model->node->m, &model->translation);
+    model->node->dirty = 0;
+    PopMatrix();
+}
+static inline __attribute__((always_inline)) void mapDrawModelTranslate(ScePspFVector3 *translation, s32 x, s32 y, s32 z)
+{
+    f32 dx = x;
+    f32 dy = -y;
+    f32 dz = -z;
+
+    translation->x = dx * 0.01;
+    translation->y = dy * 0.01;
+    translation->z = dz * 0.01;
+    sceGumTranslate(translation);
+}
+static inline __attribute__((always_inline)) void mapDrawModelScale(mapDrawModelWorkB_t *model, ScePspFVector3 *scale)
+{
+    scale->x = model->scaleX;
+    scale->y = model->scaleY;
+    scale->z = model->scaleZ;
+    if (scale->x != 0.0f)
+        scale->x *= 0.000244140625f;
+    if (scale->y != 0.0f)
+        scale->y *= 0.000244140625f;
+    if (scale->z != 0.0f)
+        scale->z *= 0.000244140625f;
+    sceGumScale(scale);
+}
 
 static inline s32 casHelpRaise(s32 *value, s32 step, s32 limit)
 {
@@ -2070,7 +2114,263 @@ INCLUDE_ASM(mapInitDraw);
 INCLUDE_ASM(mapStartDraw);
 INCLUDE_ASM(mapStopDraw);
 INCLUDE_ASM(mapSetBnpEntry);
+
+#ifdef NON_MATCHING
+/* 973 words differ (1029 vs 1008 total): scheduling/register allocation and block layout; jump tables and float pools are split data */
+void mapDrawModel(u8 *ofs, u16 *atr)
+{
+    ScePspFVector3 translation;
+    ScePspFVector3 scale;
+    s32 nodeScale[4] __attribute__((aligned(16)));
+    f32 angles[4] __attribute__((aligned(16)));
+    ScePspFMatrix4 local __attribute__((aligned(16)));
+    ScePspFMatrix4 savedProj __attribute__((aligned(16)));
+    ScePspFMatrix4 savedView __attribute__((aligned(16)));
+    mapModel_t *work = mapModelWork;
+    mapDrawModelWorkB_t *model;
+    s32 i;
+
+    if ((work->flags ^ 1) & 1)
+        return;
+
+    mapViewQuadrant = (s16)(dbgCameraMode.fldCameraRotY % 4096) / 1024;
+    mapPrimTotal = 0;
+    if (!mapPrimPoolReady) {
+        mapPrimPoolSize = 0;
+        model = work->modelValue;
+        for (i = 0; i < work->modelCount; i++, model++)
+            mapPrimPoolSize += model->primCount;
+        mapPrimPoolSize += 8;
+        mapPrimPool = (drawCmd_t *)sysMemZalloc(mapPrimPoolSize * sizeof(*mapPrimPool));
+        mapPrimPoolNext = 1;
+    }
+
+    model = work->modelValue;
+    for (i = 0; i < work->modelCount; i++, model++, atr += 2) {
+        mapModelAnimSlot_t *move = model->moveSlot;
+        mapModelStartRotWorkB_t *rot;
+        s32 poolReady;
+        s32 savedDepthScale;
+        u32 *prim;
+        s32 count;
+        s32 j;
+
+        if (move != NULL) {
+            mapModelNode_t *node = model->node;
+
+            move->x += move->speedX;
+            move->remain -= move->step;
+            model->x = node->m.t[0] = move->x / 4096;
+            move->y += move->speedY;
+            model->y = node->m.t[1] = move->y / 4096;
+            move->z += move->speedZ;
+            model->z = node->m.t[2] = move->z / 4096;
+            node->dirty = 0;
+            if (move->remain < 0) {
+                model->x = node->m.t[0] = move->drawModelValueD6;
+                model->y = node->m.t[1] = move->drawModelValueD7;
+                model->z = node->m.t[2] = move->drawModelValueD8;
+                *move->status = 3;
+                move->flag = 0;
+                model->moveSlot = NULL;
+            }
+        }
+
+        rot = model->rotSlot;
+        if (rot != NULL) {
+            s32 x = rot->rotX + rot->speedX;
+            s32 y = rot->rotY + rot->speedY;
+            s32 z = rot->rotZ + rot->speedZ;
+
+            rot->rotX = x;
+            rot->rotY = y;
+            rot->rotZ = z;
+            rot->remain -= rot->step;
+            model->rotX = x / 4096;
+            model->rotY = y / 4096;
+            model->rotZ = z / 4096;
+            mapDrawModelUpdateNode(model, nodeScale);
+            if (rot->remain < 0 && ((rot->flagB ^ 1) & 1)) {
+                model->rotX = rot->targetRotX;
+                model->rotY = rot->targetRotY;
+                model->rotZ = rot->targetRotZ;
+                mapDrawModelUpdateNode(model, nodeScale);
+                *rot->status = 3;
+                rot->inUse = 0;
+                model->rotSlot = NULL;
+            }
+        }
+
+        poolReady = mapPrimPoolReady;
+        if (poolReady) {
+            u16 layer = mapLayerMask;
+            u16 attr = *atr;
+
+            if ((layer & 1) && !((attr >> (layer & 31)) & 1)) {
+                if ((attr >> ((layer + 1) & 15)) & 1)
+                    attr |= 1u << (layer & 31);
+                if ((attr >> ((layer - 1) & 15)) & 1)
+                    attr |= 1u << (layer & 31);
+            }
+            if (!(model->flags & 1) || !((attr >> (layer & 31)) & 1)) {
+                ofs += model->primCount * 4;
+                continue;
+            }
+        }
+
+        savedDepthScale = mapDepthOfsScale;
+        if (fldLocation.eflwEventId == 0x128 || fldLocation.eflwEventId == 0x17B) {
+            if (i == 42)
+                mapDepthOfsScale = 600;
+        }
+
+        if (!poolReady) {
+            mapPrimCtx_t *ctx = &mapPrimCtx;
+
+            count = model->primCount;
+            ctx->vertices = mapModelWork->vertices;
+            ctx->unused = 0;
+            ctx->primIndex = mapPrimTotal;
+            ctx->verticesUnused = 0;
+            prim = model->prims;
+            for (j = 0; j < count; j++) {
+                u32 header = *prim++;
+                s32 words = (header >> 8) & 0xFF;
+
+                ctx->flags = (header >> 16) & 0xFF;
+                ctx->prim = (mapPrimCtxPrim_t *)prim;
+                ctx->depthBias = (s8)ofs[mapViewQuadrant];
+                switch (header & 0xFF) {
+                case 2:
+                    mapInitPolyFT3(ctx);
+                    mapDrawPolyFT3(ctx);
+                    break;
+                case 3:
+                    mapInitPolyGT3(ctx);
+                    mapDrawPolyGT3(ctx);
+                    break;
+                case 5:
+                    mapInitPolyG4(ctx);
+                    mapDrawPolyG4(ctx);
+                    break;
+                case 6:
+                    mapInitPolyFT4(ctx);
+                    mapDrawPolyFT4(ctx);
+                    break;
+                case 7:
+                    mapInitPolyGT4(ctx);
+                    mapDrawPolyGT4(ctx);
+                    break;
+                }
+                ctx->primIndex++;
+                prim += words;
+                ofs += 4;
+            }
+            mapPrimTotal = ctx->primIndex;
+        } else {
+            mapPrimCtx_t *ctx = &mapPrimCtx;
+            mapDrawModelWorkB_t *parent = NULL;
+            MATRIX *quake;
+            s32 x, y, z;
+            s32 rotY;
+
+            if (model->parent != model->index)
+                parent = &work->modelValue[model->parent];
+            ctx->vertices = mapModelWork->vertices;
+            count = model->primCount;
+            prim = model->prims;
+            ctx->verticesUnused = 0;
+            ctx->unused = 0;
+            ctx->primIndex = mapPrimTotal;
+            savedView = sysGuViewMatrix;
+            savedProj = sysGuProjMatrix;
+
+            sceGumMatrixMode(GU_VIEW);
+            sceGumPushMatrix();
+            sceGumLoadMatrix(&savedView);
+            if (parent != NULL) {
+                if (parent->parent != parent->index) {
+                    mapDrawModelWorkB_t *grandparent = &mapModelWork->modelValue[parent->parent];
+
+                    mapDrawModelTranslate(&translation, grandparent->x, grandparent->y, grandparent->z);
+                    sceGumStoreMatrix(&sysGuViewMatrix);
+                    mapMakeRotMatrix(grandparent->rotX, grandparent->rotY, grandparent->rotZ, angles, &sysGuViewMatrix);
+                    sceGumLoadMatrix(&sysGuViewMatrix);
+                }
+                mapDrawModelTranslate(&translation, parent->x, parent->y, parent->z);
+                sceGumStoreMatrix(&sysGuViewMatrix);
+                mapMakeRotMatrix(parent->rotX, parent->rotY, parent->rotZ, angles, &sysGuViewMatrix);
+                sceGumLoadMatrix(&sysGuViewMatrix);
+                mapDrawModelScale(parent, &scale);
+                sceGumStoreMatrix(&sysGuViewMatrix);
+            }
+            sceGumStoreMatrix(&sysGuViewMatrix);
+            sceVfpuMatrix4Unit(&local);
+            sceGumLoadMatrix(&local);
+            x = model->x;
+            y = model->y;
+            z = model->z;
+            quake = evtQuakeGetCamera();
+            if (quake != NULL) {
+                x += quake->t[0];
+                y += quake->t[1];
+                z += quake->t[2];
+            }
+            mapDrawModelTranslate(&translation, x, y, z);
+            sceGumStoreMatrix(&local);
+            rotY = model->rotY;
+            if (parent != NULL && fldLocation.eflwEventId == 0xAF && model->index == 3)
+                rotY = (rotY + 2240) & 0xFFF;
+            mapMakeRotMatrix(model->rotX, rotY, model->rotZ, angles, &local);
+            sceVfpuMatrix4Mul3(&sysGuViewMatrix, &sysGuViewMatrix, &local);
+            sceGumLoadMatrix(&sysGuViewMatrix);
+            mapDrawModelScale(model, &scale);
+            sceGumStoreMatrix(&sysGuViewMatrix);
+            sceGumPopMatrix();
+            mapSetProjection();
+
+            for (j = 0; j < count; j++) {
+                u32 header = *prim++;
+                s32 words = (header >> 8) & 0xFF;
+                s16 depth;
+
+                ctx->flags = (header >> 16) & 0xFF;
+                ctx->prim = (mapPrimCtxPrim_t *)prim;
+                depth = (s8)ofs[mapViewQuadrant] * mapDepthOfsScale;
+                ctx->depthBias = depth / 100;
+                switch (header & 0xFF) {
+                case 2:
+                    mapDrawPolyFT3(ctx);
+                    break;
+                case 3:
+                    mapDrawPolyGT3(ctx);
+                    break;
+                case 5:
+                    mapDrawPolyG4(ctx);
+                    break;
+                case 6:
+                    mapDrawPolyFT4(ctx);
+                    break;
+                case 7:
+                    mapDrawPolyGT4(ctx);
+                    break;
+                }
+                ctx->primIndex++;
+                prim += words;
+                ofs += 4;
+            }
+            sysGuViewMatrix = savedView;
+            sysGuProjMatrix = savedProj;
+            mapPrimTotal = ctx->primIndex;
+        }
+        mapDepthOfsScale = savedDepthScale;
+    }
+    mapPrimPoolReady = 1;
+}
+#else
 INCLUDE_ASM(mapDrawModel);
+#endif
+
 INCLUDE_ASM(mapFreeAllBgPack);
 INCLUDE_ASM(mapFreeAll);
 INCLUDE_ASM(mapDrawFrame);

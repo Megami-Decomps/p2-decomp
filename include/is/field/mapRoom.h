@@ -98,7 +98,7 @@ void mapInitDraw(void);
 s32 mapStartDraw(void);
 s32 mapStopDraw(void);
 s32 mapSetBnpEntry(mapSetBnpEntryWork_t *req);
-s32 mapDrawModel(u8 *ofs, u16 *atr);
+void mapDrawModel(u8 *ofs, u16 *atr);
 void mapFreeAllBgPack(void);
 void mapFreeAll(void);
 s32 mapDrawFrame(void);

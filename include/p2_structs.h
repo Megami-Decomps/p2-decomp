@@ -498,12 +498,26 @@ typedef struct btlUpdateQuoteWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct mapModel_tag {
+#ifdef P2_EP
     u8 pad_0[0x14];
+#else
+    u8 pad_0[0x10];
+    s16 modelCount;
+    u8 pad_12[0x2];
+#endif
     u8 flags;
     u8 pad_15[0x7];
+#ifdef P2_EP
     s32 vertices;
+#else
+    struct mapPrimCtxVerticesRec_tag *vertices;
+#endif
     u8 pad_20[0x4];
+#ifdef P2_EP
     s32 modelValue;
+#else
+    struct mapDrawModelWorkB_tag *modelValue;
+#endif
 } mapModel_t;  /* 0x28 */
 #ifndef P2_EP
 #endif
@@ -10902,13 +10916,13 @@ typedef struct mapPrimCtx_tag {
 } mapPrimCtx_t;  /* 0x14, merged 2 */
 #else
 typedef struct mapPrimCtx_tag {
-    u8 unused[0x2];
-    s16 primIndex;
+    s16 unused;
+    u16 primIndex;
     mapPrimCtxPrim_t *prim;  /* 664 */
     s16 flags;
     s16 depthBias;
     mapPrimCtxVerticesRec_t *vertices;  /* 42 */
-    u8 verticesUnused[0x4];
+    s32 verticesUnused;
 } mapPrimCtx_t;  /* 0x14, merged 1 */
 #endif
 
@@ -40569,48 +40583,50 @@ typedef struct mapInitModelWorkC_tag {
 #endif
 #ifndef P2_EP
 #endif
-#ifdef P2_EP
 typedef struct mapModelNode_tag {
     s32 dirty;
     MATRIX m;
 } mapModelNode_t;  /* 0x24 */
-#endif
 typedef struct mapDrawModelWorkB_tag {
     s16 primCount;
-#ifdef P2_EP
     s16 index;  /* parent == index: root */
-#else
-    u8 pad_2[0x2];
-#endif
     s32 flags;
-    s32 prims;
 #ifdef P2_EP
-    mapModelNode_t *node;
+    s32 prims;
 #else
-    s32 *node;
+    u32 *prims;
 #endif
+    mapModelNode_t *node;
 #ifdef P2_EP
     s16 rotX;
     s16 rotY;
     s16 rotZ;
     u8 pad_16[0x2];
-#else
-    u8 pad_10[0x8];
-#endif
     s32 x;
     s32 y;
     s32 z;
-#ifdef P2_EP
     u8 pad_24[0x4];
+#else
+    union {
+        SVECTOR rotation;
+        struct { s16 rotX, rotY, rotZ; };
+    };
+    union {
+        VECTOR translation;
+        struct { s32 x, y, z; };
+    };
+#endif
     s16 scaleX;
     s16 scaleY;
     s16 scaleZ;
     u8 pad_2e[0x2];
-#else
-    u8 pad_24[0xc];
-#endif
+#ifdef P2_EP
     s32 moveSlot;
     s32 rotSlot;
+#else
+    mapModelAnimSlot_t *moveSlot;
+    mapModelStartRotWorkB_t *rotSlot;
+#endif
     s32 parent;
 } mapDrawModelWorkB_t;  /* 0x3c */
 #ifndef P2_EP
