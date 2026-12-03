@@ -660,31 +660,21 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnit(u8 a1)
 INCLUDE_ASM(btlSeqAddSetUnit);
 #endif
 
-#ifdef NON_MATCHING
-/* 10 of 23 words differ: nonmatch: char params are signed char (seb), operand order addu */
-void btlSeqAddSetUnitLinked(signed char a1)
+void btlSeqAddSetUnitLinked(u8 index)
 {
-  btlUnitWork_t *v1;
-  btlActRecoverHpSpWork_t *work8E8B104P14;
-  btlActRecoverHpSpWork_t *work8E8B104P14D;
+    btlActRecoverHpSpWork_t *p;
 
-  v1 = btlUnitWork;
-  work8E8B104P14 = btlUnitWork->work8E8B104P14;
-  work8E8B104P14D = btlUnitWork->work8E8B104P14D;
-  if ( (s32)&work8E8B104P14->mode >= (s32)work8E8B104P14D + btlUnitWork->valueC )
-  {
-    btlUnitWork->valueD = work8E8B104P14;
-    work8E8B104P14 = work8E8B104P14D;
-    v1->work8E8B104P14 = work8E8B104P14D;
-  }
-  work8E8B104P14->index = a1;
-  work8E8B104P14->seqCmdTableIndex = 9;
-  work8E8B104P14->seqValue = 1;
-  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+    p = btlUnitWork->work8E8B104P14;
+    if ((s32)&p->mode >= (s32)((u8 *)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC)) {
+        btlUnitWork->valueD = p;
+        p = btlUnitWork->work8E8B104P14D;
+        btlUnitWork->work8E8B104P14 = p;
+    }
+    p->seqCmdTableIndex = 9;
+    p->seqValue = 1;
+    p->index = index;
+    btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->mode;
 }
-#else
-INCLUDE_ASM(btlSeqAddSetUnitLinked);
-#endif
 
 void btlSeqAddResetUnitAnim(void)
 {

@@ -182,7 +182,7 @@ void btlSeqAddWaitGaugeTasks(void);
 btlActRecoverHpSpWork_t *btlSeqAddSetPhase(char);
 void btlActRunTurnProcC(char a1);
 btlActRecoverHpSpWork_t *btlSeqAddSetUnit(u8 unit);
-void btlSeqAddSetUnitLinked(signed char a1);
+void btlSeqAddSetUnitLinked(u8 index);
 void btlSeqAddResetUnitAnim(void);
 btlActRecoverHpSpWork_t *btlSeqAddSetUnitAnim(signed char a1);
 void btlActCmdSkillProcD(void);
