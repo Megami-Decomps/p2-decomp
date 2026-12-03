@@ -477,30 +477,9 @@ INCLUDE_DATA(ttlDrawBuf);
 INCLUDE_DATA(D_08C24E04);
 INCLUDE_DATA(ttlDrawBufB);
 INCLUDE_DATA(ttlHelpTextTable);
-INCLUDE_DATA(lit_JtblDraw_08bf5524);
-INCLUDE_DATA(lit_JtblDraw_08bf5544);
-INCLUDE_DATA(lit_F480_08c119c4);
-INCLUDE_DATA(lit_F272_08c119c8);
-INCLUDE_DATA(lit_F288_08c119cc);
-INCLUDE_DATA(lit_F80_08c119d0);
-INCLUDE_DATA(lit_F96_08c119d4);
-INCLUDE_DATA(lit_F264_08c119d8);
-INCLUDE_DATA(lit_F37_08c119dc);
-INCLUDE_DATA(lit_F10_08c119e0);
-INCLUDE_DATA(lit_F60_08c119e4);
-INCLUDE_DATA(lit_F56_08c119e8);
-INCLUDE_DATA(lit_F224_08c119ec);
-INCLUDE_DATA(lit_F168_08c119f0);
-INCLUDE_DATA(lit_F0p3_08c119f4);
-INCLUDE_DATA(lit_F32_08c119f8);
-INCLUDE_DATA(lit_F400_08c119fc);
 
-#ifdef NON_MATCHING
-/* 155 real diffs: remaining cursor and fade-path scheduling/layout, plus data relocations */
 void ttlDraw(void)
 {
-    s32 cursor;
-    ttlWork_t *work;
     u32 i;
 
     if (ttlLoading) {
@@ -581,14 +560,15 @@ void ttlDraw(void)
             x = ttlWork->savedEmitterX;
             alpha = 50;
             if (!(x <= 56.0f)) {
-                alpha = 0;
-                if (x <= 224.0f) {
+                if (!(x <= 224.0f)) {
+                    alpha = 0;
+                } else {
                     alpha = (168.0f - (x - 56.0f)) * 0.3f;
                 }
             }
-            alpha *= 255;
-            drawCmdCreateSpriteDstAlpha(ttlWork->valueF, 36, ((u32)(alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f,
-                                        224.0f, 272.0f, 0.0f, 0.0f);
+            alpha = ((u32)alpha << 8) - alpha;
+            color = ((u32)(alpha / 100) << 24) | 0xFFFFFF;
+            drawCmdCreateSpriteDstAlpha(ttlWork->valueF, 36, color, 0.0f, 0.0f, 224.0f, 272.0f, 0.0f, 0.0f);
             break;
         }
         case 5: {
@@ -614,10 +594,9 @@ void ttlDraw(void)
             break;
         }
     }
-    work = ttlWork;
     if (ttlMenuReady) {
         ttlHelpTextTable_t helpText = ttlHelpTextTable;
-        s32 help;
+        s32 help = -1;
         switch (ttlCursor) {
         case 0:
             help = 0;
@@ -626,16 +605,12 @@ void ttlDraw(void)
             help = 1;
             break;
         case 2:
-            if (sysCheckMusicFlag() != 1) {
-                help = 2;
-                goto drawHelp;
-            }
-            help = 8;
+            help = sysCheckMusicFlag() != 1 ? 2 : 8;
             break;
         case 3:
-            help = 4;
-            if ((sysCheckMusicFlag() ^ 1) != 0) {
-                help = 3;
+            help = 3;
+            if (sysCheckMusicFlag() == 1) {
+                help = 4;
             }
             break;
         case 4:
@@ -648,34 +623,27 @@ void ttlDraw(void)
             help = 7;
             break;
         default:
-            goto noHelp;
+            break;
         }
-    drawHelp:
-        fontDrawStrRight(helpText.text[help], 470, 256, 14, 14, 32, 0xFF000000, -1, 30);
-    noHelp:
-        work = ttlWork;
+        if (help >= 0) {
+            fontDrawStrRight(helpText.text[help], 470, 256, 14, 14, 32, 0xFF000000, -1, 30);
+        }
     }
-    cursor = ttlCursor;
-    if (work->menuReady) {
-        if (cursor == 6) {
+    if (ttlWork->menuReady) {
+        if (ttlCursor == 6) {
             menuDrawRect(31, 463, ttlSubCursor * 15 + 204, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
             menuDrawRect(31, 464, ttlSubCursor * 15 + 205, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
-            cursor = ttlCursor;
         } else {
-            s32 y = cursor * 15 + 159;
+            s32 y = ttlCursor * 15 + 159;
             menuDrawRect(31, 463, y, 8, 8, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
             y = ttlCursor * 15 + 160;
             menuDrawRect(31, 464, y, 6, 6, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8, 0xFF1010D8);
-            cursor = ttlCursor;
         }
     }
-    if (cursor == 5) {
+    if (ttlCursor == 5) {
         menuDialogDraw(16);
     }
 }
-#else
-INCLUDE_ASM(ttlDraw);
-#endif
 
 INCLUDE_ASM(ttlInitConfigWin);
 INCLUDE_ASM(ttlUpdateConfigWin);
