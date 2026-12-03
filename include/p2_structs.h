@@ -2375,15 +2375,30 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 spell;  /* 2 */
     u8 homeDir;  /* 1 */
     u8 killer;  /* 4 */
-    s32 pos;  /* 82 */
-    void *posZ;  /* 85 */
+    union {
+        struct {
+            s32 pos;  /* 82 */
+            void *posZ;  /* 85 */
+        };
+        SVECTOR drawPosition;
+    };
     s32 homePos;  /* 107 */
     s32 homePosZ;  /* 104 */
     s16 fusionCount;  /* 7 */
     s16 scale;  /* 64 */
     s32 w;  /* 49 */
-    frmUnitSprObj_t sprObj[2];
-    sprObj_t *charaSprObj;
+    union {
+        frmUnitSprObj_t sprObj[2];
+        struct {
+            struct frmDrawUnitsWorkB_tag *primary;
+            struct frmDrawUnitsWorkB_tag *secondary;
+            struct frmDrawUnitsWorkB_tag *overlays[2];
+        };
+    };
+    union {
+        sprObj_t *charaSprObj;
+        struct frmDrawUnitsWorkB_tag *drawCharaSprObj;
+    };
     s8 drawState;
     u8 drawFlags;
     u8 speed;
@@ -2396,25 +2411,30 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 spMax;  /* 2 */
     s16 modelHeight;  /* 5 */
     s16 modelWidth;  /* 22 */
-    u8 pad_58[0x4];
+    s32 drawDepth;
     s32 playerAnimsBufIndex;  /* 5 */
     s16 statusAnim;  /* 5 */
     u8 personaUnit;  /* 33 */
     u8 shadow;  /* 55 */
-    u8 pad_64[0x1];
+    s8 drawOverlayCount;
     u8 statusIcon;  /* 8 */
     s16 modelSlot;  /* 17 */
     s8 order;
     u8 skillRank;
     u8 pad_6a[0x6];
-    s32 matrix;  /* 6 */
-    s32 unitMatrixValue;  /* 6 */
-    s32 scaleC;  /* 4 */
-    s32 unitMatrixValueB;  /* 6 */
-    s32 scaleD;  /* 6 */
-    s32 low;  /* 6 */
-    s32 high;  /* 6 */
-    s32 tz;  /* 6 */
+    union {
+        struct {
+            s32 matrix;  /* 6 */
+            s32 unitMatrixValue;  /* 6 */
+            s32 scaleC;  /* 4 */
+            s32 unitMatrixValueB;  /* 6 */
+            s32 scaleD;  /* 6 */
+            s32 low;  /* 6 */
+            s32 high;  /* 6 */
+            s32 tz;  /* 6 */
+        };
+        MATRIX drawMatrix;
+    };
     s32 matrixCopy;  /* 1 */
     s32 fusionValueB;  /* 1 */
     s32 fusionValueC;  /* 1 */
@@ -17863,7 +17883,8 @@ typedef struct btlScratchBufC_tag {
 } btlScratchBufC_t;  /* 0x78 */
 typedef struct frmDrawUnitsWorkB_tag {  /* btlScratchBufD_t.field_84 */
     s32 flags;  /* 2 */
-    u8 pad_4[0x4];
+    s16 spriteIndex;
+    u8 pad_6[0x2];
     u8 sprObj;  /* 1 */
     u8 valueB;  /* 1 */
     u8 valueC;  /* 1 */
@@ -17879,11 +17900,18 @@ typedef struct frmDrawUnitsWorkB_tag {  /* btlScratchBufD_t.field_84 */
     u8 pad_18[0x4];
     u16 count;  /* 7 */
     u8 pad_1e[0xa];
-    u16 buf;  /* 3 */
-    u16 valueK;  /* 2 */
+    union {
+        struct {
+            u16 buf;  /* 3 */
+            u16 valueK;  /* 2 */
+        };
+        s16 screenXY[2];
+        u32 screenPosition;
+    };
     u8 pad_2c[0x3];
     u8 valueL;  /* 3 */
-    u8 pad_30[0x22];
+    s32 texture;
+    u8 pad_34[0x1e];
     u16 valueM;  /* 1 */
     u16 valueN;  /* 1 */
     u16 valueO;  /* 1 */
@@ -31363,12 +31391,26 @@ typedef struct btlEffectPolyScratch_tag {
     };
 } btlEffectPolyScratch_t;  /* 0x160 */
 
+typedef struct frmDrawUnitsScratch_tag {
+    u32 orderMasks[6][2];
+    s32 direction;
+    s32 flip;
+    s32 side;
+    u32 depth;
+    SVECTOR sample;
+    s32 offsetX;
+    s32 offsetY;
+    s32 scale;
+    frmUnit_t unit;
+} frmDrawUnitsScratch_t;
+
 typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order shared by IS and EP */
     struct {
         u32 tag;
         u32 texturePage;
         MATRIX matrix;
     } evtDrawModel;
+    frmDrawUnitsScratch_t frmDrawUnits;
     btlScratch_t btl;
     btlEffectGroundScratch_t effectGround;
     btlEffectPolyScratch_t effectPoly;
@@ -42912,8 +42954,13 @@ typedef struct cmpSkillEntry_tag {
 #ifndef P2_EP
 typedef struct frmUnitDrawOfsRec_tag {
     s32 offsetX;
-    s16 offsetZ;
-    u8 y[0x2];
+    union {
+        s32 offsetZ;
+        struct {
+            s16 offsetZLow;
+            u8 y[0x2];
+        };
+    };
 } frmUnitDrawOfsRec_t;
 typedef struct efcGrandCrossSprite_tag {
     s32 x;

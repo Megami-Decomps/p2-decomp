@@ -1,6 +1,12 @@
 #include "common.h"
+#include "battle/btlAttack.h"
+#include "battle/btlBg.h"
+#include "battle/btlMain.h"
+#include "battle/btlOrder.h"
 #include "battle/frmForm.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -132,7 +138,272 @@ INCLUDE_ASM(frmReviveUnit);
 INCLUDE_ASM(frmLoadLastCmds);
 INCLUDE_ASM(frmGetUnitListOrLiving);
 INCLUDE_ASM(frmResetUnitObjs);
+
+#ifdef NON_MATCHING
+/* Register allocation and branch scheduling across the projection and sprite passes (684 words differ; 900 vs 896 words) */
+void frmDrawUnits(void)
+{
+    btlScratchBuf_t *buffer = btlGetScratchBuf(0);
+    frmDrawUnitsScratch_t *scratch = &buffer->frmDrawUnits;
+    frmUnit_t *unit;
+    s32 i, j;
+    s32 maskIndex = 0;  /* The default mask if no party entry has been selected yet. */
+    u16 shadows[6];
+    frmUnit_t **order;
+    s32 orderCount;
+
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 2; j++) {
+            scratch->orderMasks[i][j] = frmDrawUnitsBuf[i][j];
+        }
+    }
+    PushMatrix();
+    for (i = 0, unit = frmUnitWork->unit; i < frmUnitWork->count; i++, unit++) {
+        if ((unit->unitsFlags & 1) && !(unit->unitsFlags & 0x20)) {
+            unit->matrix = 4096;
+            unit->unitMatrixValue = 0;
+            unit->scaleC = 4096;
+            unit->unitMatrixValueB = 0;
+            unit->scaleD = 4096;
+            unit->low = 0;
+            unit->tz = 0;
+            unit->high = 0;
+            unit->drawMatrix.m[0][0] = rcosRaw((unit->drawFlags & 3) << 10);
+            unit->drawMatrix.m[0][2] = rsinRaw((unit->drawFlags & 3) << 10);
+            unit->drawMatrix.m[2][0] = -rsinRaw((unit->drawFlags & 3) << 10);
+            unit->drawMatrix.m[2][2] = rcosRaw((unit->drawFlags & 3) << 10);
+            unit->high = unit->drawPosition.vy;
+            unit->low = unit->drawPosition.vx;
+            unit->tz = unit->drawPosition.vz;
+        }
+    }
+    PopMatrix();
+    for (i = 0; i < 6; i++) {
+        if (frmShadowObjs[i] != (frmDrawUnitsWorkB_t *)-1) {
+            frmShadowObjs[i]->flags &= ~2;
+        }
+    }
+    for (i = 0, unit = frmUnitWork->unit; i < frmUnitWork->count; i++, unit++) {
+        frmUnit_t *work = &scratch->unit;
+        btlPartyRec_t *rec;
+        s16 id;
+        VECTOR origin, shifted;
+        frmDrawUnitsWorkB_t *primary;
+        frmDrawUnitsWorkB_t *secondary;
+        frmUnit_t *base;
+        s16 group;
+        s16 scale = 4096;
+
+        if (!(unit->unitsFlags & 1)) {
+            continue;
+        }
+        if ((unit->unitsFlags & 0x20) && unit->primary == (frmDrawUnitsWorkB_t *)-1) {
+            continue;
+        }
+        *work = *unit;
+        rec = btlGetUnitRec((s8)work->index);
+        id = btlPartyRec[(s8)work->index].id;
+        if (frmInitUnitWorkProcB(work, work->playerAnimsBufIndex, shadows) != -1) {
+            work->primary = frmShadowObjs[(s16)shadows[0]];
+        }
+        gte_ldv0(&work->drawPosition);
+        gte_rt();
+        scratch->sample.vy = work->drawPosition.vy;
+        scratch->sample.vx = work->drawPosition.vx + frmUnitDrawOfs[work->drawFlags].offsetX;
+        scratch->sample.vz = work->drawPosition.vz + frmUnitDrawOfs[work->drawFlags].offsetZ;
+        gte_stlvnl(&origin);
+        gte_ldv0(&scratch->sample);
+        gte_rt();
+        scratch->direction = 0;
+        work->primary->valueI = work->w;
+        gte_stlvnl(&shifted);
+        scratch->direction += shifted.vx - origin.vx > 0 ? 2 : 0;
+        scratch->direction += shifted.vz - origin.vz > 0;
+        gte_ldv0(&work->drawPosition);
+        gte_rtps();
+        work->playerAnimsBufIndex = scratch->direction;
+        primary = work->primary;
+        primary->count = 4;
+        scratch->flip = frmUnitSlotPos[scratch->direction][0];
+        scratch->side = frmUnitSlotPos[scratch->direction][1];
+        gte_stsxy(primary->screenXY);
+        gte_stsz(&scratch->depth);
+        work->drawDepth = scratch->depth;
+        primary = work->primary;
+        primary->count += work->drawDepth / 4 + 256;
+        if (work->unitsFlags & 0x200) {
+            scale = 0x400000 / (s32)scratch->depth;
+        }
+        scratch->scale = scale;
+        primary->valueJ = scale;
+        primary->valueL = scratch->side + work->drawState * 2;
+        if (scratch->flip != 0) {
+            work->primary->flags |= 8;
+        } else {
+            work->primary->flags &= ~8;
+        }
+        if (rec->placeFormationUnitsFlags < 0) {
+            s32 model = rec->placeFormationUnitsFlags & 0xfff;
+            s32 index = ((scratch->direction >> 1) & 1) * 2;
+            scratch->offsetX = frmModelOffsetTable[model][index] - 120;
+            scratch->offsetY = frmModelOffsetTable[model][index + 1] - 120;
+        } else if (work->statusIcon == 13) {
+            scratch->offsetX = frmDrawUnitOffsets[frmDrawUnitOffsetIds[work->drawState]][0] + 8;
+            scratch->offsetY = frmDrawUnitOffsets[frmDrawUnitOffsetIds[work->drawState]][1] + 8;
+        } else {
+            s32 index = (scratch->direction >> 1) * 2;
+            scratch->offsetX = frmDrawUnitOffsets[frmDrawUnitOffsetIds[work->drawState]][index] + 8;
+            scratch->offsetY = frmDrawUnitOffsets[frmDrawUnitOffsetIds[work->drawState]][index + 1] + 8;
+        }
+        scratch->offsetX = (scratch->offsetX * scratch->scale) >> 12;
+        scratch->offsetY = (scratch->offsetY * scratch->scale) >> 12;
+        if (work->drawCharaSprObj != (frmDrawUnitsWorkB_t *)-1) {
+            work->drawCharaSprObj->flags &= ~2;
+        }
+        if (work->unitsFlags & 0x400) {
+            work->overlays[0]->flags &= ~2;
+            work->statusAnim -= work->statusAnim > 0;
+            work->overlays[1]->flags &= ~2;
+            for (j = 0; j < work->drawOverlayCount; j++) {
+                if (work->statusAnim != 0) {
+                    frmDrawUnitsWorkB_t *overlay = work->overlays[j];
+                    frmDrawUnitsWorkB_t *main = work->primary;
+                    overlay->flags |= 2;
+                    overlay->count = work->drawDepth / 4 + 259;
+                    overlay->valueK = scratch->offsetY + main->valueK;
+                    overlay->valueJ = main->valueJ;
+                    overlay->buf = scratch->offsetX + main->buf;
+                    if (j == 1 && work->statusIcon == 13) {
+                        sprObjSetAnim(work->overlays[1]->spriteIndex, (scratch->direction >> 1) + 15, 0);
+                        sprObjSetAnim(work->overlays[1]->spriteIndex, (scratch->direction >> 1) + 15,
+                                      (s16)work->overlays[1]->count);
+                    }
+                }
+            }
+        }
+        secondary = work->secondary;
+        if (secondary != (frmDrawUnitsWorkB_t *)-1) {
+            const s16 *entry = frmDrawUnitsValueB;
+            primary = work->primary;
+            secondary->valueJ = primary->valueJ;
+            secondary->screenPosition = primary->screenPosition;
+            secondary->valueI = work->w;
+            for (; entry[0] != -1; entry += 2) {
+                if (id == entry[0]) {
+                    maskIndex = entry[1];
+                    break;
+                }
+            }
+            if ((scratch->orderMasks[maskIndex][scratch->side] >> (work->drawState & 31)) & 1) {
+                primary->count = 6;
+                secondary->count = 4;
+            } else {
+                primary->count = 4;
+                secondary->count = 6;
+            }
+            primary->count += work->drawDepth / 4 + 256;
+            secondary->valueL = primary->valueL;
+            secondary->count += work->drawDepth / 4 + 256;
+            if (scratch->flip != 0) {
+                work->secondary->flags |= 8;
+            } else {
+                work->secondary->flags &= ~8;
+            }
+        }
+        base = &frmUnitWork->unit[(u8)work->unit];
+        if (!(base->unitsFlags & 0x20)) {
+            u8 parts[36];
+            if (frmGetUnitParts(work->unit, parts)) {
+                u8 *part;
+                for (part = parts + 1; *part != 0xff; part++) {
+                    frmUnitWork->unit[*part].drawState = base->drawState;
+                    frmUnitWork->unit[*part].drawFlags = base->drawFlags;
+                }
+            }
+        }
+        btlGetUnitRec((s8)work->index);
+        group = frmInitUnitWorkProcB(work, work->playerAnimsBufIndex, shadows);
+        if (group != -1 && (s16)shadows[0] != -1) {
+            u16 *index;
+            frmDrawUnitsWorkB_t *main = work->primary;
+            for (index = shadows; (s16)*index != -1; index++) {
+                frmDrawUnitsWorkB_t **slot = &frmShadowObjs[(s16)*index];
+                frmDrawUnitsWorkB_t *sprite = *slot;
+                s32 tex = frmGetModelSlotTexGet(work->modelSlot,
+                                              (s16)*index + group * frmUnitOrderTable[work->playerAnimsBufIndex]);
+                (*slot)->sprObj = main->sprObj;
+                (*slot)->valueB = main->valueB;
+                (*slot)->valueC = main->valueC;
+                (*slot)->valueF = main->valueF;
+                (*slot)->valueG = main->valueG;
+                (*slot)->valueH = main->valueH;
+                sprite->texture = tex;
+                (*slot)->valueK = main->valueK;
+                (*slot)->valueD = main->valueD;
+                (*slot)->valueE = main->valueE;
+                (*slot)->valueI = main->valueI;
+                (*slot)->valueJ = main->valueJ;
+                (*slot)->buf = main->buf;
+                (*slot)->valueM = main->valueM;
+                (*slot)->valueL = main->valueL;
+                (*slot)->valueP = main->valueP;
+                (*slot)->count = main->count;
+                (*slot)->valueN = main->valueN;
+                (*slot)->valueO = main->valueO;
+            }
+        }
+        *unit = *work;
+    }
+    for (i = 0, unit = frmUnitWork->unit; i < frmUnitWork->count; i++, unit++) {
+        if ((unit->unitsFlags & 1) && !(unit->unitsFlags & 0x20) && (s8)unit->shadow != -1) {
+            scratch->sample.vy = 0;
+            scratch->sample.vx = unit->drawPosition.vx;
+            scratch->sample.vz = unit->drawPosition.vz;
+            fldObjShadowSetPos((s8)unit->shadow, &scratch->sample);
+            fldObjShadows->rec[(s8)unit->shadow].shade = 64;
+            fldObjShadows->rec[(s8)unit->shadow].valueC = btlBgInitWorkCalc() - 8;
+        }
+    }
+    orderCount = 0;
+    order = __builtin_alloca(frmUnitWork->count * sizeof(*order));
+    for (i = 0, unit = frmUnitWork->unit; i < frmUnitWork->count; i++, unit++) {
+        if ((unit->unitsFlags & 1) && !(unit->unitsFlags & 0x20)) {
+            order[orderCount++] = unit;
+        }
+    }
+    qsort((char *)order, orderCount, sizeof(*order), frmRollUnitSpeedNopCalc);
+    for (i = 0; i < orderCount; i++) {
+        u16 *index;
+        unit = order[i];
+        btlSetDrawOrder(i, unit->drawDepth);
+        if ((unit->unitsFlags & 0x1e) == 0x10) {
+            unit->primary->count -= 8;
+        } else {
+            btlGetUnitRec((s8)unit->index);
+            if (frmInitUnitWorkProcB(unit, unit->playerAnimsBufIndex, shadows) == -1) {
+                continue;
+            }
+            if (!(unit->unitsFlags & 0x20)) {
+                for (index = shadows; (s16)*index != -1; index++) {
+                    frmDrawUnitsWorkB_t *sprite = frmShadowObjs[(s16)*index];
+                    sprite->flags &= ~8;
+                    sprite->flags = (sprite->flags & ~128) | 2;
+                }
+            } else {
+                for (index = shadows; (s16)*index != -1; index++) {
+                    frmDrawUnitsWorkB_t *sprite = frmShadowObjs[(s16)*index];
+                    sprite->flags &= ~8;
+                    sprite->flags &= ~(128 | 2);
+                }
+            }
+        }
+    }
+    btlClearDrawOrder(orderCount);
+}
+#else
 INCLUDE_ASM(frmDrawUnits);
+#endif
+
 INCLUDE_ASM(frmSetUnitMapCells);
 INCLUDE_ASM(frmAddUnit);
 INCLUDE_ASM(frmAddUnitArgArgProc);
