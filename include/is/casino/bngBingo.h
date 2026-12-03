@@ -55,7 +55,7 @@ void pkrCheckHand(void);
 void pkrMainLoop(void);
 void pkrMain(void);
 void pkrDrawCard(pkrDrawCardWork_t *p0, u32 p1, u8 p2, u8 p3, s32 p4);
-drawCmd_t *pkrDraw(void);
+void pkrDraw(void);
 extern s32 (*pkrLoopFuncTable[3][2])(void);
 extern char casMesBackToTown[16];
 extern char casMesQuestPlay[20];
@@ -68,8 +68,13 @@ extern u32 bngCallStopCurve[23];
 extern u32 pkrTableLuck[9];
 extern u32 pkrPromptTable[8][2];
 extern s32 bngDigitTexture;
+typedef union pkrCardSlot_tag {
+    pkrDrawCardWork_t draw;
+    u16 values[12];
+} pkrCardSlot_t;
+
 /* pkrDrawBuf aliases the fifth 0x18-byte card slot. */
-extern u16 pkrCards[5][12];
+extern pkrCardSlot_t pkrCards[5];
 extern pkrHelpText_t *pkrHelpText;
 extern u16 *pkrScreenRect;
 extern pkrJoker_t *pkrJoker;
@@ -87,7 +92,7 @@ extern u8 *pkrRankTable;
 extern u8 *pkrAnimFlags;
 extern u8 *pkrHeld;
 extern s32 *pkrPayouts;
-extern comUpdateLoadQueueWork_t *pkrHandCards;
+extern u8 *pkrHandCards;
 extern pkrHandRank_t *pkrHandRank;
 extern comUpdateLoadQueueWork_t *pkrHandCounts;
 extern pkrSortedHand_t *pkrSortedHand;
@@ -144,7 +149,7 @@ typedef struct pkrPipPosition_tag {
 extern const pkrPipPosition_t pkrPipPositions[25];
 extern const s32 pkrPipLayout[11][10];
 extern const s32 pkrAcePipLayout[10];
-extern u8 pkrOddsLabels[640];
+extern pkrOddsLabels_t pkrOddsLabels[10][16];
 extern s8 bngSkipArmed[2];
 extern s16 bngGroupReelLaps;
 extern s32 bngGroupReelLastPos;

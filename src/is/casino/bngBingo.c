@@ -2269,7 +2269,7 @@ play:
         }
         if (sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000) ||
             sysPadCheckTrigger(0x1000) || sysPadCheckTrigger(0x8000)) {
-            if (pkrCards[*cursor][0] != 0) {
+            if (pkrCards[*cursor].draw.value != 0) {
                 held[*cursor] ^= 1;
                 if (held[*cursor] != 0) {
                     sndPlayCasinoSe(0x5004);
@@ -2718,4 +2718,325 @@ finishLabel:
 INCLUDE_ASM(pkrDrawCard);
 #endif
 
+#ifdef NON_MATCHING
+/* same-unit texture call CSE, scheduling and literal tables (1202 words differ; 1205/1196 words) */
+void pkrDraw(void)
+{
+    pkrIdleBanner_t *idle = pkrIdleBanner;
+    pkrOddsWindow_t *window = pkrOddsWindow;
+    s32 bannerTexture = casGetTexture(9);
+    pkrPrompts_t *prompts;
+    const u32 *mainButtons, *subButtons;
+    s32 frame, wideFrame, title;
+    s32 shown, i, x, y;
+    s32 *payouts;
+    pkrHandRank_t *rank;
+    pkrCardSlot_t *cards;
+    u8 *handCards, *held;
+    s32 direction, cursor;
+    pkrHelpText_t *help;
+    s16 alpha, target;
+
+    if (idle->show != 0) {
+        s32 bannerY = -20;
+        s32 panelY, panelTarget;
+        s16 top, bottom;
+        s32 panelX, frameTexture, icon0, icon1, text0, text1, text2, text3, text4;
+        u16 left, right;
+        f32 frameX, iconX, textX, valueX, textY;
+
+        if (idle->requestedMode == 1) {
+            bannerY = idle->x >> 16;
+        } else if (idle->requestedMode == 2) {
+            window->panelTargetY = 272 << 16;
+            idle->speed += 0x8000;
+            idle->x -= idle->speed;
+            bannerY = idle->x >> 16;
+            if (idle->x <= -80 * 65536) {
+                idle->show = 0;
+                if (pkrOddsWindow->panelOpen != 0)
+                    pkrOddsWindow->panelOpen = 0;
+            }
+        } else if (idle->requestedMode == 0) {
+            idle->speed -= 0x8000;
+            idle->x += idle->speed;
+            bannerY = idle->x >> 16;
+            if (idle->speed <= 0)
+                idle->requestedMode = 1;
+        }
+        drawCmdCreateSprite(bannerTexture, 9, -1, 0.0f, 0.0f, 168.0f, 40.0f, 156.0f, bannerY);
+
+        panelY = window->panelY;
+        panelTarget = window->panelTargetY;
+        if (panelY < panelTarget) {
+            panelY += idle->speed;
+            window->panelY = panelY;
+            if (panelY >= panelTarget) {
+                panelY = panelTarget;
+                window->panelY = panelY;
+            }
+        } else if (panelY > panelTarget) {
+            panelY -= idle->speed;
+            window->panelY = panelY;
+            if (panelY <= panelTarget) {
+                panelY = panelTarget;
+                window->panelY = panelY;
+            }
+        }
+        y = panelY >> 16;
+        panelX = window->panelX;
+        frameTexture = casGetTexture(11);
+        icon0 = casGetTexture(6);
+        icon1 = casGetTexture(6);
+        text0 = casGetTexture(1);
+        text1 = casGetTexture(1);
+        text2 = casGetTexture(1);
+        text3 = casGetTexture(1);
+        text4 = casGetTexture(1);
+        s32 colors[] = { 0x7F404040, 0x66C56C07, 0x66DDC207, 0xFFFFFFFF,
+                         0xFF30DE02, 0xFFD0FD00, 0xFF33DF02, 0xFFCDFC00 };
+        left = panelX;
+        right = panelX + 4;
+        frameX = panelX;
+        menuDrawRect(11, panelX + 6, y + 6, 261, 49, colors[1], colors[1], colors[2], colors[2]);
+        drawCmdCreateSprite(frameTexture, 11, colors[3], 0.0f, 0.0f, 280.0f, 8.0f, frameX, y);
+        drawFreeAllPicturesProcB(frameTexture, 11, colors[3], 1, frameX, y + 53, 280.0f, 8.0f, 0.0f, 0.0f);
+        top = y + 8;
+        bottom = y + 53;
+        for (i = 4; i != 6; i++) {
+            s32 color = colors[i];
+            menuDrawLine(11, left, top, left, bottom, color, color);
+            menuDrawLine(11, left + 1, top, left + 1, bottom, color, color);
+            color = colors[i + 2];
+            menuDrawLine(11, right, top, right, bottom, color, color);
+            menuDrawLine(11, right + 1, top, right + 1, bottom, color, color);
+            right += 263;
+            left += 271;
+        }
+        iconX = panelX + 34;
+        drawCmdCreateSprite(icon0, 11, colors[3], 48.0f, 0.0f, 24.0f, 24.0f, iconX, y + 7);
+        drawCmdCreateSprite(icon1, 11, colors[3], 0.0f, 0.0f, 24.0f, 24.0f, iconX, y + 28);
+        textX = panelX + 63;
+        textY = y + 10;
+        drawCmdCreateSprite(text0, 11, colors[3], 0.0f, 0.0f, 48.0f, 16.0f, textX, textY);
+        drawCmdCreateSprite(text1, 11, colors[3], 176.0f, 0.0f, 32.0f, 16.0f, panelX + 119, textY);
+        valueX = panelX + 159;
+        drawCmdCreateSprite(text3, 11, colors[3], 48.0f, 0.0f, 80.0f, 16.0f, valueX, textY);
+        textY = y + 34;
+        drawCmdCreateSprite(text0, 11, colors[3], 0.0f, 0.0f, 48.0f, 16.0f, textX, textY);
+        drawCmdCreateSprite(text2, 11, colors[3], 176.0f, 0.0f, 16.0f, 16.0f, panelX + 135, textY);
+        drawCmdCreateSprite(text4, 11, colors[3], 48.0f, 0.0f, 64.0f, 16.0f, valueX, textY);
+    }
+
+    if ((u32)pkrState[0] < 2 || idle->pulse != 0) {
+        s16 pulse;
+        s16 scroll;
+        s32 flag;
+        s32 texture, detail0, detail1;
+        u32 color;
+        if (pkrState[0] == 2) {
+            pulse = (s16)idle->pulse - 4;
+            idle->pulse = pulse;
+            if (pulse < 0) {
+                pulse = 0;
+                idle->pulse = 0;
+            }
+        } else {
+            pulse = idle->pulse + (idle->pulseFalling ? -4 : 4);
+            idle->pulse = pulse;
+            if (idle->pulseFalling != 0) {
+                if (pulse < 40) {
+                    pulse = 40;
+                    idle->pulse = 40;
+                    idle->pulseFalling = 0;
+                }
+            } else if (pulse >= 100) {
+                pulse = 100;
+                idle->pulseFalling = 1;
+                idle->pulse = 100;
+            }
+        }
+        if (pkrState[0] != 1 && pkrState[0] != 9) {
+            if (pkrCoinWork->entries[1].value == 0)
+                idle->flag = 0;
+            else if (pkrCoinWork->entries[1].value == 1)
+                idle->flag = 1;
+        }
+        flag = idle->flag;
+        idle = pkrIdleBanner;
+        texture = casGetTexture(7);
+        detail0 = casGetTexture(7);
+        detail1 = casGetTexture(7);
+        idle->mode = flag == 0 ? 2 : 1;
+        color = ((u32)(pulse * 255 / 100) << 24) | 0xFFFFFF;
+        if (pkrState[0] == 2)
+            idle->mode = 0;
+        scroll = idle->scroll;
+        if (idle->mode == 1) {
+            scroll -= 4;
+            idle->scroll = scroll;
+            if (scroll < -14) {
+                scroll = -14;
+                idle->scroll = scroll;
+                idle->mode = 0;
+            }
+        } else if (idle->mode == 2) {
+            scroll += 4;
+            idle->scroll = scroll;
+            if (scroll > 0) {
+                scroll = 0;
+                idle->scroll = 0;
+                idle->mode = 0;
+            }
+        }
+        drawCmdCreateSprite(texture, 9, color, 0.0f, 0.0f, 144.0f, 24.0f, 168.0f, scroll + 128);
+        if (flag != 0 && idle->mode == 0) {
+            drawCmdCreateSprite(detail0, 9, color, 0.0f, 24.0f, 32.0f, 24.0f, 224.0f, 128.0f);
+            drawCmdCreateSprite(detail1, 9, color, 96.0f, 24.0f, 56.0f, 24.0f, 211.0f, 142.0f);
+        }
+    }
+
+    prompts = pkrPrompts;
+    prompts->flag = 0;
+    if (prompts->nextPromptId != -1 && prompts->nextPromptId != prompts->prompt) {
+        prompts->prompt = prompts->nextPromptId;
+        prompts->promptArg = prompts->nextPromptArg;
+        prompts->nextPromptId = -1;
+    }
+    mainButtons = pkrPromptTable[prompts->prompt];
+    if (prompts->subNextPrompt != -1 && prompts->subNextPrompt != prompts->state) {
+        prompts->state = prompts->subNextPrompt;
+        prompts->subNextPrompt = -1;
+        prompts->subPromptArg = prompts->subNextPromptArg;
+    }
+    subButtons = pkrPromptTable[prompts->state];
+    casDrawButtonPrompts(mainButtons[0], subButtons[0], mainButtons[1], subButtons[1]);
+    drawCmdCreateSprite(pkrTableTexture, 21, -1, 0.0f, 0.0f, 480.0f, 272.0f, 0.0f, 0.0f);
+    casDrawBetBox(pkrCoinWork->entries[1].value, 8, 97);
+    casDrawCountBox(pkrCoinWork->entries[0].value, 8, 35);
+    shown = pkrMin(pkrCoinWork->entries[2].shown, 999999);
+    frame = casGetTexture(10);
+    wideFrame = casGetTexture(10);
+    title = casGetTexture(0);
+    /* The wider frame is selected against a value one above the display cap. */
+    if (shown == 1000000) {
+        menuDrawRect(13, 11, 129, 89, 27, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        menuDrawRect(13, 11, 129, 89, 8, 0xFF686868, 0xFF686868, 0x5C000000, 0x5C000000);
+        drawCmdCreateSprite(wideFrame, 13, -1, 96.0f, 32.0f, 80.0f, 32.0f, 8.0f, 128.0f);
+        pkrDrawDigits(shown, 87, 139, 13);
+    } else {
+        menuDrawRect(13, 11, 129, 71, 27, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        menuDrawRect(13, 11, 129, 71, 8, 0xFF686868, 0xFF686868, 0x5C000000, 0x5C000000);
+        drawCmdCreateSprite(frame, 13, -1, 96.0f, 0.0f, 80.0f, 32.0f, 8.0f, 128.0f);
+        pkrDrawDigits(shown, 69, 139, 13);
+    }
+    drawCmdCreateSprite(title, 13, -1, 144.0f, 0.0f, 32.0f, 8.0f, 16.0f, 128.0f);
+    casDrawRateBox(pkrCoinWork->entries[3].value, 8, 66);
+
+    payouts = pkrPayouts;
+    rank = pkrHandRank;
+    s32 oddsColors[] = { 0xFF050505, 0xFF212121, 0x8CE3CD33, 0x8CCF8633,
+                         0x001F1F1F, 0xFF1F1F1F, 0xFF2018E0, 0x002018E0 };
+    for (i = 81; i != 260; i++) {
+        s32 color = oddsColors[i & 1];
+        menuDrawLine(18, i + 108, 22, i + 108, 151, color, color);
+    }
+    menuDrawRect(18, 113, 22, 173, 130, oddsColors[2], oddsColors[2], oddsColors[3], oddsColors[3]);
+    menuDrawRect(18, 113, 22, 173, 130, oddsColors[4], oddsColors[4], oddsColors[5], oddsColors[5]);
+    if (rank->index != -1 && (pkrState[0] != 3 || (pkrFrameCount & 0x20))) {
+        s32 row = rank->index * 13;
+        menuDrawRect(18, 112, row + 21, 256, 14, oddsColors[6], oddsColors[6], oddsColors[7], oddsColors[7]);
+        drawCmdCreateSprite(casGetTexture(5), 15, -1, 0.0f, 97.0f, 268.0f, 22.0f, 104.0f, (s16)(row + 18) - 1);
+    }
+    {
+        const pkrOddsLabels_t (*labels)[16] = pkrOddsLabels;
+        for (y = 20; y != 150; y += 13, labels++, payouts++) {
+            const pkrOddsLabels_t *glyph = *labels;
+            for (x = 118; x != 278; x += 10, glyph++) {
+                s32 index = glyph->anim;
+                if (index != 0) {
+                    f32 v = 0.0f;
+                    s32 u = index * 14 - 14;
+                    if (index >= 27) {
+                        u = index * 14 - 378;
+                        v = 15.0f;
+                    }
+                    drawCmdCreateSprite(casGetTexture(2), 18, -1, u, v, 14.0f, 14.0f, x, y + 2);
+                }
+            }
+            if (*payouts == -1) {
+                drawCmdCreateSprite(casGetTexture(3), 16, -1, 24.0f, 16.0f, 64.0f, 16.0f, 302.0f, y);
+            } else {
+                char *digits = sysSplitDigits(*payouts);
+                s32 digitX = 284;
+                s32 started = 0;
+                for (i = 8; i >= 0; i--, digitX += 9) {
+                    if (started || digits[i] != 0 || i == 0) {
+                        s32 digitTexture = casGetTexture(3);
+                        drawCmdCreateSprite(digitTexture, 16, -1, (u8)digits[i] * 8 + 88,
+                                            16.0f, 8.0f, 9.0f, digitX, y + 4);
+                        started = 1;
+                    }
+                }
+            }
+        }
+    }
+    drawCmdCreateSprite(casGetTexture(12), 16, -1, 0.0f, 128.0f, 264.0f, 24.0f, 108.0f, 18.0f);
+    for (y = 35; y != 139; y += 13)
+        drawCmdCreateSprite(casGetTexture(12), 16, -1, 0.0f, 152.0f, 264.0f, 24.0f, 108.0f, y);
+    drawCmdCreateSprite(casGetTexture(12), 16, -1, 0.0f, 176.0f, 264.0f, 16.0f, 108.0f, 139.0f);
+
+    if (pkrCardsReversed != 0) {
+        cards = &pkrCards[4];
+        handCards = pkrHandCards + 4;
+        direction = -1;
+    } else {
+        cards = pkrCards;
+        handCards = pkrHandCards;
+        direction = 1;
+    }
+    if (pkrCardsReversed != 0) {
+        cursor = 4 - *pkrCursor;
+        held = pkrHeld + 4;
+    } else {
+        cursor = *pkrCursor;
+        held = pkrHeld;
+    }
+    for (i = 0; ; cards += direction, handCards += direction, held += direction) {
+        u8 flag = *handCards;
+        if (flag != 0 && pkrState[0] == 5 && pkrWinBanner->count < 2)
+            pkrDrawCard(&cards->draw, 14, *held, flag, i == cursor);
+        else
+            pkrDrawCard(&cards->draw, 20, *held, flag, i == cursor);
+        if (++i == 5)
+            break;
+    }
+
+    help = pkrHelpText;
+    alpha = help->alpha;
+    target = help->targetAlpha;
+    if (alpha < target) {
+        alpha += help->alphaStep;
+        help->alpha = alpha;
+        if (alpha >= target) {
+            alpha = target;
+            help->alpha = alpha;
+        }
+    } else if (alpha > target) {
+        alpha -= help->alphaStep;
+        help->alpha = alpha;
+        if (alpha <= target) {
+            alpha = target;
+            help->alpha = alpha;
+        }
+    }
+    if (alpha > 0) {
+        u32 color = (u32)(alpha * 255 / 100) << 24;
+        menuDrawRect((s16)help->layer, 0, 0, 480, 272, color, color, color, color);
+    }
+    if (pkrState[0] == 0 || pkrState[0] == 9)
+        casDrawWipe();
+}
+#else
 INCLUDE_ASM(pkrDraw);
+#endif
