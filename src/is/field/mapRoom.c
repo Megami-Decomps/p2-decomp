@@ -5,11 +5,13 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcRagnarok.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -3196,12 +3198,13 @@ INCLUDE_ASM(mapResetDrawParams);
 #endif
 
 #ifdef NON_MATCHING
-/* 83 of 149 words differ: if/else with one return fixed the block order; left: f2/f3 swap in the view/proj sums (60 reg-only) and float literal relocs (lit_F*_08c12838..48). Untried: ScePspFVector4 locals for e/p (tmp variant) */
-s32 mapTransPers(s16 *sxy, float x, float y, float z)
+/* 149 words, 78 off (56 register-only); FPR allocation, scheduling, and float literal pool relocations */
+s32 mapTransPers(s16 *sxy, f32 x, f32 y, f32 z)
 {
     f32 vx;
     f32 vy;
     f32 vz;
+    f32 yContribution;
     f32 ex;
     f32 ey;
     f32 ez;
@@ -3215,14 +3218,15 @@ s32 mapTransPers(s16 *sxy, float x, float y, float z)
     vx = mapVertexScale * x;
     vy = -mapVertexScale * y;
     vz = -mapVertexScale * z;
-    ex = vx * sysGuViewMatrix.x.x + vy * sysGuViewMatrix.y.x + vz * sysGuViewMatrix.z.x + sysGuViewMatrix.w.x * mapProjW;
+    yContribution = vy * sysGuViewMatrix.y.x;
+    ex = vx * sysGuViewMatrix.x.x + yContribution + vz * sysGuViewMatrix.z.x + sysGuViewMatrix.w.x * mapProjW;
     ey = vx * sysGuViewMatrix.x.y + vy * sysGuViewMatrix.y.y + vz * sysGuViewMatrix.z.y + mapProjW * sysGuViewMatrix.w.y;
     ez = vx * sysGuViewMatrix.x.z + vy * sysGuViewMatrix.y.z + vz * sysGuViewMatrix.z.z + mapProjW * sysGuViewMatrix.w.z;
     ew = vx * sysGuViewMatrix.x.w + vy * sysGuViewMatrix.y.w + vz * sysGuViewMatrix.z.w + mapProjW * sysGuViewMatrix.w.w;
     pw = ex * sysGuProjMatrix.x.w + ey * sysGuProjMatrix.y.w + ez * sysGuProjMatrix.z.w + ew * sysGuProjMatrix.w.w;
+    pz = ex * sysGuProjMatrix.x.z + ey * sysGuProjMatrix.y.z + ez * sysGuProjMatrix.z.z + ew * sysGuProjMatrix.w.z;
     px = ex * sysGuProjMatrix.x.x + ey * sysGuProjMatrix.y.x + ez * sysGuProjMatrix.z.x + ew * sysGuProjMatrix.w.x;
     py = ex * sysGuProjMatrix.x.y + ey * sysGuProjMatrix.y.y + ez * sysGuProjMatrix.z.y + ew * sysGuProjMatrix.w.y;
-    pz = ex * sysGuProjMatrix.x.z + ey * sysGuProjMatrix.y.z + ez * sysGuProjMatrix.z.z + ew * sysGuProjMatrix.w.z;
     if (pw > 0.0f && pz >= 0.0f) {
         otz = (s32)pz * mapDepthScale;
         sxy[1] = 272 - (s32)(py * 136.0f / pw + 2048.0f - 1912.0f);
