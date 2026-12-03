@@ -9,7 +9,26 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+INCLUDE_DATA(lit_InitBnpUnpack_08c11ab0);
+
 INCLUDE_ASM(fileBnpUnpack);
+
+INCLUDE_DATA(fileBnpLoading);
+INCLUDE_DATA(fileBnpUnpackFlag);
+INCLUDE_DATA(fileBnpUnpackPtrs);
+INCLUDE_DATA(D_08CE51A4);
+INCLUDE_DATA(fileBnpEntrySizeTable);
+INCLUDE_DATA(D_08CE51D8);
+INCLUDE_DATA(fileBnpEntryTable);
+INCLUDE_DATA(fileBnpUnpackIndex);
+INCLUDE_DATA(fileBnpCurList);
+INCLUDE_DATA(fileBnpStartLoadPackedValueC);
+INCLUDE_DATA(fileBnpStartLoadPackedValueD);
+INCLUDE_DATA(fileBnpRestSize);
+INCLUDE_DATA(fileBnpHeadSize);
+INCLUDE_DATA(fileBnpLoadBuf);
+INCLUDE_DATA(fileBnpUnpackIdBuf);
+INCLUDE_DATA(fileBnpFileId);
 
 void fileBnpUpdateUnpackLoad(void)
 {
@@ -192,6 +211,8 @@ void sysSetImageFlag(s32 id)
 INCLUDE_ASM(sysGameInitWorkDefaultsInit);
 INCLUDE_ASM(sysGameInitWorkDefaults);
 
+INCLUDE_DATA(sysBootSaveText);
+
 void sysBootDrawSaveText(void)
 {
     saveDrawText(sysBootSaveText, sysBootSaveTextX, sysBootSaveTextY);
@@ -279,8 +300,6 @@ s32 sysClearMusicFlagGetValue()
   return sysClearMusicFlagValue;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 54 words differ: only the switch jump table reloc (lit_JtblGetConfig vs .rodata): needs sysBoot as a data unit */
 s32 sysGetConfig(s32 opt)
 {
     switch (opt) {
@@ -309,9 +328,10 @@ s32 sysGetConfig(s32 opt)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(sysGetConfig);
-#endif
+
+INCLUDE_DATA(sysDifficulty);
+INCLUDE_DATA(sysBootSaveTextY);
+INCLUDE_DATA(sysBootSaveTextX);
 
 void sysSetDifficulty(s32 a1)
 {
@@ -334,7 +354,23 @@ void sysScaleMovieSize(u32 *a1, u32 *a2)
 INCLUDE_ASM(sysScaleByDifficulty);
 INCLUDE_ASM(sysModeNewGame);
 INCLUDE_ASM(sysGameResetState);
+INCLUDE_DATA(sysGameLoopFlag);
+INCLUDE_DATA(sysModeRequestCur);
+INCLUDE_DATA(lit_F320_08c11ab4);
+INCLUDE_DATA(lit_F480_08c11ab8);
+INCLUDE_DATA(lit_F360_08c11abc);
+INCLUDE_DATA(lit_F240_08c11ac0);
+INCLUDE_DATA(lit_F352_08c11ac4);
+INCLUDE_DATA(lit_F272_08c11ac8);
+INCLUDE_DATA(lit_InitGameMainLoop_08c11acc);
+
 INCLUDE_ASM(sysGameMainLoop);
+
+INCLUDE_DATA(sysTaskBootTextTable);
+INCLUDE_DATA(ttlMovieTable);
+INCLUDE_DATA(sysTaskBootMesAutoSave);
+INCLUDE_DATA(sysModeTable);
+INCLUDE_DATA(stsPersonaPersonality);
 
 void sysTaskBoot(void)
 {

@@ -7,3 +7,4 @@ menu/menuWin data
 menu/menuCommon data
 event/evtScript data
 field/fldBg data
+system/sysBoot data
