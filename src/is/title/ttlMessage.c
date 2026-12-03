@@ -29,6 +29,40 @@
 #include "title/ttlMessage.h"
 #include "title/ttlMessageDraw.h"
 
+static inline __attribute__((always_inline)) void ttlCopyHeroName(u16 *name, const char *text)
+{
+    s16 highByte = (u8)text[1];
+    s16 lowByte = (u8)text[0];
+    s16 glyph = lowByte + (highByte << 8);
+
+    name[0] = glyph;
+    if (glyph != -1) {
+        const char *high = text + 3;
+        u16 *dst = name + 1;
+
+        do {
+            highByte = (u8)high[0];
+            lowByte = (u8)high[-1];
+            high += 2;
+            glyph = lowByte + (highByte << 8);
+            *dst++ = glyph;
+        } while (glyph != -1);
+    }
+}
+static inline __attribute__((always_inline)) s32 ttlPromptNameConfirmation(ttlMessageWork_t *work)
+{
+    s32 answer;
+
+    work->confirmPrompt = 1;
+    work->field_14 = 1;
+    work->inputEnabled = 0;
+    answer = evtSelectYesNo(datGetName(21, 34));
+    work->inputEnabled = 1;
+    work->field_14 = 0;
+    work->field_1c = 0;
+    return answer;
+}
+
 #ifdef NON_MATCHING
 static inline __attribute__((always_inline)) s32 ttlTextListCountRange(const u8 *text, s16 first, s32 base, s32 count)
 {
@@ -1078,545 +1112,296 @@ INCLUDE_ASM(ttlTextListBuild);
 #endif
 
 #ifdef NON_MATCHING
-/* 611 of 602 words differ: nonmatch 611 of 602 words (20 reg-only), frame 336 vs retail 320; compiles against exported ttlMessageWork_t from Hex-Rays gotos, untuned (over 150 words, more than 30% off) */
+/* Jump table and default-name literals in a non-data unit; block scheduling and registers (450 words differ, 601 vs 602 words). */
 void ttlNameEntryConfirm(void)
 {
-  u8 *p_ttlCursorCodeFlag;
-  u16 *v1;
-  s16 v2;
-  s16 v3;
-  s32 v4;
-  u8 *p_ttlCancelCodeFlag;
-  u16 *v6;
-  s16 v7;
-  s16 v8;
-  s32 v9;
-  u8 *p_ttlConfirmCodeFlag;
-  u16 *v11;
-  s16 v12;
-  s16 v13;
-  s32 v14;
-  u8 *ttlCursorBuf;
-  u8 *v16;
-  s32 v17;
-  u8 *ttlCancelBuf;
-  u8 *v19;
-  s32 v20;
-  char *ttlConfirmBuf;
-  u8 *v22;
-  char *v23;
-  s32 v24;
-  char *v25;
-  s32 v26;
-  char *v27;
-  s32 v28;
-  char *v29;
-  s32 v30;
-  char *Name;
-  s32 v32;
-  s32 *v33;
-  s32 *v34;
-  u32 *v35;
-  u32 *v36;
-  u32 *v37;
-  u32 v38;
-  u32 v39;
-  u32 v40;
-  s32 v41;
-  u32 v42;
-  char *v43;
-  u32 v44;
-  u32 *TextBuf;
-  u32 *v46;
-  u32 *v47;
-  u32 v48;
-  u32 v49;
-  u32 v50;
-  s32 v51;
-  s32 v52;
-  char *v53;
-  s32 v54;
-  u8 v55;
-  char *v56;
-  char *v57;
-  char *v58;
-  char *v59;
-  u8 v60;
-  s32 v61;
-  char *v62;
-  u32 v63;
-  u32 v64;
-  u32 v65;
-  u32 v66;
-  u32 v67;
-  u32 v68;
-  char *v69;
-  char *v70;
-  char *v71;
-  char v72;
-  char *v73;
-  u8 *v74;
-  u8 *v75;
-  s32 v76;
-  s32 v77;
-  s32 v78;
-  s32 v79;
-  s32 v80;
-  s32 v81;
-  s32 SceneMode;
-  u8 *text;
-  s32 v84;
-  s32 v85;
-  s32 v86;
-  s16 v87;
-  s32 v88;
-  s16 v89;
-  u32 v90[3];
-  u8 v91[256];
+    ttlMessageWork_t *work = &ttlMessageWork;
+    s32 cursor;
+    s32 answer;
+    s32 textHeight;
+    s32 heightA, heightB;
+    u8 snapshot[256] __attribute__((aligned(4)));
 
-  if ( !ttlMessageWork.field_2c )
-    return;
-  sndPlaySe(0, 0);
-  memset(sysGameWork.heroLastName, -1, 4u);
-  memset(sysGameWork.heroFirstName, -1, 4u);
-  memset(sysGameWork.heroNickname, -1, 4u);
-  sysGameWork.heroLastName[0] = (u8)ttlMessageWork.ttlCursorBuf[0]
-                              + ((u8)ttlMessageWork.ttlCursorBuf[1] << 8);
-  if ( (s16)sysGameWork.heroLastName[0] != -1 )
-  {
-    p_ttlCursorCodeFlag = &ttlMessageWork.ttlCursorCodeFlag;
-    v1 = &sysGameWork.heroLastName[1];
-    do
-    {
-      v2 = *p_ttlCursorCodeFlag;
-      v3 = *(p_ttlCursorCodeFlag - 1);
-      p_ttlCursorCodeFlag += 2;
-      v4 = (s16)(v3 + (v2 << 8));
-      *v1++ = v4;
-    }
-    while ( v4 != -1 );
-  }
-  sysGameWork.heroFirstName[0] = (u8)ttlMessageWork.ttlCancelBuf[0]
-                               + ((u8)ttlMessageWork.ttlCancelBuf[1] << 8);
-  if ( (s16)sysGameWork.heroFirstName[0] != -1 )
-  {
-    p_ttlCancelCodeFlag = &ttlMessageWork.ttlCancelCodeFlag;
-    v6 = &sysGameWork.heroFirstName[1];
-    do
-    {
-      v7 = *p_ttlCancelCodeFlag;
-      v8 = *(p_ttlCancelCodeFlag - 1);
-      p_ttlCancelCodeFlag += 2;
-      v9 = (s16)(v8 + (v7 << 8));
-      *v6++ = v9;
-    }
-    while ( v9 != -1 );
-  }
-  sysGameWork.heroNickname[0] = (u8)ttlMessageWork.ttlConfirmBuf[0]
-                              + ((u8)ttlMessageWork.ttlConfirmBuf[1] << 8);
-  if ( (s16)sysGameWork.heroNickname[0] != -1 )
-  {
-    p_ttlConfirmCodeFlag = &ttlMessageWork.ttlConfirmCodeFlag;
-    v11 = &sysGameWork.heroNickname[1];
-    do
-    {
-      v12 = *p_ttlConfirmCodeFlag;
-      v13 = *(p_ttlConfirmCodeFlag - 1);
-      p_ttlConfirmCodeFlag += 2;
-      v14 = (s16)(v13 + (v12 << 8));
-      *v11++ = v14;
-    }
-    while ( v14 != -1 );
-  }
-  switch ( ttlMessageWork.cursorIdx )
-  {
-    case 0:
-      if ( ttlMessageWork.cursorSub < 0 )
+    if (!work->field_2c) {
         return;
-      if ( ttlMessageWork.cursorSub < 2 )
-      {
-        ttlMessageWork.field_14 = 1;
-        *(u32 *)ttlMessageWork.pad_4 = 0;
-        Name = datGetName(21, 22);
-        v32 = evtSelectYesNo(Name);
-        ttlMessageWork.field_14 = 0;
-        *(u32 *)&ttlMessageWork.pad_18[4] = 0;
-        *(u32 *)ttlMessageWork.pad_4 = 1;
-        if ( v32 == 1 )
-        {
-          ttlMessageWork.mode = 5;
-          ttlMessageWork.cursorSub = 2;
-          ttlMessageWork.field_58 = 0;
+    }
+    sndPlaySe(0, 0);
+    memset(sysGameWork.heroLastName, -1, 4);
+    memset(sysGameWork.heroFirstName, -1, 4);
+    memset(sysGameWork.heroNickname, -1, 4);
+    ttlCopyHeroName(sysGameWork.heroLastName, work->ttlCursorBuf);
+    ttlCopyHeroName(sysGameWork.heroFirstName, work->ttlCancelBuf);
+    ttlCopyHeroName(sysGameWork.heroNickname, work->ttlConfirmBuf);
+
+    cursor = work->cursorIdx;
+    switch (cursor) {
+    checkDefaultName: {
+        u16 defaultLast[3] = { 0x7c0a, 0xe80f, 0xffff };
+        u16 defaultFirst[3] = { 0xc20c, 0x8609, 0xffff };
+        u16 defaultNick[6] = { 0x9e01, 0xa201, 0x3f01, 0x6101, 0x7101, 0xffff };
+        const u8 *actual, *expected;
+
+        actual = (u8 *)work->ttlCursorBuf;
+        expected = (u8 *)defaultLast;
+        do {
+            u8 byte = *actual++;
+            if (byte != *expected) {
+                goto customName;
+            }
+            expected++;
+        } while (actual != (u8 *)work->ttlCursorBuf + sizeof(defaultLast));
+        actual = (u8 *)work->ttlCancelBuf;
+        expected = (u8 *)defaultFirst;
+        do {
+            u8 byte = *actual++;
+            if (byte != *expected) {
+                goto customName;
+            }
+            expected++;
+        } while (actual != (u8 *)work->ttlCancelBuf + sizeof(defaultFirst));
+        actual = (u8 *)work->ttlConfirmBuf;
+        expected = (u8 *)defaultNick;
+        do {
+            if (*actual != *expected) {
+                goto customName;
+            }
+            actual++;
+            expected++;
+        } while (actual != (u8 *)work->ttlConfirmBuf + sizeof(defaultNick));
+        goto defaultName;
+    customName:
+        sysGameWork.flags[34] |= 0x200000u;
+        goto done;
+    }
+    case 0:
+        if (work->cursorSub < 0) {
+            return;
         }
-      }
-      else if ( ttlMessageWork.cursorSub == 2 )
-      {
-        ttlMessageWork.field_14 = 1;
-        *(u32 *)ttlMessageWork.pad_4 = 0;
-        v23 = datGetName(21, 23);
-        v24 = evtSelectYesNo(v23);
-        ttlMessageWork.field_14 = 0;
-        *(u32 *)&ttlMessageWork.pad_18[4] = 0;
-        *(u32 *)ttlMessageWork.pad_4 = 1;
-        if ( v24 == 1 )
-        {
-          *(u32 *)ttlMessageWork.pad_18 = 1;
-          ttlMessageWork.field_14 = 1;
-          *(u32 *)ttlMessageWork.pad_4 = 0;
-          v25 = datGetName(21, 24);
-          v26 = evtSelectYesNo(v25);
-          ttlMessageWork.field_14 = 0;
-          *(u32 *)&ttlMessageWork.pad_18[4] = 0;
-          *(u32 *)ttlMessageWork.pad_4 = 1;
-          if ( v26 == 1 )
-          {
-            v86 = -401638390;
-            ttlCursorBuf = (u8 *)ttlMessageWork.ttlCursorBuf;
-            v87 = -1;
-            v16 = (u8 *)&v86;
-            v88 = -2046180852;
-            v89 = -1;
-            v90[0] = -1576952319;
-            v90[1] = 1627471617;
-            v90[2] = -36607;
-            do
-            {
-              v17 = *ttlCursorBuf++;
-              if ( v17 != *v16 )
-              {
-LABEL_23:
-                sysGameWork.flags[34] |= 0x200000u;
-                goto LABEL_24;
-              }
-              ++v16;
-            }
-            while ( ttlCursorBuf != ttlMessageWork.ttlNameEntryConfirmEndC );
-            ttlCancelBuf = (u8 *)ttlMessageWork.ttlCancelBuf;
-            v19 = (u8 *)&v88;
-            do
-            {
-              v20 = *ttlCancelBuf++;
-              if ( v20 != *v19 )
-                goto LABEL_23;
-              ++v19;
-            }
-            while ( ttlCancelBuf != ttlMessageWork.ttlNameEntryConfirmEndD );
-            ttlConfirmBuf = ttlMessageWork.ttlConfirmBuf;
-            v22 = (u8 *)v90;
-            do
-            {
-              if ( (u8)*ttlConfirmBuf != *v22 )
-                goto LABEL_23;
-              ++ttlConfirmBuf;
-              ++v22;
-            }
-            while ( ttlConfirmBuf != (char *)ttlMessageWork.ttlSlotBuf );
-            sysGameWork.flags[34] &= ~0x200000u;
-            ttlMessageWork.state = 1;
-          }
-          else
-          {
-            ttlMessageWork.field_58 = 0;
-            ttlMessageWork.cursorSub = 0;
-            memset(ttlMessageWork.ttlCursorBuf, -1, 8u);
-            memset(ttlMessageWork.ttlCancelBuf, -1, 8u);
-            memset(ttlMessageWork.ttlConfirmBuf, -1, 0xCu);
-            ttlMessageWork.ttlCursorBuf[0] = 10;
-            ttlMessageWork.ttlCursorBuf[1] = 124;
-            ttlMessageWork.ttlCursorKeyFlag = 15;
-            ttlMessageWork.ttlCursorCodeFlag = -24;
-            ttlMessageWork.ttlCancelBuf[0] = 12;
-            ttlMessageWork.ttlCancelBuf[1] = -62;
-            ttlMessageWork.ttlCancelKeyFlag = 9;
-            ttlMessageWork.ttlCancelCodeFlag = -122;
-            ttlMessageWork.ttlConfirmBuf[1] = -98;
-            ttlMessageWork.ttlConfirmCodeFlag = -94;
-            ttlMessageWork.field_93 = 63;
-            ttlMessageWork.field_95 = 97;
-            ttlMessageWork.field_96 = 1;
-            ttlMessageWork.field_97 = 113;
-            ttlMessageWork.mode = 3;
-            *(u32 *)ttlMessageWork.pad_18 = 0;
-            ttlMessageWork.ttlConfirmBuf[0] = 1;
-            ttlMessageWork.ttlConfirmKeyFlag = 1;
-            ttlMessageWork.field_92 = 1;
-            ttlMessageWork.field_94 = 1;
-          }
+        if (work->cursorSub < 2) {
+            goto confirmStart;
         }
-      }
-      return;
+        if (work->cursorSub != 2) {
+            return;
+        }
+        work->field_14 = 1;
+        work->inputEnabled = 0;
+        answer = evtSelectYesNo(datGetName(21, 23));
+        work->field_14 = 0;
+        work->field_1c = 0;
+        work->inputEnabled = 1;
+        if (answer != 1) {
+            return;
+        }
+        work->confirmPrompt = answer;
+        work->field_14 = answer;
+        work->inputEnabled = 0;
+        cursor = evtSelectYesNo(datGetName(21, 24));
+        work->field_14 = 0;
+        work->field_1c = 0;
+        work->inputEnabled = answer;
+        if (cursor == answer) {
+            goto checkDefaultName;
+        }
+        work->field_58 = 0;
+        work->cursorSub = 0;
+        memset(work->ttlCursorBuf, -1, sizeof(work->ttlCursorBuf));
+        memset(work->ttlCancelBuf, -1, sizeof(work->ttlCancelBuf));
+        memset(work->ttlConfirmBuf, -1, sizeof(work->ttlConfirmBuf));
+        work->ttlCursorBuf[0] = 0x0a;
+        work->ttlCursorBuf[1] = 0x7c;
+        work->ttlCursorKeyFlag = 0x0f;
+        work->ttlCursorCodeFlag = -0x18;
+        work->ttlCancelBuf[0] = 0x0c;
+        work->ttlCancelBuf[1] = -0x3e;
+        work->ttlCancelKeyFlag = 0x09;
+        work->ttlCancelCodeFlag = -0x7a;
+        work->ttlConfirmBuf[1] = -0x62;
+        work->ttlConfirmCodeFlag = -0x5e;
+        work->field_93 = 0x3f;
+        work->field_95 = 0x61;
+        work->field_96 = answer;
+        work->field_97 = 0x71;
+        work->mode = 3;
+        work->confirmPrompt = 0;
+        work->ttlConfirmBuf[0] = answer;
+        work->ttlConfirmKeyFlag = answer;
+        work->field_92 = answer;
+        work->field_94 = answer;
+        return;
     case 1:
-LABEL_24:
-      ttlMessageWork.state = 1;
-      return;
+    done:
+        work->state = 1;
+        return;
     case 4:
     case 5:
     case 8:
-    case 0xD:
-      if ( ttlMessageWork.cursorIdx == 8 )
-      {
-        text = ttlMessageWork.text;
-        SceneMode = qstGetSceneMode();
-        if ( !ttlNameEntryConfirmProc(text, SceneMode) )
-          goto LABEL_75;
-      }
-      *(u32 *)ttlMessageWork.pad_18 = 1;
-      ttlMessageWork.field_14 = 1;
-      *(u32 *)ttlMessageWork.pad_4 = 0;
-      v27 = datGetName(21, 34);
-      v28 = evtSelectYesNo(v27);
-      *(u32 *)ttlMessageWork.pad_4 = 1;
-      ttlMessageWork.field_14 = 0;
-      *(u32 *)&ttlMessageWork.pad_18[4] = 0;
-      if ( v28 == 1 )
-        ttlMessageWork.state = 1;
-      return;
+    case 13:
+        if (cursor == 8) {
+            u8 *text = work->text;
+            s32 scene = qstGetSceneMode();
+
+            if (!ttlNameEntryConfirmProc(text, scene)) {
+                goto reject;
+            }
+        }
+        answer = ttlPromptNameConfirmation(work);
+        if (answer == 1) {
+            work->state = answer;
+        }
+        return;
     case 6:
     case 7:
     case 9:
-    case 0xA:
-    case 0xB:
-    case 0xC:
-      if ( (u16)(ttlMessageWork.cursorIdx - 9) >= 2u )
-        goto LABEL_35;
-      v33 = (s32 *)&ttlNameBuf;
-      v34 = (s32 *)&ttlNameBuf;
-      do
-      {
-        v33 += 64;
-        memset(v34, -1, sizeof(s32));
-        v34 = v33;
-      }
-      while ( v33 != &ttlStepCount[0] );
-      v35 = (u32 *)ttlMessageWork.text;
-      v36 = (u32 *)v91;
-      v37 = (u32 *)(ttlMessageWork.text + 256);
-      if ( ((s32)ttlMessageWork.text & 3) != 0 )
-      {
-        do
-        {
-          v38 = v35[1];
-          v39 = v35[2];
-          v40 = v35[3];
-          *v36 = *v35;
-          v35 += 4;
-          v36[1] = v38;
-          v36 += 4;
-          *(v36 - 2) = v39;
-          *(v36 - 1) = v40;
+    case 10:
+    case 11:
+    case 12:
+        if ((u16)(cursor - 9) < 2) {
+            goto buildSceneNames;
         }
-        while ( v35 != v37 );
-      }
-      else
-      {
-        do
-        {
-          v63 = v35[1];
-          v64 = v35[2];
-          v65 = v35[3];
-          *v36 = *v35;
-          v35 += 4;
-          v36 += 4;
-          *(v36 - 3) = v63;
-          *(v36 - 2) = v64;
-          *(v36 - 1) = v65;
+    confirmScene:
+        answer = ttlPromptNameConfirmation(work);
+        if (answer == 1) {
+            ttlDoneFlag = answer;
+            work->state = answer;
         }
-        while ( v35 != v37 );
-      }
-      v41 = 0;
-      if ( (u32)(ttlMessageWork.cursorIdx - 9) > 1 )
-        goto LABEL_68;
-      v42 = ttlBufTimer;
-      v43 = (char *)&ttlNameBuf;
-      v44 = 0;
-      break;
+        return;
     default:
-      return;
-  }
-  do
-  {
-    TextBuf = (u32 *)qstGetTextBuf(v44);
-    ttlMessageWork.text = (u8 *)TextBuf;
-    v46 = (u32 *)v91;
-    v47 = TextBuf + 64;
-    if ( ((u8)TextBuf & 3) != 0 )
-    {
-      do
-      {
-        v48 = TextBuf[1];
-        v49 = TextBuf[2];
-        v50 = TextBuf[3];
-        *v46 = *TextBuf;
-        TextBuf += 4;
-        v46[1] = v48;
-        v46 += 4;
-        *(v46 - 2) = v49;
-        *(v46 - 1) = v50;
-      }
-      while ( TextBuf != v47 );
-      v51 = 0;
+        return;
     }
-    else
-    {
-      do
-      {
-        v66 = TextBuf[1];
-        v67 = TextBuf[2];
-        v68 = TextBuf[3];
-        *v46 = *TextBuf;
-        TextBuf += 4;
-        v46 += 4;
-        *(v46 - 3) = v66;
-        *(v46 - 2) = v67;
-        *(v46 - 1) = v68;
-      }
-      while ( TextBuf != v47 );
-      v51 = 0;
+
+confirmStart:
+    work->field_14 = 1;
+    work->inputEnabled = 0;
+    answer = evtSelectYesNo(datGetName(21, 22));
+    work->field_14 = 0;
+    work->field_1c = 0;
+    work->inputEnabled = 1;
+    if (answer == 1) {
+        work->mode = 5;
+        work->cursorSub = 2;
+        work->field_58 = 0;
     }
-    v52 = 0;
-    v53 = v91;
-    v54 = 0;
-    while ( 1 )
+    return;
+
+buildSceneNames:
     {
-      v61 = (u8)*v53;
-      if ( v61 == 255 && (u8)v53[1] == 255 )
-        break;
-      if ( v51 == 26 * (v51 / 26) )
-      {
-        if ( v51 )
-        {
-          v56 = &v43[2 * v52];
-          v57 = v56;
-          v58 = v56 - 2;
-          if ( (u8)*(v56 - 2) == 129 )
-          {
-            v79 = 2 * v52 - 2;
-            if ( *(v56 - 1) == 64 )
-            {
-              while ( 1 )
-              {
-                --v52;
-                v80 = v79;
-                v57 = v58;
-                if ( (u8)*(v58 - 2) != 129 )
-                  break;
-                v81 = (u8)*(v58 - 1);
-                v58 -= 2;
-                v79 -= 2;
-                if ( v81 != 64 )
-                {
-                  v56 = &v43[v80];
-                  goto LABEL_52;
-                }
-              }
-              v56 = &v43[v79];
-            }
-          }
-LABEL_52:
-          *v56 = -1;
-          ++v52;
-          v57[1] = 3;
-          v59 = &v43[2 * v52];
-          v60 = v53[1];
-          *v59 = *v53;
-          v59[1] = v60;
-          goto LABEL_53;
+        u8 *row = ttlNameBuf;
+        s32 count = 0;
+
+        do {
+            memset(row, -1, 4);
+            row += sizeof(snapshot);
+        } while (row != ttlNameBuf + sizeof(ttlNameBuf));
+        /* Snapshot the selected buffer before resetting the displayed text. */
+        memcpy(snapshot, work->text, sizeof(snapshot));
+        if ((u32)(work->cursorIdx - 9) > 1u) {
+            goto measureNames;
         }
-        v55 = v53[1];
-      }
-      else
-      {
-        v55 = v53[1];
-      }
-      v62 = &v43[2 * v52];
-      v62[1] = v55;
-      *v62 = v61;
-LABEL_53:
-      ++v51;
-      ++v52;
-      v53 += 2;
-      v54 += 2;
-      if ( v51 == 128 )
-        goto LABEL_66;
+        {
+            u32 previousBuffer = ttlBufTimer;
+            u32 index = 0;
+
+            row = ttlNameBuf;
+            do {
+                const u8 *src;
+                s32 glyphIndex = 0;
+                s32 out = 0;
+                s32 offset = 0;
+
+                work->text = qstGetTextBuf(index);
+                memcpy(snapshot, work->text, sizeof(snapshot));
+                src = snapshot;
+                do {
+                    u8 hi = src[0];
+                    u8 lo;
+                    u8 *dst;
+
+                    if (hi == 0xff && src[1] == 0xff) {
+                        if (glyphIndex != 0) {
+                            /* End the last line and page before copying the terminator. */
+                            dst = &row[out * 2];
+                            dst[1] = 0xfd;
+                            dst[0] = 0xff;
+                            dst = &row[(out + 1) * 2];
+                            dst[1] = 0xfe;
+                            dst[0] = 0xff;
+                            out += 2;
+                        }
+                        dst = &row[out * 2];
+                        dst[1] = snapshot[offset + 1];
+                        dst[0] = snapshot[offset];
+                        break;
+                    }
+                    if (glyphIndex == (glyphIndex / 26) * 26 && glyphIndex != 0) {
+                        /* Trim full-width spaces before the line-break command. */
+                        dst = &row[out * 2];
+                        while (out > 0 && dst[-2] == 0x81 && dst[-1] == 0x40) {
+                            out--;
+                            dst -= 2;
+                        }
+                        dst[0] = 0xff;
+                        dst[1] = 3;
+                        out++;
+                        dst = &row[out * 2];
+                        dst[0] = src[0];
+                        dst[1] = src[1];
+                    } else {
+                        lo = src[1];
+                        dst = &row[out * 2];
+                        dst[1] = lo;
+                        dst[0] = hi;
+                    }
+                    glyphIndex++;
+                    out++;
+                    src += 2;
+                    offset += 2;
+                } while (glyphIndex != 128);
+                ttlBufTimer = previousBuffer;
+                work->text = qstGetTextBuf(previousBuffer);
+                index++;
+                row += sizeof(snapshot);
+            } while (index != 8);
+        }
+
+    measureNames:
+        row = ttlNameBuf;
+        do {
+            if (((row[0] << 8) | row[1]) == 0xffff) {
+                break;
+            }
+            count++;
+            row += sizeof(snapshot);
+        } while (count != 8);
+        textHeight = 0;
+        if (count > 0) {
+            s32 i = 0;
+
+            row = ttlNameBuf;
+            do {
+                qstMeasureText(row, &heightA, &heightB);
+                i++;
+                row += sizeof(snapshot);
+                textHeight += 4;
+                textHeight += heightA;
+                textHeight += heightB;
+            } while (i != count);
+        }
     }
-    v69 = (char *)&v84 + v54;
-    if ( v51 )
-    {
-      v70 = &v43[2 * v52];
-      v70[1] = -3;
-      v71 = &v43[2 * v52 + 2];
-      *v70 = -1;
-      v52 += 2;
-      v71[1] = -2;
-      *v71 = -1;
-      v69 = (char *)&v84 + v54;
+    cursor = qstGetSceneMode();
+    if (ttlNameEntryConfirmProcB(textHeight, cursor)) {
+        goto confirmScene;
     }
-    v72 = v69[32];
-    v73 = &v43[2 * v52];
-    v73[1] = v91[v54 + 1];
-    *v73 = v72;
-LABEL_66:
-    ttlBufTimer = v42;
-    ttlMessageWork.text = qstGetTextBuf(v42);
-    ++v44;
-    v43 += 256;
-  }
-  while ( v44 != 8 );
-  v41 = 0;
-LABEL_68:
-  v74 = (u8 *)&ttlNameBuf;
-  while ( ((*v74 << 8) | v74[1]) != 0xFFFF )
-  {
-    ++v41;
-    v74 += 256;
-    if ( v41 == 8 )
-    {
-      v75 = (u8 *)&ttlNameBuf;
-      goto LABEL_72;
-    }
-  }
-  v77 = 0;
-  if ( v41 <= 0 )
-    goto LABEL_74;
-  v75 = (u8 *)&ttlNameBuf;
-LABEL_72:
-  v76 = 0;
-  v77 = 0;
-  do
-  {
-    qstMeasureText(v75, &v84, &v85);
-    ++v76;
-    v75 += 256;
-    v77 += 4 + v84 + v85;
-  }
-  while ( v76 != v41 );
-LABEL_74:
-  v78 = qstGetSceneMode();
-  if ( ttlNameEntryConfirmProcB(v77, v78) )
-  {
-LABEL_35:
-    *(u32 *)ttlMessageWork.pad_18 = 1;
-    ttlMessageWork.field_14 = 1;
-    *(u32 *)ttlMessageWork.pad_4 = 0;
-    v29 = datGetName(21, 34);
-    v30 = evtSelectYesNo(v29);
-    *(u32 *)ttlMessageWork.pad_4 = 1;
-    ttlMessageWork.field_14 = 0;
-    *(u32 *)&ttlMessageWork.pad_18[4] = 0;
-    if ( v30 == 1 )
-    {
-      ttlDoneFlag = 1;
-      ttlMessageWork.state = 1;
-    }
-  }
-  else
-  {
-LABEL_75:
+
+reject:
     ttlMessageInitFlagB[0] = 1;
     menuDialogReset();
     menuDialogRunMessage(&ttlMessageTable, 0);
     ttlMessageInitFlagB[0] = 0;
-  }
+    return;
+
+defaultName:
+    sysGameWork.flags[34] &= ~0x200000u;
+    work->state = 1;
 }
 #else
 INCLUDE_ASM(ttlNameEntryConfirm);

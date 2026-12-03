@@ -40743,12 +40743,21 @@ typedef struct ttlMessageWork_tag {  /* IS ttlMessageWork 08d2714c: name entry a
         s32 state;  /* 0x0 lw (ttlGetMessageWork) */
         s16 op;  /* 0x0 lh (ttlMessageDraw) */
     };  /* 0x0 */
-    u8 pad_4[0x4];
+    union {
+        u8 pad_4[0x4];
+        s32 inputEnabled;  /* 0x4 */
+    };
     s32 field_8;  /* 0x8 lw2 sw2 */
     s32 field_c;  /* 0xc lw26 sw12 */
     s32 field_10;  /* 0x10 lw44 sw8 */
     s32 field_14;  /* 0x14 lw20 */
-    u8 pad_18[0x8];
+    union {
+        u8 pad_18[0x8];
+        struct {
+            s32 confirmPrompt;  /* 0x18 */
+            s32 field_1c;  /* 0x1c */
+        };
+    };
     s32 field_20;  /* 0x20 lw2 sw1 */
     s16 cursorIdx;  /* 0x24 lh30 lhu14 sh2 */
     s16 cursorSub;  /* 0x26 lh20 sh12 */
