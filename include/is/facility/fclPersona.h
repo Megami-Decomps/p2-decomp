@@ -547,7 +547,7 @@ extern u8 fclPersonaDeleteRows[276];
 extern s32 qstMsRemoved;
 extern char *qstShopHelp;
 extern u8 qstSaveHeaders[51200];
-extern s32 qstQuestData;
+extern void *qstQuestData;
 extern s32 qstFileCount;
 typedef union qstFileSize_tag {
     u32 size;

@@ -1325,7 +1325,260 @@ INCLUDE_ASM(qstShopConfirmUpdate);
 INCLUDE_ASM(qstShopInit);
 INCLUDE_ASM(qstClearSelection);
 INCLUDE_ASM(qstCommitSelection);
+
+#ifdef NON_MATCHING
+/* branch merging, register allocation and float pool (653 words differ, 629/661 words) */
+void qstShopNoticeUpdate(void)
+{
+    s32 page = 0;
+    s32 closingPage = 0;
+    s32 time = 0;
+    f32 shade = 0.0f;
+    s32 choice = 1;
+    s32 cancel = 0;
+    s32 directionHeld = 0;
+    s32 blink = 0;
+    s32 nextChoice;
+    u32 color;
+
+    for (;;) {
+        color = (u32)(s32)(shade * 6.4f) << 24;
+        menuDrawRect(23, 0, 26, 480, 272, color, color, color, color);
+        if (page != 0 && page < 4) {
+            menuDrawWaitIcon(21, 446, 159, -1, 0xFF157B35);
+        }
+        if (page == 0) {
+            menuDrawNoticeWindow(22, time++, 20, qstShopNoticeMesPartyStatus,
+                                 qstShopNoticeMesItems, qstShopNoticeMesExpAnalyze,
+                                 qstShopNoticeMesCarryOver, 0);
+            if (time < 20) {
+                shade = (f32)time;
+                sysWaitFrame(0);
+                continue;
+            }
+            time = 20;
+            page = 1;
+            shade = (f32)time;
+            if (sysPadCheckTrigger(0x4000)) {
+                goto closeFromPage;
+            }
+            goto waitFrame;
+        } else if (page == 1) {
+            menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesPartyStatus,
+                                 qstShopNoticeMesItems, qstShopNoticeMesExpAnalyze,
+                                 qstShopNoticeMesCarryOver, 0);
+            if (sysPadCheckTrigger(0x2000)) {
+                sndPlaySe(0, 0);
+                page = 2;
+                goto checkCancel;
+            }
+        } else if (page == 2) {
+            menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesNoSave,
+                                 qstShopNoticeMesClearTime, qstShopNoticeMesLongTime, NULL, 0);
+            if (sysPadCheckTrigger(0x2000)) {
+                sndPlaySe(0, 0);
+                page = 3;
+                goto checkCancel;
+            }
+        } else if (page == 3) {
+            menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesOffensive,
+                                 qstShopNoticeMesMayBeUsed, qstShopNoticeMesQuitSystem,
+                                 qstShopNoticeMesSelectRetire, 0);
+            if (sysPadCheckTrigger(0x2000)) {
+                sndPlaySe(0, 0);
+                page = 4;
+                sysWaitFrame(0);
+                continue;
+            }
+        } else if (page == 4) {
+            menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesAgree, NULL, NULL, NULL, 0);
+            if (choice == 0) {
+                menuDrawPanelBg(22, 210, 135, 60, 19, blink, 2);
+                fontDrawStr(qstShopNoticeMesYes, 227, 136, 14, 14, 21, 0xFF27E072, -1, 32);
+                fontDrawStr(qstShopNoticeMesNo, 221, 155, 14, 14, 21, -1, -1, 32);
+            } else {
+                menuDrawPanelBg(22, 210, 154, 60, 19, blink, 2);
+                fontDrawStr(qstShopNoticeMesYes, 227, 136, 14, 14, 21, -1, -1, 32);
+                fontDrawStr(qstShopNoticeMesNo, 221, 155, 14, 14, 21, 0xFF27E072, -1, 32);
+            }
+            menuUpdateCursorBlink(&blink);
+            if (sysPadCheckTrigger(0x2000)) {
+                sndPlaySe(0, 0);
+                if (choice == 0) {
+                    page = 5;
+                    closingPage = 4;
+                    cancel = 0;
+                    sysWaitFrame(0);
+                    continue;
+                }
+                page = 5;
+                closingPage = 4;
+                cancel = 1;
+                sysWaitFrame(0);
+                continue;
+            } else if (sysPadCheckTrigger(0x4000)) {
+                sndPlaySe(0, 1);
+                page = 5;
+                closingPage = 4;
+                cancel = 1;
+                sysWaitFrame(0);
+                continue;
+            } else if (sysPadCheckRepeat(0x10)) {
+                nextChoice = choice - 1;
+                if (nextChoice < 0) {
+                    nextChoice = directionHeld == 0;
+                }
+                directionHeld = 1;
+                if (nextChoice != choice) {
+                    sndPlaySe(0, 2);
+                    choice = nextChoice;
+                    sysWaitFrame(0);
+                    continue;
+                }
+            } else if (sysPadCheckRepeat(0x40)) {
+                nextChoice = choice + 1;
+                if (nextChoice >= 2) {
+                    nextChoice = 1;
+                    if (directionHeld == 0) {
+                        /* Wrapping down sounds once here and again when the choice changes. */
+                        sndPlaySe(0, 2);
+                        nextChoice = 0;
+                    }
+                }
+                directionHeld = 1;
+                if (nextChoice != choice) {
+                    sndPlaySe(0, 2);
+                    choice = nextChoice;
+                    sysWaitFrame(0);
+                    continue;
+                }
+            } else if (sysPadCheckRepeat(0x80)) {
+                if (choice != 0) {
+                    sndPlaySe(0, 2);
+                    choice = 0;
+                    sysWaitFrame(0);
+                    continue;
+                }
+            } else if (sysPadCheckRepeat(0x20)) {
+                if (choice != 1) {
+                    sndPlaySe(0, 2);
+                    choice = 1;
+                    sysWaitFrame(0);
+                    continue;
+                }
+            } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40)) {
+                directionHeld = 0;
+                sysWaitFrame(0);
+                continue;
+            }
+        } else if (page == 5) {
+            if (closingPage == 2) {
+                menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesNoSave,
+                                     qstShopNoticeMesClearTime, qstShopNoticeMesLongTime, NULL, 1);
+            } else if (closingPage >= 3) {
+                if (closingPage == 3) {
+                    menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesOffensive,
+                                         qstShopNoticeMesMayBeUsed, qstShopNoticeMesQuitSystem,
+                                         qstShopNoticeMesSelectRetire, 1);
+                } else if (closingPage == 4) {
+                    menuDrawNoticeWindow(22, time--, 20, qstShopNoticeMesAgree, NULL, NULL, NULL, 1);
+                    if (time <= 0) {
+                        goto updateShade;
+                    }
+                    break;
+                }
+            } else if (closingPage == 1) {
+                menuDrawNoticeWindow(22, time, 20, qstShopNoticeMesPartyStatus,
+                                     qstShopNoticeMesItems, qstShopNoticeMesExpAnalyze,
+                                     qstShopNoticeMesCarryOver, 1);
+            }
+            if (--time > 0) {
+                break;
+            }
+        updateShade:
+            shade = (f32)time;
+            sysWaitFrame(0);
+            continue;
+        }
+
+        if (page == 0) {
+            goto waitFrame;
+        }
+        if (page >= 4) {
+            goto waitFrame;
+        }
+    checkCancel:
+        if (sysPadCheckTrigger(0x4000)) {
+        closeFromPage:
+            sndPlaySe(0, 1);
+            closingPage = page;
+            cancel = 1;
+            page = 5;
+            sysWaitFrame(0);
+            continue;
+        }
+    waitFrame:
+        sysWaitFrame(0);
+    }
+
+    if (cancel != 0) {
+        if (cancel == 1) {
+            goto abortPurchase;
+        }
+        return;
+    }
+    if (qstMsRemoved == 0) {
+        s32 mode = qstShopMode;
+        if (mode == 0) {
+            s32 index = qstListIndex[qstListTop + qstListCursor];
+            qstSelectedQuest = qstBuiltinKind[index];
+            if (index == 0) {
+                qstFirstQuestBought = 1;
+            }
+        } else {
+            qstSelectedQuest = qstListIndex[qstListTop + qstListCursor];
+        }
+        qstQuestData = NULL;
+        if (qstBuiltinCount != 0 && qstBuiltinCount - 1 >= qstListIndex[qstListTop + qstListCursor]) {
+            goto charge;
+        }
+        if (mode == 0) {
+            goto charge;
+        }
+        if ((u32)(mode - 1) < 2 || mode == 3) {
+            qstFiles_t *file = qstFiles[qstListIndex[qstListTop + qstListCursor]];
+            u32 size = file->valueD;
+            qstQuestData = sysMemZalloc(size);
+            memcpy(qstQuestData, file, size);
+        }
+    charge:
+        menuCountMoneyDelta(1);
+        qstBoughtKind = qstShopMode + 1;
+        qstShopNextState[0] = 6;
+        return;
+    }
+abortPurchase:
+    menuSetMoneyDelta(0);
+    shopSetAltPicMode(0);
+    evtMesBoxClose();
+    qstShopFlags &= ~4;
+    shopDrawOneTimeListValueB[0] = -1;
+    shopDrawOneTimeListValueB[2] = 0;
+    while (qstSetNpcFlagGet() != 0) {
+        sysWaitFrame(0);
+    }
+    if ((u32)(qstShopMode - 1) < 2) {
+        shopClearMoneyWinText();
+        qstShopNextState[0] = 0;
+        return;
+    }
+    qstShopHelp = qstShopListHelp;
+    menuMoneyWinSetText(qstShopListHelp);
+    qstShopNextState[0] = 2;
+}
+#else
 INCLUDE_ASM(qstShopNoticeUpdate);
+#endif
 
 #ifdef NON_MATCHING
 /* 2 of 30 words differ: only diff: string literal fatms0: in .rodata.str1.4 vs retail lit_SFatms0_08c16ce0 (data unit) */
