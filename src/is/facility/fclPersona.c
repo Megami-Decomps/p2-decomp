@@ -2,8 +2,8 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
-#include "casino/bjBlackjack.h"
 #include "dungeon/cmbMap.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -12,14 +12,82 @@
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
+#include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void qstWaitForNpcClose(void)
+{
+    shopSetAltPicMode(0);
+    evtMesBoxClose();
+    while (qstSetNpcFlagGet() != 0) {
+        sysWaitFrame(0);
+    }
+}
+static inline __attribute__((always_inline)) qstListMove_t *qstFindFreeShopEntry(s32 *index)
+{
+    s32 slot;
+    s32 i;
+    qstListMove_t *entry;
+
+    for (slot = 0; slot < 53; slot++) {
+        if (qstListIndex[slot] == -1) {
+            break;
+        }
+    }
+    if (slot == 53) {
+        slot = 0;
+    }
+    i = 0;
+    entry = qstQuests;
+    do {
+        qstListMove_t *candidate = entry++;
+        if (candidate->title == NULL) {
+            qstListIndex[slot] = i;
+            if (index != NULL) {
+                *index = i;
+            }
+            return candidate;
+        }
+        i++;
+    } while (i != 53);
+    if (index != NULL) {
+        *index = -1;
+    }
+    return NULL;
+}
+static inline __attribute__((always_inline)) void qstReadShopEntry(
+    qstListMove_t *entry, qstShopLoadUpdateWork_t *work, ttlQuestNetLoadDataWork_t *file)
+{
+    saveGetSlotProc(work, file);
+    entry->title = sysMemZalloc(work->titleSize);
+    entry->author = sysMemZalloc(work->authorSize);
+    entry->desc = sysMemZalloc(work->descSize);
+    work->title = entry->title;
+    work->author = entry->author;
+    work->desc = entry->desc;
+    qstShopLoadUpdateProc(work, file);
+}
+static inline __attribute__((always_inline)) void qstFreeShopFiles(void)
+{
+    s32 i;
+    for (i = 0; i < 53; i++) {
+        if (qstFiles[i] != NULL) {
+            sysMemFree(qstFiles[i]);
+            qstFiles[i] = NULL;
+            qstFileSizes[i].size = 0;
+        }
+    }
+    qstFileCount = 0;
+}
 
 s32 fclPersonaMutateEffectGetParam(fclMutateEffectGetParamWorkB_t *a1, fclMutateEffectGetParamWork_t *a2)
 {
@@ -1096,5 +1164,383 @@ INCLUDE_ASM(qstShopOpenUpdate);
 INCLUDE_ASM(qstShopCloseUpdate);
 INCLUDE_ASM(qstBuyInput);
 INCLUDE_ASM(qstShopLoadInit);
+
+#ifdef NON_MATCHING
+/* register/scheduling and block layout; literal and pointer tables in a non-data unit (1125 words differ; size 1234 vs 1223) */
+void qstShopLoadUpdate(void)
+{
+    enum { SAVE_BUFFER_SIZE = 0x12C000 };
+    qstShopLoadUpdateWork_t load;
+    u32 *guideFile;
+    void *data;
+    u32 size;
+    s32 mode = scrGetWorkReg(5) % 600;
+    qstShopMode = mode;
+
+    if (mode == 0) {
+        goto builtinQuests;
+    }
+    if (mode == 1) {
+        goto loadSave;
+    }
+    if (mode == 2) {
+        goto checkout;
+    }
+    if (mode == 3) {
+        goto loadEdat;
+    }
+    return;
+
+builtinQuests:
+    {
+        qstListMove_t *entry;
+        qstWaitForNpcClose();
+        qstListShown = 1;
+        qstListCount = 0;
+
+        entry = qstFindFreeShopEntry(NULL);
+        if (entry == NULL) {
+            entry = &qstListMove.fallback;
+        }
+        entry->title = sysMemZalloc(22);
+        entry->author = sysMemZalloc(10);
+        entry->desc = sysMemZalloc(76);
+        memcpy(entry->title, qstShopCharismaFormerTitle, 22);
+        memcpy(entry->author, qstShopCharismaFormerAuthor, 10);
+        memcpy(entry->desc, qstShopCharismaFormerDesc, 76);
+        entry->level = 30;
+        entry->price = 1000;
+        entry->valueB = 10000;
+        entry->value = 0;
+        qstBuiltinCount++;
+        qstBuiltinKind[qstListCount++] = 0;
+
+        if (sysGameWork.commitSelectionFlag != 0) {
+            entry = qstFindFreeShopEntry(NULL);
+            if (entry == NULL) {
+                entry = &qstListMove.fallback;
+            }
+            entry->title = sysMemZalloc(22);
+            entry->author = sysMemZalloc(10);
+            entry->desc = sysMemZalloc(82);
+            memcpy(entry->title, qstShopCharismaLatterTitle, 22);
+            memcpy(entry->author, qstShopCharismaLatterAuthor, 10);
+            memcpy(entry->desc, qstShopCharismaLatterDesc, 82);
+            entry->level = 30;
+            entry->price = 1000;
+            entry->valueB = 10000;
+            entry->value = 0;
+            qstBuiltinCount++;
+            qstBuiltinKind[qstListCount++] = 2;
+        }
+
+        entry = qstFindFreeShopEntry(NULL);
+        if (entry == NULL) {
+            entry = &qstListMove.fallback;
+        }
+        entry->title = sysMemZalloc(14);
+        entry->author = sysMemZalloc(10);
+        entry->desc = sysMemZalloc(80);
+        memcpy(entry->title, qstShopPersonaThiefTitle, 14);
+        memcpy(entry->author, qstShopPersonaThiefAuthor, 10);
+        memcpy(entry->desc, qstShopPersonaThiefDesc, 80);
+        entry->level = 70;
+        entry->price = 1000;
+        entry->valueB = 10000;
+        qstShopNextState[0] = 1;
+        entry->value = 0;
+        qstBuiltinCount++;
+        qstLoadFlags |= 4;
+        qstBuiltinKind[qstListCount++] = 1;
+        return;
+    }
+loadSave:
+    {
+        ttlQuestNetLoadDataWork_t *saveBuffer;
+        saveKind_t kind;
+        s32 result;
+
+        if (sysFlags.data[0x402] == 0) {
+            s32 i;
+            s32 height = 0;
+            s32 alpha = 0;
+            s32 cancelled = 0;
+            s32 accepted = 0;
+
+            qstGuideShown = mode;
+            qstShopHelp = D_08CAF1A0;
+            menuMoneyWinSetText(qstShopHelp);
+            qstWaitForNpcClose();
+            fileLoadByIdWait(0x2AF9, &guideFile, &size, 0, 0x51F90);
+            for (i = 0; i < 6; i++) {
+                qstGuideTextures[i] = drawFindFreePictureSlot();
+                drawLoadPictureFile(guideFile, qstGuideTextures[i], i);
+            }
+            fileFreeBuf(guideFile);
+            menuMoneyWinStartClose();
+
+            for (;;) {
+                u32 color;
+                s32 *textures;
+                s32 ready;
+
+                height += 22;
+                alpha += 32;
+                if (height > 204) {
+                    height = 204;
+                }
+                if (alpha > 255) {
+                    alpha = 255;
+                }
+                ready = (height == 204) & (alpha == 255);
+                textures = qstShopLoadUpdateValueB;
+                color = ((u32)alpha << 24) | 0xFFFFFF;
+                for (;;) {
+                    menuDrawVBar(0x18, 8, 32, height);
+                    drawCmdCreateSprite(textures[5], 0x17, color, 0.0f, 0.0f, 464.0f, 232.0f, 8.0f, 32.0f);
+                    sysWaitFrame(0);
+                    if (!ready) {
+                        break;
+                    }
+                    if (sysPadCheckTrigger(0x4000) != 0) {
+                        sndPlaySe(0, 1);
+                        menuMoneyWinStartMove(3);
+                        cancelled = 1;
+                        break;
+                    }
+                    if (sysPadCheckTrigger(0x2000) != 0) {
+                        sndPlaySe(0, 0);
+                        break;
+                    }
+                }
+                if (ready) {
+                    break;
+                }
+            }
+
+            for (i = 0; i < 6; i++) {
+                drawFreePicture(qstGuideTextures[i]);
+            }
+            if (!cancelled) {
+                menuDialogInitYesNo(0);
+                accepted = menuDialogRunYesNo(&qstShopMesAgree, &qstShopMesYesNo, 0) == 1;
+                menuMoneyWinStartMove(3);
+            }
+            if (!accepted) {
+                qstFreeShopFiles();
+                qstGuideShown = 0;
+                shopSetMoneyWinBuyText();
+                qstShopNextState[0] = 7;
+                return;
+            }
+        } else {
+            qstWaitForNpcClose();
+        }
+
+        if (sysFlags.data[0x402] == 0) {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            qstGuideShown = 0;
+            shopClearMoneyWinText();
+            sysFlags.data[0x402] = 1;
+            saveAutoSave(SAVE_KIND_SYSI);
+            drawFadeInBlack(16);
+            drawFadeWait();
+        }
+
+        qstListShown = 0;
+        qstLoading[0] = 1;
+        saveBuffer = sysMemZalloc(SAVE_BUFFER_SIZE);
+        saveSetDataBuf(saveBuffer, SAVE_BUFFER_SIZE);
+        kind = qstShopMode == 1 ? SAVE_KIND_QF : SAVE_KIND_FD;
+        do {
+            sysWaitFrame(0);
+            result = saveLoadMain(kind);
+        } while (result == 0);
+
+        if (result == 1) {
+            s32 index;
+            qstListMove_t *entry;
+            if (saveBuffer->size == 0) {
+                saveBuffer->size = SAVE_BUFFER_SIZE;
+            }
+            size = saveBuffer->size;
+            data = sysMemZalloc(size);
+            entry = qstFindFreeShopEntry(&index);
+            if (entry == NULL) {
+                entry = &qstListMove.fallback;
+            }
+            memcpy(data, saveBuffer, size);
+            qstFileCount++;
+            if (index == -1) {
+                qstFileSizes[52].overflowFile = data;
+            } else {
+                qstFiles[index] = data;
+            }
+            qstListCount = 1;
+            qstListTop = 0;
+            qstListCursor = 0;
+            qstReadShopEntry(entry, &load, data);
+            entry->valueB = 0;
+            entry->level = load.level;
+            entry->value = load.value;
+            entry->price = load.price;
+            if (entry->value < 0) {
+                entry->value = 0;
+            }
+            if (entry->value >= 3) {
+                entry->value = 1;
+            }
+            if (entry->level >= 100) {
+                entry->level = 0;
+            }
+            if (entry->price < 0) {
+                entry->price = 0;
+            }
+            if (entry->price > 0x18B82000) {
+                entry->price = 0x18B82000;
+            }
+        }
+        if (saveBuffer != NULL) {
+            sysMemFree(saveBuffer);
+        }
+        qstLoading[0] = 0;
+        if ((u8)result != 1) {
+            qstShopNextState[0] = 3;
+            return;
+        }
+        menuSetMoneyDelta(-qstQuests[qstListIndex[qstListTop + qstListCursor]].price);
+        if (sysGameWork.money >= qstQuests[qstListIndex[qstListTop + qstListCursor]].price) {
+            shopSetCheckoutLabel();
+            qstShopNextState[0] = 4;
+            return;
+        }
+        /* Not enough money: use the same exit as mode 2. */
+    }
+checkout:
+    shopSetCheckoutLabel();
+    qstShopNextState[0] = 9;
+    return;
+
+loadEdat:
+    {
+        qstListCount = 0;
+        data = NULL;
+        for (;;) {
+            char *message = NULL;
+            s32 number;
+            s32 found = 0;
+            s32 corrupt = 0;
+            s32 error = 0;
+            s32 i;
+
+            for (number = 1; number <= 15; number++) {
+                s32 result;
+                sprintf(qstEdatPath, "ms0:/PSP/GAME/NPJH50329/quest%02d.EDAT", number);
+                data = NULL;
+                result = fileLoadDrmFile(qstEdatPath, qstEdatKey, &data, &size, 0);
+                if (result == 1) {
+                    ttlQuestNetLoadDataWork_t *file = data;
+                    qstListMove_t *entry;
+                    s32 index;
+                    file->size = size;
+                    entry = qstFindFreeShopEntry(&index);
+                    if (entry == NULL) {
+                        entry = D_08C13114;
+                    }
+                    if (index == -1) {
+                        qstFileSizes[52].overflowFile = data;
+                    } else {
+                        qstFiles[index] = data;
+                    }
+                    qstFileCount++;
+                    qstListCount++;
+                    found++;
+                    qstReadShopEntry(entry, &load, file);
+                    entry->price = 1000;
+                    entry->value = load.value;
+                    entry->valueB = 0;
+                    entry->level = 0;
+                } else {
+                    if (data != NULL) {
+                        sysMemFree(data);
+                        data = NULL;
+                    }
+                    if (result == -1) {
+                        found = 0;
+                        error = -1;
+                        break;
+                    }
+                    if (result == -2 && number == 15 && (found | corrupt) == 0) {
+                        error = -2;
+                        break;
+                    }
+                    corrupt += result == -3;
+                }
+            }
+
+            if (corrupt != 0) {
+                message = (char *)(found != 0 ? qstMesSomeCorrupt : qstMesAllCorrupt);
+            } else if (error == -1) {
+                message = (char *)qstMesNoMemoryStick;
+            } else if (error == -2) {
+                message = (char *)qstMesNoData;
+            }
+            if (message == NULL) {
+                break;
+            }
+            saveRequestConfirmDialogText(message);
+            do {
+                sysWaitFrame(0);
+            } while (saveConfirmActive != 0);
+            if (saveConfirmResult != 1) {
+                break;
+            }
+
+            for (i = 0; i < 53; i++) {
+                qstListMove_t *entry = &qstQuests[i];
+                if (entry->title != NULL) {
+                    sysMemFree(entry->title);
+                    entry->title = NULL;
+                }
+                if (entry->author != NULL) {
+                    sysMemFree(entry->author);
+                    entry->author = NULL;
+                }
+                if (entry->desc != NULL) {
+                    sysMemFree(entry->desc);
+                    entry->desc = NULL;
+                }
+            }
+            qstFreeShopFiles();
+            for (i = 0; i < 53; i++) {
+                qstFiles[i] = NULL;
+                qstFileSizes[i].size = 0;
+            }
+            qstListCount = 0;
+            for (i = 0; i < 53; i++) {
+                qstListIndex[i] = -1;
+            }
+        }
+
+        if (qstListCount != 0) {
+            qstWaitForNpcClose();
+            qstShopHelp = qstShopListHelp;
+            menuMoneyWinSetText(qstShopListHelp);
+            qstLoadFlags |= 4;
+            qstShopNextState[0] = 1;
+            qstListShown = 1;
+        } else {
+            qstShopHelp = qstShopExitHelp;
+            menuMoneyWinSetText(qstShopExitHelp);
+            sysCallbackRemove(qstShopDraw);
+            fldLocation.sysGameResetStateValueB[0] = 20;
+        }
+        return;
+    }
+}
+#else
 INCLUDE_ASM(qstShopLoadUpdate);
+#endif
+
 INCLUDE_ASM(qstShopExitInit);

@@ -9665,7 +9665,7 @@ typedef struct cmbDrawMovePolyFT4Work_tag {
 } cmbDrawMovePolyFT4Work_t;  /* 0x20 */
 
 typedef struct qstShopLoadUpdateWork_tag {
-    u8 pad_0[0x4];
+    u32 size;
     s32 titleSize;  /* 8 */
     s32 authorSize;  /* 8 */
     s32 descSize;  /* 8 */
@@ -38270,9 +38270,9 @@ typedef struct cdsPlayGenre_tag {
 #ifndef P2_EP
 #endif
 typedef struct qstListMove_tag {
-    struct qstQuestsRecP_tag *title;
-    struct qstQuestsRecP4_tag *author;
-    struct qstQuestsRecP8_tag *desc;
+    u8 *title;
+    u8 *author;
+    u8 *desc;
     s16 value;
     u8 pad_e[0x2];
     s32 valueB;
