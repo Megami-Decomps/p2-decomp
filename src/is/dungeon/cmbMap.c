@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
@@ -2803,7 +2804,49 @@ void cmbDrawSprites(s32 arg)
     fldPrimPtr = btlClearEncounterProc(fldPrimPtr, arg);
 }
 
-INCLUDE_ASM(cmbCreateAilmentSpr);
+void cmbCreateAilmentSpr(void)
+{
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    cmbSprAnim_t *anim = &cmbAilmentSprAnim;
+    sprPool_t *pool;
+    sprObj_t *sprites, *ailment, *colored;
+    s32 index;
+    s16 markIndex, scale, ailmentIndex;
+    s32 flags, markFlags;
+
+    index = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord,
+                            player->animTable, player->animData);
+    pool = fldCharaSprPool;
+    sprites = pool->obj;
+    anim->sprIndex = index;
+    scale = sprites[player->sprIndex].scale;
+    sprites[index].scale = scale;
+
+    ailment = sprites + anim->sprIndex;
+    markIndex = player->sprIndex;
+    anim->base = scale;
+    pool->obj[anim->sprIndex].x = player->screenX;
+    pool->obj[anim->sprIndex].y = player->screenY;
+    sprites[anim->sprIndex].scale = sprites[player->sprIndex].scale;
+    markFlags = sprites[markIndex].flags;
+    flags = ailment->flags;
+    colored = sprites + anim->sprIndex;
+    pool->obj[anim->sprIndex].sprFlag = 1;
+    flags |= markFlags & 8;
+    fldCharaSprPool->obj[anim->sprIndex].tintR = 0;
+    ailment->flags = flags;
+    fldCharaSprPool->obj[anim->sprIndex].tintG = 0;
+    flags = colored->flags;
+    flags |= 0x80;
+    flags &= ~0x300;
+    fldCharaSprPool->obj[anim->sprIndex].tintB = 0;
+    colored->flags = flags;
+
+    ailmentIndex = anim->sprIndex;
+    sprObjSetAnim(ailmentIndex, player->animId, player->depth - 1);
+    fldCharaSprPool->obj[ailmentIndex].animEnabled = 1;
+}
+
 INCLUDE_ASM(cmbUpdateBankLoad);
 INCLUDE_ASM(cmbCellToPos);
 INCLUDE_ASM(cmbGetCharaPos);
