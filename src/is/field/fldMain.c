@@ -138,6 +138,12 @@ static inline u32 fldSetupFloorFlagSet(u16 id)
     return sysGameWork.flags[id >> 5] & (1U << (id & 31));
 }
 
+INCLUDE_DATA(fldMapWorkSize);
+INCLUDE_DATA(fldMapWorkMode);
+INCLUDE_DATA(fldMapHdrMode);
+INCLUDE_DATA(fldMapWork);
+INCLUDE_DATA(fldMapHdr);
+
 INCLUDE_ASM(fldAllocMapWork);
 
 void fldFreeMapWork(void)
@@ -593,6 +599,8 @@ MATRIX *fldRotateByPlayerDir(MATRIX *mat)
     return fldSetRotMatrixYXZ(&table.rot[dir], mat);
 }
 
+INCLUDE_DATA(lit_F30_08c12b64);
+
 INCLUDE_ASM(fldSetCameraFromPlayer);
 INCLUDE_ASM(fldInitCoords);
 INCLUDE_ASM(fldSetObjFrame);
@@ -716,6 +724,9 @@ INCLUDE_ASM(fldResetQuestState);
 INCLUDE_ASM(fldCheckItemTaken);
 INCLUDE_ASM(fldSetItemTaken);
 
+INCLUDE_DATA(cmbLoadScriptProcBuf);
+INCLUDE_DATA(fldDirTable);
+
 #ifdef NON_MATCHING
 /* 83 of 87 words differ: retest */
 s32 cmbLoadScriptProc(s32 a1, cmbLoadScriptProcBuf_t *a2)
@@ -749,6 +760,355 @@ INCLUDE_ASM(cmbLoadScriptProc);
 
 INCLUDE_ASM(mapGetCurFloorName);
 INCLUDE_ASM(evtGetCurPlaceLongName);
+INCLUDE_DATA(mapFloorNames);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh1FArea1);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh1FArea2);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh1FArea3);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh2FArea1);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh2FArea2);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh3FArea1);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh3FArea2);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh4FArea1);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh4FArea2);
+INCLUDE_DATA(mapFloorName_KarukozakaHighRooftopId672);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh1F);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh2F);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh3F);
+INCLUDE_DATA(mapFloorName_KarukozakaHigh4F);
+INCLUDE_DATA(mapFloorName_KarukozakaHighRooftopId656);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1FArea1);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1FArea2);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1FArea3);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1FArea4);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1FArea5);
+INCLUDE_DATA(mapFloorName_StHermelinHigh2FArea1);
+INCLUDE_DATA(mapFloorName_StHermelinHigh2FArea2);
+INCLUDE_DATA(mapFloorName_StHermelinHigh2FArea3);
+INCLUDE_DATA(mapFloorName_StHermelinHigh2FArea4);
+INCLUDE_DATA(mapFloorName_StHermelinHigh3FId643);
+INCLUDE_DATA(mapFloorName_StHermelinHighGymArea1);
+INCLUDE_DATA(mapFloorName_StHermelinHighGymArea2);
+INCLUDE_DATA(mapFloorName_StHermelinHighGymArea3);
+INCLUDE_DATA(mapFloorName_StHermelinHigh1F);
+INCLUDE_DATA(mapFloorName_StHermelinHigh2F);
+INCLUDE_DATA(mapFloorName_StHermelinHigh3FId625);
+INCLUDE_DATA(mapFloorName_StHermelinHighGym);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea1Id611);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea2Id610);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea3Id609);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea4Id608);
+INCLUDE_DATA(mapFloorName_CaracolB6FId594);
+INCLUDE_DATA(mapFloorName_CaracolB5FId593);
+INCLUDE_DATA(mapFloorName_CaracolB4FId592);
+INCLUDE_DATA(mapFloorName_CaracolB3FId578);
+INCLUDE_DATA(mapFloorName_CaracolB2FId577);
+INCLUDE_DATA(mapFloorName_CaracolB1FId576);
+INCLUDE_DATA(mapFloorName_AquariusTemple3F);
+INCLUDE_DATA(mapFloorName_TaurusTemple3F);
+INCLUDE_DATA(mapFloorName_ScorpioTemple3F);
+INCLUDE_DATA(mapFloorName_LeoTemple3F);
+INCLUDE_DATA(mapFloorName_SilverRiverId500);
+INCLUDE_DATA(mapFloorName_SilverRiverId499);
+INCLUDE_DATA(mapFloorName_SilverRiverId498);
+INCLUDE_DATA(mapFloorName_SilverRiverId497);
+INCLUDE_DATA(mapFloorName_SilverRiverId496);
+INCLUDE_DATA(mapFloorName_CaracolB6FId482);
+INCLUDE_DATA(mapFloorName_CaracolB5FId481);
+INCLUDE_DATA(mapFloorName_CaracolB4FId480);
+INCLUDE_DATA(mapFloorName_KasugayamaHighB1FId468);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh1FId467);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh2FId466);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh3FId465);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh4FId464);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB9FId450);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB8FId449);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB7FId448);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB9FId434);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB8FId433);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB7FId432);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea1Id419);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea2Id418);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea3Id417);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPeakArea4Id416);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea1);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea2);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea3);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea4);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea5);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea6);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea7);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea8);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriDetourArea9);
+INCLUDE_DATA(mapFloorName_OutdoorConcertHall1FId384);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB9FId370);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB8FId369);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB7FId368);
+INCLUDE_DATA(mapFloorName_AbandonedFactoryB1FWaste2);
+INCLUDE_DATA(mapFloorName_AbandonedFactoryB1FWaste1);
+INCLUDE_DATA(mapFloorName_AbandonedFactoryB1FControlRoom);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FControlRoom);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FStorage);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FFactory2);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FFactory1);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FService);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FHiddenWalkway);
+INCLUDE_DATA(mapFloorName_AbandonedFactoryB1FHiddenRoom);
+INCLUDE_DATA(mapFloorName_AbandonedFactory1FWalkway);
+INCLUDE_DATA(mapFloorName_AbandonedFactory2FWalkway);
+INCLUDE_DATA(mapFloorName_AbandonedFactory2FOffice);
+INCLUDE_DATA(mapFloorName_AbandonedFactory2FExecutiveRoom);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB6F);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB5F);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB4F);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB3F);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB2F);
+INCLUDE_DATA(mapFloorName_InsideXibalbaB1F);
+INCLUDE_DATA(mapFloorName_SilverRiverId325);
+INCLUDE_DATA(mapFloorName_SilverRiverId324);
+INCLUDE_DATA(mapFloorName_SilverRiverId323);
+INCLUDE_DATA(mapFloorName_SilverRiverId322);
+INCLUDE_DATA(mapFloorName_SilverRiverId321);
+INCLUDE_DATA(mapFloorName_SilverRiverId320);
+INCLUDE_DATA(mapFloorName_AquariusTemple1F);
+INCLUDE_DATA(mapFloorName_AquariusTemple2F);
+INCLUDE_DATA(mapFloorName_TaurusTemple1F);
+INCLUDE_DATA(mapFloorName_TaurusTemple2F);
+INCLUDE_DATA(mapFloorName_ScorpioTemple1F);
+INCLUDE_DATA(mapFloorName_ScorpioTemple2F);
+INCLUDE_DATA(mapFloorName_LeoTemple1F);
+INCLUDE_DATA(mapFloorName_LeoTemple2F);
+INCLUDE_DATA(mapFloorName_CaracolB3FId242);
+INCLUDE_DATA(mapFloorName_CaracolB2FId241);
+INCLUDE_DATA(mapFloorName_CaracolB1FId240);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea1);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea2);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea3);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea4);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea5);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea6);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea7);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea8);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea9);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea10);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea11);
+INCLUDE_DATA(mapFloorName_MtKatatsumuriPathArea12);
+INCLUDE_DATA(mapFloorName_MtIwatoB4F);
+INCLUDE_DATA(mapFloorName_MtIwatoB3F);
+INCLUDE_DATA(mapFloorName_MtIwatoB2F);
+INCLUDE_DATA(mapFloorName_MtIwatoB1F);
+INCLUDE_DATA(mapFloorName_AerospaceMuseum1F);
+INCLUDE_DATA(mapFloorName_AerospaceMuseum2F);
+INCLUDE_DATA(mapFloorName_AerospaceMuseum3F);
+INCLUDE_DATA(mapFloorName_AerospaceMuseum4F);
+INCLUDE_DATA(mapFloorName_AerospaceMuseum5F);
+INCLUDE_DATA(mapFloorName_GOLD1F);
+INCLUDE_DATA(mapFloorName_GOLD2F);
+INCLUDE_DATA(mapFloorName_GOLD3F);
+INCLUDE_DATA(mapFloorName_SmileHirasaka1F);
+INCLUDE_DATA(mapFloorName_SmileHirasaka2F);
+INCLUDE_DATA(mapFloorName_SmileHirasaka3F);
+INCLUDE_DATA(mapFloorName_SmileHirasaka4F);
+INCLUDE_DATA(mapFloorName_SmileHirasakaB1F);
+INCLUDE_DATA(mapFloorName_OutdoorConcertHall1FId128);
+INCLUDE_DATA(mapFloorName_AobaParkSouth);
+INCLUDE_DATA(mapFloorName_AobaParkNorth);
+INCLUDE_DATA(mapFloorName_GigaMacho4F);
+INCLUDE_DATA(mapFloorName_GigaMacho5F);
+INCLUDE_DATA(mapFloorName_GigaMacho1F);
+INCLUDE_DATA(mapFloorName_GigaMacho2F);
+INCLUDE_DATA(mapFloorName_GigaMacho3F);
+INCLUDE_DATA(mapFloorName_Mu1F);
+INCLUDE_DATA(mapFloorName_Mu2F);
+INCLUDE_DATA(mapFloorName_Mu3F);
+INCLUDE_DATA(mapFloorName_Mu4F);
+INCLUDE_DATA(mapFloorName_AirRaidShelter);
+INCLUDE_DATA(mapFloorName_KasugayamaHighB1FId36);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh1FId35);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh2FId34);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh3FId33);
+INCLUDE_DATA(mapFloorName_KasugayamaHigh4FId32);
+INCLUDE_DATA(mapFloorName_Zodiac1F);
+INCLUDE_DATA(mapFloorName_Zodiac2F);
+INCLUDE_DATA(mapFloorName_Zodiac3F);
+INCLUDE_DATA(mapFloorName_SevenSistersHigh1F);
+INCLUDE_DATA(mapFloorName_SevenSistersHigh2F);
+INCLUDE_DATA(mapFloorName_SevenSistersHigh3F);
+INCLUDE_DATA(mapFloorName_SevenSistersHigh4F);
+INCLUDE_DATA(mapCurFloorNameTable);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh1FArea1);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh1FArea2);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh1FArea3);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh2FArea1);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh2FArea2);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh3FArea1);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh3FArea2);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh4FArea1);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh4FArea2);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHighRooftopId672);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh1F);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh2F);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh3F);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHigh4F);
+INCLUDE_DATA(mapCurFloorName_KarukozakaHighRooftopId656);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1FArea1);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1FArea2);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1FArea3);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1FArea4);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1FArea5);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh2FArea1);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh2FArea2);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh2FArea3);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh2FArea4);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh3FId643);
+INCLUDE_DATA(mapCurFloorName_StHermelinHighGymArea1);
+INCLUDE_DATA(mapCurFloorName_StHermelinHighGymArea2);
+INCLUDE_DATA(mapCurFloorName_StHermelinHighGymArea3);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh1F);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh2F);
+INCLUDE_DATA(mapCurFloorName_StHermelinHigh3FId625);
+INCLUDE_DATA(mapCurFloorName_StHermelinHighGym);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea1Id611);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea2Id610);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea3Id609);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea4Id608);
+INCLUDE_DATA(mapCurFloorName_CaracolB6FId594);
+INCLUDE_DATA(mapCurFloorName_CaracolB5FId593);
+INCLUDE_DATA(mapCurFloorName_CaracolB4FId592);
+INCLUDE_DATA(mapCurFloorName_CaracolB3FId578);
+INCLUDE_DATA(mapCurFloorName_CaracolB2FId577);
+INCLUDE_DATA(mapCurFloorName_CaracolB1FId576);
+INCLUDE_DATA(mapCurFloorName_AquariusTemple3F);
+INCLUDE_DATA(mapCurFloorName_TaurusTemple3F);
+INCLUDE_DATA(mapCurFloorName_ScorpioTemple3F);
+INCLUDE_DATA(mapCurFloorName_LeoTemple3F);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId500);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId499);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId498);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId497);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId496);
+INCLUDE_DATA(mapCurFloorName_CaracolB6FId482);
+INCLUDE_DATA(mapCurFloorName_CaracolB5FId481);
+INCLUDE_DATA(mapCurFloorName_CaracolB4FId480);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHighB1FId468);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh1FId467);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh2FId466);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh3FId465);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh4FId464);
+INCLUDE_DATA(mapCurFloorName_XibalbaB9FId450);
+INCLUDE_DATA(mapCurFloorName_XibalbaB8FId449);
+INCLUDE_DATA(mapCurFloorName_XibalbaB7FId448);
+INCLUDE_DATA(mapCurFloorName_XibalbaB9FId434);
+INCLUDE_DATA(mapCurFloorName_XibalbaB8FId433);
+INCLUDE_DATA(mapCurFloorName_XibalbaB7FId432);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea1Id419);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea2Id418);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea3Id417);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPeakArea4Id416);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea1);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea2);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea3);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea4);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea5);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea6);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea7);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea8);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriDetourArea9);
+INCLUDE_DATA(mapCurFloorName_OutdoorConcertHallId384);
+INCLUDE_DATA(mapCurFloorName_XibalbaB9FId370);
+INCLUDE_DATA(mapCurFloorName_XibalbaB8FId369);
+INCLUDE_DATA(mapCurFloorName_XibalbaB7FId368);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactoryB1FWaste2);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactoryB1FWaste1);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactoryB1FControlRoom);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FControlRoom);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FStorage);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FFactory2);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FFactory1);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FService);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FHiddenWalkway);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactoryB1FHiddenRoom);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory1FWalkway);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory2FWalkway);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory2FOffice);
+INCLUDE_DATA(mapCurFloorName_AbandonedFactory2FExecutiveRoom);
+INCLUDE_DATA(mapCurFloorName_XibalbaB6F);
+INCLUDE_DATA(mapCurFloorName_XibalbaB5F);
+INCLUDE_DATA(mapCurFloorName_XibalbaB4F);
+INCLUDE_DATA(mapCurFloorName_XibalbaB3F);
+INCLUDE_DATA(mapCurFloorName_XibalbaB2F);
+INCLUDE_DATA(mapCurFloorName_XibalbaB1F);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId325);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId324);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId323);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId322);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId321);
+INCLUDE_DATA(mapCurFloorName_SilverRiverId320);
+INCLUDE_DATA(mapCurFloorName_AquariusTemple1F);
+INCLUDE_DATA(mapCurFloorName_AquariusTemple2F);
+INCLUDE_DATA(mapCurFloorName_TaurusTemple1F);
+INCLUDE_DATA(mapCurFloorName_TaurusTemple2F);
+INCLUDE_DATA(mapCurFloorName_ScorpioTemple1F);
+INCLUDE_DATA(mapCurFloorName_ScorpioTemple2F);
+INCLUDE_DATA(mapCurFloorName_LeoTemple1F);
+INCLUDE_DATA(mapCurFloorName_LeoTemple2F);
+INCLUDE_DATA(mapCurFloorName_CaracolB3FId242);
+INCLUDE_DATA(mapCurFloorName_CaracolB2FId241);
+INCLUDE_DATA(mapCurFloorName_CaracolB1FId240);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea1);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea2);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea3);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea4);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea5);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea6);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea7);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea8);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea9);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea10);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea11);
+INCLUDE_DATA(mapCurFloorName_MtKatatsumuriPathArea12);
+INCLUDE_DATA(mapCurFloorName_MtIwatoB4F);
+INCLUDE_DATA(mapCurFloorName_MtIwatoB3F);
+INCLUDE_DATA(mapCurFloorName_MtIwatoB2F);
+INCLUDE_DATA(mapCurFloorName_MtIwatoB1F);
+INCLUDE_DATA(mapCurFloorName_AerospaceMuseum1F);
+INCLUDE_DATA(mapCurFloorName_AerospaceMuseum2F);
+INCLUDE_DATA(mapCurFloorName_AerospaceMuseum3F);
+INCLUDE_DATA(mapCurFloorName_AerospaceMuseum4F);
+INCLUDE_DATA(mapCurFloorName_AerospaceMuseum5F);
+INCLUDE_DATA(mapCurFloorName_GOLD1F);
+INCLUDE_DATA(mapCurFloorName_GOLD2F);
+INCLUDE_DATA(mapCurFloorName_GOLD3F);
+INCLUDE_DATA(mapCurFloorName_SmileHirasaka1F);
+INCLUDE_DATA(mapCurFloorName_SmileHirasaka2F);
+INCLUDE_DATA(mapCurFloorName_SmileHirasaka3F);
+INCLUDE_DATA(mapCurFloorName_SmileHirasaka4F);
+INCLUDE_DATA(mapCurFloorName_SmileHirasakaB1F);
+INCLUDE_DATA(mapCurFloorName_OutdoorConcertHallId128);
+INCLUDE_DATA(mapCurFloorName_AobaParkSouthSide);
+INCLUDE_DATA(mapCurFloorName_AobaParkNorthSide);
+INCLUDE_DATA(mapCurFloorName_GigaMacho4F);
+INCLUDE_DATA(mapCurFloorName_GigaMacho5F);
+INCLUDE_DATA(mapCurFloorName_GigaMacho1F);
+INCLUDE_DATA(mapCurFloorName_GigaMacho2F);
+INCLUDE_DATA(mapCurFloorName_GigaMacho3F);
+INCLUDE_DATA(mapCurFloorName_Mu1F);
+INCLUDE_DATA(mapCurFloorName_Mu2F);
+INCLUDE_DATA(mapCurFloorName_Mu3F);
+INCLUDE_DATA(mapCurFloorName_Mu4F);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHighBombShelter);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHighB1FId36);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh1FId35);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh2FId34);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh3FId33);
+INCLUDE_DATA(mapCurFloorName_KasugayamaHigh4FId32);
+INCLUDE_DATA(mapCurFloorName_Zodiac1F);
+INCLUDE_DATA(mapCurFloorName_Zodiac2F);
+INCLUDE_DATA(mapCurFloorName_Zodiac3F);
+INCLUDE_DATA(mapCurFloorName_SevenSistersHigh1F);
+INCLUDE_DATA(mapCurFloorName_SevenSistersHigh2F);
+INCLUDE_DATA(mapCurFloorName_SevenSistersHigh3F);
+INCLUDE_DATA(mapCurFloorName_SevenSistersHigh4F);
+
 INCLUDE_ASM(mapGetFloorName);
 
 s16 *evtGetCurPlaceName(void)
@@ -830,8 +1190,6 @@ void fldTimerUpdateMove(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* 174 of 174 words differ: all words shift: retail reads fldTimerRunning/fldTimerFrames off one fldLocation base (header gap, extra saved reg s7); body logic follows the asm */
 void fldTimerDraw(void)
 {
     s32 alpha;
@@ -864,9 +1222,6 @@ void fldTimerDraw(void)
     menuDrawLine(27, sx, sy, sx + 129, sy, frame, frame);
     menuDrawLine(27, sx, sy + 17, sx + 129, sy + 17, frame, frame);
 }
-#else
-INCLUDE_ASM(fldTimerDraw);
-#endif
 
 INCLUDE_ASM(encGetStepRate);
 INCLUDE_ASM(fldInitPlayerPos);
@@ -918,6 +1273,14 @@ void fldMarkPlayerCell(void)
         fldMapMarkCell(fldGetMarkedCellX(), fldGetMarkedCellY());
     }
 }
+
+INCLUDE_DATA(lit_InitDrawMap_08c00ae8);
+INCLUDE_DATA(lit_F0p00024414062_08c12b70);
+INCLUDE_DATA(lit_F3p1415927_08c12b74);
+INCLUDE_DATA(lit_F180_08c12b78);
+INCLUDE_DATA(lit_F1p7647059_08c12b7c);
+INCLUDE_DATA(lit_F1_08c12b80);
+INCLUDE_DATA(lit_F1000000_08c12b84);
 
 #ifdef NON_MATCHING
 /* same size; register scheduling, branch layout and literal pool relocations (912 words differ) */
@@ -1349,6 +1712,9 @@ INCLUDE_ASM(fldLoadMapTexture);
 INCLUDE_ASM(fldPlayMapBgm);
 INCLUDE_ASM(fldUpdateSceneInit);
 
+INCLUDE_DATA(fldWarpCount);
+INCLUDE_DATA(fldUpdateSceneValueB);
+
 #ifdef NON_MATCHING
 /* 142 of 144 words differ: early-exit layout; the retail tail call sets unused arguments to cmbSetRoomName. */
 void fldUpdateScene(void)
@@ -1391,6 +1757,9 @@ void fldUpdateScene(void)
 #else
 INCLUDE_ASM(fldUpdateScene);
 #endif
+
+INCLUDE_DATA(lit_InitFuncIs089837e4_08c12b88);
+INCLUDE_DATA(lit_InitFuncIs089837e4_08c12b8c);
 
 #ifdef NON_MATCHING
 /* 210 of 220 words differ: 210 of 220 words: loop shape differs (retail rotated loops, reads &fldLocation and &fldBitMaskTable from .rodata words lit_InitFuncIs089837e4_08c12b88/8c, so lui/addiu never appears); sceneCount array is at 0x4000 (draft uses +44 on the 0x3FA8 member): header gap */
@@ -1447,6 +1816,9 @@ INCLUDE_ASM(fldUpdateSceneUpdate);
 INCLUDE_ASM(fldUpdatePlayerPos);
 INCLUDE_ASM(fldUpdatePlayerTile);
 INCLUDE_ASM(fldInitPlayer);
+
+INCLUDE_DATA(fldMapFloorKind);
+INCLUDE_DATA(fldMapSeTable);
 
 #ifdef NON_MATCHING
 /* branch layout, scheduling and register allocation (1073 words differ) */
@@ -1857,6 +2229,8 @@ INCLUDE_ASM(fldSetupFloor);
 
 INCLUDE_ASM(fldTimerStart);
 
+INCLUDE_DATA(lit_SJp_08c12b90);
+
 #ifdef NON_MATCHING
 /* branch layout, register allocation, and literal-pool record offset (743 words differ; 746 vs 764 words) */
 void fldLoadMapObjs(fldMapObjPack_t *pack)
@@ -2082,6 +2456,68 @@ void fldAllocMapWorkLarge(void)
 
 INCLUDE_ASM(fldAllocMapWorkSmall);
 INCLUDE_ASM(fldWaitFrames);
+
+INCLUDE_DATA(fldMapLoadFlag);
+INCLUDE_DATA(cmbFrontEventTable);
+INCLUDE_DATA(fldBitMaskTable);
+INCLUDE_DATA(fldCellBitMask);
+INCLUDE_DATA(fldMapMarkCellValueB);
+INCLUDE_DATA(fldSetupFloorBufE);
+INCLUDE_DATA(fldSetupFloorBufF);
+INCLUDE_DATA(fldSetupFloorBufG);
+INCLUDE_DATA(fldSetupFloorBufH);
+INCLUDE_DATA(lit_JtblLoadMap_08c00af8);
+INCLUDE_DATA(fldLoadMapValueD);
+INCLUDE_DATA(fldMapObjFlags);
+INCLUDE_DATA(D_08D0048D);
+INCLUDE_DATA(cmbMapBuf);
+INCLUDE_DATA(fldWarpFadeIndex);
+INCLUDE_DATA(fldTurnAngle);
+INCLUDE_DATA(fldTurnSign);
+INCLUDE_DATA(fldPlayerTurned);
+INCLUDE_DATA(fldFloorCoord);
+INCLUDE_DATA(fldCoordBuf);
+INCLUDE_DATA(fldSprBuf);
+INCLUDE_DATA(fldLoadMapObjsUnread);
+INCLUDE_DATA(fldFloorPartOffset);
+INCLUDE_DATA(fldFloorPartSize);
+INCLUDE_DATA(fldSetupFloorValueC);
+INCLUDE_DATA(fldSetupFloorBufI);
+INCLUDE_DATA(D_08D00702);
+INCLUDE_DATA(fldSetupFloorValueD);
+INCLUDE_DATA(fldSetupFloorBufJ);
+INCLUDE_DATA(fldSetupFloorBufK);
+INCLUDE_DATA(fldLoadMapFlagC);
+INCLUDE_DATA(encStepRate);
+INCLUDE_DATA(fldUpdatePlayerPosBufF);
+INCLUDE_DATA(fldMapMapObjWork);
+INCLUDE_DATA(sysModeFieldFlag);
+INCLUDE_DATA(fldSetupFloorBufL);
+INCLUDE_DATA(fldSetupFloorBufM);
+INCLUDE_DATA(fldWarpFadeRecs);
+INCLUDE_DATA(D_08D007CC);
+INCLUDE_DATA(fldSetupFloorBufN);
+INCLUDE_DATA(fldSetupFloorBufO);
+INCLUDE_DATA(fldWarpFadePrims1);
+INCLUDE_DATA(D_08D00804);
+INCLUDE_DATA(fldSetupFloorBufP);
+INCLUDE_DATA(fldSetupFloorBufQ);
+INCLUDE_DATA(fldWarpMesBuf);
+INCLUDE_DATA(D_08D0084C);
+INCLUDE_DATA(fldSetupFloorBufR);
+INCLUDE_DATA(fldSetupFloorBufS);
+INCLUDE_DATA(fldMapNameBuf);
+INCLUDE_DATA(D_08D00A74);
+INCLUDE_DATA(fldSetupFloorBufT);
+INCLUDE_DATA(fldSetupFloorBufU);
+INCLUDE_DATA(fldWarpFadeParams);
+INCLUDE_DATA(D_08D00ABC);
+INCLUDE_DATA(cmbPrimsWork);
+INCLUDE_DATA(D_08D00AFC);
+INCLUDE_DATA(fldSetupFloorBufV);
+INCLUDE_DATA(fldSetupFloorBufW);
+INCLUDE_DATA(fldWarpFadePrims0);
+INCLUDE_DATA(D_08D00B8C);
 
 #ifdef NON_MATCHING
 /* jump-table relocation, depth-scale literal ABI, block layout and regalloc (613 words differ; 675/676 words) */
@@ -2519,6 +2955,9 @@ INCLUDE_ASM(fldPlayerInput);
 
 INCLUDE_ASM(cmbUpdatePlayerMove);
 INCLUDE_ASM(cmbUpdatePlayerFrame);
+
+INCLUDE_DATA(sysModeFieldInitValueB);
+INCLUDE_DATA(sysModeFieldInitTable);
 
 #ifdef NON_MATCHING
 /* branch layout, register allocation and scheduling (719 words differ; 773 vs 782 words) */
@@ -3001,6 +3440,9 @@ void fldCalcMarkedCell(void)
 INCLUDE_ASM(fldCalcMarkedCell);
 #endif
 
+INCLUDE_DATA(fldVisitBitMasks);
+INCLUDE_DATA(sysModeFieldBitMasks);
+
 #ifdef NON_MATCHING
 /* 0 of 134 words differ: code and relocation targets match, but prx check-prx fails (.rel.text has 6 fewer entries than retail) */
 void fldUnpackVisitBits(u8 *packed)
@@ -3067,6 +3509,21 @@ void fldUnpackVisitBits(u8 *packed)
 INCLUDE_ASM(fldUnpackVisitBits);
 #endif
 
+INCLUDE_DATA(cmbExitRoomByField);
+INCLUDE_DATA(fldBuildMapTilesBuf);
+INCLUDE_DATA(fldBuildMapTilesBufUnused);
+INCLUDE_DATA(fldBuildMapTilesBufUnusedB);
+INCLUDE_DATA(fldBuildMapTilesBufUnusedC);
+INCLUDE_DATA(fldCalcMarkedCellBuf);
+INCLUDE_DATA(fldMarkedCellOffsets);
+INCLUDE_DATA(cmbLoadExitRoomBufC);
+INCLUDE_DATA(cmbLoadExitRoomBufD);
+INCLUDE_DATA(cmbExitRoomOffsets);
+INCLUDE_DATA(cmbExitRoomCounts);
+INCLUDE_DATA(cmbLoadExitRoomValueE);
+INCLUDE_DATA(cmbLoadExitRoomValueF);
+INCLUDE_DATA(cmbLoadExitRoomValueG);
+
 INCLUDE_ASM(cmbLoadExitRoom);
 
 fldGetFloorInfoWork_t *cmbGetMapWork(void)
@@ -3099,6 +3556,8 @@ void cmbRestoreMapWork(void)
     cmbMapWork = cmbMapWorkBackup;
 }
 
+INCLUDE_DATA(fldFloorVisited);
+
 INCLUDE_ASM(fldClearFloorVisited);
 
 s32 menuDrawAreaMapCalc(u16 a1)
@@ -3113,6 +3572,8 @@ s32 menuDrawAreaMapCalc(u16 a1)
     id = FLD_EVENTS_FROM_LINK(link)[a1 & 0x3FF].flag;
     return (sysGameWork.flags[id >> 5] & (1 << id)) == 0;
 }
+
+INCLUDE_DATA(fldGetFloorInfoBuf);
 
 #ifdef NON_MATCHING
 /* 117 of 189 words differ: retest */
@@ -3205,7 +3666,16 @@ INCLUDE_ASM(fldGetFloorInfo);
 #endif
 
 INCLUDE_ASM(fldUpdateFloorVisited);
+INCLUDE_DATA(fldFindFloorEntryFlagD);
+INCLUDE_DATA(fldFindFloorEntryFlagE);
+INCLUDE_DATA(fldFindFloorEntryUnread);
+INCLUDE_DATA(cmbMapWorkBackup);
+INCLUDE_DATA(cmbMapWork);
+INCLUDE_DATA(sysModeFieldIndex);
+
 INCLUDE_ASM(fldFindFloorEntry);
+INCLUDE_DATA(fldUpdateMapVisitBufB);
+
 INCLUDE_ASM(fldUpdateMapVisit);
 
 void sysRunRequestLoad(void)
