@@ -212,26 +212,11 @@ void ttlAddParticle(s32 a1, s32 a2)
     }
 }
 
-INCLUDE_DATA(lit_F2_08c11944);
-INCLUDE_DATA(lit_F1_08c11948);
-INCLUDE_DATA(lit_F25p5_08c1194c);
-INCLUDE_DATA(lit_F12p75_08c11950);
-INCLUDE_DATA(lit_F255_08c11954);
-INCLUDE_DATA(lit_F180_08c11958);
-INCLUDE_DATA(lit_F0p45_08c1195c);
-INCLUDE_DATA(lit_F0p0174532_08c11960);
-INCLUDE_DATA(lit_F128_08c11964);
-INCLUDE_DATA(lit_F284_08c11968);
-INCLUDE_DATA(lit_F24_08c1196c);
-INCLUDE_DATA(lit_Fm128_08c11970);
-INCLUDE_DATA(lit_F95_08c11974);
-INCLUDE_DATA(lit_F432_08c11978);
-INCLUDE_DATA(lit_F224_08c1197c);
-INCLUDE_DATA(lit_F172_08c11980);
-INCLUDE_DATA(lit_F16_08c11984);
+static inline ttlAddParticleWork_t *ttlParticleAt(s32 i, ttlWork_t *work)
+{
+    return work->particles + i;
+}
 
-#ifdef NON_MATCHING
-/* 1 real diff: particle address addu operand order; 38 float relocations */
 void ttlUpdateParticles(void)
 {
     f32 inc;
@@ -286,7 +271,7 @@ void ttlUpdateParticles(void)
     }
     dx = (work->flags & 0x80) ? 6 : -6;
     for (i = 0; i < 164; i++) {
-        ttlAddParticleWork_t *p = &work->particles[i];
+        ttlAddParticleWork_t *p = ttlParticleAt(i, work);
         f32 alpha;
 
         if (p->percent <= 0.0f) {
@@ -313,9 +298,6 @@ void ttlUpdateParticles(void)
         ttlAddParticle((s32)((f32)dx + emitX), (s32)(emitY + 16.0f));
     }
 }
-#else
-INCLUDE_ASM(ttlUpdateParticles);
-#endif
 
 void ttlUpdateLogoMoves(void)
 {

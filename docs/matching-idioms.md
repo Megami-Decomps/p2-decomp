@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `addu` offset-first in an array loop | Put `work->particles + i` in a small inline accessor taking the index and owning record separately. This kept the array access typed and ordered the strength-reduced index before the member base in `addu`; direct `&work->particles[i]` used the opposite order. | ttlUpdateParticles |
 | duplicated count check before the next encoded character | Let the full-line control code update and test the count before jumping directly to the next character fetch. A shared `advance` label for every control code removed the separate full-line count-and-fetch edge. | fontDrawMesStr |
 | grouped `addu` and `sh` (vector offset) | Add the origin to each component in a local before writing the whole result. Separating the additions from the member assignments changed which narrow load/add/store chains the scheduler placed first. | efcMagnaUpdateShard |
 | mult/mfhi after both clamp branches | Clamp the percentage first, then multiply by the scale after the join. GCC folded the multiplication into the saturated constants but kept the division after the join; assigning the already-multiplied constants in C made it fold the division into those arms too. | fldSpriteDrawAll |
