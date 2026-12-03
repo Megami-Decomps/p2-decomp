@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
@@ -17,6 +18,7 @@
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
@@ -891,8 +893,6 @@ INCLUDE_ASM(fclPersonaSwapInit);
 
 INCLUDE_DATA(fclPersonaSwapStateTable);
 
-#ifdef NON_MATCHING
-/* 6 of 47 words differ: 6 off: retail reuses the prev load from the ==7 compare for the update index (move v0,v1), ours reloads; tried init local, s32 state local with else, duplicated return (worse, 38-45 off) */
 s32 fclPersonaSwapMain(void)
 {
     s32 (*init)(void);
@@ -907,9 +907,6 @@ s32 fclPersonaSwapMain(void)
     }
     return fclPersonaSwapStateTable[fclPersonaSwapPrevState].update(0);
 }
-#else
-INCLUDE_ASM(fclPersonaSwapMain);
-#endif
 
 INCLUDE_ASM(fclPersonaSwapStartInit);
 
