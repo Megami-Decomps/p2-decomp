@@ -41,13 +41,10 @@
 static inline __attribute__((always_inline)) void mmpMemberDrawArrows(mmpMemberWork_t *work)
 {
     if (work->win->state >= 2) {
-        s32 timer = work->arrowTimer + 1;
-        work->arrowTimer = timer;
-        if (timer >= 61) {
+        if (++work->arrowTimer >= 61) {
             work->arrowTimer = 0;
-            timer = 0;
         }
-        menuDrawSideArrow(0x24, 0, 356, 24, timer, work->arrowLeft);
+        menuDrawSideArrow(0x24, 0, 356, 24, work->arrowTimer, work->arrowLeft);
         menuDrawSideArrow(0x24, 1, 454, 24, work->arrowTimer, work->arrowRight);
         work->arrowLeft = 0;
         work->arrowRight = 0;
@@ -76,9 +73,9 @@ static inline __attribute__((always_inline)) void mmpMemberDrawCardParams(mmpMem
     }
 
     {
-        s16 paramAlpha = (s16)(work->param.alpha >> 16);
-        s16 paramX = (s16)(work->param.x >> 16);
-        s16 paramY = (s16)(work->param.y >> 16);
+        s32 paramAlpha = work->param.alpha >> 16;
+        s32 paramX = work->param.x >> 16;
+        s32 paramY = work->param.y >> 16;
         j_menuDrawParamFrame(0x27, paramX, paramY, 0, paramAlpha);
         stsDrawStatusParamsAlpha(0, 0x27, paramX, paramY, paramAlpha);
     }
@@ -1687,7 +1684,7 @@ INCLUDE_ASM(mmpMemberMain);
 INCLUDE_ASM(mmpMemberDrawSummary);
 
 #ifdef NON_MATCHING
-/* float literal pool relocations and register scheduling (42 words differ) */
+/* Float literal pool relocations in a non-data unit (12 words differ) */
 void mmpMemberDraw(void)
 {
     mmpMemberWork_t *work = &mmpMemberProfileMove;
