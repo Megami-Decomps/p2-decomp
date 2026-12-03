@@ -25,7 +25,7 @@ void dbgHitEditBox(void);
 void dbgHitEditMenu(void);
 void dbgHitEditMenuNopInit(void);
 void dbgHitEditMenuNop(void);
-u32 *dbgModelPrintLoop(dbgModelPrintLoopWork_t *, s32, s32, s32, s32, s32, s32, s32);
+void dbgModelPrintLoop(mapDrawModelWorkB_t *model);
 void dbgAttrEditMenuUpdate(void);
 void dbgAttrEditMenuUpdateB(void);
 void dbgAttrEditMenuUpdateC(void);

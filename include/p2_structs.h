@@ -41733,12 +41733,27 @@ typedef struct dbgAttrEditMenuWork_tag {
 } dbgAttrEditMenuWork_t;  /* 0x2 */
 typedef struct dbgModelMenuState_tag {
     u8 active;
-    u8 unk01[3];
+    union {
+        u8 unk01[3];
+        struct {
+            u8 field_1;
+            s8 menuCursor;
+            u8 field_3;
+        };
+    };
     s16 displayFlags;
     s16 displayCursor;
     s16 rotationMode;
     s16 rotationCursor;
-    s32 unk0C[2];
+    union {
+        s32 unk0C[2];
+        struct {
+            s16 field_c;
+            s16 hitDrawCursor;
+            s16 snapFrames;
+            s16 field_12;
+        };
+    };
     s32 hitListIndex;
 } dbgModelMenuState_t;  /* 0x18 */
 #endif

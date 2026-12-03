@@ -41,6 +41,6 @@ extern u8 D_08D36E54[12];
 extern u8 D_08D36E60[200];
 extern u8 D_08D36F28[628];
 extern s32 D_08D3719C;
-extern s32 D_08D371A0;
+extern dbgModelWork_t *D_08D371A0;
 
 #endif
