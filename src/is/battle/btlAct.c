@@ -3254,26 +3254,18 @@ u8 *btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1)
 INCLUDE_ASM(btlAilmentTurn_R146);
 #endif
 
-#ifdef NON_MATCHING
-/* 4 of 27 words differ: 4 off, register-only (ptr v1/v0 swap in the decrement); draft uses pad_c[1]: header gap s8 turns at 0xD, retry with the real member type */
-u8 *btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1)
+void btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1)
 {
     btlAilmentTurnNornsBlinkWork_t *ptr;
-    s32 turns;
 
-    a1->ptr->pad_c[1]--;
+    a1->ptr->holyGrailTurns--;
     btlSeqAddSetAilmentTurns(9, -1);
     ptr = a1->ptr;
-    turns = (s8)ptr->pad_c[1];
-    if (turns <= 0) {
+    if (ptr->holyGrailTurns <= 0) {
         ptr->flags &= ~0x200;
-        return btlSeqAddClearAilment(a1->value, 9);
+        btlSeqAddClearAilment(a1->value, 9);
     }
-    return (u8 *)turns;
 }
-#else
-INCLUDE_ASM(btlAilmentTurn_HolyGrail);
-#endif
 
 INCLUDE_ASM(btlAilmentTurn_DespairingDream);
 INCLUDE_ASM(btlAilmentTurn_LonginusCopy);

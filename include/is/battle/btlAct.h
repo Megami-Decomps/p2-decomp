@@ -480,7 +480,7 @@ void btlActApplyTargets(void);
 s32 btlActStart_BraveDance(u8 *, u8, u8);
 s32 btlActStart_DarkGrandCross(u8 *a1, s8 a2, s8 a3);
 u8 *btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1);
-u8 *btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1);
+void btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1);
 u8 *btlAilmentTurn_DespairingDream(btlAilmentTurnDiamaiWork_t *a1);
 u8 *btlAilmentTurn_LonginusCopy(btlAilmentTurnDiamaiWork_t *a1);
 s32 btlCalcPhysSkillAttack(u8 *a1, u8 index, u8 index2);
