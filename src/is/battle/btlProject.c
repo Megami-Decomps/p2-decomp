@@ -1,18 +1,20 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
-#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstTopMenu.h"
 #include "shop/shopSell.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -335,8 +337,6 @@ INCLUDE_ASM(btlSetEffectBufsProc);
 INCLUDE_ASM(btlSetEffectBufsSetB);
 INCLUDE_ASM(btlSetEffectBufs);
 
-#ifdef NON_MATCHING
-/* 2 of 9 words differ: heap-cursor and pool store order. */
 void efcResetEmittersPreNopSet(s32 size)
 {
     efcSys_t *sys;
@@ -346,12 +346,9 @@ void efcResetEmittersPreNopSet(s32 size)
     sys = btlEffectPool;
     slot = sys->slotCur;
     heap = sys->heapCur - (size & ~3);
-    sys->heapCur = heap;
     slot->pool = heap;
+    sys->heapCur = heap;
 }
-#else
-INCLUDE_ASM(efcResetEmittersPreNopSet);
-#endif
 
 void efcResetEmittersPreNop(void)
 {
