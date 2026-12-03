@@ -14,11 +14,13 @@
 #include "battle/btlSprite.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
@@ -29,7 +31,6 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "title/ttlScreen.h"
 
 static inline s32 btlActSkillUsesNearApproach(s16 spell)
@@ -1043,9 +1044,7 @@ INCLUDE_ASM(btlActCmdSkillProcF);
 
 INCLUDE_ASM(btlActCmdSkillProcG);
 
-#ifdef NON_MATCHING
-/* 1 of 23 words differ: retest */
-void btlSeqAddAddItemProc(char a1)
+void btlSeqAddAddItemProc(u8 a1)
 {
   btlActRecoverHpSpWork_t *p;
 
@@ -1059,11 +1058,8 @@ void btlSeqAddAddItemProc(char a1)
   p->seqCmdTableIndex = 45;
   p->seqValue = 1;
   p->index = a1;
-  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
+  btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->mode;
 }
-#else
-INCLUDE_ASM(btlSeqAddAddItemProc);
-#endif
 
 #ifdef NON_MATCHING
 /* 8 of 26 words differ: gap closed; 8 off: addu valueC/start operand order (family-wide) and retail loads D_08C7932F before the mode store; local temp hoists it to entry */
