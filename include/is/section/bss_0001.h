@@ -353,8 +353,15 @@ extern menuMove_t shopPictureMove;
 extern s32 fclSummonDecidedPersona;
 extern menuMove_t shopOneTimeListMove;
 extern stsDrawSkillHelpWork_t shopOneTimeScroll;
-extern menuMove_t shopBuyListMove;
-extern u32 shopBuyCursorBlink;
+typedef struct shopBuyListMove_tag {
+    menuMove_t panelMove;
+    s32 top;
+    s32 cursor;
+    s32 cursorBlink;  /* 0x3c, shopBuyCursorBlink */
+    s32 visible;
+} shopBuyListMove_t;
+extern shopBuyListMove_t shopBuyListMove;
+extern s32 shopBuyCursorBlink;
 typedef struct shopSellList_tag {
     menuMove_t rowMove[6];
     menuMove_t panelMove;  /* 0x138, shopSellListMove */
