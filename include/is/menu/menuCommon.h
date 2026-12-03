@@ -34,7 +34,7 @@ void menuDrawDigitChars(u8 *a1, u32 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, 
 void menuDrawDigitCharsDraw(u8 *a1, u32 p1, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 p2);
 void menuDrawDigitCharsDrawB(u8 *a1, u32 p1, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 p2);
 void fontDrawNumberDraw(u8 *a1, u32 p1, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 p2);
-s32 fontDrawNumber(u32 a1, u32 a2, s16 a3, s16 a4, u32 a5);
+s32 fontDrawNumber(u32 a1, u32 a2, s32 a3, s32 a4, u32 a5);
 s32 menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames);
 s32 menuPanelMoveInit(u32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
 s32 menuGetSubPanelOn(void);

@@ -2,6 +2,7 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "casino/bjBlackjack.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
@@ -16,6 +17,39 @@
 #include "shop/shopSell.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) f32 qstPhaseTitleUsage(s32 count, s32 x, s32 y,
+                                                                 u32 layer, u32 color)
+{
+    f32 digitU;
+    f32 digitY;
+
+    if (count == 0) {
+        digitU = 0.0f;
+        digitY = (f32)y;
+        goto drawDigit;
+    }
+    if (count < 10) {
+        digitY = (f32)y;
+        goto lastDigit;
+    }
+    digitY = (f32)y;
+    do {
+        s32 next = count / 10;
+        drawCmdCreateSprite(45, layer, color, (f32)((count % 10) * 8), 0.0f,
+                            8.0f, 12.0f, (f32)x, digitY);
+        count = next;
+        x -= 8;
+    } while (count >= 10);
+    if (count == 0) {
+        return digitY;
+    }
+lastDigit:
+    digitU = (f32)(count * 8);
+drawDigit:
+    drawCmdCreateSprite(45, layer, color, digitU, 0.0f, 8.0f, 12.0f, (f32)x, digitY);
+    return digitY;
+}
 
 static inline u32 qstTriggerAlpha(s32 alpha, s32 brightness)
 {
@@ -504,7 +538,196 @@ INCLUDE_ASM(qstDrawStartPanel);
 #endif
 
 INCLUDE_ASM(qstDrawPhasePanels);
+
+#ifdef NON_MATCHING
+/* float literal pool, register allocation and block layout (659 words differ; 676 vs 678 words) */
+void qstDrawPhaseTitle(u32 layer, s32 x, s32 y, s32 alpha, s32 edit, s32 small)
+{
+    typedef struct {
+        s32 texture;
+        s32 u, v;
+        s32 width, height;
+        s32 x, y;
+        u32 color;
+    } PhaseTitleTile;
+    u8 titleOpacity = (u32)alpha * 255 / 100;
+    u32 titleColor = ((u32)titleOpacity << 24) | 0x1010D8;
+    u32 stateColor = ((u32)titleOpacity << 24) | 0x080A75;
+    u32 textColor = ((u32)titleOpacity << 24) | 0xFFFFFF;
+    qstPhaseBackup_t *phase;
+    u32 panelAlpha, iconLayer, textLayer, digitLayer;
+    PhaseTitleTile tiles[2];
+    s32 number, titleY, state, stateInset;
+    s16 sx, sy, panelY;
+    char *stateText;
+    s32 maxSize, digitX, maxDigitU;
+    f32 digitY;
+
+    if ((u32)qstPhaseIndex >= 64) {
+        return;
+    }
+    if (edit == 0) {
+        phase = &work1411E8Ptr->rec[qstPhaseIndex];
+    } else {
+        phase = &work1411E8Ptr->editRec;
+    }
+    {
+        u8 tileOpacity = (u32)alpha * 204 / 100;
+        u8 panelOpacity = (u32)alpha * 229 / 100;
+        panelAlpha = (u32)panelOpacity << 24;
+        titleY = y + 1;
+        iconLayer = layer - 1;
+        tiles[0].texture = 231;
+        tiles[0].u = 221;
+        tiles[0].v = 19;
+        tiles[0].width = 131;
+        tiles[0].height = 18;
+        tiles[0].x = 0;
+        tiles[0].y = 0;
+        tiles[0].color = ((u32)tileOpacity << 24) | 0xFFFFFF;
+        tiles[1].texture = 231;
+        tiles[1].u = 221;
+        tiles[1].v = 0;
+        tiles[1].width = 131;
+        tiles[1].height = 18;
+        tiles[1].x = 0;
+        tiles[1].y = 19;
+        tiles[1].color = panelAlpha | 0xFFFFFF;
+    }
+    drawCmdCreateSprite(228, iconLayer, titleColor, 176.0f, 176.0f, 32.0f, 16.0f, (f32)(x + 31), (f32)titleY);
+
+    number = qstPhaseIndex;
+    if (edit != 0) {
+        number = qstPhaseCount;
+        if (number == 1) {
+            if (qstPhaseCreateRecCount[0] == 0) {
+                goto drawStart;
+            }
+            goto drawOneDigit;
+        }
+    } else if (number == 0) {
+        goto drawStart;
+    }
+    if (number < 10) {
+        goto drawOneDigit;
+    }
+    textLayer = layer - 2;
+    if (number >= 100) {
+        number = 64;
+    }
+    fontDrawNumber(number, textLayer, x + 81, titleY, textColor);
+    sx = x;
+    sy = y;
+    goto drawState;
+
+drawOneDigit:
+    textLayer = layer - 2;
+    fontDrawNumber(number, textLayer, x + 74, titleY, textColor);
+    sx = x;
+    sy = y;
+    goto drawState;
+
+drawStart:
+    sx = x;
+    sy = y;
+    textLayer = layer - 2;
+    fontDrawMesStr(qstMesStart, sx + 67, sy + 1, 14, 14, textLayer, textColor, -1, 2);
+
+drawState:
+    drawCmdCreateSprite(228, iconLayer, stateColor, 0.0f, 0.0f, 40.0f, 16.0f, (f32)(x + 10), (f32)(y + 19));
+    state = phase->buf[0].dir;
+    if (state >= 0x2B00) {
+        stateText = qstMesMapStateAlt2;
+        stateInset = -4;
+    } else if (state >= 0x2A00) {
+        goto altState;
+    } else if (state >= 0x2900) {
+        goto normalState;
+    } else if (state >= 0x2800) {
+    altState:
+        stateText = qstMesMapStateAlt1;
+        stateInset = -4;
+    } else if (state >= 0x2700) {
+    normalState:
+        stateText = qstMesMapStateNormal;
+        stateInset = 7;
+    } else {
+        stateText = qstMesMapStateNone;
+        stateInset = 7;
+    }
+    panelY = sy + 19;
+    fontDrawMesStr(stateText, sx + stateInset + 74, sy + 21, 14, 14, textLayer, textColor, -1, 255);
+
+    if (!small) {
+        s16 rectY;
+        u32 rectColor;
+        s32 count;
+        s32 i = 0;
+        do {
+            drawCmdCreateSprite(tiles[i].texture, layer, tiles[i].color, (f32)tiles[i].u, (f32)tiles[i].v,
+                                (f32)tiles[i].width, (f32)tiles[i].height, (f32)(x + tiles[i].x), (f32)(y + tiles[i].y));
+        } while (++i < 2);
+        drawCmdCreateSprite(228, iconLayer, panelAlpha | 0x0A0E2A, 0.0f, 32.0f, 72.0f, 16.0f,
+                            (f32)(x + 132), (f32)(y + 21));
+        menuDrawFrame(layer, sx + 132, panelY, 219, 17, panelAlpha | 0x292B6C);
+        rectY = sy + 20;
+        rectColor = panelAlpha | 0x3B4184;
+        menuDrawRect(layer, sx + 133, rectY, 70, 16, rectColor, rectColor, rectColor, rectColor);
+        menuDrawRect(layer, sx + 203, rectY, 148, 16, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+        digitLayer = layer - 6;
+        count = phase->buf_used;
+        digitY = qstPhaseTitleUsage(count, x + 293, y + 22, digitLayer, textColor);
+        drawCmdCreateSprite(45, digitLayer, textColor, 128.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 299), digitY);
+        digitX = x + 339;
+        maxSize = 10000;
+        count = 4;
+        do {
+            s32 next = maxSize / 10;
+            maxDigitU = next * 8;
+            drawCmdCreateSprite(45, digitLayer, textColor, (f32)((maxSize - (next * 2 + maxDigitU)) * 8),
+                                0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+            digitX -= 8;
+            maxSize = next;
+        } while (--count != 0);
+    } else {
+        s16 rectY;
+        u32 rectColor;
+        s32 count;
+        s32 i = 0;
+        do {
+            drawCmdCreateSprite(tiles[i].texture, layer, tiles[i].color, (f32)tiles[i].u, (f32)tiles[i].v,
+                                (f32)tiles[i].width, (f32)tiles[i].height, (f32)(x + tiles[i].x), (f32)(y + tiles[i].y));
+        } while (++i < 2);
+        drawCmdCreateSprite(228, iconLayer, panelAlpha | 0x0A0E2A, 0.0f, 32.0f, 72.0f, 16.0f,
+                            (f32)(x + 132), (f32)(y + 21));
+        menuDrawFrame(layer, sx + 132, panelY, 309, 17, panelAlpha | 0x292B6C);
+        rectY = sy + 20;
+        rectColor = panelAlpha | 0x3B4184;
+        menuDrawRect(layer, sx + 133, rectY, 70, 16, rectColor, rectColor, rectColor, rectColor);
+        menuDrawRect(layer, sx + 203, rectY, 238, 16, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+        digitLayer = layer - 6;
+        count = phase->buf_used;
+        digitY = qstPhaseTitleUsage(count, x + 383, y + 22, digitLayer, textColor);
+        drawCmdCreateSprite(45, digitLayer, textColor, 128.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 389), digitY);
+        digitX = x + 429;
+        maxSize = 10000;
+        count = 4;
+        do {
+            s32 next = maxSize / 10;
+            maxDigitU = next * 8;
+            drawCmdCreateSprite(45, digitLayer, textColor, (f32)((maxSize - (next * 2 + maxDigitU)) * 8),
+                                0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+            digitX -= 8;
+            maxSize = next;
+        } while (--count != 0);
+    }
+    if (maxSize != 0) {
+        drawCmdCreateSprite(45, digitLayer, textColor, (f32)maxDigitU, 0.0f, 8.0f, 12.0f, (f32)digitX, digitY);
+    }
+}
+#else
 INCLUDE_ASM(qstDrawPhaseTitle);
+#endif
 
 #ifdef NON_MATCHING
 /* float literal pool, scheduling and cross-jumped text/digit paths (693 words differ) */
