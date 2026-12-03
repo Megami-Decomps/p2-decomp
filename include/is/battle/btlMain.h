@@ -16,7 +16,7 @@ void datSetupUnitStats(s16 a1, sysGameRec_t *a2, u8 a3);
 s32 datSetupPersonaItem(s16 flags, sysGameRec_t *a2, s16 a3, u8 a4);
 void datSetupPersona(s16 id, sysGameRec_t *persona, u8 keep);
 u8 *datGetDemonMesName(s16 id);
-char *datGetEnemyName(s16 id);
+char *datGetEnemyName(s32 id);
 s32 datGetArcana(s16 id, s32 kind);
 u8 *datGetPersonaMesName(s16 id);
 u8 * datGetSkillMesName(s16 id);
