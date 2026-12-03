@@ -6976,12 +6976,15 @@ typedef struct btlUpdateEffectsWorkD_tag {
     u16 speed;  /* 5 */
     s16 valueI;  /* 1 */
     u16 valueJ;  /* 1 */
-    struct btlCalcEffectNodeMatrixWork_tag * ptr;  /* 1 */
-    btlWork89665B4P4P2C_t * buf;  /* 1 */
+    MATRIX *ptr;  /* 1 */
+    struct btlUpdateEffectsWorkC_tag *buf;  /* 1 */
 } btlUpdateEffectsWorkD_t;  /* 0x30 */
 
 typedef struct btlUpdateEffectsWorkC_tag {
-    s32 value;  /* 4 */
+    union {
+        s32 value;  /* 4 */
+        struct btlUpdateEffectsWorkC_tag *next;
+    };
     u8 pad_4[0x4];
     u16 flags;  /* 2 */
     u16 flagsB;  /* 2 */
@@ -6993,10 +6996,18 @@ typedef struct btlUpdateEffectsWorkC_tag {
     s16 valueF;  /* 1 */
     s16 valueG;  /* 1 */
     u8 pad_1a[0x2];
-    s16 posX;  /* 2 */
-    s16 posY;  /* 1 */
-    s16 posZ;  /* 2 */
-    u8 pad_22[0x2];
+    union {
+        struct {
+            s16 posX;  /* 2 */
+            s16 posY;  /* 1 */
+            s16 posZ;  /* 2 */
+            u8 pad_22[0x2];
+        };
+        struct {
+            s32 posXYWord;
+            s32 posZWord;
+        };
+    };
     s16 velX;  /* 4 */
     s16 velY;  /* 7 */
     s16 velZ;  /* 4 */
@@ -7005,10 +7016,18 @@ typedef struct btlUpdateEffectsWorkC_tag {
     s16 accY;  /* 2 */
     s16 accZ;  /* 2 */
     u8 pad_32[0x2];
-    s16 rotX;  /* 3 */
-    s16 rotY;  /* 3 */
-    u16 rotZ;  /* 7 */
-    u8 pad_3a[0x2];
+    union {
+        struct {
+            s16 rotX;  /* 3 */
+            s16 rotY;  /* 3 */
+            u16 rotZ;  /* 7 */
+            u8 pad_3a[0x2];
+        };
+        struct {
+            s32 prevXWord;
+            s32 prevZWord;
+        };
+    };
     u16 rotVelX;  /* 7 */
     s16 rotVelY;  /* 2 */
     u16 rotVelZ;  /* 4 */
@@ -7017,8 +7036,13 @@ typedef struct btlUpdateEffectsWorkC_tag {
     s16 rotAccY;  /* 1 */
     u16 rotAccZ;  /* 4 */
     u8 pad_4a[0x2];
-    u16 valueX;  /* 7 */
-    u8 valueXUnused[0x46];
+    union {
+        struct {
+            u16 valueX;  /* 7 */
+            u8 valueXUnused[0x46];
+        };
+        CVECTOR rgb;
+    };
 } btlUpdateEffectsWorkC_t;  /* 0x94 */
 
 typedef struct efcSlots_tag {  /* btlUpdateEffectsWork_t.pad_0 */
@@ -7031,59 +7055,93 @@ typedef struct btlUpdateEffectsWork_tag {
     btlUpdateEffectsWorkD_t * rec;  /* 21 */
     btlUpdateEffectsWorkC_t * ptrB;  /* 12 */
     u8 pad_c[0x4];
-    struct btlCalcEffectNodeMatrixWork_tag * ptrC;  /* 1 */
-    s32 scale;  /* 6 */
-    s32 value;  /* 6 */
-    s32 valueB;  /* 6 */
-    s32 valueC;  /* 6 */
-    s32 valueD;  /* 6 */
-    s32 bufB;  /* 8 */
-    s32 valueE;  /* 9 */
-    s32 valueF;  /* 9 */
-    s32 drawScale;  /* 3 */
-    s32 valueG;  /* 3 */
-    s32 valueH;  /* 3 */
-    s32 valueI;  /* 3 */
-    s32 valueJ;  /* 3 */
-    s32 valueK;  /* 5 */
-    s32 valueL;  /* 5 */
-    s32 valueM;  /* 5 */
+    MATRIX *ptrC;  /* 1 */
+    union {
+        MATRIX transform;
+        struct {
+            s32 scale;  /* 6 */
+            s32 value;  /* 6 */
+            s32 valueB;  /* 6 */
+            s32 valueC;  /* 6 */
+            s32 valueD;  /* 6 */
+            s32 bufB;  /* 8 */
+            s32 valueE;  /* 9 */
+            s32 valueF;  /* 9 */
+        };
+    };
+    union {
+        MATRIX drawMatrix;
+        struct {
+            s32 drawScale;  /* 3 */
+            s32 valueG;  /* 3 */
+            s32 valueH;  /* 3 */
+            s32 valueI;  /* 3 */
+            s32 valueJ;  /* 3 */
+            s32 valueK;  /* 5 */
+            s32 valueL;  /* 5 */
+            s32 valueM;  /* 5 */
+        };
+    };
     u8 pad_54[0x4];
-    s32 sz;  /* 3 */
+    union {
+        s32 sz;  /* 3 */
+        u32 depth;
+    };
     u16 fade;  /* 5 */
     u16 valueO;  /* 2 */
-    u16 rotX;  /* 3 */
-    u16 rotY;  /* 2 */
-    u16 rotZ;  /* 2 */
-    u8 pad_66[0x2];
-    u16 x0;  /* 5 */
-    u16 y0;  /* 5 */
-    u16 z0;  /* 5 */
-    u8 pad_6e[0x2];
-    u16 x1;  /* 2 */
-    u16 y1;  /* 2 */
-    u16 z1;  /* 2 */
-    u8 pad_76[0x2];
-    u16 x2;  /* 1 */
-    u16 valueX;  /* 1 */
-    u16 valueY;  /* 1 */
-    u8 pad_7e[0x2];
-    u16 valueZ;  /* 1 */
-    u16 drawValueBG;  /* 1 */
-    u16 z3;  /* 1 */
-    u8 pad_86[0x2];
-    s32 bufG;  /* 4 */
-    s32 valueBC;  /* 3 */
-    s32 valueBD;  /* 2 */
-    s32 valueBE;  /* 2 */
+    union {
+        SVECTOR rotation;
+        struct {
+            u16 rotX;  /* 3 */
+            u16 rotY;  /* 2 */
+            u16 rotZ;  /* 2 */
+            u8 pad_66[0x2];
+        };
+    };
+    union {
+        SVECTOR points[4];
+        struct {
+            u16 x0;  /* 5 */
+            u16 y0;  /* 5 */
+            u16 z0;  /* 5 */
+            u8 pad_6e[0x2];
+            u16 x1;  /* 2 */
+            u16 y1;  /* 2 */
+            u16 z1;  /* 2 */
+            u8 pad_76[0x2];
+            u16 x2;  /* 1 */
+            u16 valueX;  /* 1 */
+            u16 valueY;  /* 1 */
+            u8 pad_7e[0x2];
+            u16 valueZ;  /* 1 */
+            u16 drawValueBG;  /* 1 */
+            u16 z3;  /* 1 */
+            u8 pad_86[0x2];
+        };
+    };
+    union {
+        s16 projectedXY[4][2];
+        s32 projectedWords[4];
+        struct {
+            s32 bufG;  /* 4 */
+            s32 valueBC;  /* 3 */
+            s32 valueBD;  /* 2 */
+            s32 valueBE;  /* 2 */
+        };
+    };
     u16 drawValueZ;  /* 1 */
     u16 valueBG;  /* 1 */
     u8 colorR;  /* 4 */
     u8 colorG;  /* 4 */
     u8 colorB;  /* 4 */
     u8 pad_9f[0x1];
-    s32 valueBK;  /* 1 */
-    s32 valueBL;  /* 1 */
+    union {
+        s32 clip[2];
+        struct {
+            s32 valueBK;  /* 1 */
+            s32 valueBL;  /* 1 */
+        };
+    };
     u16 count;  /* 8 */
     u16 valueBM;  /* 4 */
 } btlUpdateEffectsWork_t;  /* 0xac */

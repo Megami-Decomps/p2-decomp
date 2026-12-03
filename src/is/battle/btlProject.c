@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlOrder.h"
 #include "battle/btlProject.h"
 #include "casino/bngBingo.h"
@@ -29,6 +30,7 @@ typedef struct efcStripQuad_tag {
 } efcStripQuad_t;
 typedef union efcStripTexQuad_tag {
     efcUpdateSlotsWork_t draw;
+    POLY_FT4 poly;
     struct {
         u32 tag;
         struct {
@@ -421,7 +423,374 @@ INCLUDE_ASM(btlStartActEffect);
 INCLUDE_ASM(btlEffectPoolInit);
 INCLUDE_ASM(btlEffectInit);
 INCLUDE_ASM(btlEffectInitProc);
+
+#ifdef NON_MATCHING
+/* Register allocation and projection/update scheduling (842 words differ) */
+void btlEffectInitDraw(btlUpdateEffectsWork_t *work)
+{
+    btlUpdateEffectsWorkD_t *rec = work->rec;
+    btlUpdateEffectsWorkC_t *node = rec->buf;
+    efcStripLine_t *line;
+    efcStripTexQuad_t *textured;
+    POLY_F4 *flat;
+    void *page;
+    SVECTOR point;
+    VECTOR offset, transformed, translation;
+    MATRIX rotation;
+    GuVertexCV16 vertices[4];
+    s32 i;
+
+    work->ptrB = node;
+    while (node != NULL) {
+        s16 fade = rec->value;
+        s16 age;
+        s16 fadeIn;
+        s16 end;
+        s16 velX, velY, velZ;
+        s16 posY;
+        s16 rotVelX, rotVelY, rotVelZ;
+
+        work->fade = fade;
+        age = node->flagsB;
+        fadeIn = rec->valueC;
+        if (age < fadeIn) {
+            work->fade = (fade * rsin(age * 1024 / fadeIn)) >> 12;
+            rec = work->rec;
+            node = work->ptrB;
+        }
+        end = rec->valueC + rec->valueD;
+        work->valueO = end;
+        age = node->flagsB;
+        if (end < age) {
+            s16 elapsed = age - end;
+            s16 period = rec->period;
+            work->valueO = elapsed;
+            fade = work->fade;
+            work->fade = (fade * rsin(elapsed * 1024 / period + 1024)) >> 12;
+            rec = work->rec;
+            node = work->ptrB;
+        }
+        fade = work->fade;
+        work->colorR = (node->rgb.r * fade) >> 12;
+        work->colorB = (node->rgb.b * fade) >> 12;
+        work->colorG = (node->rgb.g * fade) >> 12;
+
+        if (rec->flags & 0x2000) {
+            work->y0 = node->posY >> 3;
+            work->z0 = node->posZ >> 3;
+            work->x0 = node->posX >> 3;
+            work->scale = 4096;
+            work->y1 = node->rotY >> 3;
+            work->value = 0;
+            work->valueB = 4096;
+            work->z1 = (s16)node->rotZ >> 3;
+            work->valueC = 0;
+            work->x1 = node->rotX >> 3;
+            work->valueD = 4096;
+            work->bufB = 0;
+            work->valueE = 0;
+            work->valueF = 0;
+            PushMatrix();
+            if (work->rec->ptr != NULL) {
+                gteSetPrimBlendProc(work->rec->ptr, &work->transform, &work->transform);
+            }
+            if (!(work->rec->flags & 0x4000)) {
+                gteSetPrimBlendProc(work->ptrC, &work->transform, &work->drawMatrix);
+            } else {
+                work->drawMatrix = work->transform;
+            }
+            gte_SetRotMatrix(&work->drawMatrix);
+            gte_SetTransMatrix(&work->drawMatrix);
+            for (i = 0; i != 2; i++) {
+                gte_ldv0(&work->points[i]);
+                if (!eflwPlayTimeaBranchEventValue) {
+                    gte_rtps();
+                } else {
+                    gteRtpsMap();
+                }
+                if (i == 0) {
+                    gte_stsz(&work->depth);
+                }
+                gte_stsxy(work->projectedXY[i]);
+            }
+            PopMatrix();
+            efcRecPool->alloc(&line, sizeof(*line));
+            btlGetScratchBufNopESet(line, (work->rec->flags >> 10) & 1);
+            line->vertex[0].xy.word = work->projectedWords[0];
+            line->vertex[1].xy.word = work->projectedWords[1];
+            line->vertex[0].rgb.r = work->colorR;
+            line->vertex[0].rgb.g = work->colorG;
+            line->vertex[0].rgb.b = work->colorB;
+            line->vertex[1].rgb.r = 0;
+            line->vertex[1].rgb.g = 0;
+            line->vertex[1].rgb.b = 0;
+            efcRecPool->alloc(&page, 8);
+            SetDrawTPage(page, 0, 1, 0);
+
+            node = work->ptrB;
+            rec = work->rec;
+            velX = node->velX;
+            velY = node->velY;
+            velZ = node->velZ;
+            posY = node->posY + velY;
+            node->prevXWord = node->posXYWord;
+            node->prevZWord = node->posZWord;
+            node->posX += velX;
+            node->posZ += velZ;
+            node->velX = velX + node->accX;
+            node->velZ = velZ + node->accZ;
+            node->posY = posY;
+            node->velY = velY + node->accY;
+            if ((rec->flags & 0x10) && posY > 0) {
+                node->posY = (s16)-posY / 2;
+                node->velY = (s16)-node->velY / 2;
+            }
+        } else {
+            s16 halfX = node->valueZ >> 1;
+            s16 halfY = node->valueBG >> 1;
+            s16 z = node->valueY;
+            s32 texFlags;
+
+            work->scale = 4096;
+            work->drawValueZ = halfX;
+            work->value = 0;
+            work->valueBG = halfY;
+            work->valueB = 4096;
+            work->x0 = -halfX;
+            work->valueC = 0;
+            work->x1 = halfX;
+            work->valueD = 4096;
+            work->x2 = -halfX;
+            work->valueZ = halfX;
+            work->bufB = 0;
+            work->y0 = -halfY;
+            work->valueX = halfY;
+            work->z0 = z;
+            work->y1 = -halfY;
+            work->drawValueBG = halfY;
+            work->z3 = z;
+            work->valueY = z;
+            work->z1 = z;
+            work->valueE = 0;
+            work->valueF = 0;
+            PushMatrix();
+            gteLoadRotMatrixProc(&work->ptrB->rotX, &work->scale);
+            node = work->ptrB;
+            work->valueE = node->posY >> 3;
+            translation.vx = node->posX >> 3;
+            work->valueF = node->posZ >> 3;
+            translation.vy = work->valueE;
+            translation.vz = work->valueF;
+            work->bufB = translation.vx;
+            if (work->rec->flags & 0x20) {
+                if (!eflwPlayTimeaBranchEventValue && (node->rotX != 0 || btlActCameraId == 0x15B)) {
+                    work->rotX = node->rotX;
+                    work->rotZ = node->rotZ;
+                    work->rotY = 0;
+                    offset.vz = -node->valueG;
+                    offset.vx = node->valueE;
+                    offset.vy = node->valueF;
+                    rotation.m[2][2] = 4096;
+                    rotation.m[0][0] = 4096;
+                    rotation.m[0][1] = 0;
+                    rotation.m[0][2] = 0;
+                    rotation.m[1][0] = 0;
+                    rotation.m[1][1] = 4096;
+                    rotation.m[1][2] = 0;
+                    rotation.m[2][0] = 0;
+                    rotation.m[2][1] = 0;
+                    rotation.t[0] = 0;
+                    rotation.t[1] = 0;
+                    rotation.t[2] = 0;
+                    gteLoadRotMatrixZYX(&work->rotation.vx, &rotation);
+                    ApplyMatrixLV(&rotation, &offset, &transformed);
+                    translation.vx += transformed.vx;
+                    translation.vy += transformed.vy;
+                    translation.vz += transformed.vz;
+                } else {
+                    work->rotX = 0;
+                    work->rotZ = node->rotZ;
+                    work->rotY = 0;
+                    gteLoadRotMatrix(&work->rotation, &rotation);
+                    ApplyMatrixLV(&rotation, &translation, &transformed);
+                    translation.vx = transformed.vx;
+                    translation.vy = transformed.vy;
+                    translation.vz = transformed.vz;
+                }
+            }
+            gte_SetRotMatrix(btlGetViewMatrix());
+            gte_SetTransMatrix(btlGetViewMatrix());
+            for (i = 0; i != 4; i++) {
+                if (!eflwPlayTimeaBranchEventValue) {
+                    point.vx = translation.vx + work->points[i].vx;
+                    point.vy = translation.vy + work->points[i].vy;
+                    point.vz = translation.vz + work->points[i].vz;
+                    gte_ldv0(&point);
+                    gte_rtps();
+                } else {
+                    point.vx = translation.vx + work->points[i].vx;
+                    point.vy = translation.vy + work->points[i].vy;
+                    point.vz = translation.vz + work->points[i].vz;
+                    gte_ldv0(&point);
+                    gteRtpsMap();
+                }
+                if (i == 0) {
+                    gte_stsz(&work->depth);
+                }
+                gte_stsxy(work->projectedXY[i]);
+            }
+            PopMatrix();
+            rec = work->rec;
+            texFlags = rec->flags;
+            if (texFlags & 4) {
+                s16 u = (rec->valueF % 128) * (1 << (2 - ((texFlags >> 8) & 3)));
+                s16 v;
+
+                work->count = u;
+                if (!((rec->valueF / 64) & 1) && eflwPlayTimeaBranchEventValue) {
+                    work->count = u + 128;
+                }
+                v = rec->flags3 % 256;
+                work->valueBM = v;
+                switch (rec->flags & 0xC0) {
+                case 0xC0:
+                    work->count += (s16)rec->speed * (work->ptrB->flags & 1);
+                    work->valueBM = v + (s16)rec->valueG * ((work->ptrB->flagsB >> 1) & 1);
+                    break;
+                case 0x80:
+                    work->count += (s16)rec->speed * (work->ptrB->flagsB & 1);
+                    work->valueBM = v + (s16)rec->valueG * ((work->ptrB->flagsB >> 1) & 1);
+                    break;
+                case 0x40:
+                    for (i = 0; i != 2; i++) {
+                        drawCmdSetSemiTransProc(&work->projectedWords[i]);
+                        gte_nclip();
+                        gte_stopz(&work->clip[i]);
+                    }
+                    if (work->clip[0] > 0 || work->clip[1] > 0) {
+                        work->count += work->rec->speed;
+                    }
+                    break;
+                }
+                efcRecPool->alloc(&textured, sizeof(textured->poly));
+                textured->vertex[0].rgb.r = 9;
+                textured->vertex[0].xy.bytes[0] = 0x2C;
+                btlGetScratchBufNopESet(textured, (work->rec->flags >> 10) & 1);
+                textured->vertex[0].xy.word = work->projectedWords[0];
+                textured->vertex[1].xy.word = work->projectedWords[1];
+                textured->vertex[2].xy.word = work->projectedWords[2];
+                textured->vertex[3].xy.word = work->projectedWords[3];
+                textured->poly.r0 = work->colorR;
+                textured->poly.g0 = work->colorG;
+                textured->poly.b0 = work->colorB;
+                rec = work->rec;
+                textured->poly.tpage = btlGetScratchBufPreNopGet((rec->flags >> 8) & 3, (rec->flags >> 11) & 3, rec->valueF, rec->flags3);
+                rec = work->rec;
+                textured->poly.clut = btlGetWorkMemNopGet(rec->valueI, rec->valueJ);
+                textured->poly.u0 = textured->poly.u2 = work->count;
+                textured->poly.u1 = textured->poly.u3 = work->count + work->rec->speed - 1;
+                textured->poly.v0 = textured->poly.v1 = work->valueBM;
+                textured->poly.v2 = textured->poly.v3 = work->valueBM + work->rec->valueG - 1;
+                if (!eflwPlayTimeaBranchEventValue) {
+                    itemGetPersonaStockMaxPreNopDrawB(&textured->poly, work->sz / 4 + 256);
+                } else {
+                    efcFieldLoadFileDraw(&textured->poly, work->sz / 4 + 256);
+                }
+            } else {
+                union {
+                    POLY_F4 prim;
+                    struct {
+                        u32 tag;
+                        CVECTOR rgb;
+                        efcStripXY_t xy[4];
+                    } packet;
+                } *quad;
+                u32 color;
+                s32 r, g, b;
+                efcRecPool->alloc(&quad, sizeof(*quad));
+                quad->packet.rgb.r = 5;
+                quad->packet.xy[0].bytes[0] = 0x28;
+                btlGetScratchBufNopESet(quad, (work->rec->flags >> 10) & 1);
+                quad->packet.xy[0].word = work->projectedWords[0];
+                quad->packet.xy[1].word = work->projectedWords[1];
+                quad->packet.xy[2].word = work->projectedWords[2];
+                quad->packet.xy[3].word = work->projectedWords[3];
+                flat = &quad->prim;
+                flat->r0 = work->colorR;
+                flat->g0 = work->colorG;
+                flat->b0 = work->colorB;
+                r = flat->r0 * 2;
+                g = flat->g0 * 2;
+                b = flat->b0 * 2;
+                r = r < 255 ? r : 255;
+                g = g < 255 ? g : 255;
+                b = b < 255 ? b : 255;
+                color = (u8)r | ((u8)g << 8) | ((u8)b << 16);
+                if (color != 0) {
+                    color |= 0xFF000000;
+                }
+                vertices[0].x = flat->x0;
+                vertices[0].y = flat->y0;
+                vertices[0].color = color;
+                vertices[1].x = flat->x1;
+                vertices[3].color = color;
+                vertices[1].y = flat->y1;
+                vertices[2].color = color;
+                vertices[2].x = flat->x2;
+                vertices[1].color = color;
+                vertices[2].y = flat->y2;
+                vertices[3].x = flat->x3;
+                vertices[3].z = 0;
+                vertices[3].y = flat->y3;
+                vertices[2].z = 0;
+                vertices[1].z = 0;
+                vertices[0].z = 0;
+                drawCmdCreatePolyG4(work->sz / 4 + 256, vertices);
+                efcRecPool->alloc(&page, 8);
+                SetDrawTPage(page, 0, 1, 0);
+            }
+
+            rec = work->rec;
+            node = work->ptrB;
+            velX = node->velX;
+            velY = node->velY;
+            velZ = node->velZ;
+            rotVelX = node->rotVelX;
+            rotVelY = node->rotVelY;
+            rotVelZ = node->rotVelZ;
+            posY = node->posY + velY;
+            node->posX += velX;
+            node->posZ += velZ;
+            node->velX = velX + node->accX;
+            node->velZ = velZ + node->accZ;
+            node->rotX += rotVelX;
+            node->rotY += rotVelY;
+            node->rotZ += rotVelZ;
+            node->rotVelX = rotVelX + node->rotAccX;
+            node->rotVelY = rotVelY + node->rotAccY;
+            node->rotVelZ = rotVelZ + node->rotAccZ;
+            node->posY = posY;
+            node->velY = velY + node->accY;
+            if ((rec->flags & 0x10) && posY > 0) {
+                s16 bouncedY = -posY;
+                s16 bouncedVelY = -node->velY;
+                node->posY = bouncedY;
+                node->velY = bouncedVelY;
+                node->posY = (bouncedY * rec->valueB) >> 12;
+                work->ptrB = node->next;
+                node->velY = (bouncedVelY * rec->valueB) >> 12;
+                node = work->ptrB;
+                continue;
+            }
+        }
+        node = node->next;
+        work->ptrB = node;
+    }
+}
+#else
 INCLUDE_ASM(btlEffectInitDraw);
+#endif
+
 INCLUDE_ASM(efcRecPoolInitInit);
 INCLUDE_ASM(efcRecPoolInit);
 INCLUDE_ASM(btlInitEffectPools);
