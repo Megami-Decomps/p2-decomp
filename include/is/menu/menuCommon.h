@@ -185,7 +185,7 @@ s32 menuDrawHelpBar(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32 a7, u
 void mmpAnalyzeDrawBattleHelpDraw(s32 *a1, s32 a2, s32 a3, char *a4, u32 a5);
 void menuDrawHelpBarArg24(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32 a7);
 void menuDrawHelpBarPlain(s32 *a1, s32 a2, s32 a3, char *a4);
-void menuDrawStripedBox(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
+u32 menuDrawStripedBox(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
 u32 menuDialogDrawBoxBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
 u32 menuDrawBoxBg(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index);
 u32 menuDrawPanelBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index2);

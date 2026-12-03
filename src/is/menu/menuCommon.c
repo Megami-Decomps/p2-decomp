@@ -4,17 +4,20 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcRagnarok.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
@@ -2898,7 +2901,106 @@ u32 menuDialogDrawBoxBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a
 INCLUDE_ASM(menuDialogDrawBoxBg);
 #endif
 
+#ifdef NON_MATCHING
+/* 148 vs 150 words: striped dispatch, saved registers, and quad/line store scheduling */
+u32 menuDrawBoxBg(u32 layer, s32 x, s32 y, s32 width, s32 height, s32 opacity, s32 style)
+{
+    struct {
+        GuVertexCV16 vertices[4];
+        s32 height;
+        u32 layer;
+    } box;
+    GuVertexCV16 *line;
+    s32 h, w, left, top;
+    s32 quadRight, right, bottom, borderTop, borderLeft, borderRight;
+    GuVertexCV16 *quad = box.vertices;
+    u32 colorA, colorB;
+    const u32 *colors;
+
+    box.layer = layer;
+    if (style == 3 || style == 4) {
+        menuDrawStripedBox(layer, x, y, width, height, opacity, style - 3);
+        return menuBoxBgColor | 0xFF000000;
+    }
+    h = (s16)height;
+    box.height = h;
+    w = (s16)width;
+    left = (s16)x;
+    top = (s16)y;
+    bottom = (s16)(top + h);
+    quadRight = (s16)((u32)left + w);
+    line = menuLineRec;
+    borderTop = (s16)(top - 1);
+    borderLeft = (s16)(left - 1);
+    quad[3].x = quadRight;
+    quad[0].color = 0xFF000000;
+    quad[1].color = 0xFF000000;
+    quad[2].color = 0xFF000000;
+    quad[3].color = 0xFF000000;
+    quad[0].x = left;
+    quad[0].y = bottom;
+    quad[0].z = 0;
+    quad[1].x = left;
+    quad[1].y = top;
+    quad[1].z = 0;
+    quad[2].x = quadRight;
+    quad[2].y = bottom;
+    quad[2].z = 0;
+    quad[3].y = top;
+    quad[3].z = 0;
+    right = (s16)(left + w);
+    drawCmdCreatePolyG4(box.layer, quad);
+
+    colors = ttlLogoColorTable[style];
+    colorA = colors[0] | 0xFF000000;
+    colorB = colors[1] | 0xFF000000;
+    borderRight = (s16)(right + 1);
+    menuLineRec[0].color = colorA;
+    line[0].x = borderLeft;
+    line[0].y = borderTop;
+    line[1].color = colorB;
+    line[1].x = borderRight;
+    line[1].y = borderTop;
+    line[0].z = 0;
+    line[1].z = 0;
+    drawCmdCreateLineG2(box.layer, line);
+
+    menuLineRec[0].color = colorA;
+    top = (s16)(top + box.height);
+    line[1].x = borderRight;
+    line[0].x = borderLeft;
+    line[0].y = top;
+    line[1].color = colorB;
+    line[1].y = top;
+    top = (s16)(top + 1);
+    line[0].z = 0;
+    line[1].z = 0;
+    drawCmdCreateLineG2(box.layer, line);
+
+    menuLineRec[0].color = colorA;
+    line[0].x = borderLeft;
+    line[1].x = borderLeft;
+    line[0].y = borderTop;
+    line[1].y = top;
+    line[0].z = 0;
+    line[1].z = 0;
+    line[1].color = colorA;
+    drawCmdCreateLineG2(box.layer, line);
+
+    menuLineRec[0].color = colorB;
+    line[0].y = borderTop;
+    line[1].color = colorB;
+    line[0].x = right;
+    line[1].y = top;
+    line[1].x = right;
+    line[0].z = 0;
+    line[1].z = 0;
+    drawCmdCreateLineG2(box.layer, line);
+    return menuDialogDrawBoxBgValueB[0];
+}
+#else
 INCLUDE_ASM(menuDrawBoxBg);
+#endif
 
 u32 menuDrawPanelBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index2)
 {
