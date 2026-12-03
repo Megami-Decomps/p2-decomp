@@ -68,7 +68,7 @@ void sndLoadBtlBanks(void);
 void sndFreeFieldBank(void);
 void sndFreeSubBanks(void);
 void sndFreeSubBank(void);
-void sndLoadEventBanks(u16 eventId);
+void sndLoadEventBanks(s16 eventId);
 s32 sndRequestEventSound(s32 id, s32 vol);
 void sndPlayEventSoundVol(s32 id, s32 vol);
 void sndPlayEventSound(s32 id);

@@ -1381,7 +1381,7 @@ void sndFreeSubBank(void)
 
 #ifdef NON_MATCHING
 /* 174 of 190 words differ: retest */
-void sndLoadEventBanks(u16 eventId)
+void sndLoadEventBanks(s16 eventId)
 {
     u32 size;
     void *pack;
@@ -1422,7 +1422,7 @@ void sndLoadEventBanks(u16 eventId)
     p = &sndEventBankList[2];
     n = 0;
     do {
-        if (id != eventId) {
+        if (id != (u16)eventId) {
             goto next;
         }
         for (i = 0; i < 32; i++) {
