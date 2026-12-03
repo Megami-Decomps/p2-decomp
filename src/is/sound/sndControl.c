@@ -23,6 +23,24 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 sndFadeReadVoiceLevel(u32 voices, s32 *volume)
+{
+    s32 bit = 0;
+    s32 level;
+    s32 levelR;
+
+    do {
+        if (voices & (1U << bit)) {
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            sceSsVoiceGetLevel(bit, &level, &levelR);
+            sceKernelSignalSema(sndSema, 1);
+            *volume = level;
+            break;
+        }
+    } while (++bit != 32);
+    return *volume;
+}
+
 static inline s32 sndFadeHasKey(s32 key)
 {
     sndSeFade_t *scan = sndSeFadeList;
@@ -698,7 +716,7 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 139 real diffs: fade scan bounds, saved registers and scaling/exit scheduling */
+/* 73 real diffs: scan end materialization, saved registers and scaling/exit scheduling */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
     s32 key = (slot << 8) + note;
@@ -709,10 +727,7 @@ s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
     s32 checkNote;
     u32 voice;
     u32 voices;
-    s32 bit;
     s32 cur;
-    s32 level;
-    s32 levelR;
     s32 scaled;
     s32 scaledTarget;
     s32 volume;
@@ -763,28 +778,15 @@ haveBank:
         goto failed;
     }
 
+    memset(fade, 0, sizeof(*fade));
     voice = 0;
     if (!baseSlot) {
         voice = sndFadeNonzeroVoiceBank(slot);
     }
-    memset(fade, 0, sizeof(*fade));
     sceKernelWaitSemaCB(sndSema, 1, NULL);
     voices = sceSsGetVoice(voice, key);
-    bit = 0;
     sceKernelSignalSema(sndSema, 1);
-    do {
-        if (voices & (1U << bit)) {
-            sceKernelWaitSemaCB(sndSema, 1, NULL);
-            sceSsVoiceGetLevel(bit, &level, &levelR);
-            sceKernelSignalSema(sndSema, 1);
-            fade->vol = level;
-            cur = level;
-            goto gotLevel;
-        }
-    } while (++bit != 32);
-    cur = fade->vol;
-
-gotLevel:
+    cur = sndFadeReadVoiceLevel(voices, &fade->vol);
     scaled = 0;
     if (sysGetConfig(3)) {
         if (cur) {
@@ -809,16 +811,22 @@ gotLevel:
     fade->target = scaledTarget;
     fade->bank = slot;
     fade->note = note;
-    if (cur != scaledTarget) {
-        if (cur < scaledTarget) {
-            result = 1;
-            fade->step = (scaledTarget - cur) / frames;
-            goto done;
-        }
-        result = 1;
-        fade->step = -((cur - scaledTarget) / frames);
-        goto done;
+    if (cur == scaledTarget) {
+        goto stopVoice;
     }
+    if (cur < scaledTarget) {
+        goto rising;
+    }
+    result = 1;
+    fade->step = -((cur - scaledTarget) / frames);
+    goto done;
+
+rising:
+    result = 1;
+    fade->step = (scaledTarget - cur) / frames;
+    goto done;
+
+stopVoice:
     if (moved) {
         note -= 256;
         slot = 1;
