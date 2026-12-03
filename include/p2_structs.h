@@ -491,6 +491,18 @@ typedef struct dbgMenuWork_tag {
     s32 frame;
     s32 frames;
 } dbgMenuWork_t;  /* 0x8 */
+typedef struct dbgMenuActive_tag {
+    s32 active;
+    s32 selection;
+    s32 value;
+    s32 fileIndex;
+    s32 animIndex;
+    s32 spriteIndex;
+} dbgMenuActive_t;
+typedef union dbgCharViewSpriteSetup_tag {
+    s32 pos[8];
+    u32 attr[8];
+} dbgCharViewSpriteSetup_t;
 #ifndef P2_EP
 #endif
 typedef struct btlUpdateQuoteWork_tag {

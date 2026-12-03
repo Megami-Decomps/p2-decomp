@@ -1017,7 +1017,7 @@ selectItem:
         sysSetPadFlag(0);
         sysCallbackRemove(ttlDraw);
         movTestInit();
-        dbgMenuActive[0] = 1;
+        dbgMenuActive.active = 1;
         do {
             sysWaitFrame(0);
         } while (movTestMenuUpdate());

@@ -223,7 +223,7 @@ extern void *cmbGetItemScripts[3];
 extern void *cmbItemFullScripts[3];
 extern s16 fldMapTextureBnpTable[32];
 extern cmbMapFile_t cmbMapFileTable[46];
-extern s64 cmbBankFiles[];
+extern s16 cmbBankFiles[][4];
 extern s16 cmbCharaFuncTable[1812];
 extern u32 cmbEffectSprAttr;
 extern s32 cmbEffectSprPos;

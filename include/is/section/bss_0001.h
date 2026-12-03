@@ -500,7 +500,7 @@ extern s32 btlCmdMenuCursorWork[9];
 extern u8 comCmdIndex[4];
 extern u8 btlDrawTargetInfoEndB[12];
 extern s32 btlCmdMenuFormationUpdateValueB;
-extern s32 dbgMenuActive[1];
+extern dbgMenuActive_t dbgMenuActive;
 extern s32 D_08E551EC[9];
 extern s32 sndInitWorkUnreadB;
 extern s32 sndInitUnread;

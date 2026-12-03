@@ -1,9 +1,11 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
+#include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -283,7 +285,217 @@ INCLUDE_ASM(dbgLoadMenuPicture);
 INCLUDE_ASM(dbgMenuInit);
 INCLUDE_ASM(drawLoadPictureFileRetry);
 INCLUDE_ASM(dbgBgmVoiceUpdate);
+static inline __attribute__((always_inline)) void dbgCharViewDrawHex(char *text, u32 value, f32 x, f32 y)
+{
+    text[0] = (value >> 8) & 0xf;
+    if (text[0] < 10) {
+        text[0] += '0';
+    } else {
+        text[0] += 'A' - 10;
+    }
+    text[1] = (value >> 4) & 0xf;
+    if (text[1] < 10) {
+        text[1] += '0';
+    } else {
+        text[1] += 'A' - 10;
+    }
+    text[2] = value & 0xf;
+    if (text[2] < 10) {
+        text[2] += '0';
+    } else {
+        text[2] += 'A' - 10;
+    }
+    text[3] = '\0';
+    dbgEventBgDrawText(text, x, y);
+}
+
+#ifdef NON_MATCHING
+/* glyph and load loop scheduling, register allocation, block layout, literal pools (2384 positional words differ; 2321 vs 2401 words) */
+void dbgCharViewUpdate(void)
+{
+    char text[4];
+    s32 state = dbgCharViewFlag;
+    s32 step;
+    s32 limit;
+    s32 i;
+    s32 index;
+    u32 picture;
+    s16 **banks;
+    char **data;
+    s16 *sprites;
+    u32 *cluts;
+
+    if (state == 0) {
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgMenuValue = 1;
+            dbgCharViewFlag = 1;
+        } else if (sysPadCheckTrigger(0x4000)) {
+            dbgMenuActive.active = 0;
+            sysMemFree(sprPool);
+            for (i = 0; i < 32; i++) {
+                sysMemFree(dbgCharViewBufs_1[i]);
+                sysMemFree(dbgCharViewBufs_0[i]);
+                picture = dbgCharViewClutTable[i];
+                if (picture != 0) {
+                    drawFreePicture(picture);
+                }
+            }
+        } else if (sysPadCheckTriggerBits(0x10)) {
+            if (--dbgMenuState < 0) {
+                dbgMenuState = 2;
+            }
+        } else if (sysPadCheckTriggerBits(0x40)) {
+            if (++dbgMenuState >= 3) {
+                dbgMenuState = 0;
+            }
+        }
+        dbgEventBgDrawText("DNG SPR  ", 204.0f, 116.0f);
+        dbgEventBgDrawText("EVT SPR  ", 204.0f, 124.0f);
+        dbgEventBgDrawText("DVL SPR  ", 204.0f, 132.0f);
+        dbgEventBgDrawText(">", 196.0f, 116 + dbgMenuState * 8);
+        return;
+    }
+    if (state == 1) {
+        step = sysPadCheckHeld(0x200) ? 16 : 1;
+        limit = state;
+        if (dbgMenuState == 1) {
+            limit = 455;
+        } else if (dbgMenuState == 2) {
+            limit = 255;
+        } else if (dbgMenuState == 0) {
+            limit = 406;
+        }
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgCharViewCount = 0;
+            if (dbgMenuState == 1) {
+                fileBnpStartLoad(7000, sysFileTable[dbgMenuActive.fileIndex], dbgCharViewLoadEntry);
+            } else if (dbgMenuState == 2) {
+                fileBnpStartLoad(1010, &dbgCharViewFuncTable[dbgMenuActive.fileIndex * 4], dbgCharViewLoadEntry);
+            } else if (dbgMenuState == 0) {
+                fileBnpStartLoad(7001, cmbBankFiles[dbgMenuActive.fileIndex], dbgCharViewLoadEntry);
+            }
+            fileBnpLoadWait();
+            dbgCharViewState = 0;
+            dbgMenuActive.spriteIndex = 0;
+            banks = dbgCharViewBufs_1;
+            data = dbgCharViewBufs_0;
+            sprites = dbgCharViewUpdateBufB;
+            cluts = dbgCharViewClutTable;
+            for (i = 0; i < (u32)dbgCharViewCount; i++, banks++, data++, sprites++, cluts++) {
+                index = cmbCreateSprObj(D_08CE35C8.pos, D_08CE35C8.attr, *banks, *data);
+                *sprites = index;
+                if (dbgCharViewCount == 1 || i == dbgMenuActive.spriteIndex) {
+                    fldCharaSprPool->obj[index].x = 240;
+                } else {
+                    fldCharaSprPool->obj[index].x = 400;
+                }
+                fldCharaSprPool->obj[*sprites].y = 136;
+                fldCharaSprPool->obj[*sprites].scale = 4096;
+                fldCharaSprPool->obj[*sprites].slot = *cluts;
+                sprObjSetAnim(*sprites, dbgMenuActive.animIndex, 0);
+            }
+            dbgCharViewFlag = 2;
+        } else if (sysPadCheckTrigger(0x4000)) {
+            dbgCharViewFlag = 0;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            dbgMenuActive.fileIndex -= step;
+            if (dbgMenuActive.fileIndex <= 0) {
+                dbgMenuActive.fileIndex = limit - 1;
+            }
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            dbgMenuActive.fileIndex += step;
+            if (dbgMenuActive.fileIndex > limit - 1) {
+                dbgMenuActive.fileIndex = 1;
+            }
+        }
+        dbgEventBgDrawText("NO       ", 204.0f, 116.0f);
+        dbgEventBgDrawText("<", 220.0f, 132.0f);
+        dbgCharViewDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
+        dbgEventBgDrawText(">", 252.0f, 132.0f);
+        return;
+    }
+
+    if (sysPadCheckTrigger(0x4000)) {
+        dbgCharViewFlag = 1;
+        sprites = dbgCharViewUpdateBufB;
+        cluts = dbgCharViewClutTable;
+        for (i = 0; i < (u32)dbgCharViewCount; i++, sprites++, cluts++) {
+            sprObjFree(*sprites);
+            picture = *cluts;
+            if (picture != 0) {
+                drawFreePicture(picture);
+                *cluts = 0;
+            }
+        }
+    } else {
+        if (sysPadCheckTriggerBits(0x80) && dbgCharViewState == 0) {
+            if (--dbgMenuActive.animIndex < 0) {
+                dbgMenuActive.animIndex = 127;
+            }
+            goto rebuild;
+        }
+        if (sysPadCheckTriggerBits(0x20) && dbgCharViewState == 0) {
+            if (++dbgMenuActive.animIndex >= 128) {
+                dbgMenuActive.animIndex = 0;
+            }
+        rebuild:
+            banks = dbgCharViewBufs_1;
+            data = dbgCharViewBufs_0;
+            sprites = dbgCharViewUpdateBufB;
+            cluts = dbgCharViewClutTable;
+            for (i = 0; i < (u32)dbgCharViewCount; i++, banks++, data++, sprites++, cluts++) {
+                sprObjFree(*sprites);
+                *sprites = cmbCreateSprObj(D_08CE35C8.pos, D_08CE35C8.attr, *banks, *data);
+                fldCharaSprPool->obj[*sprites].scale = 4096;
+                fldCharaSprPool->obj[*sprites].slot = *cluts;
+                sprObjSetAnim(*sprites, dbgMenuActive.animIndex, 0);
+            }
+        } else if (sysPadCheckTriggerBits(0x10)) {
+            if (--dbgMenuActive.spriteIndex < 0) {
+                dbgMenuActive.spriteIndex = dbgCharViewCount - 1;
+            }
+        } else if (sysPadCheckTriggerBits(0x40)) {
+            if ((u32)++dbgMenuActive.spriteIndex > (u32)(dbgCharViewCount - 1)) {
+                dbgMenuActive.spriteIndex = 0;
+            }
+        } else if (sysPadCheckTrigger(0x1000)) {
+            dbgCharViewState = dbgCharViewState == 0;
+        } else if (sysPadCheckTrigger(0x8000)) {
+            sndThreadBgmNop(1, 0, 0, 480, 272);
+            dbgCharViewMode = 2;
+        } else if (sysPadCheckTrigger(0x200) && dbgCharViewState != 0) {
+            dbgCharViewState = 2;
+        }
+    }
+    if (dbgCharViewCount == 1) {
+        fldCharaSprPool->obj[dbgCharViewUpdateBufB[0]].x = 240;
+        fldCharaSprPool->obj[dbgCharViewUpdateBufB[0]].y = 136;
+    } else {
+        for (i = 0; i < dbgCharViewCount; i++) {
+            index = dbgCharViewUpdateBufB[i];
+            if (i != dbgMenuActive.spriteIndex) {
+                fldCharaSprPool->obj[index].x = 400;
+            } else {
+                fldCharaSprPool->obj[index].x = 240;
+            }
+            fldCharaSprPool->obj[dbgCharViewUpdateBufB[i]].y = 136;
+        }
+    }
+    dbgCharViewDrawHex(text, dbgMenuActive.fileIndex, 164.0f, 8.0f);
+    dbgCharViewDrawHex(text, dbgMenuActive.animIndex, 228.0f, 8.0f);
+    dbgCharViewDrawHex(text, dbgMenuActive.spriteIndex, 228.0f, 16.0f);
+    dbgCharViewDrawHex(text, fldCharaSprPool->obj[dbgCharViewUpdateBufB[dbgMenuActive.spriteIndex]].counter, 228.0f, 24.0f);
+    if (dbgCharViewState == 0) {
+        sprPoolUpdateObjs();
+    } else if (dbgCharViewState == 2) {
+        sprPoolUpdateObjs();
+        dbgCharViewState = 1;
+    }
+    cmbDrawSprObjs();
+}
+#else
 INCLUDE_ASM(dbgCharViewUpdate);
+#endif
 
 #ifdef NON_MATCHING
 /* Glyph-loop layout and regalloc/scheduling differ; float pool is external (2766 positional words off; 2824 vs 2757 words). */
@@ -311,7 +523,7 @@ void dbgDungeonViewUpdate(void)
             dbgDungeonViewUpdateFlagB = 1;
             sysWaitFrame(0);
         } else if (sysPadCheckTrigger(0x4000)) {
-            dbgMenuActive[0] = 0;
+            dbgMenuActive.active = 0;
         } else if (sysPadCheckTriggerBits(0x80)) {
             dbgMenuValue--;
         } else if (sysPadCheckTriggerBits(0x20)) {
@@ -558,7 +770,7 @@ selectType:
         dbgEventBgUpdateValueB = 1;
         dbgMenuValue = 0;
     } else if (sysPadCheckTrigger(0x4000)) {
-        dbgMenuActive[0] = 0;
+        dbgMenuActive.active = 0;
     } else if (sysPadCheckTriggerBits(0x10)) {
         dbgEventBgLoaded--;
     } else if (sysPadCheckTriggerBits(0x40)) {
