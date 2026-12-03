@@ -196,7 +196,7 @@ INCLUDE_DATA(lit_F45_08c1193c);
 INCLUDE_DATA(lit_F255_08c11940);
 
 #ifdef NON_MATCHING
-/* 59 of 168 words differ: 59 off: float literal relocs (lit_F* vs .rodata.cst4, needs data unit) plus loop head: ours hoists mtc1 zero out of the search loop, retail keeps it per iteration; for/while/goto-found tried; untested goto-loop in tmp/; y before speedY in source fixes store order */
+/* 20 real diffs: loop-entry zero hoisting and duplicated Y/vertical-speed store scheduling; 26 float relocations differ */
 void ttlAddParticle(s32 a1, s32 a2)
 {
     ttlAddParticleWork_t *p = ttlWork->particles;
@@ -216,8 +216,8 @@ void ttlAddParticle(s32 a1, s32 a2)
     p->speedY = 0.32f;
     p->speed = (f32)ttlRandBelow(64) - 32.0f;
     p->accelY = (f32)(ttlRandBelow(160) + 1) / 1000.0f;
-    p->scale = 2500;
     p->fade = (f32)(ttlRandBelow(153) + 102) / 24.0f;
+    p->scale = 2500;
     p->scaleStep = ttlRandBelow(120) + 120;
     if ((s32)p->speed) {
         p->speed = p->speed / 45.0f;
