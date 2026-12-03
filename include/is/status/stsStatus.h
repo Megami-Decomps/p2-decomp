@@ -8,7 +8,7 @@ void stsSetupStatusObjsCore(u8 unit, s8 kind);
 void stsDrawStatusResist(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
 void stsDrawStatusResistNop(void);
 void stsDrawStatusBasicPreNop(void);
-s32 stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32 alpha);
+void stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32 alpha);
 s32 stsDrawStatusCardFullAlpha(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
 void stsDrawStatusCardFull(u32 layer, s32 x, s32 y, u8 unit, s8 kind);
 s32 stsDrawStatusCardAlpha(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
