@@ -157,8 +157,6 @@ void shopSetsumeiUpdate()
 
 INCLUDE_ASM(shopDrawOneTimeList);
 
-#ifdef NON_MATCHING
-/* 6 of 51 words differ: 6 words, same as shopFeeRunState/fclPersonaStockRunState: retail inner update tail reuses the ==7 load (move v0,v1), ours reloads */
 s32 shopBuyOneRunState(void)
 {
     if (shopBuyOneCurState != shopBuyOneState) {
@@ -173,9 +171,6 @@ s32 shopBuyOneRunState(void)
     }
     return shopBuyOneStateTable[shopBuyOneCurState].update(0);
 }
-#else
-INCLUDE_ASM(shopBuyOneRunState);
-#endif
 
 INCLUDE_ASM(shopBuyOneStartInit);
 
