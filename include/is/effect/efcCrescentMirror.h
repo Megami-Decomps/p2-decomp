@@ -15,7 +15,7 @@ s32 efcCrescentMirrorInitModel(efcCrescentMirrorModel_t *a1);
 s32 efcCrescentMirrorUpdateModel(efcCrescentMirrorModel_t *a1);
 s32 efcCrescentMirrorInitMirror(efcCrescentMirrorMirror_t *a1);
 s32 efcCrescentMirrorUpdateMirror(s16 *a1);
-s32 efcCrescentMirrorUpdateShardSlow(s16 *a1);
+s32 efcCrescentMirrorUpdateShardSlow(efcMirrorShardSlow_t *a1);
 s32 efcCrescentMirrorUpdateShardFast(s16 *a1);
 s32 efcSkillCrescentMirror(efcSys_t *);
 s32 efcCrescentMirrorInitShard(efcCrescentMirrorShard_t *);
