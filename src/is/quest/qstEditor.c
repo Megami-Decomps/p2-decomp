@@ -2388,7 +2388,7 @@ void qstMsgInputInit(void)
 }
 
 #ifdef NON_MATCHING
-/* 514 words differ (765 vs 771 total): block layout, register allocation and scheduling of inline text copies */
+/* 470 of 771 positional words differ: remaining inline-copy and loop layout, scheduling, and register allocation */
 void qstMsgInputUpdate(void)
 {
     qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
@@ -2398,7 +2398,53 @@ void qstMsgInputUpdate(void)
     if (qstButtonCursor == 0) {
         u8 *message;
 
-        if (qstPrevScreen == 11 && npc->msgType == 0) {
+        if (qstPrevScreen == 11) {
+            if (npc->msgType == 0) {
+                goto parse_existing;
+            }
+        }
+        {
+            s32 category;
+            s32 nameIndex;
+            s32 pictureId;
+
+            message = npc->message;
+            memset(work1411E8Ptr->qstGetSpeakerBufBuf, 0xFF, 0x100);
+            memset(message, 0xFF, 0x100);
+            memset(qstMsgBody, 0xFF, 0x100);
+            pictureId = npc->picture;
+            if (qstPrevScreen != 11) {
+                pictureId = qstPickedPictureId;
+            }
+            if (qstFindPicture(pictureId, &category, &nameIndex)) {
+                const u8 *name;
+                s32 i;
+
+                switch (category) {
+                case 1:
+                    name = qstNameListDemon[nameIndex];
+                    break;
+                case 2:
+                    name = qstNameListOther[nameIndex];
+                    break;
+                case 0:
+                    name = qstNameListHuman[nameIndex];
+                    break;
+                default:
+                    goto save_buffers;
+                }
+                for (i = 0; i < 0x100; i++, name++) {
+                    u8 ch = name[0];
+                    if (ch == 0xFF && name[1] == ch)
+                        break;
+                    work1411E8Ptr->qstGetSpeakerBufBuf[i] = ch;
+                }
+            }
+        }
+        goto save_buffers;
+
+parse_existing:
+        {
             const u8 *glyph;
             s32 i;
 
@@ -2420,42 +2466,8 @@ void qstMsgInputUpdate(void)
             }
             message = npc->message;
             memcpy(qstMsgBody, message + i, 0x100 - i);
-        } else {
-            s32 category;
-            s32 nameIndex;
-            s32 pictureId;
-
-            message = npc->message;
-            memset(work1411E8Ptr->qstGetSpeakerBufBuf, 0xFF, 0x100);
-            memset(message, 0xFF, 0x100);
-            memset(qstMsgBody, 0xFF, 0x100);
-            pictureId = qstPrevScreen == 11 ? npc->picture : qstPickedPictureId;
-            if (qstFindPicture(pictureId, &category, &nameIndex)) {
-                const u8 *name = NULL;
-                s32 i;
-
-                switch (category) {
-                case 1:
-                    name = qstNameListDemon[nameIndex];
-                    break;
-                case 2:
-                    name = qstNameListOther[nameIndex];
-                    break;
-                case 0:
-                    name = qstNameListHuman[nameIndex];
-                    break;
-                }
-                if (name != NULL) {
-                    for (i = 0; i < 0x100; i++, name++) {
-                        u8 ch = name[0];
-                        if (ch == 0xFF && name[1] == ch)
-                            break;
-                        work1411E8Ptr->qstGetSpeakerBufBuf[i] = ch;
-                    }
-                }
-            }
         }
-
+save_buffers:
         memset(qstMsgInputSaveBuf, -1, 0x100);
         memset(qstMsgInputUpdateBuf, -1, 0x100);
         memcpy(qstMsgInputSaveBuf, work1411E8Ptr->qstGetSpeakerBufBuf, 0x100);

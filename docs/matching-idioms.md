@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| duplicated `lui` and a saved comparison constant | Put an existing-message parse behind a cold label reached by nested screen/type guards. This kept the second screen-address `lui` and reused the saved screen constant in the hot message initialization; a combined if/else reused the first address instead. | qstMsgInputUpdate |
 | `lh` rather than `lhu` before a truncated coordinate add | Pass the signed halfword coordinate to a word-parameter inline helper and narrow the helper's result. Narrowing the same arithmetic directly at the field use let GCC load the input unsigned instead. | bjDrawCard |
 | `bne` operand order at the end of a counted clear | After guarding for a positive limit, use an unsigned counter in the `do ... while (++i != (u32)count)` test. This swapped the counter and limit registers without changing the signed guard or the pointer walk. | efcInitWorkPool |
 | `addu` offset-first in an array loop | Put `work->particles + i` in a small inline accessor taking the index and owning record separately. This kept the array access typed and ordered the strength-reduced index before the member base in `addu`; direct `&work->particles[i]` used the opposite order. | ttlUpdateParticles |
