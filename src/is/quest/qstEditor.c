@@ -479,7 +479,209 @@ resetRepeat:
 INCLUDE_ASM(qstPhaseListCopyUpdate);
 #endif
 
+#ifdef NON_MATCHING
+/* branch layout and register allocation; sprite literals are in the retail data unit (545 words differ; 571 vs 578 words) */
+void qstPhaseListDraw(void)
+{
+    s32 sub;
+
+    switch (qstPhaseListCurSub) {
+    case 3:
+    case 5:
+        goto drawDialog;
+    case 2:
+        goto drawCopyList;
+    }
+    menuStripDraw();
+    if (qstPhaseListCurSub == 2)
+        goto drawCopyInfo;
+
+drawPanels:
+    if (work1411E8Ptr->recCount > 0) {
+        menuMove_t *panel;
+        s32 *phase;
+        s32 i;
+
+        qstDrawPhaseTitle(32, qstPhaseListTitlePanel.x >> 16, qstPhaseListTitlePanel.y >> 16,
+                          (qstPhaseListTitlePanel.alpha >> 16) - qstPhaseListTitleFade, 0, 0);
+        panel = qstPhaseListPanels;
+        phase = qstPhaseListPanelPhase;
+        i = 0;
+        do {
+            s32 alpha = qstPhaseListTitlePanel.alpha >> 16;
+            s16 x = panel->x >> 16;
+            s16 y = panel->y >> 16;
+
+            if (i == 0)
+                alpha -= qstPhaseListPanelFade;
+            else if (i == 1)
+                alpha -= qstPhaseListNextFade;
+            i++;
+            panel++;
+            qstDrawPhasePanels(32, *phase, x, y, alpha, 0);
+            phase++;
+        } while (i != 2);
+    }
+
+drawArrows:
+    if (work1411E8Ptr->recCount < 2)
+        return;
+    sub = qstPhaseListNextSub;
+    if (sub == 2) {
+        if (!qstPhaseListPanelsMoving) {
+            menuDrawSpriteGlow(219, 28, 0, 32, 16, 24, 36, 57);
+            menuDrawSpriteGlow(219, 28, 24, 32, 16, 24, 428, 57);
+        }
+        return;
+    }
+    if ((u32)sub - 5 < 2) {
+        s32 x = qstPhaseListTitlePanel.x >> 16;
+        s32 y = (qstPhaseListTitlePanel.y >> 16) + 1;
+        s32 left = 0;
+        s32 right = 0;
+
+        if (qstPhaseListArrowLeft) {
+            qstPhaseListArrowLeft = 0;
+            left = -2;
+        }
+        if (qstPhaseListArrowRight[0]) {
+            qstPhaseListArrowRight[0] = 0;
+            right = 2;
+        }
+        menuDrawSpriteGlow(226, 32, 0, 0, 16, 16, left + x + 4, y);
+        menuDrawSpriteGlow(226, 32, 16, 0, 16, 16, right + x + 110, y);
+    }
+    return;
+
+drawDialog:
+    menuDialogDraw(12);
+    menuStripDraw();
+    if (qstPhaseListCurSub != 2)
+        goto drawPanels;
+drawCopyInfo:
+    if (work1411E8Ptr->recCount > 0) {
+        s32 x = qstPhaseListCopyInfoPanel.x >> 16;
+        s32 y = qstPhaseListCopyInfoPanel.y >> 16;
+        s32 alpha = (qstPhaseListCopyInfoPanel.alpha >> 16) - qstPhaseListTitleFade;
+
+        qstDrawPhaseTitle(32, x, y, alpha, 0, 1);
+        y += 41;
+        qstDrawStartPanel(32, work1411E8Ptr->cur_rec, x - 6, y, alpha, 0, 1);
+        qstDrawTriggerPanel(32, work1411E8Ptr->cur_rec, x + 224, y, alpha, 0, 1);
+    }
+    goto drawArrows;
+
+drawCopyList:
+    {
+        s16 x = qstPhaseListCopyFrame.x >> 16;
+        s16 y = qstPhaseListCopyFrame.y >> 16;
+        s32 opacity = qstPhaseListCopyFrame.alpha >> 16;
+        u16 cellX;
+        s16 cellY, frameY;
+        s32 i, selection;
+        u32 tint, activeColor, unusedColor, usedColor;
+        menuMove_t *slot;
+
+        qstDrawEventListFrame(32, x, y, opacity);
+        tint = (u32)(opacity * 229 / 100) << 24;
+        activeColor = tint | 0x27E072;
+        unusedColor = tint | 0x4B4B4B;
+        selection = qstPhaseListCopyTop + qstPhaseListCopyCursor + 1;
+        cellX = x + 26;
+        cellY = y + 60;
+        usedColor = tint | 0x1C18AF;
+        i = 0;
+        do {
+            s32 selected = 1;
+            u32 color;
+            u32 outlineColor;
+
+            if (i == selection) {
+                outlineColor = activeColor;
+                color = activeColor;
+            } else {
+                selected = 0;
+                color = activeColor;
+                if (i != work1411E8Ptr->cur_rec) {
+                    color = unusedColor;
+                    if (i < work1411E8Ptr->recCount)
+                        color = usedColor;
+                }
+            }
+            i++;
+            menuDrawRect(29, cellX + 1, cellY, 3, 3, color, color, color, color);
+            if (selected)
+                menuDrawLineDstAlphaDraw(28, cellX, y + 59, 5, 5,
+                                        outlineColor, outlineColor, outlineColor, outlineColor);
+            cellX += 5;
+        } while (i != 64);
+
+        frameY = y + 55;
+        tint = (u32)(opacity * 127 / 100) << 24;
+        menuDrawRect(31, x + qstPhaseListCopyTop * 5 + 25, frameY, 41, 12, tint, tint, tint, tint);
+        menuDrawFrame(30, x + qstPhaseListCopyTop * 5 + 25, frameY, 41, 12, tint | 0x27E072);
+        slot = qstPhaseListCopySlots;
+        i = 0;
+        do {
+            if (i != 0 && i != 9) {
+                s32 index = qstPhaseListCopyTop + i - 1;
+                s32 alpha = qstPhaseListCopyFrame.alpha >> 16;
+                s32 slotX = slot->x >> 16;
+                s32 slotY = slot->y >> 16;
+                u32 color;
+
+                if (qstPhaseListCopyCursor + 1 != i) {
+                    s32 style = 1;
+
+                    if (index < work1411E8Ptr->recCount)
+                        goto drawBar;
+                    style = 2;
+drawBar:
+                    qstPhaseListDrawBar(31, slotX + 1, slotY + 1, 36, 18, alpha, 0, style);
+                } else {
+                    qstPhaseListDrawBar(31, slotX + 1, slotY + 1, 36, 18, alpha,
+                                        qstPhaseListCopyFlash.anim, 0);
+                }
+                if (index == qstPhaseListCopySrc)
+                    color = ((u32)(alpha * 255 / 100) << 24) | 0x27E072;
+                else
+                    color = ((u32)(alpha * 255 / 100) << 24) | 0xFFFFFF;
+                if ((u32)index < 64) {
+                    if (index == 0)
+                        fontDrawMesStr(qstPhaseListStartLabel, slotX + 6, slotY + 3, 14, 14, 30, color, -1, 2);
+                    else if (index < 10)
+                        fontDrawNumber(index, 30, slotX + 12, slotY + 2, color);
+                    else
+                        fontDrawNumber(index, 30, slotX + 20, slotY + 2, color);
+                }
+            }
+            i++;
+            slot++;
+        } while (i != 10);
+    }
+    {
+        s32 opacity = qstPhaseListCopyFrame.alpha >> 16;
+        u32 color = ((u32)(opacity * 229 / 100) << 24) | 0xFFFFFF;
+        s32 x = qstPhaseListCopyCursorPanel.x >> 16;
+        s32 y = qstPhaseListCopyCursorPanel.y >> 16;
+
+        if (qstPhaseListBlinkOn)
+            drawCmdCreateSprite(220, 30, color, 0.0f, 0.0f, 6.0f, 20.0f, (f32)x, (f32)y);
+        else
+            drawCmdCreateSprite(220, 30, color, 1.0f, 0.0f, 4.0f, 18.0f, (f32)(x + 1), (f32)(y + 1));
+        menuDrawSpriteGlow(219, 30, 0, 0, 16, 16, x - 5, y - 11);
+        menuDrawSpriteGlow(219, 30, 16, 0, 16, 16, x - 5, y + 14);
+        if (++qstPhaseListBlinkTimer == 41) {
+            qstPhaseListBlinkTimer = 0;
+            qstPhaseListBlinkOn ^= 1;
+        }
+    }
+    goto drawDialog;
+}
+#else
 INCLUDE_ASM(qstPhaseListDraw);
+#endif
+
 INCLUDE_ASM(qstPhaseListDeleteUpdate);
 INCLUDE_ASM(qstGetMapEntry);
 INCLUDE_ASM(qstFindMapCursor);

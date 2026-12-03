@@ -191,7 +191,7 @@ u32 menuDrawBoxBg(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 index);
 u32 menuDrawPanelBg(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 index2);
 drawCmd_t *menuDialogDraw(u32 a1);
 s32 menuDrawFadeBox(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 index);
-void qstPhaseListDrawBar(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8);
+void qstPhaseListDrawBar(u32 a1, s32 a2, s32 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8);
 s32 evtSelectDrawBox(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8);
 s32 evtSelectDrawList(s32);
 s32 menuMesBandUpdate(void);
