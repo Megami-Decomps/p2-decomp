@@ -2,13 +2,15 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/frmForm.h"
-#include "casino/bjBlackjack.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "debug/dbgStoreTest.h"
 #include "debug/dbgTransTest.h"
 #include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -17,11 +19,13 @@
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
-#include "lib/libm/libm.h"
 #include "lib/sceGiq/sceGiq.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "store/storeNet.h"
@@ -113,8 +117,7 @@ static inline __attribute__((always_inline)) void dbgDungeonText(const char *tex
         c = *++text;
     } while (c != 0);
 }
-/* These fields advance the cursor before drawing each tile, including spaces. */
-static inline __attribute__((always_inline)) void dbgBgmVoiceDrawValue(const char *text, f32 x, f32 y, drawCmdCreateSpriteRecWork_t *glyph)
+static inline __attribute__((always_inline)) void dbgDrawValue(const char *text, f32 x, f32 y, s32 preAdvance, drawCmdCreateSpriteRecWork_t *glyph)
 {
     f32 u = 0.0f;
     f32 v = 0.0f;
@@ -133,10 +136,20 @@ static inline __attribute__((always_inline)) void dbgBgmVoiceDrawValue(const cha
         glyph->v = v;
         glyph->w = 8.0f;
         glyph->h = 8.0f;
-        x += 8.0f;
-        drawCmdCreateSpriteRec(glyph, 0xFFFFFFFF, x, y);
+        if (preAdvance) {
+            x += 8.0f;
+            drawCmdCreateSpriteRec(glyph, -1, x, y);
+        } else {
+            drawCmdCreateSpriteRec(glyph, -1, x, y);
+            x += 8.0f;
+        }
         c = *++text;
     }
+}
+/* These fields advance the cursor before drawing each tile, including spaces. */
+static inline __attribute__((always_inline)) void dbgBgmVoiceDrawValue(const char *text, f32 x, f32 y, drawCmdCreateSpriteRecWork_t *glyph)
+{
+    dbgDrawValue(text, x, y, 1, glyph);
 }
 static inline void dbgDungeonHex(char text[4], u32 num)
 {
@@ -910,7 +923,85 @@ selectType:
 INCLUDE_ASM(dbgEventBgUpdate);
 #endif
 
+#ifdef NON_MATCHING
+/* Glyph-loop layout, register scheduling, and external float pool (677 positional words differ; 682 vs 675 words) */
+void dbgMmpUpdate(void)
+{
+    char text[4];
+    drawCmdCreateSpriteRecWork_t glyph;
+    dbgMenuActive_t *menu = &dbgMenuActive;
+    u32 index;
+
+    if (sysPadCheckTrigger(0x2000)) {
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        fldLocation.dbgMmpValue = dbgMenuValue;
+        sysFlushStart();
+        mmpStartLoadDistrict();
+        fileBnpLoadWait();
+        sysFlushPendingFrames();
+        fileBnpFreeAllEntries();
+        mmpEnterDebug();
+        return;
+    }
+    if (!sysPadCheckTrigger(0x4000)) {
+        goto checkLeft;
+    }
+    menu->active = 0;
+checkIndex:
+    if (menu->fileIndex < 0) {
+        goto wrapToLast;
+    }
+checkUpper:
+    if (menu->fileIndex >= 6) {
+        menu->fileIndex = 0;
+    }
+draw:
+    dbgDungeonText(lit_SSELECTNO_08c161cc, 204.0f, 116.0f, 0, &glyph);
+    dbgDrawValue(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
+
+    index = menu->fileIndex;
+    text[0] = (index >> 8) & 15;
+    if (text[0] < 10) {
+        text[0] += '0';
+    } else {
+        text[0] += 'A' - 10;
+    }
+    text[1] = (index >> 4) & 15;
+    if (text[1] < 10) {
+        text[1] += '0';
+    } else {
+        text[1] += 'A' - 10;
+    }
+    text[2] = index & 15;
+    if (text[2] < 10) {
+        text[2] += '0';
+    } else {
+        text[2] += 'A' - 10;
+    }
+    text[3] = '\0';
+    dbgDrawValue(text, 228.0f, 132.0f, 1, &glyph);
+    dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
+    return;
+
+checkLeft:
+    if (sysPadCheckTriggerBits(0x80)) {
+        if (--menu->fileIndex >= 0) {
+            goto checkUpper;
+        }
+wrapToLast:
+        menu->fileIndex = 5;
+        goto draw;
+    }
+    if (sysPadCheckTriggerBits(0x20)) {
+        menu->fileIndex++;
+    }
+    goto checkIndex;
+}
+#else
 INCLUDE_ASM(dbgMmpUpdate);
+#endif
+
 static inline __attribute__((always_inline)) void dbgMenuDrawDungeonNumber(void)
 {
     drawCmdCreateSpriteRecWork_t glyph;
