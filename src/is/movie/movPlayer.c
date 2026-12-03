@@ -350,8 +350,6 @@ s32 movFreeIoSema(void)
   return 0;
 }
 
-static const char movSoundLockSemaName[16] __attribute__((section(".rodata.str1.4"), aligned(4))) = "sound_lockSema";
-
 s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags_t *eventFlag)
 {
     s32 ret;
@@ -369,7 +367,7 @@ s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags
     if (sceWaveAudioSetSample(0, 2048) != 0) {
         goto cleanup;
     }
-    sound->semaid = sceKernelCreateSema(movSoundLockSemaName, 0, 1, 1, NULL);
+    sound->semaid = sceKernelCreateSema("sound_lockSema", 0, 1, 1, NULL);
     allocated = sysMemZalloc3(4 * count);
     sound->buffers = allocated;
     if (allocated == NULL) {
@@ -466,6 +464,7 @@ void movVblankCallback(s32 idx, void *cookie)
     sceKernelSetEventFlag(flags->wait, 3);
 }
 
+ALIGN_DATA_STR4();
 INCLUDE_DATA(lit_SControlFlag_08c14204);
 INCLUDE_DATA(lit_SWaitFlag_08c14210);
 
