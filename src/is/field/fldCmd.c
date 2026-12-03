@@ -351,8 +351,6 @@ void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
     func_089AED3C(obj, a1->loops, 0, a2);
 }
 
-#ifdef NON_MATCHING
-/* 2 of 24 words differ: retest */
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
 {
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
@@ -360,9 +358,6 @@ void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
     fldObjSetAnime(obj, a1->anime, 1);
     func_089AED3C(obj, 0, a1->loops, a2);
 }
-#else
-INCLUDE_ASM(fldCmd_PANIME);
-#endif
 
 void fldCmd_ANIMEOFF(s32 *a1, u8 *a2)
 {
