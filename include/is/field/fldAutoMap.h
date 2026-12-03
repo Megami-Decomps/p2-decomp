@@ -57,7 +57,7 @@ void qstPictureLoadRoom(u32 a1, u16 a2, s16 a3, s32 a4);
 void qstGetPos_0(u32 *a1, u32 *a2);
 void qstStartAutoMap(s32 a1);
 void fldExitMap(void);
-void qstGetDebugWarpPos(s32 *a1, float *a2);
+void qstGetDebugWarpPos(s32 *x, s32 *z);
 s32 qstGetDebugWarpPosRun(void);
 s32 fldWaitDebugWarpDraw(void);
 s32 fldWaitDebugWarp(void);

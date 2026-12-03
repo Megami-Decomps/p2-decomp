@@ -2,6 +2,7 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
@@ -12,7 +13,10 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldPictureSprite.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
@@ -856,7 +860,224 @@ INCLUDE_ASM(qstCheckCellOccupied);
 INCLUDE_ASM(qstGetPictureAttr);
 INCLUDE_ASM(qstFindPicture);
 INCLUDE_ASM(qstPictureDraw);
+
+#ifdef NON_MATCHING
+/* search loop layout, register scheduling and float literal pool (620 words differ; 657 vs 654) */
+void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 depth, s32 spriteArg)
+{
+    SVECTOR pos;
+    s16 screen[9][2];
+    s32 otz[9];
+    f32 quad[12];
+    u32 attr;
+    const qstPicture_t *pic;
+    s32 i;
+    s32 color;
+    s32 halfWidth;
+    s32 atCursor;
+
+    /* The map marker IDs use a projected quad unless the caller requests a sprite. */
+    if (pictureId == 0x198) {
+        if (x == 0x9000)
+            goto checkZ;
+        goto drawProjected;
+    }
+    if (pictureId == 0x199)
+        goto checkX;
+    if (pictureId == 0x19A)
+        goto checkX;
+    if (pictureId == 0x19B)
+        goto checkX;
+
+drawSprite:
+    for (i = 0, pic = qstPictureHuman; i < 209; i++, pic++) {
+        if (pictureId == ((pic->idHi << 8) | pic->idLo))
+            goto found;
+    }
+    /* Both secondary tables select the attributes at the same index in the human table. */
+    for (i = 0, pic = qstPictureDemon; i < 45; i++, pic++) {
+        if (pictureId == ((pic->idHi << 8) | pic->idLo)) {
+            pic = &qstPictureHuman[i];
+            goto found;
+        }
+    }
+    for (i = 0, pic = qstPictureOther; i < 31; i++, pic++) {
+        if (pictureId == ((pic->idHi << 8) | pic->idLo)) {
+            pic = &qstPictureHuman[i];
+            goto found;
+        }
+    }
+    attr = 0;
+    goto setAttr;
+found:
+    attr = pic->attr;
+setAttr:
+    work->attr = attr;
+    work->pictureFlag = 0;
+    if (pictureId == 0x1C1)
+        work->pictureFlag = 1;
+    fldDrawPictureSpriteArgM1(work, depth, spriteArg);
+    return;
+
+checkX:
+    if (x != 0x9000)
+        goto drawProjected;
+checkZ:
+    if (z == x)
+        goto drawSprite;
+drawProjected:
+    memset(quad, 0, sizeof(quad));
+    if (pictureId == 0x198)
+        goto dimColor;
+    if (pictureId == 0x199)
+        goto dimColor;
+    if (pictureId == 0x19A)
+        goto dimColor;
+    color = -1;
+    if (pictureId != 0x19B) {
+dimColor:
+        color = 0x80FFFFFF;
+    }
+
+    if (fldGetTriggerWork() == 1) {
+        if (x == 0x8000 && z == x)
+            qstGetDebugWarpPos(&x, &z);
+        halfWidth = pictureId == 0x198 ? 256 : 128;
+        setVector(&pos, x - halfWidth, 0, z - halfWidth);
+        gte_ldv0(&pos);
+        gteRtpsGum();
+        gte_stsxy(screen[0]);
+        setVector(&pos, halfWidth + x, 0, z - halfWidth);
+        gte_ldv0(&pos);
+        gteRtpsGum();
+        gte_stsxy(screen[1]);
+        setVector(&pos, halfWidth + x, 0, halfWidth + z);
+        gte_ldv0(&pos);
+        gteRtpsGum();
+        gte_stsxy(screen[2]);
+        setVector(&pos, x - halfWidth, 0, halfWidth + z);
+        gte_ldv0(&pos);
+        gteRtpsGum();
+drawQuad:
+        gte_stsxy(screen[3]);
+        quad[0] = screen[0][0];
+        quad[1] = screen[0][1];
+        quad[3] = screen[3][0];
+        quad[4] = screen[3][1];
+        quad[6] = screen[1][0];
+        quad[7] = screen[1][1];
+        quad[9] = screen[2][0];
+        quad[10] = screen[2][1];
+        drawCmdCreateSpriteScaled(work->pictureOnMapValue, depth, color, quad, 64.0f, 64.0f, 0.0f, 128.0f);
+        return;
+    }
+    if (fldGetTriggerWork() != 2)
+        return;
+    if (x == 0x8000 && z == x) {
+        mapGetCursorPos(&x, &z);
+        atCursor = 1;
+    } else {
+        atCursor = 0;
+    }
+    if (pictureId != 0x198) {
+        f32 half = 50.0f;
+        f32 edge = 1.0f;
+
+        gteRtpsMapClip(((f32)x - half) - edge, 0.0f, (f32)z - half);
+        gte_stsxy(screen[0]);
+        gteRtpsMapClip((f32)x + half, 0.0f, ((f32)z - half) - edge);
+        gte_stsxy(screen[1]);
+        gteRtpsMapClip((f32)x + half + edge, 0.0f, (f32)z + half);
+        gte_stsxy(screen[2]);
+        gteRtpsMapClip((f32)x - half, 0.0f, (f32)z + half + edge);
+        goto drawQuad;
+    } else {
+        f32 half = 100.0f;
+        f32 texSize = 64.0f;
+        f32 texOffset = 128.0f;
+
+        /* Project a 3x3 grid, then draw its four cells with their own depths. */
+        gteRtpsMapClip((f32)x - half, 0.0f, (f32)z - half);
+        gte_stsxy(screen[0]);
+        gte_stszotz(&otz[0]);
+        gteRtpsMapClip((f32)x, 0.0f, (f32)z - half);
+        gte_stsxy(screen[1]);
+        gte_stszotz(&otz[1]);
+        gteRtpsMapClip((f32)x + half, 0.0f, (f32)z - half);
+        gte_stsxy(screen[2]);
+        gte_stszotz(&otz[2]);
+        gteRtpsMapClip((f32)x - half, 0.0f, (f32)z);
+        gte_stsxy(screen[3]);
+        gte_stszotz(&otz[3]);
+        gteRtpsMapClip((f32)x, 0.0f, (f32)z);
+        gte_stsxy(screen[4]);
+        gte_stszotz(&otz[4]);
+        gteRtpsMapClip((f32)x + half, 0.0f, (f32)z);
+        gte_stsxy(screen[5]);
+        gte_stszotz(&otz[5]);
+        gteRtpsMapClip((f32)x - half, 0.0f, (f32)z + half);
+        gte_stsxy(screen[6]);
+        gte_stszotz(&otz[6]);
+        gteRtpsMapClip((f32)x, 0.0f, (f32)z + half);
+        gte_stsxy(screen[7]);
+        gte_stszotz(&otz[7]);
+        gteRtpsMapClip((f32)x + half, 0.0f, (f32)z + half);
+        gte_stsxy(screen[8]);
+        gte_stszotz(&otz[8]);
+
+        if (!atCursor)
+            depth = (otz[0] + otz[1] + otz[4] + otz[3]) / 4 + 254;
+        quad[0] = screen[0][0];
+        quad[1] = screen[0][1];
+        quad[3] = screen[1][0];
+        quad[4] = screen[1][1];
+        quad[6] = screen[3][0];
+        quad[7] = screen[3][1];
+        quad[9] = screen[4][0];
+        quad[10] = screen[4][1];
+        drawCmdCreateSpriteScaled(work->pictureOnMapValue, depth, color, quad, texSize, texSize, 0.0f, texOffset);
+
+        if (!atCursor)
+            depth = (otz[1] + otz[2] + otz[5] + otz[4]) / 4 + 254;
+        quad[0] = screen[1][0];
+        quad[1] = screen[1][1];
+        quad[3] = screen[2][0];
+        quad[4] = screen[2][1];
+        quad[6] = screen[4][0];
+        quad[7] = screen[4][1];
+        quad[9] = screen[5][0];
+        quad[10] = screen[5][1];
+        drawCmdCreateSpriteScaled(work->pictureOnMapValue, depth, color, quad, texSize, texSize, 0.0f, texOffset);
+
+        if (!atCursor)
+            depth = (otz[3] + otz[4] + otz[7] + otz[6]) / 4 + 254;
+        quad[0] = screen[3][0];
+        quad[1] = screen[3][1];
+        quad[3] = screen[4][0];
+        quad[4] = screen[4][1];
+        quad[6] = screen[6][0];
+        quad[7] = screen[6][1];
+        quad[9] = screen[7][0];
+        quad[10] = screen[7][1];
+        drawCmdCreateSpriteScaled(work->pictureOnMapValue, depth, color, quad, texSize, texSize, 0.0f, texOffset);
+
+        if (!atCursor)
+            depth = (otz[4] + otz[5] + otz[8] + otz[7]) / 4 + 254;
+        quad[0] = screen[4][0];
+        quad[1] = screen[4][1];
+        quad[3] = screen[5][0];
+        quad[4] = screen[5][1];
+        quad[6] = screen[7][0];
+        quad[7] = screen[7][1];
+        quad[9] = screen[8][0];
+        quad[10] = screen[8][1];
+        drawCmdCreateSpriteScaled(work->pictureOnMapValue, depth, color, quad, texSize, texSize, 0.0f, texOffset);
+    }
+}
+#else
 INCLUDE_ASM(qstDrawPictureOnMap);
+#endif
+
 INCLUDE_ASM(qstDrawChosenImage);
 INCLUDE_ASM(qstDrawMapObjects);
 INCLUDE_ASM(qstPictureInit);

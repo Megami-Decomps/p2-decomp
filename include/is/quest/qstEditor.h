@@ -224,7 +224,7 @@ s32 qstCheckCellOccupied(s32 x, s32 y, s32 map, s32 x0, s32 y0, s32 map0, s32 sk
 s32 qstGetPictureAttr(s32 pictureId);
 s32 qstFindPicture(s32 pictureId, s32 *category, s32 *index);
 s32 qstPictureDraw(void);
-drawCmd_t *qstDrawPictureOnMap(s32 a1, s32 a2, s32 a3, sysFlushWork_t *a4, u32 a5, s32 a6);
+void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 depth, s32 spriteArg);
 drawCmd_t *qstDrawChosenImage(s32 a1, s32 a2, s32 a3, s32 a4, u32 a5, u32 a6);
 s32 qstDrawMapObjects(void);
 s32 qstPictureInit(void);
