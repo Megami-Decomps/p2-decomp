@@ -39,7 +39,7 @@ extern u32 datItemTypeMesNames[14];
 extern u8 fclSummonTable[2];
 extern char mmpAnalyzeInitListBufC[];
 extern char datArcanaCodeNames[36][11];
-extern btlValueWorkRec_t btlValueWork[65];
+extern btlValueWorkRec_t btlValueWork[];
 extern u8 btlShouchikubaiData_0[8];
 extern u8 btlShouchikubaiData_1[2790];
 extern u8 btlActStartCrossFortuneProcBuf[62];

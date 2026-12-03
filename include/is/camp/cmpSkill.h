@@ -33,7 +33,7 @@ void cmpPlayFlashWipe(s32 a1);
 s32 cmpSkillSetupParty(void);
 s32 cmpSkillUpdateList(void);
 s32 cmpSkillUpdateCast(void);
-s32 *cmpSkillUpdateTarget(void);
+void cmpSkillUpdateTarget(void);
 void cmpConsumableClearBuf(void);
 extern s32 (*cmpSkillFuncTable[4])();
 extern u32 menuTextColorTable[14];
@@ -47,14 +47,19 @@ extern cmpSkillStatsWork_t *cmpSkillStatsLast;
 extern u32 cmpSkillSetupPartyValueB;
 extern s32 cmpSkillPartyBuf[4];
 extern s32 cmpSkillCount;
-extern cmpSkillStatsWork_t *cmpSkillStatsWork;
+extern s32 cmpSkillStatsWork;
 extern cmpSkillEntry_t cmpSkillEntries[];
-extern u16 cmpSkillGameRecBuf[210];
+extern sysGameRec_t cmpSkillGameRecBuf[5];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtSkillIconCodes[40];
 extern u8 evtSkillIconText[44];
-extern u8 cmpSkillTable[40];
+typedef struct cmpSkillCostScale_tag {
+    s32 numerator;
+    s32 denominator;
+} cmpSkillCostScale_t;
+
+extern cmpSkillCostScale_t cmpSkillTable[5];
 extern f32 D_08C11B80;
 extern u8 D_08C25C44[72];
 extern u8 comItemCatPrefixes[72];

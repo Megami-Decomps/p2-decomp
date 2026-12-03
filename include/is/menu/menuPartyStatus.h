@@ -44,7 +44,7 @@ s32 menuSetPartyStatusShownSetB(s32 index);
 s32 menuSetPartyStatusShownSetC(s32 index);
 s32 *menuSetPartyStatusShownProcB(s32 index);
 s32 *menuSetPartyStatusShownSetD(s32 index);
-s32 menuUpdatePartyStatusSlideProc(s32, s32, btlUnitWork_t *, s32, s32, s32, s32, s32);
+void menuUpdatePartyStatusSlideProc(s32 index, s32 mode);
 s32 menuUpdatePartyStatusSlide(s32 a1);
 void menuSetPartyMoveStatusMode(s32 a1);
 void menuResetPartyMoveStatus(void);
