@@ -4,8 +4,8 @@
 
 #include "common.h"
 
-s32 efcField01InitSprite(efcField01Sprite_t *a1);
-s32 efcField01UpdateSprite(efcField01Sprite_t *);
+s32 efcField01InitSprite(void *elem);
+s32 efcField01UpdateSprite(void *elem);
 s32 efcField_01(efcSys_t *);
 s32 efcFieldDraw(efcFieldWork_t *a1);
 s32 efcField_02(efcSys_t *);
@@ -21,6 +21,12 @@ extern efcSys_t *efcField02SysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 efcField01Table[20];
+typedef union efcField01Origin_tag {
+    s16 xyz[3];
+    struct { u32 xy; s16 z; };
+} efcField01Origin_t;
+
+extern const efcField01Origin_t lit_InitField01InitSprite_08c0110c;
 extern s32 efcFieldWork[6];
 
 #endif

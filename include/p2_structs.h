@@ -15920,34 +15920,39 @@ typedef struct unkWork89B8610P8_tag {
 } unkWork89B8610P8_t;  /* 0x20 */
 
 typedef struct efcField01InitSpriteWorkB_tag {
-    s16 value;
-    s16 valueB;
+    union {
+        s32 effect;
+        struct { s16 value, valueB; };
+    };
 } efcField01InitSpriteWorkB_t;  /* 0x4 */
 
 typedef struct efcField01InitSpriteWorkC_tag {
     s16 value;
     s16 valueB;
-} efcField01InitSpriteWorkC_t;  /* 0x4 */
+    s16 valueC;
+    u8 unused[2];
+} efcField01InitSpriteWorkC_t;  /* 0x8 */
 
 typedef struct efcField01InitSpriteWorkD_tag {
     s16 value;
     s16 valueB;
-} efcField01InitSpriteWorkD_t;  /* 0x4 */
+    s16 valueC;
+    u8 unused[2];
+} efcField01InitSpriteWorkD_t;  /* 0x8 */
 
 typedef struct efcField01Sprite_tag {
     u8 pad_0[0x4];
     s32 field_4;  /* 2 */
-    unkWork89B8610P8_t * field_8;  /* 6 */
+    efcSlot_t *field_8;
     u16 scale;  /* 2 */
     u16 index;  /* 4 */
     u16 sprObj;  /* 4 */
     u8 pad_12[0x2];
-    efcField01InitSpriteWorkB_t buf[2];
-    u8 pad_1c[0x4];
-    efcField01InitSpriteWorkC_t bufB[2];
-    u8 pad_28[0x10];
-    efcField01InitSpriteWorkD_t bufC[2];
-} efcField01Sprite_t;  /* 0x40 */
+    efcField01InitSpriteWorkB_t buf[3];
+    efcField01InitSpriteWorkC_t bufB[3];
+    efcField01InitSpriteWorkD_t bufC[3];
+    efcField01InitSpriteWorkC_t bufD[3];
+} efcField01Sprite_t;  /* 0x68 */
 
 typedef struct efcField04UpdateWorkB_tag {
     u8 pad_0[0x4];
