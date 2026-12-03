@@ -2,11 +2,15 @@
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
+#include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 typedef struct bjDrawTile_tag {
     s32 texture;
@@ -29,7 +33,477 @@ INCLUDE_ASM(bjGetCpuAction);
 INCLUDE_ASM(bjCheckStandSoft18);
 INCLUDE_ASM(bjDrawBetPanel);
 INCLUDE_ASM(bjInitBets);
+
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void *bjAllocZero(size_t size)
+{
+    return sysMemZalloc(size);
+}
+
+static inline __attribute__((always_inline)) void bjFreePictureSlots(s32 *slot, s32 *end)
+{
+    for (; slot != end; slot++) {
+        if (*slot != 0) {
+            drawFreePicture(*slot);
+            *slot = 0;
+        }
+    }
+}
+
+/* Register allocation, scheduling, and one-past-array relocations (1108 words differ; 13 words shorter). */
+void bjMain(void)
+{
+    u32 *imageFile;
+    u32 fileSize;
+    bjStateFn states[14];
+    s32 *texture;
+    s32 i, j;
+    sysGameRec_t *member;
+    bjPlayer_t *player;
+    s16 face;
+    s32 count;
+    s32 *rate;
+    u8 *shuffleTable;
+    s32 shuffleOffset, nextOffset;
+    u8 shuffleGroup;
+    bjShoeCard_t *card;
+    bjShoeCard_t *shoe;
+    bjShoeCard_t *deck;
+    bjShoeCard_t *swap;
+    s16 rank, suit;
+    s16 oldRank, oldSuit;
+    bjCoinWork_t *coins;
+    bjCoinCounter_t *counter;
+    s32 accum, frames, steps;
+    bjDealerHand_t *dealer;
+    bjBetCursor_t *cursor;
+    u16 *seatX;
+    s8 *seatShade;
+    bjDimRect_t *dim;
+    bjCamera_t *camera;
+    s32 cameraMask;
+    s16 cameraX, targetX;
+    s32 speed;
+    u8 braking;
+    bjCardMoves_t *move;
+    bjMainWorkB_t *moveCard;
+    s16 cardX, remainder, moveFrames;
+    u16 framesLeft;
+    s32 finished;
+    u32 sound;
+
+    sysFlushStart();
+    sysReopenPack();
+    casResetScreen();
+    casLoadTextures();
+
+    bjFreePictureSlots(bjTextures, bjTextures + 21);
+    fileLoadByIdWait(0x7D1, &imageFile, &fileSize, 0, 0x30DC0);
+    for (i = 0, texture = bjTextures; i != 21; i++, texture++) {
+        *texture = drawFindFreePictureSlot();
+        drawLoadPictureFile(imageFile, *texture, i);
+    }
+    fileFreeBuf(imageFile);
+
+    bjFreePictureSlots(bjCardTextures, bjCardTextures + 4);
+    fileLoadByIdWait(0x7D2, &imageFile, &fileSize, 0, 0x12B90);
+    for (i = 0, texture = bjCardTextures; i != 4; i++, texture++) {
+        *texture = drawFindFreePictureSlot();
+        drawLoadPictureFile(imageFile, *texture, i);
+    }
+    fileFreeBuf(imageFile);
+
+    bjFreePictureSlots(bjPortraitTextures, bjPortraitTextures + 21);
+    fileLoadByIdWait(0x7D4, &imageFile, &fileSize, 0, 0x1BAC0);
+    for (i = 0, texture = bjPortraitTextures; i != 21; i++, texture++) {
+        *texture = drawFindFreePictureSlot();
+        drawLoadPictureFile(imageFile, *texture, i);
+    }
+    fileFreeBuf(imageFile);
+
+    bjCoinWork = bjAllocZero(0x70);
+    bjPayouts = bjAllocZero(0x28);
+    bjBetTotal = bjAllocZero(4);
+    bjCamera = bjAllocZero(0x14);
+    bjJackpotFlag = bjAllocZero(1);
+    bjReshuffleFlag = bjAllocZero(1);
+    bjActionMenu = bjAllocZero(8);
+    bjHandLabelSlide = bjAllocZero(8);
+    bjShoe = bjAllocZero(209 * sizeof(*bjShoe));
+    bjPrompts = bjAllocZero(0x48);
+    bjPanelScroll = bjAllocZero(0x48);
+    bjPlayers = bjAllocZero(5 * sizeof(*bjPlayers));
+    bjFirstPlayer = bjAllocZero(4);
+    bjLastPlayer = bjAllocZero(4);
+    bjInfoPlayer = bjAllocZero(4);
+    bjCurPlayer = bjAllocZero(4);
+    bjBetEntries = bjAllocZero(0x8C);
+    bjDealerHand = bjAllocZero(0x1E8);
+    bjBetCursor = bjAllocZero(0x20);
+    bjBetPanelAnim = bjAllocZero(0x10);
+    bjResultPanel = bjAllocZero(0x10);
+    bjDealAnim = bjAllocZero(0x10);
+    bjTurnEndWork = bjAllocZero(0xA);
+    bjMainValueD = bjAllocZero(0x120);
+    bjCardMoves = bjAllocZero(28 * sizeof(*bjCardMoves));
+    bjPayoutAnim = bjAllocZero(0x38);
+    bjSeatMarkers = bjAllocZero(0x1C);
+    bjMainValueC = bjAllocZero(0x5A3);
+    bjSeatOrder = bjAllocZero(8);
+    bjHandResults = bjAllocZero(0x10);
+    bjCardScatter = bjAllocZero(0x528);
+    bjBetTargets = bjAllocZero(0x10);
+    bjQuitDone = bjAllocZero(4);
+    bjDimRect = bjAllocZero(0xE);
+    bjInfoGauge = bjAllocZero(4);
+    bjDoubleIconFade = bjAllocZero(4);
+
+    casHelpInit(1, 8);
+    sndLoadCasinoBank(1);
+    sysFlushPendingFrames();
+    sysCallbackRemove(bjDraw);
+    sysCallbackAdd(bjDraw, 0);
+
+    player = bjPlayers;
+    j_memset(player, 0, 5 * sizeof(*player));
+    count = 0;
+    for (member = sysGameWork.member; member != &sysGameWork.member[6]; member++) {
+        if (member->flags & 0x10) {
+            face = member->id - 1;
+            if (face == 1 && !(sysGameWork.flags[0xB] & 0x80) && (sysGameWork.flags[0xA] & 0x01000000))
+                face = 6;
+            player->faceTextureIndexIndex = face;
+            player->hands = 0;
+            player->valueC = -1;
+            player->valueF = -1;
+            if (face == 0) {
+                player->manual = 1;
+                player->panelX = 52;
+                player->charId = 0;
+            } else {
+                player->manual = 0;
+                player->panelX = 0;
+                player->charId = 33;
+            }
+            player->id = member->id;
+            count++;
+            player++;
+        }
+    }
+    bjMemberCount = count;
+
+    j_memcpy(bjPayoutRates, bjPayoutRateInit, sizeof(bjPayoutRates));
+    if (sysGameWork.flags[0x1B] & 0x200000) {
+        for (rate = bjPayoutRates; rate != bjPayoutRates + 8; rate++)
+            *rate *= 2;
+    }
+
+    shuffleTable = bjMainValueC;
+    shuffleOffset = 0;
+    shuffleGroup = 0;
+    for (i = 0; i != 0x5A1; i++) {
+        nextOffset = shuffleOffset + 208;
+        *shuffleTable++ = shuffleGroup;
+        if (nextOffset >= 0x5A0) {
+            nextOffset = shuffleOffset - (0x5A0 - 208);
+            shuffleGroup++;
+        }
+        shuffleOffset = nextOffset;
+    }
+
+    deck = bjShoe;
+    for (i = 0; i != 4; i++, deck += 52) {
+        card = deck;
+        for (suit = 0; suit != 4; suit++) {
+            for (rank = 1; rank != 14; rank++, card++) {
+                card->suit = suit;
+                card->rank = rank;
+            }
+        }
+    }
+
+    coins = bjCoinWork;
+    coins->betFramesLeft = 0;
+    coins->betShown = 0;
+    coins->counter.framesLeft = 0;
+    coins->counter.shown = 0;
+    coins->betTarget = 0;
+    coins->counter.target = 0;
+    coins->betsCount = 0;
+    coins->coinsShown = sysGameWork.delta;
+    coins->count = sysGameWork.delta;
+    deck->rank = -1;
+    coins->percent = sysGameWork.jackpot;
+    coins->percentShown = sysGameWork.jackpot;
+    coins->percentFramesLeft = 0;
+    deck->suit = -1;
+    j_memset(bjPayouts, 0, 0x28);
+    shoe = bjShoe;
+    *bjBetTotal = 0;
+    for (j = 0; j != 3; j++) {
+        for (card = shoe; card != shoe + 208; card++) {
+            swap = &shoe[sysRand() % 208];
+            oldRank = card->rank;
+            oldSuit = card->suit;
+            card->suit = swap->suit;
+            card->rank = swap->rank;
+            swap->suit = oldSuit;
+            swap->rank = oldRank;
+        }
+    }
+    bjShoePos = shoe;
+    *bjReshuffleFlag = 0;
+    j_memset(bjResultPanel, 0, 0x10);
+    dealer = bjDealerHand;
+    j_memset(dealer, 0, 0x1E8);
+    cursor = bjBetCursor;
+    dealer->label = -1;
+    j_memset(cursor, 0, 0x18);
+    cursor->valueB = 128;
+    cursor->value = 136;
+    cursor->count = 1;
+    bjPrompts->prompt = 0;
+    bjPrompts->promptArg = 1;
+    bjPrompts->secondChanged = 0;
+    bjPrompts->subPromptArg = 2;
+    bjPrompts->drawFlag = 0;
+    bjPrompts->drawState = j;
+    j_memset(bjCamera, 0, 0x14);
+    bjInfoPlayer->player = NULL;
+    bjCurPlayer->obj = NULL;
+    bjFirstPlayer->bjPlayer = NULL;
+    *bjLastPlayer = NULL;
+    j_memset(bjActionMenu, 0, 8);
+    bjActionMenu->targetX = 349;
+    bjActionMenu->x = 349;
+    *bjJackpotFlag = 0;
+    j_memset(bjCardMoves, 0, 28 * sizeof(*bjCardMoves));
+    j_memset(bjHandResults, 0, 0x10);
+
+    bjBetPanelAnim->slide = 0x8A0000;
+    bjBetPanelAnim->id = 1;
+    bjBetPanelAnim->state = 0;
+    bjBetPanelAnim->speed = 0xC0000;
+    bjBetPanelAnim->data = 0;
+    bjPanelScroll->pos = 61;
+    if (bjPanelScroll->flag == 0)
+        bjPanelScroll->flag = 1;
+    bjInfoBoxX[0] = -96;
+    bjInfoBoxX[1] = 136;
+    bjBetPanelX[0] = 336;
+    bjInfoBoxX[2] = -96;
+    bjInfoBoxX[3] = 136;
+    seatX = bjSeatMarkers->x;
+    {
+        u16 x = 65;
+        do {
+            *seatX++ = x;
+            x -= 11;
+        } while (x != 10);
+    }
+    player = bjPlayers;
+    seatShade = bjSeatMarkers->shade;
+    for (i = 0; i < bjMemberCount; i++, player++, seatShade++)
+        *seatShade = player->hands == 0 ? 64 : 128;
+    bjSeatMarkers->pulseStep = -8;
+    bjSeatMarkers->arrows = bjPlayerCount >= 2;
+    bjSeatMarkers->cursorX = bjSeatMarkers->x[0] - 1;
+    bjSeatMarkers->pulseAlpha = 128;
+    bjInitBets();
+    j_memset(bjCardScatter, 0, 0x528);
+    bjHandLabelSlide->flag = 0;
+    bjHandLabelSlide->x = -86;
+    bjHandLabelSlide->timer = 30;
+    bjHandLabelSlide->splitX = 480;
+    j_memset(bjInfoGauge, 0, 4);
+    bjDoubleIconFade->state = 0;
+    bjDoubleIconFade->slot = 0;
+    j_memset(bjQuitDone, 0, 4);
+    dim = bjDimRect;
+    j_memset(dim, 0, 0xE);
+    dim->alpha = 60;
+    dim->step = 1;
+    dim->height = 272;
+    dim->width = 480;
+    dim->unused = 0;
+    dim->x = 0;
+    dim->y = 0;
+    bjStepSize = 1;
+    bjState = 0;
+    drawFadeInBlack(64);
+    drawFadeWait();
+
+    memcpy(states, bjStateTable, sizeof(states));
+    do {
+        camera = bjCamera;
+        if ((u32)bjState < 5) {
+            if (bjStepSize >= 2) {
+                camera->settleHigh += 2;
+                cameraMask = 1;
+            } else {
+                camera->settleHigh++;
+                cameraMask = 3;
+            }
+            if (camera->settleHigh >= 0 && !(bjFrameCount & cameraMask)) {
+                if (camera->panBack) {
+                    cameraX = camera->high - 1;
+                    camera->high = cameraX;
+                    if (cameraX < 0) {
+                        camera->settleHigh = -600;
+                        camera->high = 0;
+                        camera->panBack = 0;
+                    }
+                } else {
+                    cameraX = camera->high + 1;
+                    camera->high = cameraX;
+                    if (cameraX > bjPlayerCount * 480 - 480) {
+                        camera->settleHigh = -600;
+                        camera->high = bjPlayerCount * 480 - 480;
+                        camera->panBack = 1;
+                    }
+                }
+            }
+        } else {
+            cameraX = camera->high;
+            targetX = camera->targetX;
+            if (cameraX != targetX) {
+                braking = camera->flag;
+                if (braking) {
+                    speed = (s16)(camera->speed - bjStepSize);
+                    camera->speed = speed;
+                    if (speed <= 0) {
+                        speed = 1;
+                        camera->speed = speed;
+                    }
+                } else {
+                    speed = bjStepSize + camera->speed;
+                    camera->speed = speed;
+                    if (camera->dir == 1) {
+                        if (cameraX >= camera->brakeX) {
+                            braking = 1;
+                            camera->flag = 1;
+                            speed -= bjStepSize;
+                            camera->speed = speed;
+                        }
+                    } else if (cameraX <= camera->brakeX) {
+                        braking = 1;
+                        camera->flag = 1;
+                        speed -= bjStepSize;
+                        camera->speed = speed;
+                    }
+                }
+                cameraX += speed * camera->dir;
+                camera->high = cameraX;
+                if (braking) {
+                    if (camera->dir == 1) {
+                        if (cameraX > targetX)
+                            camera->high = targetX;
+                    } else if (cameraX < targetX) {
+                        camera->high = targetX;
+                    }
+                }
+            } else {
+                camera->speed = 1;
+                camera->moving = 0;
+            }
+        }
+
+        move = bjCardMoves;
+        for (i = 0; i != 28; i++, move++) {
+            framesLeft = move->framesLeft;
+            if (framesLeft != 0) {
+                moveFrames = move->frames;
+                moveCard = move->main;
+                remainder = move->accum + move->dist;
+                cardX = (s16)((u32)moveCard->x >> 16);
+                while (remainder >= moveFrames) {
+                    remainder -= moveFrames;
+                    cardX += (s16)move->dir;
+                }
+                moveCard->x = cardX * 65536;
+                move->accum = remainder;
+                move->framesLeft = framesLeft - 1;
+            }
+        }
+
+        counter = bjCoinWork->counters;
+        for (i = 4; i != 0; i--, counter++) {
+            if (counter->framesLeft > 0) {
+                if (i == 4 && counter->framesLeft == 1)
+                    sndStopCasinoSe(0x510A);
+                accum = counter->accum + counter->amount;
+                frames = counter->frames;
+                counter->framesLeft--;
+                counter->accum = accum;
+                if (accum >= frames) {
+                    steps = accum / frames;
+                    if (steps == 0)
+                        steps = 1;
+                    counter->shown += steps * counter->step;
+                    counter->accum = accum - steps * frames;
+                }
+            }
+        }
+        finished = states[bjState]();
+        sysWaitFrame(0);
+        bjFrameCount++;
+    } while (!finished);
+
+    sysGameWork.delta = bjCoinWork->count;
+    sysGameWork.jackpot = bjCoinWork->percent;
+    drawFadeOutBlack(64);
+    drawFadeWait();
+    casHelpFree();
+    sysCallbackRemove(bjDraw);
+    for (sound = 0x5100; sound != 0x510B; sound++)
+        sndStopCasinoSe(sound);
+    sndFreeFieldBank();
+
+    sysMemFree(bjCoinWork);
+    sysMemFree(bjPayouts);
+    sysMemFree(bjBetTotal);
+    sysMemFree(bjCamera);
+    sysMemFree(bjJackpotFlag);
+    sysMemFree(bjReshuffleFlag);
+    sysMemFree(bjActionMenu);
+    sysMemFree(bjHandLabelSlide);
+    sysMemFree(bjShoe);
+    sysMemFree(bjPrompts);
+    sysMemFree(bjPanelScroll);
+    sysMemFree(bjPlayers);
+    sysMemFree(bjFirstPlayer);
+    sysMemFree(bjLastPlayer);
+    sysMemFree(bjInfoPlayer);
+    sysMemFree(bjCurPlayer);
+    sysMemFree(bjBetEntries);
+    sysMemFree(bjDealerHand);
+    sysMemFree(bjBetCursor);
+    sysMemFree(bjBetPanelAnim);
+    sysMemFree(bjResultPanel);
+    sysMemFree(bjDealAnim);
+    sysMemFree(bjTurnEndWork);
+    sysMemFree(bjMainValueD);
+    sysMemFree(bjCardMoves);
+    sysMemFree(bjPayoutAnim);
+    sysMemFree(bjSeatMarkers);
+    sysMemFree(bjMainValueC);
+    sysMemFree(bjSeatOrder);
+    sysMemFree(bjHandResults);
+    sysMemFree(bjCardScatter);
+    sysMemFree(bjBetTargets);
+    sysMemFree(bjQuitDone);
+    sysMemFree(bjDimRect);
+    sysMemFree(bjInfoGauge);
+    sysMemFree(bjDoubleIconFade);
+    casFreeTextures();
+    bjFreePictureSlots(bjTextures, bjTextures + 21);
+    bjFreePictureSlots(bjCardTextures, bjCardTextures + 4);
+    bjFreePictureSlots(bjPortraitTextures, bjPortraitTextures + 21);
+}
+#else
 INCLUDE_ASM(bjMain);
+#endif
+
 INCLUDE_ASM(bjSplitDealSecond);
 INCLUDE_ASM(bjUpdateQuit);
 INCLUDE_ASM(bjUpdateAutoBet);

@@ -4879,30 +4879,45 @@ typedef struct bjMainWork_tag {  /* embedded in bjCoinWork_t at 0x38 */
     s32 framesLeft;  /* 2 */
 } bjMainWork_t;  /* 0xc */
 
+typedef struct bjCoinCounter_tag {
+    s32 target;
+    s32 shown;
+    s32 framesLeft;
+    s32 frames;
+    s32 amount;
+    s32 step;
+    s32 accum;
+} bjCoinCounter_t;  /* 0x1c */
+
 typedef struct bjCoinWork_tag {  /* IS ptr 8ceccc0, alloc [112] / 8d7c87c, alloc [112] */
-    s32 count;  /* 30 */
-    s32 coinsShown;  /* 6 */
-    s32 betsCount;  /* 30 */
-    s32 coinsFrames;  /* 6 */
-    s32 coinsAmount;  /* 6 */
-    s32 coinsStep;  /* 8 */
-    s32 high;  /* 12 */
-    s32 betTarget;  /* 2 */
-    s32 betShown;  /* 2 */
-    s32 betFramesLeft;  /* 2 */
-    s32 betFrames;  /* 2 */
-    s32 betAmount;  /* 2 */
-    s32 betStep;  /* 4 */
-    s32 betAccum;  /* 2 */
-    bjMainWork_t counter;  /* 4 */
-    u8 pad_44[0x10];
-    s32 percent;  /* 12 */
-    s32 percentShown;  /* 2 */
-    s32 percentFramesLeft;  /* 6 */
-    s32 percentFrames;  /* 6 */
-    s32 percentAmount;  /* 6 */
-    s32 percentStep;  /* 8 */
-    s32 percentAccum;  /* 6 */
+    union {
+        bjCoinCounter_t counters[4];  /* bjMain advances by 0x1c per counter */
+        struct {
+            s32 count;  /* 30 */
+            s32 coinsShown;  /* 6 */
+            s32 betsCount;  /* 30 */
+            s32 coinsFrames;  /* 6 */
+            s32 coinsAmount;  /* 6 */
+            s32 coinsStep;  /* 8 */
+            s32 high;  /* 12 */
+            s32 betTarget;  /* 2 */
+            s32 betShown;  /* 2 */
+            s32 betFramesLeft;  /* 2 */
+            s32 betFrames;  /* 2 */
+            s32 betAmount;  /* 2 */
+            s32 betStep;  /* 4 */
+            s32 betAccum;  /* 2 */
+            bjMainWork_t counter;  /* 4 */
+            u8 pad_44[0x10];
+            s32 percent;  /* 12 */
+            s32 percentShown;  /* 2 */
+            s32 percentFramesLeft;  /* 6 */
+            s32 percentFrames;  /* 6 */
+            s32 percentAmount;  /* 6 */
+            s32 percentStep;  /* 8 */
+            s32 percentAccum;  /* 6 */
+        };
+    };
 } bjCoinWork_t;  /* 0x70 */
 
 typedef struct fadeWork8CEDF28P3C_tag {  /* evtFadeWork_t.pad_3c */
@@ -5168,7 +5183,10 @@ typedef struct bjCamera_tag {  /* IS ptr 8ceccb4, alloc [20] / 8d7c870, alloc [2
     u8 flag;  /* 4 */
     u8 moving;  /* 14 */
     s32 settleHigh;  /* 4 */
-    u8 pad_10[0x4];
+    union {
+        u8 pad_10[0x4];
+        u8 panBack;
+    };
 } bjCamera_t;  /* 0x14 */
 
 typedef struct btlMemWork_tag {  /* IS ptr 8e66c88, alloc [360] / 8ef90ac, alloc [360] */
