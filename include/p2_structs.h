@@ -2414,8 +2414,13 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
         };
         SVECTOR drawPosition;
     };
-    s32 homePos;  /* 107 */
-    s32 homePosZ;  /* 104 */
+    union {
+        struct {
+            s32 homePos;  /* 107 */
+            s32 homePosZ;  /* 104 */
+        };
+        SVECTOR homePosition;
+    };
     s16 fusionCount;  /* 7 */
     s16 scale;  /* 64 */
     union {
@@ -7195,10 +7200,20 @@ typedef struct btlActCmdSkillWork_tag {
     u8 target;  /* 1 */
     s16 fusion;  /* 4 */
     u8 pad_14[0x4];
-    s32 posB;  /* 5 */
-    s32 valueF;  /* 5 */
-    s32 pos;  /* 4 */
-    s32 valueH;  /* 4 */
+    union {
+        struct {
+            s32 posB;  /* 5 */
+            s32 valueF;  /* 5 */
+        };
+        SVECTOR startPosition;
+    };
+    union {
+        struct {
+            s32 pos;  /* 4 */
+            s32 valueH;  /* 4 */
+        };
+        SVECTOR targetPosition;
+    };
     u8 pad_28[0x4];
     u16 valueI;  /* 3 */
     u16 valueJ;  /* 3 */
@@ -10964,8 +10979,13 @@ typedef struct frmCmdArgs_tag {
 typedef struct frmCmdArgs_tag {
     u8 pad_0[0x1];
     u8 unit;
-    u8 target;
-    u8 pad_3[0x1];
+    union {
+        struct {
+            u8 target;
+            u8 pad_3[0x1];
+        };
+        s16 targetIndex;
+    };
     s16 mode;
     s16 skillTargetSide;
     s16 flag;

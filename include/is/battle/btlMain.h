@@ -148,7 +148,7 @@ void btlPlayIntro(void);
 void btlPlayDefeat(void);
 void btlInitEventStart(void);
 void sysModeBattle(void);
-void *btlGetCmdBuf(void);
+void *btlGetCmdBuf(s32 mode);
 void btlInitVersionText(void);
 char *btlGetVersionText(s32 index);
 void btlFusionClearQueue(void);

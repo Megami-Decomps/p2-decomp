@@ -5,14 +5,18 @@
 #include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlEcm.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/btlSprite.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
@@ -27,6 +31,24 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "title/ttlScreen.h"
+
+static inline s32 btlActSkillUsesNearApproach(s16 spell)
+{
+    return spell == 0xD2 || spell == 0xDA || spell == 0xDB || spell == 0xE3;
+}
+static inline void btlActSkillSyncUnitPositions(void)
+{
+    const char *index;
+
+    for (index = btlActUnits; *index != -1; index++) {
+        frmUnit_t *unit = &frmUnitWork->unit[(u8)*index];
+        unit->drawPosition.pad = 0;
+        unit->drawPosition.vz = -(unit->enableZ * 8);
+        unit->drawPosition.vx = unit->enableX * 8;
+        unit->drawPosition.vy = 0;
+        unit->homePosition = unit->drawPosition;
+    }
+}
 
 static inline s32 btlSkillMax(s32 a, s32 b)
 {
@@ -526,7 +548,7 @@ void btlActCmdSkillProcB(void)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 2);
 }
 
-void btlActCmdSkillProcC(s32 a1, s32 a2)
+void btlActCmdSkillProcC(void)
 {
   btlActRecoverHpSpWork_t *p;
 
@@ -708,7 +730,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnitAnim(signed char a1)
 INCLUDE_ASM(btlSeqAddSetUnitAnim);
 #endif
 
-void btlActCmdSkillProcD(s32 a1)
+void btlActCmdSkillProcD(void)
 {
   btlActRecoverHpSpWork_t *p;
 
@@ -1655,7 +1677,285 @@ INCLUDE_ASM(btlDebugRunActTest);
 INCLUDE_ASM(btlActCmd_Attack);
 INCLUDE_ASM(btlActMoveUnitToFreePos);
 INCLUDE_ASM(btlActPickRandomUnit);
+
+#ifdef NON_MATCHING
+/* 728 words differ (818 vs 817 total): register allocation and block layout; GCC duplicates the fusion cut-in and kind dispatch */
+s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
+{
+    SVECTOR originalPosition __attribute__((aligned(4)));
+    SVECTOR approach __attribute__((aligned(4)));
+    frmCmdArgs_t args;
+    const char *unit;
+    s32 state = cmd->valueD;
+
+    if (state == 2) {
+        btlSeqAddSetUnit(cmd->index);
+        cmd->valueD = 4;
+        btlSeqAddSetUnitState(4);
+        return 1;
+    }
+    if (state == 4 || state == 1) {
+        btlSeqAddSetUnit(cmd->index);
+        cmd->valueD = 4;
+        btlSeqAddSetUnitState(4);
+        return 1;
+    }
+
+    btlSeqAddSetUnit(cmd->index);
+    if (cmd->valueD == 3) {
+        s16 spell = btlFusionGetQueue(cmd->fusion)->spell;
+        s16 effect;
+        s16 targetType;
+
+        btlActSkillId = spell;
+        btlActEffectId = spell;
+        effect = efcGetSkillIndex(spell);
+        targetType = btlValueWork[btlActSkillId].castFlags & 0xF;
+        btlActEffectId = effect;
+        btlActTargetType = targetType;
+        btlActTargetUnit[0] = cmd->target;
+        btlSeqAddSetUnitState(3);
+        btlSeqAddSetFusionSpell(cmd->fusion);
+    } else {
+        s16 spell = cmd->skillId;
+        s16 effect;
+        s16 targetType;
+
+        btlActSkillId = spell;
+        btlActEffectId = spell;
+        effect = efcGetSkillIndex(spell);
+        targetType = btlValueWork[btlActSkillId].castFlags & 0xF;
+        btlActEffectId = effect;
+        btlActTargetType = targetType;
+        btlActTargetUnit[0] = cmd->unit;
+    }
+    btlSeqAddFusionCutIn(0, btlActSkillId);
+
+    switch (btlGetSkillKind(btlActSkillId)) {
+    case 0:
+    case 1:
+    case 3:
+        if ((cmd->cmdBossIndexFlags & 0x1E) == 2 ||
+            (btlActCmdSkillProc(cmd->index) == 1 &&
+             btlEcmGetBossIndex(btlGetUnitRec((s8)cmd->cmdBossIndexValue)->id) != -1)) {
+            u8 index;
+
+            btlActStartSkill(cmd);
+            btlSeqAddSetUnit(cmd->index);
+            for (unit = btlActUnits; *unit != -1; unit++) {
+                frmSetCmdBossIndex(cmd, &args);
+                btlActCmdSkillProcF(frmGetUnitModelId(&args));
+            }
+            btlActCmdSkillProcC();
+            btlActPlayCastMotion(cmd);
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddHpSpRecoverProc(btlActTargetUnit[0]);
+            btlSeqAddMoveCameraProcB(cmd->index, 0x400, -0x20);
+            index = cmd->index;
+            btlActCmdSkillProcE(index, 0, btlAddSpriteEffectPreRet0() ? 0 : -1, cmd->skillId);
+            if (btlGetSkillKind(btlActSkillId) == 3)
+                btlActFocusCamera();
+            btlSeqAddWaitUnitSignal();
+            btlSeqAddWait(15);
+            btlSeqAddLoadSkillEffect(btlActEffectId);
+            btlActPlayEffect(cmd, 0);
+            if ((cmd->cmdBossIndexFlags & 0x1E) == 2)
+                btlActPaySp(&cmd->cmdBossIndexFlags);
+            btlActRunSkill(btlGetCmdBuf(1), btlActTargets, btlActUnits);
+            if (btlActSkillId != 0x4E) {
+                btlActTargetPos.vz = cmd->targetPosition.vz;
+                btlActTargetPos.vx = cmd->targetPosition.vx;
+                btlActTargetPos.vy = cmd->targetPosition.vy - 32;
+                if ((cmd->cmdBossIndexFlags & 0x1E) == 2)
+                    btlActAddPersonaExp(cmd);
+                btlActCmdSkillProcG(cmd->index);
+                if (btlGetSkillKind(btlActSkillId) == 3) {
+                    btlSeqAddWait(4);
+                    btlSeqAddMoveCameraProc(cmd->index, 0x200);
+                    btlSeqAddWait(6);
+                    btlActCmdSkillProcB();
+                    btlSeqAddWait(2);
+                } else {
+                    btlActCmdSkillProcB();
+                    btlSeqAddWait(2);
+                }
+            }
+            btlActSkillSyncUnitPositions();
+            btlSeqAddWait(1);
+            btlSeqAddSetUnit(cmd->index);
+            if (btlActSkillId != 0x4E)
+                btlSeqAddResetUnitAnim();
+        } else {
+            btlActStartSkill(cmd);
+            btlSeqAddLoadUnitVoice(cmd->index, cmd->actCmdAttackValueB);
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddHpSpRecoverProc(btlActTargetUnit[0]);
+            btlSeqAddMoveCameraProc(cmd->index, 0x400);
+            btlActCmdSkillProcI();
+            btlSeqAddSetUnitAnim(cmd->anim);
+            btlSeqAddWaitUnitAnimEnd();
+            btlSeqAddLoadSkillEffect(btlActEffectId);
+            btlActPlayEffect(cmd, 0);
+            btlActRunSkill(btlGetCmdBuf(1), btlActTargets, btlActUnits);
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddResetUnitAnim();
+        }
+        break;
+
+    case 2:
+        if ((cmd->cmdBossIndexFlags & 0x1E) == 2 ||
+            (btlActCmdSkillProc(cmd->index) == 1 &&
+             btlEcmGetBossIndex(btlGetUnitRec((s8)cmd->cmdBossIndexValue)->id) != -1)) {
+            s8 target;
+            u8 index;
+
+            btlSeqAddSetUnit(cmd->index);
+            btlActStartSkill(cmd);
+            btlSeqAddSetUnit(cmd->index);
+            args.unit = cmd->index;
+            args.targetIndex = (s8)cmd->unit;
+            args.mode = 1;
+            frmSetUnitDir(&args);
+            btlSeqAddSetUnit(cmd->index);
+            for (unit = btlActUnits; *unit != -1; unit++) {
+                frmSetCmdBossIndex(cmd, &args);
+                btlActCmdSkillProcF(frmGetUnitModelId(&args));
+            }
+            btlActCmdSkillProcC();
+            btlActPlayCastMotion(cmd);
+            originalPosition = cmd->startPosition;
+            if (btlGetSkillApproachDist(btlActSkillId) != 0) {
+                frmUnit_t *targetUnit = &frmUnitWork->unit[cmd->unit];
+                s32 dir = cmd->dir;
+                s32 width = frmGetModelWidth(targetUnit->model);
+                const s16 *direction = btlActDirOffsets[(dir + 2) & 3];
+                s32 distance = (s16)(width / 2) + btlGetSkillApproachDist(btlActSkillId) * 8;
+
+                approach.vz = targetUnit->homePosition.vz + distance * direction[1];
+                approach.vy = targetUnit->homePosition.vy;
+                approach.vx = targetUnit->homePosition.vx + distance * direction[0];
+                approach.pad = 0;
+                cmd->startPosition = approach;
+                cmd->targetPosition = approach;
+            }
+            btlSeqAddSetUnit(cmd->index);
+            target = cmd->unit;
+            args.unit = cmd->index;
+            args.mode = 1;
+            args.targetIndex = target;
+            frmSetUnitDir(&args);
+            btlSeqAddHpSpRecoverProc(target);
+            btlSeqAddMoveCameraProcB(cmd->index, 0x400, -0x20);
+            index = cmd->index;
+            btlActCmdSkillProcE(index, 1, btlAddSpriteEffectPreRet0() ? 0 : -1, cmd->skillId);
+            btlSeqAddWaitUnitSignal();
+            btlSeqAddWait(15);
+            btlSeqAddSetUnitLinked(cmd->index);
+            if (btlGetSkillApproachDist(btlActSkillId) != 0) {
+                btlSeqAddMoveCamera(&approach, 0x2AA);
+                btlSeqAddReviveUnitUpdate(&approach, 0x2AA, 1, 0);
+                btlActTargetPos = approach;
+                if (btlActSkillUsesNearApproach(btlActSkillId)) {
+                    btlActCmdSkillProcH(&frmUnitWork->unit[cmd->unit].homePosition);
+                    btlActTargetPos = frmUnitWork->unit[cmd->unit].homePosition;
+                }
+            }
+            btlSeqAddWait(6);
+            if (btlCheckSkillHasEffect(btlActEffectId)) {
+                btlSeqAddLoadSkillEffect(btlActEffectId);
+                btlSeqAddSkill(btlActEffectId);
+            }
+            if ((cmd->cmdBossIndexFlags & 0x1E) == 2) {
+                args.unit = cmd->index;
+                btlSeqAddSetUnitAnim(frmGetPersonaSkillRank(&args));
+            } else {
+                btlSeqAddSetUnitAnim(cmd->anim);
+            }
+            if (!btlCheckSkillHasEffect(btlActEffectId)) {
+                btlSeqAddWaitUnitAnimEnd();
+                btlSeqAddLoadSkillEffect(btlActEffectId);
+                btlActPlayEffect(cmd, 0);
+            } else {
+                btlActPlayEffect(cmd, 1);
+            }
+            cmd->startPosition = originalPosition;
+            cmd->targetPosition = originalPosition;
+            if ((cmd->cmdBossIndexFlags & 0x1E) == 2)
+                btlActPaySp(&cmd->cmdBossIndexFlags);
+            btlActRunSkill(btlGetCmdBuf(1), btlActTargets, btlActUnits);
+            if ((cmd->cmdBossIndexFlags & 0x1E) == 2)
+                btlActAddPersonaExp(cmd);
+            btlActCmdSkillProcG(cmd->index);
+            btlActSkillSyncUnitPositions();
+            btlSeqAddWait(1);
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddResetUnitAnim();
+        } else {
+            btlActStartSkill(cmd);
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddLoadUnitVoice(cmd->index, cmd->actCmdAttackValueB);
+            if (btlCheckSkillHasEffect(btlActEffectId)) {
+                btlActCmdSkillProcJ();
+                btlSeqAddLoadSkillEffect(btlActEffectId);
+            }
+            btlSeqAddSetUnit(cmd->index);
+            btlSeqAddHpSpRecoverProc(cmd->unit);
+            if (btlActSkillUsesNearApproach(btlActSkillId)) {
+                btlActMoveNearUnit(cmd->unit, cmd->index, 1, 0, 5);
+                approach.vz = -((s16)cmd->valueJ * 8);
+                approach.vx = (s16)cmd->valueI * 8;
+                approach.vy = 0;
+                btlSeqAddMoveCamera(&approach, 0x2AA);
+                btlActCmdSkillProcH(&approach);
+                btlActMoveNearUnit(cmd->unit, cmd->index, btlGetSkillApproachDist(btlActSkillId) + 1, 0, 6);
+            } else {
+                s32 distance = btlGetSkillApproachDist(btlActSkillId);
+                if (distance != 0)
+                    btlActMoveToUnit(cmd->unit, cmd->index, distance, 0);
+                approach.vx = (s16)cmd->valueI * 8;
+                approach.vz = -((s16)cmd->valueJ * 8);
+                approach.vy = 0;
+                btlSeqAddMoveCamera(&approach, 0x2AA);
+            }
+            btlSeqAddHpSpRecoverProc(cmd->unit);
+            if (!btlCheckSkillHasEffect(btlActEffectId)) {
+                btlActCmdSkillProcI();
+                btlSeqAddSetUnitAnim(cmd->anim);
+                btlSeqAddWaitUnitAnimEnd();
+                btlSeqAddLoadSkillEffect(btlActEffectId);
+                btlActPlayEffect(cmd, 0);
+            } else {
+                btlSeqAddSkill(btlActEffectId);
+                btlActCmdSkillProcD();
+                btlSeqAddSetUnitAnim(cmd->anim);
+                btlActPlayEffect(cmd, 1);
+            }
+            btlActRunSkill(btlGetCmdBuf(1), btlActTargets, btlActUnits);
+            btlSeqAddSetUnit(cmd->index);
+            cmd->startPosition.pad = 0;
+            cmd->startPosition.vz = -((s16)cmd->valueJ * 8);
+            cmd->startPosition.vx = (s16)cmd->valueI * 8;
+            cmd->startPosition.vy = 0;
+            cmd->targetPosition = cmd->startPosition;
+            btlSeqAddWait(1);
+            btlSeqAddResetUnitAnim();
+        }
+        break;
+    }
+
+    if (cmd->valueD == 3) {
+        btlFusionFinishQueue(btlFusionGetQueue(cmd->fusion));
+        if (!btlFusionCheckKnown(btlActSkillId)) {
+            btlFusionSetKnown(btlActSkillId);
+            btlFusionSetCount(btlActSkillId, 1);
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(btlActCmd_Skill);
+#endif
+
 INCLUDE_ASM(btlActSetRandomCmd);
 INCLUDE_ASM(btlActPickTarget);
 INCLUDE_ASM(btlActCheckTarget);
@@ -2432,7 +2732,7 @@ statusRemoved:
         if (btlActSkillId == 0x4E) {
             frmUnit_t *source = &frmUnitWork->unit[(u8)*units];
             if ((source->unitsFlags & 0x1E) == 2 && source->cmd == 1) {
-                btlActPaySp(source);
+                btlActPaySp(&source->unitsFlags);
                 btlSeqAddWaitGaugeTasks();
                 btlSeqAddWait(2);
             }

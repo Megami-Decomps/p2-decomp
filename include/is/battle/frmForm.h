@@ -23,7 +23,7 @@ void frmRollUnitSpeed(u8 index);
 s32 frmRollUnitSpeedProc(char);
 s32 frmFreeUnitObjs(frmFreeUnitObjsWork_t *);
 s32 btlResultWinQuoteCalc(btlResultWinQuoteWorkB_t *);
-s32 btlActCmdSkillProc(u8);
+s32 btlActCmdSkillProc(s8);
 char *frmUpdateUnitModelSlotSet(s16 index);
 s32 frmUpdateUnitModelSlotProc(frmUpdateUnitModelSlotWork_t *);
 s32 comUpdateSpriteLoadSet(u8, s32 *, s32 *, s32);
