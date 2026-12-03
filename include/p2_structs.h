@@ -1948,22 +1948,32 @@ typedef struct qstSceneItemWork_tag {
     void (*callback)(void);
     u32 questNetFlag; /* 10fn rw */
     u32 noLoad; /* 3fn rw */
-    u8 pad_14[0x8];
-    u32 questNetValueB; /* 1fn r */
-    u8 pad_20[0x194];
+    union {
+        menuMove_t roomMoves[8]; /* 0x14 */
+        struct {
+            u8 pad_14[0x8];
+            u32 questNetValueB; /* first room's move state */
+            u8 pad_20[0x194];
+        };
+    };
     u32 gameNo; /* 4fn rw */
-    u32 cursorBlink; /* 2fn rw */
+    s32 cursorBlink; /* 2fn rw */
     u8 pad_1bc[0x4];
     void *message; /* 9fn rw */
     void *questNetTextCancel; /* 9fn rw */
     u32 questNetReceiveFlag; /* 9fn rw */
     u32 count; /* 9fn rw */
     u32 receiveState; /* 9fn rw */
-    u32 move; /* 2fn rw also +2:2 */
-    u32 moveY; /* 2fn rw also +2:2 */
-    u8 questNetValueCUnused[0x24];
-    u32 questNetValueD; /* 2fn rrww also +2:2 */
-    u8 questNetValueDUnused[0x4];
+    union {
+        menuMove_t detailMove; /* 0x1d4 */
+        struct {
+            u32 move; /* 2fn rw also +2:2 */
+            u32 moveY; /* 2fn rw also +2:2 */
+            u8 questNetValueCUnused[0x24];
+            u32 questNetValueD; /* 2fn rrww also +2:2 */
+            u8 questNetValueDUnused[0x4];
+        };
+    };
     u32 questNetFlagB; /* 4fn rw */
     u8 pad_20c[0x4];
     u8 fadeDir; /* 10fn rw */

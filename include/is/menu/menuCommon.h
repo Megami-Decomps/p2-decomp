@@ -202,7 +202,7 @@ void menuDrawShadedPanel(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6);
 void menuDrawDigits(u32 a1, u32 p1, s16 a3, s16 a4);
 void menuDrawDigitsColor(u32 a1, u32 p1, s16 a3, s16 a4, s32 p2);
 s32 menuDrawMoneyDigits(u32 a1, u32 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8);
-s32 ttlQuestNetDrawDrawC(u32 a1, u32 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7);
+s32 ttlQuestNetDrawDrawC(u32 a1, u32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
 s32 menuDrawMoneyWindowDraw(u32 a1, u32 a2, s16 a3, s16 a4);
 void menuDrawMoneyWindow(void);
 void menuDrawMoney(void);

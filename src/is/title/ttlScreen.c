@@ -1,20 +1,29 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpSkill.h"
+#include "camp/cmpTop.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldGroup.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1578,7 +1587,211 @@ void ttlQuestNetStateNopId33(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* jump table in a non-data unit; register allocation and block scheduling (600 words differ; size 623 vs 615) */
+void ttlQuestNetDraw(void)
+{
+    qstSceneItemWork_t *work;
+    u8 *help;
+    char *roomNames[8];
+    s32 i, drawStrip, send;
+    u32 fade;
+
+    menuDialogDraw(8);
+    work = btlMoveWork;
+    help = ttlQuestNetDrawBufB;
+    send = work->questNetFlag == 0;
+    if (ttlQuestNetTransferActive == 0) {
+        goto inactiveHelp;
+    }
+    help = ttlQuestNetDrawBuf;
+drawHelp:
+    menuDrawHelpBarPlain(ttlQuestNetLayout, 0, 0, (char *)help);
+
+    fade = btlMoveWork->fadeAlpha;
+    if (fade != 0) {
+        u32 color = fade << 24;
+        s8 direction;
+        s32 alpha;
+        menuDrawRect(0x10, 0, 24, 480, 272, color, color, color, color);
+        work = btlMoveWork;
+        direction = work->fadeDir;
+        if (direction < 0) {
+            alpha = work->fadeAlpha - 15;
+            work->fadeAlpha = alpha;
+            if (alpha < 0) {
+                work->fadeDir = 0;
+                work->fadeAlpha = 0;
+            }
+        } else if (direction > 0) {
+            alpha = work->fadeAlpha + 15;
+            work->fadeAlpha = alpha;
+            if (alpha >= 128) {
+                work->fadeDir = 0;
+                work->fadeAlpha = 128;
+            }
+        }
+    }
+
+    work = btlMoveWork;
+    roomNames[0] = ttlQuestRoomNames[0];
+    roomNames[1] = ttlQuestRoomNames[1];
+    roomNames[2] = ttlQuestRoomNames[2];
+    roomNames[3] = ttlQuestRoomNames[3];
+    roomNames[4] = ttlQuestRoomNames[4];
+    roomNames[5] = ttlQuestRoomNames[5];
+    roomNames[6] = ttlQuestRoomNames[6];
+    roomNames[7] = ttlQuestRoomNames[7];
+    drawStrip = 0;
+    if (work->questNetState >= 2) {
+        i = 0;
+        do {
+            menuMove_t *move;
+            s16 x, y;
+            s32 opacity;
+            u8 alpha;
+            u32 color;
+
+            work = btlMoveWork;
+            move = &work->roomMoves[i];
+            opacity = move->alpha >> 16;
+            x = move->x >> 16;
+            y = move->y >> 16;
+            if (work->questNetState == 10 && work->questNetValueB != 0) {
+                opacity = 100 - opacity;
+                alpha = (u32)(opacity * 255) / 100;
+                color = ((u32)alpha << 24) | 0x1010D8;
+                if (work->gameNo == i) {
+                    goto drawSelectedRoom;
+                }
+            } else {
+                alpha = (u32)(opacity * 255) / 100;
+                color = ((u32)alpha << 24) | 0x1010D8;
+                if (work->gameNo == i) {
+drawSelectedRoom:
+                    color = ((u32)alpha << 24) | 0x27E072;
+                    menuDrawFadeBox(0x14, x, y, 90, 16, opacity, work->cursorBlink, 2);
+                    fontDrawMesStr(roomNames[i], x + 4, y, 15, 14, 0x13, color, -1, 0x10);
+                    goto nextRoom;
+                }
+            }
+            menuDrawFadeBox(0x14, x, y, 90, 16, opacity, work->cursorBlink, 3);
+            fontDrawMesStr(roomNames[i], x + 4, y, 15, 14, 0x13, color, -1, 0x10);
+nextRoom:
+            i++;
+        } while (i != 8);
+        drawStrip = 1;
+        menuUpdateCursorBlink(&btlMoveWork->cursorBlink);
+        work = btlMoveWork;
+    }
+
+    if (work->questNetState == 10 && work->questNetFlagB != 0) {
+        s32 opacity = work->detailMove.alpha >> 16;
+        s32 x = work->detailMove.x >> 16;
+        s32 y = work->detailMove.y >> 16;
+        u32 panelAlpha = (u32)(opacity * 229 / 100) << 24;
+        u32 panelColor = panelAlpha | 0x3C38D7;
+        u32 textColor = ((u32)(opacity * 255 / 100) << 24) | 0xFFFFFF;
+        u32 frameColor = panelAlpha | 0x1E1AB9;
+        s16 rowY, labelX, placeY, levelY;
+
+        menuDrawRect(0x1F, x, y, 381, 18, panelColor, panelColor, panelColor, panelColor);
+        menuDrawFrame(0x1E, x, y, 381, 18, frameColor);
+        labelX = x + 6;
+        fontDrawStr((char *)btlTextBuf.title, labelX, y + 2, 14, 14, 0x1D, textColor, -1, 0x20);
+        rowY = y + 20;
+        menuDrawRect(0x1F, x, rowY, 381, 18, panelColor, panelColor, panelColor, panelColor);
+        menuDrawFrame(0x1E, x, rowY, 381, 18, frameColor);
+        fontDrawStr((char *)btlTextBuf.author, labelX, rowY + 2, 14, 14, 0x1D, textColor, -1, 0x20);
+        rowY = y + 40;
+        menuDrawFrame(0x1E, x, rowY, 381, 89, frameColor);
+        menuDrawRect(0x1F, x, rowY, 381, 89, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+        fontDrawStr((char *)btlTextBuf.desc, labelX, rowY + 19, 14, 14, 0x1D, textColor, -1, 0x100);
+        rowY = y + 131;
+        menuDrawFrame(0x1E, x, rowY, 381, 89, frameColor);
+        menuDrawRect(0x1F, x, rowY, 381, 89, panelColor, panelColor, panelColor, panelColor);
+        placeY = y + 133;
+        fontDrawStr(sysTaskBootMesPlace, labelX, placeY, 14, 14, 0x1D, textColor, -1, 0x20);
+        fontDrawStr(ttlQuestNetText_PlayFee, labelX, placeY + 17, 14, 14, 0x1D, textColor, -1, 0x20);
+        levelY = placeY + 34;
+        fontDrawStr(sysTaskBootMesMaxEnemyLevel, labelX, levelY, 14, 14, 0x1D, textColor, -1, 0x20);
+        if (btlTextBuf.value == 0) {
+            fontDrawStr(sysTaskBootMesStHermelin, x + 76, placeY, 14, 14, 0x1D, textColor, -1, 0x20);
+        } else {
+            fontDrawStr(sysTaskBootMesKarukozaka, x + 104, placeY, 14, 14, 0x1D, textColor, -1, 0x20);
+        }
+        ttlQuestNetDrawDrawC(btlTextBuf.price, 0x1D, x + 90, y + 152, textColor, 0, 0);
+        if (btlTextBuf.level == 0) {
+            fontDrawStr(ttlQuestNetText_None, x + 162, levelY, 14, 14, 0x1D, textColor, -1, 2);
+        } else {
+            fontDrawNumber(btlTextBuf.level, 0x1D, x + 162, y + 167, textColor);
+        }
+    }
+    if (drawStrip != 0) {
+        menuStripDraw();
+    }
+    work = btlMoveWork;
+    if (work->receiveState != 0) {
+        s32 finished = work->receiveState == 3;
+        if (work->questNetReceiveFlag != 0) {
+            ttlQuestNetDrawDraw(8, work->count, 8, work->message, work->questNetTextCancel, 0, 0, finished);
+            work = btlMoveWork;
+            if (work->questNetSearchState != work->questNetState) {
+                return;
+            }
+            goto drawCallback;
+        }
+        ttlQuestNetDrawDrawB(8, work->count, 8, work->message, work->questNetTextCancel, 0, 0, finished);
+        work = btlMoveWork;
+    }
+    if (work->questNetSearchState == work->questNetState) {
+drawCallback:
+        if (work->callback != NULL) {
+            work->callback();
+        }
+    }
+    return;
+
+inactiveHelp:
+    switch (work->questNetSearchState) {
+    case 10:
+        help = ttlQuestNetText_CheckReceived;
+        drawButtonPrompt(0x14, 431, 6, 0);
+        break;
+    case 9:
+        drawButtonPrompt(0x14, 431, 6, 0);
+        break;
+    case 8:
+        help = ttlQuestNetText_GettingData;
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    case 7:
+        help = ttlQuestNetText_SendingData;
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    case 5:
+    case 6:
+        help = send ? ttlQuestNetText_CheckReceiver : ttlQuestNetText_CheckSender;
+        drawButtonPrompt(0x14, 431, 6, 0);
+        break;
+    case 4:
+        help = ttlQuestNetText_Waiting;
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    case 2:
+        help = send ? ttlQuestNetText_SelectSendRoom : ttlQuestNetText_SelectRecvRoom;
+        /* fall through */
+    case 3:
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    }
+    goto drawHelp;
+}
+#else
 INCLUDE_ASM(ttlQuestNetDraw);
+#endif
+
 INCLUDE_ASM(ttlQuestNetStopTransfer);
 
 void ttlQuestNetStateId28(void)

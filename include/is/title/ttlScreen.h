@@ -137,7 +137,7 @@ extern s32 ttlPageTex[6];
 extern ttlQuestNetLoadDataWork_t *btlReceiveWork;
 extern u8 btlCatBuf[512];
 extern u8 btlCatWork;
-extern s32 btlTextBuf;
+extern qstShopLoadUpdateWork_t btlTextBuf;
 extern size_t ttlNetStateWorkSize;
 extern qstSceneItemWork_t *btlMoveWork;
 extern btlResultStopTimerProcPtr_t *btlResultStopTimerProcPtr;
@@ -159,7 +159,7 @@ extern const ttlInstallPath_t sysModeTitleInitB;
 
 extern s32 ttlExtraTextTable[4];
 extern s32 ttlQuestNetHelpTable[5];
-extern s32 ttlQuestRoomNames[8];
+extern char *ttlQuestRoomNames[8];
 extern f32 D_08C1198C;
 extern s32 D_08C24E04[22];
 extern s32 D_08C24E64[10];
