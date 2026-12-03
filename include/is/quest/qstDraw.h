@@ -67,7 +67,7 @@ extern char qstMesFloorNone[];
 extern char *qstMapNameTable[14];
 extern char qstMesMapKarukoInfo[60];
 extern char qstMesMapErminInfo[60];
-extern char qstAttrNames[24];
+extern char qstAttrNames[3][8];
 extern char qstMesUnregistered[];
 extern char qstMesNpcNo[12];
 extern char qstMesUnregisteredLine[12];
@@ -76,8 +76,8 @@ extern char qstMesStart[];
 extern qstDrawSceneSummaryWork_t *qstHoverScene;
 extern s32 qstHoverSceneFlag;
 extern s32 qstHoverSceneType;
-extern char qstSceneLine2[44];
-extern char qstSceneLine1[44];
+extern u16 qstSceneLine2[64];
+extern u16 qstSceneLine1[64];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 qstOverviewDrawMapValueB[2];

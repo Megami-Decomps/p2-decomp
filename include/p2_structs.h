@@ -8424,15 +8424,27 @@ typedef struct fldGetFloorInfoWork_tag {
 #endif
 
 typedef struct qstDrawSceneSummaryWork_tag {
-    u8 pad_0[0x4];
-    void * index;  /* 20 */
+    qstSceneHeader_t header;
+    union {
+        s32 index;
+        struct {
+            u16 modeOrItem;
+            u16 areaOrQuantity;
+        };
+    };
     u8 pad_8[0x4];
     u8 value;  /* 14 */
     u8 valueB;  /* 2 */
     u8 valueC;  /* 2 */
     u8 valueD;  /* 2 */
-    u16 buf;  /* 4 */
-    u16 bufB;  /* 2 */
+    union {
+        struct {
+            u16 buf;  /* 4 */
+            u16 bufB;  /* 2 */
+        };
+        u8 speakerBytes[0];
+        u16 speakerGlyphs[0];
+    };
 } qstDrawSceneSummaryWork_t;  /* 0x14 */
 
 /* Message lists link blocks through integer words (retail reloads list tails after link stores, so the links

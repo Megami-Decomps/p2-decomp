@@ -510,7 +510,7 @@ extern s32 qstEncounterLevelMax[7];
 extern s32 qstEncounterLevelMin[7];
 extern u8 qstNpcPlaceReactTexts[8];
 extern u8 qstTriggerTypeHelp[16];
-extern u8 qstSceneBgmTable[30];
+extern u16 qstSceneBgmTable[15];
 extern u8 D_08C0695A[64];
 extern u8 qstSceneSeIds[68];
 extern u8 qstSceneTypeList[34];

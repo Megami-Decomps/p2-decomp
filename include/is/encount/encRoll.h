@@ -7,7 +7,7 @@
 u8 *encRollSet(s32 a1, s32 a2, s32 a3);
 s32 encGetAreaSet(s32 a1, s32 index, s32 a3);
 s32 encRollEncounter(s32 a1);
-char *encGetArea(s32 index);
+encAreaEntry_t *encGetArea(s32 index);
 u8 *encGetSet(s32 a1);
 char *encGetFormation(s32 index);
 u16 *encGetGroup(s32 a1);
