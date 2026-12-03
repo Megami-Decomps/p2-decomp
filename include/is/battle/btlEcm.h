@@ -82,7 +82,7 @@ s32 btlEcmWaitPanime(btlEcmWaitPanimeWork_t *a1);
 void btlEcmCmdCharadel(s32 a1, s32 a2);
 s32 btlEcmCmdPatack(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 btlEcmPatackTask(btlEcmPatackTaskWork_t *a1);
-s32 btlEcmCmdPcome(s32 a1, s16 a2, s32 a3);
+s32 btlEcmCmdPcome(s32 a1, s32 a2, s32 a3);
 s32 btlEcmCmdPdel(s16 a1);
 s32 btlEcmBankloadTask(btlEcmBankloadTaskWorkB_t *a1, btlEcmBankloadTaskWork_t *a2);
 s32 btlEcmCmdCharaset(s16 a1, s16 a2, s16 *a3, u8 a4);

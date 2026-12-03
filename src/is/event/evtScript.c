@@ -1943,15 +1943,10 @@ void fldCmd_NGPG(s32 *a1, u8 *a2)
 {
 }
 
-#ifdef NON_MATCHING
-/* 1 of 4 words differ: nonmatch 1: asm lh 4(a0) for the s16 argument; the arg block is s16 at 4 but the param is s32 *. Needs a struct or s16 pointer param (proto/header) */
 s32 fldCmd_PCOME(s32 *a1, s32 a2)
 {
     return btlEcmCmdPcome(*a1, a1[1], a2);
 }
-#else
-INCLUDE_ASM(fldCmd_PCOME);
-#endif
 
 INCLUDE_ASM(fldCmd_PATACK);
 INCLUDE_ASM(fldCmd_PDEL);
