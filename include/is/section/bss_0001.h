@@ -194,7 +194,7 @@ extern mapModel_t *mapModelWork;
 extern fldCameraWork_t dbgCameraMode;
 extern u8 *fldCameraRotateStatusPtr;
 extern u8 *fldCameraInitValueC;
-extern struct { s16 prevRot; s16 targetRot; s16 stepRot; s16 viewIndex; s16 turn; u8 pad_a[0xA]; fldCameraStepTurnWork_t *work; } fldCameraInitValueD;
+extern struct { s16 prevRot; s16 targetRot; s16 stepRot; s16 viewIndex; s16 turn; u8 pad_a[2]; s16 viewMaskIndex; u8 pad_e[6]; fldCameraStepTurnWork_t *work; } fldCameraInitValueD;
 extern u16 mapLayerMask;
 extern fldCameraMove_t fldCameraSetCenterValueB;
 extern s32 evtDrawInitBuf[4];

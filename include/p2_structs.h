@@ -12108,14 +12108,29 @@ typedef struct bgWork8CEDF50P20P14_tag {
     u8 unused[0x8];
 } bgWork8CEDF50P20P14_t;  /* 0x8 */
 
+typedef struct evtBgObjDraw_tag {
+    s16 x, y, z;
+    u8 width, height;
+    u8 direction;
+    u8 blue, green, red;
+    u16 hiddenViews;
+    u8 pad_e[0x2];
+    s8 offsets[8];
+} evtBgObjDraw_t;  /* 0x18; shared prefix of a model entry and the editor preview */
+
 typedef struct evtCModelEdit_tag {
-    s32 modelEditValue;  /* 3 */
-    s32 modelEditValueB;  /* 3 */
-    u16 editSaveEmkValue;  /* 2 */
-    u8 pad_a[0x2];
-    u16 modelEditFlags;  /* 2 */
-    u8 pad_e[0x6];
-    bgWork8CEDF50P20P14_t * unused;  /* 3 */
+    union {
+        evtBgObjDraw_t draw;
+        struct {
+            s32 modelEditValue;  /* 3 */
+            s32 modelEditValueB;  /* 3 */
+            u16 editSaveEmkValue;  /* 2 */
+            u8 pad_a[0x2];
+            u16 modelEditFlags;  /* 2 */
+            u8 pad_e[0x6];
+            bgWork8CEDF50P20P14_t * unused;  /* 3 */
+        };
+    };
     u8 flags;  /* 2 */
     u8 pad_19[0x3];
     void * bgObjsValue;  /* 3 */

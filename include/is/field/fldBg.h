@@ -5,11 +5,12 @@
 #include "common.h"
 
 void evtInitBgWork(evtBgWork_t *a1);
-s32 dbgModelEditUpdateInit(s16 a1, s16 a2, s16 a3, char a4, char a5, char a6, char a7, char a8, char a9, s16 a10, u32 *a11);
+evtCModelEdit_t *dbgModelEditUpdateInit(s16 x, s16 y, s16 z, s16 direction, u8 width, u8 height,
+                                       u8 blue, u8 green, u8 red, u16 hiddenViews, const s8 *offsets);
 evtCModelEdit_t *dbgModelEditUpdateProc(s16 p0, s16 p1, s16 p2);
 void mapDrawBgObjCalc(u8 a1);
 s32 dbgEditSaveEmkProc(u32 *a1);
-drawCmd_t *mapDrawBgObj(evtCModelEdit_t *obj, s16 scale);
+drawCmd_t *mapDrawBgObj(evtBgObjDraw_t *obj, s16 scale);
 void evtDrawBgObjs(void);
 void evtInitBgEntries(s32 *a1);
 void evtInitBgEntriesProc(void);
