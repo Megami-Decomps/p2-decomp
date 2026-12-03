@@ -64,7 +64,7 @@ void sysFindMemberByPersonaPreNop(void)
 
 INCLUDE_ASM(sysFindMemberByPersona);
 
-void shopRequestMenu(s32 a1)
+void shopRequestMenu(void)
 {
     fldLocation.sysGameResetStateValueB[0] = 1;
 }

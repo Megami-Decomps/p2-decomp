@@ -133,7 +133,7 @@ s32 shopTalkUpdate(void)
     if (cmbNameFlag == 3) {
         btlWaitOneFrame(0);
         VSync(0);
-        shopRequestMenu(0);
+        shopRequestMenu();
         shopHit2UpdateFlagB = 0;
         return 147849216;
     }
@@ -145,21 +145,15 @@ INCLUDE_ASM(shopTalkUpdate);
 
 INCLUDE_ASM(shopNoItemUpdate);
 
-#ifdef NON_MATCHING
-/* 1 of 21 words differ: void: v0 is lui scratch (proto_fixes.tsv) */
 void shopSetsumeiUpdate()
 {
-  if (cmbNameFlag == 3)
-  {
-    btlWaitOneFrame(0);
-    VSync(0);
-    shopRequestMenu(0);
-    shopHit2UpdateFlagB = 0;
-  }
+    if (cmbNameFlag == 3) {
+        btlWaitOneFrame(0);
+        VSync(0);
+        shopRequestMenu();
+        shopHit2UpdateFlagB = 0;
+    }
 }
-#else
-INCLUDE_ASM(shopSetsumeiUpdate);
-#endif
 
 INCLUDE_ASM(shopDrawOneTimeList);
 

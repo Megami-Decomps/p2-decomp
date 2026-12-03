@@ -29,7 +29,7 @@ void mmpAnalyzeInitList(u8 a1);
 void mmpAnalyzeFreeNop(void);
 void sysFindMemberByPersonaPreNop(void);
 s32 sysFindMemberByPersona(s32 a1);
-void shopRequestMenu(s32 a1);
+void shopRequestMenu(void);
 s32 itemGetPersonaId(s32 i, sysGameRec_t *list);
 s32 itemGetPersonaIdRet0(void);
 s32 itemGetPersonaMax(s32 a1);
