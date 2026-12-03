@@ -26,7 +26,40 @@ INCLUDE_ASM(movTestMenuUpdate);
 INCLUDE_ASM(movTestSetMovieEntryValue);
 INCLUDE_ASM(movTestUpdateBlink);
 INCLUDE_ASM(movTestDrawMovieEntry);
+
+#ifdef NON_MATCHING
+/* Stacked color store schedules in the call delay slot; compiler-generated float pool (14 differing words, 8 not float relocations). */
+void movTestDrawPlayerPanel(s32 x, s32 mode, s32 labelAlpha, s32 panelAlpha)
+{
+    u32 alpha = (u32)panelAlpha << 24;
+    u32 fill = alpha | 0x3C38D7;
+    s16 panelX = x;
+    u32 textAlpha = (u32)labelAlpha << 24;
+    u32 tint;
+    f32 height;
+    f32 y;
+    f32 width;
+    s32 *pic;
+
+    menuDrawRect(26, panelX + 107, 38, 368, 16, fill, fill, fill, fill);
+    menuDrawFrame(26, panelX + 106, 37, 369, 17, alpha | 0x1E1AB9);
+    pic = movTestMoviePictures[20];
+    width = 24.0f;
+    height = 16.0f;
+    y = 38.0f;
+    tint = textAlpha | 0x080A75;
+    drawCmdCreateSprite(*pic, 26, tint, 0.0f, 0.0f, width, height, x + 109, y);
+    if (mode == 0) {
+        drawCmdCreateSprite(*movTestMoviePictures[20], 26, tint, width, 0.0f, 56.0f, height, x + 278, y);
+    } else if (mode == 1) {
+        drawCmdCreateSprite(*movTestMoviePictures[20], 26, tint, width, 0.0f, 56.0f, height, x + 246, y);
+    }
+    drawCmdCreateSprite(*movTestMoviePictures[20], 26, tint, 80.0f, 0.0f, 32.0f, 16.0f, x + 428, 38.0f);
+}
+#else
 INCLUDE_ASM(movTestDrawPlayerPanel);
+#endif
+
 INCLUDE_ASM(movTestDrawScrollBar);
 INCLUDE_ASM(movTestMoviePageInit);
 
