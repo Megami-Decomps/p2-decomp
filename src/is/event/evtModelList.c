@@ -1,9 +1,14 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
-#include "dungeon/cmbMap.h"
+#include "battle/btlPreload.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtModelList.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 
 void evtPoolAllocPreNop(void)
@@ -59,13 +64,16 @@ INCLUDE_ASM(evtPoolInit);
 #endif
 
 #ifdef NON_MATCHING
-/* 8 of 21 words differ: nonmatch: target duplicates tail per path (21 words), ours shares; void* params use local void** copies */
+/* 2 real diffs: swapped independent loads after the tail update */
 void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size)
 {
-    void **curp = cur;
-    void **tailp = tail;
-    void **poolp = pool;
+    typedef void *PoolLink __attribute__((may_alias));
+    PoolLink *curp = cur;
+    PoolLink *tailp = tail;
+    PoolLink *poolp = pool;
     void *c = *curp;
+    PoolLink *prevEnd = (PoolLink *)((u8 *)prev + size);
+    PoolLink *end = (PoolLink *)((u8 *)c + size);
     void *t;
     void *n;
 
@@ -73,11 +81,11 @@ void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size)
         *tailp = prev;
     }
     t = *poolp;
-    n = *(void **)(size - 4 + (u8 *)c);
-    *poolp = c;
-    *(void **)((u8 *)prev + size - 4) = n;
+    n = end[-1];
+    *poolp = *curp;
+    prevEnd[-1] = n;
     *curp = prev;
-    *(void **)((u8 *)c + size - 4) = t;
+    end[-1] = t;
 }
 #else
 INCLUDE_ASM(evtPoolFree);
