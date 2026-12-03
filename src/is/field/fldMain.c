@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -24,6 +26,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
@@ -764,8 +767,6 @@ INCLUDE_ASM(mapGetCurFloorName);
 INCLUDE_ASM(evtGetCurPlaceLongName);
 INCLUDE_ASM(mapGetFloorName);
 
-#ifdef NON_MATCHING
-/* 2 of 32 words differ: retest */
 s16 *evtGetCurPlaceName(void)
 {
     if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
@@ -776,9 +777,6 @@ s16 *evtGetCurPlaceName(void)
     }
     return NULL;
 }
-#else
-INCLUDE_ASM(evtGetCurPlaceName);
-#endif
 
 INCLUDE_ASM(fldGetRoomMapName);
 
