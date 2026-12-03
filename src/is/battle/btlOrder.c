@@ -9,16 +9,24 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpTop.h"
-#include "dungeon/cmbMap.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline s32 btlResultStatWinCap(s32 value)
+{
+    return value < 99 ? value : 99;
+}
 
 #ifdef NON_MATCHING
 static inline s16 btlResultExpWinSlideY(s32 y, s32 percent)
@@ -1094,7 +1102,7 @@ void btlResultExpWinDraw(menuWin_t *win)
                 alpha = (120 - row->count) * 255 / 40;
             drawCmdCreateSprite(8, 24, -1, 0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY);
             btlFreeBnpEntrySet(drawCmdCreateSprite(8, 24, ((u32)(u8)alpha << 24) | 0xFFFFFF,
-                                                  0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY));
+                                                  0.0f, 0.0f, 14.0f, 14.0f, spriteX, spriteY), 0);
         }
         if (row->scale) {
             drawCmdCreateSpriteRotAt(btlResultWork->pics, 22, -1, 0.0f, 0.0f, 409.0f, 13.0f,
@@ -1134,7 +1142,378 @@ INCLUDE_ASM(btlResultStatWinUpdateIdle);
 INCLUDE_ASM(btlResultDrawValue);
 INCLUDE_ASM(btlResultSetStatRow);
 INCLUDE_ASM(btlResultDrawStatBar);
+
+#ifdef NON_MATCHING
+/* Control-flow scheduling, register allocation and literal pools (1522 words differ) */
+drawCmd_t *btlResultStatWinDraw(void)
+{
+    btlResultStatLayout_t layout = btlResultStatWinLayout;
+    u16 label[256];
+    btlPartyRec_t *member;
+    s16 x, y;
+    s32 i;
+    u32 phase, alpha;
+    s16 titlePosY, titlePosX;
+    f32 titleY, titleX;
+    const s32 panelColor = 0xE63C38D7;
+    const s32 darkColor = 0xE6000000;
+    const s32 frameColor = 0xFF1E1AB9;
+    const s32 gainColor = 0xFF27E072;
+
+    btlResultWork->resultExpWinCount++;
+    if (sysGetFrameInterval())
+        btlResultWork->resultExpWinCount++;
+    menuDrawHelpBarPlain(NULL, 0, 0, NULL);
+    member = &btlPartyRec[btlResultWork->statRows[0].partyRecIndex];
+    menuDrawRect(27, 0, 0, 480, 272, 0xC0000000, 0xC0000000, 0xC0000000, 0x7F000000);
+
+    titlePosX = btlResultWork->resultStatWinValueP;
+    titlePosY = btlResultWork->resultStatWinValueQ;
+    phase = (u32)btlResultWork->resultExpWinCount % 120;
+    if (phase < 60)
+        alpha = phase * 255 / 60;
+    else
+        alpha = 255 - (phase * 255 - 60 * 255) / 60;
+    titleY = titlePosY;
+    titleX = titlePosX;
+    drawCmdCreateSprite(btlResultWork->resultStatWinValueC, 22, -1, 0.0f, 0.0f, 143.0f, 26.0f, titleX, titleY);
+    drawCmdCreateSpriteDstAlpha(btlResultWork->resultStatWinValueC, 22, (alpha << 24) | 0xFFFFFF,
+                                0.0f, 0.0f, 143.0f, 26.0f, titleX, titleY);
+
+    x = btlResultWork->resultStatWinValueG;
+    y = btlResultWork->resultStatWinValueH;
+    menuDrawRect(26, x, y, 308, 18, panelColor, panelColor, panelColor, panelColor);
+    menuDrawRect(25, x + 80, y, 148, 18, darkColor, darkColor, darkColor, darkColor);
+    menuDrawFrame(24, x, y, 307, 17, frameColor);
+    btlCopyLabelStr(member->id, label);
+    fontDrawStrCenter((char *)label, x + 154, y + 1, 14, 14, 23, -1, -1, 10);
+
+    /* Primary stats and the segments gained on level-up. */
+    {
+        const s32 gridColor = 0xFF090838;
+        s16 top, lineY;
+        s32 barX, rowY, iconY;
+        s32 *oldStat, *newStat;
+        const btlResultStatSprite_t *sprite;
+
+        y = btlResultWork->resultStatWinValueH;
+        x = btlResultWork->resultStatWinValueG;
+        top = y + 20;
+        barX = x + 40;
+        menuDrawRect(26, x, top, 40, 86, panelColor, panelColor, panelColor, panelColor);
+        menuDrawFrame(24, x, top, 181, 85, gridColor);
+        {
+            u16 stripeX = barX;
+            i = 0;
+            do {
+                if (i & 1)
+                    menuDrawLine(26, stripeX, top + 1, stripeX, top + 86, 0xE6121212, 0xE6121212);
+                else
+                    menuDrawLine(26, stripeX, top + 1, stripeX, top + 86, darkColor, darkColor);
+                i++;
+                stripeX++;
+            } while (i != 141);
+        }
+        oldStat = btlResultWork->statRows[0].stats;
+        newStat = btlResultWork->statRows[1].stats;
+        rowY = y + 20;
+        iconY = y + 21;
+        lineY = top + 17;
+        sprite = layout.stat;
+        i = 0;
+        menuDrawLine(24, x, lineY, x + 182, lineY, gridColor, gridColor);
+        do {
+            s32 base, gained, total;
+            s32 display;
+            s32 barY, digitY;
+            char *digits;
+            s32 color;
+            if (i == btlResultWork->valueZ) {
+                drawCmdCreateSprite(sprite->pic, 19, gainColor, sprite->u, sprite->v, sprite->width, sprite->height, x + 1, iconY);
+                menuDrawRect(26, x, top, 40, 86, panelColor, panelColor, panelColor, panelColor);
+            } else {
+                drawCmdCreateSprite(sprite->pic, 19, 0xFF030332, sprite->u, sprite->v, sprite->width, sprite->height, x + 2, iconY);
+            }
+            base = *oldStat;
+            display = *newStat;
+            color = base >= display ? -1 : gainColor;
+            digits = sysSplitDigits(display);
+            digitY = rowY + 3;
+            menuDrawDigitChars((u8 *)digits + 8, 19, x - 42, digitY, 9, 0, 1, color);
+
+            base = btlResultStatWinCap(*oldStat);
+            gained = btlResultStatWinCap(base + btlResultWork->statGains[i].amount);
+            total = btlResultStatWinCap(gained + btlResultWork->statGains[i].bonus);
+            base = base * 141 / 99;
+            gained = gained * 141 / 99;
+            total = total * 141 / 99;
+            barY = rowY + 7;
+            if (base != 0)
+                menuDrawRect(18, barX, barY, base, 4, 0xFF06074F, 0xFF06074F, 0xFF9D98F5, 0xFF9D98F5);
+            if (base != gained)
+                menuDrawRect(18, barX + base, barY, gained - base, 4, -1, -1, -1, -1);
+            if (gained != total)
+                menuDrawRect(18, barX + gained, barY, total - gained, 4, -1, -1, -1, -1);
+            if (base != total) {
+                s32 start = barX + base;
+                f32 endY = rowY + 2;
+                drawCmdCreateSpriteDstAlpha(btlResultWork->resultStatWinValueE, 17, 0xE9FFFFFF,
+                                            0.0f, 0.0f, 5.0f, 14.0f, start - 5, endY);
+                btlFreeBnpEntrySet(drawCmdCreateSpriteRotAt(btlResultWork->resultStatWinValueE, 17, 0xE9FFFFFF,
+                                                          16.0f, 0.0f, 1.0f, 14.0f, start, endY, total - base, 14.0f), 0);
+                drawCmdCreateSpriteDstAlpha(btlResultWork->resultStatWinValueE, 17, 0xE9FFFFFF,
+                                            8.0f, 1.0f, 5.0f, 13.0f, barX + total, digitY);
+            }
+            sprite++;
+            oldStat++;
+            newStat++;
+            rowY += 17;
+            iconY += 17;
+            lineY += 17;
+            i++;
+            if (i == 5)
+                break;
+            menuDrawLine(24, x, lineY, x + 182, lineY, gridColor, gridColor);
+        } while (1);
+    }
+
+    /* HP and SP comparison. */
+    {
+        s16 left, top, dividingY;
+        f32 iconX, arrowX;
+        s32 color;
+
+        y = btlResultWork->resultStatWinValueH;
+        x = btlResultWork->resultStatWinValueG;
+        top = y + 20;
+        left = x + 183;
+        menuDrawRect(26, left, top, 52, 35, 0xE6080A75, 0xE6080A75, 0xE6080A75, 0xE6080A75);
+        menuDrawRect(26, left + 52, top, 73, 35, darkColor, darkColor, darkColor, darkColor);
+        menuDrawFrame(25, left, top, 124, 34, frameColor);
+        dividingY = top + 17;
+        menuDrawLine(25, left, dividingY, left + 124, dividingY, frameColor, frameColor);
+        iconX = x + 189;
+        drawCmdCreateSprite(btlResultWork->resultStatWinValueB, 24, -1, 0.0f, 0.0f, 40.0f, 16.0f, iconX, y + 22);
+        drawCmdCreateSprite(btlResultWork->resultStatWinValueB, 24, -1, 40.0f, 0.0f, 40.0f, 16.0f, iconX, y + 39);
+        menuDrawDigitChars((u8 *)sysSplitDigits(btlResultWork->statRows[0].maxHp) + 2, 25, left + 56, top + 3, 3, 0, 1, -1);
+        arrowX = x + 267;
+        if (btlResultWork->statRows[0].maxHp < btlResultWork->statRows[1].maxHp) {
+            drawCmdCreateSprite(45, 25, gainColor, 144.0f, 0.0f, 8.0f, 12.0f, arrowX, y + 23);
+            color = gainColor;
+        } else {
+            drawCmdCreateSprite(45, 25, 0xFFB8B8B8, 152.0f, 0.0f, 8.0f, 12.0f, arrowX, y + 23);
+            color = -1;
+        }
+        menuDrawDigitChars((u8 *)sysSplitDigits(btlResultWork->statRows[1].maxHp) + 2, 25, left + 96, top + 3, 3, 0, 1, color);
+        menuDrawDigitChars((u8 *)sysSplitDigits(btlResultWork->statRows[0].maxSp) + 2, 25, left + 56, top + 20, 3, 0, 1, -1);
+        if (btlResultWork->statRows[0].maxSp < btlResultWork->statRows[1].maxSp) {
+            drawCmdCreateSprite(45, 25, gainColor, 144.0f, 0.0f, 8.0f, 12.0f, arrowX, y + 40);
+            color = gainColor;
+        } else {
+            drawCmdCreateSprite(45, 25, 0xFFB8B8B8, 152.0f, 0.0f, 8.0f, 12.0f, arrowX, y + 40);
+            color = -1;
+        }
+        menuDrawDigitChars((u8 *)sysSplitDigits(btlResultWork->statRows[1].maxSp) + 2, 25, left + 96, top + 20, 3, 0, 1, color);
+    }
+
+    /* Derived battle stats. */
+    {
+        s16 left, top, lineY;
+        s32 arrowY;
+        f32 arrowX, iconX;
+        s32 *oldStat, *newStat;
+        const btlResultStatSprite_t *sprite;
+
+        y = btlResultWork->resultStatWinValueH;
+        x = btlResultWork->resultStatWinValueG;
+        left = x + 183;
+        top = y + 57;
+        menuDrawRect(26, left, top, 52, 69, panelColor, panelColor, panelColor, panelColor);
+        menuDrawRect(26, left + 52, top, 73, 69, darkColor, darkColor, darkColor, darkColor);
+        menuDrawFrame(25, left, top, 124, 68, frameColor);
+        iconX = x + 184;
+        arrowX = x + 267;
+        arrowY = y + 60;
+        lineY = top + 17;
+        oldStat = btlResultWork->statRows[0].battleStats;
+        newStat = btlResultWork->statRows[1].battleStats;
+        for (sprite = layout.battleStat; sprite != layout.battleStat + 4; sprite++, oldStat++, newStat++, arrowY += 17, lineY += 17) {
+            s16 digitY;
+            menuDrawLine(25, left, lineY, left + 125, lineY, frameColor, frameColor);
+            drawCmdCreateSprite(sprite->pic, 23, 0xFF080A75, sprite->u, sprite->v, sprite->width, sprite->height, iconX, arrowY - 1);
+            digitY = lineY - 14;
+            menuDrawDigitChars((u8 *)sysSplitDigits(*oldStat) + 2, 25, left + 56, digitY, 3, 0, 1, -1);
+            if (*oldStat < *newStat) {
+                drawCmdCreateSprite(45, 25, gainColor, 144.0f, 0.0f, 8.0f, 12.0f, arrowX, arrowY);
+                menuDrawDigitChars((u8 *)sysSplitDigits(*newStat) + 2, 25, left + 96, digitY, 3, 0, 1, gainColor);
+            } else {
+                drawCmdCreateSprite(45, 25, 0xFFB8B8B8, 152.0f, 0.0f, 8.0f, 12.0f, arrowX, arrowY);
+                menuDrawDigitChars((u8 *)sysSplitDigits(*newStat) + 2, 25, left + 96, digitY, 3, 0, 1, -1);
+            }
+        }
+    }
+
+    /* The extra gain shown underneath the stat bars. */
+    {
+        s16 top;
+        const btlResultStatSprite_t *sprite = &layout.bonus;
+        y = btlResultWork->resultStatWinValueH;
+        x = btlResultWork->resultStatWinValueG;
+        top = y + 108;
+        menuDrawRect(26, x, top, 104, 18, panelColor, panelColor, panelColor, panelColor);
+        menuDrawRect(26, x + 104, top, 78, 18, darkColor, darkColor, darkColor, darkColor);
+        menuDrawFrame(25, x, top, 181, 17, frameColor);
+        drawCmdCreateSprite(sprite->pic, 23, -1, sprite->u, sprite->v, sprite->width, sprite->height, x + 4, y + 110);
+        if (btlResultWork->resultGiveExpValueF != 5) {
+            char *digits = sysSplitDigits(btlResultWork->resultGiveExpValueG);
+            char *name = &btlResultStatWinStatNames[btlResultWork->resultGiveExpValueF * 5];
+            if (btlResultWork->resultGiveExpValueG < 10) {
+                fontDrawStr(name, x + 123, top + 1, 14, 14, 25, 0xFF4CCEFF, -1, 2);
+                btlResultDrawNumber(digits, 25, x + 144, y + 109, 1, 0, 1, 0xFF4CCEFF);
+            } else {
+                fontDrawStr(name, x + 116, top + 1, 14, 14, 25, 0xFF4CCEFF, -1, 2);
+                btlResultDrawNumber(digits + 1, 25, x + 144, y + 109, 2, 0, 1, 0xFF4CCEFF);
+            }
+        }
+    }
+
+    {
+        s16 top;
+        y = btlResultWork->resultStatWinValueH;
+        x = btlResultWork->resultStatWinValueG;
+        top = y + 128;
+        menuDrawRect(26, x, top, 308, 38, darkColor, darkColor, darkColor, darkColor);
+        menuDrawFrame(25, x, top, 307, 37, 0xE6080A75);
+        if (member->id == 1) {
+            char *digits;
+            s32 digitCount;
+            drawButtonPrompt(20, 371, 6, 25);
+            drawButtonPrompt(20, 431, 6, 0);
+            digits = sysSplitDigits(btlResultWork->resultGiveExpValue);
+            if (btlResultWork->resultGiveExpValue >= 100) {
+                fontDrawStr(btlResultStatWinMesPoints, x + 5, top + 2, 14, 18, 25, -1, -1, 52);
+                digits += 2;
+                digitCount = 3;
+            } else {
+                fontDrawStr(btlResultStatWinMesPointsNarrow, x + 5, top + 2, 14, 18, 25, -1, -1, 52);
+                digits += 1;
+                digitCount = 2;
+            }
+            btlResultDrawNumber(digits, 25, x + 26, y + 148, digitCount, 0, 1, -1);
+        } else {
+            drawButtonPrompt(20, 431, 6, 24);
+
+            /* Font glyph codes: five stat labels, suffix, separator, terminator. */
+            u8 tokens[20] = {
+                0x11, 0x0D, 0x0C, 0x8C, 0x07, 0x9A, 0x0C, 0x6C, 0x06, 0x1E,
+                0x00, 0x3B, 0x00, 0x01, 0xFF, 0x03, 0xFF, 0xFF, 0x81, 0x40
+            };
+            char text[60];
+            char *out = text;
+            s32 count = 0;
+            for (i = 0; i < 5; i++) {
+                s32 gain = btlResultWork->statGains[i].amount;
+                char *digits;
+                if (gain <= 0)
+                    continue;
+                if (gain >= 100)
+                    gain = 99;
+                if (count == 4) {
+                    out[0] = tokens[12];
+                    out[1] = tokens[13];
+                    out[2] = tokens[14];
+                    out[3] = tokens[15];
+                    out += 4;
+                    count = 0;
+                } else if (count != 0) {
+                    out[0] = tokens[12];
+                    out[1] = tokens[13];
+                    out += 2;
+                }
+                count++;
+                out[0] = tokens[i * 2];
+                out[1] = tokens[i * 2 + 1];
+                out[2] = tokens[10];
+                out[3] = tokens[11];
+                digits = sysSplitDigits(gain);
+                out[4] = 0;
+                if (digits[1]) {
+                    out[5] = (u8)digits[1] - '1';
+                    out[6] = 0;
+                    out[7] = (u8)digits[0] - '1';
+                    out += 8;
+                } else {
+                    out[5] = (u8)digits[0] - '1';
+                    out += 6;
+                }
+            }
+            out[0] = tokens[16];
+            out[1] = tokens[17];
+            fontDrawStr(text, x + 5, y + 131, 14, 14, 25, -1, -1, 30);
+        }
+    }
+
+    /* Highlight the selected stat with a pulsing striped overlay. */
+    if (btlResultWork->valueZ >= 0) {
+        s16 left, right, row;
+        s32 colorA, colorB;
+        phase = (u32)btlResultWork->resultExpWinCount % 60;
+        if (phase < 30)
+            alpha = (phase << 7) / 30;
+        else
+            alpha = 128 - ((phase << 7) - (30 << 7)) / 30;
+        x = btlResultWork->resultStatWinValueG;
+        row = btlResultWork->resultStatWinValueH + btlResultWork->valueZ * 17 + 20;
+        left = x + 40;
+        right = x + 39;
+        colorA = (alpha << 24) | 0x147532;
+        colorB = (alpha << 24) | 0x11612A;
+        menuDrawLineDstAlphaDraw(25, left, row + 1, 142, 17, 0x7F27E072, 0x7F27E072, 0x7F27E072, 0x7F27E072);
+        menuDrawRect(23, x, row, 39, 18, darkColor, darkColor, darkColor, darkColor);
+        menuDrawFrame(20, x, row, 181, 17, gainColor);
+        menuDrawLine(20, left, row, right, row + 18, gainColor, gainColor);
+        {
+            u16 stripeY = row + 1;
+            i = 0;
+            do {
+                if (i & 1)
+                    menuDrawLine(21, x + 1, stripeY, right, stripeY, colorB, colorB);
+                else
+                    menuDrawLine(21, x + 1, stripeY, right, stripeY, colorA, colorA);
+                i++;
+                stripeY++;
+            } while (i != 16);
+        }
+    }
+
+    {
+        s32 id = (u8)member->id;
+        s32 portrait[7];
+        s16 portraitX = btlResultWork->resultStatWinValueI;
+        s16 portraitY = btlResultWork->resultStatWinValueJ;
+        const s32 levelColor = 0xFF06074F;
+        const u8 *digits;
+        memcpy(portrait, btlResultStatWinDrawValueB, sizeof(portrait));
+        if (id == 2 && menuGetBattlePartyStatusSetValueGet())
+            id = 7;
+        drawCmdCreateSprite(58 + portrait[id - 1], 26, -1, 0.0f, 0.0f, 128.0f, 256.0f, portraitX, portraitY);
+        drawCmdCreateSpriteDstAlpha(btlResultWork->resultStatWinValueF, 25, -1, 0.0f, 0.0f, 178.0f, 103.0f,
+                                    btlResultWork->resultStatWinValueK, btlResultWork->resultStatWinValueL);
+        x = btlResultWork->resultStatWinValueM;
+        y = btlResultWork->resultStatWinValueN;
+        drawCmdCreateSprite(btlResultWork->resultStatWinValueD, 24, levelColor, 0.0f, 0.0f, 32.0f, 32.0f, x, y);
+        digits = (u8 *)sysSplitDigits(btlResultWork->statRows[1].level);
+        if (digits[1]) {
+            drawCmdCreateSprite(btlResultWork->resultStatWinValue, 24, levelColor, digits[0] * 24, 0.0f, 24.0f, 32.0f, x + 45, y - 26);
+            return drawCmdCreateSprite(btlResultWork->resultStatWinValue, 24, levelColor, digits[1] * 24, 0.0f, 24.0f, 32.0f, x + 28, y - 16);
+        }
+        return drawCmdCreateSprite(btlResultWork->resultStatWinValue, 24, levelColor, digits[0] * 24, 0.0f, 24.0f, 32.0f, x + 36, y - 21);
+    }
+}
+#else
 INCLUDE_ASM(btlResultStatWinDraw);
+#endif
+
 INCLUDE_ASM(btlFusionCutInUpdateChars);
 INCLUDE_ASM(btlFusionCutInUpdate);
 INCLUDE_ASM(btlFusionCutInInit);

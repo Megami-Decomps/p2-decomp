@@ -2850,6 +2850,21 @@ typedef struct btlResultRow_tag {
 #endif
 
 #ifndef P2_EP
+typedef struct btlResultStatRow_tag {
+    s8 partyRecIndex;
+    s32 level;
+    s32 stats[5];
+    s32 maxHp;
+    s32 maxSp;
+    s32 battleStats[4];
+} btlResultStatRow_t;  /* 0x34 */
+
+typedef struct btlResultStatGain_tag {
+    s32 amount;
+    s32 bonus;
+    s32 details[3];
+} btlResultStatGain_t;  /* 0x14 */
+
 typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
     s32 pics;  /* 1 */
     s32 resultStatWinValue;  /* 2 */
@@ -2909,28 +2924,38 @@ typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
     u8 pad_308[0x4];
     s32 valueZ;  /* 4 */
     s32 resultGiveExpValue;  /* 5 */
-    u8 partyRecIndex;  /* 1 */
-    u8 pad_315[0x7];
-    s32 resultStatWinBuf;  /* 2 */
-    u8 pad_320[0x10];
-    s32 resultStatWinValueR;  /* 2 */
-    s32 resultStatWinValueS;  /* 2 */
-    u8 pad_338[0x14];
-    s32 resultStatWinValueT;  /* 1 */
-    u8 pad_350[0x14];
-    s32 resultStatWinValueU;  /* 2 */
-    s32 resultStatWinValueV;  /* 2 */
-    u8 pad_36c[0x10];
-    s32 gain;  /* 1 */
-    u8 pad_380[0x10];
-    s32 resultGiveExpValueB;  /* 1 */
-    u8 pad_394[0x10];
-    s32 resultGiveExpValueC;  /* 1 */
-    u8 pad_3a8[0x10];
-    s32 resultGiveExpValueD;  /* 1 */
-    u8 pad_3bc[0x10];
-    s32 resultGiveExpValueE;  /* 1 */
-    u8 pad_3d0[0x10];
+    union {
+        btlResultStatRow_t statRows[2];  /* 0x314 */
+        struct {
+            u8 partyRecIndex;  /* 1 */
+            u8 pad_315[0x7];
+            s32 resultStatWinBuf;  /* 2 */
+            u8 pad_320[0x10];
+            s32 resultStatWinValueR;  /* 2 */
+            s32 resultStatWinValueS;  /* 2 */
+            u8 pad_338[0x14];
+            s32 resultStatWinValueT;  /* 1 */
+            u8 pad_350[0x14];
+            s32 resultStatWinValueU;  /* 2 */
+            s32 resultStatWinValueV;  /* 2 */
+            u8 pad_36c[0x10];
+        };
+    };
+    union {
+        btlResultStatGain_t statGains[5];  /* 0x37c */
+        struct {
+            s32 gain;  /* 1 */
+            u8 pad_380[0x10];
+            s32 resultGiveExpValueB;  /* 1 */
+            u8 pad_394[0x10];
+            s32 resultGiveExpValueC;  /* 1 */
+            u8 pad_3a8[0x10];
+            s32 resultGiveExpValueD;  /* 1 */
+            u8 pad_3bc[0x10];
+            s32 resultGiveExpValueE;  /* 1 */
+            u8 pad_3d0[0x10];
+        };
+    };
     s32 resultGiveExpValueF;  /* 6 */
     s32 resultGiveExpValueG;  /* 2 */
     s32 expWinTimer;  /* 3 */

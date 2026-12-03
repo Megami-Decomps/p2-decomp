@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 btlFreeBnpEntrySet(drawCmd_t *);
+s32 btlFreeBnpEntrySet(drawCmd_t *, s32);
 s32 btlFreeBnpEntryCalcB(s32 a1);
 s32 btlFreeBnpEntryGet(s32 a1);
 void btlFreeBnpEntry(s32 a1);
@@ -391,7 +391,21 @@ extern u8 btlFreeBnpEntryProcInit[1724];
 extern u8 btlStartAreaPackLoadProcInit[192];
 extern u8 btlVoiceQueueAddUpdateInit[252];
 extern s32 btlResultStatWinDrawValueB[9];
-extern u8 btlResultStatWinLayout[200];
+typedef struct btlResultStatSprite_tag {
+    s32 pic;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+} btlResultStatSprite_t;
+
+typedef struct btlResultStatLayout_tag {
+    btlResultStatSprite_t stat[5];
+    btlResultStatSprite_t battleStat[4];
+    btlResultStatSprite_t bonus;
+} btlResultStatLayout_t;
+
+extern const btlResultStatLayout_t btlResultStatWinLayout;
 extern u8 btlSkillListLayout_0[64];
 extern u8 btlSkillListLayout_1[64];
 extern u8 btlSkillListLayout_2[240];
