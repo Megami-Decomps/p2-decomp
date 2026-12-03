@@ -9,6 +9,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "effect/efcRagnarok.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
@@ -437,7 +438,7 @@ void frmCompareUnitDistNop(void)
 INCLUDE_ASM(frmCompareUnitDistNopProc);
 
 #ifdef NON_MATCHING
-/* Register allocation only: saved sort count and work address plus the loop-header work pointer (10 words). */
+/* 9 words off: saved sort count and global work address use swapped registers. */
 void frmCompareUnitDistNopRun(frmCmdArgs_t *args)
 {
     frmCmdArgsList_t work;
@@ -451,7 +452,6 @@ void frmCompareUnitDistNopRun(frmCmdArgs_t *args)
     char id;
     frmUnit_t *unit;
     s32 side;
-
 
     work.args.flag = 2;
     work.args.skillTargetSide = -1;
@@ -484,53 +484,49 @@ void frmCompareUnitDistNopRun(frmCmdArgs_t *args)
 
     id = (s8)work.list[0];
     cursor = ids;
-    if (id == -1)
-        return;
-nextUnit:
-    unitWork = frmUnitWork;
-useUnitWork:
-    unit = &unitWork->unit[(u8)id];
-    frmSetUnitListEndSet(unit->unit, unit->enablePos);
-    side = -1;
-    if ((s16)unit->enablePos[1] > 40) {
-        unit->enablePos[1] = 40;
-        side = 2;
-    }
-    if ((s16)unit->enablePos[1] < -40) {
-        unit->enablePos[1] = -40;
-        side = 0;
-    }
-    if ((s16)unit->enablePos[0] > 40) {
-        unit->enablePos[0] = 40;
-        side = 3;
-    }
-    if ((s16)unit->enablePos[0] < -40) {
-        side = 1;
-        unit->enableX = -40;
-    }
-    if (side != -1) {
-        frmCompareUnitDistNopProc(side, unit);
-        frmGetUnitCellPos(unit->unit, &unit->homePosition);
-        unit->drawPosition = unit->homePosition;
-        if (__builtin_expect(frmGetUnitEnemyKind(unit->unit) == 0, 0))
-            goto markArea;
-    skipUnit:
-        id = *++cursor;
-        if (id != -1)
-            goto nextUnit;
-        return;
-    }
-    if (frmGetUnitEnemyKind(unit->unit) != 0)
-        goto skipUnit;
-markArea:
-    ++cursor;
-    frmMarkEnableArea(unit->enableX, unit->enableZ, unit->modelWidth);
-    frmCopyUnitPosToParts(unit->unit);
-    id = *cursor;
-    if (id != -1) {
+    while (id != -1) {
+activeUnit:
         unitWork = frmUnitWork;
-        goto useUnitWork;
+        unit = &unitWork->unit[(u8)id];
+        frmSetUnitListEndSet(unit->unit, unit->enablePos);
+        side = -1;
+        if ((s16)unit->enablePos[1] > 40) {
+            unit->enablePos[1] = 40;
+            side = 2;
+        }
+        if ((s16)unit->enablePos[1] < -40) {
+            unit->enablePos[1] = -40;
+            side = 0;
+        }
+        if ((s16)unit->enablePos[0] > 40) {
+            unit->enablePos[0] = 40;
+            side = 3;
+        }
+        if ((s16)unit->enablePos[0] < -40) {
+            side = 1;
+            unit->enableX = -40;
+        }
+        if (side != -1)
+            goto reposition;
+        if (frmGetUnitEnemyKind(unit->unit) != 0)
+            goto skipUnit;
+markArea:
+        ++cursor;
+        frmMarkEnableArea(unit->enableX, unit->enableZ, unit->modelWidth);
+        frmCopyUnitPosToParts(unit->unit);
+        id = *cursor;
     }
+    return;
+reposition:
+    frmCompareUnitDistNopProc(side, unit);
+    frmGetUnitCellPos(unit->unit, &unit->homePosition);
+    unit->drawPosition = unit->homePosition;
+    if (__builtin_expect(frmGetUnitEnemyKind(unit->unit) == 0, 0))
+        goto markArea;
+skipUnit:
+    id = *++cursor;
+    if (id != -1)
+        goto activeUnit;
 }
 #else
 INCLUDE_ASM(frmCompareUnitDistNopRun);
