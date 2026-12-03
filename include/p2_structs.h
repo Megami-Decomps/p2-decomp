@@ -3005,6 +3005,24 @@ typedef struct btlResultStatGain_tag {
     s32 details[3];
 } btlResultStatGain_t;  /* 0x14 */
 
+typedef struct btlLevelUpGains_tag {
+    u8 points[5];
+    u8 display[5];
+    u8 bonus[5];
+} btlLevelUpGains_t;
+
+typedef struct btlResultExpTextWork_tag {
+    u32 setup[4];
+    u32 positionCommand;
+    s16 x, y;
+    u32 rowFlags;
+    u16 rowValue;
+    u16 rowValueB;
+    u16 rowValueC;
+    u16 rowValueD;
+    u32 end;
+} btlResultExpTextWork_t;  /* 0x28 */
+
 typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
     s32 pics;  /* 1 */
     s32 resultStatWinValue;  /* 2 */
@@ -17813,46 +17831,51 @@ typedef struct btlPartyRec_tag {
 #else
 typedef struct btlPartyRec_tag {
     union {
-        s16 unitObjsFlags;  /* 6 */
-        u32 flags;
-    };
-    s16 id;  /* 191 */
-    s16 placeFormationUnitsFlags;  /* 5 */
-    u8 cmdMaskTableIndex;  /* 87 */
-    u8 range;  /* 23 */
-    union {
+        sysGameRec_t gameRec;  /* datSetupUnitStats writes the shared record layout. */
         struct {
-            s8 st;
-            s8 ma;
-            u8 en;  /* 3 */
-            u8 ag;  /* 13 */
-            u8 lu;  /* 7 */
+            union {
+                s16 unitObjsFlags;  /* 6 */
+                u32 flags;
+            };
+            s16 id;  /* 191 */
+            s16 placeFormationUnitsFlags;  /* 5 */
+            u8 cmdMaskTableIndex;  /* 87 */
+            u8 range;  /* 23 */
+            union {
+                struct {
+                    s8 st;
+                    s8 ma;
+                    u8 en;  /* 3 */
+                    u8 ag;  /* 13 */
+                    u8 lu;  /* 7 */
+                };
+                s8 statValues[5];
+            };
+            u8 pad_f[0x1];
+            s16 hp;  /* 79 */
+            s16 hpMax;  /* 49 */
+            s16 sp;  /* 20 */
+            s16 spMax;  /* 6 */
+            u8 pad_18[0x4];
+            s16 count;
+            u8 pad_1e[0x2];
+            s16 attack;
+            s16 defense;
+            s16 magAttack;
+            s16 analyzeOpenStatsBuf;
+            s16 skills[8];
+            u8 pad_38[0x1];
+            u8 evade;
+            u8 idB;
+            s8 index;
+            u8 pad_3c[0x8];
+            s16 unitSkillBuf;  /* 2 */
+            u8 unitSkillBufUnused[0x6];
+            s16 personaId;  /* 3 */
+            u8 pad_4e[0x2];
+            s32 backupUnitRecsBuf;  /* 2 */
         };
-        s8 statValues[5];
     };
-    u8 pad_f[0x1];
-    s16 hp;  /* 79 */
-    s16 hpMax;  /* 49 */
-    s16 sp;  /* 20 */
-    s16 spMax;  /* 6 */
-    u8 pad_18[0x4];
-    s16 count;
-    u8 pad_1e[0x2];
-    s16 attack;
-    s16 defense;
-    s16 magAttack;
-    s16 analyzeOpenStatsBuf;
-    s16 skills[8];
-    u8 pad_38[0x1];
-    u8 evade;
-    u8 idB;
-    s8 index;
-    u8 pad_3c[0x8];
-    s16 unitSkillBuf;  /* 2 */
-    u8 unitSkillBufUnused[0x6];
-    s16 personaId;  /* 3 */
-    u8 pad_4e[0x2];
-    s32 backupUnitRecsBuf;  /* 2 */
 } btlPartyRec_t;  /* 0x54, merged 2 */
 #endif
 #ifdef P2_EP

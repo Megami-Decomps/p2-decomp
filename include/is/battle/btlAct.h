@@ -55,7 +55,7 @@ s32 btlSetLayoutMemberTextProcB(s16 a1, s16 a2, btlPersonaViewInitLayoutWorkB_t 
 s32 btlPersonaViewDrawStatProc(s32 *a1, s32 a2, s32 a3);
 void btlPersonaViewDrawStat(s32 a1, s32 index, s32 a3, s16 a4, s16 a5, s16 a6, s32 a7, s32 a8, s32 a9);
 void btlResultLinkExpText(void);
-void btlResultCloseExpText(s32 a1);
+void btlResultCloseExpText(void);
 void btlSetLayoutMemberValues(s32 *a1);
 void btlSetLayoutMemberRow(s32 a1, s16 a2);
 void btlItemCheckHeldNop(void);
