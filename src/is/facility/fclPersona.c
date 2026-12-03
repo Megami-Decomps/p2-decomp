@@ -28,7 +28,6 @@
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) void qstWaitForNpcClose(void)
@@ -200,7 +199,218 @@ INCLUDE_ASM(cdsBuyInput);
 INCLUDE_ASM(cdsBuyExec);
 INCLUDE_ASM(cdsInit);
 INCLUDE_ASM(cdsSelectUpdate);
+
+#ifdef NON_MATCHING
+/* External jump table and float pool, block layout and register scheduling (608 positional words differ; 628 vs 633 words) */
+void cdsPlayDraw(void)
+{
+    s32 i;
+    s32 x;
+    s32 y;
+    s32 opacity;
+    s32 picture;
+    s32 plainList;
+    s32 lineTop;
+    s32 lineX;
+    s32 state;
+    u32 alpha;
+    u32 panelAlpha;
+    u32 white;
+    u32 green;
+    u32 divider;
+    u32 outline;
+    u32 fill;
+    u32 help;
+
+    state = cdsPlayNextState;
+    if ((u32)state < 7 && state != 4) {
+        drawButtonPrompt(20, 383, 6, state == 3 ? 21 : 0);
+        drawButtonPrompt(20, 431, 6, 1);
+    }
+
+    {
+        s32 pic0 = shopGetPictureSlotGet(2);
+        s32 pic1 = shopGetPictureSlotGet(2);
+        s32 pic2 = shopGetPictureSlotGet(2);
+        s32 pic3 = shopGetPictureSlotGet(2);
+        s32 pic4 = shopGetPictureSlotGet(2);
+        struct {
+            s32 picture;
+            s32 u;
+            s32 v;
+            s32 w;
+            s32 h;
+        } sprites[5] = {
+            {pic0, 0, 0, 48, 16},
+            {pic1, 0, 16, 72, 16},
+            {pic2, 0, 32, 48, 16},
+            {pic3, 0, 48, 64, 16},
+            {pic4, 0, 64, 56, 16}
+        };
+        const menuMove_t *move = sysMoveBuf;
+        const s32 *hidden = cdsPlayWidgets;
+
+        for (i = 0; i != 5; i++, move++, hidden++) {
+            if (*hidden == 0) {
+                s32 buttonX = move->x >> 16;
+                s32 buttonY = move->y >> 16;
+                s32 style;
+                u32 color;
+
+                if (cdsPlayExiting) {
+                    opacity = 100 - (move->alpha >> 16);
+                    alpha = (u32)(opacity * 255 / 100) << 24;
+                    color = alpha | 0x1010D8;
+                    style = 3;
+                    if (sysStrIndex == i) {
+                        goto selected;
+                    }
+                } else {
+                    opacity = move->alpha >> 16;
+                    alpha = (u32)(opacity * 255 / 100) << 24;
+                    color = alpha | 0x1010D8;
+                    style = 3;
+                    if (sysStrIndex != i) {
+                        goto drawButton;
+                    }
+selected:
+                    color = alpha | 0x27E072;
+                    style = 2;
+                }
+drawButton:
+                menuDrawFadeBox(32, buttonX, buttonY, 90, 16, opacity, cdsPlayGenreScroll.anim, style);
+                drawCmdCreateSprite(sprites[i].picture, 32, color, sprites[i].u, sprites[i].v,
+                                    sprites[i].w, sprites[i].h, buttonX + 1, buttonY);
+            }
+        }
+    }
+
+    if (cdsPlayNextState == 2) {
+        cdsPlayGenreScroll.anim = cdsPlayGenreScroll.anim < 0 ? 0 : cdsPlayGenreScroll.anim;
+        menuUpdateCursorBlink(&cdsPlayGenreScroll.anim);
+    }
+    if (cdsPlayGenreScrollPos && !menuRunFlashSyncUpdate(&cdsPlayGenreScroll, &cdsPlayGenreScrollPos)) {
+        cdsPlayGenreScroll.anim = -1;
+        cdsPlayGenreScrollPos = 0;
+    }
+
+    y = cdsPlayMove.y >> 16;
+    x = cdsPlayMove.x >> 16;
+    if (cdsPlayExiting) {
+        opacity = 100 - (cdsPlayMove.alpha >> 16);
+    } else {
+        opacity = cdsPlayMove.alpha >> 16;
+    }
+    alpha = (u32)(opacity * 255 / 100) << 24;
+    white = alpha | 0xFFFFFF;
+    panelAlpha = (u32)(opacity * 229 / 100) << 24;
+    outline = panelAlpha | 0x1E1AB9;
+    fill = panelAlpha | 0x3C38D7;
+    green = alpha | 0x27E072;
+    divider = alpha | 0x1E2DEB;
+    plainList = (((u32)cdsPlayNextState - 1) < 2) | (cdsPlayNextState == 4);
+    help = panelAlpha | 0x07084F;
+    picture = shopGetPictureSlotGet(8);
+    menuDrawFilledFrame(32, x, y, 347, 17, outline, fill);
+    menuDrawFilledFrame(32, x, y + 19, 347, 104, outline, panelAlpha);
+    menuDrawFilledFrame(32, x, y + 125, 347, 19, help, fill);
+    lineTop = y + 20;
+    lineX = x + 344;
+    menuDrawLine(32, lineX, lineTop, lineX, y + 123, outline, outline);
+    drawCmdCreateSprite(picture, 32, white, 136.0f, 32.0f, 56.0f, 16.0f, x + 56, y + 1);
+    menuDrawRect(32, x + 345, lineTop, 2, 103, divider, divider, divider, divider);
+
+    if (cdsPlayListCount > 0) {
+        s32 rowY = y + 21;
+        s32 iconX = x + 5;
+        s16 item = sysNameBuf[0];
+        const s16 *next = &sysNameBuf[1];
+        i = 0;
+        if (item == -1) {
+            goto quote;
+        }
+        if (plainList) {
+            do {
+                menuDrawItemTypeIcon(item, 30, iconX, rowY,
+                                     next[-1] == cdsPlayCurCd ? green : white);
+                if (++i >= cdsPlayListCount) {
+                    break;
+                }
+                item = *next++;
+                rowY += 17;
+                if (item == -1) {
+                    goto quote;
+                }
+            } while (1);
+        } else {
+            do {
+                u32 color = white;
+
+                if (i == sysPressFlag) {
+                    menuDrawPanelBg(31, x + 3, rowY, 339, 16, cdsPlayListScroll.anim, 2);
+                    color = green;
+                }
+                if (next[-1] == cdsPlayCurCd) {
+                    color = green;
+                }
+                menuDrawItemTypeIcon(item, 30, iconX, rowY, color);
+                if (++i >= cdsPlayListCount) {
+                    break;
+                }
+                item = *next++;
+                rowY += 17;
+                if (item == -1) {
+                    goto quote;
+                }
+            } while (1);
+        }
+    }
+    {
+        s32 rowY = y + 21;
+        for (i = 0; i != 5; i++) {
+            s16 genre = sysStrIndex;
+            s16 flag = cdsGenreCdLists[genre][i].ownedFlag;
+            if (!(sysGameWork.flags[flag / 32] & (1U << ((u32)flag & 31)))) {
+                continue;
+            }
+            if (cdsPlayNewFlags[genre][i]) {
+                shopDrawBlinkSprite(29, x + 7, rowY);
+            }
+            rowY += 17;
+        }
+    }
+    fontDrawStr(cdsGenreTexts[sysStrIndex], x + 5, y + 127, 14, 14, 30, help, -1, 32);
+    if (cdsPlayNextState == 3) {
+        cdsPlayListScroll.anim = cdsPlayListScroll.anim < 0 ? 0 : cdsPlayListScroll.anim;
+        menuUpdateCursorBlink(&cdsPlayListScroll.anim);
+    }
+    if (cdsPlayListScrollPos && !menuRunFlashSyncUpdate(&cdsPlayListScroll, &cdsPlayListScrollPos)) {
+        cdsPlayListScroll.anim = -1;
+        cdsPlayListScrollPos = 0;
+    }
+
+quote:
+    if (cdsPlayNextState != 6 || !cdsPlayMesBandOpen) {
+        return;
+    }
+    fontDrawStr(cdsQuoteTextPtr[0], 46, 200, 14, 14, 26, -1, -1, 32);
+    x = menuDrawItemName(sysNameBuf[sysPressFlag], 26, 60, 200, -1);
+    fontDrawStr(cdsQuoteTextPtr[1], x + 60, 200, 14, 14, 26, -1, -1, 32);
+    if (cdsPlayWaitTimer != 0) {
+        i = 0;
+        do {
+            if (i == 0) {
+                fontDrawStr(cdsQuoteTextPtr[2], 54, 218, 14, 14, 26, -1, -1, 1);
+            } else {
+                fontDrawStr(cdsQuoteTextPtr[2], i % 20 * 14 + 54, i / 20 * 18 + 218,
+                            14, 14, 26, -1, -1, 1);
+            }
+        } while ((u32)++i < (u32)cdsPlayWaitTimer);
+    }
+}
+#else
 INCLUDE_ASM(cdsPlayDraw);
+#endif
 
 void cdsPlayMainSet(void)
 {
