@@ -1,15 +1,32 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "camp/cmpEquip.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtModelList.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
+#include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *efcFieldFindNode(
@@ -773,7 +790,210 @@ INCLUDE_ASM(efcFieldPoolInitRun);
 #endif
 
 INCLUDE_ASM(efcFieldUpdateNodesProcB);
+
+#ifdef NON_MATCHING
+/* Node scan and particle-loop layout/register scheduling (551 positional words differ; 553 vs 566 words) */
+void efcField47UpdateNodes(void)
+{
+    fclSummonEffectMdlTable_t *work = efcField47Work;
+    btlInitEffectTableWork_t *effect, *effects;
+    btlEffectNodeMatrix_t *node;
+    s32 i, updates, count;
+
+    count = work->objCount;
+    effect = work->objs;
+    for (i = 0; i < count; i++, effect++) {
+        s32 flags = effect->flagsB;
+        if ((flags & 1) && effect->effectNodeMatricesPtrB != NULL && (flags & 4))
+            effect->flagsB = flags & ~0x20;
+    }
+    updates = efcFieldUpdateNodesProcB();
+    work = efcField47Work;
+    for (node = work->nodeMatrices, i = 0; i < work->dataCount; i++, node++, work = efcField47Work) {
+        s16 owner = node->bufIndex;
+        if (owner == -1 || node->value == -1)
+            continue;
+        effect = &work->objs[owner];
+        if (efcFieldScriptEncoding(effect) != 1)
+            continue;
+        if (effect->effectNodesBuf >= effect->field47Value)
+            continue;
+        if (node->drawType == 3) {
+            btlEffectNodeMatrix_t *source;
+            efcField47UpdateNodesWorkB_t *params;
+            s16 n, key = node->index;
+            s16 nodeCount = work->dataCount;
+            u8 *delay = &node->effectNodeMatricesBufB;
+            MATRIX *transform;
+            s32 particle;
+
+            source = efcFieldFindNode(work->nodeMatrices, nodeCount, effect->effectNodeMatrixIndex, key);
+            if (source == (btlEffectNodeMatrix_t *)-1) {
+                source = work->nodeMatrices;
+                for (n = 0; n < nodeCount; n++, source++) {
+                    if (source->bufIndex != -1 && source->value == key)
+                        break;
+                }
+                if (n == nodeCount)
+                    continue;
+            }
+            params = source->field47Emission;
+            if (++*delay <= params->value)
+                continue;
+            PushMatrix();
+            efcCalcNodeMatrix(node, 1);
+            PopMatrix();
+            transform = &node->matrix;
+            for (particle = 0; particle < params->count; particle++) {
+                s16 angles[4];
+                SVECTOR direction, radial;
+                union {
+                    MATRIX matrix;
+                    struct {
+                        s32 basis[5];
+                        s32 translation[3];
+                    } words;
+                } rotation;
+                union {
+                    u32 words[16];
+                    struct {
+                        SVECTOR scale;
+                        SVECTOR pos;
+                        SVECTOR velocity;
+                        SVECTOR acceleration;
+                    } particle[2];
+                } emission;
+                s32 spread = params->sizeSpread;
+                s32 maxRand = params->randomSize + spread + 1;
+                s32 minSize = params->size - spread;
+                s32 randomSize = rand() % maxRand;
+                s32 speed = params->speed * 16;
+                s16 angleX = params->valueB;
+                s16 spreadX = params->valueC;
+                s32 gravity = params->gravity * 16;
+                s16 angleY = params->valueD;
+                s16 item = source->index;
+                s16 spreadY = params->valueE;
+                s32 radius = params->radius;
+                s32 height = params->height;
+                s32 size = ((minSize > 0 ? minSize : 0) + randomSize) * efcField47FuncTable >> 12;
+
+                memset(&emission, 0, sizeof(emission));
+                emission.particle[0].scale.vx = size;
+                emission.particle[0].scale.vy = size;
+                emission.particle[0].scale.vz = 0;
+                if (spreadX != 0)
+                    angleX = (angleX + rand() % spreadX - spreadX / 2) & 0xFFF;
+                if (spreadY != 0)
+                    angleY = (angleY + rand() % spreadY - spreadY / 2) & 0xFFF;
+                angles[0] = angleX;
+                angles[1] = angleY;
+                angles[2] = 0;
+                radial.vx = 0;
+                radial.vy = 0;
+                radial.vz = radius;
+                radial.pad = 0;
+                PushMatrix();
+                rotation.words.basis[0] = 4096;
+                rotation.words.basis[2] = 4096;
+                rotation.words.basis[4] = 4096;
+                rotation.words.basis[1] = 0;
+                rotation.words.basis[3] = 0;
+                rotation.words.translation[0] = 0;
+                rotation.words.translation[1] = 0;
+                rotation.words.translation[2] = 0;
+                gteLoadRotMatrixZYX(angles, &rotation.matrix);
+                ApplyMatrixSV(&rotation.matrix, &radial, &direction);
+                direction.vy = (direction.vy * ((height << 12) / (radius > 1 ? radius : 1))) >> 12;
+                PopMatrix();
+                emission.particle[0].pos.vx = direction.vx * 8;
+                emission.particle[0].pos.vy = direction.vy * 8;
+                emission.particle[0].pos.vz = direction.vz * 8;
+                VectorNormalSS(&direction, &emission.particle[0].velocity);
+                speed >>= 3;
+                emission.particle[0].acceleration.vy = gravity >> 3;
+                emission.particle[0].velocity.vx = (speed * emission.particle[0].velocity.vx) >> 12;
+                emission.particle[0].velocity.vy = (speed * emission.particle[0].velocity.vy) >> 12;
+                emission.particle[0].velocity.vz = (speed * emission.particle[0].velocity.vz) >> 12;
+                PushMatrix();
+                ApplyMatrixSV(transform, &emission.particle[0].pos, &emission.particle[0].pos);
+                emission.particle[0].pos.vx += transform->t[0] * 8;
+                emission.particle[0].pos.vy += transform->t[1] * 8;
+                emission.particle[0].pos.vz += transform->t[2] * 8;
+                ApplyMatrixSV(transform, &emission.particle[0].velocity, &emission.particle[0].velocity);
+                PopMatrix();
+                efcAllocItem(item, emission.words, NULL, NULL);
+            }
+            *delay = params->value;
+        } else if (node->drawType == 7) {
+            if (++node->effectNodeMatricesBufB > node->indexHi) {
+                btlInitEffectTableWork_t *entry;
+                s16 child;
+
+                efcField47UpdateNodesValueB = effect->effectNodeMatricesValueE + node->indexLo;
+                child = efcInitFieldSysBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                             effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+                entry = &efcField47Work->objs[child];
+                entry->flagsB = (entry->flagsB & ~0x180) | (effect->flagsB & 0x180);
+                efcFieldUpdateNodesProc(node->bufIndex, node->effectNodeMatricesValueG, node->effectNodeMatricesValueH,
+                                       child);
+                node->effectNodeMatricesBufB = 0;
+            }
+        }
+    }
+
+    effects = work->objs;
+    count = work->objCount;
+    for (effect = effects, i = 0; i < count; i++, effect++) {
+        s32 flags = effect->flagsB;
+        if ((flags & 1) && effect->effectNodeMatricesPtrB != NULL && !(flags & 4))
+            effects[(s16)i].flagsB |= 6;
+    }
+    updates += efcFieldUpdateNodesProcB();
+    work = efcField47Work;
+    for (effect = work->objs, i = 0; i < work->objCount; effect++, i++, work = efcField47Work) {
+        btlInitEffectTableWork_t *other, *finished;
+        s32 flags = effect->flagsB;
+        s32 n;
+        s16 index, timer;
+
+        if (!(flags & 1))
+            continue;
+        if (!(flags & (0x10000 | 0x800 | 0x2000)))
+            continue;
+        for (other = work->objs, n = 0; n < work->objCount; n++, other++) {
+            if ((other->flagsB & 1) && other->effectNodeMatrixIndex == effect->effectNodeMatrixIndex &&
+                other->effectNodesBuf < other->field47Value)
+                break;
+        }
+        if (n != work->objCount)
+            continue;
+        index = i;
+        finished = &work->objs[index];
+        timer = finished->timer;
+        for (n = 0; n < timer; n++) {
+            btlEffectNodeMatrix_t *owned = efcFieldFindNode(efcField47Work->nodeMatrices, efcField47Work->dataCount,
+                                                            index, -1);
+            if (owned == (btlEffectNodeMatrix_t *)-1)
+                break;
+            efcInitFieldSysUpdate(index, owned->value);
+        }
+        finished->flagsB = 0;
+    }
+    if (updates == 0) {
+        work->matrix = 4096;
+        work->matrixWords = 0;
+        work->scale = 4096;
+        work->valueE = 0;
+        work->scaleC = 4096;
+        work->valueF = 0;
+        work->valueG = 0;
+        work->resultBuf = 0;
+    }
+}
+#else
 INCLUDE_ASM(efcField47UpdateNodes);
+#endif
 
 #ifdef NON_MATCHING
 /* 1510 words differ: jump table remains in asm; stack spills, register allocation and scheduling differ (1547 vs. 1528 words). */

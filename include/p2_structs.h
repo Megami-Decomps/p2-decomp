@@ -3565,6 +3565,7 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
     };
     union {
         btlEffectMatrixWord_t *drawParams;
+        struct efcField47UpdateNodesWorkB_tag *field47Emission;
         struct {
             u16 effectNodeMatricesValueG;  /* 34 */
             u16 effectNodeMatricesValueH;  /* 12 */
@@ -42289,13 +42290,25 @@ typedef struct btlCalcEffectNodeMatricesWorkF_tag {
 #endif
 typedef struct efcField47UpdateNodesWorkB_tag {
     u8 value;
-    u8 pad_1[0x5];
+    union {
+        u8 pad_1[5];
+        struct {
+            u8 count;
+            u8 size;
+            u8 sizeSpread;
+            u8 randomSize;
+            u8 radius;
+        };
+    };
     s16 valueB;
     s16 valueC;
-    u8 pad_a[0x2];
+    union { u8 pad_a[2]; struct { u8 unused_a, height; }; };
     s16 valueD;
     s16 valueE;
-} efcField47UpdateNodesWorkB_t;  /* 0x10 */
+    u8 unused_10[6];
+    s8 speed;
+    s8 gravity;
+} efcField47UpdateNodesWorkB_t;  /* 0x18 */
 #ifndef P2_EP
 #endif
 typedef struct cdsStockTableRecPRec_tag {

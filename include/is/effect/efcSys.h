@@ -92,7 +92,7 @@ void efcFieldPoolInitUpdate(s16 a1, s16 a2);
 void efcFieldUpdateNodesProc(s16 a1, s16 a2, s16 a3, s16 a4);
 btlEffectMatrixWord_t *efcFieldPoolInitRun(btlEffectMatrixWord_t *cmd, s16 index, s32 unused);
 s32 efcFieldUpdateNodesProcB(void);
-s32 efcField47UpdateNodes(void);
+void efcField47UpdateNodes(void);
 void efcField47Draw(s32 *layerOverride, s32 drawArg, void *packets, s32 projMode);
 void efcUpdateFieldSys(s32 flags);
 extern s32 (*efcField47DrawFuncs[4])(s32, s32);
