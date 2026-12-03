@@ -1382,8 +1382,6 @@ INCLUDE_ASM(fclSummonDrawLists);
 INCLUDE_ASM(fclSummonResetWork);
 INCLUDE_ASM(fclSummonInit);
 
-#ifdef NON_MATCHING
-/* 6 of 56 words differ: retest */
 void fclSummonMain(void)
 {
     if (fclSummonState[0] != fclSummonNextState) {
@@ -1400,9 +1398,6 @@ void fclSummonMain(void)
     }
     fclSummonStateTable[fclSummonState[0]].update(0);
 }
-#else
-INCLUDE_ASM(fclSummonMain);
-#endif
 
 INCLUDE_ASM(fclSummonStartInit);
 INCLUDE_ASM(fclSummonStartUpdate);
