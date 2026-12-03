@@ -227,25 +227,20 @@ INCLUDE_ASM(fldGetCellRoom);
 
 INCLUDE_ASM(fldGetFloorRooms);
 
-#ifdef NON_MATCHING
-/* 7 of 16 words differ: end bound cmbSlideResume addr loaded first, table loaded via +1dc reloc; tried end local, decl order */
 void fldClearTexPages(void)
 {
+    fldTexPage_t *p = fldTexPageTable;
     u32 *t = fldTextureTable;
-    u32 *p = fldTexPageTable;
 
     do {
-        p[0] = 0;
-        p[3] = 0;
-        p[6] = 0;
-        p[9] = 0;
-        p += 12;
+        p->ent[0].mem = 0;
+        p->ent[1].mem = 0;
+        p->ent[2].mem = 0;
+        p->ent[3].mem = 0;
+        p++;
         *t++ = 0;
-    } while (p != (u32 *)&cmbSlideResume[0]);
+    } while (p != fldTexPageTable + sizeof(fldTexPageTable) / sizeof(*p));
 }
-#else
-INCLUDE_ASM(fldClearTexPages);
-#endif
 
 INCLUDE_ASM(fldSaveTexPages);
 INCLUDE_ASM(fldRestoreTexPages);
