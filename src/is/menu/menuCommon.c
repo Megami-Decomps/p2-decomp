@@ -177,19 +177,12 @@ u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 }
 
 INCLUDE_DATA(mmpDrawNameFrameValueB);
-INCLUDE_DATA(lit_F476_08c11c50);
-INCLUDE_DATA(lit_F108_08c11c54);
 
-#ifdef NON_MATCHING
-/* 13 of 21 words differ: retest */
-s32 menuDialogDrawBoxDraw(u32 p1, s32 p7, s32 p8)
+s32 menuDialogDrawBoxDraw(u32 layer, s32 x, s32 y)
 {
-    drawCmdCreateSprite(53, p1, 0xCCFFFFFF, 0.0f, 0.0f, lit_F476_08c11c50, lit_F108_08c11c54, p7, p8);
+    drawCmdCreateSprite(53, layer, 0xCCFFFFFF, 0.0f, 0.0f, 476.0f, 108.0f, x, y);
     return 0;
 }
-#else
-INCLUDE_ASM(menuDialogDrawBoxDraw);
-#endif
 
 INCLUDE_DATA(lit_F476_08c11c58);
 INCLUDE_DATA(lit_F71_08c11c5c);
