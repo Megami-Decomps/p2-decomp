@@ -3,11 +3,19 @@
 #include "battle/btlBg.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "camp/cmpEquip.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(frmGetModelWidth);
@@ -140,7 +148,7 @@ INCLUDE_ASM(frmGetUnitListOrLiving);
 INCLUDE_ASM(frmResetUnitObjs);
 
 #ifdef NON_MATCHING
-/* Register allocation and branch scheduling across the projection and sprite passes (684 words differ; 900 vs 896 words) */
+/* 706 real diffs: register allocation and branch scheduling across projection and sprite passes */
 void frmDrawUnits(void)
 {
     btlScratchBuf_t *buffer = btlGetScratchBuf(0);
@@ -168,10 +176,10 @@ void frmDrawUnits(void)
             unit->low = 0;
             unit->tz = 0;
             unit->high = 0;
-            unit->drawMatrix.m[0][0] = rcosRaw((unit->drawFlags & 3) << 10);
-            unit->drawMatrix.m[0][2] = rsinRaw((unit->drawFlags & 3) << 10);
-            unit->drawMatrix.m[2][0] = -rsinRaw((unit->drawFlags & 3) << 10);
-            unit->drawMatrix.m[2][2] = rcosRaw((unit->drawFlags & 3) << 10);
+            unit->drawMatrix.m[0][0] = rcosRaw((unit->drawFlags << 10) & 0xC00);
+            unit->drawMatrix.m[0][2] = rsinRaw((unit->drawFlags << 10) & 0xC00);
+            unit->drawMatrix.m[2][0] = -rsinRaw((unit->drawFlags << 10) & 0xC00);
+            unit->drawMatrix.m[2][2] = rcosRaw((unit->drawFlags << 10) & 0xC00);
             unit->high = unit->drawPosition.vy;
             unit->low = unit->drawPosition.vx;
             unit->tz = unit->drawPosition.vz;
@@ -215,7 +223,7 @@ void frmDrawUnits(void)
         gte_ldv0(&scratch->sample);
         gte_rt();
         scratch->direction = 0;
-        work->primary->valueI = work->w;
+        work->primary->valueI = work->fusionCount;
         gte_stlvnl(&shifted);
         scratch->direction += shifted.vx - origin.vx > 0 ? 2 : 0;
         scratch->direction += shifted.vz - origin.vz > 0;
@@ -287,7 +295,7 @@ void frmDrawUnits(void)
             primary = work->primary;
             secondary->valueJ = primary->valueJ;
             secondary->screenPosition = primary->screenPosition;
-            secondary->valueI = work->w;
+            secondary->valueI = work->fusionCount;
             for (; entry[0] != -1; entry += 2) {
                 if (id == entry[0]) {
                     maskIndex = entry[1];
