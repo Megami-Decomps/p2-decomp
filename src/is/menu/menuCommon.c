@@ -27,6 +27,34 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
+static inline s32 menuDrawPlayTimePanel(s32 alpha, s32 top, s32 left)
+{
+    GuVertexCV16 quad[4];
+    s32 right = (s16)(left + 129);
+    s32 shade = (u32)alpha << 24;
+    s32 color = shade | 0x1010D8;
+    s32 bottom = (s16)(top + 17);
+
+    quad[0].x = left;
+    quad[1].x = left;
+    quad[2].x = right;
+    quad[3].x = right;
+    quad[0].color = shade;
+    quad[1].color = shade;
+    quad[2].color = color;
+    quad[3].color = color;
+    quad[0].y = bottom;
+    quad[0].z = 0;
+    quad[1].y = top;
+    quad[1].z = 0;
+    quad[2].y = bottom;
+    quad[2].z = 0;
+    quad[3].y = top;
+    quad[3].z = 0;
+    drawCmdCreatePolyG4(0x1B, quad);
+    return color;
+}
+
 static inline void menuDialogSetBgQuad(GuVertexCV16 *v, s16 left, s16 top, s16 right, s16 bottom, u32 color)
 {
     v[0].color = color;
@@ -3205,23 +3233,19 @@ INCLUDE_DATA(lit_F12_08c11ddc);
 INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
-/* 183 positional real diffs (queue metric): quad coordinate spills/scheduling and retail inlines both line draws */
+/* 34 real diffs: panel setup and play-time clamp scheduling */
 void menuDrawPlayTime(void)
 {
-    GuVertexCV16 quad[4];
     s32 alpha;
     s32 x;
     s32 y;
-    s16 left;
-    s16 top;
-    s16 right;
-    s16 bottom;
-    s32 shade;
+    u32 minutes;
+    s32 left;
+    s32 top;
     s32 color;
     s32 white;
     u32 time;
     u32 hours;
-    u32 minutes;
     const u8 *digit;
     s32 i;
     s32 started;
@@ -3232,39 +3256,20 @@ void menuDrawPlayTime(void)
         return;
     }
     alpha = menuSidePanelMoves[1].alpha >> 16;
-    shade = (u32)(alpha * 204 / 100) << 24;
     x = menuSidePanelMoves[1].x >> 16;
-    left = x;
+    left = (s16)x;
     y = menuSidePanelMoves[1].y >> 16;
-    top = y;
-    right = left + 129;
-    bottom = top + 17;
-    color = shade | 0x1010D8;
-    quad[1].color = shade;
-    quad[2].y = bottom;
-    quad[3].x = right;
-    quad[0].color = shade;
-    quad[0].y = bottom;
-    quad[2].x = right;
-    quad[2].color = color;
-    quad[3].color = color;
-    quad[0].x = left;
-    quad[0].z = 0;
-    quad[1].x = left;
-    quad[1].y = top;
-    quad[1].z = 0;
-    quad[2].z = 0;
-    quad[3].y = top;
-    quad[3].z = 0;
-    drawCmdCreatePolyG4(0x1B, quad);
+    top = (s16)y;
+    color = menuDrawPlayTimePanel(alpha * 204 / 100, top, left);
     white = ((u32)(alpha * 255 / 100) << 24) | 0xFFFFFF;
     drawCmdCreateSprite(50, 0x1B, white, 0.0f, 0.0f, 64.0f, 16.0f, x + 3, y + 1);
     time = sysPlayTime;
     hours = time / 216000;
-    minutes = time % 216000 / 3600;
+    time -= hours * 216000;
+    minutes = time / 3600;
     if (hours >= 1000) {
-        hours = 999;
         minutes = 59;
+        hours = 999;
     }
     digit = (const u8 *)sysSplitDigits(hours) + 2;
     dy = (s16)(y + 3);
@@ -3292,8 +3297,31 @@ void menuDrawPlayTime(void)
         dx += 9;
         digit--;
     } while (i != 0);
-    menuDrawLine(0x1B, left, top, x + 129, top, color, color);
-    menuDrawLine(0x1B, left, y + 17, x + 129, y + 17, color, color);
+    {
+        s16 lineRight = x + 129;
+        s16 lineBottom;
+
+        menuLineRec[0].color = color;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = top;
+        menuLineRec[1].y = top;
+        menuLineRec[1].color = color;
+        menuLineRec[1].x = lineRight;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(0x1B, menuLineRec);
+
+        lineBottom = y + 17;
+        menuLineRec[0].color = color;
+        menuLineRec[1].color = color;
+        menuLineRec[1].x = lineRight;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = lineBottom;
+        menuLineRec[1].y = lineBottom;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(0x1B, menuLineRec);
+    }
 }
 #else
 INCLUDE_ASM(menuDrawPlayTime);
