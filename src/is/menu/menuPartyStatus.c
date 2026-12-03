@@ -343,93 +343,113 @@ INCLUDE_ASM(menuUpdatePartyStatusSlideProc);
 INCLUDE_ASM(menuUpdatePartyStatusSlide);
 
 #ifdef NON_MATCHING
-/* 149 of 185 words differ: void in retail (v0 scratch): proto fix u32 to void; menuPartyMove_t members cover every access; rotated loop placement differs (retail puts the mode 3 loop bodies in later blocks); do-while loops and separate v for state not enough */
-void menuSetPartyMoveStatusMode(s32 a1)
+/* 37 real diffs: mark loop registers, saved constants, and divide/store scheduling */
+void menuSetPartyMoveStatusMode(s32 mode)
 {
-    menuPartyMove_t *m;
-    s32 y;
+    s32 oldMode = evtPartyMoveState;
+    s32 count;
+    s32 firstY;
     s32 i;
-    s32 n;
-    s32 v;
+    s32 state;
 
-    if (evtPartyMoveState == a1) {
+    if (oldMode == mode) {
         return;
     }
-    if ((u32)(a1 - 1) < 2) {
-        if (evtPartyMoveState == 1) {
-            return;
-        }
-        evtPartyMoveState = 2;
-        n = perPartyList.count;
-        y = 36 * (5 - n) + 92;
-        menuPartyStatusCount = n;
-        if (n > 0) {
-            m = menuResetPartyMoveStatusBufB;
-            i = 0;
-            do {
-                m->frames = 8;
-                m->destY = y << 16;
-                m->delay = i * 2;
-                m->x = 0x1E00000;
-                m->y = y << 16;
-                m->destX = 0x1A00000;
-                m->state = 1;
-                m->scale = 0xC0000;
-                m->value20 = -1;
-                if (sysGetFrameInterval()) {
-                    m->frames /= 2;
-                }
-                m->dx = (m->destX - m->x) / m->frames;
-                m->dy = (m->destY - m->y) / m->frames;
-                i++;
-                y += 36;
-                m++;
-            } while (i < perPartyList.count);
-        }
-    } else if (a1 == 3) {
-        if (evtPartyMoveState != 0) {
-            evtPartyMoveState = 3;
-            n = perPartyList.count;
-            if (n > 0) {
-                m = menuResetPartyMoveStatusBufB;
-                i = 0;
-                v = 1;
-                do {
-                    i++;
-                    m->state = v;
-                    v += 4;
-                    m->scale = 0xC0000;
-                    m++;
-                } while (i < n);
-            }
-        }
-        n = perPartyList.count;
-        y = 36 * (5 - n) + 92;
-        menuPartyStatusCount = n;
-        if (n > 0) {
-            m = menuResetPartyMoveStatusBufB;
-            i = 0;
-            do {
-                m->frames = 8;
-                m->destY = y << 16;
-                m->destX = 0x1E00000;
-                m->state = 1;
-                m->scale = 0xC0000;
-                m->value20 = -1;
-                m->delay = 0;
-                if (sysGetFrameInterval()) {
-                    m->frames /= 2;
-                }
-                m->dx = (m->destX - m->x) / m->frames;
-                m->dy = (m->destY - m->y) / m->frames;
-                i++;
-                y += 36;
-                m++;
-            } while (i < perPartyList.count);
-        }
-    } else {
-        evtPartyMoveState = a1;
+    if (__builtin_expect((u32)mode - 1 < 2, 0)) {
+        goto moveIn;
     }
+    if (mode != 3) {
+        evtPartyMoveState = mode;
+        return;
+    }
+    if (__builtin_expect(oldMode == 0, 0)) {
+        goto moveOut;
+    }
+    count = perPartyList.count;
+    evtPartyMoveState = mode;
+    if (__builtin_expect(count > 0, 0)) {
+        goto markRows;
+    }
+
+moveOut:
+    count = perPartyList.count;
+    firstY = 36 * (5 - count) + 92;
+    menuPartyStatusCount = count;
+    if (count > 0) {
+        s32 y = firstY;
+        i = 0;
+        do {
+            menuPartyMove_t *m = &menuResetPartyMoveStatusBufB[i];
+            s32 dx, dy;
+
+            m->destX = 0x1E00000;
+            m->frames = 8;
+            m->destY = (u32)y << 16;
+            m->state = 1;
+            m->scale = 0xC0000;
+            m->value20 = -1;
+            m->delay = 0;
+            if (sysGetFrameInterval()) {
+                m->frames /= 2;
+            }
+            dx = (m->destX - m->x) / m->frames;
+            dy = (m->destY - m->y) / m->frames;
+            i++;
+            y += 36;
+            m->dy = dy;
+            m->dx = dx;
+        } while (i < perPartyList.count);
+    }
+    return;
+
+moveIn:
+    if (oldMode == 1) {
+        return;
+    }
+    count = perPartyList.count;
+    firstY = 36 * (5 - count) + 92;
+    evtPartyMoveState = 2;
+    menuPartyStatusCount = count;
+    if (count > 0) {
+        s32 y = firstY;
+        i = 0;
+        do {
+            menuPartyMove_t *m = &menuResetPartyMoveStatusBufB[i];
+            s32 dx, dy;
+
+            m->x = 0x1E00000;
+            m->frames = 8;
+            m->y = (u32)y << 16;
+            m->destY = (u32)y << 16;
+            m->delay = i * 2;
+            m->destX = 0x1A00000;
+            m->state = 1;
+            m->scale = 0xC0000;
+            m->value20 = -1;
+            if (sysGetFrameInterval()) {
+                m->frames /= 2;
+            }
+            dx = (m->destX - m->x) / m->frames;
+            dy = (m->destY - m->y) / m->frames;
+            i++;
+            y += 36;
+            m->dy = dy;
+            m->dx = dx;
+        } while (i < perPartyList.count);
+    }
+    return;
+
+markRows:
+    i = 0;
+    state = 1;
+    do {
+        menuPartyMove_t *m = &menuResetPartyMoveStatusBufB[i];
+        i++;
+        m->state = state;
+        state += 4;
+        m->scale = 0xC0000;
+    } while (i < count);
+    goto moveOut;
 }
 #else
 INCLUDE_ASM(menuSetPartyMoveStatusMode);

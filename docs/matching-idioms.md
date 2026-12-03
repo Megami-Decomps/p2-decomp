@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| biased slide cursors and back edges after two divisions | Calculate the first Y before the nonempty guard and initialize a separate moving Y inside it. Keep the X and Y quotients in locals and store Y before X after advancing the loop counters. This recovered the initial saved-register move, the biased cursors, and most of the two movement loops. | menuSetPartyMoveStatusMode |
 | duplicated `jal` and indirect tail jump after size selection | Give the calculated size its own initialization call, then jump back to the common startup sequence. This retained both copies of the initialization and callback tail; joining at the size argument or spelling out both identical tails merged them. | saveInitAutoLoad |
 | `lw a1` followed by two field loads and `addiu a1,a1` in the call delay slot | Store the typed slot pointer, then pass its animation fields directly in the sprite-creation call. GCC hoisted the field loads before the store and allocated the base to the second argument register; explicit local snapshots put the base in `v1` and scheduled the second argument earlier. | efcBufuInitShard |
 | `sw zero` then `sh` to a short vector | Zero the aligned vector through a two-word union view, then assign the nonzero components through `SVECTOR`. This preserved a halfword store in each call's delay slot instead of materializing the first packed word as an immediate and writing the random component with `sw`. | efcBufuInitShard |
