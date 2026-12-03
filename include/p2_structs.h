@@ -39358,7 +39358,7 @@ typedef struct ttlMessageWork_tag {  /* IS ttlMessageWork 08d2714c: name entry a
     s16 sysTaskCount;  /* 0x1bc lh12 lhu6 sh20 */
     s16 sysTaskBuf;  /* 0x1be lh14 sh10 */
     s32 field_1c0;  /* 0x1c0 lw22 sw4 */
-    u32 ttlMessageCursorBlink;  /* 0x1c4 lw2 */
+    s32 ttlMessageCursorBlink;  /* 0x1c4 menuUpdateCursorBlink argument */
     sysTaskWork_t sysTaskWork;  /* 0x1c8 memset -1 by ttlTextListBuild */
     u8 *textData;  /* 0x29c8 lw12 sw4: file loaded by fileLoadByIdWait, freed by ttlMessageFree/End */
     s32 textPos;  /* 0x29cc lw12 sw14: read offset into textData (ttlTextListBuild) */

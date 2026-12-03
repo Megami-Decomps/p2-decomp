@@ -34,6 +34,8 @@ extern u16 ttlYesNoTitleTable;
 extern u8 ttlEntryBuf;
 extern ttlMessageWork_t ttlMessageWork;
 extern s32 ttlBufTimer;
+extern s32 lit_InitMessageDraw_08c1316c;
+extern u32 lit_InitMessageDraw_08c13170;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 ttlMessageDrawValueB[5];

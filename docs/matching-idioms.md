@@ -58,3 +58,4 @@ the shape, and a function that shows it.
 | mult 0x51EB851F after sll/addu | `x * 819200 / 100` folds to `x * 8192`; retail keeps the multiply and divide when they are two statements (`v = x * 819200; v / 100`). | movThreadSound |
 | negu, max (abs) | Retail `negu t,x; max d,x,t` is `x > -x ? x : -x`; `abs(x)` gives a bgez branch instead. | fldFadeSetTarget |
 | lw, mult (color rebuilt across draws) | When each drawing call reloads and scales the same mutable animation field, compute the color from the field at each call (a small inline helper works). Caching the converted color before the first draw eliminates the later loads and multiplies. | casSlotDraw |
+| beq chain vs sllv, andi (dispatch) | A switch grouping several case values into two handlers can emit a membership bitmask instead of the retail comparison chain. Separate `if (x == k) goto handler;` tests retain the individual comparisons. | ttlMessageDraw |

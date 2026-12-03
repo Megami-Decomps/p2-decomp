@@ -1,8 +1,12 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
+#include "camp/cmpTop.h"
 #include "event/evtScript.h"
 #include "field/fldMain.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
@@ -13,6 +17,111 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+#include "title/ttlMessageDraw.h"
+
+static inline void ttlCopyMarkedText(char *dst, const char *src, s32 count, s32 marker)
+{
+    s32 i = 0;
+
+    do {
+        dst[0] = src[0];
+        dst[1] = src[1];
+        src += 2;
+        i++;
+        if (i == marker) {
+            dst += 2;
+            dst[0] = 0xFF;
+            dst[1] = 0x2C;
+        }
+        dst += 2;
+    } while (i != count);
+}
+static inline void ttlCopyMessageLines(char lines[][64], s32 rows, s32 stride)
+{
+    const u8 *text = ttlMessageWork.text;
+    s32 pos = 0;
+    s32 row = 0;
+
+    do {
+        char *dst = lines[row];
+        s32 end = 0;
+        s32 i = 0;
+
+        do {
+            u8 ch = text[pos++];
+            *dst = ch;
+            if (pos % stride == 0)
+                break;
+            if (ch == 0xFF) {
+                if (end++ == 1)
+                    break;
+            } else {
+                end = 0;
+            }
+            dst++;
+            i++;
+        } while (i != 64);
+        row++;
+    } while (row != rows);
+}
+static inline void ttlDrawNameBar(s16 x, s16 width)
+{
+    menuDrawRect(0x2C, x - 0x1B, 0x59, 0x1B, 0x10, 0, 0, 0xFF000000, 0xFF000000);
+    menuDrawRect(0x2C, x, 0x59, width, 0x10, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+    menuDrawRect(0x2C, x + width, 0x59, 0x1B, 0x10, 0xFF000000, 0xFF000000, 0, 0);
+}
+static inline void ttlDrawNameSlots(s32 begin, s32 end, s32 x)
+{
+    s32 i = begin;
+    s16 rectX = x;
+
+    do {
+        if (ttlMessageWork.field_58 != i || ttlMessageWork.field_14 != 0) {
+            menuDrawRect(0x2C, rectX, 0x6C, 0x10, 1, -1, -1, -1, -1);
+        } else {
+            drawCmdCreateSprite(0xD8, 0x2C, 0xFEFFFFFF, 96.0f, 0.0f, 32.0f, 24.0f,
+                                (f32)x, (f32)(ttlMessageWork.field_5e + 0x6B));
+        }
+        i++;
+        x += 0x12;
+        rectX += 0x12;
+    } while (i != end);
+}
+static inline void ttlDrawTextSlots(s32 count, s32 columns, s32 x, s32 y)
+{
+    s32 i = 0;
+    s32 first = 0;
+    s32 rowY = 0;
+
+    do {
+        if (ttlMessageWork.field_58 != i || ttlMessageWork.field_14 != 0) {
+            s32 color = y == 0x5F ? -1 : 0x7FFFFFFF;
+            menuDrawRect(0x2C, (i - first) * 0xE + x, rowY + y, 0xC, 1, color, color, color, color);
+        } else if (y == 0x5F) {
+            drawCmdCreateSprite(0xD8, 0x2C, 0xFEFFFFFF, 96.0f, 0.0f, 32.0f, 24.0f,
+                                (f32)((i - first) * 0xE + x - 2), (f32)(ttlMessageWork.field_5e + rowY + y - 1));
+        } else {
+            drawCmdCreateSprite(0xD8, 0x2C, 0xFEFFFFFF, 96.0f, 0.0f, 12.0f, 24.0f,
+                                (f32)((i - first) * 0xE + x), (f32)(rowY + ttlMessageWork.field_5e + y - 1));
+        }
+        i++;
+        if (i >= count)
+            break;
+        if (i < columns) {
+            first = 0;
+            rowY = 0;
+        } else if (count <= columns * 2 || i < columns * 2) {
+            first = columns;
+            rowY = 0x13;
+        } else if (count <= columns * 3 || i < columns * 3) {
+            first = columns * 2;
+            rowY = 0x26;
+        } else {
+            first = columns * 3;
+            rowY = 0x39;
+        }
+    } while (1);
+}
 
 INCLUDE_ASM(ttlMessageInitTextBufs);
 
@@ -2433,7 +2542,430 @@ s32 ttlNameEntryRun(void)
     return ttlMessageResult;
 }
 
+#ifdef NON_MATCHING
+/* Dispatch layout, loop scheduling and register allocation (2434 words differ; 5-word size difference) */
+void ttlMessageDraw(void)
+{
+    union {
+        s32 value;
+        char bytes[4];
+    } keyText;
+    char markedText[256];
+    char lines[4][64];
+    char listText[256];
+    s32 keyboardX;
+    u16 rowX;
+    s32 buttonX;
+    s16 panelX, panelY;
+    s32 y, col, row, i;
+    s32 lineFirst, lineY;
+    s16 highlightX, highlightY, highlightWidth, textX, textY, charWidth;
+    u32 alpha, frameAlpha, selectedColor, listColor, frameColor;
+    s32 marker;
+    char *title;
+    s32 cursor;
+    u16 (*table)[6];
+
+    if (ttlMessageWork.field_8 == 0)
+        return;
+
+    if (ttlMessageInitFlagB[0] == 1)
+        menuDialogDrawMessage(0xC);
+    else
+        menuDialogDraw(0xC);
+    memset(lines[0], 0xFF, sizeof(lines[0]));
+    memset(lines[1], 0xFF, sizeof(lines[1]));
+    memset(lines[2], 0xFF, sizeof(lines[2]));
+    memset(lines[3], 0xFF, sizeof(lines[3]));
+    keyText.value = ttlMessageDrawValueB[0];
+
+    if (ttlMessageWork.cursorIdx == 0)
+        drawCmdCreateSpriteDstAlpha(0xD7, 0x2D, -1, 0.0f, 0.0f, 256.0f, 256.0f, 224.0f, 16.0f);
+
+    cursor = ttlMessageWork.cursorIdx;
+    if (cursor == 0) goto drawHelp;
+    if (cursor == 4) goto drawHelp;
+    if (cursor == 5) goto drawHelp;
+    if (cursor == 6) goto drawHelp;
+    if (cursor == 7) goto drawHelp;
+    if (cursor == 8) goto drawHelp;
+    if (cursor == 13) goto drawHelp;
+    if (cursor == 10) goto drawPagedHelp;
+    if (cursor == 12) goto drawHelp;
+    if (cursor == 9) goto drawPagedHelp;
+    if (cursor != 11) goto drawHeader;
+
+drawHelp:
+    menuDrawHelpBarArg24(ttlMessageHelpLabel, 0, 0, NULL, -8, 0, 1);
+    if (ttlMessageWork.field_14 != 0)
+        goto drawDisabledPrompt;
+    if (ttlMessageWork.field_c == 1)
+        ttlMessageDrawPrompts(3);
+    else
+        ttlMessageDrawPrompts(1);
+    goto drawHeader;
+
+drawPagedHelp:
+    menuDrawHelpBarArg24(ttlMessageHelpLabel, 0, 0, NULL, -8, 0, 1);
+    if (ttlMessageWork.field_14 != 0)
+        goto drawDisabledPrompt;
+    if (ttlMessageWork.field_c == 1)
+        ttlMessageDrawPrompts(4);
+    else
+        ttlMessageDrawPrompts(2);
+    goto drawHeader;
+
+drawDisabledPrompt:
+    ttlMessageDrawPrompts(0);
+drawHeader:
+    menuDrawRect(0x2B, 0x72, 0x23, 0xFC, 4, 0x7F000000, 0x7F0000FF, 0x7F000000, 0x7F0000FF);
+    menuDrawRect(0x2C, 0x72, 0x27, 0xFC, 0xA, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+    menuDrawRect(0x2B, 0x72, 0x31, 0xFC, 4, 0x7F0000FF, 0x7F000000, 0x7F0000FF, 0x7F000000);
+    cursor = ttlMessageWork.cursorIdx;
+    if (cursor == 0) {
+        s32 sub = ttlMessageWork.cursorSub;
+        if (sub != 1) {
+            if (sub != 2) {
+                if (sub != 0)
+                    goto drawInput;
+                i = 0x10;
+            } else {
+                i = 0x12;
+            }
+        } else {
+            i = 0x11;
+        }
+        title = datGetName(0x15, i);
+        menuStrCat((u8 *)listText, (u8 *)title, (u8 *)datGetName(0x15, 0x14));
+        title = listText;
+    } else {
+        if (cursor == 4) {
+            title = datGetName(0x15, 0x1C);
+        } else if (cursor == 5) {
+            title = datGetName(0x15, 0x1D);
+        } else if (cursor == 6) {
+            title = datGetName(0x15, 0x1E);
+        } else if (cursor == 7) {
+            title = datGetName(0x15, 0x1F);
+        } else if (cursor == 8 || cursor == 13) {
+            title = datGetName(0x15, 0x21);
+        } else {
+            if (cursor == 10) goto drawTabs;
+            if (cursor == 12) goto drawMessageTitle;
+            if (cursor == 9) goto drawTabs;
+            if (cursor != 11) goto drawInput;
+            goto drawMessageTitle;
+
+        drawTabs:
+            drawCmdCreateSprite(0xEC, 0x20, 0xCCFFFFFF, 0.0f, 0.0f, 64.0f, 16.0f, 377.0f, 37.0f);
+            drawCmdCreateSprite(0xEC, 0x1F, -1, 64.0f, 0.0f, 40.0f, 16.0f, 390.0f, 37.0f);
+            drawCmdCreateSprite(0x2D, 0x1F, 0xFF1010D8, (f32)(ttlBufTimer * 8 + 8), 0.0f, 8.0f, 12.0f, 385.0f, 39.0f);
+        drawMessageTitle:
+            title = datGetName(0x15, 0x1B);
+        }
+    }
+    fontDrawStrCenter(title, 0xF0, 0x24, 0xE, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+
+drawInput:
+    /* Draw the name or message being edited above the on-screen keyboard. */
+    cursor = ttlMessageWork.cursorIdx;
+    if (cursor == 0) {
+        if ((u16)ttlMessageWork.cursorSub < 2) {
+            ttlDrawNameBar(0xAF, 0x81);
+            ttlDrawNameSlots(0, 3, 0xB2);
+            ttlDrawNameSlots(3, 6, 0xFA);
+            fontDrawMesStr(ttlMessageWork.ttlCursorBuf, 0xB2, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+            fontDrawMesStr(ttlMessageWork.ttlCancelBuf, 0xFA, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+            if (ttlMessageWork.field_60 > 0) {
+                if (ttlMessageWork.field_58 < 3) {
+                    marker = 3 - ttlMessageWork.field_58;
+                    highlightX = ttlMessageWork.field_58 * 0x12 + 0xB1;
+                } else {
+                    marker = 6 - ttlMessageWork.field_58;
+                    highlightX = ttlMessageWork.field_58 * 0x12 + 0xC3;
+                }
+                ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, marker);
+                menuDrawRect(0x29, highlightX, 0x59, ttlMessageWork.field_60 * 0x12, 0x10, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+                textX = highlightX + 1;
+                textY = 0x59;
+                charWidth = 0x12;
+                goto drawPreview;
+            }
+        } else if (ttlMessageWork.cursorSub == 2) {
+            ttlDrawNameBar(0xC1, 0x60);
+            ttlDrawNameSlots(0, 5, 0xC4);
+            fontDrawMesStr(ttlMessageWork.ttlConfirmBuf, 0xC4, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+            if (ttlMessageWork.field_60 > 0) {
+                highlightX = ttlMessageWork.field_58 * 0x12 + 0xC3;
+                ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 5 - ttlMessageWork.field_58);
+                textX = highlightX + 1;
+                goto drawNamePreview;
+            }
+        }
+    } else if (cursor == 4) {
+        ttlDrawNameBar(0x94, 0xB8);
+        ttlDrawNameSlots(0, 0xA, 0x97);
+        fontDrawMesStr((char *)ttlMessageWork.text, 0x97, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            highlightX = ttlMessageWork.field_58 * 0x12 + 0x96;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0xA - ttlMessageWork.field_58);
+            textX = highlightX + 1;
+            goto drawNamePreview;
+        }
+    } else if (cursor == 5) {
+        ttlDrawNameBar(0x4C, 0x147);
+        ttlDrawNameSlots(0, 0x12, 0x4F);
+        fontDrawMesStr((char *)ttlMessageWork.text, 0x4F, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            highlightX = ttlMessageWork.field_58 * 0x12 + 0x4E;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x12 - ttlMessageWork.field_58);
+            textX = highlightX + 1;
+            goto drawNamePreview;
+        }
+    } else if (cursor == 6) {
+        menuDrawRect(0x2C, 0x34, 0x4A, 0x178, 0x2D, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        ttlDrawTextSlots(0x28, 0x14, 0x65, 0x5E);
+        ttlCopyMessageLines(lines, 2, 40);
+        for (row = 0, y = 0x4C; y != 0x98; row++, y += 0x13)
+            fontDrawMesStr(lines[row], 0x65, y, 0xE, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            lineFirst = 0;
+            lineY = 0;
+            if (ttlMessageWork.field_58 >= 0x14) {
+                lineFirst = 0x14;
+                lineY = 0x13;
+            }
+            i = ttlMessageWork.field_58 - lineFirst;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x28 - ttlMessageWork.field_58);
+            highlightX = i * 0xE + 0x64;
+            highlightY = lineY + 0x4D;
+            highlightWidth = ttlMessageWork.field_60 * 0xE;
+            textX = highlightX + 1;
+            textY = lineY + 0x4C;
+            goto drawTextPreview;
+        }
+    } else if (cursor == 7) {
+        menuDrawRect(0x2C, 0x34, 0x4A, 0x178, 0x2D, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        ttlDrawTextSlots(0x28, 0x14, 0x65, 0x5F);
+        ttlCopyMessageLines(lines, 2, 40);
+        for (row = 0, y = 0x4D; y != 0x99; row++, y += 0x13)
+            fontDrawMesStr(lines[row], 0x65, y, 0xE, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            lineFirst = 0;
+            lineY = 0;
+            if (ttlMessageWork.field_58 >= 0x14) {
+                lineFirst = 0x14;
+                lineY = 0x13;
+            }
+            highlightX = (ttlMessageWork.field_58 - lineFirst) * 0xE + 0x64;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x28 - ttlMessageWork.field_58);
+            highlightY = lineY + 0x4C;
+            highlightWidth = ttlMessageWork.field_60 * 0xE;
+            textX = highlightX + 1;
+            textY = lineY + 0x4D;
+            menuDrawRect(0x29, highlightX, highlightY, highlightWidth, 0x10, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+            charWidth = 0xE;
+            goto drawPreview;
+        }
+    } else if (cursor == 8 || cursor == 13) {
+        ttlDrawNameBar(0x3A, 0x16B);
+        ttlDrawNameSlots(0, 0x14, 0x3D);
+        fontDrawMesStr((char *)ttlMessageWork.text, 0x3D, 0x59, 0x12, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            highlightX = ttlMessageWork.field_58 * 0x12 + 0x3C;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x14 - ttlMessageWork.field_58);
+            textX = highlightX + 1;
+            goto drawNamePreview;
+        }
+    } else if (cursor == 10 || cursor == 12) {
+        menuDrawRect(0x2C, 0x34, 0x37, 0x178, 0x53, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        ttlDrawTextSlots(0x68, 0x1A, 0x3B, 0x4B);
+        ttlCopyMessageLines(lines, 4, 52);
+        for (row = 0, y = 0x3A; y != 0x86; row++, y += 0x13)
+            fontDrawMesStr(lines[row], 0x3B, y, 0xE, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            lineFirst = 0;
+            lineY = 0;
+            if (ttlMessageWork.field_58 >= 0x1A) {
+                lineFirst = 0x1A;
+                lineY = 0x13;
+                if (ttlMessageWork.field_58 >= 0x34) {
+                    lineFirst = 0x34;
+                    lineY = 0x26;
+                    if (ttlMessageWork.field_58 >= 0x4E) {
+                        lineFirst = 0x4E;
+                        lineY = 0x39;
+                    }
+                }
+            }
+            highlightX = (ttlMessageWork.field_58 - lineFirst) * 0xE + 0x3A;
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x68 - ttlMessageWork.field_58);
+            highlightY = lineY + 0x3B;
+            highlightWidth = ttlMessageWork.field_60 * 0xE;
+            textX = highlightX + 1;
+            textY = lineY + 0x3A;
+            menuDrawRect(0x29, highlightX, highlightY, highlightWidth, 0xE, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+            charWidth = 0xE;
+            goto drawPreview;
+        }
+    } else if (cursor == 9 || cursor == 11) {
+        menuDrawRect(0x2C, 0x34, 0x37, 0x178, 0x53, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+        ttlDrawTextSlots(0x4E, 0x1A, 0x3B, 0x5E);
+        ttlCopyMessageLines(lines, 3, 52);
+        fontDrawMesStr((char *)ttlMessageWork.speaker, 0x3B, 0x38, 0xE, 0xE, 0x2A, 0xFF00FF99, -1, 0xFF);
+        for (row = 0, y = 0x4C; y != 0x85; row++, y += 0x13)
+            fontDrawMesStr(lines[row], 0x3B, y, 0xE, 0xE, 0x2A, 0xFF322DE9, -1, 0xFF);
+        if (ttlMessageWork.field_60 > 0) {
+            lineFirst = 0;
+            lineY = 0;
+            if (ttlMessageWork.field_58 >= 0x1A) {
+                lineFirst = 0x1A;
+                lineY = 0x13;
+                if (ttlMessageWork.field_58 >= 0x34) {
+                    lineFirst = 0x34;
+                    lineY = 0x26;
+                }
+            }
+            ttlCopyMarkedText(markedText, ttlMessageWork.ttlStrWork, 7, 0x4E - ttlMessageWork.field_58);
+            highlightX = (ttlMessageWork.field_58 - lineFirst) * 0xE + 0x3A;
+            highlightY = lineY + 0x4D;
+            highlightWidth = ttlMessageWork.field_60 * 0xE;
+            textX = highlightX + 1;
+            textY = lineY + 0x4C;
+            goto drawTextPreview;
+        }
+    }
+    goto drawKeyboard;
+
+drawNamePreview:
+    menuDrawRect(0x29, highlightX, 0x59, ttlMessageWork.field_60 * 0x12, 0x10, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+    textY = 0x59;
+    charWidth = 0x12;
+    goto drawPreview;
+
+drawTextPreview:
+    menuDrawRect(0x29, highlightX, highlightY, highlightWidth, 0xE, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+    charWidth = 0xE;
+drawPreview:
+    fontDrawMesStr(markedText, textX, textY, charWidth, 0xE, 0x28, 0xFF000000, -1, 0xFF);
+
+drawKeyboard:
+    keyboardX = ttlMessageWork.cursorIdx != 0 ? 0x1C : 0;
+    menuDrawRect(0x2C, keyboardX + 8, 0x8E, 0x197, 0x7E, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+    table = ttlMessageCharTable;
+    rowX = keyboardX + 0xE;
+    buttonX = keyboardX + 0x12;
+    col = 0;
+    do {
+        u16 (*keyRow)[6] = table;
+        s16 rowLeft = rowX;
+        s32 rowOffset = 0;
+        s16 rowTop = 0x92;
+
+        do {
+            s32 active;
+            u32 color;
+            u16 *code = *keyRow;
+            s32 cellX = buttonX;
+            s32 offset = 0;
+
+            if ((s16)(*keyRow)[0] != ttlMessageWork.field_44 || ttlMessageWork.field_14 != 0) {
+                u32 shade = lit_InitMessageDraw_08c13170;
+                menuDrawLineDstAlphaDraw(0x2B, rowLeft, rowTop, 0x62, 0x10, shade, shade, shade, 0x4C1010D8);
+                color = 0xFF322DE9;
+                active = 0;
+            } else {
+                s32 shade = lit_InitMessageDraw_08c1316c;
+                menuDrawRect(0x2B, rowLeft, rowTop, 0x62, 0x10, shade, shade, shade, 0xFF27E072);
+                active = 1;
+                color = 0xFF000000;
+            }
+            for (i = 0; i != 5; i++, offset += 0x12, cellX += 0x12) {
+                s32 width;
+                keyText.bytes[1] = code[1];
+                keyText.bytes[0] = (s16)code[1] >> 8;
+                code++;
+                if (active == 1 && i == ttlMessageWork.field_46 && ttlMessageWork.field_14 == 0) {
+                    if (ttlMessageWork.field_10 == 0)
+                        menuDrawPanelBg(0x29, cellX, rowOffset + 0x92, 0x12, 0x10, ttlMessageWork.field_4c, 2);
+                    else
+                        menuDrawPanelBg(0x29, cellX, rowOffset + 0x92, 0x12, 0x10, -1, 2);
+                    if (ttlMessageWork.field_54 == 0) {
+                        menuUpdateCursorBlink(&ttlMessageWork.field_4c);
+                    } else if (ttlMessageWork.field_10 == 0) {
+                        width = ttlMessageDrawCalc(*code);
+                        fontDrawStr(keyText.bytes, keyboardX + offset + col - width / 2 + 0x1B, rowTop, 0xE, 0xE, 0x28, 0xFF000000, -1, 0xFF);
+                        continue;
+                    }
+                    width = ttlMessageDrawCalc(*code);
+                    fontDrawStr(keyText.bytes, keyboardX + offset + col - width / 2 + 0x1B, rowTop, 0xE, 0xE, 0x28, 0xFF27E072, -1, 0xFF);
+                } else {
+                    width = ttlMessageDrawCalc(*code);
+                    fontDrawStr(keyText.bytes, keyboardX + col + offset - width / 2 + 0x1B, rowTop, 0xE, 0xE, 0x2A, color, -1, 0xFF);
+                }
+            }
+            rowTop += 0x11;
+            keyRow++;
+            rowOffset += 0x11;
+        } while (rowTop != 0x109);
+        col += 0x63;
+        rowX += 0x63;
+        table += 7;
+        buttonX += 0x63;
+    } while (col != 0x18C);
+    if (ttlMessageWork.field_14 == 0) {
+        drawCmdCreateSprite(0xD8, 0x25, -1, (f32)((s16)ttlMessageWork.field_4a * 32), 0.0f, 32.0f, 24.0f,
+                            (f32)(keyboardX + (ttlMessageWork.field_44 / 7) * 0x63 + ttlMessageWork.field_46 * 0x12 + 0xC),
+                            (f32)((ttlMessageWork.field_44 % 7) * 0x11 + 0x8E));
+    }
+
+    /* Candidate list and its scrollbar. */
+    panelX = ttlMessageWork.move.x >> 16;
+    panelY = ttlMessageWork.move.y >> 16;
+    alpha = (u32)(((ttlMessageWork.move.alpha >> 16) * 0xE5) / 100) << 24;
+    frameAlpha = (u32)(((ttlMessageWork.move.alpha >> 16) * 0xFF) / 100) << 24;
+    selectedColor = alpha | 0x27E072;
+    listColor = alpha | 0xFFFFFF;
+    frameColor = alpha | 0x3C38D7;
+    menuDrawRect(0x27, panelX, panelY, 0x62, 0x11, frameColor, frameColor, frameColor, frameColor);
+    frameColor = frameAlpha | 0x1E1AB9;
+    menuDrawFrame(0x26, panelX, panelY, 0x62, 0x11, frameColor);
+    drawCmdCreateSprite(0xD9, 0x25, frameAlpha | 0x322DE9, 0.0f, 0.0f, 59.0f, 11.0f, (f32)(panelX + 0x13), (f32)(panelY + 4));
+    y = panelY + 0x13;
+    menuDrawRect(0x27, panelX, y, 0x63, 0x58, alpha, alpha, alpha, alpha);
+    alpha |= 0x322DE9;
+    if (ttlMessageWork.field_1c0 >= 6) {
+        s32 scale = 0x2D0000 / (ttlMessageWork.field_1c0 - 5);
+        s16 thumbY = panelY + 0x41;
+        if (ttlMessageWork.field_1c0 - 1 != ttlMessageWork.sysTaskBuf + ttlMessageWork.sysTaskCount)
+            thumbY = y + ((scale * ttlMessageWork.sysTaskBuf) >> 16);
+        menuDrawRect(0x26, panelX + 0x60, thumbY, 2, 0x2B, alpha, alpha, alpha, alpha);
+    } else {
+        menuDrawRect(0x26, panelX + 0x60, y, 2, 0x58, alpha, alpha, alpha, alpha);
+    }
+    menuDrawFrame(0x26, panelX, y, 0x5F, 0x58, frameColor);
+    menuDrawFrame(0x24, panelX + 0x5F, y, 3, 0x58, frameColor);
+    menuDrawPanelBg(0x22, panelX + 3, panelY + ttlMessageWork.sysTaskCount * 0x11 + 0x15, 0x5A, 0x10,
+                    ttlMessageWork.ttlMessageCursorBlink, 2);
+    menuUpdateCursorBlink(&ttlMessageWork.ttlMessageCursorBlink);
+    if (ttlMessageWork.cursorIdx == 0 && ttlMessageWork.cursorSub == 1)
+        marker = ttlMessageWork.mode - ttlMessageWork.field_58 + 3;
+    else if (ttlMessageWork.cursorIdx != 0 || ttlMessageWork.cursorSub == 0 || ttlMessageWork.cursorSub == 2)
+        marker = ttlMessageWork.mode - ttlMessageWork.field_58;
+    else
+        marker = 0;
+    for (i = 0, y = panelY + 0x15; i < 5 && i < ttlMessageWork.field_1c0; i++, y += 0x11) {
+        u32 color = i == ttlMessageWork.sysTaskCount ? selectedColor : listColor;
+        const s8 *task = ttlMessageWork.sysTaskWork.tasks[i + ttlMessageWork.sysTaskBuf].buf;
+        ttlCopyMarkedText(listText, (const char *)task, 0xA, marker);
+        fontDrawMesStr(listText, panelX + 6, y, 0xE, 0xE, 0x21, color, -1, 0xFF);
+    }
+    evtSelectDrawPrompt();
+}
+#else
 INCLUDE_ASM(ttlMessageDraw);
+#endif
+
 INCLUDE_ASM(qstClearSlot);
 INCLUDE_ASM(qstResetNpcState);
 INCLUDE_ASM(qstClearEntry);
