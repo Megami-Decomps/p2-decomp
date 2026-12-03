@@ -228,7 +228,7 @@ void drawCreateInvertClut(s32 pic);
 void drawInvertPicturePalette(s32 index);
 void drawSetPictureTexClut(drawCmd_t *cmd, s32 index);
 u32 *drawSetPictureTexInvert(drawCmd_t *, s32);
-s32 drawFadeWait(void);
+void drawFadeWait(void);
 s32 drawTintPicturePalette(s32 a1, s32 index, s32 a3, s32 a4, s32 a5);
 void drawCmdInit(void);
 void drawCmdDrawAll(void);

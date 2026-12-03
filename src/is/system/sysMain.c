@@ -2899,12 +2899,11 @@ void drawSetPictureTexClut(drawCmd_t *cmd, s32 index)
 
 INCLUDE_ASM(drawSetPictureTexInvert);
 
-s32 drawFadeWait(void)
+void drawFadeWait(void)
 {
     do {
         sysWaitFrame(0);
     } while (drawFadeState);
-    return drawFadeState;
 }
 
 INCLUDE_ASM(drawTintPicturePalette);

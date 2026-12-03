@@ -3,6 +3,7 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
@@ -663,18 +664,16 @@ INCLUDE_DATA(lit_F80_08c12c24);
 
 INCLUDE_ASM(fldDrawFloorLabel);
 
-#ifdef NON_MATCHING
-static inline __attribute__((always_inline)) void qstOffsetEntryAxis(s16 *axis, u16 origin, s32 step)
+static inline __attribute__((always_inline)) void qstOffsetEntryX(s16 *axis, u16 origin, s32 step)
 {
     s16 start = origin;
     s16 pos = start + step;
     s16 remainder;
 
     *axis = pos;
-    if ((s16)(pos % 100) == 0) {
-        pos = start + step * 2;
-        *axis = pos;
-    }
+    if ((s16)(pos % 100) == 0)
+        *axis = start + step * 2;
+    pos = *axis;
     remainder = pos % 50;
     if (remainder != 0) {
         pos -= remainder;
@@ -684,7 +683,26 @@ static inline __attribute__((always_inline)) void qstOffsetEntryAxis(s16 *axis, 
     }
 }
 
-/* Duplicated grid rounding, branch layout, and register allocation (522 words differ; 22 shorter) */
+static inline __attribute__((always_inline)) void qstOffsetEntryAxis(s16 *axis, s32 step)
+{
+    s16 start = *axis;
+    s32 first = (s16)(start + step);
+    s16 remainder;
+    s16 snapped;
+
+    *axis = first;
+    if ((s16)(first % 100) == 0)
+        *axis = start + step * 2;
+    snapped = *axis;
+    remainder = snapped % 50;
+    if (remainder != 0) {
+        snapped -= remainder;
+        *axis = snapped;
+        if ((s16)(snapped % 100) == 0)
+            *axis = snapped + step;
+    }
+}
+
 s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
 {
     s32 roomId = (u16)(fldGetCellRoom(fldLocation.floor, menuWinModes.cursorX, menuWinModes.cursorY) - 1);
@@ -693,8 +711,8 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
     mapArea_t *entry;
     u32 entryDir;
     u16 x, z;
-    s32 view;
-    s32 moveFlag;
+    u32 view;
+    menuPlaceName_t *placeName;
 
     roomId += baseRoom;
     drawFadeOutBlack(16);
@@ -727,23 +745,23 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
     fldTriggerWork.y = 0;
     switch (entryDir) {
     case 1:
-        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, 50);
+        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, 50);
         view = 4;
         break;
     case 4:
-        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
         view = 6;
         break;
     case 0x10:
-        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
         view = 0;
         break;
     case 0x40:
-        qstOffsetEntryAxis(&fldTriggerWork.x, x, -50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.x, x, -50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
         view = 2;
         break;
     default:
@@ -756,7 +774,7 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
             fldTriggerWork.z = fldTriggerWork.entryZ;
         }
     }
-    fldSetCameraView((view - 1) & 7);
+    fldSetCameraView((view - 1u) & 7);
     mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
     mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
     if (findPlace && qstFindPlaceInRoom() >= 0)
@@ -769,15 +787,12 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
         menuPlaceNameShown.debugWarpFlag = 1;
     drawFadeInBlack(16);
     drawFadeWait();
+    placeName = &menuPlaceNameShown;
     do {
         sysWaitFrame(0);
-        moveFlag = menuPlaceNameShown.debugWarpFlag;
-    } while (moveFlag != 0);
-    return moveFlag;
+    } while (placeName->debugWarpFlag != 0);
+    return 0;
 }
-#else
-INCLUDE_ASM(qstTriggerPosLoadRoom);
-#endif
 
 INCLUDE_DATA(lit_InitFuncIs089a7b30_08c00d08);
 INCLUDE_DATA(lit_JtblFuncIs089a7b30_08c00d10);
