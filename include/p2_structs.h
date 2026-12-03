@@ -1141,7 +1141,7 @@ typedef struct sysGameWork_tag {
     u32 ambientSe; /* 0x289c 3fn r/w EP 0x386c */
     s32 money; /* 0x28a0 sysAddMoney clamps it (IS 999999999, EP 99999999) */
     u32 delta; /* 0x28a4 18fn r/rw/w EP 0x38dc */
-    u8 itemCount[0x384]; /* 0x28a8 count per item id & 0xfff (class 0x0xxx), max 99 */
+    s8 itemCount[0x384]; /* 0x28a8 count per item id & 0xfff (class 0x0xxx), max 99 */
     u16 cardCount[140]; /* 0x2c2c count per card id, EP 0x3c64; reset loop clears 140 */
     u8 pad_2d44[0xaa];
     u16 inventoryValue; /* 0x2dee 1fn w EP 0x3e26 */
