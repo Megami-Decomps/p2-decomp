@@ -1729,9 +1729,9 @@ s32 sprObjFuncTableSetId2(sprObjFuncTableWorkE_t *a1)
 INCLUDE_ASM(sprObjFuncTableSetId4);
 INCLUDE_ASM(sprObjFuncTableProcId9);
 
-void sprSetDrawMode(s32 a1, s32 a2, s32 a3)
+void sprSetDrawMode(s32 mode)
 {
-    sprDrawMode = a1;
+    sprDrawMode = mode;
 }
 
 INCLUDE_ASM(btlDrawSceneProc);

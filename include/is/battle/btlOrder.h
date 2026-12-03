@@ -320,7 +320,7 @@ s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1);
 s32 sprObjFuncTableSetId2(sprObjFuncTableWorkE_t *a1);
 u32 *sprObjFuncTableSetId4(sprObjFuncTableWorkE_t *a1);
 s32 sprObjFuncTableProcId9(sprObjFuncTableWorkH_t *a1);
-void sprSetDrawMode(s32 a1, s32 a2, s32 a3);
+void sprSetDrawMode(s32 mode);
 void btlDrawSceneProc(u32 *a1);
 void *sprGetDefaultAnim(void);
 s32 btlDrawSprObj(btlDrawSprObjWorkC_t *a1, btlDrawSprObjWork_t *a2, u32 a3, s32 a4, s32 a5, btlDrawSprObjWorkD_t *a6, u16 *a7, btlDrawSprObjWorkE_t *a8, btlDrawSprObjWorkB_t *a9);

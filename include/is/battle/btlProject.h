@@ -68,7 +68,7 @@ s32 btlEffectInitProc(s32 *a1, u16 *a2, u16 *a3, s32 a4, s32 a5);
 void btlEffectInitDraw(btlUpdateEffectsWork_t *a1);
 void efcRecPoolInitInit(char flags, s32 a2);
 s32 efcRecPoolInit(s32 (*a1)(s32 *a1, s32 a2));
-void btlInitEffectPools(s32 (*a1)(s32 *a1, s32 a2));
+void btlInitEffectPools(void (*a1)(btlUpdateLightsWork_t **, s32));
 s32 btlInitEffectPoolsDraw(char flags, s32 a2);
 void btlUpdateEffectsRun(char flags);
 void btlUpdateEffects(s32 *a1, s32 flags, s32 a3, s32 a4, s32 a5);

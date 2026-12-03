@@ -202,7 +202,7 @@ void btlCmdMenuMemberUpdate(menuWin_t *);
 s32 btlCmdMenuTopUpdateInput(u32 *a1);
 void btlCmdMenuFormationUpdate(menuWin_t *);
 s32 btlCmdMenuTopUpdate(menuWin_t *);
-void (*btlEffectSkipStop(s32))();
+void (*btlEffectSkipStop(void))();
 s32 (*comPselWinCloseWait(void))(comOpenPartyChoiceWinWork_t *a1);
 void comPselWinCloseWaitProc(menuWin_t *a1);
 s32 *comOpenPartyChoiceWinWait(void);

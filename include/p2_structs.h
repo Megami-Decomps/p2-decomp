@@ -5680,17 +5680,36 @@ typedef struct perPartyList_tag {
     u16 count;                  /* loops run i < count */
 } perPartyList_t;               /* 0x8 */
 
-/* Battle block, static IS 08e88ba4 / EP 08f1afd4; only the turn-order tail is known. */
+/* Battle block, static IS 08e88ba4 / EP 08f1afd4. */
 typedef struct btlCmdMenuWork_tag {
+#ifdef P2_EP
     u8 unit;
     u8 pad_1[0xa57];
+#else
+    union {
+        u8 unit;
+        u32 ot2[2][4];
+    };
+    u32 ot4[2][256];
+    u32 ot6[2][71];
+#endif
     s32 orderPos;               /* < 5 while a slot is current; order[orderPos] */
     s32 value;
     s32 orderCount;
     s8 order[5];                /* unit index per turn slot, copied from the formation table */
     s8 orderPrev[5];            /* copy of order */
     u8 pad_a6e[6];
-} btlCmdMenuWork_t;             /* 0xa74 (block continues) */
+#ifndef P2_EP
+    u8 pad_a74[4];
+    u32 stateBits;
+    s32 skipWinQuote;
+    s32 phase;
+    s32 drawMatrix[8];
+    u8 unitAndResultWork[0x1f14 - 0xaa4];
+    s32 padKeys[13];
+    u8 battleObjects[0x23dc - 0x1f48];
+#endif
+} btlCmdMenuWork_t;             /* IS 0x23dc, EP 0xa74 (block continues) */
 
 /* Item table record, .data IS 08c6534c [1226] / EP 08ccdde0 [1377], indexed by item id & 0xfff. */
 typedef struct itemRec_tag {

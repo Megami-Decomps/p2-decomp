@@ -671,7 +671,7 @@ extern u8 btlOrderMenuMove[20];
 extern s32 btlOrderMenuWork[8];
 extern s32 cmpOrderWork[194];
 extern s32 btlFusionCondCount;
-extern u8 modeBattleWork[10];
+extern s16 modeBattleWork[5];
 extern s16 btlPlayIntroValueB;
 extern s32 btlPartyLoadBufPtr;
 extern u8 btlPartyLoadBuf[69248];

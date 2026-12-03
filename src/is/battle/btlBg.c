@@ -9,7 +9,7 @@ s32 btlGetResultScale(void)
     return btlResultScale;
 }
 
-void j_btlUpdateResultFrame(s32 a1)
+void j_btlUpdateResultFrame(void)
 {
     btlUpdateResultFrame();
 }

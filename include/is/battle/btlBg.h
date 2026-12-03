@@ -6,7 +6,7 @@
 
 s32 btlSetResultScale(s32 a1, s32 a2);
 s32 btlGetResultScale(void);
-void j_btlUpdateResultFrame(s32 a1);
+void j_btlUpdateResultFrame(void);
 void btlSetResultActive(s32 a1);
 s32 btlGetResultActive(void);
 s32 btlResultShowBanner(s32 index);

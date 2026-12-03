@@ -1,14 +1,85 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlActTurn.h"
+#include "battle/btlAttack.h"
+#include "battle/btlBg.h"
+#include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlContactScript.h"
+#include "battle/btlEcm.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlEffectPool.h"
 #include "battle/btlMain.h"
+#include "battle/btlMenuOp.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/btlText.h"
 #include "battle/frmForm.h"
-#include "dungeon/cmbMap.h"
+#include "casino/bjBlackjack.h"
+#include "contact/comCmd.h"
+#include "contact/comScript.h"
+#include "debug/dbgMenu.h"
+#include "effect/efcFadeEntry.h"
+#include "encount/encRoll.h"
+#include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
+#include "system/sysMain.h"
+#include "title/ttlScreen.h"
+
+/* Layout of the mode-specific subarena of btlGetWorkMem(). */
+typedef struct btlBattleArena_tag {
+    u8 commandData[0x23dc];
+    btlDrawWork_t draw;
+    u8 drawWorkspace[0x2634 - 0x23dc - sizeof(btlDrawWork_t)];
+    sprPool_t sprites;
+    u8 spriteStorage[0x8274 - 0x2634 - sizeof(sprPool_t)];
+    fldObjShadowTable_t shadows;
+    u8 shadowStorage[0x9400 - 0x8274 - sizeof(fldObjShadowTable_t)];
+    u32 hooks[11];
+    btlTextWork_t text;
+    s32 textProc[0x288 / sizeof(s32)];
+    btlQueue_t queue;
+    btlMenuWork_t menu;
+    u8 menuStorage[0x37748 - 0x9884 - sizeof(btlMenuWork_t)];
+    u32 windows[(0x3a130 - 0x37748) / sizeof(u32)];
+    btlUnitWork_t units;
+    efcSys_t effectSystem;
+    u8 effectStorage[0x3b60c - 0x3a158 - sizeof(efcSys_t)];
+    btlBgWork_t bg;
+    u8 bgStorage[0x3e768 - 0x3b60c - sizeof(btlBgWork_t)];
+    btlEffectWork_t effects;
+    u8 attackEffectStorage[0x408dc - 0x3e768 - sizeof(btlEffectWork_t)];
+    btlEcmWork_t ecm;
+    u8 ecmStorage[0x41220 - 0x408dc - sizeof(btlEcmWork_t)];
+    u8 bgBuffer[0x2000];
+    u8 stageStorage[0x6000];
+    btlActRecoverHpSpWork_t actRecover[];
+} btlBattleArena_t;
+enum {
+    BTL_ARENA_ALT = 0x1800,
+    BTL_ARENA_MAIN = 0x18b800,
+    BTL_ARENA_TEXT_IO = 0x120000,
+    BTL_ARENA_QUEUE_IO = 0x13a000,
+    BTL_ARENA_ECM_IO = 0x148000,
+    BTL_ARENA_PRIMITIVES = 0x168000,
+    BTL_ARENA_PRIM_SIZE = 0x7800,
+};
+static inline btlBattleArena_t *btlBattleArenaAt(s32 offset)
+{
+    return (void *)((u8 *)btlGetWorkMem() + offset);
+}
+#define BTL_ARENA() \
+    (mmpCondInitFlagB[0] == 0 ? btlBattleArenaAt(BTL_ARENA_MAIN) : btlBattleArenaAt(BTL_ARENA_ALT))
 
 INCLUDE_ASM(datGetEnemyRec);
 INCLUDE_ASM(datCopyMemberRec);
@@ -393,7 +464,568 @@ INCLUDE_ASM(btlPlayStartQuote);
 INCLUDE_ASM(btlPlayIntro);
 INCLUDE_ASM(btlPlayDefeat);
 INCLUDE_ASM(btlInitEventStart);
+
+#ifdef NON_MATCHING
+/* arena branch layout and literal/jump table codegen (1349 words differ, 55 fewer) */
+void sysModeBattle(void)
+{
+    btlBattleArena_t *arena;
+    btlBattleArena_t *clearEnd;
+    btlBattleArena_t *clearBase;
+    btlBgWork_t *bg;
+    u8 *bgBuffer;
+    btlUnitWork_t *units;
+    btlActRecoverHpSpWork_t *actRecover;
+    btlDrawWork_t *draw;
+    s32 stage;
+    s32 frames;
+    s32 flag;
+    s32 questChunk;
+    s32 soundOn;
+    u32 cameraTarget[4];
+
+    sysCallbackAdd(itemGetPersonaStockMaxPreNop, 0);
+    mmpCondInitFlagB[0] = 0;
+    btlClearCmdMenuPersonaWork();
+    btlClearVoiceQueue();
+    btlClearTargetInfoRects();
+    comPselWinReset();
+    btlResultFlags[0] = 0;
+    btlWinQuoteUnit = -1;
+    btlQuoteWork[0] = 0;
+    btlStartTime = ttlQuestNetRequestFromRet0(-1);
+    btlInitVersionText();
+    btlBgColor = 0xff;
+    sysFlushStart();
+
+init_battle:
+    arena = BTL_ARENA();
+    clearEnd = BTL_ARENA();
+    clearBase = BTL_ARENA();
+    j_memset(arena, 0, (u8 *)clearEnd - (u8 *)clearBase + __builtin_offsetof(btlBattleArena_t, stageStorage));
+    j_memset(&btlCmdMenuWork, 0, sizeof(btlCmdMenuWork));
+    btlCmdMenuWork.padKeys[0] = 2;
+    btlCmdMenuWork.padKeys[1] = 3;
+    btlCmdMenuWork.padKeys[2] = 4;
+    btlCmdMenuWork.padKeys[3] = 5;
+    btlCmdMenuWork.padKeys[4] = 8;
+    btlCmdMenuWork.padKeys[5] = 6;
+    btlCmdMenuWork.padKeys[6] = 7;
+    btlCmdMenuWork.padKeys[7] = 15;
+    btlCmdMenuWork.padKeys[8] = 14;
+    btlCmdMenuWork.padKeys[9] = 10;
+    btlCmdMenuWork.padKeys[10] = 12;
+    btlCmdMenuWork.padKeys[11] = 11;
+    btlCmdMenuWork.padKeys[12] = 13;
+    btlDrawInit(&BTL_ARENA()->draw, btlBgColor);
+    btlDrawSetPrimBuf((s32)btlGetWorkMem() + BTL_ARENA_PRIMITIVES, BTL_ARENA_PRIM_SIZE);
+    btlDrawSetOt(2, lit_InitModeBattle_08c12a84, 4);
+    btlDrawSetOt(4, lit_InitModeBattle_08c12a88, 256);
+    btlDrawSetOt(6, lit_InitModeBattle_08c12a8c, 71);
+    if ((u8)(fldLocation.encGroupUnits[1] - 1) >= 39 && (u32)(fldLocation.sysModePrev + 2) >= 2) {
+        btlInitScreen();
+    }
+    btlDrawSync();
+    if (mmpCondInitFlagB[0] == 0) {
+        btlInitHookWork(btlBattleArenaAt(BTL_ARENA_MAIN)->hooks);
+    } else {
+        btlInitHookWork(btlBattleArenaAt(BTL_ARENA_ALT)->hooks);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        sysModeBattleProcC(arena->textProc, (s32)btlGetWorkMem() + BTL_ARENA_TEXT_IO, 52);
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        sysModeBattleProcC(arena->textProc, (s32)btlGetWorkMem() + BTL_ARENA_TEXT_IO, 52);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        btlQueueInit(&arena->queue, (s32)btlGetWorkMem() + BTL_ARENA_QUEUE_IO);
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        btlQueueInit(&arena->queue, (s32)btlGetWorkMem() + BTL_ARENA_QUEUE_IO);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        sprPoolInit(&arena->sprites, 256, (void *)btlDrawWork->frameValue, btlDrawWork->modeBattleValue);
+        sprSetDrawMode(1);
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        sprPoolInit(&arena->sprites, 256, (void *)btlDrawWork->frameValue, btlDrawWork->modeBattleValue);
+        sprSetDrawMode(1);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        fldObjShadowsInit(&arena->shadows, 16, btlDrawWork->sceneBuf + 8, btlDrawWork->modeBattleValueB + 8);
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        fldObjShadowsInit(&arena->shadows, 16, btlDrawWork->sceneBuf + 8, btlDrawWork->modeBattleValueB + 8);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        btlInitTextWork(&arena->text, btlDrawWork->mesSize + 8, btlDrawWork->mesBufferValue + 8, 2);
+        menuInitBattlePartyStatus();
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        btlInitTextWork(&arena->text, btlDrawWork->mesSize + 8, btlDrawWork->mesBufferValue + 8, 2);
+        menuInitBattlePartyStatus();
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        stage = (s32)btlGetWorkMem() + BTL_ARENA_ECM_IO;
+        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesSize, 2);
+        btlEcmClearVars();
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        stage = (s32)btlGetWorkMem() + BTL_ARENA_ECM_IO;
+        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesSize, 2);
+        btlEcmClearVars();
+    }
+    bg = &BTL_ARENA()->bg;
+    bgBuffer = BTL_ARENA()->bgBuffer;
+    btlBgInitWork(bg, (s32)bgBuffer);
+    btlInitEffectPool(lit_InitModeBattle_08c12a90);
+    draw = btlDrawWork;
+    btlCmdMenuWork.drawMatrix[0] = draw->matrix;
+    btlCmdMenuWork.drawMatrix[1] = draw->modeBattleValueC;
+    btlCmdMenuWork.drawMatrix[2] = draw->valueM;
+    btlCmdMenuWork.drawMatrix[3] = draw->modeBattleValueD;
+    btlCmdMenuWork.drawMatrix[4] = draw->valueO;
+    btlCmdMenuWork.drawMatrix[5] = draw->modeBattleValueE;
+    btlCmdMenuWork.drawMatrix[6] = draw->modeBattleValueF;
+    btlCmdMenuWork.drawMatrix[7] = draw->modeBattleValueG;
+    btlEcmWork->battleId = fldLocation.encGroupUnits[1];
+    if ((u32)(fldLocation.sysModePrev + 2) < 2) {
+        btlEcmWork->flags |= (s8)0x80;
+    }
+    if (fldLocation.encGroupUnits[1] == 0) {
+        btlCmdMenuWork.phase = 0;
+        btlInitBattle();
+    } else {
+        btlEcmCheckTriggers(0);
+        if (btlEcmCheckStartTrigger()) {
+            btlInitEventStart();
+            btlCmdMenuWork.phase = 5;
+            stage = btlEcmGetStageId();
+            btlLoadBg(stage, btlEcmGetStageId());
+        } else {
+            btlCmdMenuWork.phase = 0;
+            btlInitBattle();
+        }
+        fldLocation.encResultFlag = 0;
+    }
+    btlSetMesBuffer(0);
+    SetDispMask(1);
+    btlDrawWork->frameFunc = btlDrawSetFrameWork;
+    btlActResetTurn();
+    units = &BTL_ARENA()->units;
+    actRecover = BTL_ARENA()->actRecover;
+    btlInitUnitWork(units, actRecover, 0x1800);
+    btlMenuInit(&BTL_ARENA()->menu);
+    if (mmpCondInitFlagB[0] == 0) {
+        btlInitWindows(btlBattleArenaAt(BTL_ARENA_MAIN)->windows);
+    } else {
+        btlInitWindows(btlBattleArenaAt(BTL_ARENA_ALT)->windows);
+    }
+    if (mmpCondInitFlagB[0] == 0) {
+        arena = btlBattleArenaAt(BTL_ARENA_MAIN);
+        btlEffectInit(&arena->effectSystem, (s32)&btlDataMem->table, 11, (s32)lit_InitModeBattle_08c12a88, 8);
+    } else {
+        arena = btlBattleArenaAt(BTL_ARENA_ALT);
+        btlEffectInit(&arena->effectSystem, (s32)&btlDataMem->table, 11, (s32)lit_InitModeBattle_08c12a88, 8);
+    }
+    btlInitEffects(&BTL_ARENA()->effects);
+    btlCameraInit(0);
+    btlClearLights(0);
+    btlDrawResetPrimBuf();
+    sysModeBattleInitB(lit_InitModeBattle_08c12a94);
+    sysModeBattleSet(0, btlDrawWork->mesSize, btlDrawWork->mesBufferValue);
+    sysModeBattleSet(1, btlDrawWork->frameValue, btlDrawWork->frameValueB);
+    sysModeBattleSet(2, btlDrawWork->mesSize, btlDrawWork->mesBufferValue);
+    btlDrawWork->sprObj = 2;
+    sprObjSetAnimPreNopCalc(2);
+    btlSetEffectStep(2);
+    if (btlCmdMenuWork.phase == 5) {
+        btlPlayEventIntro();
+    } else {
+        btlPlayIntro();
+    }
+    btlSetBufferLayout(0);
+    if (fldLocation.encResultFlag == 2) {
+        btlMakeActOrderBySlot(2);
+        btlSetActTurnFlag(1);
+        btlGetActTurnFlagProc();
+        sysModeBattleProcD(160, 120, btlGetResultMes(0), 1, -1);
+        btlShowTextWork(btlGetResultMes(0), 0);
+        for (frames = 60; frames != 0; frames--) {
+            btlUpdateFrame();
+        }
+        btlHideTextWork(0);
+        btlCmdMenuWork.phase = 1;
+    }
+    btlResultSetKind(1);
+    btlLoadMesNames();
+    do {
+        btlUpdateFrame();
+    } while (btlQuoteWork[0] != 0);
+    btlEffectSkipStart();
+    btlModeRunning = 1;
+
+    while (btlModeRunning == 1) {
+        if (btlResultCheckEnd() == 1) {
+            if (btlCmdMenuWork.phase == 3) {
+                comInitNop();
+                do {
+                    btlUpdateFrame();
+                } while (j_fileGetBnpBusy() != 0);
+            }
+            btlCmdMenuWork.phase = 9;
+        }
+        if (btlEcmCheckTriggers(1) == 1) {
+            btlStartEcmEvent(btlEcmWork->eventIndex);
+        }
+        switch (btlCmdMenuWork.phase) {
+        case 0:
+            btlItemReserveInit();
+            if (mmpCondInitFlagB[0]) {
+                btlInitMenuLayouts((s32)btlBattleArenaAt(BTL_ARENA_ALT)->windows);
+                btlOrderMenuRebuild();
+                btlCmdMenuOpenTop();
+                menuSetPartyStatusShown(2);
+                menuPartyPanelsStartMoveIn();
+                frmGetUnitPosProc(1);
+            } else {
+                btlInitMenuLayouts((s32)btlBattleArenaAt(BTL_ARENA_MAIN)->windows);
+                btlOrderMenuRebuild();
+                btlCmdMenuOpenTop();
+                menuSetPartyStatusShown(2);
+                menuPartyPanelsStartMoveIn();
+                frmGetUnitPosProc(1);
+            }
+            if (btlLoadTime == 0) {
+                btlLoadTime = ttlQuestNetRequestFromRet0(-1) - btlStartTime;
+            }
+            while (sysModeBattleGet() != 0) {
+                btlUpdateFrame();
+            }
+            break;
+        case 1:
+            btlCmdHeaderMode = 1;
+            frmBackupUnits();
+            btlBackupUnitRecs();
+            btlInitItemCounts();
+            btlFusionCopyFlags();
+            btlSortPartyActOrder();
+            while (btlCameraCheckBusy() == 1) {
+                btlUpdateFrame();
+            }
+            while (j_fileGetBnpBusy() != 0) {
+                btlUpdateFrame();
+            }
+            btlMesNamesLoaded = 0;
+            btlInitEffectPools(btlDrawAllocPrim);
+            frmGetUnitPosProc(0);
+            btlHideTextWork(1);
+            btlCmdWindowClose();
+            for (frames = 4; frames != 0; frames--) {
+                btlUpdateFrame();
+            }
+            btlSetBufferLayout(1);
+            btlResetEffectPoolWait();
+            if (btlCheckEffectSeen(1) != 0) {
+                memcpy(cameraTarget, lit_InitModeBattle_08bffaf0, sizeof(cameraTarget));
+                btlAddFrameCallbacksRun();
+                while (sysModeBattleGetB() == 0) {
+                    btlUpdateFrame();
+                }
+                btlResetUnitPositions();
+                btlCameraMoveTo(cameraTarget, 4096);
+                btlAddFrameCallbacks();
+                while (sysModeBattleGetC() == 0) {
+                    btlUpdateFrame();
+                }
+                btlRemoveFrameCallbacks();
+            }
+            sysModeBattleProcB();
+            btlSetCmdEnabled(1);
+            btlPadKeyState[btlCmdMenuWork.padKeys[6]] = 0;
+            while (btlActRunTurn() != 0) {
+                if (btlResultCheckEnd() == 1) {
+                    btlCmdMenuWork.phase = 9;
+                    break;
+                }
+                if (sysModeBattleGetC() != 0) {
+                    btlUpdateFrame();
+                } else {
+                    memcpy(cameraTarget, lit_InitModeBattle_08bffae0, sizeof(cameraTarget));
+                    btlAddFrameCallbacksRun();
+                    while (sysModeBattleGetB() == 0) {
+                        sysWaitFrame(0);
+                    }
+                    btlResetUnitPositions();
+                    btlCameraMoveTo(cameraTarget, 4096);
+                    btlUpdateFrame();
+                    btlAddFrameCallbacks();
+                    while (sysModeBattleGetC() == 0) {
+                        sysWaitFrame(0);
+                    }
+                    btlRemoveFrameCallbacks();
+                }
+            }
+            if (btlCmdMenuWork.phase != 9) {
+                while (btlCountEffects() != 0) {
+                    btlUpdateFrame();
+                }
+                btlUpdateFrame();
+                btlSetBufferLayout(0);
+                sysModeBattleProcB();
+                btlSetEffectPoolTableNopSet();
+                btlFusionPruneQueue();
+                btlRotateActOrder();
+                btlSetEffectBufsSetB();
+                while (j_fileGetBnpBusy() != 0) {
+                    btlUpdateFrame();
+                }
+                btlSetCmdEnabled(0);
+            }
+            break;
+        case 2:
+            btlFusionListOpenWin();
+            while (menuGetWin(0)->active != 0) {
+                btlUpdateFrame();
+            }
+            break;
+        case 3:
+            btlRunContactScript();
+            break;
+        case 5:
+            while (btlEcmCheckRunning() == 1) {
+                btlUpdateFrame();
+            }
+            btlCmdMenuWork.phase = 10;
+            break;
+        case 6:
+            btlCmdMenuWork.phase = 0;
+            btlHideTextWork(1);
+            btlCmdWindowClose();
+            btlCloseMemberTextWorks();
+            btlCmdMenuHidePanels();
+            while (menuUpdatePartyStatusSlide(5) != 0) {
+                sysWaitFrame(0);
+            }
+            while (btlEcmCheckRunning() == 1) {
+                btlUpdateFrame();
+            }
+            if (btlEcmWork->flags & 8) {
+                btlCmdMenuWork.phase = 7;
+            }
+            if (btlCmdMenuWork.phase != 0) {
+                btlEcmFreeEventObjs();
+                sysModeBattleProc();
+                btlLoadPartyPersonaModels();
+            } else {
+                draw = btlDrawWork;
+                draw->base = (s32)btlGetWorkMem() + BTL_ARENA_PRIMITIVES;
+                draw = btlDrawWork;
+                draw->size = BTL_ARENA_PRIM_SIZE;
+                draw->primBufBuf = (btlUpdateLightsWork_t *)(draw->base + draw->flags * BTL_ARENA_PRIM_SIZE);
+                btlEcmFreeEventObjs();
+                sysModeBattleProc();
+                btlLoadPartyPersonaModels();
+                j_comAddScriptLoadEntry();
+                btlUpdateFrame();
+                btlMesNamesLoaded = 0;
+                if (mmpCondInitFlagB[0]) {
+                    btlMenuInit(&btlBattleArenaAt(BTL_ARENA_ALT)->menu);
+                } else {
+                    btlMenuInit(&btlBattleArenaAt(BTL_ARENA_MAIN)->menu);
+                }
+            }
+            break;
+        case 7:
+            btlEffectSkipStop();
+            btlFusionFinishAllQueue();
+            if (fldLocation.encGroupUnits[1] == 49) {
+                btlCmdMenuWork.skipWinQuote = 1;
+            }
+            if (!btlCmdMenuWork.skipWinQuote) {
+                btlQuoteVoiceChar = 0;
+                btlQuoteVoiceId = 0;
+                btlPlayQuote(1);
+                do {
+                    btlUpdateFrame();
+                } while (btlQuoteWork[0] != 0 || (btlQuoteVoiceChar != 0 && sndCheckVoice(btlQuoteVoiceChar, btlQuoteVoiceId)));
+            }
+            btlResultMain();
+            btlEcmEnablePartyTrigger();
+            btlCmdMenuWork.phase = 10;
+            break;
+        case 8:
+            btlResultStopTimer();
+            btlPlayDefeat();
+            btlCmdMenuWork.phase = 10;
+            if (fldLocation.sndEventSoundOn == 1) {
+                fldLocation.sndEventSoundOn = 0;
+                fldFreeStartEvent();
+            }
+            fldLocation.eflwEventId = 214;
+            fldLocation.sysModePrev = 1;
+            btlGameOver = 1;
+            break;
+        case 9:
+            btlHideTextWork(1);
+            btlCmdWindowClose();
+            btlCloseMemberTextWorks();
+            btlSetCmdWindowCursorNopCRun();
+            btlModeRunning = 0;
+            break;
+        case 10:
+            btlEcmRequestEndEvent();
+            switch (fldLocation.sysModePrev) {
+            case 0:
+                soundOn = fldLocation.sndEventSoundOn;
+                if (soundOn == 1) {
+                    if (fldLocation.field_23c0 == soundOn) {
+                        fldRestoreReturnLocation();
+                        fldLocation.field_23e4 = soundOn;
+                    }
+                    if (fldLocation.sndEventSoundOn == soundOn && fldLocation.field_23c0 == 0) {
+                        fldLocation.field_23e4 = 2;
+                    }
+                }
+                fldLocation.field_10b0 = btlExitLoadMap;
+                fldLocation.field_10ac = 0x31a;
+                fldLocation.sysModeRequest = 0;
+                break;
+            case 1:
+                if (fldLocation.sndEventSoundOn == 1 && fldLocation.field_23c0 == 1 && !fldCheckQuestBattleChunk()) {
+                    sysReturnToField();
+                    fldLocation.field_23e4 = 1;
+                }
+                fldLocation.field_10b0 = btlExitLoadMap;
+                fldLocation.sysModeRequest = 1;
+                fldLocation.field_10ac = 0x31a;
+                break;
+            case 2:
+                fldLocation.field_10ac = -1;
+                fldLocation.sysModePrev = -1;
+                break;
+            case 4:
+                fldLocation.field_10ac = -1;
+                fldLocation.sysModeRequest = 4;
+                break;
+            }
+            btlModeRunning = 0;
+            if (fldLocation.sndEventSoundOn == 1 && fldLocation.field_23c0 == 1) {
+                questChunk = fldCheckQuestBattleChunk();
+                if (questChunk > 0) {
+                    fldLocation.field_23e4 = 0;
+                    fldLocation.field_23c0 = 0;
+                    fldInitPlayerPos(questChunk);
+                }
+            }
+            break;
+        case 11:
+            fldLocation.encCount = 0;
+            if (fldLocation.encAreaSetIndex == -1) {
+                while (!encCheckStep(0x200)) {
+                    btlDebugLocate(106, 100);
+                    btlDebugPrint(108, 9);
+                    btlUpdateFrame();
+                }
+            }
+            while (!btlPadCheckPress(btlCmdMenuWork.padKeys[5])) {
+                btlDebugLocate(106, 100);
+                btlDebugPrint(108, 9);
+                btlUpdateFrame();
+            }
+            fldLocation.field_10ac = -1;
+            fldLocation.sysModePrev = -1;
+            /* fall through */
+        case 12:
+            btlModeRunning = 0;
+            sysFlushStart();
+            goto init_battle;
+        case 13:
+            fldLocation.field_10ac = -1;
+            fldLocation.sysModeRequest = -2;
+            btlModeRunning = 0;
+            break;
+        case 14:
+            fldLocation.field_10b0 = btlExitLoadMap;
+            fldLocation.field_10ac = 0x31a;
+            fldLocation.sysModeRequest = 0;
+            btlModeRunning = 0;
+            break;
+        case 16:
+            btlUpdateEscape();
+            break;
+        }
+        if (btlCmdMenuWork.phase != 10) {
+            btlUpdateFrame();
+        }
+    }
+
+    btlResultClearTimerFlag();
+    if ((u8)(fldLocation.encGroupUnits[1] - 1) >= 39) {
+        if ((u32)(fldLocation.sysModePrev + 2) < 2 || fldLocation.sysModePrev == 4) {
+            btlStopBgm();
+            btlWaitOneFrame(0);
+            btlWaitOneFrame(0);
+            btlDrawResetEnv();
+        } else {
+            if (modeBattleWork[3] != 0) {
+                goto save_party;
+            }
+            if (!btlGetResultActive()) {
+                btlCmdWindowClose();
+                btlCloseMemberTextWorks();
+                btlHideTextWork(1);
+                btlWaitOneFrame(0);
+                btlWaitOneFrame(0);
+                btlDrawResetEnv();
+            }
+            if (btlGameOver == 1) {
+                btlFadeOutBgm(60);
+                j_btlUpdateResultFrame();
+            }
+        }
+    }
+    if ((u8)(fldLocation.encGroupUnits[1] - 1) >= 3) {
+    save_party:
+        btlSavePartyStats();
+    }
+    fldLocation.encGroupUnits[1] = 0;
+    modeBattleWork[4] = 0;
+    for (flag = 0x42a; flag != 0x430; flag++) {
+        btlSetFlag(flag);
+    }
+    btlRemoveFrameCallbacks();
+    sndStopStreamFade(0);
+    if (btlCmdMenuPersonaWork != NULL) {
+        btlCmdMenuPersonaWork->valueF = 0xc0;
+    }
+    menuPartyPanelsStartMoveOut();
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    sndWaitStream(0);
+    btlPerMoveStop();
+    btlInfoBarHide();
+    btlEffectSkipStop();
+    btlRemoveWaitIcon();
+    sysCallbackRemove(itemGetPersonaStockMaxPreNop);
+    sysCallbackRemove(btlDrawScene);
+    menuSetPartyStatusShown(0);
+    sysModeBattleInit();
+    btlFreeLoadBufs();
+    btlQueueFree();
+    btlFreeWork();
+    drawFreeScenePictures();
+}
+#else
 INCLUDE_ASM(sysModeBattle);
+#endif
+
 INCLUDE_ASM(btlGetCmdBuf);
 INCLUDE_ASM(btlInitVersionText);
 INCLUDE_ASM(btlGetVersionText);
