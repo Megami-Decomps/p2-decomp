@@ -3404,30 +3404,44 @@ INCLUDE_ASM(fldInitFloorState);
 INCLUDE_ASM(fldUpdateMapVisitProc);
 
 #ifdef NON_MATCHING
-/* 39 of 75 words differ: no gap now (59). 39 off (29 reg): retail andi 0xF then srl 2 and andi 3 off it; u32 cell gives ext from attr (69 off), u8 cell gives andi 0xff + ext. Need a form keeping attr&0xF live */
+/* 18 real diffs: register allocation and xB store versus bounds-check order */
 void fldCalcMarkedCell(void)
 {
     u16 attr = cmbMapWork.cellAttrs[sysModeFieldIndex.x + (s8)sysModeFieldIndex.y * cmbMapWork.width];
-    u8 cell = attr & 0xF;
-    u32 kind = cell >> 2;
-    u32 sub = cell & 3;
+    u16 flags = attr & 0x6000;
+    s8 cell = attr & 0xF;
+    u32 kind = (u32)cell >> 2;
+    u32 sub = (u32)cell & 3;
     s32 row = 1;
+    s32 kindValid = kind < 3;
     u32 dz;
     u32 dx;
     fldCalcMarkedCellWork_t *rec;
 
     sysModeFieldIndex.xB = sysModeFieldIndex.x;
     sysModeFieldIndex.yB = sysModeFieldIndex.y;
-    if ((attr & 0x6000) == 0x6000) {
-        dz = (u8)((-fldInitPlayerValueB.camOffset[2] - (((s8)sysModeFieldIndex.y - 1) << 8)) / 128);
-        dx = (u8)((fldInitPlayerValueB.camOffset[0] - ((sysModeFieldIndex.x - 1) << 8)) / 128);
+    if (flags == 0x6000) {
+        s32 xOffset = (u32)(sysModeFieldIndex.x - 1) << 8;
+        s32 yOffset = (u32)((s8)sysModeFieldIndex.y - 1) << 8;
+        s32 zDelta = -fldInitPlayerValueB.camOffset[2] - yOffset;
+        s32 xDelta = fldInitPlayerValueB.camOffset[0] - xOffset;
+
+        /* Divide by 128 toward zero before narrowing the camera coordinates. */
+        if (xDelta < 0) {
+            xDelta += 127;
+        }
+        if (zDelta < 0) {
+            zDelta += 127;
+        }
+        dz = (u8)((u32)zDelta >> 7);
+        dx = (u8)((u32)xDelta >> 7);
         if (dx >= 2) {
             dx = 1;
         }
         if (dz >= 2) {
             dz = 1;
         }
-        if (kind < 3 && sub < 4) {
+        if (kindValid && sub < 4) {
             if (sysModeFieldIndex.id != 0x122A000A) {
                 row = dz;
             }
