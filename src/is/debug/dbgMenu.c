@@ -1,6 +1,8 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
@@ -10,7 +12,7 @@
 #include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
-#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -289,6 +291,19 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawCoord(char *text
     }
 }
 
+INCLUDE_DATA(D_08CE17A0);
+INCLUDE_DATA(D_08CE347C);
+INCLUDE_DATA(fontDrawStrCharsUnread);
+INCLUDE_DATA(btlCmdHeaderMode);
+INCLUDE_DATA(btlCmdVoiceId);
+INCLUDE_DATA(btlCmdVoiceBank);
+INCLUDE_DATA(btlMesFadeCount);
+INCLUDE_DATA(btlMesFadeState);
+INCLUDE_DATA(btlEffectSkipOn);
+INCLUDE_DATA(btlWaitIconWork);
+INCLUDE_DATA(btlWaitIconShow);
+INCLUDE_DATA(btlTargetInfoRects);
+
 INCLUDE_ASM(btlCmdMenuTopSlideUpdate);
 INCLUDE_ASM(btlCmdMenuTopSlideUpdateProc);
 INCLUDE_ASM(btlFusionCondSlideUpdateProc);
@@ -321,7 +336,17 @@ void drawGetPictureSize(s32 *w, s32 *h, s32 index)
     *h = sceGiqImageGetHeight(image, 0);
 }
 
+INCLUDE_DATA(lit_F104_08c116a4);
+INCLUDE_DATA(lit_F88_08c116a8);
+INCLUDE_DATA(lit_F120_08c116ac);
+INCLUDE_DATA(lit_F8_08c116b0);
+INCLUDE_DATA(lit_F80_08c116b4);
+INCLUDE_DATA(lit_F16_08c116b8);
+INCLUDE_DATA(lit_F24_08c116bc);
+
 INCLUDE_ASM(dbgDrawStr);
+INCLUDE_DATA(dbgDungeonTable);
+
 INCLUDE_ASM(dbgGetDungeonEntry);
 INCLUDE_ASM(dbgCharViewLoadEntry);
 INCLUDE_ASM(dbgMenuUpdateLoad);
@@ -330,6 +355,24 @@ INCLUDE_ASM(dbgEditorUpdate);
 INCLUDE_ASM(dbgLoadMenuPicture);
 INCLUDE_ASM(dbgMenuInit);
 INCLUDE_ASM(drawLoadPictureFileRetry);
+
+INCLUDE_DATA(dbgVoiceNameTable);
+INCLUDE_DATA(lit_F204_08c116c0);
+INCLUDE_DATA(lit_F88_08c116c4);
+INCLUDE_DATA(lit_F104_08c116c8);
+INCLUDE_DATA(lit_F120_08c116cc);
+INCLUDE_DATA(lit_F8_08c116d0);
+INCLUDE_DATA(lit_F80_08c116d4);
+INCLUDE_DATA(lit_F16_08c116d8);
+INCLUDE_DATA(lit_F24_08c116dc);
+INCLUDE_DATA(lit_F116_08c116e0);
+INCLUDE_DATA(lit_F124_08c116e4);
+INCLUDE_DATA(lit_F132_08c116e8);
+INCLUDE_DATA(lit_F196_08c116ec);
+INCLUDE_DATA(lit_F220_08c116f0);
+INCLUDE_DATA(lit_F252_08c116f4);
+INCLUDE_DATA(lit_F228_08c116f8);
+INCLUDE_DATA(lit_F140_08c116fc);
 
 #ifdef NON_MATCHING
 /* Glyph-loop layout and register scheduling differ; external float pool (1517 positional words off, 1526 vs 1500 words). */
@@ -444,6 +487,38 @@ static inline __attribute__((always_inline)) void dbgCharViewDrawHex(char *text,
     text[3] = '\0';
     dbgEventBgDrawText(text, x, y);
 }
+
+INCLUDE_DATA(sprPool);
+INCLUDE_DATA(D_08CE35BC);
+INCLUDE_DATA(D_08CE35C0);
+INCLUDE_DATA(D_08CE35C4);
+INCLUDE_DATA(D_08CE35C8);
+INCLUDE_DATA(D_08CE35E8);
+INCLUDE_DATA(dbgCharViewSizeTable);
+INCLUDE_DATA(dbgCharViewBufs_0);
+INCLUDE_DATA(dbgCharViewBufs_1);
+INCLUDE_DATA(dbgCharViewUpdateBufB);
+INCLUDE_DATA(dbgCharViewClutTable);
+INCLUDE_DATA(dbgCharViewCount);
+INCLUDE_DATA(dbgCharViewState);
+INCLUDE_DATA(dbgMenuState);
+INCLUDE_DATA(dbgCharViewFlag);
+INCLUDE_DATA(lit_F204_08c11700);
+INCLUDE_DATA(lit_F88_08c11704);
+INCLUDE_DATA(lit_F104_08c11708);
+INCLUDE_DATA(lit_F120_08c1170c);
+INCLUDE_DATA(lit_F8_08c11710);
+INCLUDE_DATA(lit_F80_08c11714);
+INCLUDE_DATA(lit_F16_08c11718);
+INCLUDE_DATA(lit_F24_08c1171c);
+INCLUDE_DATA(lit_F116_08c11720);
+INCLUDE_DATA(lit_F124_08c11724);
+INCLUDE_DATA(lit_F132_08c11728);
+INCLUDE_DATA(lit_F196_08c1172c);
+INCLUDE_DATA(lit_F220_08c11730);
+INCLUDE_DATA(lit_F252_08c11734);
+INCLUDE_DATA(lit_F228_08c11738);
+INCLUDE_DATA(lit_F164_08c1173c);
 
 #ifdef NON_MATCHING
 /* glyph and load loop scheduling, register allocation, block layout, literal pools (2384 positional words differ; 2321 vs 2401 words) */
@@ -633,6 +708,24 @@ void dbgCharViewUpdate(void)
 INCLUDE_ASM(dbgCharViewUpdate);
 #endif
 
+INCLUDE_DATA(lit_F204_08c11740);
+INCLUDE_DATA(lit_F88_08c11744);
+INCLUDE_DATA(lit_F104_08c11748);
+INCLUDE_DATA(lit_F120_08c1174c);
+INCLUDE_DATA(lit_F8_08c11750);
+INCLUDE_DATA(lit_F80_08c11754);
+INCLUDE_DATA(lit_F16_08c11758);
+INCLUDE_DATA(lit_F24_08c1175c);
+INCLUDE_DATA(lit_F116_08c11760);
+INCLUDE_DATA(lit_F220_08c11764);
+INCLUDE_DATA(lit_F132_08c11768);
+INCLUDE_DATA(lit_F252_08c1176c);
+INCLUDE_DATA(lit_F228_08c11770);
+INCLUDE_DATA(lit_F408_08c11774);
+INCLUDE_DATA(lit_F432_08c11778);
+INCLUDE_DATA(lit_F32_08c1177c);
+INCLUDE_DATA(lit_F40_08c11780);
+
 #ifdef NON_MATCHING
 /* Glyph-loop layout and regalloc/scheduling differ; float pool is external (2766 positional words off; 2824 vs 2757 words). */
 void dbgDungeonViewUpdate(void)
@@ -720,8 +813,40 @@ void dbgDungeonViewUpdate(void)
 INCLUDE_ASM(dbgDungeonViewUpdate);
 #endif
 
+INCLUDE_DATA(lit_InitEventBgUpdate_08bed764);
+INCLUDE_DATA(dbgClipWork);
+INCLUDE_DATA(dbgEventBgLoaded);
+INCLUDE_DATA(dbgEventBgInfoToggle);
+INCLUDE_DATA(dbgEventBgUpdateValueB);
+INCLUDE_DATA(dbgDungeonViewWork);
+INCLUDE_DATA(dbgDungeonViewToggle);
+INCLUDE_DATA(dbgDungeonViewUpdateFlagB);
+INCLUDE_DATA(dbgMenuShowFlag);
+INCLUDE_DATA(dbgMenuSpriteIndex);
+INCLUDE_DATA(dbgMenuFlag);
+INCLUDE_DATA(dbgMenuInitUnread);
+INCLUDE_DATA(lit_F204_08c11784);
+INCLUDE_DATA(lit_F88_08c11788);
+INCLUDE_DATA(lit_F104_08c1178c);
+INCLUDE_DATA(lit_F120_08c11790);
+INCLUDE_DATA(lit_F8_08c11794);
+INCLUDE_DATA(lit_F80_08c11798);
+INCLUDE_DATA(lit_F16_08c1179c);
+INCLUDE_DATA(lit_F24_08c117a0);
+INCLUDE_DATA(lit_F116_08c117a4);
+INCLUDE_DATA(lit_F124_08c117a8);
+INCLUDE_DATA(lit_F196_08c117ac);
+INCLUDE_DATA(lit_F220_08c117b0);
+INCLUDE_DATA(lit_F132_08c117b4);
+INCLUDE_DATA(lit_F252_08c117b8);
+INCLUDE_DATA(lit_F228_08c117bc);
+INCLUDE_DATA(lit_F408_08c117c0);
+INCLUDE_DATA(lit_F432_08c117c4);
+INCLUDE_DATA(lit_F32_08c117c8);
+INCLUDE_DATA(lit_F40_08c117cc);
+
 #ifdef NON_MATCHING
-/* Inlined font loop layout, register allocation, and literal relocations (3156 positional words differ; 3059 vs. 3180 total) */
+/* 3132 real positional diffs: missing f27 save shifts entry; room flow and inlined font code still differ */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
@@ -730,29 +855,98 @@ void dbgEventBgUpdate(void)
     char text[4];
     s32 rotated[4];
     s16 p0[2], p1[2], p2[2], p3[2];
-    s32 movement[4];
 
     if (state == 0) {
-        goto selectType;
-    }
-    if (state == 1) {
-        goto selectRoom;
-    }
-    {
-        static const s32 initialMovement[4] = {0, 0, 0, 0};
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgEventBgUpdateValueB = 1;
+            dbgMenuValue = 0;
+        } else if (sysPadCheckTrigger(0x4000)) {
+            dbgMenuActive.active = 0;
+        } else if (sysPadCheckTriggerBits(0x10)) {
+            dbgEventBgLoaded--;
+        } else if (sysPadCheckTriggerBits(0x40)) {
+            dbgEventBgLoaded++;
+            if ((u32)dbgEventBgLoaded >= 2) {
+                dbgEventBgLoaded = 0;
+            }
+        }
+        dbgEventBgDrawText("PSP NEW  ", 204.0f, 116.0f);
+        dbgEventBgDrawText("PS  ORG  ", 204.0f, 124.0f);
+        dbgEventBgDrawText(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116));
+    } else if (state == 1) {
+        s32 increment = sysPadCheckHeld(0x200) ? 16 : 1;
+
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgClipWork[0] = 0;
+            dbgClipWork[1] = 0;
+            dbgClipWork[2] = 0;
+            sysFlushStart();
+            if (dbgEventBgLoaded) {
+                mapLoadBgPack(dbgMenuActive.fileIndex);
+            } else {
+                mapLoadRoom(dbgMenuActive.fileIndex);
+            }
+            sysFlushPendingFrames();
+            mapInitDraw();
+            fldCameraSetOffset(dbgClipWork);
+            if (dbgMenuActive.fileIndex == 0x118) {
+                mapGetModelRec(0x3B)->flags &= ~1;
+                mapGetModelRec(0x3C)->flags &= ~1;
+                mapGetModelRec(0x3D)->flags &= ~1;
+                mapGetModelRec(0x3E)->flags &= ~1;
+                mapGetModelRec(0x3F)->flags &= ~1;
+                mapGetModelRec(0x40)->flags &= ~1;
+                mapGetModelRec(0x41)->flags &= ~1;
+                mapGetModelRec(0x42)->flags &= ~1;
+                mapGetModelRec(0x43)->flags &= ~1;
+                mapGetModelRec(0x44)->flags &= ~1;
+            }
+            dbgEventBgUpdateValueB = 2;
+            sysWaitFrame(0);
+            return;
+        }
+        if (sysPadCheckTrigger(0x4000)) {
+            dbgEventBgUpdateValueB = 0;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            dbgMenuActive.fileIndex -= increment;
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            dbgMenuActive.fileIndex += increment;
+        }
+        if (dbgMenuActive.fileIndex < 0) {
+            dbgMenuActive.fileIndex = 0x1FF;
+        } else if (dbgMenuActive.fileIndex >= 0x200) {
+            dbgMenuActive.fileIndex = 0;
+        }
+        dbgEventBgDrawText("EBG NO   ", 204.0f, 116.0f);
+        dbgEventBgDrawText("<", 220.0f, 132.0f);
+        dbgEventBgDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
+        dbgEventBgDrawText(">", 252.0f, 132.0f);
+    } else {
+        s32 movement[4] = {0, 0, 0, 0};
         s32 speed;
         s16 rotY;
+        s32 held;
+        s32 delta;
 
-        memcpy(movement, initialMovement, sizeof(movement));
         speed = sysPadCheckHeld(0x4000) ? 8 : 1;
         if (sysPadCheckHeld(0x80)) {
             movement[0] = -8;
         }
-        movement[0] = sysPadCheckHeld(0x20) ? 8 : movement[0];
+        held = sysPadCheckHeld(0x20);
+        delta = movement[0];
+        if (held) {
+            delta = 8;
+        }
+        movement[0] = delta;
         if (sysPadCheckHeld(0x40)) {
             movement[2] = -8;
         }
-        movement[2] = sysPadCheckHeld(0x10) ? 8 : movement[2];
+        held = sysPadCheckHeld(0x10);
+        delta = movement[2];
+        if (held) {
+            delta = 8;
+        }
+        movement[2] = delta;
 
         if (sysPadCheckTrigger(0x1)) {
             if (!dbgEventBgLoaded) {
@@ -846,82 +1040,25 @@ void dbgEventBgUpdate(void)
                          0x800000FF, 0x800000FF, 0x800000FF, 0x800000FF);
         }
         fldDrawObjPrimsNop();
-        return;
     }
-
-selectRoom:
-    {
-        s32 increment = sysPadCheckHeld(0x200) ? 16 : 1;
-
-        if (sysPadCheckTrigger(0x2000)) {
-            dbgClipWork[0] = 0;
-            dbgClipWork[1] = 0;
-            dbgClipWork[2] = 0;
-            sysFlushStart();
-            if (dbgEventBgLoaded) {
-                mapLoadBgPack(dbgMenuValue);
-            } else {
-                mapLoadRoom(dbgMenuValue);
-            }
-            sysFlushPendingFrames();
-            mapInitDraw();
-            fldCameraSetOffset(dbgClipWork);
-            if (dbgMenuValue == 0x118) {
-                mapGetModelRec(0x3B)->flags &= ~1;
-                mapGetModelRec(0x3C)->flags &= ~1;
-                mapGetModelRec(0x3D)->flags &= ~1;
-                mapGetModelRec(0x3E)->flags &= ~1;
-                mapGetModelRec(0x3F)->flags &= ~1;
-                mapGetModelRec(0x40)->flags &= ~1;
-                mapGetModelRec(0x41)->flags &= ~1;
-                mapGetModelRec(0x42)->flags &= ~1;
-                mapGetModelRec(0x43)->flags &= ~1;
-                mapGetModelRec(0x44)->flags &= ~1;
-            }
-            dbgEventBgUpdateValueB = 2;
-            sysWaitFrame(0);
-            return;
-        }
-        if (sysPadCheckTrigger(0x4000)) {
-            dbgEventBgUpdateValueB = 0;
-        } else if (sysPadCheckTriggerBits(0x80)) {
-            dbgMenuValue -= increment;
-        } else if (sysPadCheckTriggerBits(0x20)) {
-            dbgMenuValue += increment;
-        }
-        if ((s32)dbgMenuValue < 0) {
-            dbgMenuValue = 0x1FF;
-        } else if (dbgMenuValue >= 0x200) {
-            dbgMenuValue = 0;
-        }
-        dbgEventBgDrawText("EBG NO   ", 204.0f, 116.0f);
-        dbgEventBgDrawText("<", 220.0f, 132.0f);
-        dbgEventBgDrawHex(text, dbgMenuValue, 228.0f, 132.0f);
-        dbgEventBgDrawText(">", 252.0f, 132.0f);
-        return;
-    }
-
-selectType:
-    if (sysPadCheckTrigger(0x2000)) {
-        dbgEventBgUpdateValueB = 1;
-        dbgMenuValue = 0;
-    } else if (sysPadCheckTrigger(0x4000)) {
-        dbgMenuActive.active = 0;
-    } else if (sysPadCheckTriggerBits(0x10)) {
-        dbgEventBgLoaded--;
-    } else if (sysPadCheckTriggerBits(0x40)) {
-        dbgEventBgLoaded++;
-        if ((u32)dbgEventBgLoaded >= 2) {
-            dbgEventBgLoaded = 0;
-        }
-    }
-    dbgEventBgDrawText("PSP NEW  ", 204.0f, 116.0f);
-    dbgEventBgDrawText("PS  ORG  ", 204.0f, 124.0f);
-    dbgEventBgDrawText(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116));
 }
 #else
 INCLUDE_ASM(dbgEventBgUpdate);
 #endif
+
+INCLUDE_DATA(lit_F204_08c117d0);
+INCLUDE_DATA(lit_F88_08c117d4);
+INCLUDE_DATA(lit_F104_08c117d8);
+INCLUDE_DATA(lit_F120_08c117dc);
+INCLUDE_DATA(lit_F8_08c117e0);
+INCLUDE_DATA(lit_F80_08c117e4);
+INCLUDE_DATA(lit_F16_08c117e8);
+INCLUDE_DATA(lit_F24_08c117ec);
+INCLUDE_DATA(lit_F116_08c117f0);
+INCLUDE_DATA(lit_F220_08c117f4);
+INCLUDE_DATA(lit_F132_08c117f8);
+INCLUDE_DATA(lit_F252_08c117fc);
+INCLUDE_DATA(lit_F228_08c11800);
 
 #ifdef NON_MATCHING
 /* Glyph-loop layout, register scheduling, and external float pool (677 positional words differ; 682 vs 675 words) */
@@ -1017,6 +1154,45 @@ static inline __attribute__((always_inline)) void dbgMenuDrawDungeonNumber(void)
     dbgEventBgDrawHex(text, dbgMenuActive.fileIndex, 228.0f, 132.0f);
     dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
 }
+
+INCLUDE_DATA(lit_JtblMenuUpdate_08bed774);
+INCLUDE_DATA(lit_JtblMenuUpdate_08bed7c4);
+INCLUDE_DATA(evtPicOffsetTable);
+INCLUDE_DATA(menuMesPicTable);
+INCLUDE_DATA(drawPictureGzOffsets);
+INCLUDE_DATA(lit_F16_08c11804);
+INCLUDE_DATA(lit_F80_08c11808);
+INCLUDE_DATA(lit_F96_08c1180c);
+INCLUDE_DATA(lit_F104_08c11810);
+INCLUDE_DATA(lit_F112_08c11814);
+INCLUDE_DATA(lit_F120_08c11818);
+INCLUDE_DATA(lit_F128_08c1181c);
+INCLUDE_DATA(lit_F136_08c11820);
+INCLUDE_DATA(lit_F144_08c11824);
+INCLUDE_DATA(lit_F152_08c11828);
+INCLUDE_DATA(lit_F160_08c1182c);
+INCLUDE_DATA(lit_F168_08c11830);
+INCLUDE_DATA(lit_F176_08c11834);
+INCLUDE_DATA(lit_F184_08c11838);
+INCLUDE_DATA(lit_F192_08c1183c);
+INCLUDE_DATA(lit_F200_08c11840);
+INCLUDE_DATA(lit_F208_08c11844);
+INCLUDE_DATA(lit_F216_08c11848);
+INCLUDE_DATA(lit_F224_08c1184c);
+INCLUDE_DATA(lit_F232_08c11850);
+INCLUDE_DATA(lit_F240_08c11854);
+INCLUDE_DATA(lit_F248_08c11858);
+INCLUDE_DATA(lit_F4_08c1185c);
+INCLUDE_DATA(lit_F8_08c11860);
+INCLUDE_DATA(lit_F88_08c11864);
+INCLUDE_DATA(lit_F24_08c11868);
+INCLUDE_DATA(lit_F256_08c1186c);
+INCLUDE_DATA(lit_F204_08c11870);
+INCLUDE_DATA(lit_F116_08c11874);
+INCLUDE_DATA(lit_F220_08c11878);
+INCLUDE_DATA(lit_F132_08c1187c);
+INCLUDE_DATA(lit_F252_08c11880);
+INCLUDE_DATA(lit_F228_08c11884);
 
 #ifdef NON_MATCHING
 /* Two external jump tables, literal relocations, and glyph loop layout/stack allocation (1993 positional words differ; 2035 vs. 2072 total) */
@@ -1330,15 +1506,52 @@ void dbgMenuUpdate(void)
 INCLUDE_ASM(dbgMenuUpdate);
 #endif
 
+INCLUDE_DATA(lit_F104_08c11888);
+INCLUDE_DATA(lit_F88_08c1188c);
+INCLUDE_DATA(lit_F120_08c11890);
+INCLUDE_DATA(lit_F8_08c11894);
+INCLUDE_DATA(lit_F80_08c11898);
+INCLUDE_DATA(lit_F16_08c1189c);
+INCLUDE_DATA(dbgBattleMenuTable);
+
 INCLUDE_ASM(dbgBattleMenuDraw);
+INCLUDE_DATA(D_08C118A8);
+INCLUDE_DATA(D_08C118B0);
+INCLUDE_DATA(D_08C118B8);
+INCLUDE_DATA(D_08C118BC);
+
 INCLUDE_ASM(dbgTimLoadFileDraw);
+INCLUDE_DATA(lit_F104_08c118c0);
+INCLUDE_DATA(lit_F88_08c118c4);
+INCLUDE_DATA(lit_F120_08c118c8);
+INCLUDE_DATA(lit_F8_08c118cc);
+INCLUDE_DATA(lit_F80_08c118d0);
+INCLUDE_DATA(lit_F16_08c118d4);
+INCLUDE_DATA(lit_F24_08c118d8);
+
 INCLUDE_ASM(dbgTimLoadFileDrawB);
+INCLUDE_DATA(dbgTimWork);
+INCLUDE_DATA(D_08CE38F0);
+
 INCLUDE_ASM(dbgTimLoadFile);
 INCLUDE_ASM(dbgTimUpdate);
 INCLUDE_ASM(dbgTimDrawSpriteDraw);
 INCLUDE_ASM(dbgTimDrawSprite);
 INCLUDE_ASM(dbgTimDrawSpriteDrawB);
 INCLUDE_ASM(dbgTimInit);
+INCLUDE_DATA(lit_F8_08c118dc);
+INCLUDE_DATA(lit_F360_08c118e0);
+INCLUDE_DATA(lit_F232_08c118e4);
+INCLUDE_DATA(lit_F240_08c118e8);
+INCLUDE_DATA(lit_F248_08c118ec);
+INCLUDE_DATA(lit_F256_08c118f0);
+INCLUDE_DATA(lit_F128_08c118f4);
+INCLUDE_DATA(lit_F32_08c118f8);
+INCLUDE_DATA(lit_F16_08c118fc);
+INCLUDE_DATA(lit_F160_08c11900);
+INCLUDE_DATA(lit_F144_08c11904);
+INCLUDE_DATA(lit_F129_08c11908);
+
 INCLUDE_ASM(dbgTimDraw);
 INCLUDE_ASM(sndStopStreamDraw);
 INCLUDE_ASM(sndStopStreamProc);
