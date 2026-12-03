@@ -33,6 +33,34 @@ typedef struct pkrCardSprite_tag {
     s32 width;
     s32 height;
 } pkrCardSprite_t;
+typedef struct bngCardPoint_tag {
+    s32 x;
+    s32 y;
+} bngCardPoint_t;
+typedef struct bngCardCenter_tag {
+    s16 x;
+    s16 y;
+} bngCardCenter_t;
+static inline __attribute__((always_inline)) void bngDrawCardValue(s32 value, u32 layer, const bngCardPoint_t *pos)
+{
+    s32 digits = 1;
+    s32 remaining = value / 10;
+    s32 x = pos->x + 90;
+    s32 y = pos->y + 4;
+    s32 i;
+
+    while (remaining > 0) {
+        remaining /= 10;
+        digits++;
+    }
+    for (i = 0; i < digits; i++, x -= 8) {
+        s32 texture = casGetTexture(4);
+        s32 next = value / 10;
+        drawCmdCreateSprite(texture, layer, -1, (value - next * 10) * 6, 16.0f, 6.0f, 11.0f, x, y);
+        value = next;
+    }
+}
+
 static inline void *bngAlloc(size_t size)
 {
     return sysMemZalloc(size);
@@ -233,7 +261,181 @@ INCLUDE_ASM(bngDrawBall);
 INCLUDE_ASM(bngDrawReelBall);
 INCLUDE_ASM(bngSetPanelLayout);
 INCLUDE_ASM(bngDrawBingoText);
+
+#ifdef NON_MATCHING
+/* literal pools, register allocation and branch layout (611 words differ) */
+void bngDrawCards(void)
+{
+    s32 textures[4] = { bngTextures[5], bngTextures[6], bngTextures[7], bngTextures[8] };
+    s32 showPayout[4] = { 0, 0, 0, 0 };
+    bngCardCenter_t centers[4] __attribute__((aligned(4))) = { {153, 66}, {153, 204}, {308, 66}, {308, 204} };
+    bngCardPoint_t positions[4] = { {111, 9}, {111, 147}, {266, 9}, {266, 147} };
+    bngCallWork_t *call = bngCallWork;
+    u32 frameLayer = 18;
+    u32 digitLayer = 17;
+    s32 tick;
+    bngCard_t *card;
+    bngCardPoint_t *pos;
+    s32 *style;
+    s32 *texture;
+    s32 cardIndex;
+
+    if ((u32)bngState < 6) {
+        frameLayer = 16;
+        digitLayer = 15;
+    }
+    tick = (s16)call->owner;
+    if (tick > 0) {
+        tick = (s16)(tick - 1);
+        call->owner = tick;
+        if (bngQuickMode == 0) {
+            if (btlStreamCheckActive(1) == 0) {
+                if ((tick & 31) == 16)
+                    sndPlayCasinoSe(0x530B);
+            }
+        }
+    }
+
+    card = bngCards;
+    pos = positions;
+    style = showPayout;
+    do {
+        s32 timer = card->timer;
+        if (timer > 0) {
+            card->timer = --timer;
+            if (timer >= 150) {
+                s32 acc = card->acc + card->step;
+                card->acc = acc;
+                if (acc >= 150) {
+                    s32 count = acc / 150;
+                    s32 consumed;
+                    if (count == 0) {
+                        count = 1;
+                        consumed = 150;
+                    } else {
+                        consumed = count * 150;
+                    }
+                    card->shown += count;
+                    if (card->shown > 999999)
+                        card->shown = 999999;
+                    card->acc -= consumed;
+                }
+                timer = card->timer;
+            }
+        }
+        if (timer != 0)
+            goto payout;
+        if (card->payout > 0) {
+            if (!(bngFrameCount & 64))
+                goto payout;
+        }
+        bngDrawCardValue(card->bet, digitLayer, pos);
+        *style = 0;
+        goto nextValue;
+    payout:
+        bngDrawCardValue(card->shown, digitLayer, pos);
+        *style = 1;
+    nextValue:
+        card++;
+        pos++;
+        style++;
+    } while (style != showPayout + 4);
+
+    card = bngCards;
+    pos = positions;
+    style = showPayout;
+    texture = textures;
+    if (bngState != 2) {
+        s32 visible = ((tick ^ 16) >> 4) & 1;
+        s16 called = call->number;
+        for (cardIndex = 0; cardIndex != 4; cardIndex++, card++, pos++, style++, texture++) {
+            s32 x = pos->x;
+            s32 y = pos->y;
+            bngCell_t *cell;
+            s32 i;
+
+            bngDrawCardFrame(frameLayer, x, y, *style, cardIndex);
+            x += 6;
+            y += 20;
+            cell = card->cells;
+            for (i = 0; i != 25; i++, cell++) {
+                u16 state = cell->state;
+                if (state & 8) {
+                    bngDrawCardCell(frameLayer + 1, x + (i % 5) * 19, y + (i / 5) * 19,
+                                    cell->number, 3, *texture, cardIndex, cell->flags, card->blink);
+                } else if (state & 4) {
+                    bngDrawCardCell(frameLayer + 1, x + (i % 5) * 19, y + (i / 5) * 19,
+                                    cell->number, 1, *texture, cardIndex, cell->flags, card->blink);
+                } else if (state & 2) {
+                    s16 number = cell->number;
+                    if (number != called || visible) {
+                        bngDrawCardCell(frameLayer + 1, x + (i % 5) * 19, y + (i / 5) * 19,
+                                        number, 2, *texture, cardIndex, cell->flags, card->blink);
+                    }
+                } else {
+                    bngDrawCardCell(frameLayer + 1, x + (i % 5) * 19, y + (i / 5) * 19,
+                                    cell->number, 0, *texture, cardIndex, cell->flags, 0);
+                }
+            }
+            /* Retail tests the advanced cell cursor, past the last drawn cell. */
+            if (cell->number != called || visible || (cell->state & 4)) {
+                s16 step = card->blinkStep;
+                s16 blink = card->blink + step;
+                s16 max = card->blinkMax;
+                card->blink = blink;
+                if (blink > max) {
+                    card->blinkStep = -step;
+                    card->blink = max;
+                } else if (blink < card->blinkMin) {
+                    card->blinkStep = -step;
+                    card->blink = card->blinkMin;
+                }
+            }
+        }
+    } else {
+        s32 angle = bngCardPool->angle;
+        bngCardSpin_t *spin = bngCardSpin;
+        bngCardCenter_t *center = centers;
+        s32 reverse = angle < -0x500;
+        for (cardIndex = 0; cardIndex != 4; cardIndex++, card++, pos++, style++, texture++, center++) {
+            s32 x = pos->x;
+            s32 y = pos->y;
+            s32 centerX;
+            s32 i;
+            bngCell_t *cell = card->cells;
+
+            bngDrawCardFrame(frameLayer, x, y, *style, cardIndex);
+            centerX = center->x;
+            for (i = 0; i < 25; i++, cell++, spin++) {
+                if (i == 12) {
+                    bngDrawCardCell(frameLayer + 1, x + 44, y + 58,
+                                    cell->number, 0, *texture, cardIndex, cell->flags, 0);
+                } else {
+                    s32 radius = (s16)(spin->radius >> 16);
+                    s32 dx = radius * rsin(angle - spin->angle);
+                    s32 centerY = center->y;
+                    s32 dy;
+                    s16 number;
+                    radius = (s16)(spin->radius >> 16);
+                    dx = centerX + dx / 4096;
+                    dy = radius * rcos(angle - spin->angle);
+                    dy = centerY + dy / 4096;
+                    if (!reverse)
+                        spin->radius += spin->radiusSpeed;
+                    else
+                        spin->radius -= spin->radiusSpeed;
+                    number = cell->number;
+                    if (number != 0)
+                        bngDrawCardCell(digitLayer, dx, dy, number, 0, *texture, cardIndex, cell->flags, 0);
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(bngDrawCards);
+#endif
+
 INCLUDE_ASM(bngUpdateRoundEnd);
 
 #ifdef NON_MATCHING
