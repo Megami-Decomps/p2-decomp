@@ -3041,26 +3041,18 @@ void btlAilmentTurn_NopId7(s32 a1)
 {
 }
 
-#ifdef NON_MATCHING
-/* 4 of 27 words differ: 4 reg-only (v0/v1 for ptr/count in the pre-call decrement), same as matched-NON_MATCHING sibling btlAilmentTurn_R146; tried -=, pre-decrement, ptr local before decrement, s8 count assign-in-if */
-u8 *btlAilmentTurn_NornsBlink(btlAilmentTurnDiamaiWork_t *a1)
+void btlAilmentTurn_NornsBlink(btlAilmentTurnDiamaiWork_t *a1)
 {
     btlAilmentTurnNornsBlinkWork_t *ptr;
-    s8 count;
 
-    ptr = a1->ptr;
-    ptr->count--;
+    a1->ptr->count--;
     btlSeqAddSetAilmentTurns(12, -1);
     ptr = a1->ptr;
-    if ((count = ptr->count) <= 0) {
+    if (ptr->count <= 0) {
         ptr->flags &= ~0x1000;
-        return btlSeqAddClearAilment(a1->value, 12);
+        btlSeqAddClearAilment(a1->value, 12);
     }
-    return (u8 *)(s32)count;
 }
-#else
-INCLUDE_ASM(btlAilmentTurn_NornsBlink);
-#endif
 
 void btlAilmentTurn_NopId13(s32 a1)
 {

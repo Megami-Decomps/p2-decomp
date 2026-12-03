@@ -407,7 +407,7 @@ void btlAilmentTurn_Tetraja(s32 a1);
 u8 *btlAilmentHealTurn(char a1, btlPartyRec_t *a2);
 u8 *btlAilmentTurn_Diamai(btlAilmentTurnDiamaiWork_t *a1);
 void btlAilmentTurn_NopId7(s32 a1);
-u8 *btlAilmentTurn_NornsBlink(btlAilmentTurnDiamaiWork_t *a1);
+void btlAilmentTurn_NornsBlink(btlAilmentTurnDiamaiWork_t *a1);
 void btlAilmentTurn_NopId13(s32 a1);
 void btlAilmentTurn_NopId14(s32 a1);
 void btlAilmentTurn_MuscleDrink(s32 a1);
