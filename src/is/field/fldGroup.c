@@ -13,6 +13,7 @@
 #include "field/fldCamera.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -1276,18 +1277,13 @@ INCLUDE_ASM(dbgEditorMoveCharaProcB);
 
 INCLUDE_ASM(dbgEditorMoveCharaProcC);
 
-#ifdef NON_MATCHING
-/* 2 of 7 words differ: store order only; args,subKind,exitDisabled,kind gives 2 off; target order subKind,kind,exitDisabled,args */
 void sysRequestClear(void)
 {
-    sysRequestKind.args = 0;
     sysRequestKind.subKind = 0;
+    sysRequestKind.args = 0;
     sysRequestKind.exitDisabled = 0;
     sysRequestKind.kind = 0;
 }
-#else
-INCLUDE_ASM(sysRequestClear);
-#endif
 
 INCLUDE_ASM(sysRequestField);
 INCLUDE_ASM(sysRequestMode3);
