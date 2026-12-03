@@ -1633,75 +1633,99 @@ void sndPlayEventSound(s32 id)
 }
 
 #ifdef NON_MATCHING
-/* 143 of 149 words differ: functionally complete draft; frame/saved regs differ (target 5 saved regs, ours fewer); loop shape (target v9 index) not tried */
+/* 35 words off; same size, with BGM table lookup scheduling and cold tail order differences */
 void sndControlEventSound(s32 id, s32 fade, s32 vol, s32 time)
 {
     s32 level = 0;
-    s32 slot;
+    s32 index;
+    s32 bank;
+    s32 bgmIndex;
+    void **slot;
+    s32 *loadedId;
     u32 voice;
 
-    if (vol) {
-        level = (vol << 15) / 127;
+    if (vol != 0) {
+        level = (s32)((u32)vol << 15) / 127;
     }
+    bgmIndex = id & 0xFFF;
     if ((id & 0xF000) == 0x1000) {
-        if (!vol) {
-            sndStreamStop(0);
-            return;
+        goto stream;
+    }
+    if (bgmIndex < 0x171) {
+        goto bgm;
+    }
+search:
+    slot = sndEventSeSlots;
+    loadedId = &sndBankLoadedId[33];
+    index = 0;
+    do {
+        bank = index + 33;
+        if (*slot++ != NULL && id == *loadedId) {
+            goto found;
         }
-        if (sndStreamCheckActive(0)) {
-            sndStreamFadeVolume(level, time, 0);
-        } else {
-            sndRequestEventSound(id, level);
-        }
+        ++loadedId;
+    } while (++index != 32);
+    return;
+
+found:
+    if (bank < 0) {
         return;
     }
-    if ((id & 0xFFF) < 0x171 && sndEventBgmTable[id & 0xFFF] >= 0) {
-        if (!vol) {
-            if (fade) {
-                sndStreamStopFade(0);
-            } else {
-                sndStreamStop(0);
-            }
-            return;
-        }
-        if (sndStreamCheckActive(0)) {
-            sndStreamFadeVolume(level, time, 0);
-        } else {
-            sndRequestEventSound(id, level);
-        }
+    if (fade != 0) {
+        sndFadeSe(bank, 0, vol, time);
         return;
     }
-    for (slot = 0; slot < 32; slot++) {
-        if (sndEventSeSlots[slot] != NULL && id == sndBankLoadedId[slot + 33]) {
-            break;
-        }
+    sndNoteKey = bank << 8;
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voice = 0;
+    if (bank == 0) {
+        goto noteOff;
     }
-    if (slot == 32) {
-        return;
+    voice = 1;
+    if (bank == 2) {
+        goto noteOff;
     }
-    if (slot + 33 >= 0) {
-        if (fade) {
-            sndFadeSe(slot + 33, 0, vol, time);
-        } else {
-            sndNoteKey = (slot + 33) << 8;
-            sceKernelWaitSemaCB(sndSema, 1, NULL);
-            if (slot == -33) {
-                voice = 0;
-            } else if (slot == -31) {
-                voice = 1;
-            } else if (slot == -30) {
-                voice = 2;
-            } else if ((u32)(slot + 29) < 12) {
-                voice = 3;
-            } else if ((u32)(slot + 17) < 16) {
-                voice = 4;
-            } else {
-                voice = 0;
-            }
-            sceSsNoteOff(voice, 0x40, sndNoteKey);
-            sceKernelSignalSema(sndSema, 1);
-        }
+    voice = 2;
+    if (bank == 3) {
+        goto noteOff;
     }
+    voice = 3;
+    if ((u32)(index + 29) < 12) {
+        goto noteOff;
+    }
+    voice = (u32)(index + 17) < 16 ? 4 : 0;
+noteOff:
+    sceSsNoteOff(voice, 0x40, sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+    return;
+
+bgm:
+    if (__builtin_expect(sndEventBgmTable[bgmIndex] < 0, 0)) {
+        goto search;
+    }
+    if (__builtin_expect(vol != 0, 0)) {
+        goto changeVolume;
+    }
+    if (__builtin_expect(fade == 0, 0)) {
+        goto stop;
+    }
+    sndStreamStopFade(0);
+    return;
+stream:
+    if (vol == 0) {
+        goto stop;
+    }
+changeVolume:
+    if (sndStreamCheckActive(0) == 0) {
+        goto request;
+    }
+    sndStreamFadeVolume(level, time, 0);
+    return;
+stop:
+    sndStreamStop(0);
+    return;
+request:
+    sndRequestEventSound(id, level);
 }
 #else
 INCLUDE_ASM(sndControlEventSound);
