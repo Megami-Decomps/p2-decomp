@@ -1,8 +1,19 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "camp/cmpEquip.h"
+#include "casino/bjBlackjack.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
 #include "encount/encRoll.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
@@ -11,7 +22,33 @@
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
+#include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) s16 qstSceneCopyItemList(s16 first, const s16 *tail)
+{
+    s16 count = 1;
+    s16 *out = &fldLocation.itemSelectWork[1];
+
+    if (first >= 0) {
+        do {
+            *out++ = first;
+            count++;
+            first = *tail++;
+        } while (first >= 0);
+    }
+    return count;
+}
+static inline void qstWriteSceneItemCommand(u8 *out, s16 id, s16 count)
+{
+    qstSceneItemCommand_t *command = (qstSceneItemCommand_t *)out;
+    command->quantity = count;
+    command->itemId = id;
+    command->header.kind = 0x1008;
+    command->header.size = sizeof(*command) - sizeof(command->header.size);
+}
 
 static inline s16 qstScenePanelX(void)
 {
@@ -1480,7 +1517,256 @@ INCLUDE_ASM(ttlNameEntryConfirmProcB);
 INCLUDE_ASM(qstSceneYesNoInit);
 INCLUDE_ASM(qstSceneYesNoUpdate);
 INCLUDE_ASM(qstSceneItemInit);
+
+#ifdef NON_MATCHING
+/* control flow, scheduling and register allocation (685 words differ) */
+void qstSceneItemUpdate(void)
+{
+    s32 state = qstSceneBattleInitFlagD;
+    struct {
+        s16 scroll;
+        s16 cursor;
+    } position;
+    position.scroll = qstSceneSoundTop - 1;
+    position.cursor = qstSceneSoundCursor;
+
+    switch (state) {
+    case 0:
+        if (sysPadCheckTrigger(0x4000)) {
+            s32 i, y;
+            menuMove_t *move = qstSceneItemMoveBuf;
+            sndPlaySe(0, 1);
+            for (i = 0, y = 33; i < qstSceneItemCount; i++, y += 20, move++) {
+                menuMoveStart(move, 8, y, -146, y, 1, 0, 2);
+            }
+            qstSceneItemFlag = 1;
+            qstSceneItemMoveFunc[0] = qstSceneItemUpdateMoves;
+            qstSceneNextSub = 0x12;
+            return;
+        }
+        if (sysPadCheckTrigger(0x2000)) {
+            s32 i, y;
+            s16 count;
+            menuMove_t *move = qstSceneItemMoveBuf;
+            sndPlaySe(0, 0);
+            qstFlashValue(&qstSceneFlash);
+            for (i = 0, y = 33; i < qstSceneItemCount; i++, y += 20, move++) {
+                menuMoveStart(move, 8, y, -146, y, 1, 0, 2);
+            }
+            qstSceneItemMoveFunc[0] = qstSceneItemUpdateMoves;
+            qstSceneItemFlag = 1;
+            menuMoveStart(&qstSceneTypePanel, 482, 32, 63, 32, 1, 0, 4);
+            qstSceneWidgets[0] = qstSceneTypePanelUpdate;
+            memset(fldLocation.itemSelectWork, -1, sizeof(fldLocation.itemSelectWork));
+            switch (qstSceneInitCountB) {
+            case 0:
+                count = qstSceneCopyItemList(qstSceneItemInitValueC, qstSceneItemList_3);
+                break;
+            case 1:
+                count = qstSceneCopyItemList(qstSceneItemList1, qstSceneItemList_2);
+                break;
+            case 2:
+                count = qstSceneCopyItemList(qstSceneItemList2, qstSceneItemList_1);
+                break;
+            case 3:
+                count = qstSceneCopyItemList(D_08CB61AC, qstSceneItemList_0);
+                break;
+            default:
+                fldLocation.itemSelectWork[1] = 74;
+                count = 1;
+                break;
+            }
+            qstSceneItemPressCount = count - 1;
+            qstSceneBuf = (s16 *)sysMemZalloc(count * sizeof(*qstSceneBuf));
+            qstSceneBuf[0] = 0;
+            qstSceneBuf[1] = 0;
+            qstSceneBattleInitFlagD = 1;
+            qstHelpTextId = 0x49;
+            qstHelpBarLabelPrev = qstHelpBarLabel;
+            qstHelpBarLabel = 0x1C;
+            qstHelpLabel = 0x1C;
+            qstHelpMode = 0;
+            return;
+        }
+        if (sysPadCheckRepeat(0x10)) {
+            if (--qstSceneInitCountB >= 0) {
+                goto playCursorMove;
+            }
+            if (menuGetCursorRepeat() != 0) {
+                qstSceneInitCountB = 0;
+            } else {
+                qstSceneInitCountB = qstSceneItemCount - 1;
+                sndPlaySe(0, 2);
+            }
+            goto updateHelp;
+        }
+        if (sysPadCheckRepeat(0x40)) {
+            if (++qstSceneInitCountB >= qstSceneItemCount) {
+                if (menuGetCursorRepeat() != 0) {
+                    qstSceneInitCountB = qstSceneItemCount - 1;
+                } else {
+                    qstSceneInitCountB = 0;
+                    sndPlaySe(0, 2);
+                }
+            } else {
+            playCursorMove:
+                sndPlaySe(0, 2);
+            }
+        updateHelp:
+            qstHelpTextId = qstSceneInitCountB + 0x50;
+            qstHelpBarLabelPrev = qstHelpBarLabel;
+            qstHelpBarLabel = 0x1C;
+            qstHelpLabel = 0x1C;
+            qstHelpMode = 0;
+            menuSetCursorRepeat(1);
+            return;
+        }
+        if (sysPadCheckRepeat(0x80)) {
+            if (qstSceneInitCountB != 0 && menuGetCursorRepeat() == 0) {
+                qstSceneInitCountB = 0;
+                sndPlaySe(0, 2);
+            }
+            menuSetCursorRepeat(1);
+        } else if (sysPadCheckRepeat(0x20)) {
+            if (qstSceneItemCount - 1 != qstSceneInitCountB && menuGetCursorRepeat() == 0) {
+                qstSceneInitCountB = qstSceneItemCount - 1;
+                sndPlaySe(0, 2);
+            }
+            menuSetCursorRepeat(1);
+        } else {
+            goto updateRepeat;
+        }
+        return;
+    case 1:
+        if (sysPadCheckTrigger(0x4000)) {
+            s32 i, y;
+            menuMove_t *move = qstSceneItemMoveBuf;
+            sndPlaySe(0, 1);
+            memset(fldLocation.itemSelectWork, -1, sizeof(fldLocation.itemSelectWork));
+            sysMemFree(qstSceneBuf);
+            qstSceneBuf = NULL;
+            for (i = 0, y = 33; i < qstSceneItemCount; i++, y += 20, move++) {
+                menuMoveStart(move, -92, y, 8, y, 1, i * 2, 4);
+            }
+            qstSceneItemMoveFunc[0] = qstSceneItemUpdateMoves;
+            qstHelpTextId = qstSceneInitCountB + 0x50;
+            qstHelpBarLabelPrev = qstHelpBarLabel;
+            qstSceneItemFlag = 0;
+            qstSceneSoundTop = 1;
+            qstHelpBarLabel = 0x1C;
+            qstSceneBattleInitFlagD = 0;
+            qstSceneSoundCursor = 0;
+            qstHelpLabel = 0x1C;
+            qstHelpMode = 0;
+        } else if (sysPadCheckTrigger(0x2000)) {
+            if (qstSceneBuf[qstSceneSoundTop + qstSceneSoundCursor] > 0) {
+                s16 *item = &fldLocation.itemSelectWork[1];
+                s32 i;
+                sndPlaySe(0, 0);
+                qstFlashValue(&qstSceneFlash);
+                for (i = 1; i < qstSceneItemPressCount + 1; i++, item++) {
+                    s16 quantity = qstSceneBuf[i];
+                    s16 id = *item;
+                    if (quantity != 0) {
+                        u8 *base = (u8 *)qstGetScene(0);
+                        const qstScene_t *selected = qstGetScene(qstSceneIndex);
+                        s32 offset = (const u8 *)selected - base;
+                        if (qstSceneMode == 0) {
+                            qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+                            if (phase->buf_count != qstSceneIndex) {
+                                s32 tailStart = offset + ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
+                                s32 tailSize = phase->buf_used - tailStart;
+                                memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
+                                qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[tailStart], id, quantity);
+                                memcpy(base + tailStart + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
+                            } else {
+                                qstWriteSceneItemCommand(&phase->scene[phase->buf_used], id, quantity);
+                            }
+                            if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count > 0) {
+                                qstSceneSelIndex[0]++;
+                            }
+                        } else {
+                            s32 oldSize = ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
+                            s32 tailStart = offset + oldSize;
+                            s32 tailSize = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used - tailStart;
+                            memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
+                            work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used -= oldSize;
+                            work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count--;
+                            qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[offset], id, quantity);
+                            memcpy(base + offset + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
+                        }
+                        work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used += sizeof(qstSceneItemCommand_t);
+                        work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count++;
+                    }
+                }
+                memset(fldLocation.itemSelectWork, -1, sizeof(fldLocation.itemSelectWork));
+                sysMemFree(qstSceneBuf);
+                qstSceneNextSub = 0x13;
+                qstSceneBuf = NULL;
+            } else {
+                sndPlaySe(0, 4);
+            }
+        } else if (sysPadCheckRepeat(0x10)) {
+            if (menuListMoveWrapPress(6, qstSceneItemPressCount, &position.cursor, &position.scroll, 0) == state) {
+                goto applyCursor;
+            }
+        } else if (sysPadCheckRepeat(0x40)) {
+            if (menuListMoveWrapPress(6, qstSceneItemPressCount, &position.cursor, &position.scroll, 1) == state) {
+            applyCursor:
+                qstSceneSoundCursor = position.cursor;
+                qstSceneSoundTop = position.scroll + 1;
+                sndPlaySe(0, 2);
+            }
+        } else if (sysPadCheckRepeat(0x80)) {
+            s32 index = qstSceneSoundTop + qstSceneSoundCursor;
+            s16 quantity = qstSceneBuf[index];
+            qstSceneBuf[index] = quantity <= 0 ? 10 : quantity - 1;
+            qstSceneLeftArrowShift = state;
+            index = qstSceneSoundTop + qstSceneSoundCursor;
+            if (qstSceneBuf[index] == 0) {
+                qstSceneItemSel[0] = -1;
+            }
+            if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
+                qstSceneBuf[qstSceneItemSel[0]] = 0;
+                sndPlaySe(0, 1);
+            }
+            qstSceneItemSel[0] = qstSceneSoundTop + qstSceneSoundCursor;
+            sndPlaySe(0, 2);
+        } else if (sysPadCheckRepeat(0x20)) {
+            s32 index = qstSceneSoundTop + qstSceneSoundCursor;
+            if (qstSceneBuf[index] < 10) {
+                if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
+                    qstSceneBuf[qstSceneItemSel[0]] = 0;
+                    sndPlaySe(0, 1);
+                }
+                index = qstSceneSoundTop + qstSceneSoundCursor;
+                qstSceneItemSel[0] = index;
+                qstSceneRightArrowShift = 1;
+                qstSceneBuf[index]++;
+                sndPlaySe(0, 2);
+            } else {
+                s16 currentCursor = qstSceneSoundCursor;
+                if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
+                    qstSceneBuf[qstSceneItemSel[0]] = 0;
+                    sndPlaySe(0, 1);
+                }
+                index = qstSceneSoundTop + currentCursor;
+                qstSceneItemSel[0] = index;
+                qstSceneRightArrowShift = 1;
+                qstSceneBuf[index] = 0;
+                sndPlaySe(0, 2);
+            }
+        } else {
+        updateRepeat:
+            menuUpdateCursorRepeat();
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM(qstSceneItemUpdate);
+#endif
+
 INCLUDE_ASM(qstScreenTableProcId18);
 INCLUDE_ASM(qstPictureRunState);
 INCLUDE_ASM(qstRunPictureHelpFuncs);

@@ -632,7 +632,7 @@ extern s32 qstSceneBgmInitUnread;
 extern s32 qstSceneItemFlag;
 extern s32 qstSceneItemCount;
 extern menuMove_t qstSceneItemMoveBuf[4];
-extern s32 qstSceneItemMoveFunc[2];
+extern qstWidgetFn qstSceneItemMoveFunc[2];
 extern s32 qstSceneWork[4];
 extern s32 qstPictureEditCursor;
 extern s32 qstPictureUpdateStartSelectUnread;

@@ -883,6 +883,12 @@ typedef struct __attribute__((packed)) {
     u16 flag;
 } qstSceneFlagHeader_t;
 
+typedef struct qstSceneItemCommand_tag {
+    qstSceneHeader_t header;
+    s16 itemId;
+    s16 quantity;
+} qstSceneItemCommand_t;  /* 0x8, command kind 0x1008 */
+
 /* Quest scene item, qstPhaseBackup_t scene stream (qstGetScene); next item at size + 2. */
 typedef struct qstScene_tag {
     union {
@@ -34587,8 +34593,13 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 cmpSetStatusPersonaIdValueB;  /* 0x1208 lw2 sw6 */
     s32 evtSelectCursorSprite;  /* 0x120c lw6 sw12 */
     s32 field_1210;  /* 0x1210 sw8 */
-    s16 mmpAnalyzeRecBuf[0x100];  /* 0x1214 */
-    u8 mmpAnalyzeInitListEndB[0x200];  /* 0x1414 */
+    union {
+        struct {
+            s16 mmpAnalyzeRecBuf[0x100];  /* 0x1214 */
+            u8 mmpAnalyzeInitListEndB[0x200];  /* 0x1414 */
+        };
+        s16 itemSelectWork[0x200];  /* 0x1214, cleared as one block in the quest editor */
+    };
     s32 evtPressBuf;  /* 0x1614 lw18 sw4 */
     s32 field_1618;  /* 0x1618 lw2 sw12 */
     s32 evtSelectActive;  /* 0x161c lw4 sw10 */
