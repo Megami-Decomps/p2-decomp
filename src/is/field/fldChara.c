@@ -2,22 +2,28 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "casino/bjBlackjack.h"
+#include "camp/cmpEquip.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1089,7 +1095,278 @@ INCLUDE_ASM(fldCreateCharaObj);
 
 INCLUDE_ASM(fldCmdMOVEXYZProcB);
 INCLUDE_ASM(fldSetFreeInit);
+
+#ifdef NON_MATCHING
+/* register allocation, branch scheduling and zero vector literal relocation (474 words differ, size matches) */
+s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
+{
+    sprObj_t *sprite = &fldCharaSprPool->obj[chara->objIndex];
+    s32 idleTimer = chara->idleTimer;
+    fldWork_t *work = unkWork7;
+    s32 oldDir;
+    s32 walkSe;
+    s32 viewDir;
+    u8 objFlags;
+
+    dbgEditorWork = chara;
+    oldDir = work->editorValue;
+    walkSe = chara->walkSe;
+    if (idleTimer >= 181) {
+        objFlags = work->objFlags;
+        work->value = 3;
+        if (objFlags & 2) {
+            goto rotateCamera;
+        }
+    } else {
+        objFlags = work->objFlags;
+        work->value = 0;
+        if (objFlags & 2) {
+        rotateCamera:
+            dbgEventBgRotateCamera();
+            objFlags = work->objFlags;
+        }
+    }
+    if (!(objFlags & 1)) {
+        chara->idleTimer = 0;
+    } else {
+        SVECTOR *pos;
+        s16 rotation;
+        fldWork_t *moveWork;
+        s32 motion[4] = { 0, 0, 0, 0 };
+        s32 rotated[4];
+        s32 speed;
+        u8 dir;
+        fldDrawObjsWork_t *node;
+        fldObjSprites_t *parent;
+        s16 floorY;
+
+        chara->idleTimer += 2;
+        rotation = dbgCameraMode.fldCameraRotY;
+        moveWork = unkWork7;
+        pos = &chara->pos;
+        dbgEditorPictureHit = 0;
+        speed = sysPadCheckHeld(0x4000) ? 3 : 2;
+        if (fldCheckAnalogTilt() == 0) {
+            if (sysPadCheckHeld(0x80)) {
+                motion[0] = -8;
+            }
+            if (sysPadCheckHeld(0x20)) {
+                motion[0] = 8;
+            }
+            if (sysPadCheckHeld(0x40)) {
+                motion[2] = -8;
+            }
+            if (sysPadCheckHeld(0x10)) {
+                motion[2] = 8;
+            }
+        } else {
+            u32 axis;
+            if (sysPadGetAnalogX() == 0 || sysPadGetAnalogX() == 255 ||
+                sysPadGetAnalogY() == 0 || sysPadGetAnalogY() == 255) {
+                speed = 3;
+            }
+            axis = sysPadGetAnalogX();
+            if (axis < (u32)fldGetAnalogMin()) {
+                motion[0] = -8;
+            }
+            axis = sysPadGetAnalogX();
+            if (axis > (u32)fldGetAnalogMax()) {
+                motion[0] = 8;
+            }
+            axis = sysPadGetAnalogY();
+            if (axis < (u32)fldGetAnalogMin()) {
+                motion[2] = 8;
+            }
+            axis = sysPadGetAnalogY();
+            if (axis > (u32)fldGetAnalogMax()) {
+                motion[2] = -8;
+            }
+        }
+        dbgRotVecY(motion, rotated, rotation);
+        if (rotated[0] != 0 || rotated[2] != 0) {
+            s32 direction = (u8)fldGetDirFromVector(motion[0], motion[2]);
+            chara->dir = (direction + unkWork7->editorValue) % 8;
+            dbgEditorMoveCharaValueB[2] = rotated[2];
+            dbgEditorMoveCharaValueB[0] = rotated[0];
+        }
+        if (speed != 3) {
+            motion[0] *= speed;
+            motion[2] *= speed;
+        } else {
+            motion[2] = motion[2] * 250 / 100;
+            motion[0] = motion[0] * 250 / 100;
+        }
+        dbgRotVecY(motion, rotated, rotation);
+        if (motion[0] != 0 || motion[2] != 0) {
+            moveWork->value = 1;
+            if (speed == 3) {
+                moveWork->value = 2;
+            }
+            chara->idleTimer = 0;
+        }
+        dir = chara->dir;
+        /* Clear the per-frame trigger hits before rechecking the new position. */
+        evtStartScriptsSet();
+        evtClearStartScriptsFlagCalc(0);
+        evtClearStartScriptsFlagCalc(1);
+        evtClearStartScriptsFlagCalcB(0);
+        evtClearStartScriptsFlagCalcB(1);
+        evtFadeLoadListsCalc(0);
+        evtFadeLoadListsCalc(1);
+        for (node = unkWork7->charaList; node != NULL; node = node->next) {
+            node->editorFlag = 0;
+        }
+        if (!(moveWork->objFlags & 4)) {
+            SVECTOR resolved __attribute__((aligned(4)));
+            SVECTOR grounded __attribute__((aligned(4)));
+            SVECTOR target;
+            s16 y;
+            target.vz = pos->vz + rotated[2];
+            target.vy = pos->vy;
+            target.vx = pos->vx + rotated[0];
+            target.pad = pos->pad;
+            dbgEditorMoveCharaRun(&pos->vx, &target.vx, &resolved, &pos->vx);
+            grounded = resolved;
+            y = grounded.vy;
+            grounded.vy = y + sysRequestClearProc(&grounded.vx, 0, 0);
+            dbgEditorMoveCharaRun(&grounded.vx, &grounded.vx, &resolved, &pos->vx);
+            *pos = resolved;
+            if (!(moveWork->objFlags & 4)) {
+                SVECTOR probe __attribute__((aligned(4)));
+                SVECTOR hit;
+                probe = *pos;
+                probe.vx += dbgEditorMoveCharaValueB[0] * 10;
+                probe.vz += dbgEditorMoveCharaValueB[2] * 10;
+                if (!dbgEditorCheckPictureHit(pos, &probe, &hit, dir, 0) &&
+                    fldObjCheckHitInRangeProcC(&probe.vx, dir, 1) == NULL &&
+                    fldObjCheckHitInRangeProcC(&probe.vx, dir, 0) == NULL &&
+                    !dbgEditorMoveCharaProc(&probe, dir, 1) &&
+                    !dbgEditorMoveCharaProc(&probe, dir, 0) &&
+                    fldObjCheckHitInRangeUpdate(&probe, dir, 1) == NULL) {
+                    fldObjCheckHitInRangeUpdate(&probe, dir, 0);
+                }
+            }
+        }
+        floorY = sysRequestClearProc(&pos->vx, dir, 1);
+        chara->floorY = floorY;
+        if (!(chara->cmdCHARADELFlags & 4)) {
+            chara->pos.vy += floorY;
+        }
+        dbgEditorMoveCharaProcB(pos, dir, 1, 0);
+        dbgEditorMoveCharaProcC(pos, dir, 1, 0);
+        dbgEditorFlag = dir;
+        dbgEditorExitId = 0;
+        if (fldLocation.sndEventSoundOn != 0) {
+            mapAreaData_t *areas = mapGetAreaData();
+            if (areas != NULL) {
+                s32 packedPos = ((u32)(u16)pos->vz << 16) | (u16)pos->vx;
+                s32 count = areas->count;
+                mapArea_t *area = areas->entries;
+                if (count != 0) {
+                    u32 dirMask = 1u << (dir & 31);
+                    s32 i = 0;
+                    do {
+                        if (mapCheckInArea(area->rect, &packedPos) && (area->dirMask & dirMask)) {
+                            dbgEditorExitId = i + 1;
+                            break;
+                        }
+                        ++area;
+                        ++i;
+                    } while (i != count);
+                }
+            }
+        }
+        parent = chara->parent;
+        if (parent != NULL) {
+            s32 sine = rsin(parent->flags);
+            s32 cosine = rcos(parent->flags);
+            s16 dz = chara->pos.vz - parent->valueC;
+            s16 dx = chara->pos.vx - parent->value;
+            s32 cosZ = (cosine * dz) >> 12;
+            chara->localPos.vy = chara->pos.vy - parent->valueB;
+            chara->localPos.vz = cosZ + ((sine * dx) >> 12);
+            chara->localPos.vx = ((cosine * dx) >> 12) - ((sine * dz) >> 12);
+        } else {
+            chara->localPos = chara->pos;
+        }
+    }
+
+    if (work->editorValueB != oldDir % 8) {
+        chara->idleTimer = 0;
+    }
+    if (work->editorValueD != -1) {
+        chara->viewDir = work->editorValueD;
+    }
+    viewDir = chara->viewDir;
+    if (chara->viewDirPrev != viewDir || work->value != work->objValue) {
+        const s16 *animation = dbgEditorMoveOffsets[work->value][dbgEditorMoveDirIdx[viewDir]];
+        fldDrawObjsWorkE_t *texture;
+        fldDrawObjsWorkD_t *bank;
+        s8 index;
+
+        if ((viewDir / 2) & 1) {
+            sprite->flags |= 8;
+        } else {
+            sprite->flags &= ~8;
+        }
+        if (chara->viewDir == 2) {
+            sprite->flags &= ~8;
+        }
+        sprite->tex = work->playerTexSlot[animation[0]]->pos;
+        sprite->clut = work->playerClutSlot[animation[0]]->pos;
+        texture = work->playerTexSlot[animation[0]];
+        sprite->anim = work->playerAnimSlot[animation[0]]->anim;
+        if (texture != NULL) {
+            sprite->slot = texture->index;
+            sprite->pictureAttr = chara->pictureAttr;
+        }
+        bank = work->playerBankSlot[animation[0]];
+        sprite->sprAnimEntry = bank != NULL ? bank->entries : chara->bank;
+        if (work->value != work->objValue) {
+            sprObjSetAnim(chara->objIndex, 0, 2);
+        }
+        index = animation[1] * 2 + fldObjAnimeDirOffsets[chara->viewDir / 2];
+        chara->animEntryIndex = index;
+        sprite->sprAnimEntryIndex = index;
+        chara->viewDirPrev = chara->viewDir;
+        work->objValue = work->value;
+    }
+    if (work->value == 3 && sprite->sprObjCreateState == 0) {
+        chara->idleTimer = 0;
+    }
+    if (fldLocation.sndEventSoundOn != 0) {
+        walkSe = 15;
+    }
+    if (walkSe != -1) {
+        if (work->value == 1) {
+            s32 frame = sprite->frame;
+            s32 frames = sprite->sprAnimEntry[chara->animEntryIndex].frameCount;
+            if (frame == frames - 1 || frame == frames / 2 - 1) {
+                goto playFootstep;
+            }
+        } else if (work->value == 2) {
+            s32 frame = sprite->frame;
+            s32 frames = sprite->sprAnimEntry[chara->animEntryIndex].frameCount;
+            if (frame == 0 || frame == frames / 2) {
+                s32 se;
+            playFootstep:
+                se = (u32)(walkSe - 10) < 24 ? walkSe + 0x100 : 0x10a;
+                if (!sndCheckSe(0, se)) {
+                    sndPlaySe(0, se);
+                }
+            }
+        }
+    }
+    chara->viewDir = (chara->dir - unkWork7->editorValue + 8) % 8;
+    if (work->editorValueD != -1) {
+        chara->viewDir = work->editorValueD;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveChara);
+#endif
+
 INCLUDE_ASM(evtMainProc);
 INCLUDE_ASM(dbgEditorMoveCharaProcD);
 INCLUDE_ASM(dbgEditorMoveCharaProcE);
