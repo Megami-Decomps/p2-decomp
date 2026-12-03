@@ -1,14 +1,132 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s32 bngMin(s32 a, s32 b)
+{
+    return a < b ? a : b;
+}
+static inline void bngChangeBet(s32 change)
+{
+    casCoinWork_t *coins = casCoinWork;
+    s32 bet = coins->bet + change;
+    s32 betDiff = bet - coins->betShown;
+    s32 coinValue, coinDiff, frames;
+
+    coins->bet = bet;
+    if (betDiff > 0) {
+        coins->betDir = 1;
+    } else {
+        betDiff = -betDiff;
+        coins->betDir = -1;
+    }
+    frames = bngMin(betDiff * 4, 10);
+    coinValue = coins->counters - change;
+    coinDiff = coinValue - coins->delta;
+    coins->betFrames = frames;
+    coins->betAccum = 0;
+    coins->betDiff = betDiff;
+    coins->betRemain = frames;
+    coins->counters = coinValue;
+    if (coinDiff > 0) {
+        coins->coinDir = 1;
+    } else {
+        coinDiff = -coinDiff;
+        coins->coinDir = -1;
+    }
+    frames = bngMin(coinDiff * 4, 10);
+    coins->coinFrames = frames;
+    coins->coinAccum = 0;
+    coins->coinDiff = coinDiff;
+    coins->coinRemain = frames;
+}
+static inline void bngSetCardBets(bngCard_t *cards, s32 shown)
+{
+    cards[0].bet = shown;
+    cards[1].bet = shown;
+    cards[2].bet = shown;
+    cards[3].bet = shown;
+}
+static inline void bngSetBetPrompt(void)
+{
+    if (bngPrompts->active != 0) {
+        bngPrompts->flag = 0;
+        bngPrompts->flagB = 1;
+    } else if (bngPrompts->value != 0 || bngPrompts->valueB != 1) {
+        bngPrompts->value = 0;
+        bngPrompts->active = 1;
+        bngPrompts->valueB = 1;
+    }
+}
+static inline u16 bngFillReel(bngBallReel_t *reel, bngIdleReelBalls_t *node)
+{
+    bngIdleReelBalls_t **balls = reel->idleReelBalls;
+    bngIdleReelBalls_t **tail = balls;
+    u16 count = 0;
+
+    for (; node != NULL; node = node->next) {
+        *tail++ = node;
+        count++;
+    }
+    j_memcpy(tail, balls, 11 * sizeof(*balls));
+    return count;
+}
+static inline s32 bngReelNumber(const bngIdleReelBalls_t *ball)
+{
+    return (ball->numberLow >> 4) + ball->numberHigh;
+}
+static inline s32 bngActiveBall(bngBallReel_t *reel)
+{
+    s32 offset = (reel->callFlags + 0x500000) % reel->callValue;
+    return bngReelNumber(reel->idleReelBalls[offset >> 20]);
+}
+static inline void bngSetReelBallList(bngIdleReelBalls_t *head, const u8 *number)
+{
+    bngIdleReelBalls_t *ball = head + 1;
+    u8 value;
+
+    head->numberLow = 0;
+    head->numberHigh = 0;
+    head->texture = 0;
+    head->balls = NULL;
+    while ((value = *number++) != 0xFF) {
+        ball->numberLow = value * 16;
+        ball->numberHigh = value & 0xF0;
+        if (value < 11)
+            ball->texture = 0x7D83;
+        else if (value < 21)
+            ball->texture = 0x7D84;
+        else if (value < 32)
+            ball->texture = 0x7D85;
+        else if (value < 48)
+            ball->texture = 0x7D80;
+        else if (value < 57)
+            ball->texture = 0x7D81;
+        else if (value < 60)
+            ball->texture = 0x7D8A;
+        else if (value == 60)
+            ball->texture = 0x7D89;
+        else
+            ball->texture = 0x7D80;
+        head->next = ball;
+        ball->balls = head;
+        ball->next = NULL;
+        head = ball++;
+    }
+}
 
 INCLUDE_ASM(casRunModePrompt);
 
@@ -54,7 +172,685 @@ INCLUDE_ASM(bngDrawWindows);
 INCLUDE_ASM(bngDraw);
 INCLUDE_ASM(bngUpdateGameEnd);
 INCLUDE_ASM(bngUpdateGroupSelect);
+
+#ifdef NON_MATCHING
+/* switch tables need a data unit; frame layout, loop scheduling and register allocation differ (2003 words differ; size 2038 vs 2018) */
+void bngMainLoop(void)
+{
+    s32 done = 0;
+    u8 leftNumbers[22];
+    u8 allNumbers[31];
+    s32 called[10];
+    s16 radius[25];
+    s16 angles[25];
+
+    do {
+        pkrCoinCounter_t *counter = casCoinWork->entries;
+        bngBallReel_t *reel;
+        bngCalledBalls_t *calledBalls;
+        bngCard_t *cards;
+        u32 reelFlags;
+        s32 remaining;
+        s32 i, j;
+
+        for (remaining = 4; remaining != 0; remaining--, counter++) {
+            if (counter->remain > 0) {
+                s32 accum = counter->accum + counter->diff;
+                s32 frames = counter->frames;
+                counter->remain--;
+                counter->accum = accum;
+                if (accum >= frames) {
+                    s32 step = accum / frames;
+                    if (step == 0)
+                        step = 1;
+                    accum -= step * frames;
+                    counter->shown += step * counter->direction;
+                    counter->accum = accum;
+                }
+            } else if (remaining == 2) {
+                sndStopCasinoSe(0x530D);
+            }
+        }
+
+        reel = bngBallReel;
+        reelFlags = reel->groupSelectFlags;
+        if (!(reelFlags & 4)) {
+            s32 current, speed, length, next;
+            if (reel->callCount != 0)
+                reel->callCount--;
+            speed = reel->speed;
+            current = reel->callFlags;
+            length = reel->callValue;
+            next = current + (speed < 0 ? speed + length : speed);
+            next %= length;
+            if (reelFlags & 1) {
+                if (next < current)
+                    reel->groupSelectFlags = reelFlags | 2;
+                else
+                    reel->groupSelectFlags = reelFlags & ~2;
+            }
+            if (reel->pausePos != -1 && next == reel->pausePos) {
+                reel->speed = speed;
+                reel->pauseTimer = reel->pauseFrames;
+                reel->groupSelectFlags |= 4;
+                reel->callFlags = next;
+            } else {
+                reel->speed = speed;
+                reel->callFlags = next;
+            }
+        } else {
+            s16 delay = reel->pauseTimer - 1;
+            reel->pauseTimer = delay;
+            if (delay <= 0)
+                reel->groupSelectFlags &= ~4;
+        }
+
+        switch (bngState) {
+        case 0: {
+            s32 wipe = casUpdateWipe(0);
+            s32 moving = menuMoveUpdate(5, &bngBannerMove);
+            bngGroupReelActive = 0;
+            if ((wipe | moving) == 0) {
+                bngZallocWork_t *z;
+                bngInfoWindow_t *info;
+                casHelpUpdate();
+                z = bngZallocWork;
+                info = bngInfoWindow;
+                cards = bngCards;
+                if (!bngMaxBetRequest && !bngQuitRequest[0]) {
+                    if (sysPadCheckTrigger(0x8000)) {
+                        if (z->flag != 0)
+                            z->value = 3;
+                        if (bngBannerMove.y > 0)
+                            menuMoveStart(&bngBannerMove, 240, 70, 240, -80, 1, 0, 32);
+                        bngState = 2;
+                    } else if (sysPadCheckTrigger(0x100)) {
+                        if (casCoinWork->bet < 400) {
+                            sndPlaySe(0, 0);
+                            bngScreenRect->loopValue = 1;
+                            bngQuitRequest[0] = 1;
+                        } else {
+                            goto invalidBet;
+                        }
+                    } else if (sysPadCheckTrigger(8)) {
+                        if ((u8)(info->state - 2) < 2) {
+                            if (info->x < 337) {
+                                sndPlaySe(0, 1);
+                                info->state = 3;
+                            } else if (info->x >= 480) {
+                                sndPlaySe(0, 0);
+                                info->state = 2;
+                            }
+                        }
+                    } else if (sysPadCheckTrigger(0x2000) && casCoinWork->bet < 400) {
+                        if (casCoinWork->counters < 40)
+                            goto invalidBet;
+                        sndPlayCasinoSe(0x5301);
+                        bngChangeBet(40);
+                        if (casCoinWork->bet >= 400)
+                            goto startRound;
+                    } else if (sysPadCheckTrigger(0x1000) && casCoinWork->bet < 400) {
+                        if (casCoinWork->counters < 400 - casCoinWork->bet)
+                            goto invalidBet;
+                        if (bngBannerMove.y > 0)
+                            menuMoveStart(&bngBannerMove, 240, 70, 240, -80, 1, 0, 32);
+                        sndPlayCasinoSe(0x5303);
+                        bngMaxBetRequest = 1;
+                    } else if (sysPadCheckTrigger(0x200)) {
+                        if (casCoinWork->bet <= 0)
+                            goto invalidBet;
+startRound:
+                        if (bngBannerMove.y > 0)
+                            menuMoveStart(&bngBannerMove, 240, 70, 240, -80, 1, 0, 32);
+                        bngStartRound();
+                    } else if (sysPadCheckTrigger(0x4000)) {
+                        if (casCoinWork->bet > 0) {
+                            sndPlayCasinoSe(0x5303);
+                            bngChangeBet(-40);
+                            if (casCoinWork->bet == 0) {
+                                bngSetBetPrompt();
+                                if (bngPrompts->subActive != 0) {
+                                    bngPrompts->subNextValue = 3;
+                                    bngPrompts->subNextArg = 2;
+                                } else if (bngPrompts->subValue != 3 || bngPrompts->subArg != 2) {
+                                    bngPrompts->subArg = 2;
+                                    bngPrompts->subActive = 1;
+                                    bngPrompts->subValue = 3;
+                                }
+                            }
+                        } else {
+invalidBet:
+                            sndPlaySe(0, 4);
+                        }
+                    } else {
+                        bngSetCardBets(cards, casCoinWork->betShown >> 2);
+                    }
+                }
+                if (bngQuitRequest[0]) {
+                    s32 shown = casCoinWork->betShown >> 2;
+                    bngSetCardBets(bngCards, shown);
+                    if (casCoinWork->bet > 0) {
+                        bngChangeBet(-40);
+                    } else if (shown == 0) {
+                        bngQuitRequest[0] = 0;
+                        bngState = 1;
+                    }
+                }
+            }
+            if (bngMaxBetRequest) {
+                bngSetCardBets(bngCards, casCoinWork->betShown >> 2);
+                if (casCoinWork->bet < 400) {
+                    bngChangeBet(40);
+                } else {
+                    bngMaxBetRequest = 0;
+                    bngStartRound();
+                }
+            }
+            break;
+        }
+        case 1:
+            if (casUpdateWipe(1) != 0)
+                break;
+            /* fallthrough */
+        default:
+            done = 1;
+            break;
+        case 2: {
+            bngCardPool_t *pool = bngCardPool;
+            cards = bngCards;
+            switch (pool->state) {
+            case 0: {
+                bngCardSpin_t *spin = bngCardSpin;
+                memcpy(radius, lit_S66_08bfd3c4, sizeof(radius));
+                memcpy(angles, bngLoopTable, sizeof(angles));
+                for (remaining = 4; remaining != 0; remaining--) {
+                    for (i = 0; i < 5; i++) {
+                        s16 *r = &radius[i * 5];
+                        s16 *a = &angles[i * 5];
+                        for (j = 0; j < 5; j++, spin++, r++, a++) {
+                            spin->angle = *a;
+                            spin->radius = *r * 65536;
+                            spin->radiusSpeed = (sysRand() % 5 + 1) * 65536;
+                        }
+                    }
+                }
+                pool->state = 1;
+                pool->angle = 0;
+                pool->angleSpeed = 0;
+                sndPlayCasinoSe(0x5300);
+                /* fallthrough */
+            }
+            case 1:
+                pool->angleSpeed += 8;
+                pool->angle -= pool->angleSpeed;
+                if (pool->angle < -0x4FF)
+                    pool->state = 2;
+                break;
+            case 2:
+                bngInitCards();
+                if (pool->flag != 0) {
+                    bngZallocWork->valueD = 0xA0000;
+                    bngZallocWork->flag = 1;
+                    bngZallocWork->valueC = -0x250000;
+                    bngZallocWork->value = 0;
+                    bngZallocWork->valueB = 0;
+                    pool->flag = 0;
+                    bngSetBetPrompt();
+                }
+                pool->state = 3;
+                break;
+            case 3:
+                pool->angle -= pool->angleSpeed;
+                pool->angleSpeed += 8;
+                if (pool->angle < -0xFFF)
+                    pool->state = 4;
+                break;
+            case 4:
+                pool->state = 0;
+                bngState = 0;
+                break;
+            }
+            bngSetCardBets(cards, casCoinWork->betShown >> 2);
+            break;
+        }
+        case 3: {
+            bngRoundEnd_t *end = bngRoundEnd;
+            u16 count;
+            reel = bngBallReel;
+            cards = bngCards;
+            switch (end->state) {
+            case 0:
+                count = bngFillReel(reel, bngCallReelBalls->next);
+                bngBallReel->groupSelectFlags = 0;
+                reel->speed = 0x88000;
+                reel->callValue = count << 20;
+                reel->ballCount = count;
+                bngBallReel->pauseFrames = 0;
+                reel->callFlags = 0xC0000;
+                bngBallReel->pausePos = -1;
+                *bngRoundPhase = 1;
+                end->state = 1;
+                sndPlayCasinoSe(0x5304);
+                break;
+            case 1:
+                reel->speed -= 0x4000;
+                if (reel->speed <= 0) {
+                    s32 *order;
+                    s32 rounds, reelLength, number, position, balls;
+                    count = bngFillReel(reel, bngBallList->next);
+                    reel->callValue = count << 20;
+                    reel->ballCount = count;
+                    reel->callFlags = 0x01A00000;
+                    reel->speed = 0;
+                    j_memset(bngRoundEnd, 0, sizeof(*bngRoundEnd));
+                    order = bngCallOrder;
+                    rounds = (sysRand() & 0xF) + 1;
+                    for (i = 0; i < rounds; i++) {
+                        s32 *entry;
+                        for (entry = order; entry != order + 30; entry++) {
+                            s32 *other = &order[sysRand() % 30];
+                            s32 value = *entry;
+                            *entry = *other;
+                            *other = value;
+                        }
+                    }
+                    reelLength = bngBallReel->callValue;
+                    number = bngCallOrder[bngCallCount];
+                    balls = reelLength >> 20;
+                    for (position = 0; position < balls; position++) {
+                        if (bngReelNumber(bngBallReel->idleReelBalls[position]) == number)
+                            break;
+                    }
+                    bngReelStop->state = 0;
+                    bngReelStop->pos = 0xC00;
+                    bngReelStop->mask = (2 * reelLength + (position << 20) - 0x1B00000) % reelLength;
+                    if (bngQuickMode == 0)
+                        sndPlayCasinoSe(0x5305);
+                    else if (sndCheckCasinoSe(0x5314) == 0)
+                        sndPlayCasinoSe(0x5314);
+                    for (remaining = 4; remaining != 0; remaining--, cards++) {
+                        cards->blink = 63;
+                        cards->blinkMin = 63;
+                        cards->blinkMax = 127;
+                        cards->blinkStep = 10;
+                    }
+                    bngState = 4;
+                }
+                break;
+            }
+            bngSetCardBets(bngCards, casCoinWork->betShown >> 2);
+            break;
+        }
+        case 4: {
+            bngReelStop_t *stop = bngReelStop;
+            reel = bngBallReel;
+            switch (stop->state) {
+            case 0:
+                if (bngQuickMode != 0) {
+                    stop->state = 10;
+                } else {
+                    stop->pos += 0x40;
+                    reel->speed = (rsin(stop->pos) + 0x1000) << 8;
+                    if (stop->pos >= 0x1400) {
+                        stop->state = 1;
+                        stop->pos = 0x400;
+                    }
+                }
+                break;
+            case 1:
+                stop->pos += 0x20;
+                reel->speed = (rsin(stop->pos) * 0x60 + 0xA0000) * 2;
+                if (stop->pos >= 0xC00)
+                    stop->state = 2;
+                break;
+            case 2:
+                if ((reel->callFlags & stop->mask) == stop->mask) {
+                    sndPlayCasinoSe(0x5306);
+                    sndStopCasinoSe(0x5305);
+                    stop->state = 3;
+                    stop->pos = 0x400;
+                }
+                break;
+            case 3:
+                stop->pos += 0x20;
+                reel->speed = (rsin(stop->pos) * 0x18 + 0x28000) * 2;
+                if (stop->pos >= 0xC00)
+                    stop->state = 4;
+                break;
+            case 4:
+                if ((reel->callFlags & 0xF0000) == 0x50000) {
+                    if (bngCallOrder[bngCallCount] == bngActiveBall(reel)) {
+                        sndStopCasinoSe(0x5306);
+                        sndPlayCasinoSe(0x5307);
+                        bngHitFlash->cardsBuf = 32;
+                        stop->pos = 0;
+                        stop->state = 5;
+                    }
+                }
+                break;
+            case 5:
+                reel->speed = bngCallStopCurve[stop->pos];
+                if (++stop->pos >= 23) {
+                    stop->state = 0;
+                    stop->pos = 0;
+                    bngState = 5;
+                    reel->callFlags &= ~0xFFFF;
+                }
+                break;
+            case 10:
+                stop->pos++;
+                reel->speed = 0x100000;
+                if (stop->pos >= 0xC2D) {
+                    s32 number = bngActiveBall(bngBallReel);
+                    if (bngCallOrder[bngCallCount] == number) {
+                        stop->pos = 0;
+                        bngHitFlash->cardsBuf = 32;
+                        stop->state = 0;
+                        bngState = 5;
+                        reel->callFlags &= ~0xFFFF;
+                        reel->speed = 0;
+                    }
+                }
+                break;
+            }
+            break;
+        }
+        case 5:
+            bngUpdateCall();
+            break;
+        case 6:
+            bngUpdateRoundEnd();
+            break;
+        case 7:
+            bngUpdateGroupSelect();
+            break;
+        case 8: {
+            bngReelStop_t *stop = bngReelStop;
+            bngGroups_t *groups = bngGroups;
+            s32 pos, start;
+            bngGroupReelActive = 1;
+            reel = bngBallReel;
+            switch (stop->state) {
+            case 0:
+                pos = stop->pos + 12;
+                reel->speed = (rsin(pos) + 0x1000) << 7;
+                if (pos >= 0x1400) {
+                    pos = 0x40;
+                    stop->state = 1;
+                }
+                stop->pos = pos;
+                break;
+            case 1:
+                pos = stop->pos - 1;
+                if (pos <= 0 && reel->callFlags == groups->stopMin) {
+                    sndStopCasinoSe(0x5310);
+                    sndPlayCasinoSe(0x5319);
+                    pos = 0x400;
+                    stop->state = 2;
+                }
+                stop->pos = pos;
+                break;
+            case 2:
+                pos = stop->pos + 0x20;
+                if (pos > 0xC00) {
+                    pos = 0xC00;
+                    bngGroupReelLaps = sysRand() % 3 + 1;
+                    reel->callFlags &= ~0xFFFF;
+                    stop->state = 3;
+                }
+                reel->speed = rsin(pos) * 0x78 + 0x88000;
+                stop->pos = pos;
+                break;
+            case 3:
+                start = reel->callFlags & ~0xFFFFF;
+                if (reel->callFlags == groups->stopMax) {
+                    sndStopCasinoSe(0x5319);
+                    sndPlayCasinoSe(0x5311);
+                    bngGroupReelPrevOffset = 0;
+                    stop->pos = 0xC00;
+                    stop->state = 4;
+                }
+                if ((reel->groupSelectFlags & 2) && bngGroupReelLaps > 0) {
+                    bngGroupReelLaps--;
+                    bngGroupReelLastPos = start;
+                }
+                if (bngGroupReelLaps == 0 && start != bngGroupReelLastPos)
+                    bngGroupReelLaps = -1;
+                if (bngGroupReelLaps < 0 && start == groups->start) {
+                    reel->callFlags = start;
+                    sndStopCasinoSe(0x5311);
+                    sndStopCasinoSe(0x5319);
+                    sndPlayCasinoSe(0x5307);
+                    bngHitFlash->cardsBuf = 32;
+                    stop->pos = 0;
+                    stop->state = 5;
+                    reel->speed = 0;
+                }
+                break;
+            case 4: {
+                s32 offset;
+                pos = stop->pos + 0x40;
+                start = reel->callFlags & ~0xFFFFF;
+                offset = (rsin(pos) + 0x1000) * groups->reelEase;
+                reel->speed = offset - bngGroupReelPrevOffset + 0x10000;
+                bngGroupReelPrevOffset = offset;
+                if (pos >= 0x1400) {
+                    reel->speed = 0x10000;
+                    reel->callFlags &= ~0xFFFF;
+                    stop->state = 3;
+                }
+                if ((reel->groupSelectFlags & 2) && bngGroupReelLaps > 0) {
+                    bngGroupReelLaps--;
+                    bngGroupReelLastPos = start;
+                }
+                if (bngGroupReelLaps == 0 && start != bngGroupReelLastPos)
+                    bngGroupReelLaps = -1;
+                if (bngGroupReelLaps == -1 && start == groups->start) {
+                    reel->callFlags = start;
+                    sndStopCasinoSe(0x5311);
+                    sndStopCasinoSe(0x5319);
+                    sndPlayCasinoSe(0x5307);
+                    pos = 0;
+                    bngHitFlash->cardsBuf = 32;
+                    stop->state = 5;
+                    reel->speed = 0;
+                }
+                stop->pos = pos;
+                break;
+            }
+            case 5:
+                reel->speed = bngGroupStopCurve[stop->pos];
+                if (++stop->pos >= 24) {
+                    s32 number;
+                    s32 group = 1;
+                    stop->state = 0;
+                    stop->pos = 0;
+                    bngBallReel->groupSelectFlags = 0;
+                    number = bngActiveBall(bngBallReel);
+                    if (number >= 11)
+                        group = number >= 21 ? 3 : 2;
+                    bngEndWork->value = groups->group != group;
+                    bngState = 9;
+                }
+                break;
+            }
+            break;
+        }
+        case 9:
+            bngUpdateGameEnd();
+            break;
+        case 10: {
+            s32 win = casCoinWork->win;
+            s32 coins = casCoinWork->counters;
+            s32 step = 1;
+            if (sysPadCheckHeld(0xF000) == 0)
+                bngSkipArmed[0] = 1;
+            if (sysPadCheckHeld(0xF000) != 0 && bngSkipArmed[0] != 0) {
+                s32 digits;
+                for (digits = (win - 1) / 10; digits != 0; digits /= 10)
+                    step *= 10;
+            }
+            win -= step;
+            coins = bngMin(coins + step, 9999999);
+            casCoinWork->delta = coins;
+            casCoinWork->coinRemain = 0;
+            casCoinWork->win = win;
+            casCoinWork->winRemain = 0;
+            casCoinWork->counters = coins;
+            casCoinWork->winShown = win;
+            if (win <= 0) {
+                sndStopCasinoSe(0x5313);
+                bngSkipArmed[0] = 0;
+                bngState = 11;
+            }
+            break;
+        }
+        case 11: {
+            bngRoundEnd_t *end = bngRoundEnd;
+            u16 count;
+            reel = bngBallReel;
+            cards = bngCards;
+            switch (end->state) {
+            case 0: {
+                s32 pos;
+                j_memset(leftNumbers, 0, sizeof(leftNumbers));
+                pos = reel->callFlags & ~0xFFFF;
+                for (i = 0; i < 11; i++) {
+                    bngIdleReelBalls_t *ball = reel->idleReelBalls[pos >> 20];
+                    leftNumbers[i] = (ball->numberLow >> 4) | ball->numberHigh;
+                    pos = (pos + 0x100000) % reel->callValue;
+                }
+                leftNumbers[21] = 0xFF;
+                bngSetReelBallList(bngLeftReelBalls, leftNumbers);
+                reel = bngBallReel;
+                count = bngFillReel(reel, bngLeftReelBalls->next);
+                reel->callValue = count << 20;
+                reel->speed = 0x90000;
+                reel->ballCount = count;
+                reel->callFlags = 0;
+                end->state = 1;
+                break;
+            }
+            case 1:
+                reel->speed -= 0x3000;
+                if (reel->speed < 0x10000)
+                    reel->speed = 0x10000;
+                if (reel->callFlags >= 0xB00000) {
+                    bngGroups_t *groups;
+                    s32 speed;
+                    for (remaining = 4; remaining != 0; remaining--, cards++)
+                        j_memset(cards, 0, 0x2A); /* Clear the header and first cell's number. */
+                    bngCallWork->drawValue = 0;
+                    calledBalls = bngCalledBalls;
+                    bngCallWork->number = 0xFFFF;
+                    bngCallWork->timer = 0;
+                    bngCallWork->owner = 0;
+                    j_memset(calledBalls, 0, sizeof(*calledBalls));
+                    j_memcpy(calledBalls->rateInit, bngCallRateInit, sizeof(calledBalls->rateInit));
+                    groups = bngGroups;
+                    j_memset(groups, 0, sizeof(*groups));
+                    groups->moving = 1;
+                    groups->count[0] = 10;
+                    groups->count[1] = 10;
+                    groups->count[2] = 10;
+                    bngGroupPanel->state = 0;
+                    for (i = 0; i < 6; i++) {
+                        if (i < 3) {
+                            bngGroupPanel->panelX[i] = 20;
+                            bngGroupPanel->panelY[i] = 280;
+                        } else {
+                            bngGroupPanel->panelX[i] = i * 20 + 500;
+                            bngGroupPanel->panelY[i] = i * 21 + 56;
+                        }
+                    }
+                    j_memset(bngRollingBall, 0, 0x18);
+                    for (i = 1; i != 31; i++)
+                        allNumbers[i - 1] = i;
+                    allNumbers[30] = 0xFF;
+                    bngSetReelBallList(bngBallList, allNumbers);
+                    j_memset(bngRoundEnd, 0, sizeof(*bngRoundEnd));
+                    j_memset(bngHitFlash, 0, 4);
+                    reel = bngBallReel;
+                    casCoinWork->bet = 0;
+                    speed = bngQuickMode == 0 ? 0x10000 : 0x20000;
+                    casCoinWork->betRemain = 0;
+                    casCoinWork->betShown = 0;
+                    count = bngFillReel(reel, bngIdleReelBalls->next);
+                    reel->callValue = count << 20;
+                    reel->ballCount = count;
+                    reel->callFlags = 0x02A00000;
+                    reel->speed = speed;
+                    bngBallReel->groupSelectFlags |= 1;
+                    bngBallReel->pauseFrames = 120;
+                    bngBallReel->pausePos = 0x03300000;
+                    bngCallCount = 0;
+                    *bngRoundPhase = 0;
+                    bngCardPool->flag = 1;
+                    bngState = 2;
+                }
+                break;
+            }
+            break;
+        }
+        }
+
+        calledBalls = bngCalledBalls;
+        cards = bngCards;
+        bngFrameCount++;
+        memcpy(called, bngMainLoopInitB, sizeof(called));
+        if (bngState != 0 && bngState != 11) {
+            if (bngState == 2) {
+                for (i = 0; i < 4; i++) {
+                    bngCell_t *cell = cards[i].cells;
+                    for (j = 0; j < 25; j++, cell++)
+                        cell->flags = 0;
+                }
+                sysWaitFrame(0);
+            } else {
+                for (i = 0; i < calledBalls->index; i++)
+                    called[i] = calledBalls->roundBuf[i].number;
+                for (remaining = 4; remaining != 0; remaining--, cards++) {
+                    bngCell_t *cell = cards->cells;
+                    for (j = 25; j != 0; j--, cell++) {
+                        s32 number = cell->number;
+                        s32 index;
+                        if (number != 0) {
+                            for (index = 0; index < 10; index++) {
+                                if (called[index] == number)
+                                    break;
+                            }
+                            if (index == 10) {
+                                cell->flags = 0xA5;
+                                continue;
+                            }
+                        }
+                        cell->flags -= 8;
+                        if ((s16)cell->flags < 0)
+                            cell->flags = 0;
+                    }
+                }
+                sysWaitFrame(0);
+            }
+        } else {
+            for (remaining = 4; remaining != 0; remaining--, cards++) {
+                bngCell_t *cell = cards->cells;
+                for (j = 25; j != 0; j--, cell++) {
+                    cell->flags -= 8;
+                    if ((s16)cell->flags < 0)
+                        cell->flags = 0;
+                }
+            }
+            sysWaitFrame(0);
+        }
+    } while (!done);
+
+    sysGameWork.delta = casCoinWork->counters;
+    sysGameWork.jackpot = casCoinWork->percent;
+}
+#else
 INCLUDE_ASM(bngMainLoop);
+#endif
+
 INCLUDE_ASM(bngMain);
 INCLUDE_ASM(pkrStepDiscard);
 INCLUDE_ASM(pkrInitDiscard);

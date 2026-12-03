@@ -3017,35 +3017,50 @@ typedef struct btlResultWork_tag {  /* EP ptr 8ef8d58, alloc [1036] */
 } btlResultWork_t;  /* 0x40c */
 #endif
 
+typedef struct pkrCoinCounter_tag {
+    s32 value;
+    s32 shown;
+    s32 remain;
+    s32 frames;
+    s32 diff;
+    s32 direction;
+    s32 accum;
+} pkrCoinCounter_t;  /* 0x1c */
+
 typedef struct casCoinWork_tag {  /* IS ptr 8e65644, alloc [112] / 8ef7760, alloc [112] */
-    s32 counters;  /* 32 */
-    s32 delta;  /* 12 */
-    s32 coinRemain;  /* 32 */
-    s32 coinFrames;  /* 12 */
-    s32 coinDiff;  /* 12 */
-    s32 coinDir;  /* 20 */
-    s32 coinAccum;  /* 20 */
-    s32 bet;  /* 70 */
-    s32 betShown;  /* 22 */
-    s32 betRemain;  /* 2 */
-    s32 betFrames;  /* 40 */
-    s32 betDiff;  /* 40 */
-    s32 betDir;  /* 40 */
-    s32 betAccum;  /* 40 */
-    s32 win;  /* 46 */
-    s32 winShown;  /* 14 */
-    s32 winRemain;  /* 4 */
-    s32 winFrames;  /* 22 */
-    s32 winDiff;  /* 28 */
-    s32 winDir;  /* 44 */
-    s32 winAccum;  /* 28 */
-    s32 percent;  /* 14 */
-    s32 rateShown;  /* 4 */
-    s32 rateRemain;  /* 4 */
-    s32 rateFrames;  /* 4 */
-    s32 rateDiff;  /* 4 */
-    s32 rateDir;  /* 8 */
-    s32 rateAccum;  /* 4 */
+    union {
+        pkrCoinCounter_t entries[4];
+        struct {
+            s32 counters;  /* 32 */
+            s32 delta;  /* 12 */
+            s32 coinRemain;  /* 32 */
+            s32 coinFrames;  /* 12 */
+            s32 coinDiff;  /* 12 */
+            s32 coinDir;  /* 20 */
+            s32 coinAccum;  /* 20 */
+            s32 bet;  /* 70 */
+            s32 betShown;  /* 22 */
+            s32 betRemain;  /* 2 */
+            s32 betFrames;  /* 40 */
+            s32 betDiff;  /* 40 */
+            s32 betDir;  /* 40 */
+            s32 betAccum;  /* 40 */
+            s32 win;  /* 46 */
+            s32 winShown;  /* 14 */
+            s32 winRemain;  /* 4 */
+            s32 winFrames;  /* 22 */
+            s32 winDiff;  /* 28 */
+            s32 winDir;  /* 44 */
+            s32 winAccum;  /* 28 */
+            s32 percent;  /* 14 */
+            s32 rateShown;  /* 4 */
+            s32 rateRemain;  /* 4 */
+            s32 rateFrames;  /* 4 */
+            s32 rateDiff;  /* 4 */
+            s32 rateDir;  /* 8 */
+            s32 rateAccum;  /* 4 */
+        };
+    };
 } casCoinWork_t;  /* 0x70 */
 
 typedef struct btlUpdateLightsWork_tag {  /* target of btlWork8E88948.field_108 / target of btlWork8E88948.field_108 */
@@ -3625,16 +3640,6 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     float valueR;  /* 4 */
     float valueS;  /* 4 */
 } casHelpWork_t;  /* 0x1a0 */
-
-typedef struct pkrCoinCounter_tag {
-    s32 value;
-    s32 shown;
-    s32 remain;
-    s32 frames;
-    s32 diff;
-    s32 direction;
-    s32 accum;
-} pkrCoinCounter_t;  /* 0x1c */
 
 typedef struct pkrCoinWork_tag {  /* IS ptr 8cecae8, alloc [112] / 8d7c6a4, alloc [112] */
     union {
@@ -5822,7 +5827,10 @@ typedef struct bngGroups_tag {  /* bngGroups, alloc 44 */
     s32 odds[3];
     s32 stopMin;
     s32 stopMax;
-    u8 pad_24[0x4];
+    union {
+        u8 pad_24[0x4];
+        s32 reelEase;
+    };
     s32 start;
 } bngGroups_t;  /* 0x2c */
 
@@ -5882,8 +5890,15 @@ typedef struct bngPrompts_tag {   /* IS 08e65940 */
     s16 flag;
     u16 flagB;
     u8 pad_c[0x18];
-    s16 valueC[2];
-} bngPrompts_t;             /* 0x28 */
+    union {
+        s16 valueC[2];
+        s32 subActive;
+    };
+    s16 subValue;
+    s16 subArg;
+    s16 subNextValue;
+    s16 subNextArg;
+} bngPrompts_t;
 typedef struct bjActionMenu_tag {   /* IS 08cecca8, alloc 8 */
     s16 x;
     s16 targetX;                  /* set to 349 / 480 */
@@ -11155,13 +11170,18 @@ typedef struct bngUpdateRoundEndWork_tag {
 typedef struct bngCalledBalls_tag {
     s16 index;  /* 20 */
     u8 indexUnused[0x2];
-    s32 percent;  /* 4 */
-    u8 percentUnused[0x14];
-    s32 callBuf;  /* 4 */
+    union {
+        struct {
+            s32 percent;  /* 4 */
+            u8 percentUnused[0x14];
+            s32 callBuf;  /* 4 */
+        };
+        u8 rateInit[0x1C];
+    };
     u8 buf;  /* 2 */
     u8 pad_21[0xb];
-    bngUpdateRoundEndWork_t roundBuf[1];
-} bngCalledBalls_t;  /* 0x4c */
+    bngUpdateRoundEndWork_t roundBuf[10];
+} bngCalledBalls_t;  /* 0x16c */
 
 typedef struct bngUpdateRoundEndWorkB_tag {  /* bngCalledBalls_t with field_8..1b as an s32 table */
     u8 unused[0x2];
@@ -12109,13 +12129,21 @@ typedef struct sysModeBattleProcCPtr_tag {
 typedef struct bngGroupPanel_tag {
     u8 state;  /* 16 */
     u8 pad_1[0x1];
-    s16 value;  /* 2 */
-    u8 valueUnused[0x4];
-    u16 x;  /* 6 */
-    u8 pad_a[0x2];
-    u16 valueC;  /* 2 */
-    u16 valueD;  /* 8 */
-} bngGroupPanel_t;  /* 0x10 */
+    union {
+        struct {
+            s16 value;  /* 2 */
+            u8 valueUnused[0x4];
+            u16 x;  /* 6 */
+            u8 pad_a[0x2];
+            u16 valueC;  /* 2 */
+            u16 valueD;  /* 8 */
+        };
+        struct {
+            s16 panelX[6];
+            s16 panelY[6];
+        };
+    };
+} bngGroupPanel_t;
 
 typedef struct pkrJoker_tag {
     u8 state;  /* 14 */

@@ -165,7 +165,7 @@ extern bngGroups_t *bngGroups;
 extern bngCardPool_t *bngCardPool;
 extern menuMove_t bngBannerMove;
 extern bngPrompts_t *bngPrompts;
-extern bngBallList_t *bngBallList;
+extern bngIdleReelBalls_t *bngBallList;
 extern bngGroupPanel_t *bngGroupPanel;
 extern comUpdateLoadQueueWork_t *bngResultPanelFlag;
 extern bngBoardEntry_t *bngNumberBoard;
