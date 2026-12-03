@@ -1,8 +1,11 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtModelList.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldGroup.h"
@@ -13,7 +16,6 @@
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "store/storeNet.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(dbgEditorResetWork);
@@ -109,7 +111,7 @@ INCLUDE_ASM(dbgHitDrawHeights);
 INCLUDE_ASM(dbgHitEditBox);
 
 #ifdef NON_MATCHING
-/* jump tables and literal data in an asm-data unit; layout and regalloc (999 words differ; 12 words longer) */
+/* 923 real positional diffs: larger retail frame, remaining case layout and scheduling; literal and jump-table relocations also differ */
 void dbgHitEditMenu(void)
 {
     dbgHitEditor_t *edit = &D_08D371AC;
@@ -147,7 +149,7 @@ void dbgHitEditMenu(void)
         edit->mode = edit->previousMode;
         break;
     case 10: {
-        s16 cursor = edit->strokeCursor;
+        s32 cursor = edit->strokeCursor;
         s32 moved = 1;
         sprintf(text, "%s( %d )", "one-stroke mode", cursor);
         sceGuDebugPrint(10, 90, -1, text);
@@ -189,16 +191,15 @@ void dbgHitEditMenu(void)
         break;
     }
     case 9: {
-        s16 cursor = dbgModelMenuState.rotationCursor;
+        s32 cursor = dbgModelMenuState.rotationCursor;
         char labels[3][12] = { " 8 ROT(y)", "360ROT(y)", "360ROT(x)" };
         char (*label)[12];
         s32 i, y;
 
-        if (sysPadGetRepeatBits(0x10)) {
-            cursor--;
-        } else {
-            cursor += sysPadGetRepeatBits(0x40) != 0;
-        }
+        if (!sysPadGetRepeatBits(0x10))
+            goto moveRotationDown;
+        cursor--;
+    wrapRotationCursor:
         if (cursor >= 3) {
             cursor = 0;
         } else if (cursor < 0) {
@@ -233,18 +234,21 @@ void dbgHitEditMenu(void)
             ++label;
         } while (i != 3);
         break;
+
+    moveRotationDown:
+        cursor += sysPadGetRepeatBits(0x40) != 0;
+        goto wrapRotationCursor;
     }
     case 8: {
-        s16 cursor = dbgModelMenuState.displayCursor;
+        s32 cursor = dbgModelMenuState.displayCursor;
         char labels[3][16] = { "TEXTURE", "WIRE", "GLOU" };
         char (*label)[16];
         s32 i, y;
 
-        if (sysPadGetRepeatBits(0x10)) {
-            cursor--;
-        } else {
-            cursor += sysPadGetRepeatBits(0x40) != 0;
-        }
+        if (!sysPadGetRepeatBits(0x10))
+            goto moveDisplayDown;
+        cursor--;
+    wrapDisplayCursor:
         if (cursor >= 3) {
             cursor = 0;
         } else if (cursor < 0) {
@@ -280,9 +284,13 @@ void dbgHitEditMenu(void)
             ++label;
         } while (i != 3);
         break;
+
+    moveDisplayDown:
+        cursor += sysPadGetRepeatBits(0x40) != 0;
+        goto wrapDisplayCursor;
     }
     case 7: {
-        s16 cursor = edit->menuCursor;
+        s32 cursor = edit->menuCursor;
         char labels[6][32] = { "mode_DRAW", "mode_ROT", "mode_LINE", "CONFIG", "SAVE", "EXIT" };
         char (*label)[32];
         s32 moved = 1;
@@ -531,13 +539,14 @@ void dbgHitEditMenu(void)
                         edit->drag.endpoint[1] = edit->selectedLine->p1->coords;
                     }
                 } else {
-                    evtHitEndpoints_t endpoints;
-                    evtInitFadeWork_t point;
-                    point.coords.xWord = edit->cursor.pos.vx;
-                    point.coords.zWord = edit->cursor.pos.vz;
-                    endpoints.p0 = edit->pendingPoint[0];
-                    endpoints.p1 = &point;
-                    dbgHitDrawLine(&endpoints, 0x800000FF);
+                    struct {
+                        evtInitFadeWork_t point;
+                        evtHitEndpoints_t endpoints;
+                    } preview;
+                    preview.point.coords = edit->cursor;
+                    preview.endpoints.p0 = edit->pendingPoint[0];
+                    preview.endpoints.p1 = &preview.point;
+                    dbgHitDrawLine(&preview.endpoints, 0x800000FF);
                 }
                 break;
             }
