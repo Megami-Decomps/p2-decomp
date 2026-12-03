@@ -534,20 +534,14 @@ s32 fldCheckDrawMapIcon(void)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 5 of 85 words differ: 5 words: sysGetConfig(7) branch sense inverted (gcc puts the swapped pair first); tried defaults+if and if/else; void per proto_fixes */
 void fldCheckTurnInput(void)
 {
+    s32 reverse = sysGetConfig(7);
     s32 left;
     s32 right;
 
-    if (sysGetConfig(7)) {
-        right = -1;
-        left = 1;
-    } else {
-        left = -1;
-        right = 1;
-    }
+    left = reverse == 0 ? -1 : 1;
+    right = reverse == 0 ? 1 : -1;
     if (fldPlayerTurnReq[0] == 2 || fldPlayerTurnReq[0] == -2) {
         return;
     }
@@ -555,24 +549,30 @@ void fldCheckTurnInput(void)
         if (!sysPadCheckHeld(256) && !sysPadCheckHeld(512)) {
             fldPlayerTurnHold[0] = 0;
         }
-    } else if (sysPadCheckHeld(256) && sysPadCheckHeld(512)) {
+        return;
+    }
+    if (sysPadCheckHeld(256) && sysPadCheckHeld(512)) {
         if (fldInitPlayerValueB.rot[1] < 2048) {
             fldPlayerTurnReq[0] = -2;
         } else {
             fldPlayerTurnReq[0] = 2;
         }
         fldPlayerTurnCount[0] = 0;
-    } else if (sysPadCheckHeld(256) && fldPlayerTurnReq[0] != right) {
+        return;
+    }
+    if (sysPadCheckHeld(256) && fldPlayerTurnReq[0] != right) {
         fldPlayerTurnReq[0] = right;
         fldPlayerTurnCount[0] = 6 - fldPlayerTurnCount[0];
-    } else if (sysPadCheckHeld(512) && fldPlayerTurnReq[0] != left) {
+        return;
+    }
+    if (sysPadCheckHeld(512)) {
+        if ((u32)left == (u32)fldPlayerTurnReq[0]) {
+            return;
+        }
         fldPlayerTurnReq[0] = left;
         fldPlayerTurnCount[0] = 6 - fldPlayerTurnCount[0];
     }
 }
-#else
-INCLUDE_ASM(fldCheckTurnInput);
-#endif
 
 INCLUDE_ASM(fldCheckMapBit);
 INCLUDE_ASM(fldUpdateTurnAngle);
