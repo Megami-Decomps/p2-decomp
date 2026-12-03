@@ -512,7 +512,7 @@ INCLUDE_ASM(menuResetFacilityPartyStatus);
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
 
 #ifdef NON_MATCHING
-/* 29 real diffs: initialization and draw cursors; 20 float relocations */
+/* 28 real diffs: initialization bound and first draw-loop cursor scheduling; 20 float relocations */
 void menuDrawPartyMoveStatus(void)
 {
     union {
@@ -544,8 +544,8 @@ drawEntry:
     }
     count = perPartyList.count;
     if (count != menuPartyStatusCount) {
-        posY = 36 * (5 - count) + 92;
         menuPartyStatusCount = count;
+        posY = 36 * (5 - count) + 92;
         if (count <= 0) {
             goto drawParty;
         }
