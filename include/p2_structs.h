@@ -5596,6 +5596,11 @@ typedef struct evtQuakeWork_tag {  /* casSlotZallocWork_t.pad_c */
     u8 pad_10[0x4];
 } evtQuakeWork_t;  /* 0x14, merged 5 */
 
+typedef struct casSlotSettings_tag {
+    s32 countWeightRow;
+    s32 symbolWeightRow;
+} casSlotSettings_t;
+
 typedef struct casSlotLoop_tag {  /* casSlotZallocWork_t.field_8 */
     u16 bonus;  /* 6 */
     u8 flag;
@@ -13104,14 +13109,10 @@ typedef struct bjFirstPlayer_tag {
 
 typedef struct casCoinMoveWork_tag {
     s32 flag;  /* 6 */
-    s32 move;  /* 12 */
-    u8 moveUnused[0x30];
-    s32 betPromptMove;  /* 12 */
-    u8 moveBUnused[0x30];
-    s32 countBoxMove;  /* 14 */
-    u8 moveCUnused[0x30];
-    s32 coinBoxMove;  /* 12 */
-    u8 moveDUnused[0x30];
+    menuMove_t move;
+    menuMove_t betPromptMove;
+    menuMove_t countBoxMove;
+    menuMove_t coinBoxMove;
 } casCoinMoveWork_t;  /* 0xd4 */
 
 typedef struct casSlotMainPtrK_tag {

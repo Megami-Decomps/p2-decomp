@@ -1,9 +1,15 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -18,6 +24,8 @@
 #include "lib/sceGum/sceGumScale.h"
 #include "lib/sceVfpu/sceVfpu.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -1357,7 +1365,288 @@ updateReels:
 INCLUDE_ASM(casSlotMainLoop);
 #endif
 
+#ifdef NON_MATCHING
+/* loop layout, scheduling, and saved-register allocation (462 positional words differ; 590 vs 588 words) */
+void casSlotMain(s32 a1)
+{
+    u32 *pictureFile;
+    u32 pictureSize;
+    s32 *picture;
+    s32 index;
+    casCoinMoveWork_t *move;
+    casCoinWork_t *coins;
+    pkrCoinCounter_t *bet, *win, *rate;
+    s32 delta, jackpot;
+    casSlotSettings_t *settings;
+    s32 table;
+    s32 baseCountWeightRow, countWeightRow;
+    s32 baseSymbolWeightRow, symbolWeightRow;
+    const u8 *weight;
+    u8 *lottery;
+    casSlotMainPtrR_t *reel;
+    casSlotMainPtrN_t *panel;
+    bngCallWork_t *call;
+    casSlotLoop_t *ring;
+    casSlotLoop_t *node;
+    casSlotZallocWork_t *meter;
+    casSlotMainPtrO_t *payout;
+    casSlotRollSpinWork_t *lamp;
+    u32 sound;
+
+    casSlotMainPtrR = sysMemZalloc(9 * sizeof(*casSlotMainPtrR));
+    casSlotMainPtrM = sysMemZalloc(9 * sizeof(*casSlotMainPtrM));
+    bngResultPanelFlag = sysMemZalloc(sizeof(*bngResultPanelFlag));
+    casSlotMainPtrN = sysMemZalloc(sizeof(*casSlotMainPtrN));
+    casSlotMainPtrL = sysMemZalloc(sizeof(*casSlotMainPtrL));
+    bngCallWork = sysMemZalloc(sizeof(*bngCallWork));
+    casSlotMainValueB = sysMemZalloc(8);
+    casSlotMainPtrO = sysMemZalloc(sizeof(*casSlotMainPtrO));
+    casSlotMainPtrJ = sysMemZalloc(12 * sizeof(*casSlotMainPtrJ));
+    casSlotZallocWork = sysMemZalloc(sizeof(*casSlotZallocWork));
+    casSlotMainPtrK = sysMemZalloc(sizeof(*casSlotMainPtrK));
+    casSlotSettings = sysMemZalloc(sizeof(*casSlotSettings));
+    casCoinWork = sysMemZalloc(sizeof(*casCoinWork));
+    casSlotMainPtrQ = sysMemZalloc(8 * sizeof(*casSlotMainPtrQ));
+    casSlotCountLottery = sysMemZalloc(256);
+    casSlotSymbolLottery = sysMemZalloc(256);
+    casSlotPatternLottery = sysMemZalloc(256);
+    casSlotMainPtrP = sysMemZalloc(sizeof(*casSlotMainPtrP));
+    bngCalledBalls = sysMemZalloc(sizeof(casSlotPayoutRates));
+    casCoinMoveWork = sysMemZalloc(sizeof(*casCoinMoveWork));
+
+    sysFlushStart();
+    sysReopenPack();
+    casResetScreen();
+    casLoadTextures();
+    for (picture = casSlotBuf; picture != casSlotBuf + 2; ++picture) {
+        if (*picture != 0) {
+            drawFreePicture(*picture);
+            *picture = 0;
+        }
+    }
+    fileLoadByIdWait(2007, &pictureFile, &pictureSize, 0, 0x79780);
+    picture = casSlotBuf;
+    for (index = 0; index < 2; ++index, ++picture) {
+        s32 slot = drawFindFreePictureSlot();
+        *picture = slot;
+        drawLoadPictureFile(pictureFile, slot, index);
+    }
+    fileFreeBuf(pictureFile);
+    casHelpInit(2, 10);
+    sndLoadCasinoBank(2);
+    sysFlushPendingFrames();
+    sysCallbackRemove(casSlotDrawCallback);
+    sysCallbackAdd(casSlotDrawCallback, 0);
+
+    j_memset(casCoinWork, 0, sizeof(*casCoinWork));
+    coins = casCoinWork;
+    move = casCoinMoveWork;
+    bet = &coins->entries[1];
+    win = &coins->entries[2];
+    rate = &coins->entries[3];
+    coins->entries[2].value = 0;
+    coins->entries[1].value = 0;
+    win->remain = 0;
+    bet->remain = 0;
+    win->shown = 0;
+    bet->shown = 0;
+    delta = sysGameWork.delta;
+    coins->entries[0].remain = 0;
+    coins->entries[0].shown = delta;
+    coins->entries[0].value = delta;
+    jackpot = sysGameWork.jackpot;
+    move->flag = 0;
+    coins->entries[3].value = jackpot;
+    rate->remain = 0;
+    rate->shown = jackpot;
+    menuMoveStart(&move->countBoxMove, -105, 0, 0, 0, 1, 12, 4);
+    menuMoveStart(&move->coinBoxMove, -110, 0, 0, 0, 1, 12, 4);
+    menuMoveStart(&move->move, -100, 0, 0, 0, 1, 12, 4);
+    menuMoveStart(&move->betPromptMove, -100, 0, 0, 0, 1, 12, 4);
+
+    settings = casSlotSettings;
+    j_memset(settings, 0, sizeof(*settings));
+    table = fldLocation.casTableNo;
+    if (table <= 0) {
+        fldLocation.casTableNo = 1;
+        table = 1;
+    } else if (table >= 9) {
+        fldLocation.casTableNo = 8;
+        table = 8;
+    }
+    baseCountWeightRow = casSlotTableSettings[table - 1];
+    if (table == 1 && (sysGameWork.flags[27] & 0x100000)) {
+        countWeightRow = 7;
+    } else {
+        countWeightRow = 0;
+        if (baseCountWeightRow >= 0) {
+            countWeightRow = baseCountWeightRow < 7 ? baseCountWeightRow : 7;
+        }
+    }
+    settings->countWeightRow = countWeightRow;
+    baseSymbolWeightRow = (datGetMemberLuck(1) - 1) / 20;
+    symbolWeightRow = 0;
+    if (baseSymbolWeightRow >= 0) {
+        symbolWeightRow = baseSymbolWeightRow < 4 ? baseSymbolWeightRow : 4;
+    }
+    settings->symbolWeightRow = symbolWeightRow;
+
+    lottery = casSlotCountLottery;
+    weight = &casSlotCountWeights[casSlotSettings->countWeightRow * 9];
+    index = 0;
+    do {
+        s32 count = *weight;
+        s32 value = index++;
+        if (count != 0) {
+            j_memset(lottery, value, count);
+            lottery += *weight;
+        }
+        ++weight;
+    } while (index != 9);
+    lottery = casSlotSymbolLottery;
+    weight = &casSlotSymbolWeights[casSlotSettings->symbolWeightRow * 8];
+    index = 0;
+    do {
+        s32 count = *weight;
+        if (count != 0) {
+            ++index;
+            j_memset(lottery, index, count);
+            lottery += *weight;
+        } else {
+            ++index;
+        }
+        ++weight;
+    } while (index < 8);
+    lottery = casSlotPatternLottery;
+    weight = casSlotPatternWeights;
+    for (index = 0; index < 4; ++index, ++weight) {
+        if (*weight != 0) {
+            j_memset(lottery, index, *weight);
+            lottery += *weight;
+        }
+    }
+
+    reel = casSlotMainPtrR;
+    for (index = 0; index < 9; ++index, ++reel) {
+        reel->pos = (sysRand() & 31) << 21;
+        reel->speed = 0;
+        reel->x = 175 + (index % 3) * 43;
+        reel->y = 110 + (index / 3) * 43;
+        reel->spinTimer = 0;
+        reel->stopDistance = 0;
+        reel->state = 0;
+    }
+    j_memset(casSlotMainPtrM, 0, 9 * sizeof(*casSlotMainPtrM));
+    j_memset(bngResultPanelFlag, 0, sizeof(*bngResultPanelFlag));
+    panel = casSlotMainPtrN;
+    coins = casCoinWork;
+    panel->count = -0x5A0000;
+    panel->spriteY = 0x800000;
+    panel->bannerSpeed = 0x120000;
+    panel->extraShown = 0;
+    panel->flag = 1;
+    panel->bannerState = 0;
+    panel->fadeState = 0;
+    panel->bounceDir = 0;
+    panel->dimAlpha = 0;
+    panel->spriteAlpha = 0;
+    if (coins->entries[0].value > 0 && *bngResultPanelFlag == 0) {
+        *bngResultPanelFlag = 1;
+    }
+    call = bngCallWork;
+    call->number = -1;
+    *casSlotMainPtrL = 0;
+    call->drawValue = 0;
+    call->flag = 0;
+    ring = casSlotMainPtrJ;
+    call->timer = 0;
+    call->owner = 0;
+    meter = casSlotZallocWork;
+    j_memset(ring, 0, 12 * sizeof(*ring));
+    node = ring;
+    index = 11;
+    do {
+        node->next = node + 1;
+        ++node;
+    } while (--index != 0);
+    node->next = ring;
+    meter->busy = 0;
+    meter->payoutState = 0;
+    meter->payoutStarted = 0;
+    meter->bonusLayout = 0;
+    meter->flag = 0;
+    meter->ringPos = &ring[8];
+    meter->state = 1;
+    meter->meterPos = 20;
+    meter->note = 0;
+    meter->quakeData = ring;
+    meter->quake = ring;
+    meter->payoutNode = NULL;
+    meter->count = 0;
+    meter->shakeY = 0;
+    meter->shakeTimer = 0;
+    meter->flags = 0;
+    meter->payoutTimer = 0;
+    meter->payoutY = 0;
+    meter->level = 0;
+    j_memcpy(bngCalledBalls, casSlotPayoutRates, sizeof(casSlotPayoutRates));
+    payout = casSlotMainPtrO;
+    payout->state = -1;
+    lamp = payout->lamps;
+    payout->bonusOffset = 0;
+    index = 10;
+    do {
+        lamp->frames = 30;
+        ++lamp;
+    } while (--index != 0);
+    casSlotState = 0;
+    sound = 0x5200;
+    casSlotMainLoopFlagE = 0;
+    drawFadeInBlack(64);
+    drawFadeWait();
+    casSlotMainLoop();
+    drawFadeOutBlack(64);
+    drawFadeWait();
+    for (; sound != 0x5211; ++sound) {
+        sndStopCasinoSe(sound);
+    }
+    sndFreeFieldBank();
+    casHelpFree();
+    casFreeTextures();
+
+    picture = casSlotBuf;
+    sysMemFree(casSlotMainPtrR);
+    sysMemFree(casSlotMainPtrM);
+    sysMemFree(bngResultPanelFlag);
+    sysMemFree(casSlotMainPtrN);
+    sysMemFree(casSlotMainPtrL);
+    sysMemFree(bngCallWork);
+    sysMemFree(casSlotMainValueB);
+    sysMemFree(casSlotMainPtrO);
+    sysMemFree(casSlotMainPtrJ);
+    sysMemFree(casSlotZallocWork);
+    sysMemFree(casSlotMainPtrK);
+    sysMemFree(casSlotSettings);
+    sysMemFree(casCoinWork);
+    sysMemFree(casSlotMainPtrQ);
+    sysMemFree(casSlotCountLottery);
+    sysMemFree(casSlotSymbolLottery);
+    sysMemFree(casSlotPatternLottery);
+    sysMemFree(casSlotMainPtrP);
+    sysMemFree(bngCalledBalls);
+    sysMemFree(casCoinMoveWork);
+    for (; picture != casSlotBuf + 2; ++picture) {
+        if (*picture != 0) {
+            drawFreePicture(*picture);
+            *picture = 0;
+        }
+    }
+    sysCallbackRemove(casSlotDrawCallback);
+}
+#else
 INCLUDE_ASM(casSlotMain);
+#endif
+
 INCLUDE_ASM(casHelpFree);
 INCLUDE_ASM(casHelpInit);
 
