@@ -1,15 +1,19 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
@@ -21,6 +25,88 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 #include "title/ttlMessageDraw.h"
+
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) s32 ttlTextListCountRange(const u8 *text, s16 first, s32 base, s32 count)
+{
+    s32 total = 0;
+    s16 code = first;
+
+    if (code != -1) {
+        do {
+            u8 hi = text[2];
+            u8 lo = text[3];
+
+            total += (u16)(code - base) < count;
+            code = (hi << 8) + lo;
+            text += 2;
+        } while (code != -1);
+    }
+    return total;
+}
+
+static inline __attribute__((always_inline)) void ttlTextListConvert(u8 *dest, const u8 *src, u8 hi, u8 lo, s32 base, s32 count)
+{
+    s16 code = (hi << 8) + lo;
+    s32 i = 0;
+
+    while (code != -1) {
+        if ((u16)(code - base) < count) {
+            s16 converted;
+
+            if (base == 0xE0) {
+                converted = code + 0x21;
+            } else if (code < 0x15E) {
+                converted = code + 0x61;
+            } else {
+                converted = code + 0x62;
+            }
+            dest[i] = converted >> 8;
+            dest[i + 1] = converted;
+        } else {
+            dest[i] = hi;
+            dest[i + 1] = lo;
+        }
+        hi = src[2];
+        lo = src[3];
+        i += 2;
+        src += 2;
+        code = (hi << 8) + lo;
+    }
+    dest[i] = hi;
+    dest[i + 1] = lo;
+}
+
+static inline __attribute__((always_inline)) void ttlTextListAddKey(const u8 *key)
+{
+    memcpy(ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.field_1c0].buf, key, sizeof(ttlMessageWork.ttlStrWork));
+    ttlMessageWork.field_1c0++;
+}
+
+static inline __attribute__((always_inline)) u32 ttlTextListFindPosition(const ttlTextListIndex_t *index, u16 key)
+{
+    u32 pos = 0;
+    s32 i = 0;
+
+    if (index[0].keyHi != 0) {
+        const ttlTextListIndex_t *entry = index;
+
+        do {
+            u16 first = ((u8)entry->keyHi << 8) | index[i].keyLo;
+
+            i++;
+            if (key >= first) {
+                pos = entry->textPos;
+                if (key == first) {
+                    break;
+                }
+            }
+            entry++;
+        } while (index[i].keyHi != 0);
+    }
+    return pos;
+}
+#endif
 
 static inline void ttlCopyMarkedText(char *dst, const char *src, s32 count, s32 marker)
 {
@@ -820,7 +906,173 @@ INCLUDE_ASM(ttlMessageDrawPrompts);
 #endif
 
 INCLUDE_ASM(ttlMessageFree);
+
+#ifdef NON_MATCHING
+/* Dynamic frame register allocation, split table symbols and parser block layout (691 words differ, 32 words shorter) */
+void ttlTextListBuild(void)
+{
+    s32 keySize = sizeof(ttlMessageWork.ttlStrWork);
+    u8 *key = __builtin_alloca(keySize);
+    u8 *converted = __builtin_alloca(keySize);
+    u8 *alternate = __builtin_alloca(keySize);
+    s32 length;
+    s32 count;
+    u8 hi, lo;
+    s16 first;
+    s32 pos;
+    u32 keyCode;
+    u8 *data;
+    const u8 *entry;
+    const u8 *query;
+    s32 endBytes;
+    s32 i;
+
+    ttlMessageWork.field_1c0 = 0;
+    memset(&ttlMessageWork.sysTaskCount, 0,
+           sizeof(ttlMessageWork.sysTaskCount) + sizeof(ttlMessageWork.sysTaskBuf)
+           + sizeof(ttlMessageWork.field_1c0) + sizeof(ttlMessageWork.ttlMessageCursorBlink)
+           + sizeof(ttlMessageWork.sysTaskWork));
+    memset(&ttlMessageWork.sysTaskWork, -1, sizeof(ttlMessageWork.sysTaskWork));
+    memset(key, -1, keySize);
+    memset(converted, -1, keySize);
+    memcpy(key, ttlMessageWork.ttlStrWork, keySize);
+    memcpy(ttlMessageWork.ttlStrWorkCopy, ttlMessageWork.ttlStrWork, keySize);
+    ttlTextListAddKey(key);
+
+    length = menuGetStrLen(key);
+    hi = key[0];
+    lo = key[1];
+    first = (hi << 8) + lo;
+    count = ttlTextListCountRange(key, first, 0x11F, 0x53);
+    if (count == length || count != 0) {
+        ttlTextListConvert(converted, key, hi, lo, 0x11F, 0x53);
+        ttlTextListAddKey(converted);
+    }
+    length = menuGetStrLen(key);
+    hi = key[0];
+    lo = key[1];
+    first = (hi << 8) + lo;
+    count = ttlTextListCountRange(key, first, 0xE0, 0x1A);
+    if (count == length || count != 0) {
+        ttlTextListConvert(converted, key, hi, lo, 0xE0, 0x1A);
+        ttlTextListAddKey(converted);
+        length = menuGetStrLen(key);
+        hi = key[0];
+        first = (hi << 8) + key[1];
+        count = ttlTextListCountRange(key, first, 0x11F, 0x53);
+        if (length == count || count != 0) {
+            memset(alternate, -1, keySize);
+            hi = key[0];
+            lo = key[1];
+            ttlTextListConvert(alternate, key, hi, lo, 0x11F, 0x53);
+            ttlTextListAddKey(alternate);
+            hi = key[0];
+        }
+        lo = key[1];
+    }
+
+    keyCode = (hi << 8) | lo;
+    if (ttlMessageWork.field_20 == 1) {
+        ttlMessageWork.textPos = ttlTextListFindPosition(ttlTextAltListBuf, keyCode);
+    } else {
+        ttlMessageWork.textPos = ttlTextListFindPosition(ttlTextListBuf, keyCode);
+    }
+    while ((u32)ttlMessageWork.textPos < (u32)ttlMessageWork.textSize) {
+        pos = ttlMessageWork.textPos;
+        data = ttlMessageWork.textData;
+        if (!(pos & 1) && data[pos] == 0 && data[pos + 1] == 0x57) {
+            goto readKey;
+        }
+        do {
+            pos = ttlMessageWork.textPos;
+            data = ttlMessageWork.textData;
+            if (!(pos & 1) && data[pos] == '\r' && data[pos + 1] == '\n') {
+                ttlMessageWork.textPos = pos + 2;
+                break;
+            }
+            ttlMessageWork.textPos = pos + 1;
+        } while (1);
+        continue;
+
+    readKey:
+        pos += 2;
+        ttlMessageWork.textPos = pos;
+        if (keyCode < ((data[pos] << 8) | data[pos + 1])) {
+            return;
+        }
+        memset(ttlEntryBuf, -1, sizeof(ttlEntryBuf));
+        data = ttlMessageWork.textData;
+        for (i = 0; i != sizeof(ttlEntryBuf); i++) {
+            pos = ttlMessageWork.textPos;
+            if (!(pos & 1) && data[pos] == '\r' && data[pos + 1] == '\n') {
+                ttlMessageWork.textPos = pos + 2;
+                break;
+            }
+            ttlEntryBuf[i] = data[pos];
+            ttlMessageWork.textPos++;
+        }
+        entry = ttlEntryBuf;
+        query = key;
+        endBytes = 0;
+        while (*entry == *query) {
+            if (*query == 0xFF) {
+                if (++endBytes == 2) {
+                    goto readResults;
+                }
+            } else {
+                endBytes = 0;
+            }
+            entry++;
+            query++;
+        }
+    }
+    return;
+
+readResults:
+    do {
+        s8 *result = ttlMessageWork.sysTaskWork.tasks[ttlMessageWork.field_1c0].buf;
+
+        pos = ttlMessageWork.textPos;
+        i = 0;
+        do {
+            data = ttlMessageWork.textData + pos;
+            if (pos & 1) {
+                result[i] = data[0];
+                pos = ttlMessageWork.textPos + 1;
+                ttlMessageWork.textPos = pos;
+            } else {
+                u8 byte = data[0];
+
+                if (byte == '\r' && data[1] == '\n') {
+                    ttlMessageWork.textPos = pos + 2;
+                    break;
+                }
+                result[i] = byte;
+                pos = ttlMessageWork.textPos + 1;
+                ttlMessageWork.textPos = pos;
+            }
+            i++;
+        } while (i != sizeof(ttlMessageWork.sysTaskWork.tasks[0].buf));
+        ttlMessageWork.field_1c0++;
+        if (ttlMessageWork.field_1c0 >= 512) {
+            return;
+        }
+        pos = ttlMessageWork.textPos;
+        if ((u32)pos >= (u32)ttlMessageWork.textSize) {
+            return;
+        }
+        data = ttlMessageWork.textData + pos;
+        if (data[0] == 0xFF && data[1] == 0xFF) {
+            return;
+        }
+        if (!(pos & 1) && data[0] == 0 && data[1] == 0x57) {
+            return;
+        }
+    } while (1);
+}
+#else
 INCLUDE_ASM(ttlTextListBuild);
+#endif
 
 #ifdef NON_MATCHING
 /* 611 of 602 words differ: nonmatch 611 of 602 words (20 reg-only), frame 336 vs retail 320; compiles against exported ttlMessageWork_t from Hex-Rays gotos, untuned (over 150 words, more than 30% off) */

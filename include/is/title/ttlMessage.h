@@ -24,14 +24,21 @@ s32 qstClearSlot(s32 a1);
 s32 *qstResetNpcState(s32 index);
 void *qstClearEntry(s32 index);
 extern u16 ttlMessageCharTable[28][6];
-extern char ttlTextListBuf[][8];
+typedef struct ttlTextListIndex_tag {
+    s8 keyHi;
+    u8 keyLo;
+    u16 reserved;
+    u32 textPos;
+} ttlTextListIndex_t;
+
+extern ttlTextListIndex_t ttlTextListBuf[70];
 extern u8 ttlTextListTable[559];
-extern char ttlTextAltListBuf[][8];
+extern ttlTextListIndex_t ttlTextAltListBuf[65];
 extern u8 ttlTextAltListTable[519];
 extern u16 ttlMessageTable;
 extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
-extern u8 ttlEntryBuf;
+extern u8 ttlEntryBuf[32];
 extern ttlMessageWork_t ttlMessageWork;
 extern s32 ttlBufTimer;
 extern s32 lit_InitMessageDraw_08c1316c;
