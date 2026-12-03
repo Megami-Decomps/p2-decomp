@@ -7,6 +7,7 @@
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
@@ -1352,7 +1353,326 @@ drawCmd_t *menuDrawLine(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7)
 INCLUDE_ASM(menuWinResetCursorRepeatProc);
 INCLUDE_ASM(menuWinResetCursorRepeat);
 INCLUDE_ASM(menuWinResetCursorRepeatProcB);
+
+#ifdef NON_MATCHING
+/* Block layout and register scheduling (638 words differ) */
+u32 ttlDrawLogo(menuWin_t *win, s32 style, u32 layer, s32 x, s32 y, s32 width,
+                s32 height, char *text, s32 textX, s32 textY, s32 opacity, s32 mode)
+{
+    s32 shade = (opacity * 229) / 100;
+    u32 lineAlpha = (u32)shade << 24;
+    u32 darkColors[4] = {
+        lineAlpha | 0x161616, lineAlpha | 0x1B1B1B,
+        lineAlpha | 0x06064A, lineAlpha | 0x070858
+    };
+    u32 darkEnd = lineAlpha | 1;
+    GuVertexCV16 quad[4];
+    u32 edgeLayer;
+    u32 tintLeft, tintRight;
+    s32 tintRows;
+
+    if (style == 2)
+        goto flatFill;
+    if (style == -1)
+        goto flatFill;
+    if (mode == 1)
+        goto flashFill;
+    if (mode == 0)
+        goto darkFill;
+    goto tintFill;
+
+flatFill:
+    {
+        s32 fillHeight = mode ? height - 2 : height;
+        s16 left = x;
+        s16 top = y;
+        s16 right = left + width;
+        s16 bottom = top + fillHeight;
+        u32 color = (u32)((opacity * 255) / 100) << 24;
+
+        quad[3].color = color;
+        quad[0].color = color;
+        quad[1].color = color;
+        quad[2].color = color;
+        quad[2].y = bottom;
+        quad[3].x = right;
+        quad[3].y = top;
+        quad[0].x = left;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = left;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = right;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer--, quad);
+        if (style == -1)
+            style = mode ? 0 : 3;
+
+        if (win->noBlink == 0 && fillHeight > 0) {
+            u32 *colors = ttlStepTable[style];
+            s32 intensity = win->blink + 20;
+            s32 i = 0;
+            u16 lineY = top;
+            do {
+                u32 rgb;
+                u32 red, green, blue;
+                if (i & 1)
+                    rgb = colors[1];
+                else
+                    rgb = colors[0];
+                i++;
+                menuLineRec[1].y = lineY;
+                menuLineRec[0].y = lineY;
+                menuLineRec[0].x = left;
+                menuLineRec[0].z = 0;
+                menuLineRec[1].x = right;
+                menuLineRec[1].z = 0;
+                green = (u32)(intensity * ((rgb >> 8) & 0xFF)) / 100;
+                red = (u32)(intensity * (rgb & 0xFF)) / 100;
+                blue = (u32)(intensity * ((rgb >> 16) & 0xFF)) / 100;
+                color = lineAlpha | (red | (green << 8) | (blue << 16));
+                menuLineRec[1].color = color;
+                menuLineRec[0].color = color;
+                drawCmdCreateLineG2(layer, menuLineRec);
+                lineY++;
+            } while (i != fillHeight);
+        }
+        goto drawEdges;
+    }
+
+darkFill:
+    {
+        if (height > 0) {
+            s32 i = 0;
+            s16 left = x;
+            s16 right = left + width;
+            u16 lineY = y;
+            do {
+                menuLineRec[0].color = darkColors[style * 2 + (i & 1)];
+                i++;
+                menuLineRec[1].y = lineY;
+                menuLineRec[0].x = left;
+                menuLineRec[0].y = lineY;
+                menuLineRec[0].z = 0;
+                menuLineRec[1].color = darkEnd;
+                menuLineRec[1].x = right;
+                menuLineRec[1].z = 0;
+                drawCmdCreateLineG2(layer, menuLineRec);
+                lineY++;
+            } while (i != height);
+        }
+        goto drawEdges;
+    }
+
+flashFill:
+    {
+        s16 top = y - 1;
+        s16 bottom = top + height;
+        s16 left = x;
+        s16 right = left + width;
+        u32 leftColor = ttlFlashColorTable[style * 2] | 0xB3000000;
+        u32 rightColor = ttlFlashColorTable[style * 2 + 1] | 0xB3000000;
+        quad[1].color = leftColor;
+        quad[3].color = rightColor;
+        quad[2].y = bottom;
+        quad[3].x = right;
+        quad[3].y = top;
+        quad[0].color = leftColor;
+        quad[2].color = rightColor;
+        quad[0].x = left;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = left;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = right;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer--, quad);
+    }
+
+tintFill:
+    tintRight = ttlTintColorTable[style][1] | 0x4C000000;
+    tintLeft = ttlTintColorTable[style][0] | 0x4C000000;
+    tintRows = height / 2;
+    if (tintRows > 0)
+        goto drawTintRows;
+
+drawEdges:
+    edgeLayer = layer - 1;
+    if (mode == 0) {
+        s16 left = x;
+        s16 right = left + width;
+        s16 top = (s16)y - 1;
+        s16 bottom;
+        u32 alpha = (u32)((opacity * 255) / 100) << 24;
+        u32 leftColor = alpha | ttlLogoPosTable[style][0];
+        u32 rightColor = alpha | ttlLogoPosTable[style][1];
+
+        menuLineRec[0].color = leftColor;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = top;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = top;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        bottom = (s16)y + height;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = bottom;
+        menuLineRec[1].y = bottom;
+        menuLineRec[0].color = leftColor;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        menuLineRec[1].color = leftColor;
+        menuLineRec[1].x = left - 1;
+        menuLineRec[0].x = left - 1;
+        menuLineRec[0].y = top;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].y = bottom + 1;
+        menuLineRec[1].z = 0;
+        menuLineRec[0].color = leftColor;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        menuLineRec[0].color = rightColor;
+        menuLineRec[0].y = top;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = bottom + 1;
+        menuLineRec[0].x = right;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+        edgeLayer = layer - 2;
+    } else if (style == 2) {
+        s16 left = x;
+        s16 right = left + width;
+        s16 top = (s16)y - 1;
+        s16 bottom;
+        u32 alpha = (u32)((opacity * 255) / 100) << 24;
+        u32 leftColor = alpha | ttlLogoPosTable[2][0];
+        u32 rightColor = alpha | ttlLogoPosTable[2][1];
+
+        menuLineRec[0].color = leftColor;
+        menuLineRec[1].x = right;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = top;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].y = top;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        bottom = (s16)y + height;
+        menuLineRec[0].color = leftColor;
+        menuLineRec[1].x = right;
+        menuLineRec[1].y = bottom - 2;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = bottom - 2;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        menuLineRec[1].color = leftColor;
+        menuLineRec[1].x = left;
+        menuLineRec[0].x = left;
+        menuLineRec[0].y = top;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].y = bottom - 1;
+        menuLineRec[1].z = 0;
+        menuLineRec[0].color = leftColor;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+
+        menuLineRec[0].color = rightColor;
+        menuLineRec[0].y = top;
+        menuLineRec[1].color = rightColor;
+        menuLineRec[1].x = right - 1;
+        menuLineRec[1].y = bottom - 1;
+        menuLineRec[0].x = right - 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(edgeLayer, menuLineRec);
+        edgeLayer = layer - 2;
+    }
+
+    if (text != NULL) {
+        u32 alpha = (u32)((opacity * 255) / 100) << 24;
+        if (mode != 0) {
+            u32 color = alpha | ttlColorTable[style];
+            if (height != 1800) {
+                fontDrawIconStr(text, x + textX, y + textY - 2, 14, 14,
+                                edgeLayer, color, -1, 255, 100, (height * 100) / 18);
+            } else {
+                fontDrawStr(text, x + textX, y + textY - 2, 14, 14,
+                            edgeLayer, color, -1, 24);
+            }
+        } else {
+            fontDrawStr(text, x + textX, y + textY, 14, 14,
+                        edgeLayer--, alpha | ttlLogoColors[style], -1, 255);
+        }
+    }
+
+    if (style == 2 && win->pressAnimOn != 0) {
+        u32 color = ((u32)((win->pressAnim * 255) / 100) << 24) | 0x27E072;
+        s16 left = x;
+        s16 right = left + width;
+        s16 top = y;
+        s16 bottom = top + height;
+        quad[3].color = color;
+        quad[2].y = bottom;
+        quad[3].x = right;
+        quad[3].y = top;
+        quad[0].color = color;
+        quad[1].color = color;
+        quad[2].color = color;
+        quad[0].x = left;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = left;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = right;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdAllocLayer(edgeLayer--, quad);
+    }
+    return edgeLayer;
+
+drawTintRows:
+    {
+        s32 i = 0;
+        s16 left = x;
+        s16 right = left + width;
+        u16 lineY = y - 1;
+        do {
+            menuLineRec[0].color = tintLeft;
+            i++;
+            menuLineRec[1].y = lineY;
+            menuLineRec[0].x = left;
+            menuLineRec[0].y = lineY;
+            menuLineRec[0].z = 0;
+            menuLineRec[1].color = tintRight;
+            menuLineRec[1].x = right;
+            menuLineRec[1].z = 0;
+            drawCmdCreateLineG2(layer, menuLineRec);
+            lineY += 2;
+        } while (i != tintRows);
+        goto drawEdges;
+    }
+}
+#else
 INCLUDE_ASM(ttlDrawLogo);
+#endif
+
 INCLUDE_ASM(ttlDrawLogoArg1);
 INCLUDE_ASM(ttlDrawLogoArg0);
 INCLUDE_ASM(btlCmdMenuDrawItemPanel);
