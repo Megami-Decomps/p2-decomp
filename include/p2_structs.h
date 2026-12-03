@@ -39444,7 +39444,13 @@ typedef struct qstMesHelpMessage_tag {
 #endif
 typedef struct fldQuestChunkTable_tag {
     s32 value;
-    u8 pad_4[0x4];
+    union {
+        u8 pad_4[4];
+        struct {
+            u16 chunkId;
+            u16 cmdParameter;
+        };
+    };
     s32 valueB;
     s32 valueC;
 } fldQuestChunkTable_t;  /* 0x10 */
@@ -42288,7 +42294,10 @@ typedef struct fldQuestObjRec_tag {
     s32 valueJ;  /* EP record is 0x11c: s32 at +0x14 compared with charaHead pos.y (EP cmbDrawCharas, dbgEditorMoveCharaLoad) */
 #endif
     s32 valueI;
-    u8 valueIUnused[0x100];
+    union {
+        u8 valueIUnused[0x100];
+        s16 script[0x80];
+    };
 } fldQuestObjRec_t;
 #ifndef P2_EP
 #endif

@@ -518,7 +518,7 @@ extern u8 qstSceneDrawItemListInitB[80];
 extern s32 qstSceneSeFuncTable[59];
 extern u8 qstSceneDrawPtrs[180];
 extern u8 qstDataOffsetTable[256];
-extern u8 fldPackHdrTable[8128];
+extern u32 fldPackHdrTable[0x857];
 extern s32 D_08D2E7E4[512];
 extern s32 qstPhaseCreateDirUpdateUnread;
 extern s32 qstPhaseCreateDirUpdateUnreadB;
