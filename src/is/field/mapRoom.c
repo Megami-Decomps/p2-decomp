@@ -11,7 +11,10 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcSummonGuards.h"
+#include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -36,6 +39,11 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s32 mapRotationMagnitude(s32 angle)
+{
+    return angle > -angle ? angle : -angle;
+}
 
 static inline __attribute__((always_inline)) void mapDrawModelUpdateNode(mapDrawModelWorkB_t *model, s32 *scale)
 {
@@ -2761,7 +2769,90 @@ void fldMdlStopMove(fldMdlStopRotWork_t *a1)
     }
 }
 
+#ifdef NON_MATCHING
+/* three divide/store groups are scheduled in a different order (15 words differ) */
+void mapModelStartRot(mapModelStartRotWork_t *model, s16 x, s16 y, s16 z,
+                      s32 frames, s32 mode, u8 *status)
+{
+    mapModelStartRotWorkB_t *slot;
+    s16 dz, dy, dx;
+    s32 distance, vx, vy, vz, step;
+    s16 currentX, currentZ, currentY;
+    s32 targetX, targetZ, targetY;
+    s16 *angles;
+
+    if (model->rotSlot == NULL)
+        goto allocate;
+    *model->rotSlot->status = 3;
+    slot = model->rotSlot;
+
+setup:
+    dx = x * 46603 >> 12;
+    dy = 4096;
+    if (y != 360)
+        dy = y * 46603 >> 12;
+    dz = z * 46603 >> 12;
+    if ((dz | (dy | dx)) == 0 && frames <= 0)
+        goto cancel;
+    slot->flagB = 0;
+    if (mode != 0)
+        slot->flagB = 1;
+    distance = evtInitObjPoolCalcB(mapRotationMagnitude(dx), mapRotationMagnitude(dy),
+                                   mapRotationMagnitude(dz));
+    slot->remain = distance * 4096;
+    angles = model->rotation;
+    currentX = model->rotX;
+    currentZ = angles[2];
+    currentY = angles[1];
+    targetX = dx + currentX;
+    targetY = dy + currentY;
+    targetZ = dz + currentZ;
+    slot->rotX = currentX * 4096;
+    slot->rotY = currentY * 4096;
+    slot->rotZ = currentZ * 4096;
+    slot->targetRotX = targetX;
+    slot->targetRotY = targetY;
+    slot->targetRotZ = targetZ;
+    slot->status = status;
+    vz = (dz * 4096) / frames;
+    step = slot->remain / frames;
+    vx = (dx * 4096) / frames;
+    vy = (dy * 4096) / frames;
+    slot->step = (u32)step << 1;
+    slot->speedX = (u32)vx << 1;
+    slot->speedY = (u32)vy << 1;
+    slot->speedZ = (u32)vz << 1;
+    *status = 2;
+    return;
+
+cancel:
+    slot->inUse = 0;
+    model->rotSlot = NULL;
+    *status = 3;
+    return;
+
+allocate:
+    {
+        mapModelStartRotWorkB_t *next = mapModelWorkPtr->rotations;
+        s32 remaining = 16;
+        do {
+            if (!next->inUse)
+                goto assign;
+            ++next;
+        } while (--remaining);
+        next = NULL;
+        goto attach;
+    assign:
+        next->inUse = 1;
+    attach:
+        slot = next;
+        model->rotSlot = next;
+        goto setup;
+    }
+}
+#else
 INCLUDE_ASM(mapModelStartRot);
+#endif
 
 void fldMdlStopRot(fldMdlStopRotWork_t *a1)
 {

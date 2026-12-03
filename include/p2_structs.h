@@ -16123,9 +16123,14 @@ typedef struct mapModelStartRotWorkB_tag {
 
 typedef struct mapModelStartRotWork_tag {
     u8 pad_0[0x10];
-    s16 rotX;  /* 2 */
-    s16 rotY;  /* 2 */
-    s16 rotZ;  /* 2 */
+    union {
+        struct {
+            s16 rotX;  /* 2 */
+            s16 rotY;  /* 2 */
+            s16 rotZ;  /* 2 */
+        };
+        s16 rotation[3];
+    };
     u8 pad_16[0x1e];
     mapModelStartRotWorkB_t * rotSlot;  /* 10 */
 } mapModelStartRotWork_t;  /* 0x38 */
@@ -41673,6 +41678,16 @@ typedef struct mapDrawModelWorkB_tag {
 #endif
     s32 parent;
 } mapDrawModelWorkB_t;  /* 0x3c */
+
+#ifndef P2_EP
+typedef struct mapModelWork_tag {
+    mapModel_t header;
+    mapDrawModelWorkB_t models[256];  /* 0x28 */
+    u32 primitiveCommands[256][20];  /* 0x3c28 */
+    mapModelAnimSlot_t moves[16];  /* 0x8c28 */
+    mapModelStartRotWorkB_t rotations[16];  /* 0x8f68 */
+} mapModelWork_t;  /* 0x92a8 */
+#endif
 #ifndef P2_EP
 #endif
 #ifndef P2_EP

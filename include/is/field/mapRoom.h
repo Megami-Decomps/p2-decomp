@@ -161,7 +161,7 @@ extern void *mapEmkData;
 extern s32 mapMarkerState;
 extern s32 mapCursorState;
 extern mapPrimCtx_t mapPrimCtx;
-extern u8 *mapModelWorkPtr;
+extern mapModelWork_t *mapModelWorkPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C127AC;
