@@ -5211,7 +5211,7 @@ typedef struct evtModelWork_tag {  /* IS ptr 8ca30b4 */
     s32 count;  /* 11 */
     POLY_G4 *newWork8CA30B4P4;  /* 89 */
     s32 value;  /* 1 */
-    newWork8CA30B4PC_t *newWork8CA30B4PC;  /* 3 */
+    s32 newWork8CA30B4PC;  /* frame increment */
     u8 pad_10[0x20];
     struct evtDrawModelWork_tag *poolRecs;  /* 63 */
 } evtModelWork_t;  /* 0x34 */
@@ -8434,15 +8434,34 @@ typedef struct evtDrawModelWorkE_tag {
     u16 bufB;
     u16 bufC;
     u8 pad_a[0x2];
-    u8 bufD;
-    u8 valueB;
-    u8 bufE;
-    u8 pad_f[0x1];
+    union {
+        u32 color;
+        struct {
+            u8 bufD;
+            u8 valueB;
+            u8 bufE;
+            u8 pad_f[0x1];
+        };
+    };
     s16 bufF;
     s16 bufG;
     s16 bufH;
     u8 pad_16[0x2];
 } evtDrawModelWorkE_t;  /* 0x18 */
+
+typedef struct evtDrawModelRing_tag {
+    s16 age;
+    s16 mode;
+    s16 height;
+    s16 phase;
+    union {
+        u32 color;
+        struct {
+            u8 r, g, b, colorPad;
+        };
+    };
+    SVECTOR pos;
+} evtDrawModelRing_t;  /* 0x14 */
 
 typedef struct evtDrawModelWork_tag {
     s32 flags;  /* 8 */
@@ -8456,13 +8475,11 @@ typedef struct evtDrawModelWork_tag {
     u8 pad_16[0xe];
     s32 posX;  /* 3 */
     s32 posY;  /* 2 */
-    u8 posZ;  /* 7 */
-    u8 pad_2d[0x3];
-    evtDrawModelWorkD_t buf[3];
-    u8 bufUnused[0x9c];
-    evtDrawModelWorkE_t bufB[4];
-    u8 bufBUnused[0xf4];
-} evtDrawModelWork_t;  /* 0x244 */
+    s32 posZ;  /* 0x2c */
+    evtDrawModelWorkD_t buf[16];  /* 0x30 */
+    evtDrawModelWorkE_t bufB[2];  /* 0xf0 */
+    evtDrawModelRing_t rings[2];  /* 0x120 */
+} evtDrawModelWork_t;  /* 0x148 */
 
 typedef struct evtMesCode_tag {
     u8 op;  /* 0x0 control code */
@@ -30802,6 +30819,11 @@ typedef struct btlEffectPolyScratch_tag {
 } btlEffectPolyScratch_t;  /* 0x144 */
 
 typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order shared by IS and EP */
+    struct {
+        u32 tag;
+        u32 texturePage;
+        MATRIX matrix;
+    } evtDrawModel;
     btlScratch_t btl;
     btlEffectGroundScratch_t effectGround;
     btlEffectPolyScratch_t effectPoly;

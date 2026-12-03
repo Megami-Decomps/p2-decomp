@@ -662,11 +662,11 @@ void DrawSync(u16 *rect, s32 a2, s32 a3, s32 a4, s32 a5)
 
 #ifdef NON_MATCHING
 /* 3 of 4 words differ: nonmatch: three adjacent stores (offsets 8, 0, 4) come out in a different order; tried source orders (8,0,4), (4,0,8), (0,8,4). Likely needs sw reorder idiom or a struct */
-void sndFadeOutNopFSet(u32 *a1, s32 a2, s32 a3, s32 a4)
+void sndFadeOutNopFSet(VECTOR *a1, s32 a2, s32 a3, s32 a4)
 {
-    a1[2] = a4;
-    *a1 = a2;
-    a1[1] = a3;
+    a1->vz = a4;
+    a1->vx = a2;
+    a1->vy = a3;
 }
 #else
 INCLUDE_ASM(sndFadeOutNopFSet);

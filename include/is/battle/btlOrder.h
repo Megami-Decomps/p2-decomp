@@ -133,7 +133,7 @@ void sndFadeOutNopD(void *a1, s32 a2);
 void sndFadeOutNopE(void);
 void sndFadeOutNopF(void);
 void DrawSync(u16 *rect, s32 a2, s32 a3, s32 a4, s32 a5);
-void sndFadeOutNopFSet(u32 *a1, s32 a2, s32 a3, s32 a4);
+void sndFadeOutNopFSet(VECTOR *a1, s32 a2, s32 a3, s32 a4);
 void setVector(SVECTOR *v, s16 x, s16 y, s16 z);
 s32 sndFadeOutRet0(void);
 s32 btlWaitOneFramePreRet0(s32 a1);

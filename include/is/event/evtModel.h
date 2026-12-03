@@ -10,11 +10,11 @@ s32 fldRollPerNum(void);
 void fldResetSpotlightIndex(void);
 void fldDrawSpotlight(void);
 void fldSpotlightSet(s32 index);
-s32 evtDrawModelProc(s32 a1, s32 a2, newWork8CA30B4PC_t *newWork8CA30B4PC);
+s32 evtDrawModelProc(s32 a1, s32 a2, s32 frameIncrement);
 s32 evtDrawModelProcB(s32 *);
 s32 evtDrawModelSet(s32);
 evtModelNode_t *evtDrawModelCalc(s16 id);
-void evtDrawModel(evtDrawModelWork_t *a1);
+s32 evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
 s32 evtModelPoolInit(evtModelPool_t *pool);
 s32 evtModelPoolInitProc(s32 *);
@@ -41,6 +41,6 @@ extern u8 fldSpotlightPool[8];
 extern u8 fldSpotlightNodes[280];
 extern u8 fldSpotlightPoolEnd[8];
 extern u8 fldSpotlightNodesEnd[280];
-extern s32 evtModelLineColors[6];
+extern GuVertexCV16 evtModelLineColors[2];
 
 #endif
