@@ -2,8 +2,6 @@
 #include "gte/gteRotMatrix.h"
 #include "lib/libm/libm.h"
 
-#ifdef NON_MATCHING
-/* 3 of 144 words differ: retest */
 void gteSinCos(s32 axis, s32 angle, MATRIX *m)
 {
     MATRIX rot;
@@ -60,12 +58,7 @@ void gteSinCos(s32 axis, s32 angle, MATRIX *m)
         }
     }
 }
-#else
-INCLUDE_ASM(gteSinCos);
-#endif
 
-#ifdef NON_MATCHING
-/* 1 of 449 words differ: retest */
 void gteRotMatrixOrder(s32 p0, s16 *p1, MATRIX *out)
 {
     MATRIX x, y, z, tmp;
@@ -221,9 +214,6 @@ void gteRotMatrixOrder(s32 p0, s16 *p1, MATRIX *out)
         break;
     }
 }
-#else
-INCLUDE_ASM(gteRotMatrixOrder);
-#endif
 
 u16 *RotMatrixZYX(s16 *p0, u16 *p1)
 {
