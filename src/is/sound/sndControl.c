@@ -23,6 +23,18 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 sndFadeKeyAvailable(s32 key)
+{
+    sndSeFade_t *scan = sndSeFadeList;
+
+    while (!scan->step || scan->note + (scan->bank << 8) != key) {
+        if (++scan == &sndSeFadeList[16]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static inline s32 sndFadeReadVoiceLevel(u32 voices, s32 *volume)
 {
     s32 bit = 0;
@@ -41,17 +53,6 @@ static inline s32 sndFadeReadVoiceLevel(u32 voices, s32 *volume)
     return *volume;
 }
 
-static inline s32 sndFadeHasKey(s32 key)
-{
-    sndSeFade_t *scan = sndSeFadeList;
-
-    do {
-        if (scan->step && key == scan->note + (scan->bank << 8)) {
-            return 1;
-        }
-    } while (++scan != &sndSeFadeList[16]);
-    return 0;
-}
 static inline sndSeFade_t *sndFadeFindFree(void)
 {
     sndSeFade_t *scan = sndSeFadeList;
@@ -716,7 +717,7 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 73 real diffs: scan end materialization, saved registers and scaling/exit scheduling */
+/* 65 words differ: shared scan end, voice-record base and register scheduling */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
     s32 key = (slot << 8) + note;
@@ -769,7 +770,7 @@ haveBank:
     if (!voices) {
         goto failed;
     }
-    if (sndFadeHasKey(key)) {
+    if (!sndFadeKeyAvailable(key)) {
         goto failed;
     }
     target = vol << 12 >> 7;
@@ -802,11 +803,12 @@ haveBank:
     }
     fade->target = target;
     scaledTarget = 0;
-    if (sysGetConfig(3)) {
-        if (target) {
-            scaledTarget = target * sysGetConfig(3) / 4;
+    if (sysGetConfig(3) != 0) {
+        if (target != 0) {
+            goto scaleTarget;
         }
     }
+targetReady:
     cur = fade->vol;
     fade->target = scaledTarget;
     fade->bank = slot;
@@ -825,6 +827,10 @@ rising:
     result = 1;
     fade->step = (scaledTarget - cur) / frames;
     goto done;
+
+scaleTarget:
+    scaledTarget = target * sysGetConfig(3) / 4;
+    goto targetReady;
 
 stopVoice:
     if (moved) {
