@@ -32,6 +32,67 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+typedef u16 fldMapFrameVertex_t[3];
+static inline __attribute__((always_inline)) s32 fldTransformLoadedPolys(fldMapObj_t *obj, fldDrawObjPrimsWork_t *prims)
+{
+    u16 *poly = (void *)prims->polys;
+    SVECTOR *verts = prims->verts;
+    s32 count = prims->timer;
+    s32 vertexCount = prims->frame;
+
+    while (count) {
+        cmbDrawRotPolyF3Work_t *header = (void *)poly;
+
+        switch (header->objFlags & 0xFD) {
+        case 0x20:
+            cmbTransformPolyF3(poly, verts, 1, obj);
+            poly += sizeof(cmbDrawRotPolyF3Work_t) / sizeof(*poly);
+            count--;
+            break;
+        case 0x24:
+            cmbTransformPolyFT3(poly, verts, 1, obj);
+            poly += sizeof(cmbDrawRotPolyFT3Work_t) / sizeof(*poly);
+            count--;
+            break;
+        case 0x28:
+            cmbTransformPolyF4(poly, verts, 1, obj);
+            poly += sizeof(cmbDrawRotPolyF4Work_t) / sizeof(*poly);
+            count--;
+            break;
+        case 0x2C:
+            cmbTransformPolyFT4(poly, verts, 1, obj);
+            poly += sizeof(cmbDrawRotPolyFT4Work_t) / sizeof(*poly);
+            count--;
+            break;
+        }
+    }
+    return vertexCount;
+}
+static inline __attribute__((always_inline)) void fldLoadCellObjTransform(fldMapObj_t *obj, const u16 *tile, s32 x, s32 z)
+{
+    obj->rot.vx = 0;
+    obj->rot.vy = (*tile >> 14) << 10;
+    obj->pos = x * 512;
+    obj->matrix.t[0] = obj->pos;
+    obj->matrix.t[1] = 0;
+    obj->posY = 0;
+    obj->matrix.t[2] = z;
+    obj->posZ = z;
+    obj->rot.vz = 0;
+    gteLoadRotMatrix(&obj->rot, &obj->matrix);
+}
+static inline __attribute__((always_inline)) void fldRotateMapObjOffset(SVECTOR *rot, VECTOR *pos)
+{
+    MATRIX m;
+
+    gteLoadRotMatrix(rot, &m);
+    m.t[0] = pos->vx;
+    m.t[1] = pos->vy;
+    m.t[2] = pos->vz;
+    /* ApplyMatrixLV reads only the three vector components, not VECTOR's pad. */
+    ApplyMatrixLV(&m, (VECTOR *)(void *)m.t, pos);
+}
+
 static inline __attribute__((always_inline)) void fldPlayerInputDirection(s32 dir)
 {
     s32 facing = (fldLocation.dir + dir) & 7;
@@ -1813,7 +1874,209 @@ INCLUDE_ASM(fldSetupFloor);
 #endif
 
 INCLUDE_ASM(fldTimerStart);
+
+#ifdef NON_MATCHING
+/* branch layout, register allocation, and literal-pool record offset (743 words differ; 746 vs 764 words) */
+void fldLoadMapObjs(fldMapObjPack_t *pack)
+{
+    fldMapObj_t *cellObjs = fldMapWork->cellObjs;
+    fldMapObjTransform_t *transforms = (void *)((u8 *)pack + pack->transformOffset);
+    fldDrawObjPrimsWork_t *prims;
+    fldMapFrameVertex_t *frame;
+    const u16 *tile;
+    s32 modelCount;
+    s32 groupCount;
+    s32 i;
+    s32 partIndex;
+    s32 anchorIndex;
+    s32 coordIndex;
+    s32 z;
+    s32 y;
+
+    gteSetProjectionPreNopUpdate(&pack->pointersResolved);
+    modelCount = pack->count;
+    prims = pack->prims;
+    fldLoadMapObjsUnread = modelCount;
+    i = 0;
+    groupCount = 0;
+    if (modelCount > 0) {
+        fldDrawObjPrimsWork_t *model = prims;
+        s32 isPart;
+
+        do {
+            isPart = model->flags < 0;
+            if (!isPart)
+                fldMapObjFlags[groupCount++] = i;
+            model++;
+            i++;
+        } while (i != modelCount);
+        if (isPart)
+            fldMapObjFlags[groupCount] = i | ~0x7F;
+        else
+            fldMapObjFlags[groupCount] = -1;
+    } else {
+        fldMapObjFlags[groupCount] = -1;
+    }
+
+    frame = (void *)fldMapWork->objFrameData;
+    tile = fldMapWork->setupFloorTiles;
+    partIndex = 0;
+    anchorIndex = 0;
+    coordIndex = 0;
+    z = 0;
+    for (y = 0; y < fldLocation.field_6; y++, z -= 512) {
+        s32 x;
+
+        for (x = 0; x < fldLocation.field_5; x++, tile++) {
+            u8 group = (u8)*tile;
+            u8 modelIndex = (u8)fldMapObjFlags[group];
+            fldMapObj_t *cell = &cellObjs[y * fldLocation.field_5 + x];
+            u8 endModel;
+            s32 nextModel;
+            s32 partCount;
+            s32 j;
+            s32 vertices;
+
+            if (modelIndex != 0xFF) {
+                s32 map;
+
+                cell->index = modelIndex;
+                cell->primKind = 0;
+                map = fldLocation.map;
+                if ((u32)(map - 0x27) < 2 || map == 0x2B) {
+                    if ((u32)(modelIndex - 0x4E) < 8 || modelIndex == 0x6F)
+                        cell->primKind = 2;
+                } else if ((u32)(map - 0x29) < 2 || map == 0x2C) {
+                    if ((u32)(modelIndex - 0x2E) < 3 || modelIndex == 0x39)
+                        cell->primKind = 2;
+                }
+                fldSetPrimPtrRetESet(prims, cell, cell->index);
+                fldLoadCellObjTransform(cell, tile, x, z);
+            } else {
+                cell->index = 0;
+                fldSetPrimPtrRetESet(prims, cell, 0);
+                cell->rot.vx = 0;
+                cell->rot.vz = 0;
+                cell->rot.vy = (*tile >> 14) << 10;
+                cell->pos = x * 512;
+                cell->posY = 0;
+                cell->posZ = z;
+                cell->matrix.t[0] = cell->pos;
+                cell->matrix.t[1] = 0;
+                cell->matrix.t[2] = z;
+                gteLoadRotMatrix(&cell->rot, &cell->matrix);
+            }
+            if (cell->rot.vy == 0xC00 || cell->rot.vy == 0x400)
+                SetRotMatrixY(0x800, &cell->matrix);
+
+            cell->frames = frame;
+            vertices = fldTransformLoadedPolys(cell, cell->prims);
+            cell->mapObjsIndex = -1;
+            cell->coord = &fldSprBuf;
+            cell->mapObjsBuf = 0;
+            endModel = (u8)fldMapObjFlags[(u8)*tile + 1];
+            frame = cell->frames;
+            frame += vertices;
+            nextModel = cell->index + 1;
+            if (endModel == 0xFF || endModel == nextModel) {
+                cell->objsIndex = -1;
+                continue;
+            }
+            cell->objsIndex = partIndex;
+            partCount = ((u8)fldMapObjFlags[(u8)*tile + 1] & 0x7F) - nextModel;
+            for (j = 0; j < partCount; j++, nextModel++) {
+                fldMapObj_t *part = &fldMapWork->objs[partIndex + j];
+                fldObjCalcMatrixWork_t *anchor;
+                fldMapObjTransform_t *transform;
+                VECTOR pos;
+                SVECTOR rot;
+                SVECTOR adjust;
+
+                part->index = (u8)nextModel;
+                fldSetPrimPtrRetESet(prims, part, part->index);
+                fldMapWork->objs[partIndex + j].primKind = 0;
+                fldObjCalcMatrix(&fldMapWork->objCoords[anchorIndex + j], &fldSprBuf.coord2,
+                                 &cell->position, &cell->rot);
+                part = &fldMapWork->objs[partIndex + j];
+                part->mapObjsIndex = anchorIndex + j;
+                transform = &transforms[(u32)prims[part->index].flags & 0x7FFFFFFF];
+                anchor = &fldMapWork->objCoords[anchorIndex + j];
+                part->transform.rot = transform->rot;
+                part->transform.pos = transform->pos;
+                part->ownCoord = &fldMapWork->mapObjsLoadMapObjsBuf[coordIndex + j];
+                if (part->localRot | part->localRotY | part->localRotZ) {
+                    pos = transform->pos;
+                    rot = fldLoadMapObjsValueD;
+                    fldObjCalcMatrix(part->ownCoord, &anchor->coord2, &pos, &rot);
+                } else {
+                    pos = fldLoadMapObjsValueE;
+                    rot = transform->rot;
+                    fldObjCalcMatrix(part->ownCoord, &anchor->coord2, &pos, &rot);
+                }
+                part = &fldMapWork->objs[partIndex + j];
+                part->coord = part->ownCoord;
+                if ((part->localRot & 0xFFF) == 0x800 ||
+                    (part->localRotY & 0xFFF) == 0x800 ||
+                    (part->localRotZ & 0xFFF) == 0x800) {
+                    VECTOR world;
+
+                    part->localRot &= 0xFFF;
+                    part->localRotY &= 0xFFF;
+                    part->localRotZ &= 0xFFF;
+                    part->flags = 1;
+                    adjust.vx = cell->rot.vx;
+                    adjust.vy = cell->rot.vy;
+                    adjust.vz = cell->rot.vz;
+                    fldRotateMapObjOffset(&adjust, &pos);
+                    world.vx = anchor->coord2.coord.t[0] + pos.vx;
+                    world.vy = anchor->coord2.coord.t[1] + pos.vy;
+                    world.vz = anchor->coord2.coord.t[2] + pos.vz;
+                    TransMatrix(&fldMapWork->objs[partIndex + j].matrix, &world);
+                } else {
+                    part->flags = 0;
+                    gteLoadRotMatrix(&rot, &part->matrix);
+                    if (cell->rot.vy == 0xC00 || cell->rot.vy == 0x400) {
+                        adjust.vx = 0;
+                        adjust.vy = 0x800;
+                        adjust.vz = 0;
+                        fldRotateMapObjOffset(&adjust, &pos);
+                    }
+                    TransMatrix(&fldMapWork->objs[partIndex + j].matrix, &pos);
+                    part = &fldMapWork->objs[partIndex + j];
+                    gteSetPrimBlendProc(&cell->matrix, &part->matrix, &part->matrix);
+                    part = &fldMapWork->objs[partIndex + j];
+                    part->rot = cell->rot;
+                    part->frames = frame;
+                    vertices = fldTransformLoadedPolys(part, part->prims);
+                    frame = part->frames;
+                    frame += vertices;
+                }
+                fldMapWork->objs[partIndex + j].objsIndex = partIndex + j + 1;
+            }
+            if (partCount > 0) {
+                partIndex += partCount;
+                anchorIndex += partCount;
+                coordIndex += partCount;
+            }
+            /* End the part chain. With no emitted parts, this is the prior record. */
+            i = sizeof(fldMapWork->cellObjs) / sizeof(*fldMapWork->cellObjs) + partIndex;
+            fldMapWork->allMapObjs[i - 1].objsIndex = -1;
+        }
+    }
+
+    fldMapMapObjWork.index = (u8)fldMapObjFlags[0];
+    fldSetPrimPtrRetESet(prims, &fldMapMapObjWork, fldMapMapObjWork.index);
+    fldMapMapObjWork.coord = &fldSprBuf;
+    fldMapMapObjWork.rot.vx = 0;
+    fldMapMapObjWork.rot.vy = 0;
+    fldMapMapObjWork.rot.vz = 0;
+    fldMapMapObjWork.mapObjsBuf = 0;
+    fldSetCameraFromPlayer();
+}
+#else
 INCLUDE_ASM(fldLoadMapObjs);
+#endif
+
 INCLUDE_ASM(fldChangeFloor);
 INCLUDE_ASM(cmbLoadExitRoomFloor);
 INCLUDE_ASM(fldLoadTexPage);

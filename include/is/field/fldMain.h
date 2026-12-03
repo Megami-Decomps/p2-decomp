@@ -99,7 +99,7 @@ s32 fldUpdatePlayerTile(s32 a1);
 void fldInitPlayer(s32 x, s32 y, s32 z);
 void fldSetupFloor(u32 a1);
 void fldTimerStart(s32 a1);
-s32 fldLoadMapObjs(u32 *a1);
+void fldLoadMapObjs(fldMapObjPack_t *pack);
 void fldChangeFloor(s32 down);
 void cmbLoadExitRoomFloor(void);
 void fldLoadTexPage(sysTim_t *a1, s32 a2);

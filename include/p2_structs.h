@@ -11336,6 +11336,19 @@ typedef struct fldDrawObjPrimsWork_tag {  /* fldMapObj_t.field_8 */
     s32 flags;
 } fldDrawObjPrimsWork_t;  /* 0x1c */
 
+typedef struct fldMapObjTransform_tag {
+    SVECTOR rot;
+    VECTOR pos;
+} fldMapObjTransform_t;  /* 0x18 */
+
+typedef struct fldMapObjPack_tag {
+    u32 transformOffset;
+    u32 field_4;
+    u32 pointersResolved;
+    s32 count;
+    fldDrawObjPrimsWork_t prims[];
+} fldMapObjPack_t;
+
 typedef struct fldMapObj_tag {  /* element of fldMapWork_t at 0x3868 */
     s32 mapObjsBuf;  /* 2 */
     fldObjCalcMatrixWork_t *coord;  /* fldLoadMapObjs copies ownCoord here */
@@ -11343,23 +11356,33 @@ typedef struct fldMapObj_tag {  /* element of fldMapWork_t at 0x3868 */
     u8 pad_c[0x4];
     MATRIX matrix;
     SVECTOR rot;
-    s32 pos;  /* 4 */
-    s32 posY;  /* 4 */
-    s32 posZ;  /* 4 */
-    u8 pad_44[0x4];
+    union {
+        VECTOR position;
+        struct {
+            s32 pos;
+            s32 posY;
+            s32 posZ;
+            u8 pad_44[0x4];
+        };
+    };
     u8 index;  /* 14 */
     u8 primKind;  /* 6 */
     u8 pad_4a[0x2];
     void * frames;  /* 2 */
     s32 flags;  /* 1 */
-    u16 localRot;  /* 8 */
-    u16 localRotY;  /* 8 */
-    u16 localRotZ;  /* 8 */
-    u8 pad_5a[0x2];
-    s32 localPos;  /* 2 */
-    s32 localPosY;  /* 3 */
-    s32 localPosZ;  /* 4 */
-    u8 pad_68[0x4];
+    union {
+        fldMapObjTransform_t transform;
+        struct {
+            u16 localRot;
+            u16 localRotY;
+            u16 localRotZ;
+            u8 pad_5a[0x2];
+            s32 localPos;
+            s32 localPosY;
+            s32 localPosZ;
+            u8 pad_68[0x4];
+        };
+    };
     u16 objsIndex;  /* 4 */
     u16 mapObjsIndex;  /* 2 */
     fldObjCalcMatrixWork_t *ownCoord;
@@ -11377,11 +11400,19 @@ typedef struct fldMapWork_tag {    /* fldMapWork; allocated 0x9a00, 0xd5c30 or t
     u8 unused[0x2000];
     u8 primBuf[0x1fa8];
     u16 sceneCount[44];
-    u8 setupFloorBuf[0x1200];
+    union {
+        u8 setupFloorBuf[0x1200];
+        u16 setupFloorTiles[0x900];
+    };
     u16 cells[0x2400];              /* x + y * fldMapCellWidth */
     u8 objFrameData[0x41eb0];
-    fldMapObj_t cellObjs[3072];     /* x + y * width */
-    fldMapObj_t objs[256];
+    union {
+        struct {
+            fldMapObj_t cellObjs[3072]; /* x + y * width */
+            fldMapObj_t objs[256];
+        };
+        fldMapObj_t allMapObjs[3328];
+    };
     fldObjCalcMatrixWork_t objCoords[128];
     fldObjCalcMatrixWork_t mapObjsLoadMapObjsBuf[256];
     u8 mem[0x15000];             /* evtMesInit */
