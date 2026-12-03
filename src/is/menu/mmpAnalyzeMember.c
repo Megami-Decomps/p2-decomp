@@ -2964,13 +2964,12 @@ INCLUDE_DATA(lit_F240_08c1210c);
 INCLUDE_DATA(lit_InitDrawFacilitySelect_08c12110);
 
 #ifdef NON_MATCHING
-/* Selected-spot control flow, register scheduling and external float pool differ (1227 positional words off, 1334 vs 1362 words). */
+/* 1154 real positional diffs: marker/hint control flow, register scheduling and float pool layout */
 void mmpDrawFacilitySelect(void)
 {
     mmpFacilityQuad_t mapQuad;
-    f32 x, y, w, h;
-    f32 hintX;
-    f32 resetY;
+    f32 resetY, y, x, hintX;
+    f32 w, h;
     s32 pic, i, district, specialSpot, selectedSpot, selectedX, selectedY;
     s32 nameLayer, frame, length, animation, phase;
     u32 color;
@@ -2989,18 +2988,18 @@ void mmpDrawFacilitySelect(void)
     pic = mmpLoadWork.count[0][0];
     w = drawGetPictureWidth(pic);
     h = drawGetPictureHeight(pic);
+    memset(&mapQuad.pos[0][2], 0, sizeof(f32));
+    memset(&mapQuad.pos[1][2], 0, sizeof(f32));
+    memset(&mapQuad.pos[2][2], 0, sizeof(f32));
+    memset(&mapQuad.pos[3][2], 0, sizeof(f32));
     mapQuad.pos[0][0] = 0.0f;
-    mapQuad.pos[0][1] = 0.0f;
-    mapQuad.pos[0][2] = 0.0f;
     mapQuad.pos[1][0] = 480.0f;
-    mapQuad.pos[1][1] = 0.0f;
-    mapQuad.pos[1][2] = 0.0f;
     mapQuad.pos[2][0] = 0.0f;
+    mapQuad.pos[0][1] = 0.0f;
+    mapQuad.pos[1][1] = 0.0f;
     mapQuad.pos[2][1] = 272.0f;
-    mapQuad.pos[2][2] = 0.0f;
     mapQuad.pos[3][0] = 480.0f;
     mapQuad.pos[3][1] = 272.0f;
-    mapQuad.pos[3][2] = 0.0f;
     drawCmdCreateSpriteScaled(pic, 0x32, -1, mapQuad.flat, w, h, 0.0f, 0.0f);
     if (mmpModeState == 13) {
         menuDrawHelpBarPlain(&mmpFacilityPromptLayout, 0, 0, mmpFacilityPromptText);
@@ -3010,7 +3009,10 @@ void mmpDrawFacilitySelect(void)
         char *titles[6];
 
         memcpy(titles, mmpDrawFacilitySelectValueD, sizeof(titles));
-        district = fldLocation.dbgMmpValue < 6 ? fldLocation.dbgMmpValue : 0;
+        district = fldLocation.dbgMmpValue;
+        if (district >= 6) {
+            district = 0;
+        }
         menuDrawHelpBarPlain(mmpFacilityListLayout, 0, 0, titles[district]);
         drawButtonPrompt(0x14, 287, 6, 3);
         drawButtonPrompt(0x14, 335, 6, 2);
@@ -3018,15 +3020,15 @@ void mmpDrawFacilitySelect(void)
         drawButtonPrompt(0x14, 431, 6, 4);
     }
 
-    y = mmpInitSpotsValueK.y + 16;
     x = mmpInitSpotsValueK.x + 48;
+    y = mmpInitSpotsValueK.y + 16;
     color = mmpDrawFacilitySelectCalc() != 0 ? 0xFFCE5490 : 0xFFFFA356;
     drawScaleScreenPos(&x, &y);
-    drawCmdCreateSprite(0x94, 0x28, color, mmpDrawFacilitySelectCountB[1] * 16, 0.0f, 16.0f, 16.0f, x + 6.0f, y - 16.0f);
+    drawCmdCreateSprite(0x94, 0x28, color, mmpLoadWork.facilitySelectCounts[0] * 16, 0.0f, 16.0f, 16.0f, x + 6.0f, y - 16.0f);
     drawCmdCreateSprite(0x95, 0x29, 0x80FFFFFF, 0.0f, 0.0f, 14.0f, 5.0f, x + 6.0f, y - 3.0f);
     if ((D_08CEC864 == 0 && (sysTaskFrameCount & 1) == 0) || (sysTaskFrameCount & 3) == 0) {
-        if (++mmpDrawFacilitySelectCountB[1] >= 6) {
-            mmpDrawFacilitySelectCountB[1] = 0;
+        if (++mmpLoadWork.facilitySelectCounts[0] >= 6) {
+            mmpLoadWork.facilitySelectCounts[0] = 0;
         }
     }
 
@@ -3264,33 +3266,33 @@ void mmpDrawFacilitySelect(void)
     }
 
     if (D_08CEC7F4[0] != 0) {
-        y = mmpSpotSprite_0.y0 + 16.0f;
-        x = mmpSpotSprite_0.x0 + 48.0f;
+        f32 drawY = mmpLoadWork.spotSprites[0].y0 + 16.0f;
+        f32 drawX = mmpLoadWork.spotSprites[0].x0 + 48.0f;
         w = drawGetPictureWidth(mmpLoadWork.count[1][0]);
         h = drawGetPictureHeight(mmpLoadWork.count[1][0]);
-        drawCmdCreateSprite(mmpLoadWork.count[1][0], 0x31, -1, 0.0f, 0.0f, w, h, x, y);
+        drawCmdCreateSprite(mmpLoadWork.count[1][0], 0x31, -1, 0.0f, 0.0f, w, h, drawX, drawY);
     }
     if (D_08CEC7F4[1] != 0) {
-        y = mmpSpotSprite_1.y0 + 16.0f;
-        x = mmpSpotSprite_1.x0 + 48.0f;
+        f32 drawY = mmpLoadWork.spotSprites[1].y0 + 16.0f;
+        f32 drawX = mmpLoadWork.spotSprites[1].x0 + 48.0f;
         w = drawGetPictureWidth(mmpLoadWork.count[2][0]);
         h = drawGetPictureHeight(mmpLoadWork.count[2][0]);
-        drawCmdCreateSprite(mmpLoadWork.count[2][0], 0x32, -1, 0.0f, 0.0f, w, h, x, y);
+        drawCmdCreateSprite(mmpLoadWork.count[2][0], 0x32, -1, 0.0f, 0.0f, w, h, drawX, drawY);
     }
     if (D_08CEC7F4[2] != 0) {
-        y = mmpSpotSprite_2.y0 + 16.0f;
-        x = mmpSpotSprite_2.x0 + 48.0f;
+        f32 drawY = mmpLoadWork.spotSprites[2].y0 + 16.0f;
+        f32 drawX = mmpLoadWork.spotSprites[2].x0 + 48.0f;
         w = drawGetPictureWidth(mmpLoadWork.count[3][0]);
         h = drawGetPictureHeight(mmpLoadWork.count[3][0]);
-        drawCmdCreateSprite(mmpLoadWork.count[3][0], 0x32, -1, 0.0f, 0.0f, w, h, x, y);
+        drawCmdCreateSprite(mmpLoadWork.count[3][0], 0x32, -1, 0.0f, 0.0f, w, h, drawX, drawY);
     }
     if (D_08CEC7F4[3] != 0) {
         const s32 *picture = &mmpLoadWork.count[4][sysTaskFrameCount & 3];
-        y = mmpSpotSprite_3.y0 + 16.0f;
-        x = mmpSpotSprite_3.x0 + 48.0f;
+        f32 drawY = mmpLoadWork.spotSprites[3].y0 + 16.0f;
+        f32 drawX = mmpLoadWork.spotSprites[3].x0 + 48.0f;
         w = drawGetPictureWidth(*picture);
         h = drawGetPictureHeight(*picture);
-        drawCmdCreateSprite(*picture, 0x32, -1, 0.0f, 0.0f, w, h, x, y);
+        drawCmdCreateSprite(*picture, 0x32, -1, 0.0f, 0.0f, w, h, drawX, drawY);
     }
 }
 #else
