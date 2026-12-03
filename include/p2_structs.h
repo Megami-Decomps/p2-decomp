@@ -206,8 +206,8 @@ typedef struct datGetEnemyRecWork_tag {
     u8 pad_17;
     u16 exp;
     u16 money;
-    s16 id;
-    u8 pad_1e[0x2];
+    s16 id;  /* first item */
+    s16 itemB;
 } datGetEnemyRecWork_t;  /* 0x20 */
 #ifndef P2_EP
 #endif
@@ -4830,7 +4830,7 @@ typedef struct btlAnalyzeOpenItemPageWork_tag {
     u8 pad_0[0x4];
     u8 flags;
     u8 pad_5[0x3];
-    s32 value;
+    char *value;
     u8 pad_c[0x10];
 } btlAnalyzeOpenItemPageWork_t;  /* 0x1c */
 
@@ -4872,7 +4872,14 @@ typedef struct btlAnalyzeWork_tag {  /* IS ptr 8e8cdc8 / 8f2f2d4 */
     s32 analyzeOpenDescValueC;  /* 1 */
     u8 pad_6e8[0xc];
     s32 flags5;  /* 2 */
-} btlAnalyzeWork_t;  /* 0x6f8 */
+    u8 pad_6f8[0x54];
+    union {
+        u16 glyphs[32];
+        char text[64];
+    } itemNames[2];
+    u32 itemPage[0x14];
+    btlAnalyzeOpenItemPageWork_t itemRows[2];
+} btlAnalyzeWork_t;  /* through item rows at 0x854 */
 
 typedef struct btlDrawPopupDigitsWork_tag {  /* btlEffectWork_t.field_40 */
     s32 value;  /* 4 */

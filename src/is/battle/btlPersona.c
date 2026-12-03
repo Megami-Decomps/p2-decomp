@@ -9,14 +9,19 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "title/ttlScreen.h"
@@ -134,7 +139,82 @@ INCLUDE_ASM(btlAnalyzeShowInfo);
 INCLUDE_ASM(btlAnalyzeOpenSkillPage);
 INCLUDE_ASM(btlAnalyzeOpenStatsPage);
 INCLUDE_ASM(btlAnalyzeOpenDescPage);
+
+#ifdef NON_MATCHING
+/* loop induction, cold label placement, and register allocation (102 words differ) */
+void btlAnalyzeOpenItemPage(u8 unit)
+{
+    char *labels[2];
+    s32 revealed[2];
+    s32 items[2];
+    btlAnalyzeOpenItemPageWork_t *row = btlAnalyzeWork->itemRows;
+    btlPartyRec_t *record = btlGetUnitRec((s8)frmUnitWork->unit[unit].index);
+    s32 id = record->gameRec.id;
+    s32 demon = id & 0x1FF;
+    s32 valid = demon < 224;
+    s32 i;
+    const s32 *known;
+
+    revealed[0] = valid ? sysGameWork.demonAnalyzed[demon] & 4 : 0;
+    revealed[1] = valid ? sysGameWork.demonAnalyzed[demon] & 8 : 0;
+    {
+        s32 first = datGetEnemyRec(id & 0xFFF)->id;
+        id = (u16)record->gameRec.id;
+        items[0] = first;
+        items[1] = datGetEnemyRec(id & 0xFFF)->itemB;
+    }
+    if (items[0] + items[1] == 0) {
+        demon = record->gameRec.id & 0x1FF;
+        revealed[0] = revealed[1] = demon < 224 ? sysGameWork.demonAnalyzed[demon] & 2 : 0;
+    }
+
+    i = 0;
+    known = revealed;
+    do {
+        s32 item = items[i];
+        s16 label;
+        s16 itemId;
+        btlAnalyzeWork_t *work;
+        char *name;
+
+        if (__builtin_expect(*known == 0, 0)) {
+            goto hidden;
+        }
+        label = 0x51;
+        itemId = item;
+        if (item == 0) {
+            goto getLabel;
+        }
+        work = btlAnalyzeWork;
+        name = datGetItemTypeMesName(itemId);
+        datCopyMes(work->itemNames[i].glyphs, name);
+        work = btlAnalyzeWork;
+        name = datGetItemMesName(itemId);
+        datAppendMesSpace(work->itemNames[i].text, name);
+        labels[i] = btlAnalyzeWork->itemNames[i].text;
+    updateRow:
+        row->flags |= 5;
+        row->value = labels[i];
+        row++;
+        i++;
+        continue;
+    hidden:
+        label = 0x3C;
+        if (item != 0 || !revealed[1 - i]) {
+            goto getLabel;
+        }
+        labels[i] = btlGetMemberListName(0x51);
+        goto updateRow;
+    getLabel:
+        labels[i] = btlGetMemberListName(label);
+        goto updateRow;
+    } while (++known != revealed + 2);
+    btlLinkTextWork(btlAnalyzeWork->itemPage);
+}
+#else
 INCLUDE_ASM(btlAnalyzeOpenItemPage);
+#endif
+
 INCLUDE_ASM(btlPersonaViewInitLayout);
 INCLUDE_ASM(btlPersonaViewShowInfo);
 INCLUDE_ASM(btlPersonaViewSetSpCost);
