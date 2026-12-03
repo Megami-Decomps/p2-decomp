@@ -7,6 +7,7 @@ the shape, and a function that shows it.
 | mnemonic | shape | example |
 |-|-|-|
 | seh | An s16 parameter is sign extended (seh) in the function that takes it. A pass-through wrapper whose asm has no seh takes s32. | btlShowMesWaitCb |
+| lw before a callee's seh | A callee can narrow a word argument for a nested call. Check the direct caller: a script wrapper forwarding a full word (`lw`, not `lh`) needs a word parameter even when the callee uses `seh` before forwarding the narrowed value. | fldCmd_CHARATOUMEI_t1 |
 | seh after lhu in dispatch | A `switch ((s16)member)` on a shared `u16` field emitted the retail `seh` before the first case tests; switching on the member as unsigned gave `andi 0xffff` instead. | bjDrawBetPanel |
 | sll, addu | Offset table: `(T *)((char *)tbl + tbl[i])`; adding to a `T *` other than char scales the offset (extra sll). | btlGetBossMes |
 | lw off(reg) | `tbl[id + k]`: the constant index folds into the load offset (k = offset / 4, negative allowed). | btlGetMenuMes |

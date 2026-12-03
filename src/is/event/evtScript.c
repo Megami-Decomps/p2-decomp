@@ -1902,15 +1902,10 @@ void fldCmd_BUKIPARG(u32 *a1, u8 *a2)
   *a2 = 3;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 3 words differ: nonmatch: asm loads a0 with lh 0(a0) (s16 first member) and a1 with lw 4(a0) (s32); u32 *a1 gives lw. Need a param struct with s16 at 0 and s32 at 4 (not in header) */
 void fldCmd_CHARATOUMEI_t1(u32 *a1)
 {
     btlEcmCmdCharatoumei(*a1, a1[1]);
 }
-#else
-INCLUDE_ASM(fldCmd_CHARATOUMEI_t1);
-#endif
 
 INCLUDE_ASM(fldCmd_EVENT_t1);
 INCLUDE_ASM(fldCmd_FADESET_t1);

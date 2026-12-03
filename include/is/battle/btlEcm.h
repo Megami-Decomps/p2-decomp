@@ -60,7 +60,7 @@ u32 btlEcmCmdCamera(s32 dir, s32 frames, s32 ctx);
 s32 btlEcmCmdCenter(s32 x, s32 y, s32 z, s32 frames, s32 ctx);
 s32 btlEcmCmdScr(s32 x, s32 y, s32 z, s32 frames, s32 ctx);
 s32 btlEcmCheckCameraBusy(void *args);
-sprObj_t *btlEcmCmdCharatoumei(s16 a1, s32 a2);
+sprObj_t *btlEcmCmdCharatoumei(s32 a1, s32 a2);
 void btlEcmClearVars(void);
 void btlEcmCmdBukiparg(s32 a1);
 void **btlEcmCmdBankload(s16 a1, s32 a2);
