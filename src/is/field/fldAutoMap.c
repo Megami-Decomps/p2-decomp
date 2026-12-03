@@ -206,7 +206,17 @@ void menuSetWinMode(s32 a1, s32 a2)
 }
 
 INCLUDE_ASM(fldSelectFloorStepProc);
+INCLUDE_DATA(lit_F120_08c12bdc);
+INCLUDE_DATA(lit_F8_08c12be0);
+INCLUDE_DATA(lit_F459_08c12be4);
+INCLUDE_DATA(lit_F33_08c12be8);
+INCLUDE_DATA(lit_F16_08c12bec);
+INCLUDE_DATA(lit_F455_08c12bf0);
+INCLUDE_DATA(lit_F42_08c12bf4);
+
 INCLUDE_ASM(menuDrawAreaFloor);
+
+INCLUDE_DATA(lit_F16_08c12bf8);
 
 #ifdef NON_MATCHING
 /* 62 of 122 words differ: retail has the mark sprite call twice (122 words: after the 160 sprite and on the other paths, f20/f21 converted per path); one shared call gives 94 words, explicit duplicate calls give 107-136 with f22 or tails CSE'd. menuWinModes.markShown is the flag word at +0x18 (placeholder array) */
@@ -229,11 +239,15 @@ void menuDrawAreaMark(s32 index, s32 x, s32 y, s32 tex)
 INCLUDE_ASM(menuDrawAreaMark);
 #endif
 
+INCLUDE_DATA(lit_F12_08c12bfc);
+
 INCLUDE_ASM(menuDrawAreaMapIcon);
 INCLUDE_ASM(mapGetTileAttr);
 INCLUDE_ASM(menuClearWinModes);
 INCLUDE_ASM(func_089A3944);
 INCLUDE_ASM(func_089A3980);
+
+INCLUDE_DATA(lit_F14_08c12c00);
 
 #ifdef NON_MATCHING
 /* 7 of 112 words differ: 7 off: 4 are the 14.0f literal reloc (.rodata.cst4 vs lit_F14_08c12c00, needs data unit), 3 v0/v1 swap in 16*(a2-1); (a2-1)*16 same */
@@ -324,6 +338,8 @@ s32 fldGetMapDrawPaused(void)
 
 INCLUDE_ASM(fldSelectFloorInput);
 INCLUDE_ASM(fldTriggerMapFree);
+INCLUDE_DATA(lit_InitFuncIs089a43d0_08c00cbc);
+
 INCLUDE_ASM(fldDebugMoveCursor);
 
 void fldSetEditPosMode(s32 a1)
@@ -343,10 +359,16 @@ s32 *qstGetEditPos(void)
     return &qstEditPos;
 }
 
+INCLUDE_DATA(fldCursorDrawMode);
+INCLUDE_DATA(menuResetWinModesCountB);
+
 void fldSetCursorDrawMode(s32 a1)
 {
     fldCursorDrawMode = a1;
 }
+
+INCLUDE_DATA(lit_F8_08c12c04);
+INCLUDE_DATA(lit_F12_08c12c08);
 
 INCLUDE_ASM(qstDrawInfoPanelDraw);
 INCLUDE_ASM(qstSetMapCursor);
@@ -374,13 +396,15 @@ INCLUDE_ASM(qstGetPos_0);
 INCLUDE_ASM(qstStartAutoMap);
 INCLUDE_ASM(fldExitMap);
 INCLUDE_ASM(qstGetDebugWarpPos);
+INCLUDE_DATA(lit_JtblFuncIs089a4bb0_08c00ccc);
+
 INCLUDE_ASM(qstGetDebugWarpPosRun);
+INCLUDE_DATA(lit_F15_08c12c0c);
+
 INCLUDE_ASM(fldWaitDebugWarpDraw);
 INCLUDE_ASM(fldWaitDebugWarp);
 INCLUDE_ASM(qstGetEditPosXyz);
 
-#ifdef NON_MATCHING
-/* 35 real diffs: text argument scheduling, room-width clamp ordering, and two shared-epilogue branches; separator literal has two data relocations */
 void fldDrawPlaceName(void)
 {
     menuPlaceName_t *banner = &menuPlaceNameShown;
@@ -388,8 +412,8 @@ void fldDrawPlaceName(void)
     if (banner->shown != 0) {
         if (banner->value != 0) {
             s16 *name;
-            s32 yOffset, width, frameWidth, centerX;
-            s32 textX, textY;
+            s32 yOffset, width, frameWidth;
+            s32 centerX, textX, textY;
 
             if (banner->valueB == 0) {
                 yOffset = 0;
@@ -403,15 +427,14 @@ void fldDrawPlaceName(void)
             }
 
             width = fontGetStrWidth((char *)name, -1, 32);
-            centerX = 70;
-            frameWidth = 164;
-            if (width >= 140) {
-                centerX = width >> 1;
-                frameWidth = width + 24;
+            if (width < 140) {
+                width = 140;
             }
-            textX = banner->x + centerX;
-            textY = banner->y + yOffset;
-            fontDrawStrCenter((char *)name, (s16)(textX + 12), (s16)(textY + 3),
+            textX = banner->x;
+            textY = banner->y + (u32)yOffset;
+            centerX = width / 2;
+            frameWidth = width + 24;
+            fontDrawStrCenter((char *)name, (s16)(12 + (textX + centerX)), (s16)(textY + 3),
                               14, 14, 123, 0xFFFFFFFF, -1, 32);
             mmpDrawNameFrame(124, banner->x, yOffset + banner->y, frameWidth, 21, 100);
             if (banner->debugWarpFlag < 0) {
@@ -456,15 +479,14 @@ void fldDrawPlaceName(void)
                 (room = fldGetCellRoom(fldLocation.floor, fldLocation.x, fldLocation.y)) != 0) {
                 s32 base = mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
                 s16 *name = qstGetMapName(room + base - 1);
-                s32 centerX;
-                width = fontGetStrWidth((char *)name, -1, 256);
-                centerX = width >> 1;
-                if (width < 140) {
+                s32 centerX, textX, textY;
+                if ((width = fontGetStrWidth((char *)name, -1, 256)) < 140) {
                     width = 140;
-                    centerX = 70;
                 }
-                centerX += 12;
-                fontDrawStrCenter((char *)name, banner->x + centerX, banner->y + yOffset + 3,
+                textY = banner->y + (u32)yOffset;
+                textX = banner->x;
+                centerX = width / 2;
+                fontDrawStrCenter((char *)name, (s16)(12 + (textX + centerX)), (s16)(textY + 3),
                                   14, 14, 123, 0xFFFFFFFF, -1, 32);
             } else {
                 s32 total = fontGetEventStrWidth(floor->floorEntryTable->name, 4096, 10);
@@ -509,8 +531,6 @@ void fldDrawPlaceName(void)
                     banner->x = -304;
                     banner->debugWarpFlag = 0;
                     banner->shown = 0;
-                    fldTimerUpdateMove();
-                    return;
                 }
             } else if (banner->debugWarpFlag > 0) {
                 s32 x = banner->x + 76;
@@ -518,17 +538,14 @@ void fldDrawPlaceName(void)
                 if (x > 4) {
                     banner->x = 4;
                     banner->debugWarpFlag = 0;
-                    fldTimerUpdateMove();
-                    return;
                 }
             }
             fldTimerUpdateMove();
         }
     }
 }
-#else
-INCLUDE_ASM(fldDrawPlaceName);
-#endif
+
+INCLUDE_DATA(lit_JtblCheckCellBlocked_08c00cec);
 
 INCLUDE_ASM(fldCheckCellBlocked);
 INCLUDE_ASM(qstTriggerMapUpdateProc);
@@ -573,6 +590,13 @@ INCLUDE_ASM(menuWinUpdateMap);
 INCLUDE_ASM(fldStartEditPos);
 INCLUDE_ASM(fldLeaveMap);
 INCLUDE_ASM(qstTriggerPosExit);
+INCLUDE_DATA(fldDebugWarpFlagC);
+INCLUDE_DATA(menuWinFlag);
+INCLUDE_DATA(fldMapReady);
+INCLUDE_DATA(qstEditPos);
+INCLUDE_DATA(fldTriggerWork);
+INCLUDE_DATA(D_08D03D5C);
+
 INCLUDE_ASM(fldDebugWarp);
 
 void evtPlaceNameStartOut(void)
@@ -635,6 +659,13 @@ void menuPlaceNameSetMode(s32 a1)
 INCLUDE_ASM(evtPlaceNameSetMode);
 INCLUDE_ASM(menuStartPlaceNameMove);
 INCLUDE_ASM(fldStepFloor);
+INCLUDE_DATA(lit_F128_08c12c10);
+INCLUDE_DATA(lit_F32_08c12c14);
+INCLUDE_DATA(lit_F16_08c12c18);
+INCLUDE_DATA(lit_F8_08c12c1c);
+INCLUDE_DATA(lit_F12_08c12c20);
+INCLUDE_DATA(lit_F80_08c12c24);
+
 INCLUDE_ASM(fldDrawFloorLabel);
 
 #ifdef NON_MATCHING
@@ -752,6 +783,9 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
 #else
 INCLUDE_ASM(qstTriggerPosLoadRoom);
 #endif
+
+INCLUDE_DATA(lit_InitFuncIs089a7b30_08c00d08);
+INCLUDE_DATA(lit_JtblFuncIs089a7b30_08c00d10);
 
 #ifdef NON_MATCHING
 /* switch and text literal data, branch scheduling and regalloc (687 words differ; 10 words longer) */
@@ -1084,8 +1118,16 @@ savePosition:
 INCLUDE_ASM(fldDebugPosSelect);
 #endif
 
+INCLUDE_DATA(lit_JtblFuncIs089a8630_08c00d2c);
+
 INCLUDE_ASM(fldGetMapTileKind);
 INCLUDE_ASM(menuDrawAutoMapCells);
+
+INCLUDE_DATA(lit_JtblFuncIs089a8fe4_08c00d48);
+INCLUDE_DATA(lit_F48_08c12c28);
+INCLUDE_DATA(lit_F16_08c12c2c);
+INCLUDE_DATA(lit_F8_08c12c30);
+INCLUDE_DATA(lit_F1_08c12c34);
 
 #ifdef NON_MATCHING
 /* loop register allocation/scheduling, jump-table and float data relocations (1363 words differ, 2 fewer) */
@@ -1403,6 +1445,44 @@ void menuDrawAreaMap(s32 originX, s32 originY, s32 showDetail)
 INCLUDE_ASM(menuDrawAreaMap);
 #endif
 
+INCLUDE_DATA(lit_JtblFuncIs089aa58c_08c00d64);
+INCLUDE_DATA(cmbClearCharasEndB);
+INCLUDE_DATA(fldDebugPosSelectValueC);
+INCLUDE_DATA(fldDebugPosSelectValueD);
+INCLUDE_DATA(fldNpcPlaceMode);
+INCLUDE_DATA(fldMapDrawPaused);
+INCLUDE_DATA(fldEditPosMode);
+INCLUDE_DATA(fldMapEntered);
+INCLUDE_DATA(fldDebugPosSelectFlagC);
+INCLUDE_DATA(fldDebugPosSelectFlagD);
+INCLUDE_DATA(fldObjReload);
+INCLUDE_DATA(fldFreeStaListEnd);
+INCLUDE_DATA(mapCursor);
+INCLUDE_DATA(D_08D03D94);
+INCLUDE_DATA(map0);
+INCLUDE_DATA(skipPlace);
+INCLUDE_DATA(skipMob);
+INCLUDE_DATA(D_08D03DA8);
+INCLUDE_DATA(fldLeaveMapFunc);
+INCLUDE_DATA(D_08D03DB4);
+INCLUDE_DATA(fldMapId);
+INCLUDE_DATA(qstPosCount);
+INCLUDE_DATA(D_08D03DC0);
+INCLUDE_DATA(fldDebugWarpZ);
+INCLUDE_DATA(fldDebugWarpY);
+INCLUDE_DATA(fldDebugWarpX);
+INCLUDE_DATA(menuResetWinModesFlagD);
+INCLUDE_DATA(menuResetWinModesFlagE);
+INCLUDE_DATA(menuPlaceNameShown);
+INCLUDE_DATA(menuWinModes);
+INCLUDE_DATA(lit_F6_08c12c38);
+INCLUDE_DATA(lit_F9_08c12c3c);
+INCLUDE_DATA(lit_F47_08c12c40);
+INCLUDE_DATA(lit_F15_08c12c44);
+INCLUDE_DATA(lit_F25_08c12c48);
+INCLUDE_DATA(lit_F135_08c12c4c);
+INCLUDE_DATA(lit_F128_08c12c50);
+
 #ifdef NON_MATCHING
 /* 735 words differ (843 vs 852 total): block layout and register scheduling; jump-table and floating-point literals are split data */
 void fldDrawAutoMap(void)
@@ -1679,5 +1759,54 @@ void fldDrawAutoMap(void)
 #else
 INCLUDE_ASM(fldDrawAutoMap);
 #endif
+
+INCLUDE_DATA(menuAreaInfoTitleLayout);
+INCLUDE_DATA(menuDrawAreaMapValueC);
+INCLUDE_DATA(menuDrawAreaMapValueD);
+INCLUDE_DATA(menuDrawAreaMapBuf);
+INCLUDE_DATA(fldMapBitMasks);
+INCLUDE_DATA(fldGetMapTileKindValue);
+INCLUDE_DATA(fldGetMapTileKindBuf);
+INCLUDE_DATA(fldPlaceNameGlyphs);
+INCLUDE_DATA(menuAreaInfoText_CurrentArea);
+INCLUDE_DATA(menuAreaInfoTexts);
+INCLUDE_DATA(menuAreaInfoText_WarpFloor);
+INCLUDE_DATA(menuAreaInfoText_PoisonDamage);
+INCLUDE_DATA(menuAreaInfoText_DarkZone);
+INCLUDE_DATA(menuAreaInfoText_Item);
+INCLUDE_DATA(menuAreaInfoText_Elevator);
+INCLUDE_DATA(menuAreaInfoText_Message);
+INCLUDE_DATA(menuAreaInfoText_MovingFloor);
+INCLUDE_DATA(menuAreaInfoText_SpDamage);
+INCLUDE_DATA(menuAreaInfoText_VelvetRoom);
+INCLUDE_DATA(menuAreaInfoText_StairsDown);
+INCLUDE_DATA(menuAreaInfoText_Door);
+INCLUDE_DATA(menuAreaInfoText_Event);
+INCLUDE_DATA(menuAreaInfoText_Pitfall);
+INCLUDE_DATA(menuAreaInfoText_HpDamage);
+INCLUDE_DATA(menuAreaInfoText_Recovery);
+INCLUDE_DATA(menuAreaInfoText_StairsUp);
+INCLUDE_DATA(menuAreaInfoText_Exit);
+INCLUDE_DATA(menuAreaMarkPos);
+INCLUDE_DATA(menuDrawAreaMapIconBuf);
+INCLUDE_DATA(sysFileTable);
+INCLUDE_DATA(cmbCharaTable);
+INCLUDE_DATA(sysGameBnpFiles0);
+INCLUDE_DATA(sysGameBnpFiles1);
+INCLUDE_DATA(sysGameBnpFiles2);
+INCLUDE_DATA(sysGameBnpFiles3);
+INCLUDE_DATA(sysGameFuncTable);
+INCLUDE_DATA(D_08CA047C);
+INCLUDE_DATA(qstExtraPictureFile);
+INCLUDE_DATA(menuAreaInfoLayout);
+INCLUDE_DATA(menuDrawAreaInfoValueB);
+INCLUDE_DATA(lit_Fm0p785_08c12c54);
+INCLUDE_DATA(lit_F98_08c12c58);
+INCLUDE_DATA(lit_F120_08c12c5c);
+INCLUDE_DATA(lit_F8_08c12c60);
+INCLUDE_DATA(lit_F110_08c12c64);
+INCLUDE_DATA(lit_F10_08c12c68);
+INCLUDE_DATA(lit_F13_08c12c6c);
+INCLUDE_DATA(lit_F100_08c12c70);
 
 INCLUDE_ASM(menuDrawAreaInfo);

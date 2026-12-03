@@ -8,7 +8,7 @@ s32 fontDrawStrChars(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s
 void fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 void fontDrawStrDrawB(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
-s32 fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
+void fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawEventStr(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u16 a8, s32 a9);

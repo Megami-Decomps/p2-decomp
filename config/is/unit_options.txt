@@ -14,3 +14,4 @@ menu/mmpAnalyzeMember data
 
 field/fldMain data
 casino/bngBingo data
+field/fldAutoMap data
