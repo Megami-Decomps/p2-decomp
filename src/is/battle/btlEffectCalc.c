@@ -280,10 +280,10 @@ static inline __attribute__((always_inline)) void btlDrawEffectGround(
         camY = 0;
         camZ = 0;
     } else {
-        btlDrawEffectNodesSetB(work->camOffset);
-        camX = btlCameraWork->targetX + work->camOffset[0];
-        camY = btlCameraWork->posY + work->camOffset[1];
-        camZ = btlCameraWork->posZ + work->camOffset[2];
+        btlDrawEffectNodesSetB(&work->camOffset);
+        camX = btlCameraWork->targetX + work->camOffset.vx;
+        camY = btlCameraWork->posY + work->camOffset.vy;
+        camZ = btlCameraWork->posZ + work->camOffset.vz;
     }
     SetRotMatrix(&work->view);
     SetTransMatrix(&work->view);
@@ -334,8 +334,8 @@ static inline __attribute__((always_inline)) void btlDrawEffectGround(
                 vertex->vx += (amplitude * rsin(xWave + vertex->vx * 69)) >> 12;
                 vertex->vz += (amplitude * rsin(zWave + vertex->vz * 51)) >> 12;
             }
-            vertex->vx -= work->camOffset[0];
-            vertex->vz -= work->camOffset[2];
+            vertex->vx -= work->camOffset.vx;
+            vertex->vz -= work->camOffset.vz;
             visible += radiusSq <= 0x18124;
             vertex->vy = input->vy + ((rsin(radius >> 2) * 7) >> 12);
         }

@@ -31904,8 +31904,8 @@ typedef struct btlEffectGroundScratch_tag {
     u32 geomOffset[2];
     s32 deltaX[3];
     s32 deltaZ[3];
-    union { s32 camOffset[3]; u32 camOffsetWords[3]; };
-} btlEffectGroundScratch_t;  /* 0xe4 */
+    union { VECTOR camOffset; u32 camOffsetWords[3]; };
+} btlEffectGroundScratch_t;  /* 0xe8 */
 
 typedef struct btlEffectPolyScratch_tag {
     SVECTOR *vertices;
