@@ -1,11 +1,23 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "casino/bjBlackjack.h"
+#include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/menuItem.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/menuWin.h"
+#include "quest/qstEditor.h"
+#include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
 
 s32 fclPersonaMutateEffectGetParam(fclMutateEffectGetParamWorkB_t *a1, fclMutateEffectGetParamWork_t *a2)
@@ -258,8 +270,8 @@ INCLUDE_ASM(fclPersonaDeleteMain);
 
 char *fclPersonaDeleteOpenInit(void)
 {
-    fclPersonaDeleteListBuilt[87] = 0;
-    fclPersonaDeleteListBuilt[0] = 0;
+    fclPersonaDeleteListBuilt.statusShown = 0;
+    fclPersonaDeleteListBuilt.heldTop = 0;
     return (char *)sysCallbackAdd(fclPersonaDeleteDraw, 0);
 }
 
@@ -298,7 +310,349 @@ INCLUDE_ASM(fclPersonaDeleteSetupList);
 INCLUDE_ASM(fclPersonaDeleteOpenUpdate);
 INCLUDE_ASM(fclPersonaDeleteConfirmUpdate);
 INCLUDE_ASM(fclPersonaDeleteStatusUpdate);
+
+#ifdef NON_MATCHING
+/* stack/register allocation, branch layout, and draw tables/float literals in a non-data unit (1450 words differ; size 1446 vs 1469) */
+void fclPersonaDeleteDraw(void)
+{
+    fclPersonaDeleteListBuilt_t *list = &fclPersonaDeleteListBuilt;
+    s32 state;
+    s32 i;
+
+    if (fclPersonaDeleteFlags & 0x200) {
+        s32 direction = shopDrawOneTimeListValueB[0];
+        u32 color;
+        if (direction < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (direction > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+
+    state = fclPersonaDeleteNextState;
+    if (state == 9 || state == 3 || state == 4) {
+        u16 noItemText[4] = { 0x0800, 0x0800, 0xFFFF, 0x0800 };
+        s32 leftTex = shopGetPictureSlot(12);
+        s32 middleTex = shopGetPictureSlot(12);
+        s32 rightTex = shopGetPictureSlot(12);
+        s32 headRank = shopGetPictureSlot(6);
+        s32 headName = shopGetPictureSlot(6);
+        s32 headOwner = shopGetPictureSlot(6);
+        s32 headLevel = shopGetPictureSlot(6);
+        s32 headItem = shopGetPictureSlot(6);
+        s32 listBg = shopGetPictureSlot(13);
+        s32 masteredTex = shopGetPictureSlot(5);
+        s32 rewardTex = shopGetPictureSlot(1);
+        s32 ownerTex[6] = { 22, 25, 23, 24, 27, 26 };
+        s32 x, y, textY;
+        s32 totalCount;
+        s32 available;
+        u32 carry;
+
+        if (menuGetBattlePartyStatusSetValueGet() != 0) {
+            ownerTex[1] = 28;
+        }
+        x = list->listMove.x >> 16;
+        y = list->listMove.y >> 16;
+        drawCmdCreateSprite(leftTex, 0x3A, -1, 0.0f, 0.0f, 256.0f, 18.0f, x, y);
+        drawCmdCreateSprite(rightTex, 0x3A, -1, 251.0f, 0.0f, 9.0f, 18.0f, x + 464, y);
+        for (i = 0; i < 13; i++) {
+            drawCmdCreateSprite(middleTex, 0x3A, -1, 8.0f, 0.0f, 16.0f, 18.0f, x + 256 + i * 16, y);
+        }
+        if (list->stockCount == 0) {
+            available = list->heldCount - 1;
+        } else {
+            available = list->count - 1;
+        }
+        shopSetCountArrowsDraw(0x39, x + 469, y + 20, 2, 171, list->top - 1, list->cursor, available, 10, 255);
+        drawCmdCreateSprite(listBg, 0x3B, 0xE6FFFFFF, 0.0f, 0.0f, 472.0f, 173.0f, x, y + 19);
+        drawCmdCreateSprite(headRank, 0x3A, -1, 96.0f, 0.0f, 24.0f, 16.0f, x + 2, y + 1);
+        drawCmdCreateSprite(headName, 0x3A, -1, 72.0f, 32.0f, 80.0f, 16.0f, x + 38, y + 1);
+        drawCmdCreateSprite(headOwner, 0x3A, -1, 152.0f, 32.0f, 32.0f, 16.0f, x + 176, y + 1);
+        drawCmdCreateSprite(headLevel, 0x3A, -1, 104.0f, 16.0f, 48.0f, 16.0f, x + 232, y + 1);
+        drawCmdCreateSprite(headItem, 0x3A, -1, 0.0f, 48.0f, 64.0f, 16.0f, x + 363, y + 1);
+        totalCount = list->heldCount + list->stockCount;
+        menuDrawDigits(totalCount, 0x3A, x + 124, y + 3);
+        drawCmdCreateSprite(45, 0x39, -1, 128.0f, 0.0f, 8.0f, 12.0f, x + 134, y + 3);
+        carry = itemGetPersonaCarryMax();
+        menuDrawDigits(carry + itemGetPersonaStockMax(), 0x3A, x + 148, y + 3);
+
+        for (i = 0, textY = y + 21; i < 10; i++, textY += 17) {
+            u32 persona = list->rows[list->top + i];
+            const fclPersonaWork_t *entry;
+            s32 color;
+            s32 layer;
+            s32 rank;
+            u16 owner;
+            u16 item;
+            char *name;
+            u32 limits[2];
+            s32 group;
+            u32 j;
+            s8 rankByte;
+            sysGameRec_t *sources[2];
+
+            if (persona == 0xBBBBBBBB) {
+                menuDrawLine(0x3A, x + 1, textY - 1, x + 468, textY - 1, 0xCA1E1AB9, 0xCA1E1AB9);
+                menuDrawLine(0x3A, x + 1, textY + 16, x + 468, textY + 16, 0xCA1E1AB9, 0xCA1E1AB9);
+                menuDrawRect(0x3B, x + 217, textY, 78, 16, 0xE6000000, 0xE6000000, 0xE6000000, 0xE6000000);
+                fontDrawStrCenter(fclPersonaCenterTable, 238, textY, 14, 14, 0x37, 0xFF1E1AB9, -1, 36);
+                continue;
+            }
+
+            limits[0] = itemGetPersonaCarryMax();
+            limits[1] = itemGetPersonaStockMax();
+            if (persona == fclPersonaDeleteNoneEntry.entry.id) {
+                entry = &fclPersonaDeleteNoneEntry.entry;
+            } else {
+                entry = NULL;
+                for (group = 0; group < 2; group++) {
+                    for (j = 0; j < limits[group]; j++) {
+                        if (fclPersonaWork[group][j].id == persona) {
+                            entry = &fclPersonaWork[group][j];
+                            goto foundEntry;
+                        }
+                    }
+                }
+            }
+        foundEntry:
+            if (entry == NULL || persona == 0 || persona >= 256) {
+                menuDrawRect(0x3B, x + 217, textY, 78, 16, 0xE6020220, 0xE6020220, 0xE6020220, 0xE6020220);
+                continue;
+            }
+
+            owner = entry->owner;
+            if (owner == 0x35) {
+                color = -1;
+            } else {
+                drawCmdCreateSprite(ownerTex[owner - 0x36] + 58, 0x36, -1, 0.0f, 0.0f, 78.0f, 16.0f, x + 217, textY);
+                color = 0xFF4B4B4B;
+            }
+            if (list->cursor == i) {
+                if (color == -1) {
+                    color = 0xFF27E072;
+                }
+                menuDrawPanelBg(0x39, x + 3, textY, 463, 16, list->cursorColor, owner == 0x35 ? 2 : 1);
+            }
+            layer = 0x3B;
+            if (owner == 0x35) {
+                rank = 0xE6020220;
+            } else {
+                rank = 0xFF03012E;
+                if (list->cursor == i) {
+                    layer = 0x37;
+                }
+            }
+            menuDrawRect(layer, x + 217, textY, 78, 16, rank, rank, rank, rank);
+            menuDrawAmount((u8)datCharTable[persona & 0xFFF].level, 0x31, x + 25, textY + 2, color);
+            name = datGetName(2, persona & 0xFF);
+            fontDrawMesStr(name, x + 30, textY, 14, 14, 0x31, color, -1, 10);
+
+            sources[0] = fclPersonaDeleteListSrcs.records[0];
+            sources[1] = fclPersonaDeleteListSrcs.records[1];
+            rankByte = sources[entry->value][entry->valueB].statusUnitFlags;
+            rank = rankByte & 0xFFF;
+            if (rank == 8) {
+                s32 iconColor = color;
+                if (color != 0xFF27E072 && color != 0xFF4B4B4B) {
+                    iconColor = 0xFF1E1AB9;
+                }
+                drawCmdCreateSprite(masteredTex, 0x31, iconColor, 0.0f, 0.0f, 24.0f, 10.0f, x + 181, textY + 3);
+            } else {
+                menuDrawAmount(rank, 0x31, x + 209, textY + 2, color);
+            }
+            menuDrawSpriteGlow(rewardTex, 0x31, 0, 0, 15, 17, x + 301, textY - 1);
+            item = fclPersonaItemTable[persona].item;
+            if (rank == 8) {
+                menuDrawItemName(item, 0x31, x + 324, textY, color);
+            } else {
+                fontDrawMesStr((char *)noItemText, x + 324, textY, 14, 14, 0x31, color, -1, 3);
+            }
+        }
+
+        list->rowFrame++;
+        if (list->rowFrame >= 41) {
+            list->rowFrame = 0;
+        }
+        if (fclPersonaDeleteNextState == 9) {
+            menuUpdateCursorBlink(&fclPersonaDeleteCursorAlpha.anim);
+        } else if (list->flash) {
+            if (menuRunFlashSyncUpdate(&fclPersonaDeleteCursorAlpha, &fclPersonaDeleteCursorFade) == 0) {
+                list->flash = 0;
+                list->cursorColor = 0;
+            }
+        }
+    }
+
+    if (fclPersonaDeleteListShown != 0) {
+        u32 compatColors[5] = { 0xFFAC47FF, 0xFF00FFFF, 0xFF27E072, 0xFFE0BD00, 0xFF757575 };
+        char compatText[5][6] = {
+            { 0x09, 0x85, 0x09, 0x42, 0xFF, 0xFF },
+            { 0x11, 0x07, 0x01, 0x22, 0xFF, 0xFF },
+            { 0x0F, 0x41, 0x0D, 0x4A, 0xFF, 0xFF },
+            { 0x05, 0xAB, 0x01, 0x22, 0xFF, 0xFF },
+            { 0x09, 0x85, 0x05, 0xAB, 0xFF, 0xFF },
+        };
+        if (fclPersonaDeleteNextState == 9 || fclPersonaDeleteNextState == 3) {
+            u32 persona = list->rows[list->top + list->cursor] & 0xFFF;
+            for (i = 0; i < perPartyList.count; i++) {
+                u32 x, y;
+                s32 member;
+                s32 grade;
+                menuGetPartyStatusPos(i, &x, &y);
+                member = sysGameWork.member[perPartyList.slot[i]].id - 1;
+                grade = (datCharTable[persona].compat[member >> 1] >> ((member & 1) * 4)) & 0xF;
+                drawCmdCreateSprite(0x6D, 0x22, -1, (4 - grade) * 11, 0.0f, 11.0f, 11.0f, (s32)x + 19, (s32)y + 25);
+                fontDrawMesStr(compatText[grade], x + 34, y + 22, 14, 14, 0x22, compatColors[grade], -1, 2);
+            }
+        }
+    }
+    menuDrawFacilityPartyStatus();
+
+    if (fclPersonaDeleteNextState == 5 && list->statusShown) {
+        fclPersonaDeleteDrawBuf_t *draw = &fclPersonaDeleteDrawBuf;
+        s32 x, y;
+        s32 skillX, skillY;
+        stsDrawStatusCard(0x34, draw->title.x >> 16, draw->title.y >> 16, 0, 1);
+        stsDrawStatusParams(0, 0x38, draw->card.x >> 16, draw->card.y >> 16);
+        stsDrawStatusPersonality(0x38, draw->help.x >> 16, draw->help.y >> 16, 0, 1);
+        menuDrawCardFrameArg100(0x3B, draw->title.x >> 16, draw->title.y >> 16, 1);
+        x = draw->card.x >> 16;
+        y = draw->card.y >> 16;
+        menuDrawParamFrameArg100(0x3A, x, y, 1);
+        x = draw->help.x >> 16;
+        y = draw->help.y >> 16;
+        menuDrawPersonalityFrameArg100(0x3B, x, y, 1);
+        skillX = draw->skill.x >> 16;
+        skillY = draw->skill.y >> 16;
+        menuDrawSkillListFrameArg100(0x23, skillX, skillY, 1);
+        stsDrawSkillList(0x21, skillX, skillY, 0);
+        if (list->skillHelpShown) {
+            stsDrawSkillHelp(0x21, 54, 119, -1, 0);
+        }
+        if ((fclPersonaDeleteFlags & 3) == 3 || fclPersonaDeleteNextState == 9 || fclPersonaDeleteNextState == 3) {
+            s32 ownerTex[6] = { 22, 25, 23, 24, 27, 26 };
+            s32 x = list->cornerMove.x >> 16;
+            s32 y = list->cornerMove.y >> 16;
+            u16 persona;
+            const datChar_t *data;
+
+            if (menuGetBattlePartyStatusSetValueGet() != 0) {
+                ownerTex[1] = 28;
+            }
+            if (fclPersonaDeleteUseStock) {
+                persona = fclPersonaDeleteStockList[list->stockTop + list->stockCursor];
+            } else {
+                persona = fclPersonaDeleteHeldList[list->heldTop + list->heldCursor];
+            }
+            data = &datCharTable[persona & 0xFFF];
+            for (i = 0; i < perPartyList.count; i++, y += 17) {
+                sysGameRec_t *member = &sysGameWork.member[perPartyList.slot[i]];
+                s32 id = member->id;
+                s32 grade = 0;
+                menuDrawRect(0x3B, x, y, 80, 19, 0x44FFFFFF, 0x44FFFFFF, 0x44FFFFFF, 0x44FFFFFF);
+                menuDrawRect(0x3B, x + 1, y + 1, 78, 17, 0xFF03012E, 0xFF03012E, 0xFF03012E, 0xFF03012E);
+                drawCmdCreateSprite(ownerTex[id - 1] + 58, 0x3A, -1, 0.0f, 0.0f, 78.0f, 16.0f, x + 3, y + 1);
+                if (persona < 256) {
+                    id = member->id - 1;
+                    grade = 4 - ((data->compat[id >> 1] >> ((id & 1) * 4)) & 0xF);
+                }
+                drawCmdCreateSprite(0x6D, 0x3A, -1, grade * 11, 0.0f, 11.0f, 11.0f, x + 66, y + 3);
+            }
+        }
+        if (list->arrowsShown) {
+            if (list->arrowFrame < 21) {
+                drawCmdCreateSprite(0x68, 0x3B, 0xB3FFFFFF, 0.0f, 16.0f, 24.0f, 24.0f, 272.0f, 173.0f);
+                drawCmdCreateSprite(0x68, 0x3B, 0xB3FFFFFF, 24.0f, 16.0f, 24.0f, 24.0f, 272.0f, 216.0f);
+            } else {
+                drawCmdCreateSprite(0x68, 0x3B, -1, 0.0f, 16.0f, 24.0f, 24.0f, 272.0f, 173.0f);
+                drawCmdCreateSprite(0x68, 0x3B, -1, 24.0f, 16.0f, 24.0f, 24.0f, 272.0f, 216.0f);
+            }
+            if (list->arrowFrame >= 41) {
+                list->arrowFrame = 0;
+            }
+            list->arrowFrame++;
+        }
+        if (fclPersonaDeleteNextState == 5) {
+            shopDrawPicture();
+        }
+    }
+
+    switch (fclPersonaDeleteNextState) {
+    case 0:
+    case 3:
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    case 1:
+    case 2:
+        drawButtonPrompt(0x14, 335, 6, 13);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        if (fclPersonaDeletePickCount != 0) {
+            drawButtonPrompt(0x14, 383, 6, 0);
+        } else {
+            drawButtonPrompt(0x14, 383, 6, 14);
+        }
+        break;
+    case 5:
+        drawButtonPrompt(0x14, 431, 6, 1);
+        if (list->skillHelpShown == 0) {
+            drawButtonPrompt(0x14, 383, 6, 12);
+        }
+        break;
+    case 9:
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 335, 6, 13);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    }
+
+    if (list->rewardShown) {
+        s32 frame = list->rewardFrame;
+        s32 y;
+        u32 alpha;
+        if (frame < 20) {
+            alpha = 255;
+            y = frame * -12.45f + 272.0f;
+        } else {
+            s32 fadeFrame = frame - 20;
+            s32 remaining = (10 - fadeFrame) * 10;
+            alpha = remaining * 255 / 100;
+            y = fadeFrame * -13.6f + 23.0f;
+        }
+        drawCmdCreateSpriteDstAlpha(0x69, 0x13, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 480.0f, 225.0f, 0.0f, y);
+    }
+    if (fclPersonaDeleteNextState == 5 && fclPersonaDeleteStatusReady != 0) {
+        s32 prevX = 356;
+        if (fclPersonaDeletePrevPressed != 0) {
+            fclPersonaDeletePrevPressed = 0;
+            prevX = 354;
+        }
+        if (fclPersonaDeleteNextPressed != 0) {
+            fclPersonaDeleteNextPressed = 0;
+            menuDrawSpriteGlow(0x68, 0x3B, 0, 0, 16, 16, prevX, 24);
+            menuDrawSpriteGlow(0x68, 0x3B, 16, 0, 32, 16, 456, 24);
+        } else {
+            menuDrawSpriteGlow(0x68, 0x3B, 0, 0, 16, 16, prevX, 24);
+            menuDrawSpriteGlow(0x68, 0x3B, 16, 0, 32, 16, 454, 24);
+        }
+    }
+    menuGaugeAnimStep();
+}
+#else
 INCLUDE_ASM(fclPersonaDeleteDraw);
+#endif
+
 INCLUDE_ASM(fclPersonaDeleteListUpdate);
 INCLUDE_ASM(qstShopMain);
 

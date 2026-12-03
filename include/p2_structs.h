@@ -39598,10 +39598,14 @@ typedef struct unkWork8D18690Rec_tag {
 typedef struct fclPersonaWork_tag {
     u8 value;
     u8 valueB;
-    u8 valueC;
-    u8 valueD;
-    u8 valueE;
-    u8 valueF;
+    union {
+        struct { u8 valueC, valueD; };
+        u16 id;
+    };
+    union {
+        struct { u8 valueE, valueF; };
+        u16 owner;
+    };
     u8 valueG;
     u8 valueH;
 } fclPersonaWork_t;  /* 0x8 */
