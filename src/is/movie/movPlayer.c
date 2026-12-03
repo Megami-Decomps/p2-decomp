@@ -27,6 +27,29 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) s32 saveInitSlotNames(void)
+{
+    s32 count = (u32)(saveKind - 3) < 3 ? 50 : 128;
+    char (*slot)[20] = saveUtilitySavedataWork.saveNames;
+    s32 i = 0;
+
+    do {
+        const char *format;
+        if (saveKind == 3) {
+            format = lit_SQM02d_08c142d8;
+        } else if (saveKind == 4) {
+            format = lit_SQF02d_08c142e0;
+        } else if (saveKind == 5) {
+            format = lit_SFD02d_08c142e8;
+        } else {
+            format = lit_S04d_08c142f0;
+        }
+        sprintf(*slot, format, i);
+        ++slot;
+    } while (++i != count);
+    return count;
+}
+
 static inline __attribute__((always_inline)) void saveLoadSnapshot(s32 kind)
 {
     if ((u32)(kind - SAVE_KIND_QM) >= 3) {
@@ -2153,7 +2176,175 @@ INCLUDE_ASM(saveProcDeleteListSave);
 INCLUDE_ASM(saveProcAutoDelete);
 INCLUDE_ASM(saveProcListDelete);
 INCLUDE_ASM(saveProcDeleteAutoSave);
+
+#ifdef NON_MATCHING
+/* split work-block addresses, branch layout and UTF-8 loop scheduling (673 words differ) */
+void saveInitParam(PspUtilitySavedataMode mode, void *buf, SceSize size)
+{
+    SceUtilitySavedataParam *params = &saveUtilitySavedataWork.params;
+    s32 i, n, length;
+    const u16 *label;
+
+    memset(params, 0, sizeof(*params));
+    params->base.size = sizeof(*params);
+    params->base.graphicsThread = 17;
+    params->base.accessThread = 19;
+    params->base.fontThread = 18;
+    params->base.buttonSwap = 0;
+    params->base.soundThread = 16;
+    if (mode == PSP_UTILITY_SAVEDATA_LISTSAVE) {
+        if (saveKind == 1)
+            mode = PSP_UTILITY_SAVEDATA_SAVE;
+    } else if (mode == PSP_UTILITY_SAVEDATA_LISTLOAD) {
+        if (saveKind == 1)
+            mode = PSP_UTILITY_SAVEDATA_LOAD;
+    }
+    params->secureVersion = 0;
+    params->mode = mode;
+    params->focus = PSP_UTILITY_SAVEDATA_FOCUS_LATEST;
+    for (i = 0; i < 16; ++i)
+        params->key[i] = i;
+    memcpy(params->gameName, lit_SNPJH50329_08c14290, 10);
+    if (saveKind == 0) {
+        memcpy(params->saveName, D_08C1429C, 5);
+    } else if (saveKind == 1) {
+        memcpy(params->saveName, D_08C142A4, 5);
+    } else if (saveKind == 2) {
+        memcpy(params->saveName, D_08C142AC, 5);
+    } else if (saveKind == 3) {
+        memcpy(params->saveName, lit_SQM00_08c142b4, 5);
+    } else if (saveKind == 4) {
+        memcpy(params->saveName, lit_SQF00_08c142bc, 5);
+    } else if (saveKind == 5) {
+        memcpy(params->saveName, lit_SFD00_08c142c4, 5);
+    }
+    memcpy(params->fileName, lit_SP2PTUMISAV_08c142cc, 12);
+
+    if (mode == PSP_UTILITY_SAVEDATA_AUTOSAVE || mode == PSP_UTILITY_SAVEDATA_LISTSAVE ||
+        mode == PSP_UTILITY_SAVEDATA_SAVE) {
+        n = saveInitSlotNames();
+        saveUtilitySavedataWork.saveNames[n][0] = '\0';
+        params->saveNameList = saveUtilitySavedataWork.saveNames;
+        if ((u32)(saveKind - 3) < 3) {
+            params->dataSize = size;
+            params->dataBuf = buf;
+            params->dataBufSize = size;
+        } else {
+            memcpy(saveWriteBuf, buf, size);
+            params->dataBuf = saveWriteBuf;
+            params->dataSize = size;
+            params->dataBufSize = 0xF000;
+        }
+
+        /* The fixed title has its terminator within the table. */
+        label = saveTitleStr;
+        length = 0;
+        if (*label != 0xFFFF) {
+            do {
+                u16 glyph = *label++;
+                if (glyph == 0x04A7 || glyph == 0xFBE8) {
+                    length = saveDetailPutKanji(length);
+                } else if (glyph == 0x2122) {
+                    saveUtilitySavedataWork.src[length] = 0xE2;
+                    (&saveUtilitySavedataWork.src[1])[length] = 0x84;
+                    (&saveUtilitySavedataWork.src[2])[length] = 0xA2;
+                    length += 3;
+                } else {
+                    length = saveDetailPutGlyph(length, glyph);
+                }
+                if (label == saveTitleStr + sizeof(saveTitleStr) / sizeof(saveTitleStr[0])) {
+                    saveUtilitySavedataWork.src[length] = '\0';
+                    strcpy(params->sfoParam.title, (char *)saveUtilitySavedataWork.src);
+                    goto chooseTitle;
+                }
+            } while (*label != 0xFFFF);
+        }
+        saveUtilitySavedataWork.src[length] = '\0';
+        strcpy(params->sfoParam.title, (char *)saveUtilitySavedataWork.src);
+chooseTitle:
+        if (saveKind == 0) {
+            label = D_08C20718;
+        } else if (saveKind == 1) {
+            label = D_08C2070C;
+        } else if (saveKind == 2) {
+            label = saveSystemDataStr;
+        } else if (saveKind == 3) {
+            label = saveAltTitle ? saveQuestDraftAltStr : saveQuestDraftStr;
+        } else if (saveKind == 4) {
+            label = saveAltTitle ? saveQuestCompleteAltStr : saveQuestCompleteStr;
+        } else if (saveKind == 5) {
+            label = saveAltTitle ? saveQuestIncompleteAltStr : saveQuestIncompleteStr;
+        } else {
+            label = saveUtilitySavedataWork.fallbackTitle;
+        }
+        length = 0;
+        i = 0;
+        if (*label != 0xFFFF) {
+            do {
+                u16 glyph = *label++;
+                if (glyph == 0x04A7 || glyph == 0xFBE8) {
+                    length = saveDetailPutKanji(length);
+                } else if (glyph == 0x2122) {
+                    saveUtilitySavedataWork.src[length] = 0xE2;
+                    (&saveUtilitySavedataWork.src[1])[length] = 0x84;
+                    (&saveUtilitySavedataWork.src[2])[length] = 0xA2;
+                    length += 3;
+                } else {
+                    length = saveDetailPutGlyph(length, glyph);
+                }
+                if (++i == 16)
+                    break;
+            } while (*label != 0xFFFF);
+        }
+        saveUtilitySavedataWork.src[length] = '\0';
+        strcpy(params->sfoParam.savedataTitle, (char *)saveUtilitySavedataWork.src);
+        strcpy(params->sfoParam.detail, saveUtilitySavedataWork.detailText);
+        params->sfoParam.parentalLevel = 5;
+        params->icon0FileData.buf = saveIcon0Buf;
+        params->icon0FileData.size = saveIcon0Size;
+        params->icon1FileData.buf = saveIcon1Buf;
+        params->icon1FileData.size = saveIcon1Size;
+        params->pic1FileData.buf = savePic1Buf;
+        params->pic1FileData.size = savePic1Size;
+        params->icon0FileData.bufSize = saveIcon0Size;
+        params->icon1FileData.bufSize = saveIcon1Size;
+        params->pic1FileData.bufSize = savePic1Size;
+        return;
+    }
+
+    if (mode == PSP_UTILITY_SAVEDATA_AUTOLOAD || mode == PSP_UTILITY_SAVEDATA_LISTLOAD ||
+        mode == PSP_UTILITY_SAVEDATA_LOAD || mode == SCE_UTILITY_SAVEDATA_SIZES) {
+        n = saveInitSlotNames();
+        saveUtilitySavedataWork.saveNames[n][0] = '\0';
+        params->saveNameList = saveUtilitySavedataWork.saveNames;
+        if (mode == PSP_UTILITY_SAVEDATA_AUTOLOAD && (u32)(saveKind - 4) < 2)
+            strcpy(params->saveName, saveUtilitySavedataWork.saveNames[saveGetSlot()]);
+        params->dataBufSize = size;
+        params->dataBuf = buf;
+        memset(&params->sfoParam, 0, sizeof(params->sfoParam));
+        if (mode == SCE_UTILITY_SAVEDATA_SIZES) {
+            memset(&saveUtilitySavedataWork.freeInfo, 0, sizeof(saveUtilitySavedataWork.freeInfo));
+            memset(&saveUtilitySavedataWork.dataInfo, 0, sizeof(saveUtilitySavedataWork.dataInfo));
+            memcpy(saveUtilitySavedataWork.dataInfo.gameName, lit_SNPJH50329_08c14290, 10);
+            params->msFree = &saveUtilitySavedataWork.freeInfo;
+            memset(&saveUtilitySavedataWork.usedInfo, 0, sizeof(saveUtilitySavedataWork.usedInfo));
+            params->msData = &saveUtilitySavedataWork.dataInfo;
+            strcpy(saveUtilitySavedataWork.dataInfo.saveName, params->saveName);
+            params->utilityData = &saveUtilitySavedataWork.usedInfo;
+        }
+        return;
+    }
+
+    if (mode == SCE_UTILITY_SAVEDATA_DELETE || mode == SCE_UTILITY_SAVEDATA_AUTODELETE ||
+        mode == PSP_UTILITY_SAVEDATA_LISTDELETE) {
+        n = saveInitSlotNames();
+        params->saveNameList = saveUtilitySavedataWork.saveNames;
+        saveUtilitySavedataWork.saveNames[n][0] = '\0';
+    }
+}
+#else
 INCLUDE_ASM(saveInitParam);
+#endif
 
 s32 saveStartAutoDelete(void)
 {

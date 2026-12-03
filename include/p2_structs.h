@@ -30539,31 +30539,50 @@ typedef struct saveUtilitySavedataWork_tag {  /* IS 08cc8874 */
     s32 autoSaveFlag;  /* 3 */
     s32 loadResult;  /* saveProcAutoLoad result 0..8, saveGetLoadResult */
     s32 autoFlag;  /* 6 */
-    s32 usedDataInfo;  /* 1 */
-    s32 paramValue;  /* 3 */
-    s32 paramInitParamValue;  /* 2 */
-    s32 paramInitParamValueB;  /* 2 */
-    s32 paramInitParamValueC;  /* 2 */
-    s32 paramInitParamValueD;  /* 2 */
-    s32 paramInitParamValueE;  /* 2 */
-    s32 msDataInfo;  /* 1 */
-    u8 paramDstUnused[0x3c];
-    s32 msFreeInfo;  /* 1 */
-    s32 paramInitParamValueF;  /* 1 */
-    s32 paramInitParamValueG;  /* 2 */
-    s32 paramInitParamValueH;  /* 2 */
-    s32 paramInitParamValueI;  /* 2 */
+    union {
+        SceUtilitySavedataUsedDataInfo usedInfo;
+        struct {
+            s32 usedDataInfo;
+            s32 paramValue;
+            s32 paramInitParamValue;
+            s32 paramInitParamValueB;
+            s32 paramInitParamValueC;
+            s32 paramInitParamValueD;
+            s32 paramInitParamValueE;
+        };
+    };
+    union {
+        SceUtilitySavedataMsDataInfo dataInfo;
+        struct {
+            s32 msDataInfo;
+            u8 paramDstUnused[0x3c];
+        };
+    };
+    union {
+        SceUtilitySavedataMsFreeInfo freeInfo;
+        struct {
+            s32 msFreeInfo;
+            s32 paramInitParamValueF;
+            s32 paramInitParamValueG;
+            s32 paramInitParamValueH;
+            s32 paramInitParamValueI;
+        };
+    };
     saveProc_t saveProc;
     saveProc_t saveProcB;
     saveProc_t saveProcC;  /* same init as saveProc, saveProcB */
     s16 loadOk;  /* 9 */
     s16 mode;  /* saveUpdate a0 */
-    SceUtilitySavedataParam params;
+    union {
+        SceUtilitySavedataParam params;
+        u16 fallbackTitle[16];
+    };
     union {
         u8 src[0x1040];  /* text buffer: strcpy, byte stores, 16-byte block copies */
         struct {
             u8 convertedText[0xC0];
             char detailText[0x400];
+            char saveNames[129][20];
         };
     };
 } saveUtilitySavedataWork_t;  /* 0x2028 */
