@@ -239,7 +239,7 @@ INCLUDE_ASM(evtModelListFind);
 #endif
 
 #ifdef NON_MATCHING
-/* 149 words: jump tables in a non-data unit, plus count/backup load scheduling and switch block order */
+/* 67 real positional diffs: primitive-copy block and register order; two jump tables still need data handling. */
 evtModelListSetPosWork_t *evtModelListAdd(s16 id)
 {
     evtModelList_t *list = evtModelList;
@@ -250,10 +250,10 @@ evtModelListSetPosWork_t *evtModelListAdd(s16 id)
     u32 *colors;
     u32 *colorBuf;
     s32 count;
-    s32 bytes = 0;
+    s32 bytes;
     s32 searchId = evtModelListReadId(id);
     s32 i;
-    s32 words = 0;
+    s32 words;
     u32 header;
     s32 size;
 
@@ -267,10 +267,12 @@ evtModelListSetPosWork_t *evtModelListAdd(s16 id)
     entry->id = id;
     (*tail)->next = entry;
     *tail = entry;
-    entry->ptr = mapGetModelRec(id);
+    model = mapGetModelRec(id);
     entry->state = 0;
-    count = entry->ptr->primCount;
-    prim = entry->ptr->prims;
+    count = model->primCount;
+    entry->ptr = model;
+    prim = model->prims;
+    bytes = 0;
     /* A primitive header packs the kind and payload length into its first two bytes. */
     if (count > 0) {
         i = 0;
@@ -310,7 +312,7 @@ evtModelListSetPosWork_t *evtModelListAdd(s16 id)
     list = evtModelList;
     colorBuf = list->add;
     list->count -= bytes;
-    list->add = colorBuf + words;
+    list->add = (u32 *)((u8 *)colorBuf + bytes);
     model = entry->ptr;
     count = model->primCount;
     entry->colors = colorBuf;
@@ -324,21 +326,44 @@ evtModelListSetPosWork_t *evtModelListAdd(s16 id)
             size = (u8)(header >> 8);
             switch (header & 0xFF) {
             case 0:
+                *colors++ = prim[1];
+                break;
             case 2:
+                *colors++ = prim[1];
+                break;
             case 4:
+                *colors++ = prim[1];
+                break;
             case 6:
                 *colors++ = prim[1];
                 break;
             case 5:
-                goto copyFour;
+                colors[0] = prim[1];
+                colors[1] = prim[3];
+                colors[2] = prim[5];
+                colors[3] = prim[7];
+                colors += 4;
+                break;
             case 1:
-                goto copyThree;
+                colors[0] = prim[1];
+                colors[1] = prim[3];
+                colors[2] = prim[5];
+                colors += 3;
+                break;
             case 7:
-                goto copyTexturedFour;
+                colors[0] = prim[1];
+                colors[1] = prim[4];
+                colors[2] = prim[7];
+                colors[3] = prim[10];
+                colors += 4;
+                break;
             case 3:
-                goto copyTexturedThree;
+                colors[0] = prim[1];
+                colors[1] = prim[4];
+                colors[2] = prim[7];
+                colors += 3;
+                break;
             }
-        copyNext:
             prim += size;
         } while (++i != count);
     }
@@ -350,32 +375,6 @@ countFour:
 countThree:
     words += 3;
     goto countNext;
-copyFour:
-    colors[0] = prim[1];
-    colors[1] = prim[3];
-    colors[2] = prim[5];
-    colors[3] = prim[7];
-    colors += 4;
-    goto copyNext;
-copyThree:
-    colors[0] = prim[1];
-    colors[1] = prim[3];
-    colors[2] = prim[5];
-    colors += 3;
-    goto copyNext;
-copyTexturedFour:
-    colors[0] = prim[1];
-    colors[1] = prim[4];
-    colors[2] = prim[7];
-    colors[3] = prim[10];
-    colors += 4;
-    goto copyNext;
-copyTexturedThree:
-    colors[0] = prim[1];
-    colors[1] = prim[4];
-    colors[2] = prim[7];
-    colors += 3;
-    goto copyNext;
 }
 #else
 INCLUDE_ASM(evtModelListAdd);
