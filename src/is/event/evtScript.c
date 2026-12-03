@@ -293,21 +293,13 @@ void evtWorkAllocMes(void)
 INCLUDE_ASM(evtWorkAllocMes);
 #endif
 
-#ifdef NON_MATCHING
-/* 36 of 44 words differ: retest */
 void evtUpdatePartyPanel(void)
 {
     s32 *p;
 
-    if (cmbPlayerBusy[0]) {
-        if (evtGetPartyMoveState()) {
-            for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeOut; p++) {
-                *p = -1;
-            }
-            menuSetPartyMoveStatusMode(3);
-            evtSelectWaitPartyMovesProc();
-        }
-    } else if (!evtGetPartyMoveState()) {
+    if (cmbPlayerBusy[0])
+        goto busy;
+    if (!evtGetPartyMoveState()) {
         if (evtPartyPanelDelay > 0) {
             menuSetPartyMoveStatusMode(1);
             evtPartyPanelDelay = 0;
@@ -315,10 +307,17 @@ void evtUpdatePartyPanel(void)
             evtPartyPanelDelay++;
         }
     }
+    return;
+
+busy:
+    if (evtGetPartyMoveState()) {
+        for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeBuf[7]; p++) {
+            *p = -1;
+        }
+        menuSetPartyMoveStatusMode(3);
+        evtSelectWaitPartyMovesProc();
+    }
 }
-#else
-INCLUDE_ASM(evtUpdatePartyPanel);
-#endif
 
 void evtMesBoxClose(void)
 {
