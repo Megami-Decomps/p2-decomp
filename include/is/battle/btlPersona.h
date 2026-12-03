@@ -88,7 +88,7 @@ s32 btlFusionCheckNotMember(u8 unit);
 datSkill btlFusionFindMemberSkill(s16 req, u8 unit);
 s32 btlFusionCompareOrder(u8 *a, u8 *b);
 void btlFusionCondUpdateBattle(void);
-s32 btlFusionAssignSlot(s32 slot, ...);
+s32 btlFusionAssignSlot(s32 slot);
 s32 btlFusionBuildCombos(void);
 s32 btlFusionSetupMembers(s16 spell, s32 apply);
 s32 btlFusionCheckCastable(void);

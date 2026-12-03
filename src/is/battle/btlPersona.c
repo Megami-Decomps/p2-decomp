@@ -8,6 +8,73 @@
 #include "section/bss_0001.h"
 #include "title/ttlScreen.h"
 
+/* 0xFE ends the row table; 0xFF ends a candidate list or marks an unused slot. */
+static inline __attribute__((always_inline)) void btlFusionMarkCandidate(u8 unit, u8 slot)
+{
+    btlFusionSlotCands_t *row = btlFusionSlotCands;
+    s32 i;
+
+    for (i = 0; row->candidates[0].unit != 0xFE; i++, row++) {
+        s32 j;
+        for (j = 0; j < 6 && row->candidates[j].unit != 0xFF; j++) {
+            if (row->candidates[j].unit == unit) {
+                btlFusionSlotCands[i].candidates[j].slot = slot;
+            }
+        }
+    }
+}
+/* Expand the first nine levels of the backtracking search, then recurse. */
+#define BTL_FUSION_ASSIGN_BODY(next)                                       \
+    btlFusionCandidate_t *candidates = btlFusionSlotCands[slot].candidates; \
+    s32 i;                                                                 \
+                                                                           \
+    if (candidates[0].unit == 0xFE) {                                       \
+        return 1;                                                          \
+    }                                                                      \
+    for (i = 0; i < 6 && candidates[i].unit != 0xFF; i++) {                  \
+        btlFusionCandidate_t *candidate = &candidates[i];                   \
+        if (candidate->slot == 0xFF) {                                     \
+            btlFusionMarkCandidate(candidate->unit, slot);                 \
+            if (next(slot + 1) == 1) {                                     \
+                return 1;                                                  \
+            }                                                              \
+            btlFusionMarkCandidate(candidate->unit, 0xFF);                  \
+        }                                                                  \
+    }                                                                      \
+    return 0;
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel8(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignSlot)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel7(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel8)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel6(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel7)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel5(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel6)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel4(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel5)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel3(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel4)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel2(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel3)
+}
+static inline __attribute__((always_inline)) s32 btlFusionAssignLevel1(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel2)
+}
+
 INCLUDE_ASM(btlAnalyzeInitLayout);
 
 void btlAnalyzeHideInfo(void)
@@ -157,7 +224,18 @@ INCLUDE_ASM(btlFusionCheckNotMember);
 INCLUDE_ASM(btlFusionFindMemberSkill);
 INCLUDE_ASM(btlFusionCompareOrder);
 INCLUDE_ASM(btlFusionCondUpdateBattle);
+
+#ifdef NON_MATCHING
+/* Recursive inlining reconstructed; typed candidate scans and register allocation differ (1075 words differ) */
+s32 btlFusionAssignSlot(s32 slot)
+{
+    BTL_FUSION_ASSIGN_BODY(btlFusionAssignLevel1)
+}
+#else
 INCLUDE_ASM(btlFusionAssignSlot);
+#endif
+#undef BTL_FUSION_ASSIGN_BODY
+
 INCLUDE_ASM(btlFusionBuildCombos);
 INCLUDE_ASM(btlFusionSetupMembers);
 INCLUDE_ASM(btlFusionCheckCastable);

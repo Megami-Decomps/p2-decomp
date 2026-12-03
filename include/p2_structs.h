@@ -1023,6 +1023,15 @@ typedef struct datChar_tag {
 #endif
 
 /* Battle fusion group: units that cast one fusion skill together (IS sysGameWork+0x5304, EP 08ee9f94). */
+typedef struct {
+    u8 unit;
+    u8 slot;
+} btlFusionCandidate_t;
+
+typedef struct {
+    btlFusionCandidate_t candidates[6];
+} btlFusionSlotCands_t;
+
 typedef struct btlFusionGroup_tag {
     s16 count;
     s16 skillId;

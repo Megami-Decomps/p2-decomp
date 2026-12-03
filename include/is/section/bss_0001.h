@@ -289,7 +289,7 @@ extern btlPersonaViewWork_t *btlPersonaViewWork;
 extern btlOption_t *btlOptionWork;
 extern s32 btlOptionBuf[130];
 extern char btlFusionMembers[3];
-extern char btlFusionSlotCands[72];
+extern btlFusionSlotCands_t btlFusionSlotCands[6];
 extern u16 btlPersonaChangeOldId;
 extern s16 btlPersonaChangeNewId;
 extern s32 *btlTextWorkBase;
