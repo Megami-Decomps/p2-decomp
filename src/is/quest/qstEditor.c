@@ -2820,7 +2820,7 @@ INCLUDE_ASM(qstSceneBgmInit);
 INCLUDE_ASM(qstSceneSeInit);
 
 #ifdef NON_MATCHING
-/* Register allocation, block layout and float/jump-table data relocations differ (877 positional words differ; 851 vs 880 words). */
+/* 834 real diffs: register allocation, stack spills and block layout; float and jump-table relocations also differ */
 void qstSceneDrawItemList(void)
 {
     s32 i;
@@ -2845,38 +2845,59 @@ void qstSceneDrawItemList(void)
     s32 statX;
     s32 statNames[20];
 
-    if (qstSceneBattleInitFlagD == 0) {
-        menuMove_t *move = qstSceneItemMoveBuf;
-        for (i = 0; i < qstSceneItemCount; i++, move++) {
-            s32 fade = (s16)(move->alpha >> 16);
-            if (qstSceneItemFlag != 0)
-                fade = 255 - fade;
-            alpha = ((u32)(fade * 255) / 100) << 24;
-            x = move->x >> 16;
-            y = move->y >> 16;
-            if (i == qstSceneInitCountB) {
-                menuDrawFadeBox(20, x, y, 90, 16, fade, qstSceneFlash, 2);
-                fontDrawStr(datGetName(26, i + 34), x + 2, y, 14, 14, 19, alpha | 0x27F490, -1, 16);
-            } else {
-                menuDrawFadeBox(20, x, y, 90, 16, fade, qstSceneFlash, 3);
-                fontDrawStr(datGetName(26, i + 34), x + 2, y, 14, 14, 19, alpha | 0x1010D8, -1, 16);
-            }
-        }
-        goto updateBlink;
-    }
-    if (qstSceneBattleInitFlagD != 1)
+    switch (qstSceneBattleInitFlagD) {
+    default:
         return;
+    case 0: {
+        menuMove_t *move = qstSceneItemMoveBuf;
+        s32 choice = 0;
+        if (qstSceneItemCount > 0) {
+            do {
+                s32 fade = (s16)(move->alpha >> 16);
+                s32 invert = qstSceneItemFlag;
+                s32 selected = qstSceneInitCountB;
+                s32 reverse = 255 - fade;
+                u8 percent;
+                u32 optionAlpha;
+                u32 color;
+                s16 optionX;
+                s16 optionY;
+
+                fade = invert ? reverse : fade;
+                percent = (((u32)fade << 8) - fade) / 100;
+                optionAlpha = (u32)percent << 24;
+                optionX = move->x >> 16;
+                optionY = move->y >> 16;
+                color = optionAlpha | 0x1010D8;
+                if (choice == selected) {
+                    color = optionAlpha | 0x27F490;
+                    menuDrawFadeBox(20, optionX, optionY, 90, 16, fade, qstSceneFlash, 2);
+                    fontDrawStr(datGetName(26, choice + 34), optionX + 2, optionY, 14, 14, 19, color, -1, 16);
+                } else {
+                    menuDrawFadeBox(20, optionX, optionY, 90, 16, fade, qstSceneFlash, 3);
+                    fontDrawStr(datGetName(26, choice + 34), optionX + 2, optionY, 14, 14, 19, color, -1, 16);
+                }
+                choice++;
+                move++;
+            } while (choice < qstSceneItemCount);
+        }
+        menuUpdateCursorBlink(&qstSceneFlash);
+        return;
+    }
+    case 1:
+        break;
+    }
 
     opacity = qstScenePanelAlpha();
-    darkAlpha = ((u32)(opacity * 229) / 100) << 24;
-    alpha = ((u32)(opacity * 255) / 100) << 24;
     x = qstScenePanelX();
-    y = qstScenePanelY();
+    darkAlpha = (u32)(u8)((u32)(opacity * 229) / 100) << 24;
     panelColor = darkAlpha | 0x3C38D7;
-    frameColor = darkAlpha | 0x7084F;
+    y = qstScenePanelY();
+    alpha = (u32)(u8)((u32)(opacity * 255) / 100) << 24;
     textColor = darkAlpha | 0x6074F;
     selectedColor = alpha | 0x27E072;
     scrollColor = alpha | 0x322DEB;
+    frameColor = darkAlpha | 0x7084F;
     menuDrawRect(30, x + 1, y + 1, 350, 16, panelColor, panelColor, panelColor, panelColor);
     menuDrawFrame(29, x, y, 351, 17, darkAlpha | 0x1E1AB9);
     drawCmdCreateSprite(0xE9, 30, darkAlpha | 0xFFFFFF, 0.0f, 0.0f, 352.0f, 105.0f, (f32)x, 51.0f);
@@ -2897,38 +2918,30 @@ void qstSceneDrawItemList(void)
     if (item == 0x4A)
         goto defaultHeader;
     switch (icon) {
-    case 0:
-    defaultHeader:
-        drawCmdCreateSprite(0xE4, 29, headerColor, 96.0f, 80.0f, 48.0f, 16.0f, (f32)(x + 59), headerY);
-        break;
     case 4:
-    case 6: {
-        s32 u;
-        s32 headerX = x + 193;
-        drawCmdCreateSprite(0xE4, 29, headerColor, 32.0f, 80.0f, 64.0f, 16.0f, (f32)(x + 54), headerY);
-        for (u = 0; u != 80; u += 16, headerX += 19)
-            drawCmdCreateSprite(0xE4, 29, headerColor, (f32)u, 96.0f, 16.0f, 16.0f, (f32)headerX, headerY);
-        break;
-    }
+    case 6:
+        goto equipmentHeader;
     case 7:
     case 8:
     case 9:
     case 10:
     case 11:
     case 12:
-        drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 48.0f, 32.0f, 16.0f, (f32)(x + 68), headerY);
-        drawCmdCreateSprite(0xE4, 29, headerColor, 72.0f, 64.0f, 48.0f, 16.0f, (f32)(x + 185), headerY);
-        drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 32.0f, 32.0f, 16.0f, (f32)(x + 250), (f32)(y + 2));
-        break;
+        goto consumableHeader;
     case 13:
     case 14:
     case 15:
-        drawCmdCreateSprite(0xE4, 29, headerColor, 152.0f, 64.0f, 32.0f, 16.0f, (f32)(x + 59), headerY);
-        drawCmdCreateSprite(0xE4, 29, headerColor, 184.0f, 64.0f, 40.0f, 16.0f, (f32)(x + 189), headerY);
-        drawCmdCreateSprite(0xE4, 29, headerColor, 0.0f, 80.0f, 32.0f, 16.0f, (f32)(x + 250), headerY);
+        goto bonusHeader;
+    case 0:
         break;
+    default:
+        goto scrollbar;
     }
 
+defaultHeader:
+    drawCmdCreateSprite(0xE4, 29, headerColor, 96.0f, 80.0f, 48.0f, 16.0f, (f32)(x + 59), headerY);
+
+scrollbar:
     if (qstSceneItemPressCount >= 7) {
         s32 step = 0x280000 / (qstSceneItemPressCount - 6);
         s16 top = 92;
@@ -2945,7 +2958,7 @@ void qstSceneDrawItemList(void)
     statX = x + 265;
     for (i = 0; i != 6; i++, rowY += 17, statY += 17, highlightY += 17) {
         s32 color = white;
-        s32 *dest;
+        s32 nameIndex;
         const s32 *names;
         const s32 *end;
         const itemRec_t *rec;
@@ -2955,27 +2968,20 @@ void qstSceneDrawItemList(void)
         item = fldLocation.mmpAnalyzeRecBuf[qstSceneSoundTop + i];
         if (item < 0)
             break;
-        if (qstSceneSoundCursor == i) {
-            f32 arrowY;
-            menuDrawPanelBg(28, x + 3, highlightY + 21, 342, 16, qstSceneFlash, 2);
-            arrowY = (f32)(highlightY + 22);
-            drawCmdCreateSprite(0xDB, 22, white, 0.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 297 - qstSceneLeftArrowShift * 2), arrowY);
-            drawCmdCreateSprite(0xDB, 22, white, 16.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 331 + qstSceneRightArrowShift * 2), arrowY);
-            color = selectedColor;
-            qstSceneRightArrowShift = 0;
-            qstSceneLeftArrowShift = 0;
-        }
+        if (qstSceneSoundCursor == i)
+            goto selectedRow;
+    drawRowIcon:
         menuDrawItemTypeIcon(item, 22, x + 5, rowY - 2, color);
         end = lit_InitSceneDrawItemList_08c133cc;
         names = qstSceneDrawItemListInitB;
-        dest = statNames;
+        nameIndex = 0;
         do {
-            dest[0] = names[0];
-            dest[1] = names[1];
-            dest[2] = names[2];
-            dest[3] = names[3];
+            statNames[nameIndex + 0] = names[0];
+            statNames[nameIndex + 1] = names[1];
+            statNames[nameIndex + 2] = names[2];
+            statNames[nameIndex + 3] = names[3];
             names += 4;
-            dest += 4;
+            nameIndex += 4;
         } while (names != end);
         rec = &datItemRecs[item & 0xFFF];
         icon = menuGetItemIconId(item);
@@ -3017,15 +3023,53 @@ void qstSceneDrawItemList(void)
             }
         }
     countItem:
-        if (qstSceneBuf[qstSceneSoundTop + i] != 0 || color == selectedColor) {
-            drawCmdCreateSprite(0x2D, 22, selectedColor, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 310), (f32)rowY);
-            menuDrawDigitsColor(qstSceneBuf[qstSceneSoundTop + i], 22, x + 326, rowY + 1, selectedColor);
-        }
+        if (qstSceneBuf[qstSceneSoundTop + i] != 0 || color == selectedColor)
+            goto drawCount;
+    description:
         if (qstSceneSoundCursor == i)
             fontDrawStr(datGetName(13, item & 0xFFF), x + 5, 159, 14, 14, 22, textColor, -1, 65);
+        continue;
+
+    drawCount:
+        drawCmdCreateSprite(0x2D, 22, selectedColor, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 310), (f32)rowY);
+        menuDrawDigitsColor(qstSceneBuf[qstSceneSoundTop + i], 22, x + 326, rowY + 1, selectedColor);
+        goto description;
+
+    selectedRow: {
+        f32 arrowY;
+        menuDrawPanelBg(28, x + 3, highlightY + 21, 342, 16, qstSceneFlash, 2);
+        arrowY = (f32)(highlightY + 22);
+        drawCmdCreateSprite(0xDB, 22, white, 0.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 297 - qstSceneLeftArrowShift * 2), arrowY);
+        drawCmdCreateSprite(0xDB, 22, white, 16.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 331 + qstSceneRightArrowShift * 2), arrowY);
+        color = selectedColor;
+        qstSceneRightArrowShift = 0;
+        qstSceneLeftArrowShift = 0;
+        goto drawRowIcon;
     }
-updateBlink:
+    }
     menuUpdateCursorBlink(&qstSceneFlash);
+    return;
+
+bonusHeader:
+    drawCmdCreateSprite(0xE4, 29, headerColor, 152.0f, 64.0f, 32.0f, 16.0f, (f32)(x + 59), headerY);
+    drawCmdCreateSprite(0xE4, 29, headerColor, 184.0f, 64.0f, 40.0f, 16.0f, (f32)(x + 189), headerY);
+    drawCmdCreateSprite(0xE4, 29, headerColor, 0.0f, 80.0f, 32.0f, 16.0f, (f32)(x + 250), headerY);
+    goto scrollbar;
+
+consumableHeader:
+    drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 48.0f, 32.0f, 16.0f, (f32)(x + 68), headerY);
+    drawCmdCreateSprite(0xE4, 29, headerColor, 72.0f, 64.0f, 48.0f, 16.0f, (f32)(x + 185), headerY);
+    drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 32.0f, 32.0f, 16.0f, (f32)(x + 250), (f32)(y + 2));
+    goto scrollbar;
+
+equipmentHeader: {
+    s32 u;
+    s32 headerX = x + 193;
+    drawCmdCreateSprite(0xE4, 29, headerColor, 32.0f, 80.0f, 64.0f, 16.0f, (f32)(x + 54), headerY);
+    for (u = 0; u != 80; u += 16, headerX += 19)
+        drawCmdCreateSprite(0xE4, 29, headerColor, (f32)u, 96.0f, 16.0f, 16.0f, (f32)headerX, headerY);
+    goto scrollbar;
+}
 }
 #else
 INCLUDE_ASM(qstSceneDrawItemList);
