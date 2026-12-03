@@ -40698,12 +40698,20 @@ typedef struct fldCalcMarkedCellWork_tag {
 #endif
 typedef struct fldUpdateMapVisitWork_tag {
     u8 pad_0[0x8];
-    u8 value;
-    u8 pad_9[0x3];
-    u8 valueB;
-    u8 pad_d[0x3];
-    u8 valueC;
-} fldUpdateMapVisitWork_t;  /* 0x11 */
+    union {
+        struct { u8 value; u8 pad_9[0x3]; };
+        s32 gridX;
+    };
+    union {
+        struct { u8 valueB; u8 pad_d[0x3]; };
+        s32 gridY;
+    };
+    union {
+        u8 valueC;
+        s32 offsetX;
+    };
+    s32 offsetY;
+} fldUpdateMapVisitWork_t;  /* 0x18 */
 #ifndef P2_EP
 #endif
 typedef struct fldInitEncounterShardsWorkB_tag {

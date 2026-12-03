@@ -52,7 +52,7 @@ void fldGetMapRoom(s32 *map, s32 *room);
 s32 fldGetMapId(void);
 s32 fldGetCameraView(void);
 s32 fldGetTriggerWork(void);
-void fldSetFloor(u8 floor);
+void fldSetFloor(s32 floor);
 void qstPictureLoadRoom(u32 a1, u16 a2, s16 a3, s32 a4);
 void qstGetPos_0(u32 *a1, u32 *a2);
 void qstStartAutoMap(s32 a1);

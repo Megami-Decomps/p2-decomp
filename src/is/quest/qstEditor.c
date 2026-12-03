@@ -12,13 +12,14 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
+#include "field/fldMain.h"
 #include "field/fldPictureSprite.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -829,7 +830,99 @@ void qstStartEditSubUpdateNopId2(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* Map-entry load scheduling and cold branch layout (102 words differ; one word shorter) */
+void qstStartEditPosInit(void)
+{
+    qstDeletePhaseWork_t *work;
+    qstMapEntry_t *entry;
+    fldUpdateMapVisitWork_t *visit;
+    s32 map, floor;
+    s32 record, packed, posX, posZ, posDir, room;
+    s32 prevLabel = qstHelpBarLabel;
+    s32 label = 25;
+    s32 selectedMap, selectedFloor;
+    s32 x, z, dir;
+    s32 gridStart, gridX, gridY;
+
+    qstHelpTextId = 15;
+    qstHelpBarLabelPrev = prevLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    menuSetBgOn(0);
+
+    work = work1411E8Ptr;
+    packed = work->rec[work->cur_rec].buf[0].dir;
+    posZ = ((u32)packed >> 8) & 127;
+    posX = packed & 255;
+    entry = qstGetMapEntry(qstMapCursor, qstFloorCursor);
+    work = work1411E8Ptr;
+    selectedMap = entry->map;
+    record = work->cur_rec;
+    map = selectedMap;
+    selectedFloor = entry->floor;
+    floor = selectedFloor;
+    room = work->rec[record].buf[0].roomId;
+    dir = entry->c;
+    x = entry->a;
+    z = entry->b;
+    if (room & 0x8000)
+        goto checkMap;
+    if (qstButtonCursor == 1)
+        goto loadPosition;
+
+useMap:
+    room = -1;
+enter:
+    fldEnterMap(map, floor, x, z, dir, 1);
+    fldSetEditPosMode(2);
+    fldSetFreeStaListEndSetB();
+    if (room >= 0) {
+        fldUpdateSceneInit(room, &map, &floor);
+        gridStart = mapGetBgGridSizeGet(map, floor);
+        visit = fldLoadMapTextureCalcB(floor, room - gridStart + 1);
+        gridX = visit->gridX * 2 + visit->offsetX;
+        gridY = visit->gridY * 2 + visit->offsetY;
+        fldSetFloor(floor);
+        qstSetMapCursor(gridX, gridY);
+        qstSetPosSet(room, posX, posZ, posDir);
+    }
+    qstStartEditCurSub = qstStartEditNextSub;
+    fldStartAutoMapDraw(1);
+    return;
+
+checkMap:
+    if (posZ == selectedMap) {
+        if (posX == selectedFloor) {
+            dir = work->rec[record].buf[1].dir;
+            x = work->rec[record].buf[0].x;
+            z = work->rec[record].buf[0].z;
+            room = -1;
+            goto enter;
+        }
+    }
+    if (qstButtonCursor != 1)
+        goto useMap;
+    record = work->cur_rec;
+    map = posZ;
+    room = -1;
+    floor = posX;
+    dir = work->rec[record].buf[1].dir;
+    x = work->rec[record].buf[0].x;
+    z = work->rec[record].buf[0].z;
+    goto enter;
+
+loadPosition:
+    posX = work->rec[record].buf[0].x;
+    posZ = work->rec[record].buf[0].z;
+    posDir = work->rec[record].buf[1].dir;
+    goto enter;
+}
+#else
 INCLUDE_ASM(qstStartEditPosInit);
+#endif
+
 INCLUDE_ASM(qstStartEditPosUpdate);
 
 void qstStartEditSubInitNopId4(void)
