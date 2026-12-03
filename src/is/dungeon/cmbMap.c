@@ -10,7 +10,8 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -2917,8 +2918,6 @@ void cmbCreatePoisonSpr(void)
     fldCharaSprPool->obj[poisonIndex].animEnabled = 1;
 }
 
-#ifdef NON_MATCHING
-/* 5 of 13 words differ: gap closed (cmbPoisonSprAnim); 5 reg-only (v0/v1 swap); try after proto fix cmbCreatePoisonSpr void */
 void cmbStartPoisonSpr(void)
 {
     cmbSprAnim_t *anim;
@@ -2929,9 +2928,6 @@ void cmbStartPoisonSpr(void)
     anim->state = 1;
     anim->active = 1;
 }
-#else
-INCLUDE_ASM(cmbStartPoisonSpr);
-#endif
 
 #ifdef NON_MATCHING
 /* 105 of 124 words differ: pos/attr are halves of cmbPlayerSpr_t at 0x18/0x1c passed as s32* /u32* (callee reads word via lwl/lwr); regalloc and schedule differ; not tuned */
