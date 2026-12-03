@@ -32,6 +32,14 @@
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
+typedef struct fclSummonIcon_tag {
+    s32 slot;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+} fclSummonIcon_t;
+
 static inline __attribute__((always_inline)) btlEffectBlock_t *
 mdlGetEffectBlock(btlCalcEffectNodeMatricesWorkC_t *file, s16 index)
 {
@@ -909,7 +917,299 @@ INCLUDE_ASM(fclSummonStatusInit);
 INCLUDE_ASM(fclSummonItemStepInit);
 INCLUDE_ASM(fclSummonPersonaListInit);
 INCLUDE_ASM(fclSummonArcanaListInit);
+
+#ifdef NON_MATCHING
+/* jump/initializer and float tables need a data unit; scheduling and register allocation (1161 words differ) */
+void fclSummonDraw(void)
+{
+    if (fclSummonPanelFlags & 0x4000) {
+        u32 color;
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+    if ((u32)(fclSummonNextState - 5) < 3) {
+        s16 x;
+        s16 y;
+        stsDrawStatusCard(0x34, (s16)(fclSummonStatusMove.x >> 16), (s16)(fclSummonStatusMove.y >> 16), 0, 1);
+        stsDrawStatusParams(0, 0x38, (s16)(fclSummonParamMove.x >> 16), (s16)(fclSummonParamMove.y >> 16));
+        stsDrawStatusPersonality(0x38, (s16)(fclSummonHelpMove.x >> 16), (s16)(fclSummonHelpMove.y >> 16), 0, 1);
+        menuDrawCardFrameArg100(0x3B, (s16)(fclSummonStatusMove.x >> 16), (s16)(fclSummonStatusMove.y >> 16), 1);
+        menuDrawParamFrameArg100(0x3B, (s16)(fclSummonParamMove.x >> 16), (s16)(fclSummonParamMove.y >> 16), 1);
+        menuDrawPersonalityFrameArg100(0x3B, (s16)(fclSummonHelpMove.x >> 16), (s16)(fclSummonHelpMove.y >> 16), 1);
+        x = fclSummonSkillMove.x >> 16;
+        y = fclSummonSkillMove.y >> 16;
+        menuDrawSkillListFrameArg100(0x23, x, y, 1);
+        stsDrawSkillListColor(0x21, x, y, 0, 1);
+        if (fclSummonSkillHelpOpen != 0) {
+            stsDrawSkillHelp(0x21, 0x36, 0x77, -1, 0);
+        }
+        shopDrawPicture();
+    }
+    if (fclSummonPanelFlags & 0x40) {
+        fclSummonIcon_t icons[7] = {
+            { shopGetPictureSlot(7), 0, 0, 0x60, 0x10 },
+            { shopGetPictureSlot(7), 0, 0x10, 0x78, 0x10 },
+            { shopGetPictureSlot(7), 0, 0x20, 0x60, 0x10 },
+            { shopGetPictureSlot(7), 0, 0x30, 0x78, 0x10 },
+            { shopGetPictureSlot(6), 0, 0x10, 0x48, 0x10 },
+            { shopGetPictureSlot(6), 0x48, 0x10, 0x20, 0x10 },
+            { shopGetPictureSlot(6), 0x30, 0, 0x30, 0x10 },
+        };
+        const fclSummonCostsRec_t *cost = &fclSummonCosts[(u16)fclSummonPersona];
+        s32 step = fclSummonItemStep;
+        s32 arcana = fclSummonArcanaList[fclSummonArcanaTop + fclSummonArcanaCursor];
+        s16 persona = fclSummonPersonaList[fclSummonPersonaTop + fclSummonPersonaCursor];
+        s32 specialItem = 0;
+        s16 regularItem;
+        s16 statItem;
+        const datChar_t *personaData;
+        s32 hasRegularItem;
+        s32 regularStep;
+        s32 checkItem;
+        s32 noBonus = 0;
+        s16 leftX;
+        s16 leftY;
+        s16 rightX;
+        s16 rightY;
+        s16 textY;
+        s32 rowY;
+        s32 row;
+        s32 id;
+        s32 index;
+        s32 *count;
+        s32 *top;
+        s32 *cursor;
+        s16 *items;
+        fclSummonIcon_t *icon;
+        f32 rightIconY;
+        u8 level;
+
+        step = step > 0 ? step : 0;
+        if (cost->flags & 2) {
+            specialItem = cost->kind;
+        }
+        if (fclSummonItemList == NULL) {
+            memset(fclSummonItems, -1, sizeof(fclSummonItems));
+            fclSummonItemCount = 1;
+            fclSummonItems[1] = 0;
+            for (id = 0x202E; id < 0x2077; id++) {
+                if (sysGetItemCount(id) != 0) {
+                    s32 next = fclSummonItemCount + 1;
+                    fclSummonItems[next] = id;
+                    fclSummonItemCount = next;
+                }
+            }
+            fclSummonItemList = fclSummonItems;
+        }
+        if (fclSummonStatItemList == NULL) {
+            memset(fclSummonStatItems, -1, sizeof(fclSummonStatItems));
+            fclSummonStatItemCount = 1;
+            fclSummonStatItems[1] = 0;
+            for (id = 0x2077; id < 0x207D; id++) {
+                if (sysGetItemCount(id) != 0) {
+                    s32 next = fclSummonStatItemCount + 1;
+                    fclSummonStatItems[next] = id;
+                    fclSummonStatItemCount = next;
+                }
+            }
+            fclSummonStatItemList = fclSummonStatItems;
+        }
+        regularItem = fclSummonItemList[fclSummonItemTop + fclSummonItemCursor];
+        statItem = fclSummonStatItemList[fclSummonStatItemTop + fclSummonStatItemCursor];
+        drawCmdCreateSprite(shopGetPictureSlot(10), 0x3B, 0xE6FFFFFF, 0.0f, 0.0f, 480.0f, 39.0f, 0.0f, 28.0f);
+        personaData = &datCharTable[persona & 0xFFF];
+        level = personaData->level;
+        menuDrawAmount(level, 0x31, 0x75, 0x33, -1);
+        fontDrawStrCenter(datGetName(0x13, arcana), 0x9B, 0x31, 14, 14, 0x31, -1, -1, 5);
+        fontDrawStrCenter(datGetName(2, persona & 0xFF), 0x10D, 0x31, 14, 14, 0x31, -1, -1, 0x10);
+        hasRegularItem = regularItem != 0;
+        regularStep = step == 0;
+        fontDrawMesStr(datGetName(0x15, (u8)personaData->sysHalfBytes.b[0] >> 4), 0x16B, 0x31, 14, 14, 0x31, -1, -1, 1);
+        leftX = fclSummonLeftMove.x >> 16;
+        leftY = fclSummonLeftMove.y >> 16;
+        menuDrawFilledFrame(0x3B, leftX, leftY, 0xEF, 0x11, 0xCA1E1AB9, 0xCA3C38D7);
+        icon = &icons[4];
+        drawCmdCreateSprite(icon->slot, 0x3A, -1, icon->u, icon->v, icon->width, icon->height, leftX + 0x54, leftY + 1);
+        cost = &fclSummonCosts[persona];
+        checkItem = regularStep & hasRegularItem;
+        for (row = 0, rowY = leftY + 0x13, textY = leftY + 0x25, icon = icons; row < 4;
+             row++, rowY += 0x25, textY += 0x25, icon++) {
+            u32 color;
+            drawCmdCreateSprite(shopGetPictureSlot(11), 0x3B, 0xE6FFFFFF, 0.0f, 0.0f, 240.0f, 35.0f, leftX, rowY);
+            drawCmdCreateSprite(icon->slot, 0x3B, -1, icon->u, icon->v, icon->width, icon->height, leftX + 1, rowY + 1);
+            switch (row) {
+            case 0: {
+                u16 cardCount = cost->cost;
+                menuDrawItemIconNameRight(arcana | 0x2000, 0x31, leftX + 0x97, rowY + 0x12, -1);
+                fontDrawMesStr(fclSummonCrossMark, leftX + 0xA1, textY, 14, 14, 0x31, -1, -1, 0xA);
+                fontDrawNumber(cardCount, 0x31, leftX + 0xCF, rowY + 0x11, -1);
+                fontDrawMesStr(fclSummonCardCountUnit, leftX + 0xDE, textY, 14, 14, 0x31, -1, -1, 0xA);
+                break;
+            }
+            case 1:
+                if (specialItem == 0) {
+                    fontDrawMesStr(fclSummonUnusedLabel, leftX + 0xA5, textY, 14, 14, 0x31, -1, -1, 0xA);
+                } else {
+                    menuDrawItemIconNameRight(specialItem, 0x31, leftX + 0xEB, rowY + 0x12, -1);
+                }
+                break;
+            case 2:
+                if (checkItem && datGetItemPersonaBonus(fclSummonPersona, regularItem) == 0) {
+                    color = 0xFF4B4B4B;
+                    noBonus = 1;
+                } else {
+                    color = -1;
+                }
+                if (regularStep && color == (u32)-1) {
+                    color = 0xFF27E072;
+                }
+                if (hasRegularItem) {
+                    menuDrawItemIconNameRight(regularItem, 0x31, leftX + 0xEB, rowY + 0x12, color);
+                } else {
+                    fontDrawMesStr(fclSummonUnusedLabel, leftX + 0xA5, textY, 14, 14, 0x31, color, -1, 0xA);
+                }
+                break;
+            case 3:
+                color = step != 0 ? 0xFF27E072 : -1U;
+                if (statItem == 0) {
+                    fontDrawMesStr(fclSummonUnusedLabel, leftX + 0xA5, textY, 14, 14, 0x31, color, -1, 0xA);
+                } else {
+                    menuDrawItemIconNameRight(statItem, 0x31, leftX + 0xEB, rowY + 0x12, color);
+                }
+                break;
+            }
+        }
+        menuDrawPanelBg(0x39, leftX + 1, step == 0 ? leftY + 0x6F : leftY + 0x94, 0xEE, 0x10, -1, noBonus ? 1 : 2);
+        rightX = fclSummonRightMove.x >> 16;
+        rightY = fclSummonRightMove.y >> 16;
+        menuDrawFilledFrame(0x3B, rightX, rightY, 0xDB, 0x11, 0xCA1E1AB9, 0xCA3C38D7);
+        menuDrawShadedPanel(0x3B, rightX, rightY + 0x13, 0xDB, 0x8A, 100);
+        menuDrawFilledFrame(0x3B, rightX, rightY + 0x9F, 0xDB, 0x25, 0xE607084F, 0xCA3C38D7);
+        rightIconY = rightY + 1;
+        icon = &icons[5];
+        drawCmdCreateSprite(icon->slot, 0x3A, -1, icon->u, icon->v, icon->width, icon->height, rightX + 0x43, rightIconY);
+        icon = &icons[6];
+        drawCmdCreateSprite(icon->slot, 0x3A, -1, icon->u, icon->v, icon->width, icon->height, rightX + 0xAA, rightIconY);
+        if (step != 0) {
+            count = &fclSummonStatItemCount;
+            items = fclSummonStatItemList;
+            top = &fclSummonStatItemTop;
+            cursor = &fclSummonStatItemCursor;
+        } else {
+            count = &fclSummonItemCount;
+            items = fclSummonItemList;
+            top = &fclSummonItemTop;
+            cursor = &fclSummonItemCursor;
+        }
+        shopSetCountArrowsDraw(0x3A, rightX + 0xD9, rightY + 0x14, 2, 0x89, *top - 1, *cursor, *count - 1, 8, 0xFF);
+        for (row = 0, rowY = rightY, textY = rightY + 0x15; row < 8; row++, rowY += 0x11, textY += 0x11) {
+            s16 item;
+            u32 color;
+            s32 style;
+            index = *top + row;
+            if (index > *count) {
+                break;
+            }
+            item = items[index];
+            if (item != 0 && regularStep && datGetItemPersonaBonus(fclSummonPersona, item) == 0) {
+                color = 0xFF4B4B4B;
+                style = 1;
+            } else {
+                color = -1;
+                style = 2;
+            }
+            if (fclSummonNextState == 4 && row == *cursor) {
+                if (color == (u32)-1) {
+                    color = 0xFF27E072;
+                }
+                menuDrawPanelBg(0x39, rightX + 3, textY, 0xD3, 0x10, fclSummonItemBlink.anim, style);
+            }
+            if (item == 0) {
+                fontDrawMesStr(fclSummonUnusedLabel, rightX + 0x19, textY, 14, 14, 0x31, color, -1, 0xA);
+            } else {
+                s32 owned = sysGetItemCount(items[*top + row]);
+                menuDrawItemTypeIcon(items[*top + row], 0x31, rightX + 5, rowY + 0x15, color);
+                drawCmdCreateSprite(0x2D, 0x31, color, 120.0f, 0.0f, 8.0f, 12.0f, rightX + 0xB7, rowY + 0x16);
+                menuDrawAmount(owned, 0x31, rightX + 0xD4, rowY + 0x17, color);
+            }
+        }
+        index = *top + *cursor;
+        if (index != 1) {
+            fontDrawStr(datGetName(0x1B, items[index] & 0xFFF), rightX + 5, rightY + 0xA3, 14, 14, 0x31, 0xFF06074F, -1, 0x1F);
+        }
+        menuUpdateCursorBlink(&fclSummonItemBlink.anim);
+    }
+    fclSummonDrawLists(0x14);
+    menuDrawFacilityPartyStatus();
+    if (fclSummonSetPanelsFlagB[0] != 0) {
+        u32 colors[] = { 0xFFAC47FF, 0xFF00FFFF, 0xFF27E072, 0xFFE0BD00, 0xFF757575 };
+        u16 labels[5][3] __attribute__((aligned(4))) = {
+            { 0x8509, 0x4209, 0xFFFF },
+            { 0x0711, 0x2201, 0xFFFF },
+            { 0x410F, 0x4A0D, 0xFFFF },
+            { 0xAB05, 0x2201, 0xFFFF },
+            { 0xAB05, 0x8509, 0xFFFF },
+        };
+        const datChar_t *persona = &datCharTable[fclSummonPersonaList[fclSummonPersonaTop + fclSummonPersonaCursor] & 0xFFF];
+        s32 i;
+        for (i = 0; i < (s32)perPartyList.count; i++) {
+            u32 x;
+            u32 y;
+            s32 member;
+            s32 compat;
+            menuGetPartyStatusPos(i, &x, &y);
+            member = sysGameWork.member[perPartyList.slot[i]].id - 1;
+            compat = (persona->compat[member >> 1] >> ((member & 1) * 4)) & 0xF;
+            drawCmdCreateSprite(0x6D, 0x22, -1, (4 - compat) * 11, 0.0f, 11.0f, 11.0f, (s32)x + 0x13, (s32)y + 0x19);
+            fontDrawMesStr((char *)labels[compat], x + 0x22, y + 0x16, 14, 14, 0x22, colors[compat], -1, 2);
+        }
+    }
+    switch (fclSummonNextState) {
+    case 0:
+    case 1:
+    case 3:
+    case 4:
+    case 7:
+        drawButtonPrompt(0x14, 0x1AF, 6, 1);
+        drawButtonPrompt(0x14, 0x17F, 6, 0);
+        break;
+    case 2:
+        drawButtonPrompt(0x14, 0x1AF, 6, 1);
+        drawButtonPrompt(0x14, 0x17F, 6, 0);
+        drawButtonPrompt(0x14, 0x14F, 6, 0xD);
+        break;
+    case 6:
+        drawButtonPrompt(0x14, 0x1AF, 6, 1);
+        if (fclSummonSkillHelpOpen == 0) {
+            drawButtonPrompt(0x14, 0x14F, 6, 0xC);
+            drawButtonPrompt(0x14, 0x17F, 6, 0);
+        }
+        break;
+    case 5:
+        drawButtonPrompt(0x14, 0x1AF, 6, 1);
+        if (fclSummonSkillHelpOpen == 0) {
+            drawButtonPrompt(0x14, 0x17F, 6, 0xC);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM(fclSummonDraw);
+#endif
+
 INCLUDE_ASM(mdlInitTable);
 INCLUDE_ASM(mdlGetObj);
 
