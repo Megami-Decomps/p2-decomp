@@ -3282,15 +3282,14 @@ INCLUDE_ASM(btlActStart_BinalStrike);
 INCLUDE_ASM(btlActRandomAilment);
 INCLUDE_ASM(btlActStart_Master18);
 
-#ifdef NON_MATCHING
-/* 12 of 31 words differ: sysRand signed mod and a2 char per asm; see proto_fixes.tsv */
-s32 btlActStart_Frenzy(u8 *a1, u8 a2, char a3)
+s32 btlActStart_Frenzy(u8 *a1, char a2, char a3)
 {
-    btlActRandomAilment(sysRand() % 3 + 6, a1, a2, a3, 1);
+    s32 r;
+
+    r = sysRand();
+    btlActRandomAilment(r % 3 + 6, a1, a2, a3, 1);
+    return 0;
 }
-#else
-INCLUDE_ASM(btlActStart_Frenzy);
-#endif
 
 s32 btlActStart_SwiftStrike(u8 *a1, char a2, char a3)
 {

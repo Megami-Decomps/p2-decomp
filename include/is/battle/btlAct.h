@@ -510,7 +510,7 @@ s32 btlActStart_BloodyHoneymoon(u8 *a1, u8 index, u8 a3);
 s32 btlActStart_BinalStrike(u8 *a1, s8 a2);
 void btlActRandomAilment(s32 a1, u8 *a2, char index, s32 a4, s32 a5);
 s32 btlActStart_Master18(u8 *skill, u8 index, u8 index2);
-s32 btlActStart_Frenzy(u8 *a1, u8 a2, char a3);
+s32 btlActStart_Frenzy(u8 *a1, char a2, char a3);
 s32 btlActStart_SwiftStrike(u8 *a1, char a2, char a3);
 s32 btlActStart_VrilBlitz(u8 *skill, u8 a2, u8 a3);
 s32 btlActStart_Shouchikubai(u8 *a1, u8 index, u8 index2);
