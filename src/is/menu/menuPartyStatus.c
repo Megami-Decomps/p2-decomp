@@ -31,14 +31,12 @@ static inline void cmpConfigDrawOptionRow(char **texts, s32 first, s16 x, s32 y,
     u32 i = 0;
     char **label = texts + first;
 
-    do {
+    for (; i != count; ++i, label += 2, x += 84) {
         s32 current = cmpConfigWork[row + 1] == i;
         cmpConfigDrawOptionBox(0x17, *label, x, y, 0, style, selected, current);
-        ++i;
-        label += 2;
-        x += 84;
-    } while (i != count);
+    }
 }
+
 static inline s32 cmpConfigGetOptionColors(s32 active, s32 *rect, u32 *text)
 {
     if (active) {
@@ -1302,8 +1300,6 @@ INCLUDE_ASM(cmpConfigUpdateInput);
 INCLUDE_ASM(cmpConfigDrawOptionBox);
 INCLUDE_ASM(cmpConfigDrawOptionBar);
 
-#ifdef NON_MATCHING
-/* 10 real diffs: row-tail increment scheduling and option equality XOR operand order */
 void cmpConfigDrawOptions(void)
 {
     cmpConfigRows_t rows = cmpConfigDrawOptionsInitB;
@@ -1311,33 +1307,28 @@ void cmpConfigDrawOptions(void)
     u32 textColor;
     s16 y;
     s16 i;
-    char **rowLabel;
     s32 selected;
     s32 frameColor;
     s32 rectColor;
     s32 lineY;
-    char *rowText;
+    s32 rowCount;
 
     if (!cmpConfigWinShown) {
         return;
     }
+    rowCount = sizeof(rows.text) / (2 * sizeof(rows.text[0]));
     i = 0;
     y = 32;
-    rowLabel = rows.text;
-rowLoop:
-    selected = cmpConfigWork[0];
-    frameColor = cmpConfigGetOptionColors(selected == i, &rectColor, &textColor);
-    lineY = y + 1;
-    menuDrawFrame(0x1A, 24, y, 431, 17, frameColor);
-    menuDrawRect(0x19, 25, lineY, 430, 16, rectColor, rectColor, rectColor, rectColor);
-    i++;
-    rowText = *rowLabel;
-    rowLabel += 2;
-    y += 20;
-    fontDrawStr(rowText, 29, lineY, 14, 14, 0x19, textColor, -1, 255);
-    if (i != 11) {
-        goto rowLoop;
-    }
+    do {
+        selected = cmpConfigWork[0];
+        frameColor = cmpConfigGetOptionColors(selected == i, &rectColor, &textColor);
+        lineY = y + 1;
+        menuDrawFrame(0x1A, 24, y, 431, 17, frameColor);
+        menuDrawRect(0x19, 25, lineY, 430, 16, rectColor, rectColor, rectColor, rectColor);
+        fontDrawStr(rows.text[2 * i], 29, lineY, 14, 14, 0x19, textColor, -1, 255);
+        i++;
+        y += 20;
+    } while (i != rowCount);
     cmpConfigDrawOptionRow(texts.text, 18, 193, 34, 1, 0, 3);
     cmpConfigDrawOptionRow(texts.text, 24, 235, 54, 1, 1, 2);
     cmpConfigDrawOptionBar(0x17, 213, 73, cmpConfigWork[0] == 2, cmpConfigWork[3]);
@@ -1350,9 +1341,6 @@ rowLoop:
     cmpConfigDrawOptionRow(texts.text, 38, 193, 214, 1, 9, 3);
     cmpConfigDrawOptionRow(texts.text, 28, 235, 234, 0, 10, 2);
 }
-#else
-INCLUDE_ASM(cmpConfigDrawOptions);
-#endif
 
 INCLUDE_ASM(cmpItemInitMoves);
 
