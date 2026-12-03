@@ -18,6 +18,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstScreen.h"
@@ -1404,7 +1405,7 @@ INCLUDE_ASM(qstDrawStartPanel);
 INCLUDE_ASM(qstDrawPhasePanels);
 
 #ifdef NON_MATCHING
-/* float literal pool, register allocation and block layout (659 words differ; 676 vs 678 words) */
+/* 658 real diffs: floating registers, block layout, and literal pools */
 void qstDrawPhaseTitle(u32 layer, s32 x, s32 y, s32 alpha, s32 edit, s32 small)
 {
     typedef struct {
@@ -1414,19 +1415,23 @@ void qstDrawPhaseTitle(u32 layer, s32 x, s32 y, s32 alpha, s32 edit, s32 small)
         s32 x, y;
         u32 color;
     } PhaseTitleTile;
+    u32 iconLayer;
+    s16 panelY;
+    u32 stateColor;
+    qstPhaseBackup_t *phase;
     u8 titleOpacity = (u32)alpha * 255 / 100;
     u32 titleColor = ((u32)titleOpacity << 24) | 0x1010D8;
-    u32 stateColor = ((u32)titleOpacity << 24) | 0x080A75;
-    u32 textColor = ((u32)titleOpacity << 24) | 0xFFFFFF;
-    qstPhaseBackup_t *phase;
-    u32 panelAlpha, iconLayer, textLayer, digitLayer;
+    u32 textColor;
+    u32 panelAlpha, textLayer, digitLayer;
     PhaseTitleTile tiles[2];
     s32 number, titleY, state, stateInset;
-    s16 sx, sy, panelY;
+    s16 sx, sy;
     char *stateText;
     s32 maxSize, digitX, maxDigitU;
     f32 digitY;
 
+    stateColor = ((u32)titleOpacity << 24) | 0x080A75;
+    textColor = ((u32)titleOpacity << 24) | 0xFFFFFF;
     if ((u32)qstPhaseIndex >= 64) {
         return;
     }
