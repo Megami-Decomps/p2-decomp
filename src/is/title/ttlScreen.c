@@ -1,15 +1,165 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "camp/cmpSkill.h"
+#include "debug/dbgMenu.h"
+#include "debug/movTest.h"
+#include "facility/fclPersona.h"
+#include "field/fldGroup.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "menu/menuCommon.h"
+#include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s32 ttlAnalogX(void)
+{
+    if ((u32)sysPadGetAnalogX() < 128) {
+        return ((u32)sysPadGetAnalogX() >> 4) - 7;
+    }
+    return ((u32)sysPadGetAnalogX() >> 4) - 8;
+}
+static inline s32 ttlAnalogY(void)
+{
+    if ((u32)sysPadGetAnalogY() < 128) {
+        return ((u32)sysPadGetAnalogY() >> 4) - 7;
+    }
+    return ((u32)sysPadGetAnalogY() >> 4) - 8;
+}
+static inline void ttlRunLayers(void)
+{
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (ttlWork->layerFlags[i] == 1) {
+            ttlWork->layerFuncs[i]();
+        }
+    }
+}
+static inline void ttlDrawInstallChoice(s32 choice, s32 *blink)
+{
+    if (choice) {
+        menuDrawPanelBg(15, 210, 154, 60, 19, *blink, 2);
+        fontDrawStr(sysModeTitleMesYes, 227, 136, 14, 14, 14, -1, -1, 32);
+        fontDrawStr(sysModeTitleMesNo, 221, 155, 14, 14, 14, 0xFF27E072, -1, 32);
+    } else {
+        menuDrawPanelBg(15, 210, 135, 60, 19, *blink, 2);
+        fontDrawStr(sysModeTitleMesYes, 227, 136, 14, 14, 14, 0xFF27E072, -1, 32);
+        fontDrawStr(sysModeTitleMesNo, 221, 155, 14, 14, 14, -1, -1, 32);
+    }
+    menuUpdateCursorBlink(blink);
+}
+static inline s32 ttlUpdateInstallChoice(s32 choice)
+{
+    if (sysPadCheckRepeat(0x10)) {
+        --choice;
+        if (choice < 0) {
+            choice = 0;
+            if (!menuGetCursorRepeat()) {
+                sndPlaySe(0, 2);
+                choice = 1;
+            }
+        } else {
+            sndPlaySe(0, 2);
+        }
+    } else if (sysPadCheckRepeat(0x40)) {
+        ++choice;
+        if (choice >= 2) {
+            choice = 1;
+            if (!menuGetCursorRepeat()) {
+                sndPlaySe(0, 2);
+                choice = 0;
+            }
+        } else {
+            sndPlaySe(0, 2);
+        }
+    } else if (sysPadCheckRepeat(0x80)) {
+        if (choice != 0) {
+            sndPlaySe(0, 2);
+            choice = 0;
+        }
+    } else if (sysPadCheckRepeat(0x20)) {
+        if (choice != 1) {
+            sndPlaySe(0, 2);
+            choice = 1;
+        }
+    } else {
+        menuUpdateCursorRepeat();
+        return choice;
+    }
+    menuSetCursorRepeat(1);
+    return choice;
+}
+static inline void ttlResetInstallParticles(void)
+{
+    ttlAddParticleWork_t *particle = ttlWork->particles;
+    s32 i;
+
+    for (i = 0; i < 164; i++, particle++) {
+        particle->percent = 0.0f;
+        particle->scale = 1;
+        particle->scaleStep = 100;
+    }
+}
+static inline f32 ttlInstallStep(f32 diff)
+{
+    if (diff < 4.0f) {
+        return 0.2f;
+    }
+    if (diff < 8.0f) {
+        return 0.3f;
+    }
+    if (diff < 12.0f) {
+        return 0.5f;
+    }
+    return 0.8f;
+}
+static inline void ttlFollowInstallPath(ttlWork_t *work, f32 *xOut, f32 *yOut)
+{
+    ttlInstallPath_t path = sysModeTitleInitB;
+    s32 index = work->modeTitleCount;
+    s32 next = index + 1;
+    f32 x = work->savedEmitterX - 2.0f;
+    f32 y;
+    f32 target;
+
+    work->savedEmitterX = x;
+    if (x <= path.points[next].x) {
+        work->modeTitleCount = next;
+        index = next;
+        if (next >= 9) {
+            work->modeTitleCount = 0;
+            index = 0;
+        }
+    }
+    target = path.points[index + 1].y;
+    y = work->emitterY;
+    if (target < y) {
+        y -= ttlInstallStep(y - target);
+        work->emitterY = y;
+        if (y < target) {
+            y = target;
+            work->emitterY = target;
+        }
+    } else if (y < target) {
+        y += ttlInstallStep(target - y);
+        work->emitterY = y;
+        if (target < y) {
+            y = target;
+            work->emitterY = target;
+        }
+    }
+    *xOut = x;
+    *yOut = y;
+}
 
 INCLUDE_ASM(ttlInitWork);
 
@@ -485,7 +635,859 @@ void ttlSetReturnFlag(void)
 }
 
 INCLUDE_ASM(ttlUpdateInstallParticles);
+
+#ifdef NON_MATCHING
+/* Two jump tables and float pools need a data unit; block layout/regalloc/scheduling differ (2692 positional words off; 2728 vs 2729 words). */
+void sysModeTitle(void)
+{
+    u32 *pictureFile;
+    union {
+        u32 pictureFileSize;
+        s32 installBlink;
+    } local;
+    ttlWork_t *work;
+    s32 i = 0xF2;
+    s32 y;
+    s32 dx;
+    s32 dy;
+    f32 speed;
+    s32 oldCursor;
+    s32 changed;
+    s32 active;
+
+    sndStopStream(0);
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    drawFreeScenePictures();
+    sndFreeBanks();
+freePicture:
+    drawFreePicture(i++);
+    if (i != 0x113) {
+        goto freePicture;
+    }
+    drawFreePicture(0xF1);
+    drawFreePicture(0x120);
+    drawFreePicture(0x121);
+    drawFreePicture(0x122);
+    drawFreePicture(0x123);
+    drawFreePicture(0x124);
+    drawFreePicture(0x125);
+    drawFreePicture(0x126);
+    drawFreePicture(0x127);
+    drawFreePicture(0x128);
+    drawFreePicture(0x129);
+    drawFreePicture(0x12A);
+    drawFreePicture(0x12B);
+    drawFreePicture(0x12C);
+    drawFreePicture(0x12D);
+    drawFreePicture(0x12E);
+    drawFreePicture(0x12F);
+    drawFreePicture(0x130);
+    drawFreePicture(0x131);
+    drawFreePicture(0x132);
+    drawFreePicture(0x133);
+    drawFreePicture(0x134);
+    drawFreePicture(0x135);
+    drawFreePicture(0x13A);
+    drawFreePicture(0x13B);
+    drawFreePicture(0x13C);
+    drawFreePicture(0x13D);
+    drawFreePicture(0x136);
+    drawFreePicture(0x137);
+    drawFreePicture(0x138);
+    drawFreePicture(0x139);
+    qstFreePictureTex();
+    work = (ttlWork_t *)sysMemZalloc(sizeof(*work));
+    ttlItemCount = 6;
+    ttlSubItemCount = 3;
+    ttlMenuHidden = 1;
+    ttlState = 0;
+    ttlLoading = 0;
+    ttlCursor = 1;
+    ttlMenuReady = 0;
+    ttlDrawUnread = 0;
+    work->modeTitleFlagB = 0;
+    ttlSavedConfig[9] = sysGameWork.subCursor;
+    ttlSavedConfig[0] = sysGameWork.mesMode;
+    ttlWork = work;
+    ttlSavedConfig[1] = sysGameWork.savedConfig;
+    ttlSavedConfig[2] = sysGameWork.bgmVolume;
+    ttlSavedConfig[3] = sysGameWork.seVolume;
+    ttlSavedConfig[4] = sysGameWork.streamVolume;
+    ttlSavedConfig[5] = sysGameWork.cursorReset;
+    ttlSavedConfig[6] = sysGameWork.skipCutIn;
+    ttlSavedConfig[7] = sysGameWork.cameraInvert;
+    ttlSavedConfig[8] = sysGameWork.menuState;
+    ttlIdleTimer = 0;
+    ttlCursorHeld = 0;
+    ttlSubCursorHeld = 0;
+    ttlSavedConfig[10] = sysGameWork.installed;
+    sysRequestClear();
+    qstInitSaveHeaders();
+    sysSetPadFlag(1);
+    sysFlushStart();
+    fileLoadByIdWait(0x2AF8, &pictureFile, &local.pictureFileSize, 0, 0x1428B0);
+    i = 0;
+    do {
+        s32 slot;
+
+        work = ttlWork;
+        slot = drawFindFreePictureSlot();
+        work->pictureSlots[i] = slot;
+        drawLoadPictureFile(pictureFile, ttlWork->pictureSlots[i], i++);
+    } while (i != 16);
+    fileFreeBuf(pictureFile);
+    sysFlushPendingFrames();
+    menuResetWork();
+    fileClearPackErrorReq();
+    sysCallbackAdd(ttlDraw, 0);
+    sndWaitStream(0);
+
+nextFrame:
+    sysWaitFrame(0);
+    if (ttlReturnFlag == 1 && fldLocation.sysModeTitleFlagD) {
+        ttlState = 5;
+        ttlReturnFlag = 0;
+    } else if (!fldLocation.sysModeTitleFlagD) {
+        ttlReturnFlag = 0;
+        drawFadeInBlack(16);
+        drawFadeWait();
+        ttlDrawUnread = 1;
+        ttlWork->bootAlpha = 0.0f;
+        for (i = 0; i != 15; i++) {
+            ttlWork->bootAlpha += 17.0f;
+            if (ttlWork->bootAlpha > 255.0f) {
+                ttlWork->bootAlpha = 255.0f;
+            }
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 900; i++) {
+            if (sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000) || sysPadCheckTrigger(8)) {
+                break;
+            }
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 15; i++) {
+            ttlWork->bootAlpha -= 17.0f;
+            if (ttlWork->bootAlpha < 0.0f) {
+                ttlWork->bootAlpha = 0.0f;
+            }
+            sysWaitFrame(0);
+        }
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        fldLocation.sysModeTitleFlagD = 1;
+        ttlDrawUnread = 0;
+    }
+
+    /* Run the opening logos and movies before enabling the interactive menu. */
+    switch (ttlState) {
+    case 0:
+        drawFadeInBlack(16);
+        drawFadeWait();
+        ttlState = 1;
+        break;
+    case 1:
+        ttlWork->firstAlpha = 0.0f;
+        for (i = 0; i != 15; i++) {
+            ttlWork->firstAlpha += 17.0f;
+            if (ttlWork->firstAlpha > 255.0f) {
+                ttlWork->firstAlpha = 255.0f;
+            }
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 60; i++) {
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 15; i++) {
+            ttlWork->firstAlpha -= 17.0f;
+            if (ttlWork->firstAlpha < 0.0f) {
+                ttlWork->firstAlpha = 0.0f;
+            }
+            sysWaitFrame(0);
+        }
+        ttlState = 2;
+        break;
+    case 2:
+        ttlWork->secondAlpha = 0.0f;
+        for (i = 0; i != 15; i++) {
+            ttlWork->secondAlpha += 17.0f;
+            if (ttlWork->secondAlpha > 255.0f) {
+                ttlWork->secondAlpha = 255.0f;
+            }
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 60; i++) {
+            if (sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000) ||
+                sysPadCheckTrigger(0x8000) || sysPadCheckTrigger(0x1000)) {
+                break;
+            }
+            sysWaitFrame(0);
+        }
+        for (i = 0; i != 15; i++) {
+            ttlWork->secondAlpha -= 17.0f;
+            if (ttlWork->secondAlpha < 0.0f) {
+                ttlWork->secondAlpha = 0.0f;
+            }
+            sysWaitFrame(0);
+        }
+        ttlState = ttlWork->modeTitleFlagB ? 4 : 3;
+        break;
+    case 3:
+        ttlPlayMovie(19);
+        ttlWork->modeTitleFlagB = 1;
+        goto openTitle;
+    case 4:
+        ttlPlayMovie(0);
+        ttlWork->modeTitleFlagB = 0;
+        /* fall through */
+    case 5:
+    openTitle:
+        ttlInitWork();
+        ttlState = 6;
+        ttlMenuHidden = 0;
+        ttlMenuReady = 0;
+        sndPlayBgmDefault(2, 0);
+        drawFadeInBlack(16);
+        drawFadeWait();
+        break;
+    case 6:
+        if (!ttlMenuReady &&
+            (sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000) || sysPadCheckTrigger(0x8000) ||
+             sysPadCheckTrigger(0x1000) || sysPadCheckTrigger(0x100) || sysPadCheckTrigger(0x200) ||
+             sysPadCheckTrigger(8))) {
+            drawFadeOutBlack(32);
+            drawFadeWait();
+            while (!ttlWork->followCursor) {
+                ttlRunLayers();
+            }
+            drawFadeInBlack(32);
+            drawFadeWait();
+        }
+        ttlRunLayers();
+        break;
+    }
+
+    if (!ttlWork->followCursor) {
+        goto nextFrame;
+    }
+    ttlMenuReady = 1;
+    dx = ttlAnalogX();
+    dy = ttlAnalogY();
+    if ((u32)(dx + 2) < 5) {
+        dx = 0;
+    }
+    if ((u32)(dy + 2) < 5) {
+        dy = 0;
+    }
+    oldCursor = ttlCursor;
+    speed = sysGetFrameInterval() ? 2.0f : 1.0f;
+    work = ttlWork;
+    work->emitterY += speed * ((f32)dy * 0.32f);
+    work->savedEmitterX += speed * ((f32)dx * 0.32f);
+    work->flags = dx ? dx : work->flags;
+    if (dx | dy) {
+        work->modeTitleFlag = 1;
+    }
+    changed = 0;
+    active = 0;
+    if (work->modeTitleFlag) {
+        if ((s16)(work->moveC.x >> 16) <= work->savedEmitterX + 24.0f + 10.0f) {
+            y = work->emitterY + 24.0f + 10.0f;
+            for (i = 0; i != 6; i++) {
+                s32 top = (s16)(work->itemMoves[i].y >> 16);
+                if (top < y && y < top + 12) {
+                    if (ttlCursor != i) {
+                        sndPlaySe(0, 2);
+                        changed = 1;
+                        ttlCursor = i;
+                    }
+                    break;
+                }
+            }
+        }
+        active = 1;
+        ttlWork->modeTitleFlag = 0;
+    }
+    if (sysPadCheckTriggerBits(0x10)) {
+        ttlCursor--;
+        if (ttlCursor < 0) {
+            ttlCursor = ttlCursorHeld ? 0 : ttlItemCount - 1;
+        }
+        if (oldCursor != ttlCursor) {
+            sndPlaySe(0, 2);
+            changed = 1;
+        }
+        active = 1;
+        ttlCursorHeld = 1;
+    } else if (sysPadCheckTriggerBits(0x40)) {
+        ttlCursor++;
+        if (ttlCursor > ttlItemCount - 1) {
+            ttlCursor = ttlCursorHeld ? ttlItemCount - 1 : 0;
+        }
+        if (oldCursor != ttlCursor) {
+            sndPlaySe(0, 2);
+            changed = 1;
+        }
+        active = 1;
+        ttlCursorHeld = 1;
+    } else if (sysPadCheckTriggerBits(0x80)) {
+        if (ttlCursor != 0) {
+            sndPlaySe(0, 2);
+            changed = 1;
+            ttlCursor = 0;
+        }
+        active = 1;
+        ttlCursorHeld = 1;
+    } else if (sysPadCheckTriggerBits(0x20)) {
+        if (ttlCursor != ttlItemCount - 1) {
+            sndPlaySe(0, 2);
+            changed = 1;
+            ttlCursor = ttlItemCount - 1;
+        }
+        active = 1;
+        ttlCursorHeld = 1;
+    } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40) && !sysPadCheckHeld(0x80)) {
+        ttlCursorHeld = sysPadCheckHeld(0x20) ? ttlCursorHeld : 0;
+    }
+    if (changed) {
+        y = 169 + ttlCursor * 15;
+        menuMoveStart(&ttlWork->moveC, 480, y, 350, y, 1, 0, 15);
+    }
+    ttlIdleTimer = active ? 0 : ttlIdleTimer + 1;
+    if (sysPadCheckTrigger(0x2000) && ttlWork->menuReady == 1) {
+        ttlIdleTimer = 0;
+        sndPlaySe(0, 0);
+        goto selectItem;
+    }
+    if (sysPadCheckTrigger(0x4000) || sysPadCheckTrigger(0x1000) || sysPadCheckTrigger(0x8000) || sysPadCheckTrigger(8)) {
+        ttlIdleTimer = 0;
+    } else {
+        sysPadCheckTrigger(1);
+    }
+    if (ttlIdleTimer <= (sysGetFrameInterval() ? 450 : 900)) {
+        goto nextFrame;
+    }
+    ttlIdleTimer = 0;
+    sysCallbackAdd(ttlWork->layerFuncs[2], 0);
+    sysCallbackAdd(ttlWork->layerFuncs[7], 0);
+    sndStopStream(0);
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    ttlMenuHidden = 1;
+    sndWaitStream(0);
+    sysCallbackRemove(ttlWork->layerFuncs[2]);
+    sysCallbackRemove(ttlWork->layerFuncs[7]);
+    ttlState = 0;
+    ttlLoading = 0;
+    ttlCursor = 1;
+    menuResetWork();
+    ttlWork->followCursor = 0;
+    ttlWork->layerFlags[7] = 0;
+    ttlWork->firstAlpha = 0.0f;
+    ttlMenuReady = 0;
+    goto nextFrame;
+
+selectItem:
+    switch (ttlCursor) {
+    case 0:
+        goto subMenu;
+    case 1:
+        goto loadGame;
+    case 2:
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        sysSetPadFlag(0);
+        sndStopStream(0);
+        sndWaitStream(0);
+        sndPlayBgmDefault(5, 0);
+        sysCallbackRemove(ttlDraw);
+        ttlOpenExtraWin();
+        do {
+            sysWaitFrame(0);
+        } while (ttlUpdateExtraWin());
+        sysCallbackAdd(ttlDraw, 0);
+        sndStopStream(0);
+        sndWaitStream(0);
+        sndPlayBgmDefault(2, 0);
+        break;
+    case 3:
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        sysSetPadFlag(0);
+        sysCallbackRemove(ttlDraw);
+        movTestInit();
+        dbgMenuActive[0] = 1;
+        do {
+            sysWaitFrame(0);
+        } while (movTestMenuUpdate());
+        sysCallbackAdd(ttlDraw, 0);
+        sndPlayBgmDefault(2, 0);
+        break;
+    case 4:
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        sysSetPadFlag(0);
+        menuStartBarMoveIn();
+        menuSetBgOn(1);
+        menuWinOpen(0, ttlInitConfigWin, ttlUpdateConfigWin, ttlDrawConfigWin);
+        drawFadeInBlack(16);
+        drawFadeWait();
+        do {
+            sysWaitFrame(0);
+            menuWinUpdateAll();
+        } while (menuGetWin(0)->active);
+        menuSetBgOn(0);
+        break;
+    case 5:
+        goto install;
+    default:
+        goto nextFrame;
+    }
+    sysSetPadFlag(1);
+    drawFadeInBlack(16);
+    drawFadeWait();
+    goto nextFrame;
+
+loadGame:
+    {
+        s32 keepConfig;
+        s32 cursor = 0;
+        s32 result;
+
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        keepConfig = ttlSavedConfig[9] != sysGameWork.subCursor ||
+            ttlSavedConfig[8] != sysGameWork.menuState ||
+            ttlSavedConfig[7] != sysGameWork.cameraInvert ||
+            ttlSavedConfig[6] != sysGameWork.skipCutIn ||
+            ttlSavedConfig[5] != sysGameWork.cursorReset ||
+            ttlSavedConfig[4] != sysGameWork.streamVolume ||
+            ttlSavedConfig[3] != sysGameWork.seVolume ||
+            ttlSavedConfig[2] != sysGameWork.bgmVolume ||
+            ttlSavedConfig[1] != sysGameWork.savedConfig ||
+            ttlSavedConfig[0] != sysGameWork.mesMode;
+        if (ttlSavedConfig[10] != sysGameWork.installed) {
+            keepConfig = 1;
+        }
+        if (keepConfig) {
+            ttlSavedConfig[10] = sysGameWork.installed;
+            ttlSavedConfig[0] = sysGameWork.mesMode;
+            ttlSavedConfig[1] = sysGameWork.savedConfig;
+            ttlSavedConfig[2] = sysGameWork.bgmVolume;
+            ttlSavedConfig[3] = sysGameWork.seVolume;
+            ttlSavedConfig[4] = sysGameWork.streamVolume;
+            ttlSavedConfig[5] = sysGameWork.cursorReset;
+            ttlSavedConfig[6] = sysGameWork.skipCutIn;
+            ttlSavedConfig[7] = sysGameWork.cameraInvert;
+            ttlSavedConfig[8] = sysGameWork.menuState;
+            ttlSavedConfig[9] = sysGameWork.subCursor;
+        }
+        ttlLoading = 1;
+        do {
+            sysWaitFrame(0);
+            result = saveLoadMain(SAVE_KIND_GAME);
+        } while (result == 0);
+        if (result != 1) {
+            ttlLoading = 0;
+            drawFadeInBlack(16);
+            drawFadeWait();
+            goto nextFrame;
+        }
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        sysCallbackRemove(ttlDraw);
+        sysMemFree(ttlWork);
+        drawFreeScenePictures();
+        sysSetPadFlag(0);
+        sysSetPadFlag(0);
+        sndStopStream(0);
+        sndWaitStream(0);
+        fldLocation.sysModeRequest = -4;
+        if (keepConfig) {
+            cursor = fldLocation.cmpConfigSavedCursor;
+            sysGameWork.installed = ttlSavedConfig[10];
+            sysGameWork.mesMode = ttlSavedConfig[0];
+            sysGameWork.savedConfig = ttlSavedConfig[1];
+            sysGameWork.bgmVolume = ttlSavedConfig[2];
+            sysGameWork.seVolume = ttlSavedConfig[3];
+            sysGameWork.streamVolume = ttlSavedConfig[4];
+            sysGameWork.cursorReset = ttlSavedConfig[5];
+            sysGameWork.skipCutIn = ttlSavedConfig[6];
+            sysGameWork.cameraInvert = ttlSavedConfig[7];
+            sysGameWork.menuState = ttlSavedConfig[8];
+            sysGameWork.subCursor = ttlSavedConfig[9];
+        }
+        menuClearSavedCursors();
+        fldLocation.cmpConfigSavedCursor = cursor;
+        cmpSkillClearCast();
+        sysSetPadFlag(0);
+        return;
+    }
+
+subMenu:
+    /* Slide in the new-game choices while the frame callbacks keep drawing. */
+    ttlWork->menuReady = 0;
+    for (i = 0, y = 202; i != 3; i++, y += 15) {
+        menuMoveStart(&ttlWork->movesB[i], 482, y, 470 - D_08C24E64[i * 4], y, 1, i * 2, 8);
+    }
+    ttlSubCursor = 1;
+    ttlCursor = 6;
+    sysCallbackAdd(ttlWork->layerFuncs[2], 0);
+    sysCallbackAdd(ttlWork->layerFuncs[7], 0);
+    y = 214 + ttlSubCursor * 15;
+    ttlWork->layerFlags[5] = 0;
+    ttlWork->layerFlags[7] = 0;
+    menuMoveStart(&ttlWork->moveC, 480, y, 350, y, 1, 0, 15);
+    for (;;) {
+        s32 moving = 0;
+        for (i = 0; i != 3; i++) {
+            moving |= menuMoveUpdate(5, &ttlWork->movesB[i]);
+        }
+        if (!moving) {
+            break;
+        }
+        ttlWork->menuReady = 0;
+        sysWaitFrame(0);
+    }
+    ttlWork->layerFlags[7] = 1;
+    ttlWork->menuReady = 1;
+    for (;;) {
+        dx = ttlAnalogX();
+        dy = ttlAnalogY();
+        if ((u32)(dx + 2) < 5) {
+            dx = 0;
+        }
+        if ((u32)(dy + 2) < 5) {
+            dy = 0;
+        }
+        oldCursor = ttlSubCursor;
+        speed = sysGetFrameInterval() ? 2.0f : 1.0f;
+        work = ttlWork;
+        work->emitterY += speed * ((f32)dy * 0.32f);
+        work->savedEmitterX += speed * ((f32)dx * 0.32f);
+        work->flags = dx ? dx : work->flags;
+        if (dx | dy) {
+            work->modeTitleFlag = 1;
+        }
+        changed = 0;
+        if (work->modeTitleFlag) {
+            if ((s16)(work->moveC.x >> 16) <= work->savedEmitterX + 24.0f + 10.0f) {
+                y = work->emitterY + 24.0f + 10.0f;
+                for (i = 0; i != 3; i++) {
+                    s32 top = (s16)(work->movesB[i].y >> 16);
+                    if (top < y && y < top + 12) {
+                        if (ttlSubCursor != i) {
+                            sndPlaySe(0, 2);
+                            changed = 1;
+                            ttlSubCursor = i;
+                        }
+                        break;
+                    }
+                }
+            }
+            ttlWork->modeTitleFlag = 0;
+        }
+        if (sysPadCheckTriggerBits(0x10)) {
+            ttlSubCursor--;
+            if (ttlSubCursor < 0) {
+                ttlSubCursor = ttlSubCursorHeld ? 0 : ttlSubItemCount - 1;
+            }
+            if (oldCursor != ttlSubCursor) {
+                sndPlaySe(0, 2);
+                changed = 1;
+            }
+            ttlSubCursorHeld = 1;
+        } else if (sysPadCheckTriggerBits(0x40)) {
+            ttlSubCursor++;
+            if (ttlSubCursor > ttlSubItemCount - 1) {
+                ttlSubCursor = ttlSubCursorHeld ? ttlSubItemCount - 1 : 0;
+            }
+            if (oldCursor != ttlSubCursor) {
+                sndPlaySe(0, 2);
+                changed = 1;
+            }
+            ttlSubCursorHeld = 1;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            if (ttlSubCursor != 0) {
+                sndPlaySe(0, 2);
+                changed = 1;
+                ttlSubCursor = 0;
+            }
+            ttlSubCursorHeld = 1;
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            if (ttlSubCursor != ttlSubItemCount - 1) {
+                sndPlaySe(0, 2);
+                changed = 1;
+                ttlSubCursor = ttlSubItemCount - 1;
+            }
+            ttlSubCursorHeld = 1;
+        } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40) && !sysPadCheckHeld(0x80)) {
+            ttlSubCursorHeld = sysPadCheckHeld(0x20) ? ttlSubCursorHeld : 0;
+        }
+        if (changed) {
+            y = 214 + ttlSubCursor * 15;
+            menuMoveStart(&ttlWork->moveC, 480, y, 350, y, 1, 0, 15);
+        }
+        if (sysPadCheckTrigger(0x2000)) {
+            sndPlaySe(0, 0);
+            active = 1;
+            break;
+        }
+        if (sysPadCheckTrigger(0x4000)) {
+            sndPlaySe(0, 1);
+            ttlCursor = 0;
+            for (i = 0, y = 157; i != 6; i++, y += 15) {
+                menuMoveStart(&ttlWork->itemMoves[i], 482, y, 470 - D_08C24E04[i * 4], y, 1, i * 2, 8);
+            }
+            y = 169 + ttlCursor * 15;
+            menuMoveStart(&ttlWork->moveC, 480, y, 350, y, 1, 0, 15);
+            ttlWork->layerFlags[5] = 1;
+            ttlWork->menuReady = 0;
+            ttlWork->layerFlags[7] = 0;
+            active = 0;
+            break;
+        }
+        sysWaitFrame(0);
+    }
+    sysCallbackRemove(ttlWork->layerFuncs[2]);
+    sysCallbackRemove(ttlWork->layerFuncs[7]);
+    if (!active) {
+        goto nextFrame;
+    }
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    sysSetPadFlag(0);
+    ttlWork->extraAlpha = 0.0f;
+    ttlCursor = 7;
+    drawFadeInBlack(16);
+    drawFadeWait();
+    for (i = 0; i != 60; i++) {
+        ttlWork->extraAlpha += 4.25f;
+        if (ttlWork->extraAlpha > 255.0f) {
+            ttlWork->extraAlpha = 255.0f;
+        }
+        sysWaitFrame(0);
+    }
+    for (i = 0; i != 120; i++) {
+        sysWaitFrame(0);
+    }
+    for (i = 0; i != 90; i++) {
+        ttlWork->extraAlpha -= 2.833f;
+        if (ttlWork->extraAlpha < 0.0f) {
+            ttlWork->extraAlpha = 0.0f;
+        }
+        sysWaitFrame(0);
+    }
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    sysCallbackRemove(ttlDraw);
+    sysMemFree(ttlWork);
+    drawFreeScenePictures();
+    sysSetPadFlag(0);
+    memset(&fldLocation, 0, sizeof(fldLocation));
+    sysGameResetState(0);
+    sysGameWork.subCursor = ttlSubCursor;
+    fldLocation.field_115e = 120;
+    sysPlayTime = 0;
+    fldLocation.sysModeRequest = 1;
+    fldLocation.field_10b0 = mmpRunBranchEvent;
+    fldLocation.eflwBranchIndex = 8;
+    fldLocation.field_10ac = 723;
+    fldLocation.eflwEventId = -1;
+    fldLocation.field_115c = 160;
+    sysSetPadFlag(0);
+    return;
+
+install:
+    {
+        s32 accepted = 0;
+        s32 state = 0;
+        s32 frames = 0;
+        s32 choice = 1;
+        s32 showWait = 1;
+        f32 shade = 0.0f;
+
+        sysCallbackAdd(ttlWork->layerFuncs[2], 0);
+        sysCallbackAdd(ttlWork->layerFuncs[7], 0);
+        local.installBlink = 0;
+        for (;;) {
+            s32 tint = (u32)(s32)(shade * 6.4f) << 24;
+            menuDrawRect(16, 0, 0, 480, 272, tint, tint, tint, tint);
+            if (state != 0 && state != 4 && showWait) {
+                menuDrawWaitIcon(14, 446, 159, -1, 0xFF157B35);
+            }
+            if (state == 0) {
+                menuDrawNoticeWindow(15, frames++, 20, sysModeTitleMesInstallPrompt, sysModeTitleMesInstallBenefit,
+                                     sysModeTitleMesInstallUmd, sysModeTitleMesLoadTime, 0);
+                if (frames >= 20) {
+                    frames = 20;
+                    state = 1;
+                }
+            } else if (state == 1) {
+                menuDrawNoticeWindow(15, frames, 20, sysModeTitleMesInstallPrompt, sysModeTitleMesInstallBenefit,
+                                     sysModeTitleMesInstallUmd, sysModeTitleMesLoadTime, 0);
+                if (sysPadCheckTrigger(0x2000)) {
+                    sndPlaySe(0, 0);
+                    state = 2;
+                }
+            } else if (state == 2) {
+                menuDrawNoticeWindow(15, frames, 20, sysModeTitleMesInstallTime, sysModeTitleMesStickWarn,
+                                     sysModeTitleMesPowerWarn, sysModeTitleMesWarnEnd, 0);
+                if (sysPadCheckTrigger(0x2000)) {
+                    sndPlaySe(0, 0);
+                    menuSetCursorRepeat(1);
+                    state = 3;
+                    showWait = 0;
+                }
+            } else if (state == 3) {
+                menuDrawNoticeWindow(15, frames, 20, sysModeTitleMesInstallSpace, sysModeTitleMesInstallConfirm, NULL, NULL, 0);
+                ttlDrawInstallChoice(choice, &local.installBlink);
+                if (sysPadCheckTrigger(0x2000)) {
+                    sndPlaySe(0, 0);
+                    if (choice) {
+                        state = 6;
+                    } else if (cpkCheckReopenPackThunk()) {
+                        menuSetCursorRepeat(1);
+                        state = 4;
+                        choice = 1;
+                    } else {
+                        accepted = 1;
+                        state = 6;
+                    }
+                } else if (sysPadCheckTrigger(0x4000)) {
+                    sndPlaySe(0, 1);
+                    state = 6;
+                } else {
+                    choice = ttlUpdateInstallChoice(choice);
+                }
+            } else if (state == 4) {
+                menuDrawNoticeWindow(15, frames, 20, sysModeTitleMesInstallExists, sysModeTitleMesOverwrite, NULL, NULL, 0);
+                ttlDrawInstallChoice(choice, &local.installBlink);
+                if (sysPadCheckTrigger(0x2000)) {
+                    sndPlaySe(0, 0);
+                    state = 5;
+                    if (!choice) {
+                        accepted = 1;
+                    }
+                } else if (sysPadCheckTrigger(0x4000)) {
+                    sndPlaySe(0, 1);
+                    state = 5;
+                } else {
+                    choice = ttlUpdateInstallChoice(choice);
+                }
+            } else if (state == 5) {
+                menuDrawNoticeWindow(16, frames--, 20, sysModeTitleMesInstallSpace, NULL, NULL, NULL, 1);
+                if (frames > 0) {
+                    break;
+                }
+            } else if (state == 6) {
+                if (--frames > 0) {
+                    break;
+                }
+            }
+            shade = frames;
+            sysWaitFrame(0);
+        }
+        sysCallbackRemove(ttlWork->layerFuncs[2]);
+        sysCallbackRemove(ttlWork->layerFuncs[7]);
+        if (!accepted) {
+            goto nextFrame;
+        }
+    }
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    sysCallbackRemove(ttlDraw);
+    ttlInstallActive = 0;
+    saveClearInstallCancel();
+    sysCallbackAdd(ttlDrawInstall, 0);
+    sysCallbackAdd(ttlUpdateInstallParticles, 0);
+    ttlSavedEmitterX = ttlWork->savedEmitterX;
+    ttlSavedEmitterY = ttlWork->emitterY;
+    ttlWork->savedEmitterX = 547.0f;
+    ttlWork->emitterY = 16.0f;
+    ttlResetInstallParticles();
+    drawFadeInBlack(16);
+    drawFadeWait();
+    sysModeTitleUnread = 0;
+    ttlInstallActive = 0;
+    sndStopStream(0);
+    sndWaitStream(0);
+    fileWaitUmdReady();
+    menuDialogInitYesNo(0);
+    saveStartInstall();
+    /* The emitter enters along the demo path, then responds to the stick. */
+    for (;;) {
+        f32 x;
+        f32 posY;
+
+        sysWaitFrame(0);
+        ttlInstallActive = 1;
+        saveInstallMsgUpdate();
+        if (!saveGetUtilityState()) {
+            break;
+        }
+        work = ttlWork;
+        if (!work->followCursor) {
+            ttlFollowInstallPath(work, &x, &posY);
+            if (x < 440.0f) {
+                work->followCursor = 1;
+            }
+        } else {
+            dx = ttlAnalogX();
+            dy = ttlAnalogY();
+            if ((u32)(dx + 2) < 5) {
+                dx = 0;
+            }
+            if ((u32)(dy + 2) < 5) {
+                dy = 0;
+            }
+            if (dx | dy) {
+                ttlWork->modeTitleFlagC = 1;
+            } else {
+                ttlWork->flags = -1;
+                ttlWork->modeTitleFlagC = 0;
+            }
+            work = ttlWork;
+            x = work->savedEmitterX + (f32)dx * 0.32f;
+            posY = work->emitterY + (f32)dy * 0.32f;
+            work->savedEmitterX = x;
+            work->emitterY = posY;
+            work->flags = dx ? dx : work->flags;
+            if (!work->modeTitleFlagC) {
+                ttlFollowInstallPath(work, &x, &posY);
+            }
+            if ((s32)x < -66) {
+                work->savedEmitterX = 547.0f;
+            }
+            if ((s32)posY - 16 < 0) {
+                work->emitterY = 16.0f;
+            }
+            if ((s32)x >= 548) {
+                work->savedEmitterX = -66.0f;
+            }
+            if ((s32)posY + 20 >= 272) {
+                work->emitterY = 252.0f;
+            }
+        }
+    }
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    ttlWork->savedEmitterX = ttlSavedEmitterX;
+    ttlWork->emitterY = ttlSavedEmitterY;
+    ttlResetInstallParticles();
+    sysCallbackRemove(ttlUpdateInstallParticles);
+    sysCallbackRemove(ttlDrawInstall);
+    sysCallbackAdd(ttlDraw, 0);
+    sndPlayBgmDefault(2, 0);
+    drawFadeInBlack(16);
+    drawFadeWait();
+    goto nextFrame;
+}
+#else
 INCLUDE_ASM(sysModeTitle);
+#endif
+
 INCLUDE_ASM(ttlOpenExtraWin);
 INCLUDE_ASM(ttlUpdateExtraWin);
 

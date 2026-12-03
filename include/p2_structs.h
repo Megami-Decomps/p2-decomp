@@ -1716,22 +1716,27 @@ typedef void (*ttlLayerFunc_t)(void);
 
 #ifndef P2_EP
 typedef struct ttlWork_tag {
-    u32 pictures; /* 1fn r */
-    u32 value; /* 1fn r */
-    u32 valueB; /* 1fn r */
-    u32 valueC; /* 1fn r */
-    u32 valueD; /* 1fn r */
-    u32 valueE; /* 1fn r */
-    u32 valueF; /* 1fn r */
-    u32 valueG; /* 1fn r */
-    u32 flashPicture;  /* 0x20 sprite type of the flash (ttlDraw) */
-    u32 particlesValue; /* 1fn r EP 0x24 (1/1 votes) */
-    u32 particlesValueB;  /* 0x28 sprite type of the particles (ttlDrawParticles) */
-    u32 valueH; /* 1fn r */
-    u32 valueI; /* 1fn r */
-    u32 valueJ; /* 1fn r */
-    u32 installValue; /* 1fn r EP 0x3c (1/1 votes) */
-    u32 installDrawInstallValue; /* 1fn r EP 0x40 (1/1 votes) */
+    union {
+        u32 pictureSlots[16];
+        struct {
+            u32 pictures; /* 1fn r */
+            u32 value; /* 1fn r */
+            u32 valueB; /* 1fn r */
+            u32 valueC; /* 1fn r */
+            u32 valueD; /* 1fn r */
+            u32 valueE; /* 1fn r */
+            u32 valueF; /* 1fn r */
+            u32 valueG; /* 1fn r */
+            u32 flashPicture;  /* 0x20 sprite type of the flash (ttlDraw) */
+            u32 particlesValue; /* 1fn r EP 0x24 (1/1 votes) */
+            u32 particlesValueB;  /* 0x28 sprite type of the particles (ttlDrawParticles) */
+            u32 valueH; /* 1fn r */
+            u32 valueI; /* 1fn r */
+            u32 valueJ; /* 1fn r */
+            u32 installValue; /* 1fn r EP 0x3c (1/1 votes) */
+            u32 installDrawInstallValue; /* 1fn r EP 0x40 (1/1 votes) */
+        };
+    };
     u8 pad_40[0x44];
     s32 fadeAlpha; /* 3fn rw EP 0x8c (1/1 votes) */
     f32 savedEmitterX; /* 6fn rw EP 0xb8 (1/2 votes) */
@@ -33638,7 +33643,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 sysModePrev;  /* 0x10a4 lw20 sw18 */
     s32 field_10a8;  /* 0x10a8 sw6 */
     s32 field_10ac;  /* 0x10ac sw45 */
-    sysModeFunc_t field_10b0;  /* 0x10b0 called by sysGameMainLoop while field_10ac >= 0 */
+    s32 (*field_10b0)(void);  /* 0x10b0 called by sysGameMainLoop while field_10ac >= 0 */
     s32 field_10b4;  /* 0x10b4 sw10 */
     s32 field_10b8;  /* 0x10b8 sw10 */
     s32 field_10bc;  /* 0x10bc sw10 */

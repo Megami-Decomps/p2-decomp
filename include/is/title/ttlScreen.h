@@ -17,11 +17,11 @@ void ttlDrawParticles(void);
 void ttlDraw(void);
 s32 ttlInitConfigWin(menuWin_t *win);
 void ttlUpdateConfigWin(menuWin_t *win);
-drawCmd_t *ttlDrawConfigWin(ttlDrawConfigWinWork_t *a1);
-drawCmd_t *ttlDrawInstall(void);
+void ttlDrawConfigWin(menuWin_t *win);
+void ttlDrawInstall(void);
 void ttlPlayMovie(s32 index);
 void ttlSetReturnFlag(void);
-u32 ttlUpdateInstallParticles(void);
+void ttlUpdateInstallParticles(void);
 void sysModeTitle(void);
 s32 ttlOpenExtraWin(void);
 s32 ttlUpdateExtraWin(void);
@@ -144,13 +144,25 @@ extern btlResultStopTimerProcPtr_t *btlResultStopTimerProcPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 ttlConfigHelpTable[44];
-extern u8 sysModeTitleInitB[80];
+
+typedef struct {
+    f32 x;
+    f32 y;
+} ttlInstallPoint_t;
+
+typedef struct {
+    ttlInstallPoint_t points[11];
+} ttlInstallPath_t;
+
+/* The last point has the label sysModeTitleBuf in the data split. */
+extern const ttlInstallPath_t sysModeTitleInitB;
+
 extern s32 ttlExtraTextTable[4];
 extern s32 ttlQuestNetHelpTable[5];
 extern s32 ttlQuestRoomNames[8];
 extern f32 D_08C1198C;
-extern u8 D_08C24E04[88];
-extern u8 D_08C24E64[40];
+extern s32 D_08C24E04[22];
+extern s32 D_08C24E64[10];
 extern u8 ttlQuestNetText_SendDone[32];
 extern u8 ttlQuestNetText_Cancel[16];
 extern u8 ttlQuestNetText_Receiving[52];
