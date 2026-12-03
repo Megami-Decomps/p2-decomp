@@ -1620,15 +1620,10 @@ INCLUDE_ASM(evtSelectUpdate);
 INCLUDE_ASM(evtSelectClearFlag);
 INCLUDE_ASM(scrInitWork);
 
-#ifdef NON_MATCHING
-/* retest: procCount is now the s16 at +8 (asm lh 0x8) */
 s32 scrSetProcFlagGet(void)
 {
     return scrPack->procCount;
 }
-#else
-INCLUDE_ASM(scrSetProcFlagGet);
-#endif
 
 INCLUDE_ASM(scrSetProcFlagGetB);
 
