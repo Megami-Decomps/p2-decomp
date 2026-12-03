@@ -42816,10 +42816,64 @@ typedef struct mmpSpotDrawRec_tag {
     u16 x;
     u16 y;
     u8 spot;
-    u8 facilityBufUnused[0x2];
-    u8 sourceSpot;
-    u8 pad_8[0x2];
+    union {
+        u8 facilityBufUnused[0x2];
+        struct {
+            u8 arrowTicks;
+            u8 highlightTicks;
+        };
+    };
+    union {
+        u8 sourceSpot;
+        u8 arrowFrame;
+    };
+    union {
+        u8 pad_8[0x2];
+        u8 highlightFrame;
+    };
 } mmpSpotDrawRec_t;
+
+#ifndef P2_EP
+typedef struct mmpSpotScriptEntry_tag {
+    char scriptName[20];
+    u8 animationKind;
+} mmpSpotScriptEntry_t;
+
+typedef struct mmpDistrictSpotEntry_tag {
+    u16 spot;
+    u16 showFlag;
+    s16 x;
+    s16 y;
+} mmpDistrictSpotEntry_t;
+
+typedef struct mmpFacilityHintState_tag {
+    s32 active;
+    s32 frame;
+    s32 anchorX;
+    s32 anchorY;
+} mmpFacilityHintState_t;
+
+typedef union mmpFacilityQuad_tag {
+    f32 pos[4][3];
+    f32 flat[12];
+} mmpFacilityQuad_t;
+
+typedef struct mmpCursorPosition_tag {
+    s32 subpixelX;
+    s32 subpixelY;
+    s32 x;
+    s32 y;
+    s32 moveProgress;
+    u16 moveStep;
+    u8 previousSpot;
+    u8 currentSpot;
+} mmpCursorPosition_t;
+
+typedef struct mmpCurSpotRow_tag {
+    s16 params[9];
+    char name[22];
+} mmpCurSpotRow_t;
+#endif
 #ifndef P2_EP
 #endif
 typedef struct fclSummonEffectFade0_tag {
