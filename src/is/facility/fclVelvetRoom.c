@@ -5,11 +5,13 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -29,6 +31,7 @@
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
@@ -41,6 +44,44 @@ typedef struct fclSummonIcon_tag {
     s32 width;
     s32 height;
 } fclSummonIcon_t;
+static inline __attribute__((always_inline)) s32 casExchangeReadDigits(void)
+{
+    char *digit = casDigits;
+    s32 i = 0;
+    s32 value = 0;
+    do {
+        s32 place = menuPowInt(10, i);
+        value += place * *digit;
+        digit++;
+        i++;
+    } while (i != 7);
+    return value;
+}
+static inline __attribute__((always_inline)) s32 casExchangeCapacity(void)
+{
+    s32 coins = 0;
+    if (sysGameWork.money >= casCoinRate) {
+        s32 affordable = sysGameWork.money / casCoinRate;
+        s32 room = 9999999 - sysGameWork.delta;
+        coins = affordable < room ? affordable : room;
+    }
+    return coins;
+}
+static inline __attribute__((always_inline)) void casExchangeWriteDigits(s32 value)
+{
+    char *digit;
+    casDigitValue = value;
+    for (digit = casDigits; digit != casDigits + 7; digit++)
+        *digit = 0;
+    /* The retail reset extends through the low halfword of the saved digit. */
+    D_08D0788B[0] = 0;
+    casDigitPrevPos[0] &= ~0xFFFF;
+    for (digit = casDigits; digit != casDigits + 7 && value >= 0; digit++) {
+        *digit = value % 10;
+        value /= 10;
+    }
+}
+
 static inline __attribute__((always_inline)) u32 fclCardPaintAlpha(s32 opacity, s32 scale)
 {
     return (u32)(opacity * scale / 100) << 24;
@@ -874,7 +915,237 @@ INCLUDE_ASM(casCounterDraw);
 #endif
 
 INCLUDE_ASM(casPrizeListUpdate);
+
+#ifdef NON_MATCHING
+/* control-flow/register scheduling and split digit-clear symbols (777 words differ; 875 vs 877 words) */
+s32 casExchangeInput(void)
+{
+    s32 moving;
+    char *digit;
+    s32 i;
+
+    menuPowInt(10, casDigitCursor);
+    moving = menuMoveUpdate(5, &casCoinMove);
+    if (moving != 0)
+        return moving;
+    menuSetMoneyDelta(-casBuyCost);
+    i = 0;
+    casDigitValue = 0;
+    digit = casDigits;
+    do {
+        s32 place = menuPowInt(10, i);
+        casDigitValue += place * *digit;
+        digit++;
+        i++;
+    } while (i != 7);
+
+    if (sysPadCheckTrigger(0x4000)) {
+        shopSetPurposeHelp();
+        casNextState = 7;
+        sndPlaySe(0, 1);
+        casKeyRepeat = 0;
+        casDigitPrevPos[0] = 0;
+        casDigitCursor = 0;
+        casCoinCount = 0;
+        casBuyCost = 0;
+        casDigitPos = 0;
+        casDigitValue = 0;
+        for (digit = casDigits; digit != casDigits + 7; digit++)
+            *digit = 0;
+        casCoinShown = 0;
+        casPanelFlags &= ~8;
+        casCoinPanelFlag = 0;
+    } else if (sysPadCheckTrigger(0x2000)) {
+        if (casBuyCost == 0) {
+            sndPlaySe(0, 4);
+        } else {
+            shopSetCheckoutLabel();
+            casNextState = 5;
+            sndPlaySe(0, 0);
+        }
+    } else if (sysPadGetRepeatBits(0x80)) {
+        s32 prev = casDigitPos;
+        casDigitPrevPos[0] = prev;
+        casDigitPos = prev + 1;
+        if (casDigitPos >= 7) {
+            if (casKeyRepeat != 0)
+                casDigitPos = prev;
+            else
+                casDigitPos = 0;
+        }
+        if (prev != casDigitPos)
+            sndPlaySe(0, 2);
+        casKeyRepeat = 1;
+    } else if (sysPadGetRepeatBits(0x20)) {
+        s32 prev = casDigitPos;
+        casDigitPrevPos[0] = prev;
+        casDigitPos = prev - 1;
+        if (casDigitPos < 0) {
+            if (casKeyRepeat != 0)
+                casDigitPos = prev;
+            else
+                casDigitPos = 6;
+        }
+        if (prev != casDigitPos)
+            sndPlaySe(0, 2);
+        casKeyRepeat = 1;
+    } else if (sysPadGetRepeatBits(0x10)) {
+        s32 place;
+        s32 affordable, room;
+        s32 limit;
+        if (sysGameWork.money < casCoinRate) {
+            if (!casKeyRepeat)
+                sndPlaySe(0, 4);
+            casKeyRepeat = 1;
+            goto finish;
+        }
+        place = menuPowInt(10, casDigitPos);
+        affordable = sysGameWork.money / casCoinRate;
+        room = 9999999 - sysGameWork.delta;
+        limit = affordable < room ? affordable : room;
+        if (limit >= place) {
+            s32 oldValue, raisedValue;
+            s32 raisedDigit;
+            s32 maxDigit;
+            s32 base;
+            s32 saturate;
+            s32 limitAfter;
+
+            casDigitPrevPos[0] = casDigits[casDigitPos];
+            oldValue = casExchangeReadDigits();
+            limitAfter = casExchangeCapacity();
+            casDigits[casDigitPos]++;
+            raisedValue = casExchangeReadDigits();
+            casDigits[casDigitPos]--;
+            raisedDigit = casDigits[casDigitPos] + 1;
+            saturate = (casDigitPos == casMaxDigits) & (raisedValue > limitAfter);
+            limitAfter = casExchangeCapacity();
+            base = casExchangeReadDigits();
+            place = menuPowInt(10, casDigitPos);
+            base -= place * casDigits[casDigitPos];
+            maxDigit = 0;
+            for (i = 0; i != 10; i++) {
+                place = menuPowInt(10, casDigitPos);
+                if (limitAfter < base + place * i)
+                    break;
+                maxDigit = i;
+            }
+            if (maxDigit < raisedDigit) {
+                if (casKeyRepeat != 0) {
+                    casDigits[casDigitPos] = casDigitPrevPos[0];
+                } else if (saturate) {
+                    s32 value = casExchangeCapacity();
+                    casExchangeWriteDigits(value);
+                    if (oldValue != casExchangeReadDigits())
+                        sndPlaySe(0, 2);
+                    else if (!casKeyRepeat)
+                        sndPlaySe(0, 4);
+                    casKeyRepeat = 1;
+                    goto finish;
+                } else {
+                    casDigits[casDigitPos] = 0;
+                }
+            } else {
+                casDigits[casDigitPos]++;
+            }
+            if (!saturate && casDigits[casDigitPos] != casDigitPrevPos[0]) {
+                sndPlaySe(0, 2);
+                shopSetCountArrows(1, 0);
+            }
+        } else {
+            s32 oldValue = casExchangeReadDigits();
+            s32 value = casExchangeCapacity();
+            casExchangeWriteDigits(value);
+            if (oldValue != casExchangeReadDigits())
+                sndPlaySe(0, 2);
+            else if (!casKeyRepeat)
+                sndPlaySe(0, 4);
+        }
+        casKeyRepeat = 1;
+    } else if (sysPadGetRepeatBits(0x40)) {
+        s32 oldValue = casExchangeReadDigits();
+        s32 newValue;
+        s32 place, affordable, room, limit;
+        if (sysGameWork.money < casCoinRate) {
+            if (!casKeyRepeat)
+                sndPlaySe(0, 4);
+            casKeyRepeat = 1;
+            goto finish;
+        }
+        place = menuPowInt(10, casDigitPos);
+        affordable = sysGameWork.money / casCoinRate;
+        room = 9999999 - sysGameWork.delta;
+        limit = affordable < room ? affordable : room;
+        if (limit >= place) {
+            s32 pos = casDigitPos;
+            s32 prev = casDigits[pos];
+            casDigitPrevPos[0] = prev;
+            if (prev - 1 >= 0) {
+                casDigits[pos] = prev - 1;
+            } else if (casKeyRepeat != 0) {
+                casDigits[pos] = prev;
+            } else if (pos != casMaxDigits) {
+                s32 base;
+                s32 maxDigit = 0;
+                if (sysGameWork.money < casCoinRate)
+                    limit = 0;
+                base = casExchangeReadDigits();
+                place = menuPowInt(10, casDigitPos);
+                base -= place * casDigits[casDigitPos];
+                for (i = 0; i != 10; i++) {
+                    place = menuPowInt(10, casDigitPos);
+                    if (limit < base + place * i)
+                        break;
+                    maxDigit = i;
+                }
+                casDigits[pos] = maxDigit;
+            } else {
+                if (sysGameWork.money < casCoinRate)
+                    limit = 0;
+                casExchangeWriteDigits(limit);
+                newValue = casExchangeReadDigits();
+                goto compare_down;
+            }
+            if (casDigits[casDigitPos] != casDigitPrevPos[0]) {
+                sndPlaySe(0, 2);
+                shopSetCountArrows(0, 1);
+            }
+        } else {
+            if (sysGameWork.money < casCoinRate)
+                limit = 0;
+            casExchangeWriteDigits(limit);
+            newValue = casExchangeReadDigits();
+compare_down:
+            if (oldValue != newValue)
+                sndPlaySe(0, 2);
+            else if (!casKeyRepeat)
+                sndPlaySe(0, 4);
+        }
+        casKeyRepeat = 1;
+    } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40) &&
+               !sysPadCheckHeld(0x80) && !sysPadCheckHeld(0x20)) {
+        casKeyRepeat = 0;
+    }
+
+finish:
+    casDigitValue = 0;
+    digit = casDigits;
+    i = 0;
+    do {
+        s32 place = menuPowInt(10, i);
+        casDigitValue += place * *digit;
+        digit++;
+        i++;
+    } while (i != 7);
+    casCoinCount = casDigitValue;
+    casDigitCursor = casDigitPos;
+    casBuyCost = casCoinRate * casDigitValue;
+    return casBuyCost;
+}
+#else
 INCLUDE_ASM(casExchangeInput);
+#endif
+
 INCLUDE_ASM(fclSummonBuildItemList);
 INCLUDE_ASM(fclSummonBuildStatItemList);
 INCLUDE_ASM(fclSummonDrawLists);
