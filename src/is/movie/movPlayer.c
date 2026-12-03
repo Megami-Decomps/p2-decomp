@@ -780,34 +780,35 @@ INCLUDE_ASM(DvdUmdRetryReadCB);
 #endif
 
 #ifdef NON_MATCHING
-/* 39 of 69 words differ: nonmatch 39 (14 reg-only): retail keeps work in s0, dst in s1 and has one shared epilogue returning a common ret; ours swaps s0/s1. Single-return if/else chain gave 43 (77 words). movReadStreamWork_t.device used, no gap */
+/* 35 real diffs: saved-register order and conditional wait-result load */
 size_t movReadStream(movReadStreamWork_t *work, void *dst, SceSize size)
 {
     s32 ret;
-    SceUID fd;
     SceInt64 res;
 
     if (movFromMemory) {
+        s32 pos = movReadPos;
         ret = size;
-        if (movFileDataSize < (s32)(movReadPos + size)) {
-            ret = movFileDataSize - movReadPos;
+        if (movFileDataSize < (s32)(pos + size)) {
+            ret = movFileDataSize - pos;
         }
-        memcpy(dst, (char *)movFileData + movReadPos, ret);
+        memcpy(dst, (char *)movFileData + pos, ret);
         movReadPos += ret;
-        return ret;
-    }
-    if (strcmp(work->device, lit_SDisc0_08c1422c)) {
+    } else {
+        SceUID fd;
+        if (strcmp(work->device, lit_SDisc0_08c1422c) == 0) {
+            return DvdUmdRetryReadCB(work->fd, dst, size);
+        }
         fd = work->fd;
         ret = sceIoReadAsync(fd, dst, size);
         if (ret >= 0) {
             ret = sceIoWaitAsyncCB(fd, &res);
-            if (!ret) {
-                return res;
+            if (ret == 0) {
+                ret = res;
             }
         }
-        return ret;
     }
-    return DvdUmdRetryReadCB(work->fd, dst, size);
+    return ret;
 }
 #else
 INCLUDE_ASM(movReadStream);
