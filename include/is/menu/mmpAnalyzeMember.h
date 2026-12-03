@@ -35,7 +35,7 @@ void mmpAnalyzeInit(void);
 void mmpAnalyzeDraw(void);
 s32 mmpAnalyzeMain(void);
 void mmpMemberReset(void);
-s32 mmpMemberStartMoves(void);
+void mmpMemberStartMoves(void);
 void mmpMemberSetMode(u32 mode);
 s32 mmpMemberUpdatePortraitMove(s32 unused);
 s32 mmpMemberUpdateProfileMove(s32 unused);

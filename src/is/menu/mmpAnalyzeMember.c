@@ -6,6 +6,7 @@
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "camp/cmpEquip.h"
+#include "camp/cmpStatus.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -37,6 +38,51 @@
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline s32 mmpMemberRepeatLeft(mmpMemberWork_t *work)
+{
+    menuWin_t *win = work->win;
+
+    if (--win->cursor < 0) {
+        if (menuGetCursorRepeat()) {
+            work->win->cursor = 0;
+            return 0;
+        }
+        win = work->win;
+        win->cursor = win->state - 1;
+    }
+    sndPlaySe(0, 2);
+    work->arrowLeft = 1;
+    return 1;
+}
+static inline s32 mmpMemberRepeatRight(mmpMemberWork_t *work)
+{
+    menuWin_t *win = work->win;
+    s32 last = win->state - 1;
+
+    if (++win->cursor > last) {
+        if (menuGetCursorRepeat()) {
+            win = work->win;
+            win->cursor = win->state - 1;
+            return 0;
+        }
+        work->win->cursor = 0;
+    }
+    sndPlaySe(0, 2);
+    work->arrowRight = 1;
+    return 1;
+}
+static inline void mmpMemberLoadPicture(mmpMemberWork_t *work)
+{
+    s32 picture;
+
+    drawFreePicture(work->picture);
+    picture = drawFindFreePictureSlot();
+    work->picture = picture;
+    stsSetStatusHelp(0, picture, 0);
+    menuMoveStart(&mmpMemberPictureMove, 480, 34, 376, 34, 1, 0, 4);
+    mmpMemberPictureState = 1;
+}
 
 static inline __attribute__((always_inline)) void mmpMemberDrawArrows(mmpMemberWork_t *work)
 {
@@ -2113,7 +2159,183 @@ INCLUDE_ASM(mmpMemberSetCursor);
 INCLUDE_ASM(mmpMemberUpdateMoves);
 INCLUDE_ASM(mmpMemberWaitMoves);
 INCLUDE_ASM(mmpMemberBattleMain);
+
+#ifdef NON_MATCHING
+/* Branch layout, shared cursor/animation tails and register allocation differ (525 positional words differ; 526 vs 552 words). */
+s32 mmpMemberMain(void)
+{
+    mmpMemberWork_t *work = &mmpMemberProfileMove;
+    s32 pictureState;
+    s32 result;
+    s32 moved;
+    s32 loadPicture;
+
+    switch (work->mode) {
+    default:
+        if (__builtin_expect(sysPadCheckTrigger(0x2000) != 0, 0)) {
+            goto confirmWhileMoving;
+        }
+        if (!menuCheckConfirm(work->win, 1, 1)) {
+            goto listCancel;
+        }
+openSummary:
+        result = 0;
+        cmpSetStatusMember(work->win->cursor);
+        menuGaugeAnimReset();
+        work->mode = 1;
+        menuStripSetX(384);
+        mmpMemberStartMoves();
+        mmpMemberWaitMoves();
+        mmpMemberMoveInDraw = 0;
+        goto listUpdate;
+
+listCancel:
+        if (menuCheckCancel(NULL, 0, 1)) {
+            result = 1;
+            if (sysGameWork.cursorReset == 0) {
+                fldLocation.mmpMemberLastId = sysGameWork.member[perPartyList.slot[work->win->cursor]].id;
+            }
+        } else {
+            s32 previousCursor = work->win->cursor;
+            menuWinResetCursorRepeat(work->win);
+            if (previousCursor != work->win->cursor) {
+                menuMoveStart(&mmpMemberPortraitMove, 480, 16, 352, 16, 1, 0, 8);
+            }
+            result = 0;
+        }
+listUpdate:
+        if (mmpMemberMoveInDraw != 0) {
+            return result;
+        }
+        menuMoveUpdate(5, &mmpMemberPortraitMove);
+        return result;
+
+    case 2:
+        loadPicture = 0;
+        if (!sysPadCheckHeld(0x100)) {
+            loadPicture = -1;
+            if (sysPadCheckHeld(0x200)) {
+                loadPicture = 0;
+            }
+        }
+        if (menuCheckCancel(NULL, 0, 1)) {
+            cmpSetStatusMember(work->win->cursor);
+            drawFreePicture(work->picture);
+            work->mode = 4;
+            menuMoveStart(&mmpMemberPortraitMove, 480, 16, 352, 16, 1, 0, 8);
+            menuMoveStart(&mmpMemberSummaryMove, 480, 189, 324, 189, 1, 2, 8);
+            menuGaugeAnimReset();
+            mmpMemberWaitMoves();
+            return 0;
+        }
+
+        if (sysPadGetRepeatBits(0x100) && work->win->state >= 2) {
+            moved = mmpMemberRepeatLeft(work);
+            goto personaRepeat;
+        }
+        if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
+            moved = mmpMemberRepeatRight(work);
+personaRepeat:
+            if (moved) {
+                menuMoveStart(&mmpMemberPictureMove, 480, 34, 376, 34, 1, 0, 4);
+                cmpSetStatusPersona(work->win->cursor);
+                work->unk1A0 = 0;
+                mmpMemberPictureMoving = 1;
+                mmpMemberPictureState = 0;
+                stsResetSkillCursor();
+                menuGaugeAnimReset();
+            }
+            menuSetCursorRepeat(1);
+        } else if (menuCheckTriangle(0, 0)) {
+            if (stsGetFirstSkillId(0) != DAT_SKILL_NULL) {
+                sndPlaySe(0, 0);
+                stsSetSkillHelpOpen(1);
+                work->mode = 3;
+            } else {
+                sndPlaySe(0, 4);
+            }
+        } else {
+            stsUpdateSkillCursor(0);
+        }
+        pictureState = mmpMemberPictureState;
+        if (loadPicture == -1 && pictureState == 0) {
+            mmpMemberLoadPicture(work);
+            return 0;
+        }
+        goto updatePicture;
+
+    case 3:
+        if (menuCheckCancel(NULL, 0, 0) || sysPadCheckTrigger(0x1000)) {
+            sndPlaySe(0, 1);
+            stsSetSkillHelpOpen(0);
+            work->mode = 2;
+        } else {
+            stsUpdateSkillCursor(0);
+        }
+        pictureState = mmpMemberPictureState;
+        if (pictureState == 0) {
+            mmpMemberLoadPicture(work);
+            return 0;
+        }
+updatePicture:
+        if (pictureState == 1) {
+            mmpMemberPictureMoving = menuMoveUpdate(5, &mmpMemberPictureMove);
+            menuGaugeAnimStep();
+        }
+        return 0;
+
+    case 1:
+        menuGaugeAnimStep();
+        if (menuCheckCancel(NULL, 0, 1)) {
+            work->mode = 0;
+            mmpMemberStartMoves();
+            menuMoveStart(&mmpMemberPortraitMove, 352, 16, 352, 16, 0, 0, 8);
+            work->portrait.alpha = 100 << 16;
+            menuStripSetX(0);
+            mmpMemberWaitMoves();
+            menuMoveUpdate(5, &mmpMemberPortraitMove);
+            return 0;
+        }
+        if (sysPadGetRepeatBits(0x100) && work->win->state >= 2) {
+            moved = mmpMemberRepeatLeft(work);
+            goto summaryRepeat;
+        }
+        if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
+            moved = mmpMemberRepeatRight(work);
+summaryRepeat:
+            if (moved) {
+                menuMoveStart(&mmpMemberPortraitMove, 480, 16, 352, 16, 1, 0, 8);
+                cmpSetStatusMember(work->win->cursor);
+                stsResetSkillCursor();
+                menuGaugeAnimReset();
+            }
+            menuSetCursorRepeat(1);
+        } else if (menuCheckSquare(0, 1)) {
+            cmpSetStatusPersona(work->win->cursor);
+            work->mode = 2;
+            mmpMemberStartMoves();
+            menuGaugeAnimReset();
+            work->unk1A0 = 0;
+            stsResetSkillCursor();
+            mmpMemberWaitMoves();
+        } else {
+            menuUpdateCursorRepeat();
+        }
+        menuMoveUpdate(5, &mmpMemberPortraitMove);
+        return 0;
+    }
+
+confirmWhileMoving:
+    mmpMemberMoveInDraw = 1;
+    if (!menuCheckConfirm(work->win, 1, 1)) {
+        goto listCancel;
+    }
+    goto openSummary;
+}
+#else
 INCLUDE_ASM(mmpMemberMain);
+#endif
+
 INCLUDE_DATA(mmpCharNameTable);
 INCLUDE_DATA(lit_F31_08c12004);
 INCLUDE_DATA(lit_F25_08c12008);
