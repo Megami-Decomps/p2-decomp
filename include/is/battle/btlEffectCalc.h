@@ -93,7 +93,7 @@ extern s32 (*btlCmdCheckTable[8])(void);
 extern s32 (*btlEffectNodeDrawFuncs[4])(s32, s8);
 extern u32 btlCalcEffectNodeMatrixArgRunBuf[28];
 extern u32 btlBossMesTable[330];
-extern btlDrawEffectNodesDrawCPtr_t *btlDrawEffectNodesDrawCPtr;
+extern btlEffectPackedGT4_t *btlDrawEffectNodesDrawCPtr;
 extern SVECTOR *btlDrawEffectNodesDrawCValue;
 extern fclSummonEffectMdlTable_t *btlEffectTable;
 extern s32 btlRecBuf[8];

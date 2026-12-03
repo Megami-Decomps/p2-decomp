@@ -31029,17 +31029,20 @@ typedef struct btlDrawEffectNodesWorkH_tag {
 #ifndef P2_EP
 typedef union btlEffectDrawUV_tag {
     u32 word;
+    u16 coords;
     struct { u8 u, v; u16 page; };
 } btlEffectDrawUV_t;
 
 typedef union btlEffectDrawRgb_tag {
     u32 word;
+    CVECTOR vector;
     struct { u8 r, g, b, code; };
 } btlEffectDrawRgb_t;
 
 typedef union btlEffectDrawXY_tag {
     s32 word;
     s16 *ptr;
+    s16 axis[2];
 } btlEffectDrawXY_t;
 
 typedef struct btlEffectPackedPrimHeader_tag {
@@ -31075,7 +31078,10 @@ typedef struct btlEffectPackedGT4_tag {
     btlEffectPackedPrimHeader_t header;
     btlEffectDrawUV_t uv[4];
     btlEffectDrawRgb_t rgb[4];
-    u16 index[4];
+    union {
+        u16 index[4];
+        s16 projectedIndices[4];
+    };
 } btlEffectPackedGT4_t;  /* 0x2c */
 
 typedef union btlEffectPackedPrims_tag {
@@ -31127,6 +31133,12 @@ typedef union btlEffectDrawGT4_tag {
     };
 } btlEffectDrawGT4_t;  /* 0x34 */
 
+typedef struct {
+    btlEffectDrawFT3_t ft3;
+    u32 value;
+    btlEffectDrawUV_t extraUV;
+} btlEffectDrawGT4Overlay_t;
+
 typedef union btlEffectDrawPrims_tag {
     btlEffectDrawGT3_t gt3;
     btlEffectDrawFT3_t ft3;
@@ -31172,19 +31184,38 @@ typedef struct btlEffectPolyScratch_tag {
     MATRIX *transform;
     union {
         struct {
-            btlEffectDrawGT3_t triangle;
-            btlEffectDrawFT3_t overlay;
+            union {
+                struct {
+                    btlEffectDrawGT3_t triangle;
+                    btlEffectDrawFT3_t overlay;
+                };
+                POLY_FT4 quad;
+                btlEffectDrawGT4_t gouraudQuad;
+            };
+            u32 drawPage[2];
+            u8 unused_9c[0x78];
+            btlEffectDrawRgb_t normalRgb[3];
+            btlEffectDrawRgb_t overlayRgb[3];
+            s32 alpha[3];
+            s16 overlayUV[3][2];
         };
-        POLY_FT4 quad;
-        btlEffectDrawGT4_t gouraudQuad;
+        struct {
+            btlEffectDrawGT4_t temporaryGT4;
+            union {
+                struct {
+                    btlEffectDrawGT4Overlay_t packet;
+                    u32 tpage[2];
+                };
+                btlResultTime_t init;
+            } gt4Overlay;
+            u8 unused_c4[0x64];
+            btlEffectDrawRgb_t gt4NormalRgb[4];
+            btlEffectDrawRgb_t gt4OverlayRgb[4];
+            s32 gt4Alpha[4];
+            u16 gt4OverlayUV[4];
+        };
     };
-    u32 drawPage[2];
-    u8 unused_9c[0x78];
-    btlEffectDrawRgb_t normalRgb[3];
-    btlEffectDrawRgb_t overlayRgb[3];
-    s32 alpha[3];
-    s16 overlayUV[3][2];
-} btlEffectPolyScratch_t;  /* 0x144 */
+} btlEffectPolyScratch_t;  /* 0x160 */
 
 typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order shared by IS and EP */
     struct {

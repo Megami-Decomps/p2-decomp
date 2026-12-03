@@ -15,6 +15,140 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) void btlShadeGT4Vertex(
+    btlEffectDrawRgb_t *rgb, const btlEffectDrawRgb_t *source, btlEffectPolyScratch_t *work)
+{
+    rgb->r = (source->r * work->shadeR) >> 12;
+    rgb->g = (source->g * work->shadeG) >> 12;
+    rgb->b = (source->b * work->shadeB) >> 12;
+}
+
+static inline s32 btlGT4Max(s32 a, s32 b)
+{
+    return a > b ? a : b;
+}
+
+#define BTL_GT4_TEXCOORD(n)                                   \
+    cmd->vtx.tcv[n].u = poly->vertex[n].uv.u;                  \
+    cmd->vtx.tcv[n].v = poly->vertex[n].uv.v
+#define BTL_GT4_POSITION(n)                                   \
+    cmd->vtx.tcv[n].x = poly->vertex[n].xy.axis[0];            \
+    cmd->vtx.tcv[n].y = poly->vertex[n].xy.axis[1]
+#define BTL_GT4_COLOR(n)                                        \
+    color = btlBgInitNopIdCalc(poly->vertex[n].rgb.r,            \
+                              poly->vertex[n].rgb.g,            \
+                              poly->vertex[n].rgb.b, 0);        \
+    cmd->vtx.tcv[n].color = color ? color | 0xFF000000 : 0
+#define BTL_GT4_RAW_COLOR(n)                                  \
+    color = poly->vertex[n].rgb.r |                            \
+            (poly->vertex[n].rgb.g << 8) |                     \
+            (poly->vertex[n].rgb.b << 16);                     \
+    cmd->vtx.tcv[n].color = color ? color | 0xFF000000 : 0
+
+static inline __attribute__((always_inline)) void btlDrawProjectedGT4(const btlEffectDrawGT4_t *poly, s32 layer)
+{
+    drawCmd_t *cmd = drawCmdAlloc(layer);
+    s32 type;
+    u32 color;
+
+    cmd->layer = layer;
+    cmd->color = -1;
+    cmd->flags = 1;
+    BTL_GT4_TEXCOORD(0);
+    BTL_GT4_TEXCOORD(1);
+    BTL_GT4_TEXCOORD(2);
+    BTL_GT4_TEXCOORD(3);
+    if (btlProjMode != 1) {
+        type = (poly->poly.tpage & 31) + 0xF2;
+        if (poly->poly.code & 2) {
+            drawCmdSetSemiTrans((poly->poly.tpage >> 5) & 3, cmd);
+        }
+    } else {
+        cmd->flags = 0x48;
+        if (poly->poly.code & 2) {
+            drawCmdSetSemiTrans((poly->poly.tpage >> 5) & 3, cmd);
+        }
+        type = -0x50;
+    }
+    cmd->type = type;
+    BTL_GT4_POSITION(0);
+    BTL_GT4_POSITION(1);
+    BTL_GT4_POSITION(2);
+    BTL_GT4_POSITION(3);
+    BTL_GT4_COLOR(0);
+    BTL_GT4_COLOR(1);
+    BTL_GT4_COLOR(2);
+    BTL_GT4_COLOR(3);
+}
+
+static inline __attribute__((always_inline)) void btlDrawClippedGT4(const btlEffectDrawGT4_t *poly, s32 layer)
+{
+    drawCmd_t *cmd = drawCmdAlloc(layer);
+    s32 type;
+    u32 color;
+
+    cmd->layer = layer;
+    cmd->color = -1;
+    cmd->flags = 1;
+    BTL_GT4_TEXCOORD(0);
+    BTL_GT4_TEXCOORD(1);
+    BTL_GT4_TEXCOORD(2);
+    BTL_GT4_TEXCOORD(3);
+    if (btlProjMode == 0) {
+        type = (poly->poly.tpage & 31) + 0xF2;
+    } else {
+        cmd->flags = 0x48;
+        type = -0x50;
+    }
+    cmd->type = type;
+    BTL_GT4_POSITION(0);
+    BTL_GT4_POSITION(1);
+    BTL_GT4_POSITION(2);
+    BTL_GT4_POSITION(3);
+    BTL_GT4_RAW_COLOR(0);
+    BTL_GT4_RAW_COLOR(1);
+    BTL_GT4_RAW_COLOR(2);
+    BTL_GT4_RAW_COLOR(3);
+    cmd->blend_src = 6;
+}
+
+static inline __attribute__((always_inline)) s32 btlTransformGT4Vertex(
+    SVECTOR *vertex, s32 projMode, MATRIX *transform)
+{
+    if (projMode == 2) {
+        vertex->vx = (vertex->vx * 23) >> 3;
+        vertex->vy = (vertex->vy * 23) >> 3;
+        vertex->vz = (vertex->vz * 23) >> 3;
+    }
+    if (transform != NULL) {
+        MATRIX translate;
+        MATRIX result;
+        translate.m[0][0] = 4096;
+        translate.m[0][1] = 0;
+        translate.m[0][2] = 0;
+        translate.m[1][0] = 0;
+        translate.m[1][1] = 4096;
+        translate.m[1][2] = 0;
+        translate.m[2][0] = 0;
+        translate.m[2][1] = 0;
+        translate.m[2][2] = 4096;
+        translate.t[0] = vertex->vx;
+        translate.t[1] = vertex->vy;
+        translate.t[2] = vertex->vz;
+        gteSetPrimBlendProc(transform, &translate, &result);
+        vertex->vx = result.t[0];
+        vertex->vy = result.t[1];
+        vertex->vz = result.t[2];
+        projMode = btlProjMode;
+    }
+    return projMode;
+}
+
+#define BTL_GT4_SHADE_CLIPPED(n)                                         \
+    result->vertex[n].rgb.r = (poly->vertex[n].rgb.r * prim->gt4Alpha[n]) >> 12; \
+    result->vertex[n].rgb.g = (poly->vertex[n].rgb.g * prim->gt4Alpha[n]) >> 12; \
+    result->vertex[n].rgb.b = (poly->vertex[n].rgb.b * prim->gt4Alpha[n]) >> 12
+
 static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *
 btlFindEffectMatrix(btlEffectNodeMatrix_t *node, s16 count, s16 owner, s16 key)
 {
@@ -1178,7 +1312,230 @@ INCLUDE_ASM(btlCalcEffectNodeMatricesProcB);
 INCLUDE_ASM(btlCalcEffectNodeMatrices);
 INCLUDE_ASM(btlDrawEffectNodesDraw);
 INCLUDE_ASM(btlDrawEffectNodesDrawB);
+
+#ifdef NON_MATCHING
+/* Projection and clipping block layout, scratch color literals and register allocation (1043 words differ) */
+void btlDrawEffectNodesDrawC(btlInitEffectTableWork_t *effect)
+{
+    if (!(effect->flagsB & 0x40)) {
+        btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+        btlEffectPackedGT4_t *packet = &work->commands->gt4;
+        SVECTOR *vertices = work->vertices;
+        s32 count = packet->header.count;
+        btlEffectDrawGT4_t *out = &work->prims->gt4;
+        btlEffectDrawGT4_t *poly = &btlGetScratchBuf(0)->effectPoly.gouraudQuad;
+        s32 i;
+
+        poly->tag = 0x0C000000;
+        for (i = 0; i < count; i++, packet++) {
+            s32 mode;
+            s32 area;
+            u32 depth;
+            u32 lastDepth;
+            s32 z0, z1, z2;
+            s32 layer;
+            s32 override;
+
+            gte_ldv0(&vertices[packet->index[0]]);
+            gte_ldv1(&vertices[packet->index[1]]);
+            gte_ldv2(&vertices[packet->index[2]]);
+            mode = btlTransformGT4Vertex(&gteV0, btlProjMode, work->transform);
+            mode = btlTransformGT4Vertex(&gteV1, mode, work->transform);
+            mode = btlTransformGT4Vertex(&gteV2, mode, work->transform);
+            if (mode == 2) {
+                gteRtptMap();
+            } else {
+                gte_rtpt();
+            }
+            poly->vertex[0].uv.word = packet->uv[0].word;
+            poly->vertex[1].uv.word = packet->uv[1].word;
+            poly->vertex[2].uv.word = packet->uv[2].word;
+            btlShadeGT4Vertex(&poly->vertex[0].rgb, &packet->rgb[0], work);
+            btlShadeGT4Vertex(&poly->vertex[1].rgb, &packet->rgb[1], work);
+            gte_stsxy3_gt4(&poly->poly);
+            gte_stsz(&depth);
+            gte_stsz3(&z0, &z1, &z2);
+            gte_nclip();
+            btlShadeGT4Vertex(&poly->vertex[2].rgb, &packet->rgb[2], work);
+            gte_stopz(&area);
+            if (!work->cull || area >= 0) {
+                gte_ldv0(&vertices[packet->index[3]]);
+                mode = btlTransformGT4Vertex(&gteV0, btlProjMode, work->transform);
+                if (mode == 2) {
+                    gteRtpsMap();
+                } else {
+                    gte_rtps();
+                }
+                poly->poly.tpage = packet->uv[1].page;
+                poly->poly.clut = packet->uv[0].page;
+                btlShadeGT4Vertex(&poly->vertex[3].rgb, &packet->rgb[3], work);
+                poly->vertex[3].uv.word = packet->uv[3].word;
+                poly->poly.code = (packet->header.code & 2) | 0x3C;
+                gte_stsxy(poly->vertex[3].xy.axis);
+                gte_stsz(&lastDepth);
+                *out = *poly;
+                mode = btlProjMode;
+                btlDrawEffectNodesDrawCValue = vertices;
+                btlDrawEffectNodesDrawCPtr = packet;
+                if (mode == 2) {
+                    layer = depth + 256;
+                } else {
+                    s32 max = btlGT4Max(btlGT4Max(lastDepth, z2), btlGT4Max(z1, z0));
+                    layer = max / 4 + 256;
+                }
+                override = *work->layerOverride;
+                if (override) {
+                    if (work->cull) {
+                        layer += override;
+                        if (layer > 4095) {
+                            layer = 4095;
+                        }
+                    } else {
+                        layer = override;
+                    }
+                }
+                btlDrawProjectedGT4(out, layer);
+                out++;
+            }
+        }
+        work->count = i;
+        work->prims = (btlEffectDrawPrims_t *)out;
+        work->commands = (btlEffectPackedPrims_t *)packet;
+    } else {
+        btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
+        btlEffectPackedGT4_t *packet = &work->commands->gt4;
+        u8 *out = (u8 *)work->prims;
+        s32 count = packet->header.count;
+        btlEffectPolyScratch_t *prim = &btlGetScratchBuf(0)->effectPoly;
+        btlEffectDrawGT4_t *poly = &prim->temporaryGT4;
+        btlEffectDrawGT4Overlay_t *overlay = &prim->gt4Overlay.packet;
+        drawCmdWork_t *projected = drawCmdWork;
+        s32 i;
+
+        SetDrawTPage(prim->gt4Overlay.tpage, 0, 1, 64);
+        prim->gt4OverlayRgb[0].code = 0x3A;
+        prim->gt4NormalRgb[0].code = 0x3C;
+        btlGetScratchBufSetB(&prim->gt4Overlay.init);
+        btlGetScratchBufNopESet(&overlay->ft3.semiTrans, 1);
+        sndFadeOutNopD(overlay, 1);
+        overlay->ft3.poly.tpage = 0x54;
+        overlay->ft3.poly.clut = 0x3E10;
+        poly->poly.code = 0x3C;
+        gte_ldrgb(&poly->vertex[0].rgb.vector);
+        for (i = 0; i < count; i++, packet++) {
+            const s16 *index = packet->projectedIndices;
+            s32 flags = 2;
+            s32 j;
+            s32 maxDepth = 0;
+            s32 shaded = 0;
+            s32 overlayCount = 0;
+            s32 area;
+            s32 layer;
+            btlEffectDrawGT4_t *result;
+
+            do {
+                flags = (flags << 1) | (projected[*index++].flags & 1);
+            } while (!(flags & 0x21));
+            if (!(flags & 1)) {
+                continue;
+            }
+            for (j = 0; j < 4; j++) {
+                const drawCmdWork_t *vtx = &projected[packet->projectedIndices[j]];
+                s16 depth = vtx->valueC;
+                prim->gt4OverlayUV[j] = vtx->valueD;
+                maxDepth = btlGT4Max(maxDepth, depth);
+                poly->vertex[j].xy.word = vtx->valueB;
+                poly->vertex[j].rgb.word = packet->rgb[j].word;
+                prim->gt4Alpha[j] = vtx->camOffZ;
+                if (vtx->flags & 2) {
+                    u8 opacity = (vtx->camOffZ * 255) >> 12;
+                    shaded++;
+                    prim->gt4OverlayRgb[j].r = opacity;
+                    prim->gt4OverlayRgb[j].b = opacity;
+                    prim->gt4OverlayRgb[j].g = opacity;
+                } else {
+                    prim->gt4NormalRgb[j].word = 0x3C808080;
+                    prim->gt4OverlayRgb[j].word = 0x3AFFFFFF;
+                }
+                overlayCount += (vtx->flags & 4) != 0;
+            }
+            gte_ldsxy3(poly->vertex[0].xy.word, poly->vertex[1].xy.word, poly->vertex[2].xy.word);
+            gte_nclip();
+            poly->poly.tpage = (packet->uv[1].page & ~0x60) | 0x20;
+            poly->poly.code = 0x3C;
+            poly->poly.clut = packet->uv[0].page;
+            gte_stopz(&area);
+            if (area >= 0 || ((poly->poly.x0 & poly->poly.x1 & poly->poly.x2 & poly->poly.x3) & 0x8000)) {
+                continue;
+            }
+            result = (btlEffectDrawGT4_t *)out;
+            if (shaded == 0) {
+                result->poly.u0 = packet->uv[0].u;
+                result->poly.v0 = packet->uv[0].v;
+                result->poly.u1 = packet->uv[1].u;
+                result->poly.v1 = packet->uv[1].v;
+                result->poly.u2 = packet->uv[2].u;
+                result->poly.v2 = packet->uv[2].v;
+                result->poly.u3 = packet->uv[3].u;
+                result->poly.v3 = packet->uv[3].v;
+                result->vertex[0].rgb.word = poly->vertex[0].rgb.word;
+                result->vertex[1].rgb.word = poly->vertex[1].rgb.word;
+                result->vertex[2].rgb.word = poly->vertex[2].rgb.word;
+                result->vertex[3].rgb.word = poly->vertex[3].rgb.word;
+                result->vertex[0].xy.word = poly->vertex[0].xy.word;
+                result->vertex[1].xy.word = poly->vertex[1].xy.word;
+                result->vertex[2].xy.word = poly->vertex[2].xy.word;
+                result->vertex[3].xy.word = poly->vertex[3].xy.word;
+            } else {
+                BTL_GT4_SHADE_CLIPPED(0);
+                BTL_GT4_SHADE_CLIPPED(1);
+                BTL_GT4_SHADE_CLIPPED(2);
+                BTL_GT4_SHADE_CLIPPED(3);
+                result->vertex[0].xy.word = poly->vertex[0].xy.word;
+                result->vertex[0].uv.coords = packet->uv[0].coords;
+                result->vertex[1].xy.word = poly->vertex[1].xy.word;
+                result->vertex[1].uv.coords = packet->uv[1].coords;
+                result->vertex[2].xy.word = poly->vertex[2].xy.word;
+                result->vertex[2].uv.coords = packet->uv[2].coords;
+                result->vertex[3].xy.word = poly->vertex[3].xy.word;
+                result->vertex[3].uv.coords = packet->uv[3].coords;
+            }
+            result->poly.tpage = poly->poly.tpage;
+            result->poly.clut = poly->poly.clut;
+            result->poly.code |= packet->header.code & 2;
+            layer = *work->layerOverride;
+            if (!layer) {
+                layer = maxDepth + 256;
+            }
+            btlDrawClippedGT4(result, layer);
+            out += sizeof(*result);
+            if (overlayCount != 0) {
+                result->poly.code |= 2;
+                overlay->ft3.vertex[0].uv.coords = prim->gt4OverlayUV[0];
+                overlay->ft3.vertex[1].uv.coords = prim->gt4OverlayUV[1];
+                overlay->ft3.vertex[2].uv.coords = prim->gt4OverlayUV[2];
+                overlay->extraUV.coords = prim->gt4OverlayUV[3];
+                overlay->ft3.vertex[0].uv.v -= 128;
+                overlay->ft3.vertex[1].uv.v -= 128;
+                overlay->ft3.vertex[2].uv.v -= 128;
+                overlay->extraUV.v -= 128;
+                *(btlEffectDrawGT4Overlay_t *)out = *overlay;
+                out += sizeof(*overlay);
+            }
+        }
+        work->count = i;
+        work->prims = (btlEffectDrawPrims_t *)out;
+        work->commands = (btlEffectPackedPrims_t *)packet;
+    }
+}
+#else
 INCLUDE_ASM(btlDrawEffectNodesDrawC);
+#endif
+#undef BTL_GT4_TEXCOORD
+#undef BTL_GT4_POSITION
+#undef BTL_GT4_COLOR
+#undef BTL_GT4_RAW_COLOR
+#undef BTL_GT4_SHADE_CLIPPED
 
 #ifdef NON_MATCHING
 /* Packed primitive jump table and inlined projection scheduling/stack allocation (2000 positional words differ; 1992 vs. 2036 total) */
