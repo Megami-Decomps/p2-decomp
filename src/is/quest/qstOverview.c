@@ -7,8 +7,6 @@
 INCLUDE_ASM(qstLoadInit);
 INCLUDE_ASM(qstLoadRunState);
 
-#ifdef NON_MATCHING
-/* 2 of 25 words differ: loop over qstLoadWidgets[3]; retail ends the loop at &qstOverviewMapMoveStartFlagB (adjacent symbol), only 2 reloc words differ */
 s32 qstLoadRunWidgets(void)
 {
     s32 v0;
@@ -21,9 +19,6 @@ s32 qstLoadRunWidgets(void)
     }
     return v0;
 }
-#else
-INCLUDE_ASM(qstLoadRunWidgets);
-#endif
 
 s32 qstLoadDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork2182, s32 a8)
 {
