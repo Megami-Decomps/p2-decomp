@@ -4144,26 +4144,16 @@ s32 sysAddMoney(s32 a1)
 INCLUDE_ASM(sysAddMoney);
 #endif
 
-#ifdef NON_MATCHING
-/* 1 of 18 words differ: nonmatch: 1 word, compare and branch order */
 s32 sysAddCoin(s32 n)
 {
-  s32 v1;
-  s32 v3;
+    s32 coins = sysGameWork.delta + n;
 
-  v1 = sysGameWork.delta + n;
-  v3 = 1;
-  if ( (s32)(sysGameWork.delta + n) > 9999999 )
-  {
-    sysGameWork.delta = 9999999;
-    return v3;
-  }
-  v3 = -1;
-  if ( v1 < 0 )
-    return v3;
-  sysGameWork.delta = v1;
-  return 0;
+    if (coins > 9999999) {
+        sysGameWork.delta = 9999999;
+        return 1;
+    }
+    if (coins < 0)
+        return -1;
+    sysGameWork.delta = coins;
+    return 1;
 }
-#else
-INCLUDE_ASM(sysAddCoin);
-#endif
