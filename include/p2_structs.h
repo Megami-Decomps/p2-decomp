@@ -22245,6 +22245,10 @@ typedef struct menuRunFlashSyncWork_tag {
 } menuRunFlashSyncWork_t;  /* 0x4 */
 #endif
 
+typedef struct stsDrawSkillHelpWork_tag {
+    s32 anim;  /* 8 */
+} stsDrawSkillHelpWork_t;  /* 0x4 */
+
 /* Equipment menu work of the cmp menu (IS 8cebd10); the code reaches every member from one base. */
 typedef struct cmpEquipWork_tag {
     menuMove_t move;
@@ -22257,7 +22261,7 @@ typedef struct cmpEquipWork_tag {
     s32 buf;
     s32 slot;
     menuRunFlashSyncWork_t slotFlash;
-    menuRunFlashSyncWork_t flash;
+    stsDrawSkillHelpWork_t flash;
     s32 arrowTimer;
     s32 leftArrowOn;
     s32 rightArrowOn;
@@ -34738,10 +34742,6 @@ typedef struct btlMenuAttackTargetWaitOpenWork_tag {
 typedef struct mmpDrawNameFrameWork_tag {
     s32 anim;  /* 8 */
 } mmpDrawNameFrameWork_t;  /* 0x4 */
-
-typedef struct stsDrawSkillHelpWork_tag {
-    s32 anim;  /* 8 */
-} stsDrawSkillHelpWork_t;  /* 0x4 */
 
 typedef struct bjSplitDealSecondWork_tag {
     s16 slot;  /* 2 */

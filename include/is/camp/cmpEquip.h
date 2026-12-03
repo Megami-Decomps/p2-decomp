@@ -23,7 +23,10 @@ s32 cmpEquipUpdateList(void);
 extern cmpEquipWork_t cmpEquipWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 cmpEquipListTexts[320];
+typedef struct cmpEquipListTexts_tag {
+    char *names[20];
+} cmpEquipListTexts_t;
+extern cmpEquipListTexts_t cmpEquipListTexts;
 extern u8 cmpEquipItemLayout_0[100];
 extern u8 cmpEquipItemLayout_1[180];
 extern u8 cmpEquipItemLayout_2[100];
