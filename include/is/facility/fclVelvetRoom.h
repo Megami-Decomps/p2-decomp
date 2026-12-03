@@ -81,7 +81,7 @@ void mdlCalcNodeMatrixScaledUpdate(s16 a1, s16 a2);
 void mdlCalcNodeMatrixScaled(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *mdlCalcNodeMatrixScaledBuild(mdlUpdateNodesWork_t *p0, s16 p1, s32 p2, s32 p3, s32 p4, u32 p5);
 s32 mdlUpdateNodesProc(void);
-s32 mdlUpdateNodes(void);
+void mdlUpdateNodes(void);
 void fclEffectDrawModel(s32 *layerOverride, s32 layer, btlEffectDrawPrims_t *prims, s32 projMode, s32 skipDraw);
 void fclEffectFreeWork(s32 a1);
 void fclEffectFreeWorkNop(void);
