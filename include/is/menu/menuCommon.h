@@ -59,7 +59,7 @@ s32 menuWinUpdateOpen(menuWin_t *);
 s32 drawButtonPromptProc(menuWin_t *a1, s32 a2);
 s32 drawButtonPromptProcB(u32 *a1, s32 a2);
 void drawButtonPrompt(u32 p1, s32 a2, s32 a3, s32 index);
-drawCmd_t *menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5);
+void menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5);
 s32 menuUpdateListCursor(u32 *a1, s32 *a2, u32 a3, u32 a4, s32 a5, s32 a6);
 s32 menuUpdateListCursorArg1Arg1(u32 *a1, s32 *a2, u32 a3, u32 a4);
 s32 menuUpdateListCursorArg0Arg1(u32 *a1, s32 *a2, u32 a3, u32 a4);

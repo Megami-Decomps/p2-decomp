@@ -623,24 +623,22 @@ void drawButtonPrompt(u32 p1, s32 a2, s32 a3, s32 index)
     }
 }
 
-drawCmd_t *menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5)
+void menuDrawBarButtonPrompt(u32 a1, s32 a2, s32 a3, s32 index, s32 a5)
 {
     menuPromptSprite_t *spr = drawButtonPromptTable[index];
     s32 x = (s16)(menuBarMoves[0].x >> 16) + a2;
     s32 y = (s16)(menuBarMoves[0].y >> 16) + a3;
-    drawCmd_t *cmd;
     s32 i;
 
     if (a5 == 1) {
         for (i = 0; i != 2; i++, spr++) {
-            cmd = drawCmdCreateSprite(spr->tex, a1, -1, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
+            drawCmdCreateSprite(spr->tex, a1, -1, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
         }
     } else {
         for (i = 0; i != 2; i++, spr++) {
-            cmd = drawCmdCreateSprite(spr->tex, a1, 0xFF878787, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
+            drawCmdCreateSprite(spr->tex, a1, 0xFF878787, spr->u, spr->v, spr->w, spr->h, x + spr->x, y - i);
         }
     }
-    return cmd;
 }
 
 INCLUDE_ASM(menuUpdateListCursor);

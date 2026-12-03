@@ -1,14 +1,15 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -28,6 +29,17 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 #include "title/ttlMessageDraw.h"
+
+static inline __attribute__((always_inline)) void ttlDrawPromptTail(ttlMessageWork_t *work)
+{
+    menuDrawBarButtonPrompt(20, 335, 6, 18, work->field_34);
+    menuDrawBarButtonPrompt(20, 383, 6, 0, work->field_38);
+    if (work->field_10 == 0) {
+        menuDrawBarButtonPrompt(20, 431, 6, 19, work->field_3c);
+        return;
+    }
+    menuDrawBarButtonPrompt(20, 431, 6, 1, work->field_3c);
+}
 
 static inline __attribute__((always_inline)) void ttlCopyHeroName(u16 *name, const char *text)
 {
@@ -839,65 +851,48 @@ s32 ttlGetMessageWork()
     return ttlMessageWork.state;
 }
 
-#ifdef NON_MATCHING
-/* 145 of 148 words differ: retest */
-void ttlMessageDrawPrompts(s32 a1)
+void ttlMessageDrawPrompts(s32 mode)
 {
-    s32 x;
-    s32 icon;
-    s32 arg;
+    ttlMessageWork_t *work = &ttlMessageWork;
 
-    if (!a1 || ttlMessageWork.state == 1) {
-        drawButtonPrompt(0x14, 383, 6, 0);
-        drawButtonPrompt(0x14, 431, 6, 1);
+    if (mode == 0 || work->state == 1) {
+        drawButtonPrompt(20, 383, 6, 0);
+        drawButtonPrompt(20, 431, 6, 1);
         return;
     }
-    switch (a1) {
-    case 1:
-        menuDrawBarButtonPrompt(0x14, 141, 6, 36, ttlMessageWork.field_40);
-        menuDrawBarButtonPrompt(0x14, 202, 6, 35, ttlMessageWork.field_28);
-        arg = ttlMessageWork.field_2c;
-        x = 269;
-        icon = 16;
-        break;
-    case 2:
-        menuDrawBarButtonPrompt(0x14, 83, 6, 36, ttlMessageWork.field_40);
-        menuDrawBarButtonPrompt(0x14, 144, 6, 35, ttlMessageWork.field_28);
-        menuDrawBarButtonPrompt(0x14, 211, 6, 16, ttlMessageWork.field_2c);
-        arg = ttlMessageWork.field_30;
-        x = 277;
-        icon = 37;
-        break;
-    case 3:
-        menuDrawBarButtonPrompt(0x14, 141, 6, 36, ttlMessageWork.field_40);
-        menuDrawBarButtonPrompt(0x14, 202, 6, 35, ttlMessageWork.field_28);
-        arg = ttlMessageWork.field_2c;
-        x = 269;
-        icon = 34;
-        break;
-    case 4:
-        menuDrawBarButtonPrompt(0x14, 83, 6, 36, ttlMessageWork.field_40);
-        menuDrawBarButtonPrompt(0x14, 144, 6, 35, ttlMessageWork.field_28);
-        menuDrawBarButtonPrompt(0x14, 211, 6, 34, ttlMessageWork.field_2c);
-        arg = ttlMessageWork.field_30;
-        x = 277;
-        icon = 37;
-        break;
-    default:
-        return;
-    }
-    menuDrawBarButtonPrompt(0x14, x, 6, icon, arg);
-    menuDrawBarButtonPrompt(0x14, 335, 6, 18, ttlMessageWork.field_34);
-    menuDrawBarButtonPrompt(0x14, 383, 6, 0, ttlMessageWork.field_38);
-    if (ttlMessageWork.field_10) {
-        menuDrawBarButtonPrompt(0x14, 431, 6, 1, ttlMessageWork.field_3c);
-    } else {
-        menuDrawBarButtonPrompt(0x14, 431, 6, 19, ttlMessageWork.field_3c);
-    }
+    if (mode == 1) goto shortConfirm;
+    if (mode == 2) goto longConfirm;
+    if (mode == 3) goto shortAlt;
+    if (mode != 4) return;
+
+    menuDrawBarButtonPrompt(20, 83, 6, 36, work->field_40);
+    menuDrawBarButtonPrompt(20, 144, 6, 35, work->field_28);
+    menuDrawBarButtonPrompt(20, 211, 6, 34, work->field_2c);
+    menuDrawBarButtonPrompt(20, 277, 6, 37, work->field_30);
+    ttlDrawPromptTail(work);
+    return;
+
+shortConfirm:
+    menuDrawBarButtonPrompt(20, 141, 6, 36, work->field_40);
+    menuDrawBarButtonPrompt(20, 202, 6, 35, work->field_28);
+    menuDrawBarButtonPrompt(20, 269, 6, 16, work->field_2c);
+    ttlDrawPromptTail(work);
+    return;
+
+longConfirm:
+    menuDrawBarButtonPrompt(20, 83, 6, 36, work->field_40);
+    menuDrawBarButtonPrompt(20, 144, 6, 35, work->field_28);
+    menuDrawBarButtonPrompt(20, 211, 6, 16, work->field_2c);
+    menuDrawBarButtonPrompt(20, 277, 6, 37, work->field_30);
+    ttlDrawPromptTail(work);
+    return;
+
+shortAlt:
+    menuDrawBarButtonPrompt(20, 141, 6, 36, work->field_40);
+    menuDrawBarButtonPrompt(20, 202, 6, 35, work->field_28);
+    menuDrawBarButtonPrompt(20, 269, 6, 34, work->field_2c);
+    ttlDrawPromptTail(work);
 }
-#else
-INCLUDE_ASM(ttlMessageDrawPrompts);
-#endif
 
 INCLUDE_ASM(ttlMessageFree);
 
