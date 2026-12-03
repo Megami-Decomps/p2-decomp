@@ -1,9 +1,12 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "debug/dbgMenu.h"
+#include "field/fldMain.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceWave/sceWave.h"
+#include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
@@ -11,6 +14,116 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) s32 saveDetailPutGlyph(s32 pos, u16 glyph)
+{
+    const char *utf8;
+    u8 first;
+    u8 second;
+    char third;
+    s32 next;
+
+    if (glyph == 0x8140)
+        utf8 = saveUtf8Table;
+    else
+        utf8 = &saveUtf8Table[glyph * 3];
+    first = utf8[0];
+    second = utf8[1];
+    third = utf8[2];
+    saveUtilitySavedataWork.src[pos] = first;
+    next = pos + 2;
+    (&saveUtilitySavedataWork.src[1])[pos] = second;
+    if (third != 0) {
+        saveUtilitySavedataWork.src[next] = third;
+        next = pos + 3;
+    }
+    return next;
+}
+static inline __attribute__((always_inline)) s32 saveDetailPutKanji(s32 pos)
+{
+    saveUtilitySavedataWork.src[pos] = 0xE9;
+    (&saveUtilitySavedataWork.src[1])[pos] = 0x96;
+    (&saveUtilitySavedataWork.src[2])[pos] = 0x92;
+    return pos + 3;
+}
+static inline __attribute__((always_inline)) s32 saveDetailAppendName(char *dest, const u8 *name, s32 limit, const u8 *end)
+{
+    s32 len = 0;
+    s32 i = 0;
+    s32 glyph = (name[0] << 8) | name[1];
+
+    if (glyph != 0xFFFF) {
+        do {
+            if (glyph == 0xFF03) {
+                saveUtilitySavedataWork.src[len] = '\n';
+                len++;
+            } else if (glyph == 0x04A7 || glyph == 0xFBE8) {
+                len = saveDetailPutKanji(len);
+            } else {
+                len = saveDetailPutGlyph(len, glyph);
+            }
+            if (end != NULL) {
+                if (name + 2 == end) {
+                    saveUtilitySavedataWork.src[len] = '\0';
+                    memcpy(dest, saveUtilitySavedataWork.src, len);
+                    return len;
+                }
+            } else if (++i == limit) {
+                break;
+            }
+            glyph = (name[2] << 8) | name[3];
+            name += 2;
+        } while (glyph != 0xFFFF);
+    }
+    saveUtilitySavedataWork.src[len] = '\0';
+    memcpy(dest, saveUtilitySavedataWork.src, len);
+    return len;
+}
+static inline __attribute__((always_inline)) s32 saveDetailEncodeLabel(const u16 *label, const u16 *end)
+{
+    s32 len = 0;
+    s32 glyph = *label++;
+
+    if (glyph != 0xFFFF) {
+        do {
+            if (glyph == 0x04A7 || glyph == 0xFBE8) {
+                len = saveDetailPutKanji(len);
+            } else if (glyph == 0x2122) {
+                saveUtilitySavedataWork.src[len] = 0xE2;
+                (&saveUtilitySavedataWork.src[1])[len] = 0x84;
+                (&saveUtilitySavedataWork.src[2])[len] = 0xA2;
+                len += 3;
+            } else {
+                len = saveDetailPutGlyph(len, glyph);
+            }
+            if (label == end)
+                break;
+            glyph = *label++;
+        } while (glyph != 0xFFFF);
+    }
+    saveUtilitySavedataWork.src[len] = '\0';
+    return len;
+}
+static inline __attribute__((always_inline)) s32 saveDetailEncodeNumber(u32 value, s32 width, s32 padZeroes)
+{
+    const char *digits = sysSplitDigits(value) + width - 1;
+    s32 len = 0;
+    s32 i = 0;
+    s32 started = padZeroes;
+
+    do {
+        u8 digit = *digits;
+        if (started || digit != 0 || i == width - 1) {
+            len = saveDetailPutGlyph(len, saveDigitTable[digit]);
+            started = 1;
+        }
+        if (++i == width)
+            break;
+        digits--;
+    } while (1);
+    saveUtilitySavedataWork.src[len] = '\0';
+    return len;
+}
 
 void movSetRingbufferBlocks(s32 a1, s32 a2)
 {
@@ -1788,7 +1901,95 @@ INCLUDE_ASM(saveInitDeleteAutoSave);
 
 INCLUDE_ASM(saveProcConfirmDeleteListSave);
 INCLUDE_ASM(saveDeleteMain);
+
+#ifdef NON_MATCHING
+/* Inlined converter block layout, global-address scheduling and register allocation differ (929 positional words differ; 903 vs 937 words). */
+void saveSetGameDetail(s32 unused)
+{
+    u16 minuteLabel[2];
+    u16 hourLabel[3];
+    u16 levelLabel[4];
+    u16 locationLabel[4];
+    u16 timeLabel[7];
+    char detail[0x180];
+    s32 pos;
+    s32 len;
+    const char *location;
+    u32 playTime;
+    u32 hours;
+    u32 minutes;
+
+    sysGameWork.modeId = fldLocation.sysModeCurrent;
+    memset(detail, 0, sizeof(detail));
+
+    menuWinResetCursorRepeatProcB(saveUtilitySavedataWork.playerName);
+    pos = saveDetailAppendName(detail, saveUtilitySavedataWork.playerName, 0,
+                               saveUtilitySavedataWork.playerName + sizeof(saveUtilitySavedataWork.playerName));
+
+    memcpy(levelLabel, lit_InitSetGameDetail_08bea2a8, sizeof(levelLabel));
+    len = saveDetailEncodeLabel(levelLabel, levelLabel + 3);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    len = saveDetailEncodeNumber((s8)sysGameWork.member[0].level, 2, 0);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    memcpy(locationLabel, lit_InitSetGameDetail_08bea2a0, sizeof(locationLabel));
+    detail[pos++] = '\n';
+    len = saveDetailEncodeLabel(locationLabel, locationLabel + 4);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    if (sysGameWork.modeId == 0)
+        location = mapGetCurFloorName();
+    else if (sysGameWork.modeId == 1)
+        location = evtGetCurPlaceLongName();
+    else if (sysGameWork.modeId == 3)
+        location = mmpGetLocationLabel();
+    else
+        location = NULL;
+    if (location != NULL)
+        pos += saveDetailAppendName(detail + pos, (const u8 *)location, 255, NULL);
+
+    memcpy(timeLabel, lit_InitSetGameDetail_08bea290, sizeof(timeLabel));
+    detail[pos++] = '\n';
+    len = saveDetailEncodeLabel(timeLabel, timeLabel + 7);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    playTime = sysPlayTime;
+    hours = playTime / 216000;
+    minutes = (playTime - hours * 216000) / 3600;
+    if (hours >= 1000) {
+        hours = 999;
+        minutes = 59;
+    }
+    len = saveDetailEncodeNumber(hours, 3, 0);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    memcpy(hourLabel, lit_InitSetGameDetail_08bea288, sizeof(hourLabel));
+    len = saveDetailEncodeLabel(hourLabel, hourLabel + 3);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    len = saveDetailEncodeNumber(minutes, 2, 1);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+
+    memcpy(minuteLabel, lit_InitSetGameDetail_08bea284, sizeof(minuteLabel));
+    len = saveDetailEncodeLabel(minuteLabel, minuteLabel + 2);
+    memcpy(detail + pos, saveUtilitySavedataWork.src, len);
+    pos += len;
+    detail[pos++] = '\n';
+    detail[pos] = '\0';
+    strcpy(saveUtilitySavedataWork.detailText, detail);
+}
+#else
 INCLUDE_ASM(saveSetGameDetail);
+#endif
+
 INCLUDE_ASM(saveSetDefaultDetail);
 
 #ifdef NON_MATCHING

@@ -30208,7 +30208,10 @@ typedef struct saveUtilitySavedataWork_tag {  /* IS 08cc8874 */
     s32 installStartInstallValue;  /* 2 */
     u8 installStartInstallValueUnused[0x4b8];
     pspUtilityMsgDialogParams msgDialog;  /* 0x55c: memset 0x2C4, base.size 708 */
-    u8 pad_820[0x100];
+    union {
+        u8 pad_820[0x100];
+        u8 playerName[32];
+    };
     s32 autoSaveFlag;  /* 3 */
     s32 loadResult;  /* saveProcAutoLoad result 0..8, saveGetLoadResult */
     s32 autoFlag;  /* 6 */
@@ -30232,7 +30235,13 @@ typedef struct saveUtilitySavedataWork_tag {  /* IS 08cc8874 */
     s16 loadOk;  /* 9 */
     s16 mode;  /* saveUpdate a0 */
     SceUtilitySavedataParam params;
-    u8 src[0x1040];  /* text buffer: strcpy, byte stores, 16-byte block copies */
+    union {
+        u8 src[0x1040];  /* text buffer: strcpy, byte stores, 16-byte block copies */
+        struct {
+            u8 convertedText[0xC0];
+            char detailText[0x400];
+        };
+    };
 } saveUtilitySavedataWork_t;  /* 0x2028 */
 #endif
 /* sixteenth pass: per-module views of shared globals (union per global, one view per module group) and
