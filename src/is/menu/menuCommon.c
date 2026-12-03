@@ -35,20 +35,20 @@ static inline s32 menuDrawPlayTimePanel(s32 alpha, s32 top, s32 left)
     s32 color = shade | 0x1010D8;
     s32 bottom = (s16)(top + 17);
 
-    quad[0].x = left;
-    quad[1].x = left;
-    quad[2].x = right;
-    quad[3].x = right;
-    quad[0].color = shade;
     quad[1].color = shade;
+    quad[0].color = shade;
     quad[2].color = color;
     quad[3].color = color;
+    quad[0].x = left;
     quad[0].y = bottom;
     quad[0].z = 0;
+    quad[1].x = left;
     quad[1].y = top;
     quad[1].z = 0;
+    quad[2].x = right;
     quad[2].y = bottom;
     quad[2].z = 0;
+    quad[3].x = right;
     quad[3].y = top;
     quad[3].z = 0;
     drawCmdCreatePolyG4(0x1B, quad);
@@ -3233,7 +3233,7 @@ INCLUDE_DATA(lit_F12_08c11ddc);
 INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
-/* 34 real diffs: panel setup and play-time clamp scheduling */
+/* 26 real diffs: panel coordinate spills and play-time clamp scheduling */
 void menuDrawPlayTime(void)
 {
     s32 alpha;
