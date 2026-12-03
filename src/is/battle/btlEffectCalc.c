@@ -3,13 +3,21 @@
 #include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlProject.h"
 #include "battle/btlText.h"
-#include "casino/bjBlackjack.h"
+#include "camp/cmpEquip.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
@@ -1309,7 +1317,238 @@ INCLUDE_ASM(btlCalcEffectNodeMatrixArgRun);
 #endif
 
 INCLUDE_ASM(btlCalcEffectNodeMatricesProcB);
+
+#ifdef NON_MATCHING
+/* different loop layout and emitter-local spills (742 words differ) */
+void btlCalcEffectNodeMatrices(void)
+{
+    fclSummonEffectMdlTable_t *table = btlEffectTable;
+    btlInitEffectTableWork_t *effect = table->objs;
+    btlEffectNodeMatrix_t *node;
+    s16 count = table->objCount;
+    s32 i;
+    s32 active;
+
+    for (i = 0; i < count; effect++) {
+        s32 flags = effect->flagsB;
+        i++;
+        if ((flags & 1) && effect->effectNodeMatricesPtrB != NULL && (flags & 4))
+            effect->flagsB = flags & ~0x20;
+    }
+    active = btlCalcEffectNodeMatricesProcB();
+    table = btlEffectTable;
+    count = table->dataCount;
+    node = table->nodeMatrices;
+    for (i = 0; i < count; i++, node++, count = table->dataCount) {
+        s16 owner = node->bufIndex;
+        s16 key = node->value;
+        if (owner == -1 || key == -1)
+            goto nextNode;
+        effect = &table->objs[owner];
+        if (btlGetEffectFormat(effect) != 1 || effect->effectNodesBuf >= effect->field47Value)
+            goto nextNode;
+
+        switch (node->drawType) {
+        case 3: {
+            btlEffectNodeMatrix_t *source;
+            btlEffectMatrixWord_t *params;
+            s16 emitterKey = node->index;
+            u8 *delay = &node->effectNodeMatricesBufB;
+            MATRIX *transform = &node->matrix;
+            s32 n;
+
+            source = btlFindEffectMatrix(table->nodeMatrices, count, effect->effectNodeMatrixIndex, emitterKey);
+            if (source == (btlEffectNodeMatrix_t *)-1) {
+                source = table->nodeMatrices;
+                for (n = 0; n < count; n++, source++) {
+                    if (source->bufIndex != -1 && source->value == emitterKey)
+                        break;
+                }
+                if (n == count)
+                    break;
+            }
+            params = source->drawParams;
+            if (++*delay <= params[0].bytes[0])
+                break;
+            PushMatrix();
+            btlCalcEffectNodeMatrix(node, 1);
+            PopMatrix();
+            for (n = 0; n < params[0].bytes[1]; n++) {
+                s16 angles[4];
+                SVECTOR direction, radial;
+                union {
+                    MATRIX matrix;
+                    struct {
+                        s32 basis[5];
+                        s32 translation[3];
+                    } words;
+                } rotation;
+                union {
+                    u32 words[16];
+                    struct {
+                        SVECTOR scale;
+                        SVECTOR pos;
+                        SVECTOR velocity;
+                        SVECTOR acceleration;
+                    } particle[2];
+                } emission;
+                s32 spread = params[0].bytes[3];
+                s32 maxRand = params[1].bytes[0] + spread + 1;
+                s32 minSize = params[0].bytes[2] - spread;
+                s32 randomSize = rand() % maxRand;
+                s32 speed = params[5].sBytes[2] * 16;
+                s16 angleX = params[1].sHalf[1];
+                s16 spreadX = params[2].sHalf[0];
+                s32 gravity = params[5].sBytes[3] * 16;
+                s16 angleY = params[3].sHalf[0];
+                s16 item = source->index;
+                s16 spreadY = params[3].sHalf[1];
+                s32 radius = params[1].bytes[1];
+                s32 height = params[2].bytes[3];
+                s32 size = ((minSize > 0 ? minSize : 0) + randomSize) * btlInitEffectTablePtrB >> 12;
+
+                memset(&emission, 0, sizeof(emission));
+                emission.particle[0].scale.vx = size;
+                emission.particle[0].scale.vy = size;
+                emission.particle[0].scale.vz = 0;
+                if (spreadX != 0)
+                    angleX = (angleX + rand() % spreadX - spreadX / 2) & 0xFFF;
+                if (spreadY != 0)
+                    angleY = (angleY + rand() % spreadY - spreadY / 2) & 0xFFF;
+                angles[0] = angleX;
+                angles[1] = angleY;
+                angles[2] = 0;
+                radial.vx = 0;
+                radial.vy = 0;
+                radial.vz = radius;
+                radial.pad = 0;
+                PushMatrix();
+                rotation.words.basis[0] = 4096;
+                rotation.words.basis[2] = 4096;
+                rotation.words.basis[4] = 4096;
+                rotation.words.basis[1] = 0;
+                rotation.words.basis[3] = 0;
+                rotation.words.translation[0] = 0;
+                rotation.words.translation[1] = 0;
+                rotation.words.translation[2] = 0;
+                gteLoadRotMatrixZYX(angles, &rotation.matrix);
+                ApplyMatrixSV(&rotation.matrix, &radial, &direction);
+                direction.vy = (direction.vy * ((height << 12) / (radius > 1 ? radius : 1))) >> 12;
+                PopMatrix();
+                emission.particle[0].pos.vx = direction.vx * 8;
+                emission.particle[0].pos.vy = direction.vy * 8;
+                emission.particle[0].pos.vz = direction.vz * 8;
+                VectorNormalSS(&direction, &emission.particle[0].velocity);
+                speed >>= 3;
+                emission.particle[0].acceleration.vy = gravity >> 3;
+                emission.particle[0].velocity.vx = (speed * emission.particle[0].velocity.vx) >> 12;
+                emission.particle[0].velocity.vy = (speed * emission.particle[0].velocity.vy) >> 12;
+                emission.particle[0].velocity.vz = (speed * emission.particle[0].velocity.vz) >> 12;
+                PushMatrix();
+                ApplyMatrixSV(transform, &emission.particle[0].pos, &emission.particle[0].pos);
+                emission.particle[0].pos.vx += transform->t[0] * 8;
+                emission.particle[0].pos.vy += transform->t[1] * 8;
+                emission.particle[0].pos.vz += transform->t[2] * 8;
+                ApplyMatrixSV(transform, &emission.particle[0].velocity, &emission.particle[0].velocity);
+                PopMatrix();
+                efcAllocItem(item, emission.words, NULL, NULL);
+            }
+            *delay = params[0].bytes[0];
+            break;
+        }
+        case 49: {
+            btlEffectNodeMatrix_t *source = btlFindEffectMatrix(table->nodeMatrices, count, owner, key);
+            if (++source->effectNodeMatricesBufB > source->indexHi) {
+                s32 result = btlCalcEffectNodeMatricesGet(source->indexB, source->index2);
+                if (result != -1) {
+                    s16 childIndex, childKey;
+                    btlInitEffectTableWork_t *child;
+                    btlEffectNodeMatrix_t *childNode;
+
+                    btlCalcEffectNodeMatricesValue = effect->effectNodeMatricesValueE + source->indexLo;
+                    childIndex = btlCalcEffectNodeMatrixArgBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                                                 effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+                    child = &btlEffectTable->objs[childIndex];
+                    child->flagsB = (child->flagsB & ~0x180) | (effect->flagsB & 0x180);
+                    btlCalcEffectNodeMatricesProcC(source->indexB, source->index2, &child->matrix);
+                    childKey = btlFindFreeEffectMatrixKey(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, childIndex);
+                    btlCalcEffectNodeMatrixArgUpdateB(childIndex, childKey);
+                    childNode = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, childIndex, childKey);
+                    childNode->effectNodeMatricesValueI = source->effectNodeMatricesValueI;
+                    childNode->effectHandle = source->effectHandle;
+                    childNode->drawParams = source->drawParams;
+                    childNode->indexPair = source->indexPair;
+                    childNode->flags |= 0x32000000;
+                    source->effectNodeMatricesBufB = 0;
+                } else {
+                    source->index2 = result;
+                }
+            }
+            break;
+        }
+        case 7:
+            if (++node->effectNodeMatricesBufB > node->indexHi) {
+                s16 childIndex;
+                btlInitEffectTableWork_t *child;
+
+                btlCalcEffectNodeMatricesValue = effect->effectNodeMatricesValueE + node->indexLo;
+                childIndex = btlCalcEffectNodeMatrixArgBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                                             effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+                child = &btlEffectTable->objs[childIndex];
+                child->flagsB = (child->flagsB & ~0x180) | (effect->flagsB & 0x180);
+                btlCalcEffectNodeMatricesProc(node->bufIndex, node->effectNodeMatricesValueG,
+                                             node->effectNodeMatricesValueH, childIndex);
+                node->effectNodeMatricesBufB = 0;
+            }
+            break;
+        }
+nextNode:
+        table = btlEffectTable;
+    }
+
+    count = table->objCount;
+    effect = table->objs;
+    for (i = 0; i < count; i++, effect++) {
+        s32 flags = effect->flagsB;
+        if ((flags & 1) && effect->effectNodeMatricesPtrB != NULL && !(flags & 4))
+            table->objs[(s16)i].flagsB |= 6;
+    }
+    active += btlCalcEffectNodeMatricesProcB();
+    table = btlEffectTable;
+    effect = table->objs;
+    for (i = 0; i < table->objCount; i++, effect++) {
+        s32 flags = effect->flagsB;
+        if ((flags & 1) && ((flags & 0x10000) || (flags & 0x800) || (flags & 0x2000))) {
+            if (active == 0 && efcCheckPoolBusy() == 0) {
+                btlInitEffectTableWork_t *finished = &btlEffectTable->objs[(s16)i];
+                s16 timer = finished->timer;
+                s32 n;
+                for (n = 0; n < timer; n++) {
+                    btlEffectNodeMatrix_t *entry = btlFindEffectMatrix(btlEffectTable->nodeMatrices, btlEffectTable->dataCount, i, -1);
+                    if (entry == (btlEffectNodeMatrix_t *)-1)
+                        break;
+                    btlCalcEffectNodeMatrixArgUpdate(i, entry->value);
+                }
+                finished->flagsB = 0;
+            }
+        }
+        table = btlEffectTable;
+    }
+    if (active == 0) {
+        table->matrix = 4096;
+        table->matrixWords = 0;
+        table->scale = 4096;
+        table->valueE = 0;
+        table->scaleC = 4096;
+        table->valueF = 0;
+        table->valueG = 0;
+        table->resultBuf = 0;
+    }
+}
+#else
 INCLUDE_ASM(btlCalcEffectNodeMatrices);
+#endif
+
 INCLUDE_ASM(btlDrawEffectNodesDraw);
 INCLUDE_ASM(btlDrawEffectNodesDrawB);
 

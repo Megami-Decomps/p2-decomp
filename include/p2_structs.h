@@ -3509,9 +3509,14 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
             u16 effectNodeMatricesValueH;  /* 12 */
         };
     };
-    u8 indexB;  /* 10 */
-    u8 index2;  /* 8 */
-    u8 pad_a2[0x2];
+    union {
+        u32 indexPair;
+        struct {
+            u8 indexB;  /* 10 */
+            u8 index2;  /* 8 */
+            u8 pad_a2[0x2];
+        };
+    };
     s32 effectNodeMatricesValueI;  /* 4 */
 } btlEffectNodeMatrix_t;  /* 0xa8 */
 

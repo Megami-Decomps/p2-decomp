@@ -64,7 +64,7 @@ void btlCalcEffectNodeMatrixArgUpdateB(s16 a1, s16 a2);
 void btlCalcEffectNodeMatricesProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *btlCalcEffectNodeMatrixArgRun(btlCalcEffectNodeMatricesWork_t *p0, s16 p1, s32 unused);
 s32 btlCalcEffectNodeMatricesProcB(void);
-s32 btlCalcEffectNodeMatrices(void);
+void btlCalcEffectNodeMatrices(void);
 void btlDrawEffectNodesDraw(void);
 void btlDrawEffectNodesDrawB(void);
 void btlDrawEffectNodesDrawC(btlInitEffectTableWork_t *unkTable54Rec);
