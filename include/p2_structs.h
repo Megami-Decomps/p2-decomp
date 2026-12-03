@@ -12063,34 +12063,39 @@ typedef struct bjPlayer_tag {
 } bjPlayer_t;  /* 0x278, merged 2 */
 #else
 typedef struct bjPlayer_tag {
-    s16 slot;  /* 2 */
-    u8 manual;  /* 4 */
-    u8 faceTextureIndexIndex;  /* 5 */
-    u8 pad_4[0x2];
-    u16 curHand;  /* 1 */
-    u16 roundBet;  /* 2 */
-    u8 roundValueUnused;  /* 2 */
-    u8 pad_b[0x1];
-    u16 hands;  /* 9 */
-    u8 valueC;  /* 2 */
-    u8 valueD;  /* 4 */
-    u16 resultPanelValue;  /* 2 */
-    u8 pad_12[0x6];
-    s16 valueE;  /* 6 */
-    u8 pad_1a[0x6];
-    u8 resultPanelValueB;  /* 2 */
-    u8 pad_21[0x1];
-    u8 valueF;  /* 2 */
-    u8 pad_23[0x1];
-    s32 resultPanelValueC;  /* 1 */
-    u8 pad_28[0x4];
-    s16 roundValueB;  /* 6 */
-    u8 pad_2e[0x6];
-    s32 id;  /* 4 */
-    s32 roundValueC;  /* 2 */
-    u8 pad_3c[0x230];
-    struct bjPlayer_tag * bjPlayer;  /* 2 */
-    struct bjPlayer_tag * next;  /* 2 */
+    union {
+        struct {
+            s16 slot;  /* 2 */
+            u8 manual;  /* 4 */
+            u8 faceTextureIndexIndex;  /* 5 */
+            u8 pad_4[0x2];
+            u16 curHand;  /* 1 */
+            u16 roundBet;  /* 2 */
+            u8 roundValueUnused;  /* 2 */
+            u8 pad_b[0x1];
+            u16 hands;  /* 9 */
+            u8 valueC;  /* 2 */
+            u8 valueD;  /* 4 */
+            u16 resultPanelValue;  /* 2 */
+            u8 pad_12[0x6];
+            s16 valueE;  /* 6 */
+            u8 pad_1a[0x6];
+            u8 resultPanelValueB;  /* 2 */
+            u8 pad_21[0x1];
+            u8 valueF;  /* 2 */
+            u8 pad_23[0x1];
+            s32 resultPanelValueC;  /* 1 */
+            u8 pad_28[0x4];
+            s16 roundValueB;  /* 6 */
+            u8 pad_2e[0x6];
+            s32 id;  /* 4 */
+            s32 roundValueC;  /* 2 */
+            u8 pad_3c[0x230];
+            struct bjPlayer_tag * bjPlayer;  /* 2 */
+            struct bjPlayer_tag * next;  /* 2 */
+        };
+        bjPlayerB_t live;  /* active hand and list view of the same player */
+    };
     u16 panelX;  /* 4 */
     u16 charId;  /* 3 */
 } bjPlayer_t;  /* 0x278, merged 2 */
@@ -12318,17 +12323,30 @@ typedef struct evtPicCreateWork_tag {
 #endif
 
 typedef struct bjStartRoundBuf_tag {
-    u8 unused[0x1c];
-} bjStartRoundBuf_t;  /* 0x1c */
+    union {
+        struct {
+            bjCard_t *card;
+            s32 acceleration;
+            s32 velocity;
+            s16 spinStep;
+        };
+        u8 unused[0x10];
+    };
+} bjStartRoundBuf_t;  /* 0x10 */
 
 typedef struct bjCardScatter_tag {
     u8 state;  /* 14 */
     u8 pad_1[0x1];
     s16 timer;  /* 4 */
     s32 count;  /* 2 */
-    bjStartRoundBuf_t * ents;  /* 8 */
-    u8 bufUnused[0x4];
-} bjCardScatter_t;  /* 0x10 */
+    union {
+        struct {
+            bjStartRoundBuf_t *ents;
+            u8 bufUnused[0x4];
+        };
+        bjStartRoundBuf_t entries[82];  /* 0x8, 0x528 allocation */
+    };
+} bjCardScatter_t;  /* 0x528 */
 
 typedef struct btlDataMemEfcRecPool_tag {
     s32 bufIndex;

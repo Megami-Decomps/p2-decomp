@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
@@ -15,6 +17,7 @@
 #include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -29,6 +32,25 @@ typedef struct bjDrawTile_tag {
     s32 texture;
     s32 u, v, w, h;
 } bjDrawTile_t;
+static inline __attribute__((always_inline)) bjStartRoundBuf_t *bjQueueScatterCards(
+    bjCardScatter_t *scatter, bjStartRoundBuf_t *entry, bjPlayerB_t *player, s32 hand)
+{
+    bjCard_t *card = player->cards[hand];
+    if ((s16)player->hands[hand].count > 0) {
+        s32 i = 0;
+        do {
+            entry->card = card;
+            entry->acceleration = (sysRand() & 0x3f00) + 0x3000;
+            entry->spinStep = (sysRand() % 511) - 256;
+            i++;
+            card++;
+            entry++;
+            scatter->count++;
+        } while (i < (s16)player->hands[hand].count);
+    }
+    return entry;
+}
+
 static inline __attribute__((always_inline)) void bjActionPayouts(bjPlayerB_t *player)
 {
     bjEvalHandWork_t *hand = &player->hands[player->nextHandFlags];
@@ -1775,7 +1797,243 @@ void bjDraw(void)
 INCLUDE_ASM(bjDraw);
 #endif
 
+#ifdef NON_MATCHING
+/* Register allocation, duplicated scroll paths and division literal placement (585 words differ, 582 vs 592 words). */
+s32 bjStartRound(void)
+{
+    bjCardScatter_t *scatter = bjCardScatter;
+    bjPanelScroll_t *panel = bjPanelScroll;
+    bjFirstPlayer_t *firstPlayer = bjFirstPlayer;
+    u8 state;
+    s16 panelX;
+
+    if (firstPlayer->bjPlayer == NULL || bjPlayerCount == 0)
+        scatter->state = 2;
+    state = scatter->state;
+    if (state == 1)
+        goto scatterCards;
+    if (state == 0)
+        goto prepareScatter;
+    if (state == 2)
+        goto resetRound;
+    if (state == 3)
+        goto finishRound;
+
+scrollPanel:
+    panelX = panel->pos;
+    if (panelX >= -271)
+        goto movePanel;
+clearPanel:
+    if (bjPanelScroll->flag != 0) {
+        bjPanelScroll->flag = 0;
+        bjHandLabelSlide->flag = 0;
+        return 0;
+    }
+    goto clearLabel;
+
+movePanel:
+    panel->pos = panelX - 16;
+clearLabel:
+    bjHandLabelSlide->flag = 0;
+    return 0;
+
+scatterCards: {
+    s32 count = scatter->count;
+    bjStartRoundBuf_t *entry = scatter->entries;
+    s32 i;
+    s16 timer;
+
+    for (i = 0; i < count; i++, entry++) {
+        bjCard_t *card = entry->card;
+        s32 velocity = entry->velocity + entry->acceleration;
+        s16 spin = entry->spinStep;
+
+        entry->velocity = velocity;
+        card->roundCount += spin;
+        card->dealRoundCount += velocity;
+    }
+    timer = scatter->timer + 1;
+    scatter->timer = timer;
+    if (timer < 51)
+        goto scrollPanel;
+    scatter->state = 2;
+    panelX = panel->pos;
+    if (panelX < -271)
+        goto clearPanel;
+    goto movePanel;
+}
+
+prepareScatter: {
+    bjPlayerB_t *player = firstPlayer->bjPlayer;
+    bjStartRoundBuf_t *entry = scatter->entries;
+    bjDealerHand_t *dealer;
+    bjCard_t *card;
+    s32 i;
+
+    for (i = 0; i < bjPlayerCount; i++, player = player->next) {
+        entry = bjQueueScatterCards(scatter, entry, player, 0);
+        entry = bjQueueScatterCards(scatter, entry, player, 1);
+    }
+    dealer = bjDealerHand;
+    card = dealer->bjCardTable;
+    if ((s16)dealer->index > 0) {
+        i = 0;
+        do {
+            entry->card = card;
+            entry->acceleration = (sysRand() & 0x3f00) + 0x4000;
+            entry->spinStep = (sysRand() % 511) - 256;
+            i++;
+            card++;
+            entry++;
+            scatter->count++;
+        } while (i < (s16)dealer->index);
+    }
+    scatter->state = 1;
+    panelX = panel->pos;
+    if (panelX < -271)
+        goto clearPanel;
+    goto movePanel;
+}
+
+finishRound:
+    bjInfoBoxX[4] = 20;
+    bjState = 5;
+    bjInfoBoxX[2] = 8;
+    goto scrollPanel;
+
+resetRound: {
+    bjPlayer_t *player = bjPlayers;
+    bjDealerHand_t *dealer;
+    bjBetEntries_t *bet;
+    bjPlayer_t *players;
+    bjPlayerB_t *first = NULL;
+    bjPlayerB_t *last = NULL;
+    bjPlayerB_t **lastPlayer;
+    bjPlayerB_t *active;
+    bjInfoPlayer_t *infoPlayer;
+    bjCurPlayerB_t *currentPlayer;
+    bjSeatMarkers_t *seats;
+    bjCamera_t *camera;
+    u8 *order;
+    u16 *x;
+    s8 *shade;
+    s32 count = 0;
+    s32 i;
+    s16 pos;
+
+    for (i = 0; i < bjMemberCount; i++, player++) {
+        j_memset(player, 0, sizeof(*player));
+        player->valueC = -1;
+        player->valueF = -1;
+    }
+    dealer = bjDealerHand;
+    j_memset(dealer, 0, sizeof(*dealer));
+    dealer->label = -1;
+    j_memset(bjCamera, 0, sizeof(*bjCamera));
+    bjInfoPlayer->player = NULL;
+    bjCurPlayer->obj = NULL;
+    bjFirstPlayer->bjPlayer = NULL;
+    *bjLastPlayer = NULL;
+    j_memset(bjActionMenu, 0, sizeof(*bjActionMenu));
+    bjActionMenu->targetX = 480;
+    bjActionMenu->x = 480;
+    j_memset(bjCardMoves, 0, 28 * sizeof(*bjCardMoves));
+    j_memset(bjHandResults->faceExpr, 0, sizeof(bjHandResults->faceExpr));
+    j_memset(bjHandResults->s, 0, sizeof(bjHandResults->s));
+
+    bet = bjBetEntries;
+    players = bjPlayers;
+    for (player = players, i = 0; i < bjMemberCount; i++, player++, bet++) {
+        player->manual = bet->manual;
+        player->faceTextureIndexIndex = bet->faceTextureIndexIndex;
+        player->hands = bet->bet;
+        player->id = bet->charId;
+        player->roundBet = bet->bet;
+        player->panelX = bet->panelX;
+        player->roundValueC = bet->betsValue;
+        player->charId = bet->nameAlpha;
+    }
+    order = bjSeatOrder;
+    lastPlayer = bjLastPlayer;
+    firstPlayer = bjFirstPlayer;
+    infoPlayer = bjInfoPlayer;
+    currentPlayer = bjCurPlayer;
+    for (player = players, i = 0; i < bjMemberCount; i++, player++) {
+        bjPlayerB_t *candidate = &player->live;
+        candidate->seat = i;
+        if (player->hands != 0) {
+            count++;
+            if (first == NULL)
+                first = candidate;
+            if (last != NULL)
+                last->next = candidate;
+            candidate->prev = last;
+            last = candidate;
+        }
+    }
+    bjPlayerCount = count;
+    first->prev = last;
+    last->next = first;
+    firstPlayer->bjPlayer = first;
+    *lastPlayer = last;
+    infoPlayer->player = first;
+    currentPlayer->obj = first;
+
+    for (player = players, i = 0; i < bjMemberCount; i++, player++) {
+        if (player->hands != 0)
+            player->slot = --count;
+        else
+            player->slot = -1;
+    }
+    j_memset(order, 0, 5);
+    for (active = *lastPlayer, i = 0; i < bjPlayerCount; i++, active = active->prev)
+        *order++ = active->faceTextureIndexIndex;
+
+    seats = bjSeatMarkers;
+    player = bjPlayers;
+    x = seats->x;
+    shade = seats->shade;
+    pos = 65;
+    do {
+        *x++ = pos;
+        pos -= 11;
+    } while (pos != 10);
+    for (i = 0; i < bjMemberCount; i++, player++)
+        *shade++ = player->hands == 0 ? 64 : 128;
+    seats->arrows = bjPlayerCount >= 2;
+    seats->pulseStep = -8;
+    seats->cursorX = seats->x[0] - 1;
+    seats->pulseAlpha = 128;
+
+    camera = bjCamera;
+    camera->moving = 0;
+    pos = firstPlayer->bjPlayer->slot * 480;
+    camera->high = pos;
+    camera->targetX = pos;
+    bjDealAnim->state = 0;
+    bjActionPayouts(firstPlayer->bjPlayer);
+
+    active = bjInfoPlayer->player;
+    if (active != NULL) {
+        if (active->manual != 0) {
+            bjInfoGauge->nameAlpha = 0;
+            bjInfoGauge->frameOffset = 0;
+        } else {
+            bjInfoGauge->nameAlpha = 33;
+            bjInfoGauge->frameOffset = 52;
+        }
+    }
+    panelX = panel->pos;
+    if (panelX >= -271)
+        goto movePanel;
+    scatter->state = 3;
+    goto scrollPanel;
+}
+}
+#else
 INCLUDE_ASM(bjStartRound);
+#endif
+
 INCLUDE_ASM(bjUpdateDeal);
 
 #ifdef NON_MATCHING
