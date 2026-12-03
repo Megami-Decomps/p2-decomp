@@ -22189,7 +22189,7 @@ typedef struct efcRUpdateModel163Work_tag {
 
 typedef struct efcDarkNovaKaiserHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 objIndex;  /* 2 */
     u16 scale;  /* 1 */
 } efcDarkNovaKaiserHit_t;  /* 0x10 */

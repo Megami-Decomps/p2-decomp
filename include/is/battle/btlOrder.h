@@ -314,7 +314,7 @@ void btlFusionOrderStartNopD(void);
 void btlFusionOrderStartNopE(void);
 void btlVoiceIdPairsProcId62(void);
 void btlFusionOrderStartNopEProc(s32 a1);
-s16 sprObjCreate(s32 *a1, u32 *a2, s16 *a3, void *a4);
+s16 sprObjCreate(s32 *a1, u32 *a2, void *a3, void *a4);
 sprObj_t *sprObjFree(s16 a1);
 s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1);
 s32 sprObjFuncTableSetId2(sprObjFuncTableWorkE_t *a1);
