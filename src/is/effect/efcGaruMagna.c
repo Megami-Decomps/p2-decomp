@@ -1,8 +1,12 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "camp/cmpEquip.h"
+#include "casino/bngBingo.h"
 #include "effect/efcGaruMagna.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillMalaqua);
 
@@ -89,30 +93,33 @@ INCLUDE_ASM(efcMagnaInitHit);
 INCLUDE_ASM(efcMagnaInitShard);
 
 #ifdef NON_MATCHING
-/* 28 of 61 words differ: compiles with rec[g][i]; previous 9 word diff (u16 local offset sums) */
+/* 8 real diffs: register allocation and order of the three coordinate updates */
 s32 efcMagnaUpdateShard(efcMagnaUpdateShardWork_t *a1)
 {
     s16 id = a1->sprObj;
     sprObj_t *obj = &fldCharaSprPool->obj[id];
     efcSys_t *sys;
     efcMagnaUpdateShardWorkB_t *ptr;
-    u16 x;
-    u16 y;
+    s16 *offset;
+    u16 z, x, y, scale;
 
-    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
-        sprObjFree(id);
-        return -1;
+    if (obj->sprObjCreateState != 0 && obj->sprObjCreateState != 3) {
+        sys = efcMagnaSys;
+        ptr = a1->ptr;
+        offset = efcMagnaBurstOffset;
+        z = offset[2];
+        y = offset[1];
+        x = offset[0];
+        scale = a1->scale;
+        a1->buf = x + a1->valueE;
+        a1->valueC = y + a1->valueF;
+        a1->valueD = z + a1->valueG;
+        obj->scale = scale;
+        sys->checkRunningNop(obj, &(sys->rec[ptr->group] + ptr->index)->efcRec44P4, &a1->buf);
+        return 0;
     }
-    sys = efcMagnaSys;
-    ptr = a1->ptr;
-    x = efcMagnaBurstOffset[0] + a1->valueE;
-    y = efcMagnaBurstOffset[1] + a1->valueF;
-    a1->valueD = efcMagnaBurstOffset[2] + a1->valueG;
-    a1->buf = x;
-    a1->valueC = y;
-    obj->scale = a1->scale;
-    sys->checkRunningNop(obj, &sys->rec[ptr->group][ptr->index].efcRec44P4, &a1->buf);
-    return 0;
+    sprObjFree(id);
+    return -1;
 }
 #else
 INCLUDE_ASM(efcMagnaUpdateShard);
