@@ -515,26 +515,18 @@ s32 fldGetAnalogMax(void)
     return 176;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 24 words differ: if chain on fldLocation.map (header now has it, no gap); 2 words: retail duplicates the jr/move v0,a1 epilogue at the end, ours ends with j to the shared one; switch, early return, else-if shapes all same */
 s32 fldCheckDrawMapIcon(void)
 {
-    s32 ret = 0;
     u8 map = fldLocation.map;
 
-    if (map == 3 || map == 20 || map == 31) {
-    } else if (map == 5) {
-        if (!(sysGameWork.flags[8] & 0x40000000)) {
-            ret = 1;
-        }
-    } else {
-        ret = 1;
-    }
-    return ret;
+    if (map == 3 || map == 20 || map == 31)
+        return 0;
+    if (map != 5)
+        return 1;
+    if (sysGameWork.flags[8] & 0x40000000)
+        return 0;
+    return 1;
 }
-#else
-INCLUDE_ASM(fldCheckDrawMapIcon);
-#endif
 
 #ifdef NON_MATCHING
 /* 5 of 85 words differ: 5 words: sysGetConfig(7) branch sense inverted (gcc puts the swapped pair first); tried defaults+if and if/else; void per proto_fixes */
