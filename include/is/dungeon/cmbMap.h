@@ -110,6 +110,7 @@ s32 cmbLoadMapFilesRet0(void);
 void cmbLoadFloorFiles(void);
 s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg);
 s32 cmbGetEffectTex(void);
+void func_08996C44(void);
 void cmbFreeEffectTex(void);
 s32 cmbLoadMapTexCb(fileBnpLoad_t *req, fileBnpMsg_t *msg);
 s32 cmbLoadMapTexCbRet0(void);
