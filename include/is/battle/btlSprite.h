@@ -45,7 +45,8 @@ s32 btlPlayUnitSeRandProcE(s32 a1);
 s32 btlPlayUnitSeRand(s16, s32);
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 btlFusionAddLineEffectDrawValue[4];
+extern const SVECTOR btlFusionAddLineEffectDrawValue[2] __attribute__((aligned(4)));
+extern const u32 lit_InitFuncIs08955df8_08c00548;
 extern u8 btlPopupDigitOffsets[64];
 extern u8 btlPopupDigitWidths[20];
 extern u8 btlDamageDigitsDrawDrawBuf[32];

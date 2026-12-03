@@ -2454,8 +2454,13 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s8 unit;
     u8 index;  /* 458 */
     s16 model;  /* 36 */
-    s8 cmd;  /* btlActCmdTable index: 0 attack, 1 skill, 3 defend */
-    u8 cmdPrev;  /* frmSaveUnitCmd copies */
+    union {
+        struct {
+            s8 cmd;  /* btlActCmdTable index: 0 attack, 1 skill, 3 defend */
+            u8 cmdPrev;  /* frmSaveUnitCmd copies */
+        };
+        u16 cmdPair;
+    };
     u8 target;  /* unit index */
     u8 targetPrev;
     s16 skillId;  /* datSkill for cmd 1 */
@@ -4877,6 +4882,8 @@ typedef struct btlDrawPopupDigitsWork_tag {  /* btlEffectWork_t.field_40 */
     u8 pad_4e[0x2];
 } btlDrawPopupDigitsWork_t;  /* 0x50, merged 2 */
 
+typedef struct btlFusionLinePrim_tag btlFusionLinePrim_t;
+
 typedef struct btlEffectWork_tag {  /* record of btlWork8E921B0 / record of btlWork8E921B0 */
     s32 flags;  /* 8 */
     s32 value;  /* 2 */
@@ -4888,7 +4895,10 @@ typedef struct btlEffectWork_tag {  /* record of btlWork8E921B0 / record of btlW
     s32 valueF;  /* 4 */
     s32 valueG;  /* 4 */
     u8 pad_28[0x18];
-    btlDrawPopupDigitsWork_t *ptr;  /* 332 */
+    union {
+        btlDrawPopupDigitsWork_t *ptr;  /* 332 */
+        btlFusionLinePrim_t *fusionLinePrims;
+    };
     s32 valueH;  /* 1 */
     s32 count;  /* 2 */
     s16 step;  /* 4 */
@@ -7574,10 +7584,15 @@ typedef struct btlFusionAddLineEffectWork_tag {
     u16 valueB;  /* 4 */
     u16 valueC;  /* 2 */
     u8 pad_10[0x10];
-    u16 buf;  /* 16 */
-    u16 speed;  /* 16 */
-    u16 valueE;  /* 16 */
-    u8 pad_26[0x1a];
+    union {
+        struct {
+            u16 buf;  /* 16 */
+            u16 speed;  /* 16 */
+            u16 valueE;  /* 16 */
+            u8 pad_26[0x1a];
+        };
+        SVECTOR center;
+    };
     u8 colorR;  /* 6 */
     u8 colorG;  /* 4 */
     u8 colorB;  /* 4 */
@@ -7585,7 +7600,7 @@ typedef struct btlFusionAddLineEffectWork_tag {
     btlAddRayEffectWork_t * ptr;  /* 12 */
     s16 colorScale;  /* 12 */
     u8 pad_52[0x2];
-    btlFusionAddLineEffectWorkD_t * ptrB;  /* 4 */
+    frmUnit_t *ptrB;  /* unit providing a depth override */
 } btlFusionAddLineEffectWork_t;  /* 0x58 */
 
 typedef struct criFsLoaderCoreExecuteReadWorkIo_tag {
@@ -31755,6 +31770,15 @@ typedef union btlEffectDrawXY_tag {
     s16 *ptr;
     s16 axis[2];
 } btlEffectDrawXY_t;
+
+struct btlFusionLinePrim_tag {
+    u32 tag;
+    struct {
+        btlEffectDrawRgb_t rgb;
+        btlEffectDrawXY_t xy;
+    } vertex[4];
+    u32 tpage[2];
+};  /* 0x2c */
 
 typedef struct btlEffectPackedPrimHeader_tag {
     s16 count;
