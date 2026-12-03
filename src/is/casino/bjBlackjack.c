@@ -313,31 +313,33 @@ INCLUDE_ASM(bjGetCpuAction);
 INCLUDE_ASM(bjCheckStandSoft18);
 
 #ifdef NON_MATCHING
-/* Float and local initializer pools in non-data unit, stack frame and scheduling (1113 words differ) */
+/* 452 aligned real diffs (1078 positional incl. literals): frame, draw scheduling and remaining block layout */
 void bjDrawBetPanel(s32 unused)
 {
     bjResultPanel_t *result = bjResultPanel;
-    s32 total = *bjBetTotal;
+    const s32 *totalPtr = bjBetTotal;
     bjBetPanelAnim_t *anim = bjBetPanelAnim;
     bjPanelScroll_t *scroll = bjPanelScroll;
+    s32 total = *totalPtr;
+    s16 resultId = result->id;
     s32 slide;
     bjBetEntries_t *entry;
     s32 i;
     s32 panelX;
     s32 headerTexture;
-    s32 glyph0;
-    s32 glyph1;
-    s32 glyph2;
-    s32 title0;
-    s32 title1;
     s32 title2;
+    s32 title1;
+    s32 title0;
+    s32 glyph2;
+    s32 glyph1;
+    s32 glyph0;
     bjBetPanelColors_t colors;
     s16 edge0;
     s16 edge1;
     f32 glyphX;
     f32 titleX;
 
-    if ((s16)result->id != 0) {
+    if (resultId != 0) {
         return;
     }
     switch ((s16)anim->state) {
@@ -384,36 +386,34 @@ void bjDrawBetPanel(s32 unused)
             entry->betPanelCount = distance;
             if (distance >= 8) {
                 s32 step = distance >> 3;
+                u32 consumed = step ? (u32)step : 1;
                 if (!step) {
                     step = 1;
                 }
-                entry->betPanelCount -= step * 8;
                 entry->y += step * entry->moveDir;
+                entry->betPanelCount -= consumed << 3;
             }
         }
     }
 
     casDrawBanner(2, 240, 60 - (slide >> 16));
-    panelX = bjBetPanelX[0];
-    switch (bjState) {
-    case 0:
-        panelX -= 8;
-        bjBetPanelX[0] = panelX;
-        if (panelX < 336) {
-            panelX = 336;
-            bjBetPanelX[0] = 336;
-        }
-        break;
-    case 2:
-    case 13:
-        break;
-    default:
-        if (panelX < 480) {
-            panelX += 8;
-            bjBetPanelX[0] = panelX;
-        }
-        break;
+    if (bjState == 0) {
+        goto movePanelIn;
     }
+    if (bjState == 2 || bjState == 13) {
+        goto drawPanel;
+    }
+    if (bjBetPanelX[0] < 480) {
+        bjBetPanelX[0] += 8;
+    }
+    goto drawPanel;
+movePanelIn:
+    bjBetPanelX[0] -= 8;
+    if (bjBetPanelX[0] < 336) {
+        bjBetPanelX[0] = 336;
+    }
+drawPanel:
+    panelX = bjBetPanelX[0];
     headerTexture = casGetTexture(11);
     glyph0 = casGetTexture(6);
     glyph1 = casGetTexture(6);
