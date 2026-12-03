@@ -192,6 +192,63 @@ static inline __attribute__((always_inline)) void dbgDungeonNumber(s32 value, f3
     }
 }
 
+/* Share the atlas loop while keeping the pen locals in each label run. */
+#define DBG_EVENT_BG_DRAW_TEXT_LOOP(text, x, y, uvU, uvV, glyph,             \
+                                    tileSize, upperRowV) do {                \
+    s8 c;                                                                    \
+                                                                             \
+    while ((c = *(text)) != '\0') {                                          \
+        s32 index;                                                           \
+                                                                             \
+        if (c == ' ') {                                                      \
+            (uvU) = 0.0f;                                                    \
+            (uvV) = 0.0f;                                                    \
+        } else if (c == '>') {                                               \
+            (uvU) = 104.0f;                                                  \
+            (uvV) = 88.0f;                                                   \
+        } else if (c == '<') {                                               \
+            (uvU) = 120.0f;                                                  \
+            (uvV) = 88.0f;                                                   \
+        } else if (c == '_') {                                               \
+            (uvU) = 8.0f;                                                    \
+            (uvV) = 88.0f;                                                   \
+        } else if (c == '-') {                                               \
+            (uvU) = 104.0f;                                                  \
+            (uvV) = 80.0f;                                                   \
+        } else if (c == '.') {                                               \
+            (uvU) = 0.0f;                                                    \
+            (uvV) = 88.0f;                                                   \
+        } else if ((u8)(index = c - '0') < 10) {                             \
+            (uvU) = index * 8 + 8;                                           \
+            (uvV) = 0.0f;                                                    \
+        } else if ((u8)(index = c - 'a') < 11) {                             \
+            (uvU) = index * 8 + 40;                                          \
+            (uvV) = 16.0f;                                                   \
+        } else if ((u8)(index = c - 'l') < 15) {                             \
+            (uvU) = index * 8;                                               \
+            (uvV) = 24.0f;                                                   \
+        } else if ((u8)(index = c - 'A') < 5) {                              \
+            (uvU) = index * 8 + 88;                                          \
+            (uvV) = 0.0f;                                                    \
+        } else if ((u8)(index = c - 'F') < 16) {                             \
+            (uvU) = index * 8;                                               \
+            (uvV) = (upperRowV);                                             \
+        } else if ((u8)(index = c - 'V') < 5) {                              \
+            (uvU) = index * 8;                                               \
+            (uvV) = 16.0f;                                                   \
+        }                                                                    \
+        (glyph)->picture = 5;                                                \
+        (glyph)->clut = 1;                                                   \
+        (glyph)->u = (uvU);                                                  \
+        (glyph)->v = (uvV);                                                  \
+        (glyph)->w = (tileSize);                                             \
+        (glyph)->h = (tileSize);                                             \
+        drawCmdCreateSpriteRec((glyph), 0xFFFFFFFF, (x), (y));               \
+        (text)++;                                                            \
+        (x) += (tileSize);                                                   \
+    }                                                                        \
+} while (0)
+
 /* The debug font uses a single 8x8 tile for each character. */
 static inline __attribute__((always_inline)) void dbgEventBgDrawTextTo(const char *text, f32 x, f32 y,
                                                                        drawCmdCreateSpriteRecWork_t *glyph)
@@ -200,59 +257,37 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawTextTo(const cha
     f32 upperRowV = 8.0f;
     f32 u = 0.0f;
     f32 v = 0.0f;
-    s8 c;
 
-    while ((c = *text) != '\0') {
-        s32 index;
+    DBG_EVENT_BG_DRAW_TEXT_LOOP(text, x, y, u, v, glyph, tileSize, upperRowV);
+}
 
-        if (c == ' ') {
-            u = 0.0f;
-            v = 0.0f;
-        } else if (c == '>') {
-            u = 104.0f;
-            v = 88.0f;
-        } else if (c == '<') {
-            u = 120.0f;
-            v = 88.0f;
-        } else if (c == '_') {
-            u = 8.0f;
-            v = 88.0f;
-        } else if (c == '-') {
-            u = 104.0f;
-            v = 80.0f;
-        } else if (c == '.') {
-            u = 0.0f;
-            v = 88.0f;
-        } else if ((u8)(index = c - '0') < 10) {
-            u = index * 8 + 8;
-            v = 0.0f;
-        } else if ((u8)(index = c - 'a') < 11) {
-            u = index * 8 + 40;
-            v = 16.0f;
-        } else if ((u8)(index = c - 'l') < 15) {
-            u = index * 8;
-            v = 24.0f;
-        } else if ((u8)(index = c - 'A') < 5) {
-            u = index * 8 + 88;
-            v = 0.0f;
-        } else if ((u8)(index = c - 'F') < 16) {
-            u = index * 8;
-            v = upperRowV;
-        } else if ((u8)(index = c - 'V') < 5) {
-            u = index * 8;
-            v = 16.0f;
-        }
-        glyph->picture = 5;
-        glyph->clut = 1;
-        glyph->u = u;
-        glyph->v = v;
-        glyph->w = tileSize;
-        glyph->h = tileSize;
-        drawCmdCreateSpriteRec(glyph, 0xFFFFFFFF, x, y);
-        text++;
-        x += tileSize;
+static inline __attribute__((always_inline)) void dbgEventBgDrawModeLabels(drawCmdCreateSpriteRecWork_t *glyph)
+{
+    f32 tileSize = 8.0f;
+    f32 upperRowV = 8.0f;
+
+    {
+        const char *text = "PSP NEW  ";
+        f32 u = 0.0f;
+        f32 x = 204.0f;
+        f32 v = 0.0f;
+        f32 y = 116.0f;
+
+        DBG_EVENT_BG_DRAW_TEXT_LOOP(text, x, y, u, v, glyph, tileSize, upperRowV);
+    }
+    {
+        const char *text = "PS  ORG  ";
+        f32 x = 204.0f;
+        f32 v = 0.0f;
+        f32 u = 0.0f;
+        f32 y = 124.0f;
+
+        DBG_EVENT_BG_DRAW_TEXT_LOOP(text, x, y, u, v, glyph, tileSize, upperRowV);
     }
 }
+
+#undef DBG_EVENT_BG_DRAW_TEXT_LOOP
+
 static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
 {
     drawCmdCreateSpriteRecWork_t glyph;
@@ -852,7 +887,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3149 real positional diffs: missing f27 save and inlined renderer register allocation/layout */
+/* 3149 real positional diffs: missing f27 save; PS ORG pen registers and remaining draw block layout */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
@@ -878,8 +913,7 @@ void dbgEventBgUpdate(void)
         {
             drawCmdCreateSpriteRecWork_t glyph;
 
-            dbgEventBgDrawTextTo("PSP NEW  ", 204.0f, 116.0f, &glyph);
-            dbgEventBgDrawTextTo("PS  ORG  ", 204.0f, 124.0f, &glyph);
+            dbgEventBgDrawModeLabels(&glyph);
             dbgEventBgDrawTextTo(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116), &glyph);
         }
     } else if (state == 1) {
