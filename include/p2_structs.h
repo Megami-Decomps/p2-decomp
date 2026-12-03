@@ -2377,7 +2377,12 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 fusionCount;  /* 7 */
     s16 scale;  /* 64 */
     s32 w;  /* 49 */
-    frmUnitSprObj_t sprObj[3];
+    frmUnitSprObj_t sprObj[2];
+    sprObj_t *charaSprObj;
+    s8 drawState;
+    u8 drawFlags;
+    u8 speed;
+    u8 turnState;
     s16 hpPrev;  /* 4 */
     s16 hp;  /* 15 */
     s16 hpMax;  /* 6 */
@@ -17621,8 +17626,10 @@ typedef struct btlPartyRec_tag {
 } btlPartyRec_t;  /* 0x54, merged 3 */
 #else
 typedef struct btlPartyRec_tag {
-    s16 unitObjsFlags;  /* 6 */
-    u8 pad_2[0x2];
+    union {
+        s16 unitObjsFlags;  /* 6 */
+        u32 flags;
+    };
     s16 id;  /* 191 */
     s16 placeFormationUnitsFlags;  /* 5 */
     u8 cmdMaskTableIndex;  /* 87 */
@@ -17702,8 +17709,7 @@ typedef struct btlUnitStatus_tag {
     s16 modeC;  /* 4 */
     s16 modeD;  /* 4 */
     u8 pad_34[0x4];
-    s16 actBuf;  /* 1 */
-    u8 pad_3a[0xa];
+    s16 actBuf[6];
     s16 unitsValue;  /* 1 */
     s16 value;  /* 1 */
     s16 skillId;  /* 3 */

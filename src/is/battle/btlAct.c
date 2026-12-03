@@ -1,14 +1,20 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlActTurn.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
+#include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
+#include "debug/dbgMenu.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuWin.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "title/ttlScreen.h"
 
@@ -586,8 +592,8 @@ INCLUDE_ASM(btlActRunTurnProcC);
 #endif
 
 #ifdef NON_MATCHING
-/* 21 of 23 words differ: char arg sign-extension and register order differ; ours one word short */
-btlActRecoverHpSpWork_t *btlSeqAddSetUnit(char a1)
+/* Register allocation and scheduling differ. */
+btlActRecoverHpSpWork_t *btlSeqAddSetUnit(u8 a1)
 {
     btlUnitWork_t *unit;
     btlActRecoverHpSpWork_t *work;
@@ -1636,7 +1642,451 @@ INCLUDE_ASM(btlActPickTarget);
 INCLUDE_ASM(btlActCheckTarget);
 INCLUDE_ASM(btlActUpdateAilmentCmd);
 INCLUDE_ASM(btlActRecheckCmds);
+
+#ifdef NON_MATCHING
+/* Block layout, register allocation and scheduling differ (1004 positional words differ; 1040 vs 1036 words). */
+s32 btlActRunTurn(void)
+{
+    s16 fusionSpell;
+    s16 skills[6];
+    u8 fusionMembers[8];
+    frmCmdArgs_t args;
+    u8 remaining[32];
+    u8 ids[32];
+    frmUnit_t *candidates[10];
+    frmUnit_t **order;
+    frmUnit_t *entry;
+    frmUnit_t *unit;
+    s32 pos;
+    s32 acted;
+    s32 fusion;
+    s32 defeated;
+
+    if (btlActTurnResult == 0)
+        return 0;
+
+    if (btlActRunTurnGet() == 0 && btlActFusionPause == 1)
+        goto fusionPaused;
+
+    if (btlGetActInterrupt() == 2 || (btlActRunning[0] == 0 && menuCheckCancel(NULL, 0, 1) != 0)) {
+        if (btlGetActTurnFlag() != 0) {
+            sndStopSe(0, 1);
+            btlPlayPadSeAlt(sysPadKeyCancel);
+        }
+    cancel:
+        btlCmdHeaderMode = 2;
+        if (btlGetActInterrupt() == 1) {
+            sndStopSe(0, 1);
+            btlPlayPadSeAlt(sysPadKeyCancel);
+            return btlActTurnResult;
+        }
+        if (btlGetActInterrupt() == 2) {
+            btlClearActInterrupt();
+        } else {
+            btlActRunTurnSet();
+            btlSetCmdEnabled(0);
+            while (btlActRunTurnGet() != 1) {
+                if (btlActFlushQueue() == 1)
+                    return btlActTurnResult;
+                if (btlActRunTurnGetB() == 1 || btlActRunTurnGetC() == 0)
+                    goto reset;
+                btlUpdateFrame();
+            }
+            return btlActTurnResult;
+        }
+    reset:
+        btlPhase = 0;
+        btlActRunTurnSetB();
+        btlSeqClear();
+        btlWaitIdle(0);
+        btlInitTextWorkRetProc();
+        btlBackupUnitRecs();
+        btlInitItemCounts();
+        btlActFlushQueueProc();
+        frmBackupUnits();
+        btlFusionCancelAllQueue();
+        btlActRecheckCmds();
+        for (order = btlGetActOrder(); *order != (frmUnit_t *)-1; order++)
+            (*order)->turnState = 0;
+        btlActRunning[0] = 1;
+        btlActPos = 0;
+        btlActKeepOrder = 0;
+        btlActTurnResult = 1;
+        btlActResetTurnUnread = 0;
+        btlActFusionPause = 0;
+        if (btlGetActTurnFlag() != 0) {
+            btlMakeActOrderBySpeed(0);
+            btlSetActTurnFlag(0);
+            for (order = btlGetActOrder(); *order != (frmUnit_t *)-1; order++)
+                (*order)->turnState = 0;
+            btlSortPartyActOrder();
+        }
+        return 0;
+    }
+
+    if (btlActRunTurnCalc() == 1) {
+        if (btlActRunTurnGetC() == 0) {
+            u8 *id;
+
+            btlWaitIdle(1);
+            btlBackupUnitRecs();
+            btlInitItemCounts();
+            btlActFlushQueueProc();
+            frmBackupUnits();
+            btlActRecheckCmds();
+            btlInitCmdMarks();
+            if (btlActKeepOrder == 0) {
+                order = btlGetActOrder();
+                btlGetActOrderIds(order, btlGetActIndex(), ids);
+                btlSetActOrderIds(ids);
+                btlSetActIndex(0);
+            }
+            args.skillTargetSide = -1;
+            args.flag = 2;
+            args.list = ids;
+            frmGetLivingUnitList(&args);
+            for (id = ids; *id != 0xFF; id++) {
+                unit = &frmUnitWork->unit[*id];
+                unit->turnState = 0;
+                unit->unitsFlags &= ~0xC0;
+                frmSetUnitListEnd();
+                frmUnitWork->unit[*id].turnState = 0;
+                frmResetUnitList();
+            }
+            btlActKeepOrder = 0;
+            btlActPos = 0;
+            btlActRunning[0] = 1;
+            btlOrderMenuBuildListArg0(0);
+            if (btlActRunTurnGet() == 0 && (btlCheckEffectSeenArg6() != 0 || btlGetActTurnFlag() != 0)) {
+                btlPhase = 0;
+                btlActTurnResult = 1;
+                btlActResetTurnUnread = 0;
+                btlActFusionPause = 0;
+                if (btlGetActTurnFlag() != 0) {
+                    btlMakeActOrderBySpeed(0);
+                    btlSetActTurnFlag(0);
+                    btlSortPartyActOrder();
+                }
+                return 0;
+            }
+        }
+        if (btlEffectSkipApply() != 0)
+            btlAddFrameCallbacksRun();
+    }
+
+    while (btlActRunning[0] == 1) {
+        order = btlGetActOrder();
+        pos = btlActPos;
+        entry = order[pos];
+        while (entry != (frmUnit_t *)-1) {
+            entry->unitsFlags &= ~0x40;
+            if ((entry->turnState & 0xF) != 2)
+                break;
+            btlActPos = pos + 1;
+            if (btlActRunning[0] != 1)
+                return btlActTurnResult;
+            order = btlGetActOrder();
+            pos = btlActPos;
+            entry = order[pos];
+        }
+        if (entry == (frmUnit_t *)-1) {
+            btlActRunning[0] = 0;
+            break;
+        }
+        btlSeqAddSetEnemyHighlight(frmUnitWork->unit[(u8)entry->unit].unit);
+        frmSetUnitListEnd();
+        btlEnableLocalItemCounts();
+        btlFusionEnableFlagCopy();
+        btlSetUseBackupRecs(1);
+        unit = &frmUnitWork->unit[(u8)entry->unit];
+        if ((unit->turnState & 0xF) == 2) {
+            if ((btlGetUnitRec(unit->index)->flags & 0x10000) && (unit->unitsFlags & 0x1E) == 2) {
+                fusion = btlFusionUpdateUnitTurn(unit->unit);
+                if (!(fusion & 0x8000)) {
+                    btlSeqAddFusionEnd(fusion & 0x3FFF);
+                    btlActRunTurnProcB();
+                    btlActPos++;
+                    goto checkEnd;
+                }
+            }
+            btlActRunTurnProcB();
+            btlActPos++;
+            goto checkEnd;
+        }
+        if (unit->unitsFlags & 1) {
+            if (!(unit->unitsFlags & 0x20) && (unit->unitsFlags & 0x1E) == 2) {
+                if (btlActPos != 0)
+                    btlActRunTurnProc();
+            }
+        }
+        if (btlGetUnitRec(unit->index)->flags & 0x10000) {
+            btlSeqAddSetUnit((u8)unit->unit);
+            btlActForceTarget = 0;
+            btlSeqAddWait(3);
+            goto finishUnit;
+        }
+        if ((unit->unitsFlags & 0x1E) != 2)
+            btlActDecideEnemyCmd((u8)unit->unit);
+        acted = btlActUpdateAilmentCmd(unit);
+        if (acted == 1) {
+            s8 cmd = unit->cmd;
+            btlPartyRec_t *rec;
+            btlUnitStatus_t *status;
+
+            args.unit = unit->unit;
+            frmCheckSkillCmd(&args);
+            if (unit->cmd != cmd)
+                btlActPickTarget(unit);
+            args.unit = unit->unit;
+            if (frmCheckItemCmd(&args) == acted) {
+                frmUnit_t *target = frmUnitWork->unit;
+                frmUnit_t **out = candidates;
+                s32 n = 0;
+                s32 i;
+
+                for (i = 0; i < frmUnitWork->count; i++, target++) {
+                    if ((target->unitsFlags & 1) && !(btlGetUnitRec(target->index)->flags & 0x10000) && (target->unitsFlags & 0x1E) == 4) {
+                        *out++ = target;
+                        n++;
+                    }
+                }
+                if (n != 0)
+                    unit->target = candidates[sysRand() % n]->unit;
+                else
+                    unit->target = 0;
+            }
+            rec = btlGetUnitRec(unit->index);
+            status = btlGetUnitStatus(unit->index);
+            if ((s8)rec->cmdMaskTableIndex == 3 && unit->cmd == 1) {
+                s32 n = 0;
+                s32 i;
+                s32 roll;
+                const s16 *skill = status->actBuf;
+                s16 *out = skills;
+
+                for (i = 0; i < 6; i++, skill++) {
+                    s16 id = *skill;
+                    if (id != 0 && (u16)(id - 0x87) >= 0x11 && (u16)(id - 0xE0) >= 0x10) {
+                        *out++ = id;
+                        n++;
+                    }
+                }
+                roll = sysRand();
+                if (n != 0 && (roll & 0xFF) < 0xAA) {
+                    s32 targetSide;
+                    frmUnit_t *target;
+                    frmUnit_t **targets = candidates;
+                    s16 skillId;
+
+                    status->skillId = unit->skillId;
+                    skillId = skills[sysRand() % n];
+                    unit->skillId = skillId;
+                    targetSide = btlCalcSkillTargetSide(unit->unitsFlags & 0x1E, skillId);
+                    target = frmUnitWork->unit;
+                    n = 0;
+                    if (frmUnitWork->count > 0) {
+                        if (targetSide != -1) {
+                            for (i = 0; i < frmUnitWork->count; i++, target++) {
+                                if ((target->unitsFlags & 1) && !(btlGetUnitRec(target->index)->flags & 0x10000) && targetSide == (target->unitsFlags & 0x1E)) {
+                                    *targets++ = target;
+                                    n++;
+                                }
+                            }
+                        } else {
+                            for (i = 0; i < frmUnitWork->count; i++, target++) {
+                                if ((target->unitsFlags & 1) && !(btlGetUnitRec(target->index)->flags & 0x10000)) {
+                                    *targets++ = target;
+                                    n++;
+                                }
+                            }
+                        }
+                    }
+                    if (n != 0)
+                        unit->target = candidates[sysRand() % n]->unit;
+                    else
+                        unit->target = 0;
+                } else {
+                    status->skillId = -1;
+                }
+            }
+            if ((unit->unitsFlags & 0x1E) == 2) {
+                btlActCheckTarget(unit);
+                fusion = btlFusionUpdateUnitTurn(unit->unit);
+                if (fusion & 0x8000) {
+                    order = btlGetActOrder();
+                    if (btlGetActOrderIds(order, btlActPos, remaining) != 0) {
+                        if (btlCheckEffectSeenArg6() != 0) {
+                            u8 *end = remaining;
+                            while (*end != 0xFF)
+                                end++;
+                            remaining[(end - remaining) - btlActPos] = 0xFF;
+                        }
+                        if (btlFusionMakeList(remaining) != 0) {
+                            u8 *member = fusionMembers;
+                            btlFusionGetListEntry(0, &fusionSpell, fusionMembers);
+                            if (btlFusionCheckKnown(fusionSpell) == 0) {
+                                s16 spell = btlFusionAddQueueFromList(0, unit->target);
+                                while (*member != 0xFF) {
+                                    btlSeqAddSetUnit(*member);
+                                    btlSeqAddSetFusionSpell(spell);
+                                    member++;
+                                    btlSeqAddSetUnitState(1);
+                                }
+                            } else if (btlFusionGetCount(fusionSpell) == 0) {
+                                s16 spell = btlFusionAddQueueFromList(0, unit->target);
+                                while (*member != 0xFF) {
+                                    btlSeqAddSetUnit(*member);
+                                    btlSeqAddSetFusionSpell(spell);
+                                    member++;
+                                    btlSeqAddSetUnitState(1);
+                                }
+                            } else if (btlFusionGetCount(fusionSpell) == 1) {
+                                btlActFusionPause = 1;
+                                btlActRunning[0] = 0;
+                                btlSeqAddSetUnit((u8)unit->unit);
+                                goto runCmd;
+                            }
+                            btlSeqAddSetUnit((u8)unit->unit);
+                        }
+                    }
+                } else if (fusion & 0x4000) {
+                    goto endFusion;
+                } else {
+                    s16 spell = btlFusionFindQueueBySpell(unit->spell)->spell;
+                    u8 savedTarget = unit->target;
+                    s16 savedSkill = unit->skillId;
+
+                    unit->target = unit->fusionTarget;
+                    unit->skillId = spell;
+                    btlActCheckTarget(unit);
+                    unit->skillId = savedSkill;
+                    unit->fusionTarget = unit->target;
+                    unit->target = savedTarget;
+                }
+            }
+        } else if ((unit->unitsFlags & 0x1E) == 2) {
+            fusion = btlFusionUpdateUnitTurn(unit->unit);
+            if (!(fusion & 0x8000))
+                goto endFusion;
+        }
+        goto runCmd;
+    endFusion:
+        btlSeqAddFusionEnd(fusion & 0x3FFF);
+    runCmd:
+        if (btlActFusionPause == 0) {
+            if (acted == 1) {
+                s8 cmd;
+                if (unit->fusionFinishQueueState != 2)
+                    btlSeqAddWait(20);
+                btlActRunTurnSetC();
+                cmd = unit->cmd;
+                if (cmd == acted) {
+                    s8 state = unit->fusionFinishQueueState;
+                    if (state != cmd && state != 4 && state != 2)
+                        goto consumeItem;
+                } else if (cmd == 3 || cmd == 0) {
+                consumeItem:
+                    btlSeqAddSetUnit((u8)unit->unit);
+                    btlSeqAddAddItemProc(3);
+                }
+                btlActCmdTable[unit->cmd](unit);
+                if (btlActPostCmdUpdate == 1) {
+                    btlActUpdateAilments(unit->unit);
+                    btlActForceTarget = 0;
+                }
+                btlSeqAddSetUnit((u8)unit->unit);
+                btlSeqAddAddItemProc(2);
+            } else {
+                btlActRunTurnSetC();
+                btlSeqAddSetUnit((u8)unit->unit);
+                btlSeqAddAddItemProc(2);
+                btlSeqAddResetUnitAnim();
+                btlActUpdateAilments(unit->unit);
+                btlActForceTarget = 0;
+            }
+            btlActUpdateAilments(unit->unit);
+            btlActApplyTurnAilment(unit);
+        }
+        btlSeqAddSetUnit((u8)unit->unit);
+        btlActForceTarget = 0;
+        btlSeqAddWait(3);
+    finishUnit:
+        if (btlActFusionPause == 0) {
+            btlActRunTurnProcB();
+            btlActPos++;
+            btlDrawAllocPrimNopD(unit->unit);
+        } else {
+            btlActPos++;
+            btlDrawAllocPrimNopD(unit->unit);
+        }
+        if (!(unit->unitsFlags & 0x20)) {
+            btlActRunTurnProcC(unit->unit);
+            defeated = frmGetDefeatedSide();
+            if (defeated == 2)
+                goto partyDefeated;
+        } else {
+            defeated = frmGetDefeatedSide();
+            if (defeated == 2)
+                goto partyDefeated;
+        }
+        if (defeated == 4) {
+            btlSeqAddSelectQuoteUnit(unit->unit, 0);
+            btlSeqAddSetPhase(0);
+            btlActRunning[0] = 0;
+        }
+        goto checkEnd;
+    partyDefeated:
+        btlSeqAddSelectQuoteUnit(unit->unit, 0);
+        btlSeqAddSetPhase(1);
+        btlActRunning[0] = 0;
+        if (btlGetActOrder()[btlActPos] == (frmUnit_t *)-1)
+            goto finishTurn;
+        goto cleanup;
+    checkEnd:
+        if (btlGetActOrder()[btlActPos] == (frmUnit_t *)-1) {
+        finishTurn:
+            btlActRunTurnProc();
+        }
+    cleanup:
+        frmResetUnitList();
+        btlDisableLocalItemCounts();
+        btlFusionDisableFlagCopy();
+        btlSetUseBackupRecs(0);
+    }
+    return btlActTurnResult;
+
+fusionPaused:
+    while (btlActRunTurnGetC() == 1) {
+        if (btlActRunTurnGet() == 1)
+            return btlActTurnResult;
+        if (btlPadCheckPress(sysPadKeyCancel) == 1)
+            goto cancel;
+        btlUpdateFrame();
+        if (btlActFlushQueue() == 1)
+            return btlActTurnResult;
+    }
+    btlActRunTurnSetB();
+    btlSeqClear();
+    btlWaitIdle(0);
+    btlInitTextWorkRetProc();
+    btlBackupUnitRecs();
+    btlInitItemCounts();
+    frmSetUnitMapCells();
+    pos = btlActPos - 1;
+    btlActPos = pos > 0 ? pos : 0;
+    btlSetActRotateEnable(0);
+    btlPhase = 2;
+    btlActKeepOrder = 0;
+    btlActRunning[0] = 1;
+    btlActFusionPause = 0;
+    btlActTurnResult = 1;
+    btlActResetTurnUnread = 0;
+    return 0;
+}
+#else
 INCLUDE_ASM(btlActRunTurn);
+#endif
+
 INCLUDE_ASM(btlActCheckEffectPlay);
 INCLUDE_ASM(btlActMoveNearUnit);
 INCLUDE_ASM(btlActMoveToUnit);

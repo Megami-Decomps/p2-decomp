@@ -12,9 +12,9 @@ void btlSetActTurnFlag(s32 a1)
   btlActTurnFlag = a1;
 }
 
-void btlCheckEffectSeenArg6(void)
+s32 btlCheckEffectSeenArg6(void)
 {
-    btlCheckEffectSeen(6);
+    return btlCheckEffectSeen(6);
 }
 
 s32 btlGetActTurnFlag()
