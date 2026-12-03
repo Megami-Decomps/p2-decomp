@@ -6,6 +6,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
@@ -30,6 +31,7 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fontDrawStrChars);
@@ -712,7 +714,50 @@ btlWork_t *btlDrawActionConfirmWinInit(menuWin_t *menuWin)
 INCLUDE_ASM(btlDrawActionConfirmWinInit);
 #endif
 
+#ifdef NON_MATCHING
+/* panel call delay slot and dot-table end address scheduling (6 words differ) */
+void btlDrawActionConfirmWin(menuWin_t *menuWin)
+{
+    s32 x = btlWork->topX >> 16;
+    s32 y = btlWork->topY >> 16;
+    btlActionConfirmDot_t *dot;
+    btlActionConfirmDot_t *end;
+    s16 panelX;
+    s16 panelY;
+    s32 panelColor;
+    s16 center;
+    s32 logoY;
+    s32 logoX;
+
+    btlWork->beginBattleMesCount++;
+    if (sysGetFrameInterval() != 0) {
+        btlWork->beginBattleMesCount++;
+    }
+    menuDrawRect(17, 0, 0, 480, 272, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+    panelColor = 0xCC27E072;
+    panelY = y;
+    panelX = x;
+    menuDrawRect(16, panelX, panelY, 460, 104, panelColor, panelColor, panelColor, panelColor);
+    menuDrawFrame(16, x - 2, y - 2, 463, 107, 0xCC157B17);
+    menuDrawFrame(16, x - 1, y - 1, 461, 105, 0xCC157B17);
+    dot = btlActionConfirmWinLayout;
+    end = dot + 24;
+    do {
+        menuDrawRect(16, x + dot->x, y + dot->y, 2, 2,
+                     0xCC157B35, 0xCC157B35, 0xCC157B35, 0xCC157B35);
+    } while (++dot != end);
+
+    center = x + 230;
+    fontDrawStrCenter(btlActionKindTable, center, 95, 14, 18, 15, 0xFF000000, -1, 60);
+    logoX = (btlWork->topX >> 16) + 200;
+    logoY = (btlWork->topY >> 16) + 58;
+    fontDrawStrCenter(btlBeginBattleMesText_Yes, center, y + 59, 14, 18, 14, 0xFF27E072, -1, 10);
+    ttlDrawLogoArg0(menuWin, 2, 16, logoX, logoY, 60, 19, NULL, 0, 0, 100);
+}
+#else
 INCLUDE_ASM(btlDrawActionConfirmWin);
+#endif
+
 INCLUDE_ASM(btlDrawInfoFrame);
 INCLUDE_ASM(btlSkillInfoDraw);
 INCLUDE_ASM(btlCmdMenuFormationInit);

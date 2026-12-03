@@ -284,7 +284,11 @@ extern u8 btlFusionCondMesChangeAll[48];
 extern u8 btlCmdMenuColorTable[80];
 extern u8 btlResultGetItemTypeIconValue[38];
 extern u8 btlFusionContinueWinLayout[192];
-extern u8 btlActionConfirmWinLayout[192];
+typedef struct btlActionConfirmDot_tag {
+    s32 x;
+    s32 y;
+} btlActionConfirmDot_t;
+extern btlActionConfirmDot_t btlActionConfirmWinLayout[24];
 extern u8 btlLabelStrTable[28];
 extern u8 btlSpriteTable[100];
 extern u8 btlPartySelWinConfirmLabel[8];
