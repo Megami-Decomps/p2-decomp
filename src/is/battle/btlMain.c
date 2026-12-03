@@ -17,20 +17,26 @@
 #include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
-#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "debug/dbgMenu.h"
+#include "dungeon/cmbMap.h"
 #include "effect/efcFadeEntry.h"
 #include "encount/encRoll.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -88,7 +94,317 @@ INCLUDE_ASM(datGetItemPersonaBonus);
 INCLUDE_ASM(datCalcMemberCombatStats);
 INCLUDE_ASM(datCalcPersonaCombatStats);
 INCLUDE_ASM(datGetResistId);
+
+#ifdef NON_MATCHING
+/* regalloc and branch scheduling (711 words differ; 38 words shorter) */
+void datSetupUnitStatsFrom(s16 flags, sysGameRec_t *unit, sysGameRec_t *members,
+                           sysGameRec_t *personas, u8 keep)
+{
+    if (flags >= 0) {
+        sysGameRec_t base;
+        sysGameRec_t *saved;
+        sysGameRec_t *bonus;
+        sysGameRec_t *persona;
+        s16 statBonus[7];
+        s32 i;
+        s32 value;
+        s32 count;
+        s32 agilityLuck;
+        s32 rate;
+        s32 original;
+        s32 average;
+        u8 combinedStat;
+        s32 hp;
+        s32 sp;
+        u8 personaId;
+        u8 level;
+        u16 memberId;
+        s16 maxHp;
+        s16 maxSp;
+        const s32 *rates;
+        u8 agility;
+        u8 luck;
+        u8 magic;
+        u8 hitRate;
+        u8 evadeRate;
+        s8 endurance;
+        u8 *baseStats;
+        u8 *savedStats;
+        u8 *unitStats;
+        u8 *personaStats;
+        s16 *stat;
+        s16 *equip;
+        s16 *skill;
+
+        for (i = 0; i != 6; i++, members++) {
+            if (members->id == flags) {
+                break;
+            }
+        }
+        /* The second bank supplies permanent HP/SP bonuses. */
+        saved = &sysGameWork.member[i];
+        bonus = (&sysGameWork.member[7]) + i;
+        base = *saved;
+        hp = base.hpMax + bonus->hpMax;
+        sp = base.spMax + bonus->spMax;
+        base.hpMax = hp < 999 ? hp : 999;
+        base.spMax = sp < 999 ? sp : 999;
+        baseStats = base.stats;
+        savedStats = saved->stats;
+        for (i = 0; i != 5; i++, baseStats++, savedStats++) {
+            value = *savedStats;
+            *baseStats = value;
+            if (i == 4 && saved->id == 1) {
+                if (sysGameWork.flags[31] & 0x80000000) {
+                    value *= 2;
+                    value = value < 99 ? value : 99;
+                }
+                if (sysGameWork.flags[32] & 1) {
+                    value = value >= 2 ? value >> 1 : 1;
+                }
+                *baseStats = value;
+            }
+        }
+
+        personaId = members->persona;
+        persona = &personas[(s8)personaId];
+        statBonus[0] = 0;
+        statBonus[1] = 0;
+        statBonus[2] = 0;
+        statBonus[3] = 0;
+        statBonus[4] = 0;
+        /* The last two accumulators are the equipment defense and evade bonuses. */
+        statBonus[5] = 0;
+        statBonus[6] = 0;
+        stat = statBonus;
+        {
+            u32 n;
+            s32 j;
+            const itemRec_t *item;
+            for (n = 0; n != 5; n++, stat++) {
+                for (j = 0, equip = members->equip; j != 5; j++, equip++) {
+                    s16 id = *equip;
+                    item = &datItemRecs[id];
+                    if (id != 0) {
+                        *stat += (item->memberParam[n >> 1] >> ((n & 1) * 4)) & 15;
+                    }
+                }
+            }
+            for (j = 0, equip = members->equip; j != 5; j++, equip++) {
+                s16 id = *equip;
+                item = &datItemRecs[id];
+                if (id != 0) {
+                    stat[0] += item->memberParam[3];
+                    stat[1] += item->memberParam[4];
+                }
+            }
+        }
+        if (!keep) {
+            unit->flags = members->flags;
+            unit->level = members->level;
+            unit->id = members->id;
+            unit->personaChangeOldId = members->personaChangeOldId;
+        }
+        unit->cmdMaskTableIndex = members->cmdMaskTableIndex;
+        unit->persona = (s8)personaId;
+        unit->rates[2] = members->rates[2];
+        unit->statusUnitBuf[0] = members->statusUnitBuf[0];
+        fldLocation.datFlagSkillWork[10] = statBonus[0];
+        fldLocation.datFlagSkillWork[11] = statBonus[1];
+        fldLocation.datFlagSkillWork[12] = statBonus[2];
+        fldLocation.datFlagSkillWork[13] = statBonus[3];
+        fldLocation.datFlagSkillWork[14] = statBonus[4];
+        baseStats = base.stats;
+        unitStats = unit->stats;
+        personaStats = persona->stats;
+        stat = statBonus;
+        /* Record the persona's gains and losses separately for the status display. */
+        i = 0;
+        original = *baseStats;
+        *unitStats = ((original + *personaStats) >> 1) + (u8)*stat;
+        average = (original + *personaStats) >> 1;
+        for (;;) {
+            if (average < original) {
+                fldLocation.datFlagSkillWork[i + 5] = original - average;
+                fldLocation.mmpMemberWork[i] = average;
+                fldLocation.datFlagSkillWork[i] = 0;
+            } else if (average > original) {
+                fldLocation.datFlagSkillWork[i] = average - original;
+                fldLocation.datFlagSkillWork[i + 5] = 0;
+                fldLocation.mmpMemberWork[i] = original;
+            } else {
+                fldLocation.mmpMemberWork[i] = average;
+                fldLocation.datFlagSkillWork[i + 5] = 0;
+                fldLocation.datFlagSkillWork[i] = 0;
+            }
+            value = ((s8)members->statusUnitBuf[0] >> 4) & 15;
+            if (value != 0 && value == i + 1) {
+                *unitStats += members->statusUnitBuf[0] & 15;
+                fldLocation.datFlagSkillWork[i + 15] = members->statusUnitBuf[0] & 15;
+            }
+            combinedStat = *unitStats;
+            *unitStats = combinedStat < 100 ? combinedStat : 99;
+            ++baseStats;
+            ++unitStats;
+            ++personaStats;
+            ++stat;
+            if (++i >= 5) {
+                break;
+            }
+            original = *baseStats;
+            *unitStats = ((original + *personaStats) >> 1) + (u8)*stat;
+            average = (original + *personaStats) >> 1;
+        }
+
+        memberId = members->id;
+        level = members->level;
+        rates = datMemberHpSpRates[(s16)memberId - 1];
+        maxHp = (rates[0] * (s8)level + rates[1] * (s8)members->stats[1]) / 1000;
+        unit->hpMax = maxHp;
+        hp = maxHp + bonus->hpMax;
+        maxHp = hp < 999 ? hp : 999;
+        unit->hpMax = maxHp;
+        if (!keep) {
+            unit->hp = maxHp;
+            members->hpMax = maxHp;
+            members->hp = maxHp;
+        } else {
+            unit->hp = members->hp;
+        }
+        rates = datMemberHpSpRates[(s16)memberId - 1];
+        maxSp = (rates[2] * (s8)level + rates[3] * (s8)members->stats[2]) / 1000;
+        unit->spMax = maxSp;
+        sp = maxSp + bonus->spMax;
+        maxSp = sp < 999 ? sp : 999;
+        unit->spMax = maxSp;
+        if (!keep) {
+            unit->sp = maxSp;
+            members->spMax = maxSp;
+            members->sp = maxSp;
+        } else {
+            unit->sp = members->sp;
+        }
+
+        luck = unit->stats[4];
+        agility = unit->stats[3];
+        agilityLuck = (s8)agility + ((s8)luck >> 1);
+        rate = agilityLuck * members->rateBonus;
+        unit->battleStats[0] = (s8)unit->stats[0] * 2 + members->equipPower;
+        hitRate = rate < 25600 ? (u8)(rate / 100) : 255;
+        rate = ((s8)agility + ((s8)luck >> 1)) * ((s16)members->refreshMemberStatsCount + 100);
+        magic = unit->stats[1];
+        unit->rates[0] = hitRate;
+        unit->battleStats[1] = (s8)magic * 2 + members->equipPowerB;
+        evadeRate = rate < 25600 ? (u8)(rate / 100) : 255;
+        endurance = unit->stats[2];
+        unit->battleStats[2] = endurance * 2 + ((((s8)level + (s8)persona->level) >> 1) * 800) / 1000 + (u16)statBonus[5];
+        unit->rates[1] = evadeRate;
+        unit->battleStats[3] = (endurance * 2500) / 1000 + ((s8)magic >> 1) + (u16)statBonus[6];
+
+        count = 0;
+        for (i = 0, skill = persona->skill; i != 8; i++, skill++) {
+            s16 id = *skill;
+            if (id != 0) {
+                s32 j;
+                s16 *known = unit->skill;
+                for (j = 0; j < count; j++, known++) {
+                    if (*known == id) {
+                        break;
+                    }
+                }
+                if (j == count) {
+                    unit->skill[j] = id;
+                    count = j + 1;
+                }
+            }
+        }
+        for (skill = &unit->skill[count]; count < 8; count++, skill++) {
+            *skill = 0;
+        }
+        {
+            s16 *out = unit->equip;
+            for (i = 0, equip = members->equip; i != 6; i++, equip++, out++) {
+                *out = *equip;
+            }
+        }
+    } else {
+        s32 enemyId = flags & 0xfff;
+        const u8 *stats;
+        u8 *out;
+        s32 *display;
+        s32 stat;
+        s32 level;
+        s16 hp;
+        u8 rate;
+        s32 i;
+        s16 *skills;
+        s32 skillHigh;
+        s16 extraSkill;
+        const char *entry;
+        s32 bit;
+        s32 id;
+
+        unit->flags = 9;
+        unit->level = datGetEnemyRec(enemyId)->level;
+        unit->id = flags | 0x8000;
+        unit->personaChangeOldId = (datGetEnemyRec(enemyId)->flags & 0xfff) | 0x8000;
+        stats = datGetEnemyRec(enemyId)->stats;
+        out = unit->stats;
+        for (display = fldLocation.mmpMemberWork; display != fldLocation.mmpMemberWork + 5; display++, stats++, out++) {
+            *out = *stats;
+            *display = *stats;
+        }
+        hp = datGetEnemyRec(enemyId)->hp;
+        unit->hp = hp;
+        unit->hpMax = hp;
+        stat = datGetEnemyRec(enemyId)->stats[0];
+        level = datGetEnemyRec(enemyId)->level;
+        unit->battleStats[0] = ((stat * 2 + level * 2) * 7) / 10;
+        stat = datGetEnemyRec(enemyId)->stats[1];
+        level = datGetEnemyRec(enemyId)->level;
+        unit->battleStats[1] = ((stat * 2 + level * 2) * 8) / 10;
+        stat = datGetEnemyRec(enemyId)->stats[3];
+        rate = stat + (datGetEnemyRec(enemyId)->stats[4] >> 1);
+        unit->rates[0] = rate;
+        unit->rates[1] = rate;
+        level = datGetEnemyRec(enemyId)->level;
+        stat = datGetEnemyRec(enemyId)->stats[2];
+        unit->battleStats[2] = ((stat * 2 + (level * 800) / 1000) * 7) / 10;
+        stat = (datGetEnemyRec(enemyId)->stats[2] * 2500) / 1000;
+        unit->battleStats[3] = ((stat + (datGetEnemyRec(enemyId)->stats[1] >> 1)) * 8) / 10;
+
+        /* Enemy skills have a zero terminator and pack bit 8 in a separate byte. */
+        i = 0;
+        skills = unit->skill;
+        for (;;) {
+            skillHigh = datGetEnemyRec(enemyId)->skillHigh;
+            if ((((skillHigh >> i) & 1) << 8 | datGetEnemyRec(enemyId)->skill[i]) == 0) {
+                break;
+            }
+            skillHigh = datGetEnemyRec(enemyId)->skillHigh;
+            *skills++ = (((skillHigh >> i) & 1) << 8) | datGetEnemyRec(enemyId)->skill[i];
+            i++;
+        }
+        id = unit->id & 0xfff;
+        extraSkill = -1;
+        for (bit = 16, entry = datFlagSkillTable; (u8)entry[0] != 255; bit++, entry += 3) {
+            if (id == (u8)entry[0] && (sysGameWork.flags[bit / 32] & (1u << (bit & 31)))) {
+                extraSkill = 0x100 | (u8)entry[2];
+                break;
+            }
+        }
+        if (extraSkill != -1) {
+            unit->skill[i++] = extraSkill;
+        }
+        for (skills = &unit->skill[i]; i < 8; i++, skills++) {
+            *skills = 0;
+        }
+        unit->persona = 0;
+    }
+}
+#else
 INCLUDE_ASM(datSetupUnitStatsFrom);
+#endif
 
 void datSetupUnitStats(s16 a1, sysGameRec_t *a2, u8 a3)
 {

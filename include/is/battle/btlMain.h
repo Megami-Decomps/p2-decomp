@@ -229,7 +229,7 @@ extern s32 (*btlCompareUnitTable[2])(frmUnit_t **, frmUnit_t **);
 extern s32 (*btlCheckPartyTable[3])(frmUnit_t *);
 extern datGetEnemyRecWork_t datEnemyRecs[2][224];
 extern char datFlagSkillTable[76];
-extern u16 datMemberHpSpRates[6][8];
+extern s32 datMemberHpSpRates[6][4];
 extern char *datArcanaRangeTables;
 extern u8 *datArcanaCodeBuf;
 extern itemRec_t *datItemTables[4];
