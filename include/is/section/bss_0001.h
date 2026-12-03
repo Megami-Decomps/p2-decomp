@@ -118,7 +118,7 @@ extern POLY_FT4 mmpSpotSprite_1;
 extern POLY_FT4 mmpSpotSprite_2;
 extern POLY_FT4 mmpSpotSprite_3;
 extern s32 mmpDrawFacilitySelectValueF;
-extern mmpSpecialPicWork_t mmpSpecialPicWork;
+extern mmpSpecialPicWork_t mmpSpecialPicWork[8];
 extern mmpWinWork_t *mmpWinWork;
 extern mmpSpots_t *mmpSpots;
 extern u8 mmpSpotCount;
@@ -617,7 +617,7 @@ extern u8 D_08E645CF[1];
 extern u16 mmpSpotDecided[];
 extern u8 mmpDistrict;
 extern u8 mmpSpotResult[2];
-extern u8 mmpModeFuncTableRunId13End[440];
+extern mmpSpecialPicWork_t mmpModeFuncTableRunId13End;  /* mmpSpecialPicWork[7] */
 extern s32 mmpCurDistrictSpots;
 extern mmpCursorPosition_t mmpInitSpotsValueK;
 extern s32 mmpCursorSpotBuf[2];

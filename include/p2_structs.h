@@ -1150,7 +1150,13 @@ typedef struct sysGameWork_tag {
     u32 inventoryFlags; /* 0x2e20 3fn r/w EP 0x3e5c */
     u8 mapArea; /* 0x2e24 4fn r/w EP 0x3e60 */
     u8 saveSpotResultValue; /* 0x2e25 4fn r/w EP 0x3e61 */
-    u16 spotCursor; /* 0x2e26 5fn r/w EP 0x3e62 */
+    union {
+        u16 spotCursor; /* 0x2e26 5fn r/w EP 0x3e62 */
+        struct {
+            u8 previousSpotCursor;
+            u8 currentSpotCursor;
+        };
+    };
     u32 cursorX; /* 0x2e28 3fn r/w EP 0x3e64 */
     u32 cursorY; /* 0x2e2c 3fn r/w EP 0x3e68 */
     u32 listScroll; /* 0x2e30 3fn r/w EP 0x3e6c */
@@ -5069,18 +5075,6 @@ typedef struct efcHappy7Data_tag {  /* IS ptr 8d3bb5c */
     s32 valueH;  /* 1 */
     s32 valueI;  /* 1 */
 } efcHappy7Data_t;  /* 0xdec */
-
-typedef struct mmpWinWork_tag {  /* IS ptr 8e653b0, alloc [1228] / 8ef74d0, alloc [1240] */
-    s32 dimAlpha;  /* 16 */
-    s32 count;  /* 10 */
-    s16 lineX;  /* 5 */
-    s16 lineY;  /* 7 */
-    u8 pad_c[0x32c];
-    s32 flag;  /* 4 */
-    s32 pulse;  /* 14 */
-    s32 pulsePaused;  /* 4 */
-    u8 pad_344[0x194];
-} mmpWinWork_t;  /* 0x4d8 */
 
 typedef struct bjMainWork_tag {  /* embedded in bjCoinWork_t at 0x38 */
     s32 target;  /* 2 */
@@ -14636,6 +14630,23 @@ typedef struct menuWin_tag {
     s32 noBlink;
 } menuWin_t;  /* 0x4c0, merged 7 */
 #endif
+
+typedef struct mmpWinWork_tag {  /* IS ptr 8e653b0, alloc [1228] / 8ef74d0, alloc [1240] */
+    s32 dimAlpha;  /* 16 */
+    s32 count;  /* 10 */
+    s16 lineX;  /* 5 */
+    s16 lineY;  /* 7 */
+    union {
+        menuWin_t win;
+        struct {
+            u8 pad_c[0x32c];
+            s32 flag;  /* 4 */
+            s32 pulse;  /* 14 */
+            s32 pulsePaused;  /* 4 */
+            u8 pad_344[0x194];
+        };
+    };
+} mmpWinWork_t;  /* 0x4d8 */
 
 /* Persona list work of the cmp menu (IS 8cebea0); the code reaches every member from one base. */
 typedef struct cmpPersonaWork_tag {
@@ -32677,9 +32688,23 @@ typedef struct unkWork8D33490R0_tag {  /* movTestBgm_t.field_0[] */
 #ifndef P2_EP
 
 #endif
-typedef struct mmpSpecialPicWork_tag {  /* IS 8e645f0 data_is_08e645f0, modules com y_mmp */
-    s8 buf[12];
-} mmpSpecialPicWork_t;  /* 0xc */
+typedef struct mmpSpecialPicVertex_tag {
+    f32 x, y, z;
+} mmpSpecialPicVertex_t;
+
+typedef struct mmpSpecialPicWork_tag {  /* IS 8e645f0 */
+    union {
+        s8 buf[12];
+        struct {
+            s32 frame;
+            u8 hidden;
+            mmpSpecialPicVertex_t left[2][4];
+            mmpSpecialPicVertex_t leftDetails[3][4];
+            mmpSpecialPicVertex_t right[4];
+            mmpSpecialPicVertex_t rightDetails[3][4];
+        };
+    };
+} mmpSpecialPicWork_t;  /* 0x1b8 */
 #ifndef P2_EP
 
 #endif

@@ -2,6 +2,7 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -13,6 +14,7 @@
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
+#include "field/fldCityMap.h"
 #include "field/fldQuest.h"
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
@@ -2492,7 +2494,256 @@ INCLUDE_ASM(mmpRunSpotScript);
 INCLUDE_ASM(mmpModeWinInitProcC);
 INCLUDE_ASM(mmpModeWinInit);
 INCLUDE_ASM(mmpDrawWin);
+
+#ifdef NON_MATCHING
+/* float literal pool and animation branch layout/regalloc (574 positional words off; 632 vs 642 words) */
+void mmpModeFuncTableRunId13(void)
+{
+    const mmpSpot_t *spot;
+    mmpSpecialPicWork_t *pic;
+    s32 i, j, frame, finished, alpha;
+    s16 lineY;
+    s32 selection;
+    u8 area, spotResult, savedSelection;
+    f32 y, left, right, leftDetail, rightDetail;
+    f32 leftRadius, rightRadius, detailRadius;
+    f32 leftTop, leftBottom, rightTop, rightBottom;
+    f32 leftDetailTop, leftDetailBottom, rightDetailTop, rightDetailBottom;
+
+    if (menuUpdateBarMoves() != 0)
+        return;
+    menuMesPicUpdateUpdate();
+
+    if ((s8)(D_08CEC86D[0] | D_08CEC869[0] | D_08CEC86A[0] | D_08CEC868[0]) == 0) {
+        if ((sysGameWork.flags[24] & 0x100) || fldLocation.dbgMmpValue != 1) {
+            if (sysPadCheckTrigger(0x4000))
+                goto cancel;
+            if (sysPadCheckRepeat(0x20)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufC[fldLocation.dbgMmpValue][D_08CEC870[0]].right;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x80)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufC[fldLocation.dbgMmpValue][D_08CEC870[0]].left;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x10)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufC[fldLocation.dbgMmpValue][D_08CEC870[0]].up;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x40)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufC[fldLocation.dbgMmpValue][D_08CEC870[0]].down;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckTrigger(0x2000)) {
+                goto confirm;
+            }
+        } else {
+            if (sysPadCheckTrigger(0x4000)) {
+cancel:
+                sndPlaySe(0, 1);
+                D_08CEC86D[0] = 1;
+                D_08CEC86A[0] = 1;
+                D_08CEC869[0] = 1;
+                D_08CEC868[0] = 1;
+                mmpModeWinInitProc(351, 481, 43);
+            } else if (sysPadCheckRepeat(0x20)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufD[D_08CEC870[0]].right;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x80)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufD[D_08CEC870[0]].left;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x10)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufD[D_08CEC870[0]].up;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckRepeat(0x40)) {
+                D_08CEC870[0] = mmpModeFuncTableRunId13BufD[D_08CEC870[0]].down;
+                sndPlaySe(0, 2);
+            } else if (sysPadCheckTrigger(0x2000)) {
+confirm:
+                selection = D_08CEC870[0];
+                if (!(sysGameWork.flags[24] & 0x100) && fldLocation.dbgMmpValue == 1)
+                    selection = (selection == 5) ? 6 : selection;
+                sndPlaySe(0, 0);
+                menuPlayPressAnim(&mmpWinWork->win);
+                area = fldLocation.dbgMmpValue;
+                spotResult = mmpModeFuncTableRunId13BufB[area];
+                savedSelection = D_08CEC870[0] | 0x80;
+                sysGameWork.saveSpotResultValue = spotResult;
+                fldLocation.field_115e = mmpInitSpotsValueK.y;
+                sysGameWork.restoreLocationValue = savedSelection;
+                sysGameWork.currentSpotCursor = mmpInitSpotsValueK.currentSpot;
+                fldLocation.field_115c = mmpInitSpotsValueK.x;
+                fldLocation.field_1157 = savedSelection;
+                sysGameWork.mapArea = area;
+                fldLocation.field_1155 = mmpInitSpotsValueK.currentSpot;
+                fldLocation.field_1156 = spotResult;
+                mmpRequestBranchEvent(mmpModeFuncTableRunId13Buf[area * 7 + selection]);
+                sysMemFree(mmpWinWork);
+                sysCallbackRemove(mmpDrawWin);
+                menuStripStart(0);
+                menuGetMoneyShownSet(3);
+            }
+        }
+    }
+
+    if (D_08CEC86A[0] != 0)
+        goto updateAlpha;
+    if (D_08CEC869[0] == 0 && D_08CEC86D[0] == 0 && D_08CEC868[0] == -1) {
+        D_08CEC86D[0] = -1;
+        spot = mmpSpotTable[fldLocation.dbgMmpValue];
+        D_08CEC868[0] = 0;
+        for (i = 0; i < 7; i++, spot++) {
+            if (spot->hideFlag != 0) {
+                mmpSpecialPicWork[i].frame = 1;
+                break;
+            }
+        }
+    }
+
+updateLine:
+    if (D_08CEC869[0] != 0) {
+        if (D_08CEC869[0] > 0) {
+            lineY = mmpWinWork->lineY + 61;
+            mmpWinWork->count -= 41;
+            mmpWinWork->lineY = lineY;
+            if (lineY >= 272)
+                D_08CEC869[0] = 0;
+        } else {
+            frame = mmpWinWork->count + 41;
+            mmpWinWork->lineX += 99;
+            mmpWinWork->count = frame;
+            if (frame >= 10) {
+                mmpWinWork->count = 10;
+                mmpWinWork->lineX = 10;
+                D_08CEC869[0] = 0;
+            }
+        }
+    }
+
+    if (D_08CEC86D[0] == 0)
+        goto finish;
+    if (D_08CEC86D[0] >= 0) {
+        pic = mmpSpecialPicWork;
+        do {
+            pic->left[0][0].y += 61.0f;
+            pic->left[0][1].y += 61.0f;
+            pic->left[0][2].y += 61.0f;
+            pic->left[0][3].y += 61.0f;
+            pic->left[1][0].y += 61.0f;
+            pic->left[1][1].y += 61.0f;
+            pic->left[1][2].y += 61.0f;
+            pic->left[1][3].y += 61.0f;
+            for (j = 0; j != 3; j++) {
+                pic->leftDetails[j][0].y += 61.0f;
+                pic->leftDetails[j][1].y += 61.0f;
+                pic->leftDetails[j][2].y += 61.0f;
+                pic->leftDetails[j][3].y += 61.0f;
+                pic->rightDetails[j][0].y += 61.0f;
+                pic->rightDetails[j][1].y += 61.0f;
+                pic->rightDetails[j][2].y += 61.0f;
+                pic->rightDetails[j][3].y += 61.0f;
+            }
+            pic->right[0].y += 61.0f;
+            pic->right[1].y += 61.0f;
+            pic->right[2].y += 61.0f;
+            pic->right[3].y += 61.0f;
+        } while (++pic != mmpSpecialPicWork + 7);
+        if (mmpSpecialPicWork[0].left[0][0].y > 272.0f) {
+            D_08CEC86D[0] = 0;
+            D_08CEC86B = 1;
+            menuGetMoneyShownSet(0);
+        }
+    } else {
+        spot = mmpSpotTable[fldLocation.dbgMmpValue];
+        pic = mmpSpecialPicWork;
+        finished = 0;
+        for (i = 0; i != 7; i++, pic++, spot++) {
+            if (spot->hideFlag == 0) {
+                finished += 4;
+                continue;
+            }
+            frame = pic->frame;
+            if (frame == 4) {
+                finished += 4;
+                continue;
+            }
+            if (frame == 0)
+                break;
+            pic->frame = ++frame;
+            if (frame == 4) {
+                frame = pic->frame;
+                pic[1].frame = 1;
+            }
+
+            y = ((pic->left[0][0].y + 23.0f) - (f32)((frame * 11) / 2)) - 2.0f;
+            left = y + 5.0f + 11.0f;
+            right = y + 3.0f + 14.0f;
+            y += 8.0f;
+            rightDetail = y + 9.0f;
+            leftDetail = y + 8.0f;
+            leftRadius = (f32)((frame * 5) / 2);
+            rightRadius = (f32)((frame * 7) / 2);
+            detailRadius = (f32)((frame * 4) >> 1);
+            leftBottom = leftRadius + left;
+            rightBottom = rightRadius + right;
+            leftTop = left - leftRadius;
+            rightTop = right - rightRadius;
+            rightDetailBottom = rightDetail + detailRadius;
+            leftDetailBottom = leftDetail + detailRadius;
+            rightDetailTop = rightDetail - detailRadius;
+            leftDetailTop = leftDetail - detailRadius;
+
+            pic->left[1][0].y = leftTop;
+            pic->left[1][2].y = leftBottom;
+            pic->right[0].y = rightTop;
+            pic->right[2].y = rightBottom;
+            pic->left[1][1].y = leftTop;
+            pic->left[1][3].y = leftBottom;
+            pic->right[1].y = rightTop;
+            pic->right[3].y = rightBottom;
+            for (j = 0; j != 3; j++) {
+                pic->leftDetails[j][2].y = leftDetailBottom;
+                pic->leftDetails[j][1].y = leftDetailTop;
+                pic->leftDetails[j][0].y = leftDetailTop;
+                pic->leftDetails[j][3].y = leftDetailBottom;
+                pic->rightDetails[j][2].y = rightDetailBottom;
+                pic->rightDetails[j][1].y = rightDetailTop;
+                pic->rightDetails[j][0].y = rightDetailTop;
+                pic->rightDetails[j][3].y = rightDetailBottom;
+            }
+        }
+        if (finished == 28)
+            D_08CEC86D[0] = 0;
+    }
+
+finish:
+    if (D_08CEC86B != 0) {
+        mmpModeResult[0] = 0;
+        sysMemFree(mmpWinWork);
+        sysCallbackRemove(mmpDrawWin);
+        mmpModeState = 11;
+        menuStartSideBarMoveIn();
+    }
+    return;
+
+updateAlpha:
+    if (D_08CEC86A[0] > 0) {
+        alpha = mmpWinWork->dimAlpha - 31;
+        mmpWinWork->dimAlpha = alpha;
+        if (alpha <= 0) {
+            mmpWinWork->dimAlpha = 0;
+            D_08CEC86A[0] = 0;
+        }
+    } else {
+        alpha = mmpWinWork->dimAlpha + 31;
+        mmpWinWork->dimAlpha = alpha;
+        if (alpha >= 127) {
+            mmpWinWork->dimAlpha = 127;
+            D_08CEC86A[0] = 0;
+        }
+    }
+    goto updateLine;
+}
+#else
 INCLUDE_ASM(mmpModeFuncTableRunId13);
+#endif
+
 INCLUDE_ASM(mmpGetSpotIdCalc);
 INCLUDE_ASM(mmpGetSpotId);
 INCLUDE_ASM(mmpUpdateSpotCursorSet);
