@@ -9,11 +9,65 @@
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+typedef struct pkrCardSprite_tag {
+    s32 texture;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+} pkrCardSprite_t;
+static inline void pkrDrawCardRows(u32 layer, s16 x, u16 y, s32 odd, s32 even)
+{
+    s32 row;
+    for (row = 0; row != 96; row++, y++) {
+        s32 inset;
+        s32 color;
+        s16 left, right;
+        switch (row) {
+        case 0:
+        case 95:
+            inset = 4;
+            break;
+        case 1:
+        case 94:
+            inset = 2;
+            break;
+        default:
+            inset = (u32)(row - 4) >= 88;
+            break;
+        }
+        if (row & 1) {
+            right = x - inset + 64;
+            left = x + inset;
+            color = odd;
+        } else {
+            right = x - inset + 64;
+            left = x + inset;
+            color = even;
+        }
+        menuDrawLine(layer, left, (s16)y, right, (s16)y, color, color);
+    }
+}
+static inline void pkrDrawCardLabel(s32 texture, u32 layer, s32 x, s32 y)
+{
+    f32 top = y - 4;
+    drawCmdCreateSprite(texture, layer, -1, 0.0f, 0.0f, 72.0f, 104.0f, x - 6, top);
+    drawFreeAllPicturesProcB(texture, layer, -1U, 3, x - 2, top, 72.0f, 104.0f, 0.0f, 0.0f);
+}
+static inline void pkrDrawMark(u32 layer, s32 x, s32 y)
+{
+    f32 left = x + 27;
+    f32 top = y + 5;
+    drawCmdCreateSprite(pkrTextures[1], layer, -1, 0.0f, 0.0f, 32.0f, 10.0f, left, top);
+    drawCmdCreateSpriteDstAlpha(pkrTextures[1], layer, 0xE5FFFFFF, 0.0f, 0.0f, 32.0f, 10.0f, left, top);
+}
 
 static inline s32 bngMin(s32 a, s32 b)
 {
@@ -1434,8 +1488,8 @@ play:
             pkrOpenIdleBanner();
             *pkrState = 0;
         }
-        drawCmdCreateSprite(pkrTextures, 9, -1, 0.0f, 0.0f, 280.0f, 32.0f, banner->x + 100, banner->y);
-        drawCmdCreateSprite(pkrTextures, 9, -1, 0.0f, 32.0f, 280.0f, 32.0f, 100 - banner->x, banner->y + 32);
+        drawCmdCreateSprite(pkrTextures[0], 9, -1, 0.0f, 0.0f, 280.0f, 32.0f, banner->x + 100, banner->y);
+        drawCmdCreateSprite(pkrTextures[0], 9, -1, 0.0f, 32.0f, 280.0f, 32.0f, 100 - banner->x, banner->y + 32);
         break;
     }
 
@@ -1563,5 +1617,259 @@ INCLUDE_ASM(pkrMainLoop);
 #endif
 
 INCLUDE_ASM(pkrMain);
+
+#ifdef NON_MATCHING
+/* Register allocation and merged render paths (1794 words differ; 1801/1892 words) */
+void pkrDrawCard(pkrDrawCardWork_t *card, u32 layer, u8 second, u8 third, s32 decorate)
+{
+    pkrCardSprite_t sprites[] = {
+        {pkrCardTextures[0], 64, 0, 64, 96},
+        {pkrCardTextures[0], 0, 0, 64, 96},
+        {pkrCardTextures[1], 64, 40, 8, 8},
+        {pkrCardTextures[1], 72, 40, 8, 8},
+        {pkrCardTextures[1], 80, 40, 8, 8},
+        {pkrCardTextures[1], 88, 40, 8, 8},
+        {pkrCardTextures[1], 0, 0, 8, 16},
+        {pkrCardTextures[1], 0, 16, 8, 16},
+        {pkrCardTextures[1], 0, 32, 16, 16},
+        {pkrCardTextures[1], 16, 32, 16, 16},
+        {pkrCardTextures[1], 32, 32, 16, 16},
+        {pkrCardTextures[1], 48, 32, 16, 16},
+        {pkrCardTextures[1], 120, 0, 48, 56},
+        {pkrCardTextures[2], 0, 0, 48, 80},
+        {pkrCardTextures[2], 96, 0, 48, 80},
+        {pkrCardTextures[2], 48, 0, 48, 80},
+        {pkrCardTextures[2], 144, 0, 48, 80},
+        {pkrCardTextures[3], 0, 0, 64, 96},
+        {pkrCardTextures[1], 0, 48, 7, 15},
+    };
+    s32 x = card->w;
+    s32 y = card->valueC;
+    s32 plain;
+    s32 onlySecond, onlyThird, both, neither;
+    s32 label, frameLeft;
+    u32 frameRight;
+    s32 shaded;
+    f32 left, top;
+    pkrCardSprite_t sprite;
+
+    if ((u16)(x + 64) >= 545 || y < -96)
+        return;
+    if (y >= 273)
+        return;
+
+    if (card->valueD != 0) {
+        drawCmdCreateSprite(sprites[1].texture, layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, x, y);
+        return;
+    }
+
+    left = x;
+    top = y;
+    drawCmdCreateSprite(sprites[0].texture, layer, -1, 64.0f, 0.0f, 64.0f, 96.0f, left, top);
+    if (pkrState[0] != 3)
+        decorate = 0;
+    if (card->value != 0) {
+        s32 value = card->value;
+        s32 rank = card->valueB;
+        f32 u, v, width, height, markerX, mirroredX;
+        s32 texture;
+        if (rank < 11) {
+            const s32 *pips = pkrPipLayout[rank];
+            s32 index = value + 7;
+            if (card->valueAndRank == 0x10001) {
+                pips = pkrAcePipLayout;
+                index = 12;
+            }
+            if (rank > 0) {
+                s32 i = 0;
+                sprite = sprites[index];
+                do {
+                    s32 pip = *pips;
+                    const pkrPipPosition_t *pos = &pkrPipPositions[pip];
+                    if (pip != 0) {
+                        if (!pos->flipped) {
+                            drawCmdCreateSprite(sprite.texture, layer, -1, sprite.u, sprite.v,
+                                                sprite.width, sprite.height, x + pos->x, y + pos->y);
+                        } else {
+                            drawFreeAllPicturesProcB(sprite.texture, layer, -1U, 1, x + pos->x, y + pos->y,
+                                                    sprite.width, sprite.height, sprite.u, sprite.v);
+                        }
+                    }
+                    ++i;
+                    ++pips;
+                } while (i < card->valueB);
+                value = card->value;
+            }
+        } else {
+            sprite = sprites[value + 12];
+            drawCmdCreateSprite(sprite.texture, layer, -1, sprite.u, sprite.v + rank * 80 - 880,
+                                sprite.width, sprite.height, x + 8, y + 8);
+            value = card->value;
+        }
+
+        sprite = sprites[value + 1];
+        height = sprite.height;
+        width = sprite.width;
+        markerX = x - 1;
+        u = sprite.u;
+        v = sprite.v;
+        texture = sprite.texture;
+        drawCmdCreateSprite(texture, layer, -1, u, v, width, height, markerX, y + 17);
+        mirroredX = x + 57;
+        drawFreeAllPicturesProcB(texture, layer, -1U, 3, mirroredX, y + 71, width, height, u, v);
+
+        sprite = sprites[((card->value - 1) >> 1) + 6];
+        height = sprite.height;
+        width = sprite.width;
+        v = sprite.v;
+        texture = sprite.texture;
+        drawCmdCreateSprite(texture, layer, -1, sprite.u + card->valueB * 8 - 8, v, width, height, markerX, top);
+        drawFreeAllPicturesProcB(texture, layer, -1U, 3, mirroredX, y + 80,
+                                width, height, sprite.u + card->valueB * 8 - 8, v);
+
+        onlyThird = third & (second == 0);
+        plain = decorate == 0;
+        if (plain & onlyThird) {
+            pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+            frameLeft = 0x9B0000FF;
+            frameRight = 0x9BFF009C;
+            goto drawFrame;
+        }
+        onlySecond = (third == 0) & second;
+        both = third & second;
+        if (plain & onlySecond) {
+            pkrDrawCardFrame(layer, x, y, 0x66000000, 0x66000000, 0);
+            drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+            pkrDrawMark(layer, x, y);
+            return;
+        }
+        if (plain & both) {
+            pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+            frameLeft = 0x9B0000FF;
+            frameRight = 0x9BFF009C;
+            shaded = 1;
+            goto frameAndMark;
+        }
+        neither = (third | second) == 0;
+        if (decorate & neither) {
+            pkrDrawCardRows(layer, x, y, 0x3F23260E, 0x3F43481A);
+            pkrDrawCardFrame(layer, x, y, 0x192B35E5, 0x191FF2FF, 0);
+            pkrDrawCardFrame(layer, x, y, 0xC42B35E5, 0xC41FF2FF, 1);
+            pkrDrawCardLabel(pkrHeldTexture, layer, x, y);
+            return;
+        }
+        if (decorate & onlyThird) {
+            pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+            pkrDrawCardFrame(layer, x, y, 0x330000FF, 0x33FF009C, 0);
+            pkrDrawCardFrame(layer, x, y, 0xB22B35E5, 0xB21FF2FF, 1);
+            pkrDrawCardLabel(pkrScoreTexture, layer, x, y);
+            return;
+        }
+        if (decorate & onlySecond) {
+            pkrDrawCardRows(layer, x, y, 0x3F23260E, 0x3F43481A);
+            pkrDrawCardFrame(layer, x, y, 0x192B35E5, 0x191FF2FF, 0);
+            pkrDrawCardFrame(layer, x, y, 0xC42B35E5, 0xC41FF2FF, 1);
+            pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+            drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+            pkrDrawMark(layer, x, y);
+            label = pkrTextures[2];
+            goto finishLabel;
+        }
+        if (decorate & both) {
+            pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+            pkrDrawCardFrame(layer, x, y, 0x330000FF, 0x33FF009C, 0);
+            pkrDrawCardFrame(layer, x, y, 0xB22B35E5, 0xB21FF2FF, 1);
+            pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+            drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+            pkrDrawMark(layer, x, y);
+            label = pkrTextures[4];
+            goto finishLabel;
+        }
+        return;
+    }
+
+    sprite = sprites[17];
+    drawCmdCreateSprite(sprite.texture, layer, -1, sprite.u, sprite.v, sprite.width, sprite.height, left, top);
+    sprite = sprites[18];
+    drawCmdCreateSprite(sprite.texture, layer, -1, sprite.u + card->valueB * 7, sprite.v,
+                        sprite.width, sprite.height, x + 49, y + 66);
+
+    onlyThird = third & (second == 0);
+    plain = decorate == 0;
+    if (plain & onlyThird) {
+        pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+        frameLeft = 0x4C0000FF;
+        frameRight = 0x4CFF009C;
+        goto drawFrame;
+    }
+    onlySecond = (third == 0) & second;
+    if (plain & onlySecond) {
+        frameLeft = 0x99000000;
+        frameRight = 0x2D000000;
+        shaded = 0;
+        goto frameAndMark;
+    }
+    both = third & second;
+    if (plain & both) {
+        pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+        pkrDrawCardFrame(layer, x, y, 0x330000FF, 0x33FF009C, 1);
+        pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+        drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+        pkrDrawMark(layer, x, y);
+        return;
+    }
+    neither = (third | second) == 0;
+    if (decorate & neither) {
+        pkrDrawCardRows(layer, x, y, 0x3F23260E, 0x3F43481A);
+        pkrDrawCardFrame(layer, x, y, 0x192B35E5, 0x191FF2FF, 0);
+        pkrDrawCardFrame(layer, x, y, 0xC42B35E5, 0xC41FF2FF, 1);
+        pkrDrawCardLabel(pkrHeldTexture, layer, x, y);
+        return;
+    }
+    if (decorate & onlyThird) {
+        pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+        pkrDrawCardFrame(layer, x, y, 0x330000FF, 0x33FF009C, 0);
+        pkrDrawCardFrame(layer, x, y, 0xB22B35E5, 0xB21FF2FF, 1);
+        pkrDrawCardLabel(pkrScoreTexture, layer, x, y);
+        return;
+    }
+    if (decorate & onlySecond) {
+        pkrDrawCardRows(layer, x, y, 0x3F23260E, 0x3F43481A);
+        pkrDrawCardFrame(layer, x, y, 0x7F2B35E5, 0x7F1FF2FF, 1);
+        pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+        drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+        pkrDrawMark(layer, x, y);
+        label = pkrTextures[2];
+        goto finishLabel;
+    }
+    if (decorate & both) {
+        pkrDrawCardRows(layer, x, y, 0x3D23260E, 0x3D43481A);
+        pkrDrawCardFrame(layer, x, y, 0x4C0000FF, 0x4CFF009C, 1);
+        pkrDrawCardFrame(layer, x, y, 0x662B35E5, 0x661FF2FF, 1);
+        pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+        drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+        pkrDrawMark(layer, x, y);
+        label = pkrTextures[4];
+        goto finishLabel;
+    }
+    return;
+
+frameAndMark:
+    pkrDrawCardFrame(layer, x, y, frameLeft, frameRight, shaded);
+    pkrDrawCardFrame(layer, x, y, 0, 0, 0);
+    drawCmdCreateSprite(pkrTextures[3], layer, -1, 0.0f, 0.0f, 64.0f, 96.0f, left, top);
+    pkrDrawMark(layer, x, y);
+    return;
+
+drawFrame:
+    pkrDrawCardFrame(layer, x, y, frameLeft, frameRight, 1);
+    return;
+
+finishLabel:
+    pkrDrawCardLabel(label, layer, x, y);
+}
+#else
 INCLUDE_ASM(pkrDrawCard);
+#endif
+
 INCLUDE_ASM(pkrDraw);

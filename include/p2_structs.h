@@ -35946,8 +35946,13 @@ typedef struct sysPreviewMemberEquipWork_tag {
 } sysPreviewMemberEquipWork_t;  /* 0x8 */
 
 typedef struct pkrDrawCardWork_tag {
-    s16 value;  /* 10 */
-    s16 valueB;  /* 10 */
+    union {
+        struct {
+            s16 value;  /* 10 */
+            s16 valueB;  /* 10 */
+        };
+        u32 valueAndRank;
+    };
     u8 pad_4[0x2];
     s16 w;  /* 2 */
     u8 pad_8[0x2];
