@@ -2,7 +2,8 @@
 #include "battle/btlPreload.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
 #include "event/evtAtex.h"
 #include "event/evtModelList.h"
 #include "facility/fclVelvetRoom.h"
@@ -61,7 +62,7 @@ evtAtexNode_t *evtAtexFind(s16 id)
 INCLUDE_ASM(fldTodLoadAtex);
 
 #ifdef NON_MATCHING
-/* Instruction scheduling around size alignment and the two reservation tails (6 words differ). */
+/* 4 real diffs: heap count and entry block stores trade slots in both reservation tails */
 s32 evtAtexLoadDone(evtAtexLoadDoneWorkB_t *bnp, evtAtexLoadDoneWork_t *work)
 {
     s32 index = bnp->value - 1;
@@ -84,8 +85,9 @@ s32 evtAtexLoadDone(evtAtexLoadDoneWorkB_t *bnp, evtAtexLoadDoneWork_t *work)
     size = fileBnpGetEntrySize(index);
     storage = evtAtexListPtr;
     list = evtAtexList;
+    alignedSize = (u32)size + 3;
     first = storage->entries;
-    alignedSize = ((u32)size + 3) & ~3U;
+    alignedSize &= ~3U;
     entry = first;
     for (i = 0; i < 4; i++, entry++) {
         if (entry->flag == 0) {
