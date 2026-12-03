@@ -1936,6 +1936,20 @@ typedef struct utlState_tag {
 } utlState_t;  /* 0x8 */
 
 /* The quest editor state tables: their runners call update with no argument and return its result. */
+/* storeStepTable record: storeStart calls init, storeRunStartFuncs term, storeChangeStep leave then enter(previous step),
+   storeUpdate preUpdate, check and update. */
+typedef struct storeStep_tag {
+    s32 (*init)(void);
+    void (*term)(void);
+    void (*enter)(s32 prevStep);
+    void (*leave)(void);
+    void (*preUpdate)(void);
+    void (*update)(void);
+    void (*check)(void);
+    s32 flag;
+    s32 flagB;  /* 0: storeUpdate sets storePsnWork + 0x2030 */
+} storeStep_t;  /* 0x24 */
+
 typedef struct qstState_tag {
     s32 (*init)(void);
     s32 (*update)(void);
@@ -6833,6 +6847,8 @@ typedef struct criFsLoaderCoreCheckCrcWork_tag {
     u8 valueUnused[0x3];
 } criFsLoaderCoreCheckCrcWork_t;  /* 0x4 */
 
+typedef s32 (*criFsLoaderIoFn)(void *obj, struct criFsLoaderCore_tag *core, s32 event, s32 path, s64 offset, s32 size);
+
 typedef struct criFsLoaderCore_tag {
     u8 pad_0[0x4];
     s32 fileHandle;  /* 2 */
@@ -6860,7 +6876,9 @@ typedef struct criFsLoaderCore_tag {
     u8 valueM;  /* 4 */
     u8 compressed;  /* 6 */
     u8 openFlag;  /* 8 */
-    u8 pad_5b[0x9];
+    u8 pad_5b[0x1];
+    criFsLoaderIoFn ioCallback;  /* event 1/2 open, 4 read, 6 close */
+    void *ioCallbackObj;
     u8 ptrHUnused[0x10c];
 } criFsLoaderCore_t;  /* 0x170, merged 3 */
 
@@ -31663,7 +31681,6 @@ typedef struct criFsLoaderGetPriorityWork_tag criFsLoaderGetPriorityWork_t;
 typedef struct criFsLoaderSetPriorityWork_tag criFsLoaderSetPriorityWork_t;
 typedef struct criFsLoaderCoreLoadWorkB_tag criFsLoaderCoreLoadWorkB_t;
 typedef struct criFsLoaderSetPriorityWorkB_tag criFsLoaderSetPriorityWorkB_t;
-typedef struct criFsLoaderCreateWork_tag criFsLoaderCreateWork_t;
 typedef struct criFsLoaderDestroyWorkB_tag criFsLoaderDestroyWorkB_t;
 typedef struct criFsLoaderCoreLoadWork_tag criFsLoaderCoreLoadWork_t;
 typedef struct criWork8A75790P0_tag criWork8A75790P0_t;
@@ -32537,12 +32554,6 @@ struct criFsLoaderSetPriorityWorkB_tag {  /* cri param, 1 pairs, inferred from c
     u8 pad_0[0x90];
     criFsLoaderCoreLoadWorkB_t *ptr;
 };  /* 0x94 */
-
-struct criFsLoaderCreateWork_tag {  /* cri param, 1 pairs, inferred from code */
-    u8 pad_0[0x5c];
-    s32 value;  /* 1 */
-    s32 valueB;  /* 1 */
-};  /* 0x64 */
 
 #ifndef P2_EP
 

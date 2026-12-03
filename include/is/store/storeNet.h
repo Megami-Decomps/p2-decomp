@@ -147,6 +147,7 @@ extern struct productStruct adhocProduct;
 extern s32 netAdhocctlHandlerId;
 extern SceUID storeMsgPipe;
 extern SceUID storeThreadId;
+extern storeStep_t storeStepTable[16];
 extern s32 storeApctlHandlerId;
 extern s32 adhocTransferError;
 extern s32 adhocTransferChildId;
@@ -163,8 +164,6 @@ extern storePsnWork_t storePsnWork;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 adhocMsgWlanSwitchOff[96];
 extern u8 adhocMsgConnectFailed[80];
-extern u8 storeStepTable[4];
-extern u8 storeStartFuncTable[196];
 extern s32 storeCheckNetconfDoneValue;
 extern s32 storeNpSigninState;
 extern u8 D_08CB807C[8];

@@ -7999,7 +7999,7 @@ func	08a55f4c	storeChangeStep	reader	refs=storeHeldWork
 func	08a55fe4	storeGetPsnField2034	stub	refs=storePsnWork,ttlUpdateExtraWinSelect
 func	08a55ff0	storeSetPsnField2034	stub	refs=storePsnWork,storeCheckParentalControl
 func	08a55ffc	storeUpdate	reader	refs=storeReadPad,storeHeldWork,dbgStoreTestUpdate
-func	08a56108	storeRunStartFuncs	reader	refs=ttlUpdateStoreCheck,dbgStoreTestUpdate,storeStartFuncTable
+func	08a56108	storeRunStartFuncs	reader	refs=ttlUpdateStoreCheck,dbgStoreTestUpdate,storeStepTable
 func	08a5616c	storeStart	reader	refs=storeHeldWork,storeLoadNetModules,storeChangeStep
 func	08a56308	sysScreenShotUpdate	owner	
 func	08a56478	sysScreenShotUpdateSync	stub	refs=sysScreenShotUpdate,sceGuSync,sceGuDebugFlush
@@ -26585,8 +26585,6 @@ data	08cb7c5c	lit_SSetFilename_08cb7c5c	literal
 data	08cb7d5c	storeMsgPipe	reader	refs=storeInit
 data	08cb7d60	storeThreadId	reader	refs=storeInit
 data	08cb7d64	storeStepTable	reader	refs=storeChangeStep,storeUpdate,storeStart
-data	08cb7d68	storeStartFuncTable	reader	refs=storeStart
-data	08cb7e2c	storeStartFuncTableUnused	unused	prev=storeStartFuncTable
 data	08cb7fa4	storeApctlHandlerId	reader	refs=sceNetApctlDelHandler
 data	08cb7fa8	lit_SConnect_08cb7fa8	literal	
 data	08cb8074	storeCheckNetconfDoneValue	accessor	accessor=storeCheckNetconfDoneGetValue

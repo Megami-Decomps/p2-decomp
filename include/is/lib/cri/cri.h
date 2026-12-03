@@ -437,7 +437,7 @@ s32 criFsLoader_CreateSysMain(criFsLoaderDestroyWork_t **);
 s32 criFsLoader_CreateSysMainSet(criHnMgrAllocWorkB_t **criWork8A7B848);
 s32 criFsLoader_CreateSet(criHnMgrAllocWorkB_t **criWork8A7B848);
 s32 criFsLoader_Create(criFsLoaderDestroyWork_t **, s32);
-s32 criFsLoader_DestroyRun(s32 a1, s32 a2, s32 a3, s32 a4, s64 a5, s32 a6);
+s32 criFsLoader_DestroyRun(void *obj, criFsLoaderCore_t *core, s32 event, s32 path, s64 offset, s32 size);
 s32 criFsLoader_Destroy(criFsLoaderDestroyWork_t *);
 void criFsLoader_WaitStop(criFsLoaderDestroyWork_t *a1);
 s32 criFsLoader_WaitIdle(criFsLoaderDestroyWork_t *);
@@ -486,7 +486,7 @@ s32 criFsLoader_SetPriorityProcB(criFsLoaderSetPriorityWorkB_t *a1, char a2);
 s32 criFsLoaderCore_DestroySet(void);
 s32 criFsLoaderCore_DestroySetB(void);
 void criFsLoaderCore_DestroySetC(s32 a1);
-void criFsLoader_CreateSetB(criFsLoaderCreateWork_t *a1, s32 a2, s32 a3);
+void criFsLoader_CreateSetB(criFsLoaderCore_t *core, criFsLoaderIoFn func, void *obj);
 u32 *criFsLoader_CreateInit(s32 *a1);
 void criFsLoaderCore_Destroy(criFsLoaderCore_t *criWork8A75AC4);
 s32 criFsLoader_StartLoadGetB(criFsBinderExecuteCpkBindWorkF_t *a1);
@@ -794,7 +794,7 @@ extern SceUID crifsioutil_PowerCallbackId;
 extern SceUID crifsioutil_MsCallbackId;
 extern u32 criLd3BitTable[33];
 extern u32 criUtfTypeSizes[13];
-extern s32 (*D_08D37A44)(s32 a1, s32 a2, s32 a3, s32 a4, s64 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
+extern s32 (*D_08D37A44)(s32 obj, s32 a2, s32 code, s32 a4, s32 a5, s64 a6, s64 size, s32 a8, s64 offset, s32 a10, s32 a11);
 extern void (*D_08D37F20)(s32 a1, s32 a2, s32 a3, s32 a4);
 
 /* no IDA type: inferred from the load and store widths in the asm */
