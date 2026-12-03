@@ -72,8 +72,8 @@ s32 menuWinMapRestore(void);
 s32 menuWinUpdateMap(void);
 void fldStartEditPos(void);
 void fldLeaveMap(s32);
-void qstTriggerPosExit(s32 a1, s32 a2);
-void fldDebugWarp(s32 a1, s32 a2);
+void qstTriggerPosExit(void);
+void fldDebugWarp(s32 a1);
 void evtPlaceNameStartOut(void);
 void evtPlaceNameStartOutProc(void);
 void menuPlaceNameSetMode(s32 a1);
@@ -139,9 +139,14 @@ typedef struct fldTriggerWork_tag {
     s32 (*fldLeaveMapFunc)(void);
     u8 pad_5c[4];
     s32 fldMapId;
-    s16 x;
-    s16 y;
-    s16 z;
+    union {
+        struct {
+            s16 x;
+            s16 y;
+            s16 z;
+        };
+        s32 positionWords[2];  /* qstEditPos coordinate payload */
+    };
 } fldTriggerWork_t;
 
 extern fldTriggerWork_t fldTriggerWork;

@@ -1,15 +1,18 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
+#include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
@@ -18,6 +21,7 @@
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
@@ -452,7 +456,338 @@ INCLUDE_ASM(menuStartPlaceNameMove);
 INCLUDE_ASM(fldStepFloor);
 INCLUDE_ASM(fldDrawFloorLabel);
 INCLUDE_ASM(qstTriggerPosLoadRoom);
+
+#ifdef NON_MATCHING
+/* switch and text literal data, branch scheduling and regalloc (687 words differ; 10 words longer) */
+s32 fldDebugPosSelect(void)
+{
+    fldGetFloorInfoWork_t *map = cmbGetMapWork();
+    u16 *cellAttrs = map->cellAttrs;
+    s32 index = (u16)menuWinModes.cursorX + (u16)menuWinModes.cursorY * map->width;
+    u16 attr = cellAttrs[index];
+    s32 kind;
+    s32 tile;
+    s32 attrType;
+    s32 findPlace;
+    s32 skipExit;
+    s32 skipSound;
+    cmbExit_t *exit;
+    s32 mode;
+    s32 region = (attr >> 13) & 3;
+
+    if (region == 0) {
+        switch (attr & 0xfff) {
+        case 1:
+        case 2:
+            kind = 3;
+            break;
+        case 3:
+        case 4:
+            kind = 9;
+            break;
+        case 5:
+            kind = 4;
+            break;
+        case 6:
+            kind = 15;
+            break;
+        default:
+            kind = -1;
+            break;
+        }
+    } else if (region == 1) {
+        switch (attr & 0x1c00) {
+        case 0x400:
+            kind = 12;
+            break;
+        case 0x800:
+            kind = 1;
+            break;
+        case 0xc00:
+            kind = 11;
+            break;
+        case 0x1000:
+            kind = 13;
+            break;
+        case 0x1400:
+            kind = 10;
+            break;
+        case 0x1800:
+            kind = 16;
+            break;
+        default:
+            kind = -1;
+            break;
+        }
+    } else if (region == 2) {
+        kind = 6;
+        if ((attr & 0x1800) != 0x800) {
+            kind = -1;
+        }
+    } else {
+        kind = -1;
+    }
+    tile = map->cellTiles[index] & 0x3f;
+    attrType = attr & 0x7800;
+    findPlace = fldTriggerWork.fldDebugPosSelectFlagC;
+    skipExit = fldTriggerWork.fldDebugPosSelectFlagD;
+    skipSound = fldTriggerWork.fldFreeStaListEnd;
+    fldTriggerWork.fldDebugPosSelectFlagC = 0;
+    fldTriggerWork.fldDebugPosSelectFlagD = 0;
+    fldTriggerWork.fldFreeStaListEnd = 0;
+    btlUpdatePadKeyState();
+
+    if (attrType == 0x4800) {
+        exit = &FLD_EXITS_FROM_LINK(map->rec->cmbExit)[attr & 0x1ff];
+        if (exit->kind != 0) {
+            exit = NULL;
+        }
+    } else {
+        exit = NULL;
+    }
+    if ((attr & 0x7c00) == 0x2800) {
+        exit = &FLD_EXITS_FROM_LINK(map->rec->cmbExit)[attr & 0x3ff];
+    }
+
+    if (sysPadCheckTrigger(0x2000) && fldTriggerWork.fldDebugPosSelectValueC != 0) {
+        if (attr == 0x8000 || qstGetDebugWarpPosRun() != 0) {
+            mode = fldTriggerWork.mode;
+            if (mode == 0) {
+                goto reject;
+            }
+        } else {
+            mode = fldTriggerWork.mode;
+            if (mode == 0) {
+                s32 roomKind;
+                s32 roomTile;
+                if (exit != NULL) {
+                    u8 floor;
+                    sndPlaySe(0, 0);
+                    floor = (u8)exit->floor;
+                    fldLocation.floor = floor;
+                    menuWinModes.cursorY = (s16)exit->z;
+                    menuWinModes.cursorX = (s16)exit->x;
+                    map->request = floor;
+                    fldGetFloorInfo(map, floor);
+                    fldFindFloorEntry();
+                    fldChangeFloor(0);
+                    fldBuildVisitGrid();
+                    goto move;
+                }
+                roomKind = kind == 6;
+                roomTile = tile == 0x3d;
+                if (!roomKind && !roomTile) {
+                    if (fldTriggerWork.fldDebugPosSelectValueD != 0) {
+                        goto reject;
+                    }
+                    sndPlaySe(0, 0);
+                    fldDebugWarp(findPlace);
+                    if (findPlace != 0 && qstFindPlaceAtCursor() >= 0) {
+                        fldMapReady = 1;
+                        goto savePosition;
+                    }
+                    goto move;
+                }
+                if (fldTriggerWork.fldDebugPosSelectValueD == 0) {
+                    s32 room;
+                    if (fldTriggerWork.fldNpcPlaceMode != 0) {
+                        if (kind == 1 || roomKind || kind == 7 || roomTile) {
+                            goto reject;
+                        }
+                    }
+                    sndPlaySe(0, 0);
+                    room = 0;
+                    if (attrType == 0x4800) {
+                        room = (attr & 0x3f) - 0x38;
+                        if (room < 0) {
+                            room = 0;
+                        }
+                    }
+                    qstTriggerPosLoadRoom(findPlace, room);
+                    if (findPlace != 0 && qstFindPlaceInRoom() >= 0) {
+                        fldMapReady = 2;
+                        goto savePosition;
+                    }
+                    goto move;
+                }
+                if (qstGetDebugWarpPosRun() == 0) {
+                    s32 room;
+                    fldMapReady = 1;
+                    room = fldGetCellRoom(fldLocation.floor, menuWinModes.cursorX, menuWinModes.cursorY) - 1;
+                    qstEditPos[6] = room;
+                    qstEditPos[6] = room + mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+                    return 0;
+                }
+                goto reject;
+            }
+        }
+        if (mode == 1 || mode == 2) {
+            fldMapReady = mode;
+            if (skipSound == 0) {
+                sndPlaySe(0, 0);
+            }
+            goto savePosition;
+        }
+        goto move;
+    }
+
+    if (!skipExit && sysPadCheckTrigger(0x4000) && (u32)(fldTriggerWork.mode - 1) < 2) {
+        sndPlaySe(0, 1);
+        qstTriggerPosExit();
+        goto move;
+    }
+    if (sysPadCheckTrigger(0x4000) && fldTriggerWork.mode == 0) {
+        sndPlaySe(0, 1);
+        fldMapReady = 0;
+        return 0;
+    }
+    if (sysPadCheckTrigger(0x8000) && fldTriggerWork.fldMapEntered == 0) {
+        switch (fldTriggerWork.mode) {
+        case 0:
+            if (attr == 0x8000 || kind == 1 || kind == 7 || exit != NULL) {
+                goto reject;
+            }
+            if (kind == 6 || tile == 0x3d) {
+                sndPlaySe(0, 0x100);
+                qstTriggerPosLoadRoom(0, 0);
+            } else {
+                sndPlaySe(0, 0x100);
+                fldDebugWarp(0);
+            }
+            break;
+        case 1: {
+            fldFloorState_t *state;
+            sndPlaySe(0, 0x100);
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            fldTriggerWork.mode = 0;
+            fldSaveFloorState();
+            state = sysGetModeFieldIndex();
+            menuWinModes.cursorX = state->x;
+            menuWinModes.cursorY = (s8)state->y;
+            drawFadeInBlack(16);
+            drawFadeWait();
+            break;
+        }
+        case 2:
+            sndPlaySe(0, 0x100);
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            mapFreeAll();
+            fldRestoreTexPages();
+            fldTriggerWork.mode = 0;
+            drawFadeInBlack(16);
+            drawFadeWait();
+            break;
+        }
+    }
+    goto move;
+
+reject:
+    sndPlaySe(0, 4);
+move:
+    mode = fldTriggerWork.mode;
+    if (mode == 0) {
+        s32 oldX;
+        s32 oldY;
+        s32 moved;
+        map = cmbGetMapWork();
+        fldSaveFloorState();
+        oldX = menuWinModes.cursorX;
+        oldY = menuWinModes.cursorY;
+        if (sysPadGetRepeatBits(0x10)) {
+            if (--menuWinModes.cursorY < 0) {
+                menuWinModes.cursorY = 0;
+                goto movedCursor;
+            }
+        } else if (sysPadGetRepeatBits(0x40)) {
+            if (++menuWinModes.cursorY >= map->height) {
+                menuWinModes.cursorY = map->height - 1;
+                goto movedCursor;
+            }
+        } else if (sysPadGetRepeatBits(0x80)) {
+            if (--menuWinModes.cursorX < 0) {
+                menuWinModes.cursorX = 0;
+                goto movedCursor;
+            }
+        } else if (sysPadGetRepeatBits(0x20)) {
+            if (++menuWinModes.cursorX >= map->width) {
+                menuWinModes.cursorX = map->width - 1;
+                goto movedCursor;
+            }
+        }
+        fldSelectFloorInput();
+    movedCursor:
+        moved = oldX != menuWinModes.cursorX || oldY != menuWinModes.cursorY;
+        attr = cellAttrs[(u16)menuWinModes.cursorX + (u16)menuWinModes.cursorY * map->width];
+        if ((attr & 0x7800) == 0x4800) {
+            exit = &FLD_EXITS_FROM_LINK(map->rec->cmbExit)[attr & 0x1ff];
+            if (exit->kind == 0) {
+                char *name = fldDebugPosSelectCalc((s16)exit->map, (s16)exit->floor);
+                if (name != NULL) {
+                    char suffix[8] = "\x01\x56\x05\xda\x0d\xee\xff\xff";
+                    s32 width = fontGetStrWidth(name, -1, 0x20);
+                    s32 left = 240 - (width + 24) / 2;
+                    s16 textX = left;
+                    fontDrawStr(name, textX + 12, 104, 14, 14, 122, 0xffe6e6e6, -1, 0x20);
+                    fontDrawStr(suffix, textX + width + 12, 104, 14, 14, 122, 0xffe6e6e6, -1, 0x20);
+                    mmpDrawNameFrame(124, left, 101, width + 66, 21, 100);
+                }
+            }
+        }
+        if (moved) {
+            sndPlaySe(0, 2);
+        }
+    } else if (mode == 1) {
+        s8 oldX;
+        s8 oldY;
+        fldDebugWarpX = fldInitPlayerValueB.camOffset[0];
+        fldDebugWarpY = fldInitPlayerValueB.camOffset[1];
+        fldDebugWarpZ = fldInitPlayerValueB.camOffset[2];
+        oldX = fldLocation.x;
+        oldY = fldLocation.y;
+        fldUpdateTurnInput();
+        fldUpdatePlayerTurn();
+        fldUpdatePlayerTile(1);
+        cmbUpdatePlayerSpr(0);
+        fldDrawObjPrimsNop();
+        if (oldX != fldLocation.x || oldY != fldLocation.y) {
+            sndPlaySe(0, 2);
+        }
+    } else if (mode == 2) {
+        s16 oldX = fldTriggerWork.x;
+        s16 oldZ = fldTriggerWork.z;
+        fldDebugMoveCursor();
+        if (oldX != fldTriggerWork.x || oldZ != fldTriggerWork.z) {
+            sndPlaySe(0, 2);
+        }
+    }
+    return 1;
+
+savePosition:
+    if (fldTriggerWork.mode == 1) {
+        menuWinModes.cursorY = fldLocation.y;
+        menuWinModes.cursorX = fldLocation.x;
+    }
+    qstEditPos[1] = fldLocation.map;
+    qstEditPos[2] = fldLocation.floor;
+    qstEditPos[3] = menuWinModes.cursorX;
+    qstEditPos[4] = menuWinModes.cursorY;
+    qstEditPos[5] = fldLocation.dir;
+    qstEditPos[0] = 0;
+    if (fldMapReady == 2) {
+        qstEditPos[0] = 1;
+        qstEditPos[6] = fldTriggerWork.fldMapId;
+        qstEditPos[7] = fldTriggerWork.positionWords[0];
+        qstEditPos[8] = fldTriggerWork.positionWords[1];
+        qstEditPos[9] = 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(fldDebugPosSelect);
+#endif
+
 INCLUDE_ASM(fldGetMapTileKind);
 INCLUDE_ASM(menuDrawAutoMapCells);
 
