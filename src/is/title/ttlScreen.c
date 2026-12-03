@@ -391,7 +391,7 @@ INCLUDE_DATA(lit_Fm128_08c119a8);
 INCLUDE_DATA(lit_F135_08c119ac);
 
 #ifdef NON_MATCHING
-/* 43 of 57 words differ: nonmatch 43: two ifs (<= 0 sets flag, > 0 updates) matches the asm shape; angle kept in a local; f0/f1 and f20 register choice differs */
+/* 36 real diffs: reloading the angle after the interval call matches the test registers, but GCC folds the two step multiplications into its literal loads and shifts the remaining schedule */
 void ttlUpdateFlash(void)
 {
     f32 step;
@@ -403,12 +403,11 @@ void ttlUpdateFlash(void)
         ttlWork->flag = 0;
     }
     if (cur > 0.0f) {
+        step = 1.0f;
         if (sysGetFrameInterval()) {
             step = 2.0f;
-        } else {
-            step = 1.0f;
         }
-        angle = cur + step * -11.25f;
+        angle = ttlWork->flashAngle + step * -11.25f;
         rad = angle * 0.017453199f;
         ttlWork->flashAngle = angle;
         ttlWork->flashX = cosf(rad) * 128.0f + 289.0f;
