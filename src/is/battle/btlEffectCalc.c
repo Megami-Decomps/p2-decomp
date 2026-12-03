@@ -25,12 +25,25 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 typedef union {
     MATRIX matrix;
     s32 basis[5];
 } btlEffectFT4Matrix_t;
+static inline void btlResetEffectTransform(s32 *basis, s32 *offDiagonal, s32 *translation)
+{
+    basis[0] = 4096;
+    basis[1] = 0;
+    basis[2] = 4096;
+    *offDiagonal = 0;
+    basis[4] = 4096;
+    translation[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+}
+
 static inline __attribute__((always_inline)) s32 btlTransformFT4Vertex(
     SVECTOR *vertex, s32 mode, MATRIX *transform, btlEffectFT4Matrix_t *translate, MATRIX *result)
 {
@@ -791,11 +804,8 @@ INCLUDE_ASM(btlSetCmdWindowCursorNopCRun);
 INCLUDE_ASM(btlResultDrawTimeCalc);
 INCLUDE_ASM(btlResultDrawTime);
 
-#ifdef NON_MATCHING
-/* 27 of 59 words differ: retest */
 void btlInitEffectTable(fclSummonEffectMdlTable_t *table, s32 objCount, s32 dataCount)
 {
-    btlEffectNodeMatrix_t *node;
     s32 i;
 
     btlEffectTable = table;
@@ -806,34 +816,22 @@ void btlInitEffectTable(fclSummonEffectMdlTable_t *table, s32 objCount, s32 data
         table->objs[i].flagsB = 0;
     }
     for (i = 0; i < dataCount; i++) {
-        node = &table->nodeMatrices[i];
+        btlEffectNodeMatrix_t *node = &table->nodeMatrices[i];
+        s32 *flags = &node->flags;
+        *flags = 0;
         node->bufIndex = -1;
-        node->flags = 0;
         node->value = -1;
     }
+    {
+        s32 *effectTranslation = table->effectTransform.translation;
+        s32 *baseTranslation = table->baseTransform.translation;
+        table->value = 0;
+        btlResetEffectTransform(table->effectTransform.basis, &table->valueE, effectTranslation);
+        table->flags = 4096;
+        btlResetEffectTransform(table->baseTransform.basis, &table->valueI, baseTranslation);
+    }
     btlInitEffectTablePtrB = 4096;
-    table->valueK = 0;
-    table->valueL = 0;
-    table->valueJ = 0;
-    table->scaleF = 4096;
-    table->valueI = 0;
-    table->scaleE = 4096;
-    table->valueH = 0;
-    table->baseMatrix = 4096;
-    table->flags = 4096;
-    table->resultBuf = 0;
-    table->valueG = 0;
-    table->value = 0;
-    table->valueF = 0;
-    table->scaleC = 4096;
-    table->valueE = 0;
-    table->scale = 4096;
-    table->matrixWords = 0;
-    table->matrix = 4096;
 }
-#else
-INCLUDE_ASM(btlInitEffectTable);
-#endif
 
 btlInitEffectTableWork_t *btlGetEffectRec(s16 index)
 {

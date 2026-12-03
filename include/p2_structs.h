@@ -3587,6 +3587,14 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
     s32 effectNodeMatricesValueI;  /* 4 */
 } btlEffectNodeMatrix_t;  /* 0xa8 */
 
+typedef union btlEffectTableMatrix_tag {
+    MATRIX transform;
+    struct {
+        s32 basis[5];
+        s32 translation[3];
+    };
+} btlEffectTableMatrix_t;
+
 typedef struct fclSummonEffectMdlTable_tag {  /* IS ptr 8cf63ec / 8d86020 */
     s16 flags;  /* 4 */
     u16 value;  /* 2 */
@@ -3594,22 +3602,32 @@ typedef struct fclSummonEffectMdlTable_tag {  /* IS ptr 8cf63ec / 8d86020 */
     s16 dataCount;  /* 44 */
     s32 valueB;  /* 7 */
     s32 valueC;  /* 2 */
-    s32 matrix;  /* 6 */
-    s32 matrixWords;  /* 6 */
-    s32 scale;  /* 6 */
-    s32 valueE;  /* 6 */
-    s32 scaleC;  /* 6 */
-    s32 valueF;  /* 6 */
-    s32 resultBuf;  /* 6 */
-    s32 valueG;  /* 6 */
-    s32 baseMatrix;  /* 6 */
-    s32 valueH;  /* 6 */
-    s32 scaleE;  /* 6 */
-    s32 valueI;  /* 6 */
-    s32 scaleF;  /* 6 */
-    s32 valueJ;  /* 6 */
-    s32 valueK;  /* 6 */
-    s32 valueL;  /* 6 */
+    union {
+        btlEffectTableMatrix_t effectTransform;
+        struct {
+            s32 matrix;  /* 6 */
+            s32 matrixWords;  /* 6 */
+            s32 scale;  /* 6 */
+            s32 valueE;  /* 6 */
+            s32 scaleC;  /* 6 */
+            s32 valueF;  /* 6 */
+            s32 resultBuf;  /* 6 */
+            s32 valueG;  /* 6 */
+        };
+    };
+    union {
+        btlEffectTableMatrix_t baseTransform;
+        struct {
+            s32 baseMatrix;  /* 6 */
+            s32 valueH;  /* 6 */
+            s32 scaleE;  /* 6 */
+            s32 valueI;  /* 6 */
+            s32 scaleF;  /* 6 */
+            s32 valueJ;  /* 6 */
+            s32 valueK;  /* 6 */
+            s32 valueL;  /* 6 */
+        };
+    };
     btlEffectNodeMatrix_t *nodeMatrices;  /* 1882 */
     btlInitEffectTableWork_t objs[1];
 } fclSummonEffectMdlTable_t;  /* 0xa8, merged 3 */
