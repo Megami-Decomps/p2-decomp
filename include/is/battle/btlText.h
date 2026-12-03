@@ -13,7 +13,7 @@ u8 *btlGetDemonSeTable(void);
 void btlGetSeIdIndex(s16 flags);
 s32 btlGetSeId(s16 flags);
 s32 btlGetDemonSe(s16 flags, s32 a2);
-u8 *btlGetDemonSeSet(s16, s32, u8);
+void btlGetDemonSeSet(s16, s32, u8);
 s32 btlGetDemonSeGet(s16 a1, s32 a2);
 void btlGetDemonSeSetB(s16, s32, u8);
 s32 btlGetDemonSeSetC(s16, s32, btlGetDemonSeWork_t *);

@@ -24,16 +24,10 @@ s32 btlGetDemonSe(s16 flags, s32 a2)
     return btlDemonSeTable[40 * (flags & 0x1FF) + 416 + 2 * a2];
 }
 
-#ifdef NON_MATCHING
-/* 2 of 11 words differ: nonmatch 2: sll a0 scheduled after lui instead of after addiu; tried grouped index (x*20+a2)*2, pointer local (worse); likely needs a struct type for btlDemonSeTable (u8[10912] in btlCamera.h, 40-byte rows of u8 pairs at +0x1A0) */
-u8 *btlGetDemonSeSet(s16 a1, s32 a2, u8 a3)
+void btlGetDemonSeSet(s16 flags, s32 index, u8 value)
 {
-    btlDemonSeTable[40 * (a1 & 0x1FF) + 416 + 2 * a2] = a3;
-    return btlDemonSeTable;
+    btlDemonSeTable[40 * (flags & 0x1FF) + 416 + 2 * index] = value;
 }
-#else
-INCLUDE_ASM(btlGetDemonSeSet);
-#endif
 
 s32 btlGetDemonSeGet(s16 a1, s32 a2)
 {
