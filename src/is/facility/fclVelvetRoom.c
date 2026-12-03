@@ -618,19 +618,19 @@ void casCounterDraw(void)
         u32 color;
 
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
                 shopDrawOneTimeListValueB[0] = 0;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
     if (casPrizeShown) {
@@ -1743,19 +1743,19 @@ void fclSummonDraw(void)
     if (fclSummonPanelFlags & 0x4000) {
         u32 color;
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
                 shopDrawOneTimeListValueB[0] = 0;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
     if ((u32)(fclSummonNextState - 5) < 3) {
@@ -3336,19 +3336,19 @@ void fclPersonaStockDraw(void)
         u32 color;
 
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
                 shopDrawOneTimeListValueB[0] = 0;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
 
@@ -3721,22 +3721,22 @@ void fclCardPaintDraw(void)
     if (fclCardPaintPanelFlags & 4) {
         u32 color;
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
-                color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
+                color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
                 shopDrawOneTimeListValueB[0] = 0;
                 menuDrawRect(0x1c, 0, 0, 480, 272, color, color, color, color);
                 goto drawPanels;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1c, 0, 0, 480, 272, color, color, color, color);
     }
 
@@ -3887,22 +3887,22 @@ void fclPersonaMutateDraw(void)
     if (fclMutatePanelFlags & 0x80) {
         u32 color;
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
-                color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
+                color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
                 shopDrawOneTimeListValueB[0] = 0;
                 menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
                 goto drawList;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
 

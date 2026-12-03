@@ -86,19 +86,19 @@ void shopDrawSell(void)
         s32 color;
 
         if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
                 shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
         } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
                 shopDrawOneTimeListValueB[0] = 0;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
 

@@ -8,18 +8,17 @@
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
-#include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
+#include "facility/fclVelvetRoom.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopBuy.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
-#include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
@@ -27,7 +26,7 @@ INCLUDE_ASM(shopClearSellMenuTexts);
 INCLUDE_ASM(shopGetEquipStatDelta);
 
 #ifdef NON_MATCHING
-/* float/initializer pools, block layout and regalloc (1083 words differ; 3 words longer) */
+/* 949 real diffs: branch layout and register allocation; initializer and float pools also differ */
 void shopDrawBuy(void)
 {
     if (shopBuyState == 2 || shopBuyState == 0 || shopBuyState == 1) {
@@ -36,20 +35,21 @@ void shopDrawBuy(void)
     }
     if (shopBuyFlags & 4) {
         s32 color;
-        if (shopDrawOneTimeListValueB[0] < 0) {
-            shopDrawOneTimeListCountB -= 15;
-            if (shopDrawOneTimeListCountB < 0) {
-                shopDrawOneTimeListValueB[0] = 0;
-                shopDrawOneTimeListCountB = 0;
+        s32 direction = shopDrawOneTimeListCountB.values[0];
+        if (direction < 0) {
+            shopDrawOneTimeListCountB.count -= 15;
+            if (shopDrawOneTimeListCountB.count < 0) {
+                shopDrawOneTimeListCountB.values[0] = 0;
+                shopDrawOneTimeListCountB.count = 0;
             }
-        } else if (shopDrawOneTimeListValueB[0] > 0) {
-            shopDrawOneTimeListCountB += 15;
-            if (shopDrawOneTimeListCountB > 128) {
-                shopDrawOneTimeListCountB = 128;
-                shopDrawOneTimeListValueB[0] = 0;
+        } else if (direction > 0) {
+            shopDrawOneTimeListCountB.count += 15;
+            if (shopDrawOneTimeListCountB.count > 128) {
+                shopDrawOneTimeListCountB.count = 128;
+                shopDrawOneTimeListCountB.values[0] = 0;
             }
         }
-        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        color = (u32)(u8)shopDrawOneTimeListCountB.count << 24;
         menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
     }
     if (shopBuyListMove.visible) {
@@ -111,13 +111,11 @@ void shopDrawBuy(void)
         if (count >= 7) {
             s32 step = 0x280000 / (count - 6);
             s32 offset = (step * (shopBuyListMove.top - 1)) >> 16;
-            s16 scrollY;
             if (shopBuyListMove.top + shopBuyListMove.cursor < count) {
-                scrollY = y + offset + 20;
+                menuDrawRect(0x3B, x + 462, y + offset + 20, 2, 63, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
             } else {
-                scrollY = y + 60;
+                menuDrawRect(0x3B, x + 462, y + 60, 2, 63, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
             }
-            menuDrawRect(0x3B, x + 462, scrollY, 2, 63, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
         } else {
             menuDrawRect(0x3B, x + 462, listY, 2, 103, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB, 0xFF1E2DEB);
         }
@@ -273,27 +271,40 @@ void shopDrawBuy(void)
         deltaIcon[1] = shopGetEquipStatDeltaValueB[1];
         deltaIcon[2] = shopGetEquipStatDeltaValueB[2];
         if (shopBuyOpen && (shopBuyFlags & 2) && !shopCheckNotEquip(item) && shopEquipMembers.memberCount != 0) {
-            i = 0;
-            do {
-                u32 x, before, after, y;
-                s32 delta;
+            u32 x, before, after, y;
+            s32 delta;
+            s32 color;
+            s32 betterColor = previewColor[1];
+            s32 sameColor = previewColor[0];
 
+            i = 0;
+            goto readMember;
+        drawDelta:
+            if (__builtin_expect((u32)delta < 5, 1)) {
+                menuDrawAmount(before, 0x1C, x + 36, y + 24, -1);
+                color = previewColor[delta];
+                menuDrawAmount(after, 0x1C, x + 76, y + 24, color);
+                drawCmdCreateSprite(0x2D, 0x1C, color, deltaIcon[delta - 2] * 8, 0.0f, 8.0f, 12.0f, (s32)(x + 36), (s32)(y + 24));
+            }
+        nextMember:
+            if (++i < shopEquipMembers.memberCount) {
+            readMember:
                 menuGetPartyStatusPos(i, &x, &y);
                 delta = shopGetEquipStatDelta(i, item, &before, &after);
-                if (delta == 1) {
-                    fontDrawEventStr(evtMesGetEntry(&shopMesTable, 12), x + 18, y + 22, 14, 14, 0x1C, previewColor[1], 0x1103, 3);
-                } else if (delta == 0) {
-                    fontDrawEventStr(evtMesGetEntry(&shopMesTable, 13), x + 12, y + 22, 14, 14, 0x1C, previewColor[0], 0x1103, 4);
-                } else if ((u32)delta < 5) {
-                    s32 color;
-                    menuDrawAmount(before, 0x1C, x + 36, y + 24, -1);
-                    color = previewColor[delta];
-                    menuDrawAmount(after, 0x1C, x + 76, y + 24, color);
-                    drawCmdCreateSprite(0x2D, 0x1C, color, deltaIcon[delta - 2] * 8, 0.0f, 8.0f, 12.0f, (s32)(x + 36), (s32)(y + 24));
-                }
-            } while (++i < shopEquipMembers.memberCount);
+                if (delta == 1)
+                    goto drawBetter;
+                if (__builtin_expect(delta != 0, 1))
+                    goto drawDelta;
+                fontDrawEventStr(evtMesGetEntry(&shopMesTable, 13), x + 12, y + 22, 14, 14, 0x1C, sameColor, 0x1103, 4);
+                goto nextMember;
+            }
+            goto previewsDone;
+        drawBetter:
+            fontDrawEventStr(evtMesGetEntry(&shopMesTable, 12), x + 18, y + 22, 14, 14, 0x1C, betterColor, 0x1103, 3);
+            goto nextMember;
         }
     }
+previewsDone:
     menuDrawFacilityPartyStatus();
 }
 #else

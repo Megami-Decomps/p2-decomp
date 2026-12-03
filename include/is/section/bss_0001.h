@@ -792,7 +792,10 @@ extern s32 cmbBankLoadId;
 extern f32 evtCameraYawDeg;
 extern s32 fldPictureDrawMode;
 extern u8 D_08E9D55C[4];
-extern s32 shopDrawOneTimeListCountB;
+extern struct shopDrawOneTimeListWork_tag {
+    s32 count;
+    s32 values[9];
+} shopDrawOneTimeListCountB;
 extern s32 shopDrawOneTimeListValueB[9];
 extern s32 shopOneTimeListParam;
 extern s32 shopBuyListParam;
