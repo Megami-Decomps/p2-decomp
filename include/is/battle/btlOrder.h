@@ -91,7 +91,7 @@ s32 PCinit(void);
 s32 btlGetScratchBufRet0(void);
 void SetTile(void *p);
 void btlGetScratchBufNopE(void);
-void btlGetScratchBufNopESet(eflwBranchFuncTableWork_t *a1, s32 a2);
+void btlGetScratchBufNopESet(void *prim, s32 a2);
 s32 sndFadePreRetProc(s32 a1, s32 a2);
 s32 sndFadePreRet0(void);
 void sndFade(s32 a1, s32 a2, s32 a3);

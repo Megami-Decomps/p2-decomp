@@ -5312,15 +5312,25 @@ typedef struct efcInitWorkPoolWorkB_tag {  /* record of btlWork8CFB84C.field_1c 
     s16 valueJ;  /* 10 */
     s16 valueK;  /* 12 */
     s16 valueL;  /* 10 */
-    s32 bufB;  /* 26 */
-    s32 valueM;  /* 34 */
-    struct efcInitWorkPoolWorkB_tag *bufC;  /* 14 */
+    union {
+        struct {
+            s32 bufB;  /* 26 */
+            s32 valueM;  /* 34 */
+        };
+        void *drawBuffers[2];
+    };
+    struct efcUpdateSlotsWorkC_tag *bufC;  /* 14 */
     u8 bufCUnused[0x18];
     s32 valueN;  /* 14 */
     s32 bufD;  /* 14 */
     u8 bufDUnused[0x1c];
-    u8 bufE;  /* 2 */
-    u8 pad_69[0x7];
+    union {
+        struct {
+            u8 bufE;  /* 2 */
+            u8 pad_69[0x7];
+        };
+        u8 stripEdges[8];  /* high/low nibbles index points on successive strips */
+    };
 } efcInitWorkPoolWorkB_t;  /* 0x70 */
 typedef struct efcInitWorkPoolWorkC_tag {  /* target of btlWork8CFB84C.field_28 / target of btlWork8CFB84C.field_28 */
     s32 next;  /* 6 */
@@ -5342,7 +5352,7 @@ typedef struct efcWorkPool_tag {  /* IS ptr 8cfb84c / 8d8ab38 */
     s32 bufSize;  /* 2 */
     s32 bufBase;  /* 2 */
     s32 bufCur;  /* 4 */
-    s32 (*alloc)(s32 *out, s32 size);
+    void (*alloc)(void *out, s32 size);  /* out points to a primitive pointer */
     s32 effectCount;  /* 16 */
     s32 count;  /* 2 */
     efcInitWorkPoolWorkB_t *effects;  /* 22 */
@@ -20634,7 +20644,10 @@ typedef struct fclSummonEffectDrawWork_tag {  /* 08ceec38 as used by 89f101c */
     s16 halfHeight;  /* 2 */
 } fclSummonEffectDrawWork_t;  /* 0x9c */
 typedef struct efcUpdateSlotsWorkC_tag {  /* efcUpdateSlotsWorkB_t.field_8 */
-    s32 value;  /* 6 */
+    union {
+        s32 value;  /* 6 */
+        struct efcUpdateSlotsWorkC_tag *next;
+    };
     s16 valueB;  /* 2 */
     s16 valueC;  /* 8 */
     u8 pad_8[0x10];
@@ -20644,12 +20657,32 @@ typedef struct efcUpdateSlotsWorkC_tag {  /* efcUpdateSlotsWorkB_t.field_8 */
     u8 pad_1b[0x1];
 } efcUpdateSlotsWorkC_t;  /* 0x1c */
 
+typedef union efcStripXY_tag {
+    s32 word;
+    struct { s16 x, y; };
+    u8 bytes[4];
+} efcStripXY_t;
+
+typedef union efcProjectedStrip_tag {
+    efcStripXY_t points[9];
+    struct {
+        efcStripXY_t stripPoints[8];
+        CVECTOR rgb;
+    };
+} efcProjectedStrip_t;  /* 0x24 */
+
 typedef struct efcUpdateSlotsWorkB_tag {  /* 08ceec38 as used by 8967734 */
     efcWorkPool_t *buf;  /* 12 */
     efcInitWorkPoolWorkB_t *ptr;  /* 46 */
     efcUpdateSlotsWorkC_t *ptrB;  /* 26 */
-    s32 value;  /* 5 */
-    struct efcUpdateSlotsWorkD_tag * ptrC;  /* 2 */
+    union {
+        s32 value;  /* 5 */
+        efcUpdateSlotsWorkC_t **stripTail;
+    };
+    union {
+        struct efcUpdateSlotsWorkD_tag *ptrC;  /* 2 */
+        MATRIX *drawMatrix;
+    };
     s32 scale;  /* 7 */
     s32 valueB;  /* 7 */
     s32 scaleB;  /* 7 */
@@ -20660,22 +20693,35 @@ typedef struct efcUpdateSlotsWorkB_tag {  /* 08ceec38 as used by 8967734 */
     s32 z;  /* 16 */
     s32 bufC;  /* 2 */
     u8 bufCUnused[0x1c];
-    s32 scaleD;  /* 1 */
-    s32 valueJ;  /* 1 */
-    s32 scaleE;  /* 1 */
-    s32 valueL;  /* 1 */
-    s32 scaleF;  /* 1 */
-    s32 valueN;  /* 1 */
-    s32 valueO;  /* 1 */
-    s32 valueP;  /* 1 */
+    union {
+        struct {
+            s32 scaleD;  /* 1 */
+            s32 valueJ;  /* 1 */
+            s32 scaleE;  /* 1 */
+            s32 valueL;  /* 1 */
+            s32 scaleF;  /* 1 */
+            s32 valueN;  /* 1 */
+            s32 valueO;  /* 1 */
+            s32 valueP;  /* 1 */
+        };
+        MATRIX stripMatrix;
+    };
     s16 scaleG;  /* 20 */
     s16 valueR;  /* 8 */
-    s32 valueS;  /* 1 */
+    union {
+        s32 valueS;  /* 1 */
+        void *drawBuffer;
+    };
     s32 bufD;  /* 3 */
-    s32 valueT;  /* 5 */
-    s32 valueU;  /* 4 */
-    s32 valueV;  /* 5 */
-    s32 valueW;  /* 4 */
+    union {
+        struct {
+            s32 valueT;  /* 5 */
+            s32 valueU;  /* 4 */
+            s32 valueV;  /* 5 */
+            s32 valueW;  /* 4 */
+        };
+        efcStripXY_t quadXY[4];
+    };
     u8 valueX;  /* 5 */
     u8 valueY;  /* 5 */
     u8 valueZ;  /* 5 */
@@ -20692,16 +20738,21 @@ typedef struct efcUpdateSlotsWorkB_tag {  /* 08ceec38 as used by 8967734 */
     u8 valueBH;  /* 3 */
     u8 valueBI;  /* 3 */
     u8 pad_9f[0x1];
-    s32 bufE;  /* 4 */
-    u8 pad_a4[0x1c];
-    u8 effectValueX;  /* 2 */
-    u8 effectValueY;  /* 2 */
-    u8 effectValueZ;  /* 2 */
-    u8 pad_c3[0x21];
-    u8 valueBGB;  /* 2 */
-    u8 valueBM;  /* 2 */
-    u8 valueBN;  /* 2 */
-    u8 pad_e7[0x1];
+    union {
+        struct {
+            s32 bufE;  /* 4 */
+            u8 pad_a4[0x1c];
+            u8 effectValueX;  /* 2 */
+            u8 effectValueY;  /* 2 */
+            u8 effectValueZ;  /* 2 */
+            u8 pad_c3[0x21];
+            u8 valueBGB;  /* 2 */
+            u8 valueBM;  /* 2 */
+            u8 valueBN;  /* 2 */
+            u8 pad_e7[0x1];
+        };
+        efcProjectedStrip_t strips[2];
+    };
 } efcUpdateSlotsWorkB_t;  /* 0xe8, merged 2 */
 typedef struct btlDrawEffectNodesWorkI_tag {  /* element of btlDrawEffectNodesWork_t.field_1c */
     s32 buf;  /* 2 */
@@ -31261,6 +31312,7 @@ typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order 
     btlScratch_t btl;
     btlEffectGroundScratch_t effectGround;
     btlEffectPolyScratch_t effectPoly;
+    efcUpdateSlotsWorkB_t projectStrip;
     sysScratch_t sys;
     efcScratch_t efc;
     cmbiScratch_t cmbi;
