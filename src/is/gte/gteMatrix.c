@@ -1,11 +1,32 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+
+static inline u32 gteBlendAlpha(u32 color, u32 alphaShift)
+{
+    u8 r = color;
+    u8 g = color >> 8;
+    u8 b = color >> 16;
+    u8 a = color >> alphaShift;
+
+    if ((b | (r | g)) == 0)
+        a = 0;
+    return r | (g << 8) | (b << 16) | ((u32)a << 24);
+}
 
 INCLUDE_ASM(shopBuildCardList);
 
@@ -1115,13 +1136,9 @@ INCLUDE_ASM(gteSetPrimBlendProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 130 of 146 words differ: retest */
+/* Vertex-loop strength reduction and register scheduling (46 words differ) */
 void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
 {
-    s32 i;
-    u32 c, r, g, b, a;
-    s32 r2, g2, b2;
-
     cmd->blend_src = 10;
     cmd->blend_dst = 10;
     switch (mode) {
@@ -1130,71 +1147,63 @@ void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
         cmd->blend_dst = 3;
         cmd->blend_op = 0;
         if (count != 0) {
-            for (i = 0; i < count; i++) {
-                c = cmd->vtx.tcv[i].color;
-                r = c & 0xFF;
-                g = (c >> 8) & 0xFF;
-                b = (c >> 16) & 0xFF;
-                a = c >> 25;
-                if ((r | g | b) == 0)
-                    a = 0;
-                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            const GuVertexTCV16 *vertex = cmd->vtx.tcv;
+            s32 i = 0;
+
+            if (count > 0) {
+                do {
+                    u32 color = gteBlendAlpha(vertex->color, 25);
+                    cmd->vtx.tcv[i++].color = color;
+                } while (++vertex, count != i);
             }
         } else {
-            c = cmd->color;
-            r = c & 0xFF;
-            g = (c >> 8) & 0xFF;
-            b = (c >> 16) & 0xFF;
-            a = c >> 25;
-            if ((r | g | b) == 0)
-                a = 0;
-            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+            cmd->color = gteBlendAlpha(cmd->color, 25);
         }
-        break;
+        return;
     case 1:
         cmd->blend_src = 6;
         cmd->blend_dst = 5;
         cmd->blend_op = 0;
         if (count != 0) {
-            for (i = 0; i < count; i++) {
-                c = cmd->vtx.tcv[i].color;
-                r = c & 0xFF;
-                g = (c >> 8) & 0xFF;
-                b = (c >> 16) & 0xFF;
-                a = c >> 24;
-                if ((r | g | b) == 0)
-                    a = 0;
-                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            const GuVertexTCV16 *vertex = cmd->vtx.tcv;
+            s32 i = 0;
+
+            if (count > 0) {
+                do {
+                    u32 color = gteBlendAlpha(vertex->color, 24);
+                    cmd->vtx.tcv[i++].color = color;
+                } while (++vertex, count != i);
             }
         } else {
-            c = cmd->color;
-            r = c & 0xFF;
-            g = (c >> 8) & 0xFF;
-            b = (c >> 16) & 0xFF;
-            a = c >> 24;
-            if ((r | g | b) == 0)
-                a = 0;
-            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+            cmd->color = gteBlendAlpha(cmd->color, 24);
         }
-        break;
+        return;
     case 2:
-        cmd->blend_dstfix = -1;
-        cmd->blend_op = 2;
         cmd->blend_srcfix = -1;
-        break;
-    case 3:
-        c = cmd->color;
-        r2 = (c & 0xFF) * 2;
-        g2 = ((c >> 8) & 0xFF) * 2;
-        b2 = ((c >> 16) & 0xFF) * 2;
-        r = r2 < 256 ? r2 >> 2 : 63;
-        g = g2 < 256 ? g2 >> 2 : 63;
-        b = b2 < 256 ? b2 >> 2 : 63;
-        cmd->color = r | (g << 8) | (b << 16) | ((c >> 24) << 24);
+        cmd->blend_op = mode;
+        cmd->blend_dstfix = -1;
+        return;
+    case 3: {
+        u32 color = cmd->color;
+        s32 g2 = ((color >> 8) & 255) * 2;
+        s32 r2 = (color & 255) * 2;
+        s32 b2 = ((color >> 16) & 255) * 2;
+        u8 g = 63, r = 63, b = 63;
+        u8 a = color >> 24;
+
+        if (g2 < 256)
+            g = (u32)g2 >> 2;
+        if (r2 < 256)
+            r = (u32)r2 >> 2;
+        if (b2 < 256)
+            b = (u32)b2 >> 2;
+
+        cmd->color = r | (g << 8) | (b << 16) | ((u32)a << 24);
+        cmd->blend_srcfix = -1;
         cmd->blend_dstfix = -1;
         cmd->blend_op = 0;
-        cmd->blend_srcfix = -1;
-        break;
+        return;
+    }
     }
 }
 #else
