@@ -1275,7 +1275,7 @@ static inline __attribute__((always_inline)) void bjSetBetPrompt(bjPromptState_t
 }
 
 #ifdef NON_MATCHING
-/* 21 positional words differ: cursor and prompt scheduling/register assignment (size exact) */
+/* 20 positional words differ: cursor-wrap register assignment and swap/prompt scheduling (size exact) */
 s32 bjUpdateBetInput(void)
 {
     bjBetPanelAnim_t *panel = bjBetPanelAnim;
@@ -1423,9 +1423,9 @@ s32 bjUpdateBetInput(void)
                     if (bjMemberCount >= 2) {
                         bjBetCursor_t *swap = bjBetCursor;
                         s16 column;
-                        u16 swapY;
+                        s16 swapY, nextRow;
                         s32 changed;
-                        u16 x, nextRow;
+                        u16 x;
                         bjPrompts_t *prompts;
 
                         swap->betInputIndex = swap->betEntriesIndex;
@@ -1497,54 +1497,17 @@ s32 bjUpdateBetInput(void)
             break;
         }
         case 1:
-            if (bjCircleLatch == 1) {
-                break;
-            }
-            {
-                bjBetEntries_t *src, *dst;
-                bjBetEntries_t *swap[2];
-                bjBetEntries_t **it;
-                u8 saved[14];
-                bjBetCursor_t *current;
-                bjPrompts_t *prompts;
-
-                bjCircleLatch = 1;
-                sndPlaySe(0, 0);
-                dst = &entries[cursor->betEntriesIndex];
-                src = &entries[cursor->betInputIndex];
-                /* Exchange the data and current Y, leaving the slot destination Y intact. */
-                j_memcpy(saved, dst, sizeof(saved));
-                j_memcpy(dst, src, sizeof(saved));
-                j_memcpy(src, saved, sizeof(saved));
-                swap[0] = dst;
-                swap[1] = src;
-                it = swap;
-                do {
-                    bjBetEntries_t *entry = *it;
-                    s16 distance = entry->homeY - entry->y;
-                    if (distance > 0) {
-                        entry->moveDir = 1;
-                    } else {
-                        distance = -distance;
-                        entry->moveDir = -1;
-                    }
-                    entry->moveDist = distance;
-                    entry->moveFrames = 8;
-                    entry->betPanelCount = 0;
-                } while (++it != swap + 2);
-                current = bjBetCursor;
-                current->betInputFlag = 0;
-                current->betInputValueC = 0;
-                prompts = bjPrompts;
-                bjSetBetPrompt(&prompts->first, 0, 1);
-                if (*total > 0) {
-                    bjSetBetPrompt(&prompts->second, 2, 3);
-                }
-                cursor->betBetInputFlag = 0;
+            if (bjCircleLatch != 1) {
+                goto circleSwap;
             }
             break;
         }
     }
+    goto afterCircle;
+
+finishCircleSwap:
+    cursor->betBetInputFlag = 0;
+afterCircle:
     if (sysPadCheckTriggerBits(0x4000)) {
         switch (cursor->betBetInputFlag) {
         case 0: {
@@ -1677,6 +1640,49 @@ afterCross:
     cursor->betEntriesIndex %= (s16)bjMemberCount;
     cursor->count %= 3;
     return 0;
+
+circleSwap: {
+        bjBetEntries_t *src, *dst;
+        bjBetEntries_t *swap[2];
+        bjBetEntries_t **it;
+        u8 saved[14];
+        bjBetCursor_t *current;
+        bjPrompts_t *prompts;
+
+        bjCircleLatch = 1;
+        sndPlaySe(0, 0);
+        dst = &entries[cursor->betEntriesIndex];
+        src = &entries[cursor->betInputIndex];
+        /* Exchange the data and current Y, leaving the slot destination Y intact. */
+        j_memcpy(saved, dst, sizeof(saved));
+        j_memcpy(dst, src, sizeof(saved));
+        j_memcpy(src, saved, sizeof(saved));
+        swap[0] = dst;
+        swap[1] = src;
+        it = swap;
+        do {
+            bjBetEntries_t *entry = *it;
+            s16 distance = entry->homeY - entry->y;
+            if (distance > 0) {
+                entry->moveDir = 1;
+            } else {
+                distance = -distance;
+                entry->moveDir = -1;
+            }
+            entry->moveDist = distance;
+            entry->moveFrames = 8;
+            entry->betPanelCount = 0;
+        } while (++it != swap + 2);
+        current = bjBetCursor;
+        current->betInputFlag = 0;
+        current->betInputValueC = 0;
+        prompts = bjPrompts;
+        bjSetBetPrompt(&prompts->first, 0, 1);
+        if (*total > 0) {
+            bjSetBetPrompt(&prompts->second, 2, 3);
+        }
+        goto finishCircleSwap;
+    }
 }
 #else
 INCLUDE_ASM(bjUpdateBetInput);
