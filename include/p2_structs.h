@@ -9313,9 +9313,11 @@ typedef struct evtDrawWorkD_tag {
 } evtDrawWorkD_t;  /* 0x24 */
 
 typedef struct evtDrawWork_tag {
-    u8 pad_0[0x4];
+    s16 primCount;
+    u8 pad_2[0x2];
     s32 flags;
-    u8 pad_8[0x8];
+    u32 *prims;
+    u8 pad_c[0x4];
     SVECTOR rot;
     VECTOR trans;
     s16 scaleX;  /* 2 */
@@ -13778,9 +13780,12 @@ typedef struct evtModelListSetPosWork_tag {
     s16 id;  /* 7 */
     u8 state;  /* 8 */
     u8 pad_3[0x1];
-    u8 valueB;  /* 5 */
-    u8 pad_5[0x7];
-    evtModelListEntry_t * ptr;  /* 9 */
+    union {
+        u32 *colors;
+        u8 valueB;  /* 5 */
+    };
+    s32 colorBytes;
+    evtDrawWork_t * ptr;  /* 9 */
     s16 x;  /* 6 */
     s16 y;  /* 6 */
     s16 z;  /* 5 */
@@ -13796,14 +13801,19 @@ typedef struct evtModelListAdd_tag {
 } evtModelListAdd_t;  /* 0x10 */
 
 typedef struct evtModelList_tag {
-    u8 pad_0[0x18];
-    evtModelListSetPosWork_t * head;  /* 11 */
-    void * tail;  /* 4 */
+    union {
+        struct {
+            u8 pad_0[0x18];
+            evtModelListSetPosWork_t * head;  /* 11 */
+        };
+        evtModelListSetPosWork_t sentinel;
+    };
+    evtModelListSetPosWork_t * tail;  /* 4 */
     void * pool;  /* 8 */
-    s32 *add;  /* next free word of buf */
+    u32 *add;  /* next free word of buf */
     s32 count;  /* bytes left in buf */
     evtModelListSetPosWork_t nodes[32];
-    s32 buf[0x8eb];
+    u32 buf[0x8eb];
 } evtModelList_t;  /* 0x2758 */
 
 #ifdef P2_EP

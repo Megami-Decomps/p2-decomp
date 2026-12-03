@@ -21,7 +21,7 @@ s32 evtModelListInitProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s32 evtModelListInitProcB(s16 a1, u8 a2);
 void evtModelListInit(evtModelList_t *a1);
 s16 *evtModelListFind(s16 a1);
-void evtModelListAdd(s16 a1);
+evtModelListSetPosWork_t *evtModelListAdd(s16 id);
 void evtModelListSetPos(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *evtModelListDrawEntry(evtModelListSetPosWork_t *a1, s32 a2);
 void evtModelListDraw(void);
