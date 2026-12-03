@@ -3591,58 +3591,62 @@ s32 menuDrawAreaMapCalc(u16 a1)
 INCLUDE_DATA(fldGetFloorInfoBuf);
 
 #ifdef NON_MATCHING
-/* 117 of 189 words differ: retest */
+/* 115 real diffs: visited-floor scan layout and pointer register assignments */
 void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
 {
     fldMapEvents_t *rec;
     s32 next;
     u8 f;
+    u32 link;
     s32 count;
     s32 i;
+    s32 delta;
 
     next = sysModeFieldIndex.floorEntryTable->floorEntry[floor];
     rec = &sysModeFieldIndex.floors[next];
-    while (sysGameWork.flags[rec->flagId >> 5] & (1 << rec->flagId)) {
+    while ((s32)(1u << (rec->flagId & 31)) & (s32)sysGameWork.flags[rec->flagId >> 5]) {
         next = rec->nextFloor;
         rec = &sysModeFieldIndex.floors[next];
     }
     f = next;
     work->floor = f;
-    rec = &sysModeFieldIndex.floors[f];
+    rec = sysModeFieldIndex.floors;
+    rec += f;
+    link = rec->cellInfo;
     work->rec = rec;
-    if (rec->cellInfo < 0) {
-        work->cellTiles = (u16 *)rec->cellInfo;
+    if ((s32)link < 0) {
+        work->cellTiles = (u16 *)link;
     } else {
-        work->cellTiles = (u16 *)(rec->cellInfo + (s32)sysModeFieldIndex.floorEntryTable);
+        work->cellTiles = (u16 *)(link + (u32)sysModeFieldIndex.floorEntryTable);
     }
     rec = work->rec;
     if (rec->index < 0) {
         work->cellAttrs = (u16 *)rec->index;
     } else {
-        work->cellAttrs = (u16 *)(rec->index + (s32)sysModeFieldIndex.floorEntryTable);
+        work->cellAttrs = (u16 *)((u32)rec->index + (u32)sysModeFieldIndex.floorEntryTable);
     }
     if ((s32)rec->rooms < 0) {
         work->floorValue = (u8 *)rec->rooms;
     } else {
-        work->floorValue = (u8 *)(rec->rooms + (s32)sysModeFieldIndex.floorEntryTable);
+        work->floorValue = (u8 *)(rec->rooms + (u32)sysModeFieldIndex.floorEntryTable);
     }
     if (rec->indexB < 0) {
         work->value = (u8 *)rec->indexB;
     } else {
-        work->value = (u8 *)(rec->indexB + (s32)sysModeFieldIndex.floorEntryTable);
+        work->value = (u8 *)((u32)rec->indexB + (u32)sysModeFieldIndex.floorEntryTable);
     }
     if ((s32)rec->hdr < 0) {
         work->floorState = (u8 *)rec->hdr;
     } else {
-        work->floorState = (u8 *)(rec->hdr + (s32)sysModeFieldIndex.floorEntryTable);
+        work->floorState = (u8 *)(rec->hdr + (u32)sysModeFieldIndex.floorEntryTable);
     }
     if ((s32)rec->cmbExit < 0) {
         work->index = (u8 *)rec->cmbExit;
     } else {
-        work->index = (u8 *)(rec->cmbExit + (s32)sysModeFieldIndex.floorEntryTable);
+        work->index = (u8 *)(rec->cmbExit + (u32)sysModeFieldIndex.floorEntryTable);
     }
-    work->width = rec->w * 2;
-    work->height = rec->h * 2;
+    work->width = (u8)rec->w * 2;
+    work->height = (u8)rec->h * 2;
 
     for (i = floor - 1; i >= 0; i--) {
         if (!fldFloorVisited[i]) {
@@ -3650,16 +3654,17 @@ void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
         }
     }
     if (i >= 0) {
-        work->unvisitedBelow = i - floor;
+        delta = i - floor;
     } else {
-        work->unvisitedBelow = 0;
+        delta = 0;
         for (i = sysModeFieldIndex.floorCount - 1; floor - 1 < i; i--) {
             if (!fldFloorVisited[i]) {
-                work->unvisitedBelow = i - floor;
+                delta = i - floor;
                 break;
             }
         }
     }
+    work->unvisitedBelow = delta;
 
     count = sysModeFieldIndex.floorCount;
     for (i = floor + 1; i < count; i++) {
