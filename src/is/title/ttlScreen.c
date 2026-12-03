@@ -2070,9 +2070,9 @@ INCLUDE_ASM(ttlQuestNetRequestFrom);
 INCLUDE_ASM(ttlQuestNetWaitSend);
 INCLUDE_ASM(ttlQuestNetWaitReceive);
 
-void *j_memset(void *s, s32 c, size_t n)
+void j_memset(void *s, s32 c, size_t n)
 {
-    return memset(s, c, n);
+    memset(s, c, n);
 }
 
 void *j_memcpy(void *a1, const void *a2, size_t a3)

@@ -1275,7 +1275,7 @@ static inline __attribute__((always_inline)) void bjSetBetPrompt(bjPromptState_t
 }
 
 #ifdef NON_MATCHING
-/* 274 positional words differ: control flow in error tails, reverse traversal and register allocation/scheduling (1008 vs 1004 words) */
+/* 147 positional words differ: reverse traversal, prompt tails and register allocation/scheduling (size exact) */
 s32 bjUpdateBetInput(void)
 {
     bjBetPanelAnim_t *panel = bjBetPanelAnim;
@@ -1325,24 +1325,24 @@ s32 bjUpdateBetInput(void)
                 wager -= excess;
                 target = current + wager;
             }
-            amount = target - percent->shown;
-            coins->percent = target;
+            percent->target = target;
+            amount = percent->target - percent->shown;
             if (amount > 0) {
                 percent->step = 1;
             } else {
                 amount = -amount;
                 percent->step = -1;
             }
+            percent->amount = amount;
             frames = amount * 4;
             frames = frames < 20 ? frames : 20;
-            percent->amount = amount;
+            percent->framesLeft = frames;
             percent->frames = frames;
             percent->accum = 0;
-            percent->framesLeft = frames;
             bjCircleLatch = 0;
             bjCrossLatch = 0;
-            *bjCrossErrorLatch = 0;
             bjCircleErrorLatch = 0;
+            *bjCrossErrorLatch = 0;
             j_memset(bjCardScatter, 0, 0x528);
             bjActionMenu->targetX = 480;
             bjState = 4;
@@ -1370,9 +1370,10 @@ s32 bjUpdateBetInput(void)
             j_memset(targets, 0, sizeof(*targets));
             availableBet = bjBetTotal;
             coins = bjCoinWork;
+            available = coins->count;
             limit = bjMemberCount * 10;
             count = bjMemberCount;
-            available = coins->count + *availableBet;
+            available += *availableBet;
             remaining = limit < available ? limit : available;
             target = targets->targets + count;
             entry += count;
@@ -1408,9 +1409,15 @@ s32 bjUpdateBetInput(void)
     }
     if (sysPadCheckTriggerBits(0x2000)) {
         switch (cursor->betBetInputFlag) {
-        case 0:
-            switch (cursor->count) {
-            case 0:
+        case 0: {
+            s32 column = cursor->count;
+            if ((u32)column == 1) {
+                goto circleAddBet;
+            }
+            if (column == 2) {
+                goto circleToggleManual;
+            }
+            if (column == 0) {
                 if (bjCircleLatch != 1) {
                     bjCircleLatch = 1;
                     sndPlaySe(0, 0);
@@ -1438,42 +1445,44 @@ s32 bjUpdateBetInput(void)
                         bjSetBetPrompt(&prompts->second, 3, 2);
                     }
                 }
-                break;
-            case 1:
-                if (bjCoinWork->count > 0) {
-                    s32 bet = (s16)entries[cursor->betEntriesIndex].bet + 1;
-                    if (bet < 11) {
-                        bjCoinWork_t *coins;
-                        bjPromptState_t *prompt;
-                        s32 count, changed;
-                        sndPlayCasinoSe(0x5100);
-                        (*total)++;
-                        coins = bjCoinWork;
-                        prompt = &bjPrompts->second;
-                        count = coins->count - 1;
-                        changed = prompt->changed;
-                        entries[cursor->betEntriesIndex].bet = bet;
-                        coins->betsCount = 0;
-                        coins->count = count;
-                        coins->coinsShown = count;
-                        bjSetBetPromptWithStatus(prompt, changed, 2, 3);
-                        break;
-                    }
-                }
-                if (bjCircleErrorLatch == 0) {
-                    sndPlaySe(0, 4);
-                }
-                bjCircleErrorLatch = 1;
-                break;
-            case 2:
-                if (bjCircleLatch != 1) {
-                    bjCircleLatch = 1;
-                    sndPlaySe(0, 0);
-                    entries[cursor->betEntriesIndex].manual ^= 1;
-                }
-                break;
             }
             break;
+
+        circleAddBet:
+            if (bjCoinWork->count > 0) {
+                s32 bet = (s16)entries[cursor->betEntriesIndex].bet + 1;
+                if (bet < 11) {
+                    bjCoinWork_t *coins;
+                    bjPromptState_t *prompt;
+                    s32 count, changed;
+                    sndPlayCasinoSe(0x5100);
+                    (*total)++;
+                    coins = bjCoinWork;
+                    prompt = &bjPrompts->second;
+                    count = coins->count - 1;
+                    changed = prompt->changed;
+                    entries[cursor->betEntriesIndex].bet = bet;
+                    coins->betsCount = 0;
+                    coins->count = count;
+                    coins->coinsShown = count;
+                    bjSetBetPromptWithStatus(prompt, changed, 2, 3);
+                    break;
+                }
+            }
+            if (bjCircleErrorLatch == 0) {
+                sndPlaySe(0, 4);
+            }
+            bjCircleErrorLatch = column;
+            break;
+
+        circleToggleManual:
+            if (bjCircleLatch != 1) {
+                bjCircleLatch = 1;
+                sndPlaySe(0, 0);
+                entries[cursor->betEntriesIndex].manual ^= 1;
+            }
+            break;
+        }
         case 1:
             if (bjCircleLatch != 1) {
                 bjBetEntries_t *src, *dst;
@@ -1506,7 +1515,7 @@ s32 bjUpdateBetInput(void)
                     entry->moveDist = distance;
                     entry->moveFrames = 8;
                     entry->betPanelCount = 0;
-                } while (++it != swap + 2);
+                } while (swap + 2 != ++it);
                 current = bjBetCursor;
                 current->betInputFlag = 0;
                 current->betInputValueC = 0;
@@ -1522,32 +1531,41 @@ s32 bjUpdateBetInput(void)
     }
     if (sysPadCheckTriggerBits(0x4000)) {
         if (cursor->betBetInputFlag == 0) {
-            if (cursor->count == 1) {
-                if (*total > 0) {
-                    s32 bet = (s16)entries[cursor->betEntriesIndex].bet - 1;
-                    if (bet >= 0) {
-                        bjCoinWork_t *coins;
-                        s32 count;
-                        s16 row;
-                        sndPlayCasinoSe(0x5100);
-                        (*total)--;
-                        coins = bjCoinWork;
-                        count = coins->count + 1;
-                        row = cursor->betEntriesIndex;
-                        coins->betsCount = 0;
-                        coins->count = count;
-                        coins->coinsShown = count;
-                        entries[row].bet = bet;
-                        if (*total <= 0) {
-                            bjSetBetPrompt(&bjPrompts->second, 3, 2);
-                        }
-                        goto afterCross;
-                    }
+            s32 column = cursor->count;
+            if ((u32)column == 1) {
+                s32 bet;
+                bjCoinWork_t *coins;
+                s32 count;
+                s16 row;
+                u8 *errorLatch = bjCrossErrorLatch;
+                if (*total <= 0) {
+                    goto crossBetError;
                 }
-                if (*bjCrossErrorLatch == 0) {
-                    sndPlaySe(0, 4);
+                bet = (s16)entries[cursor->betEntriesIndex].bet - 1;
+                if (bet < 0) {
+                    goto crossBetError;
                 }
-                *bjCrossErrorLatch = 1;
+                sndPlayCasinoSe(0x5100);
+                (*total)--;
+                coins = bjCoinWork;
+                count = coins->count + 1;
+                row = cursor->betEntriesIndex;
+                coins->betsCount = 0;
+                coins->count = count;
+                coins->coinsShown = count;
+                entries[row].bet = bet;
+                if (*total <= 0) {
+                    bjSetBetPrompt(&bjPrompts->second, 3, 2);
+                }
+                goto afterCross;
+
+            crossBetError:
+                if (*errorLatch != 0) {
+                    *errorLatch = column;
+                    goto afterCross;
+                }
+                sndPlaySe(0, 4);
+                *errorLatch = column;
             }
         } else if (cursor->betBetInputFlag == 1 && bjCrossLatch != 1) {
             bjBetCursor_t *current;
