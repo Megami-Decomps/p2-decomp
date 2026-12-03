@@ -2,6 +2,7 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -42,6 +43,22 @@ typedef struct bngCardCenter_tag {
     s16 x;
     s16 y;
 } bngCardCenter_t;
+static inline __attribute__((always_inline)) void bngDrawMarkedNumber(u32 layer, s32 x, s32 y, s32 number, s32 texture)
+{
+    if (number >= 10) {
+        f32 v = 16.0f;
+        f32 w = 14.0f;
+        f32 h = 15.0f;
+        f32 top = y;
+        drawCmdCreateSprite(texture, layer, -1, (number / 10) * 14, v, w, h, x - 4, top);
+        drawCmdCreateSprite(texture, layer, -1, (number % 10) * 14, v, w, h, x + 4, top);
+    } else if (number > 0) {
+        drawCmdCreateSprite(texture, layer, -1, number * 14, 16.0f, 14.0f, 15.0f, x, y);
+    } else if (number == 0) {
+        drawCmdCreateSprite(texture, layer, -1, 140.0f, 16.0f, 14.0f, 15.0f, x, y);
+    }
+}
+
 static inline __attribute__((always_inline)) void pkrFreeTextureSlots(s32 *slot, s32 *end)
 {
     for (; slot != end; slot++) {
@@ -283,7 +300,118 @@ INCLUDE_ASM(casDrawPromptIconAt);
 INCLUDE_ASM(casResetScreen);
 INCLUDE_ASM(bngInitCards);
 INCLUDE_ASM(bngSetReelTarget);
+
+#ifdef NON_MATCHING
+/* float literal pool relocations, register allocation and scheduling (82 words differ) */
+void bngDrawCardCell(u32 layer, s32 x, s32 y, s32 number, s32 mode, s32 texture, s32 card, s16 flags, s16 alpha)
+{
+    u32 bottom[4];
+    u32 top[4];
+    u32 blinkBottom[4];
+    u32 blinkTop[4];
+    u32 tint = (u32)alpha << 24;
+    u32 halfTint = (u32)(u8)(alpha / 2) << 24;
+    bngBingoAnim_t *anims = bngBingoAnims;
+
+    bottom[0] = 0x7F00FF42;
+    bottom[1] = 0x7FE826FF;
+    bottom[2] = 0x7FFFFC00;
+    bottom[3] = 0x7F00D2FF;
+    top[0] = 0x4700FF42;
+    top[1] = 0x47E826FF;
+    top[2] = 0x47FFFC00;
+    top[3] = 0x4700D2FF;
+    blinkBottom[0] = tint | 0x00FF42;
+    blinkBottom[1] = tint | 0xE826FF;
+    blinkBottom[2] = tint | 0xFFFC00;
+    blinkBottom[3] = tint | 0x00D2FF;
+    blinkTop[0] = halfTint | 0x00FF42;
+    blinkTop[1] = halfTint | 0xE826FF;
+    blinkTop[2] = halfTint | 0xFFFC00;
+    blinkTop[3] = halfTint | 0x00D2FF;
+
+    switch (mode) {
+    case 1: {
+        s16 topEdge, left;
+        u32 light, dark;
+        bngDrawMarkedNumber(layer, x, y, number, texture);
+        light = top[card];
+        dark = bottom[card];
+        left = x - 3;
+        topEdge = y - 1;
+        menuDrawRect(layer, left, topEdge, 20, 18, light, dark, light, dark);
+        if (anims[card].active) {
+            light = blinkTop[card];
+            dark = blinkBottom[card];
+            menuDrawLineDstAlphaDraw(layer, left, topEdge, 20, 18, light, dark, light, dark);
+        }
+        break;
+    }
+    case 2:
+        if (number < 10) {
+            if (number > 0) {
+                f32 u = number * 21;
+                f32 left = x - 3;
+                f32 topEdge = y - 3;
+                f32 size = 21.0f;
+                f32 v = 32.0f;
+                drawCmdCreateSprite(texture, layer, -1, u, v, size, size, left, topEdge);
+                drawCmdCreateSpriteDstAlpha(texture, layer, tint | 0xFFFFFF, u, v, size, size, left, topEdge);
+            }
+        } else {
+            f32 topEdge = y - 3;
+            f32 left = x - 7;
+            f32 tens = (number / 10) * 21;
+            f32 size = 21.0f;
+            f32 v = 32.0f;
+            f32 ones;
+            f32 right;
+            u32 color;
+            drawCmdCreateSprite(texture, layer, -1, tens, v, size, size, left, topEdge);
+            ones = (number % 10) * 21;
+            right = x + 2;
+            drawCmdCreateSprite(texture, layer, -1, ones, v, size, size, right, topEdge);
+            color = tint | 0xFFFFFF;
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, tens, v, size, size, left, topEdge);
+            drawCmdCreateSpriteDstAlpha(texture, layer, color, ones, v, size, size, right, topEdge);
+        }
+        break;
+    case 0: {
+        s16 left, topEdge;
+        u32 color;
+        if (number < 10) {
+            if (number > 0) {
+                drawCmdCreateSprite(texture, layer, -1, number * 14, 0.0f, 14.0f, 15.0f, x, y);
+            } else if (number == 0) {
+                drawCmdCreateSprite(texture, layer, -1, 140.0f, 16.0f, 14.0f, 15.0f, x, y);
+            }
+        } else {
+            f32 w = 14.0f;
+            f32 h = 15.0f;
+            f32 topEdge = y;
+            drawCmdCreateSprite(texture, layer, -1, (number / 10) * 14, 0.0f, w, h, x - 4, topEdge);
+            drawCmdCreateSprite(texture, layer, -1, (number % 10) * 14, 0.0f, w, h, x + 4, topEdge);
+        }
+        left = x - 1;
+        topEdge = y - 1;
+        color = (u32)flags << 24;
+        menuDrawRect(layer, left, topEdge, 18, 18, color, color, color, color);
+        break;
+    }
+    case 3: {
+        u32 light, dark;
+        bngDrawMarkedNumber(layer, x, y, number, texture);
+        light = top[card];
+        dark = bottom[card];
+        menuDrawRect(layer, x - 3, y - 1, 20, 18, light, dark, light, dark);
+        break;
+    }
+    }
+}
+#else
 INCLUDE_ASM(bngDrawCardCell);
+#endif
+
 INCLUDE_ASM(bngDrawGroupPanel);
 INCLUDE_ASM(bngDrawPanels);
 INCLUDE_ASM(bngDrawCardFrame);
