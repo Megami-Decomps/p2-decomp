@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
@@ -6,6 +7,7 @@
 #include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
@@ -23,6 +25,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstScreen.h"
@@ -33,6 +36,28 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline __attribute__((always_inline)) s32 qstNpcPlaceFindMapCell(s32 map, s32 floor, s32 x, s32 y,
+                                                                      s32 firstIndex)
+{
+    qstPlace_t *place = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].place;
+    s32 i = 0;
+
+    do {
+        if (place->used && place->room < 0) {
+            s32 cellY = -((s32)(place->z - 255) / 256);
+            s32 cellX = (s32)(place->x + 255) / 256;
+            u32 location = place->floor;
+
+            if (((location >> 8) & 255) == map && (location & 255) == floor &&
+                x == cellX && y == cellY)
+                return i + firstIndex;
+        }
+        i++;
+        place++;
+    } while (i != 32);
+    return firstIndex - 1;
+}
 
 static inline u16 qstSceneReadInputGlyph(const u8 *p)
 {
@@ -867,7 +892,292 @@ INCLUDE_ASM(qstNpcPlacePosInit);
 INCLUDE_ASM(qstNpcPlaceCopyUpdate);
 INCLUDE_ASM(qstNpcPlacePosUpdate);
 INCLUDE_ASM(qstNpcPlacePickAtCursor);
+
+#ifdef NON_MATCHING
+/* branch layout, duplicated close path and register allocation (563 words differ; 555 vs 581 words) */
+void qstNpcPlaceTargetUpdate(void)
+{
+    s32 cursorY, mapFirst, mapSecond, cursorX;
+    s32 previousIndex, index, button, helpText, nextSub, moving;
+    s32 barLabel;
+
+    button = qstButtonCursor;
+    qstNpcPlaceHover = 0;
+    if (button == 1)
+        goto initialHelpFirst;
+    if (button == 2)
+        goto initialHelpSecond;
+    if (button == 3)
+        goto initialHelpThird;
+startSelection:
+    qstSetMapPickMode(11);
+    previousIndex = qstNpcPlaceIndex;
+    qstNpcPlaceTargetUpdateSet();
+    if (fldDebugPosSelect())
+        goto updateTarget;
+    if (fldGetMapReady())
+        goto selectNpc;
+    menuMesBandClose(1);
+    fldLeaveMap(1);
+    menuStripInit(0);
+    menuSetBgOn(1);
+    nextSub = 10;
+setNextSub:
+    qstNpcPlaceNextSub = nextSub;
+closePanel:
+    menuMoveStart(&qstNpcPlaceInfoPanel, 571, 27, 571, 27, 1, 0, 4);
+    menuMesBandClose(1);
+    qstNpcPlaceInfoShown = 0;
+    return;
+
+updateTarget:
+    if (sysPadCheckTrigger(0x8000) && !qstNpcPlaceInfoShown)
+        goto showInfo;
+    if (sysPadCheckTrigger(0x4000)) {
+        if (fldGetTriggerWork() == 2) {
+            menuMesBandClose(1);
+            sndPlaySe(0, 1);
+            fldTriggerMapFree(1);
+            goto closePanel;
+        }
+    }
+    if (fldGetTriggerWork() != 0) {
+        if (fldGetTriggerWork() == 1)
+            goto findAtPlayer;
+        index = qstFindPlaceInRoom();
+        qstNpcPlaceIndex = index;
+        if (index < 0) {
+            qstNpcPlaceIndex = 0;
+            qstNpcPlaceInfoShown = 0;
+            menuMesBandClose(1);
+            index = qstNpcPlaceIndex;
+            goto compareIndex;
+        }
+        qstNpcPlaceIndex = ++index;
+        qstNpcPlaceHover = 1;
+        if (qstNpcPlaceInfoShown)
+            goto compareIndex;
+        button = qstButtonCursor;
+        if (button == 1)
+            goto roomHelpFirst;
+roomHelp:
+        if (button == 2) {
+            helpText = 96;
+        } else if (button == 3) {
+            helpText = 97;
+        } else {
+            goto compareCurrentIndex;
+        }
+        goto updateRoomHelp;
+roomHelpFirst:
+        helpText = 95;
+updateRoomHelp:
+        barLabel = qstHelpBarLabel;
+        qstHelpTextId = helpText;
+        qstHelpMode = 4;
+        qstHelpLabel = 27;
+        index = qstNpcPlaceIndex;
+        qstHelpBarLabelPrev = barLabel;
+        qstHelpBarLabel = 27;
+compareIndex:
+        if (previousIndex != index)
+            goto closePanel;
+        return;
+    }
+
+    qstGetMapCursor(&cursorX, &cursorY);
+    {
+        s32 x = cursorX;
+        s32 y = cursorY;
+
+        fldGetMapRoom(&mapFirst, &mapSecond);
+        index = qstNpcPlaceFindMapCell(mapFirst, mapSecond, x, y, 1);
+    }
+    qstNpcPlaceIndex = index;
+    if (index != 0) {
+        qstNpcPlaceHover = 1;
+        if (!qstNpcPlaceInfoShown) {
+            switch (qstButtonCursor) {
+            case 1:
+                barLabel = qstHelpBarLabel;
+                qstHelpTextId = 95;
+                qstHelpMode = 4;
+                qstHelpBarLabelPrev = barLabel;
+                qstHelpBarLabel = 27;
+                qstHelpLabel = 27;
+                break;
+            case 2:
+                helpText = 96;
+                goto mapHelp;
+            case 3:
+                helpText = 97;
+mapHelp:
+                barLabel = qstHelpBarLabel;
+                qstHelpTextId = helpText;
+                qstHelpMode = 4;
+                qstHelpBarLabelPrev = barLabel;
+                qstHelpBarLabel = 27;
+                qstHelpLabel = 27;
+                break;
+            }
+        }
+    } else {
+        qstNpcPlaceInfoShown = 0;
+        menuMesBandClose(1);
+    }
+    fldSetEditPosMode(0);
+    if (fldGetTriggerWork() == 0) {
+        s32 x = cursorX;
+        s32 y = cursorY;
+
+        fldGetMapRoom(&mapSecond, &mapFirst);
+        if (qstNpcPlaceFindMapCell(mapSecond, mapFirst, x, y, 0) != -1) {
+            fldSetEditPosMode(2);
+            index = qstNpcPlaceIndex;
+            goto compareIndex;
+        }
+    }
+compareCurrentIndex:
+    if (previousIndex != qstNpcPlaceIndex)
+        goto closePanel;
+    return;
+
+showInfo:
+    qstNpcPlacePickAtCursor();
+    if (qstNpcPlaceIndex) {
+        qstNpcPlaceShowNpc();
+        qstNpcPlaceHover = 1;
+        qstNpcPlaceInfoShown = 1;
+        menuMoveStart(&qstNpcPlaceInfoPanel, 571, 27, 331, 27, 1, 0, 4);
+        menuMesBandOpen();
+        do {
+            sysWaitFrame(0);
+            moving = menuMoveUpdate(5, &qstNpcPlaceInfoPanel);
+            if (!moving)
+                qstNpcPlaceWidgets[1] = NULL;
+        } while (moving | qstSetNpcFlagGet());
+    }
+    return;
+
+findAtPlayer:
+    {
+        qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+        qstPlace_t *place;
+        s32 x, y;
+
+        fldGetMapRoom(&mapSecond, &mapFirst);
+        x = fldLocation.x;
+        y = fldLocation.y;
+        place = phase->place;
+        index = 0;
+        do {
+            u32 location = place->floor;
+
+            if (place->used && ((location >> 8) & 255) == mapSecond &&
+                (location & 255) == mapFirst && (s32)(place->x + 128) / 256 == x &&
+                -((s32)(place->z - 128) / 256) == y)
+                goto foundAtPlayer;
+            index++;
+            place++;
+        } while (index != 32);
+        index = -1;
+    }
+foundAtPlayer:
+    qstNpcPlaceIndex = index;
+    if (index < 0) {
+        qstNpcPlaceIndex = 0;
+        qstNpcPlaceInfoShown = 0;
+        menuMesBandClose(1);
+        index = qstNpcPlaceIndex;
+        goto compareIndex;
+    }
+    qstNpcPlaceIndex = ++index;
+    qstNpcPlaceHover = 1;
+    if (!qstNpcPlaceInfoShown) {
+        button = qstButtonCursor;
+        if (button == 1)
+            goto roomHelpFirst;
+        goto roomHelp;
+    }
+    goto compareIndex;
+
+selectNpc:
+    qstNpcPlacePickAtCursor();
+    if (!qstNpcPlaceIndex)
+        return;
+    qstNpcPlaceShowNpc();
+    nextSub = qstButtonCursor;
+    if (nextSub == 1)
+        goto backUpPlace;
+    if (nextSub == 2)
+        goto createPlace;
+    if (nextSub == 3)
+        goto setNextSub;
+    goto closePanel;
+
+backUpPlace:
+    {
+        qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+
+        qstNpcPlaceBackup = phase->place[qstNpcPlaceIndex - 1];
+        qstNpcPlaceNextSub = 6;
+    }
+    goto closePanel;
+
+createPlace:
+    {
+        qstPlace_t *places = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].place;
+        qstPlace_t *place;
+        s32 i = 0;
+        s32 used = 0;
+        u16 *message;
+
+        do {
+            place = &places[i++];
+            if (!place->used) {
+                memset(place, 0, sizeof(*place));
+                qstNpcPlaceNextSub = 2;
+                fldSetEditPosMode(2);
+                goto closePanel;
+            }
+        } while (i != 32);
+        place = places;
+        i = 0;
+        do {
+            used += place->used != 0;
+            place++;
+        } while (++i != 32);
+        message = used == 32 ? qstNpcPlaceMsgFull : qstNpcPlaceMsgRoomFull;
+        menuDialogSetMessageOnly();
+        do {
+            sysWaitFrame(0);
+        } while (menuDialogRunYesNo(message, qstNpcPlaceNoticeChoice, 1) != 1);
+    }
+    goto closePanel;
+
+initialHelpFirst:
+    barLabel = qstHelpBarLabel;
+    helpText = 95;
+    goto initialHelp;
+initialHelpSecond:
+    barLabel = qstHelpBarLabel;
+    helpText = 96;
+    goto initialHelp;
+initialHelpThird:
+    barLabel = qstHelpBarLabel;
+    helpText = 97;
+initialHelp:
+    qstHelpTextId = helpText;
+    qstHelpBarLabelPrev = barLabel;
+    qstHelpBarLabel = 27;
+    qstHelpLabel = 27;
+    qstHelpMode = 0;
+    goto startSelection;
+}
+#else
 INCLUDE_ASM(qstNpcPlaceTargetUpdate);
+#endif
+
 INCLUDE_ASM(qstDrawPlaceMarks);
 INCLUDE_ASM(qstGetPictureHitType);
 INCLUDE_ASM(qstCheckPictureLarge);
