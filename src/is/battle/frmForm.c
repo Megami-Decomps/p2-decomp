@@ -4,10 +4,11 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "camp/cmpEquip.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
+#include "effect/efcRagnarok.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
@@ -434,7 +435,107 @@ void frmCompareUnitDistNop(void)
 }
 
 INCLUDE_ASM(frmCompareUnitDistNopProc);
+
+#ifdef NON_MATCHING
+/* Register allocation only: saved sort count and work address plus the loop-header work pointer (10 words). */
+void frmCompareUnitDistNopRun(frmCmdArgs_t *args)
+{
+    frmCmdArgsList_t work;
+    char *ids = (char *)work.list;
+    char *cursor;
+    s16 z = args->z;
+    s16 y = args->dir;
+    s16 x = args->x;
+    frmUnitWork_t *unitWork;
+    s32 count;
+    char id;
+    frmUnit_t *unit;
+    s32 side;
+
+
+    work.args.flag = 2;
+    work.args.skillTargetSide = -1;
+    work.args.list = work.list;
+    count = frmGetLivingUnitList(&work.args);
+    frmClearEnableMap();
+
+    id = *ids;
+    if (id != -1) {
+        frmUnit_t *units = frmUnitWork->unit;
+        cursor = ids;
+        do {
+            s32 nextX, nextY, nextZ;
+            unit = &units[(u8)id];
+            nextX = (u16)unit->homePosition.vx;
+            nextY = (u16)unit->homePosition.vy;
+            nextZ = (u16)unit->homePosition.vz;
+            nextX -= x;
+            nextY -= y;
+            nextZ -= z;
+            unit->homePosition.vx = nextX;
+            unit->homePosition.vy = nextY;
+            unit->homePosition.vz = nextZ;
+            ++cursor;
+            unit->drawPosition = unit->homePosition;
+            id = *cursor;
+        } while (id != -1);
+    }
+    qsort(ids, count, sizeof(*ids), frmCompareUnitDist);
+
+    id = (s8)work.list[0];
+    cursor = ids;
+    if (id == -1)
+        return;
+nextUnit:
+    unitWork = frmUnitWork;
+useUnitWork:
+    unit = &unitWork->unit[(u8)id];
+    frmSetUnitListEndSet(unit->unit, unit->enablePos);
+    side = -1;
+    if ((s16)unit->enablePos[1] > 40) {
+        unit->enablePos[1] = 40;
+        side = 2;
+    }
+    if ((s16)unit->enablePos[1] < -40) {
+        unit->enablePos[1] = -40;
+        side = 0;
+    }
+    if ((s16)unit->enablePos[0] > 40) {
+        unit->enablePos[0] = 40;
+        side = 3;
+    }
+    if ((s16)unit->enablePos[0] < -40) {
+        side = 1;
+        unit->enableX = -40;
+    }
+    if (side != -1) {
+        frmCompareUnitDistNopProc(side, unit);
+        frmGetUnitCellPos(unit->unit, &unit->homePosition);
+        unit->drawPosition = unit->homePosition;
+        if (__builtin_expect(frmGetUnitEnemyKind(unit->unit) == 0, 0))
+            goto markArea;
+    skipUnit:
+        id = *++cursor;
+        if (id != -1)
+            goto nextUnit;
+        return;
+    }
+    if (frmGetUnitEnemyKind(unit->unit) != 0)
+        goto skipUnit;
+markArea:
+    ++cursor;
+    frmMarkEnableArea(unit->enableX, unit->enableZ, unit->modelWidth);
+    frmCopyUnitPosToParts(unit->unit);
+    id = *cursor;
+    if (id != -1) {
+        unitWork = frmUnitWork;
+        goto useUnitWork;
+    }
+}
+#else
 INCLUDE_ASM(frmCompareUnitDistNopRun);
+#endif
+
 INCLUDE_ASM(btlInitUnits);
 INCLUDE_ASM(frmClearEnableMap);
 INCLUDE_ASM(frmClearEnableMapGet);

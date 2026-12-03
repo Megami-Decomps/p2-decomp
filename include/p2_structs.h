@@ -2494,6 +2494,7 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 scale;  /* 64 */
     union {
         s32 w;  /* 49 */
+        u16 enablePos[2];
         struct {
             s16 enableX;
             s16 enableZ;
