@@ -1,6 +1,7 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
+#include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
@@ -13,7 +14,9 @@
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
+#include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
@@ -380,7 +383,47 @@ INCLUDE_ASM(efcGetSkillIndex);
 INCLUDE_ASM(btlEffectLoadNext);
 INCLUDE_ASM(btlCalcEffectNodeMatricesGet);
 INCLUDE_ASM(btlCalcEffectNodeMatricesProcC);
-INCLUDE_ASM(btlEffectLoadNextUpdate);
+
+void btlEffectLoadNextUpdate(MATRIX *mtx, s8 index)
+{
+    btlEffectLoadNextDirs_t dirs;
+    btlEffectLoadNextAxes_t axes;
+    s32 x, y, z;
+    s32 id, entryId;
+    s32 xAxis, zAxis, xOffset, zOffset;
+    const s16 *entry;
+    frmUnit_t *unit = &frmUnitWork->unit[(u8)index];
+    s32 scale;
+    btlPartyRec_t *rec;
+
+    axes = lit_InitFuncIs089650a8_08c00614;
+    dirs = lit_InitFuncIs089650a8_08c0060c;
+    scale = 0x1000000 / rsin(0x200);
+    rec = btlGetUnitRec(unit->index);
+
+    for (entry = btlEffectLoadNextUpdateValue; (entryId = *entry) != -1; entry++) {
+        id = rec->gameRec.id;
+        if (id == entryId) {
+            y = -32;
+            x = 0;
+            z = 0;
+            goto translate;
+        }
+    }
+    btlGetModelOffsetRight(unit->model, dirs.dir[unit->playerAnimsBufIndex]);
+    xAxis = axes.axis[unit->playerAnimsBufIndex].x;
+    xOffset = btlGetModelOffsetRight(unit->model, dirs.dir[unit->playerAnimsBufIndex]);
+    y = btlGetModelOffsetBottom(unit->model, dirs.dir[unit->playerAnimsBufIndex]);
+    zAxis = axes.axis[unit->playerAnimsBufIndex].z;
+    zOffset = btlGetModelOffsetRight(unit->model, dirs.dir[unit->playerAnimsBufIndex]);
+    z = (scale * (zAxis * zOffset)) >> 12;
+    x = (scale * (xAxis * xOffset)) >> 12;
+translate:
+    mtx->t[0] += x;
+    mtx->t[1] += y;
+    mtx->t[2] += z;
+}
+
 INCLUDE_ASM(btlGetActCameraFlagCalc);
 INCLUDE_ASM(btlGetActCameraFlag);
 INCLUDE_ASM(btlUpdateEffectsProc);

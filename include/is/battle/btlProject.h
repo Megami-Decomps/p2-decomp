@@ -41,7 +41,7 @@ s32 efcGetSkillIndex(s32 index);
 s32 btlEffectLoadNext(void);
 s32 btlCalcEffectNodeMatricesGet(s32 index, s32 a2);
 void btlCalcEffectNodeMatricesProcC(s32 index, s32 index2, s32 *a3);
-void btlEffectLoadNextUpdate(u32 *a1, u8 index);
+void btlEffectLoadNextUpdate(MATRIX *mtx, s8 index);
 s32 btlGetActCameraFlagCalc(void);
 u32 btlGetActCameraFlag(void);
 void btlUpdateEffectsProc(s32 a1);
@@ -176,6 +176,16 @@ extern u8 efcAquaEmitter[4];
 extern u8 efcCalcDirAnglesBuf[4];
 extern u8 efcAllocItemBuf[4];
 extern s16 btlEffectLoadNextUpdateValue[22];
+typedef struct btlEffectLoadNextDirs_tag {
+    s16 dir[4];
+} __attribute__((aligned(4))) btlEffectLoadNextDirs_t;
+
+typedef struct btlEffectLoadNextAxes_tag {
+    struct { s32 x, z; } axis[4];
+} btlEffectLoadNextAxes_t;
+
+extern const btlEffectLoadNextDirs_t lit_InitFuncIs089650a8_08c0060c;
+extern const btlEffectLoadNextAxes_t lit_InitFuncIs089650a8_08c00614;
 extern u8 btlProjectActPointRunPtr[7200];
 extern s32 btlActCameraId;
 extern s32 eflwPlayTimeaBranchEventValue;

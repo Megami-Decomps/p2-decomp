@@ -1524,12 +1524,12 @@ s32 btlGetModelOffsetTop(s16 model, s8 dir)
     return frmModelOffsetTable[model & 0xFFF][2 * (dir & 1) + 1] - 128;
 }
 
-s32 btlGetModelOffsetRight(s16 model, s8 dir)
+s32 btlGetModelOffsetRight(s16 model, s16 dir)
 {
     return frmModelOffsetTable[model & 0xFFF][2 * (dir & 1) + 4] - 128;
 }
 
-s32 btlGetModelOffsetBottom(s16 model, s8 dir)
+s32 btlGetModelOffsetBottom(s16 model, s16 dir)
 {
     return frmModelOffsetTable[model & 0xFFF][2 * (dir & 1) + 5] - 128;
 }

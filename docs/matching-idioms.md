@@ -6,6 +6,8 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| aggregate load/store order and saved registers | Declare two local table records in stack order, then copy their read-only templates in the opposite order. This retained the retail stack offsets but reversed their copy schedule and recovered the seventh saved register. | btlEffectLoadNextUpdate |
+| `bne` operand order in a sentinel scan | Assign the entry snapshot in the loop condition and the matching record's ID inside the body. The explicit snapshots swapped the branch operands; moving the ID load before the loop instead made GCC read it before testing the sentinel. | btlEffectLoadNextUpdate |
 | `lw` of a UI flag through the menu-state base | When a conditional draw uses both a global state and a flag at a fixed offset from it, represent the flag as part of the state record. Keeping a separate alias declaration for callers that only need the flag still allows the drawing function to use the retail shared base. | movTestDrawPlayer |
 | saved FPRs across a conditional sprite overlay | When a blinking sprite has a base draw and an optional opaque overlay, draw the base unconditionally and draw the overlay after testing the timer. Using mutually exclusive color arms both omitted the base on overlay frames and let GCC reload the coordinates instead of keeping them in two saved FPRs. | fclPersonaDeleteDraw |
 | separate `andi` in the delay slot of a map test | In a floor-record loop, check the signed room encoding first, snapshot the low-byte floor number, then issue separate map and floor guards. A compound reject test kept the loop-index increment in the map branch's delay slot and delayed the mask until after the floor load. | qstDrawMapObjects |
