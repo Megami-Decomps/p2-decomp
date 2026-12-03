@@ -170,7 +170,7 @@ void fclVelvetAnimePlayInit(void);
 s32 fclVelvetAnimePlayUpdate(void);
 void stsSetupPersona(s16 flags, u32 *a2, s32 a3, s32 a4, s32 a5);
 s32 fclPersonaMutateSetPanels(s32 a1);
-s32 fclPersonaMutateDraw(void);
+void fclPersonaMutateDraw(void);
 void fclPersonaMutateClearWork(void);
 s32 fclPersonaMutateInit(void);
 s32 fclPersonaMutateMain(void);

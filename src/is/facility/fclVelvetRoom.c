@@ -9,6 +9,7 @@
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -21,6 +22,7 @@
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -2432,7 +2434,290 @@ INCLUDE_ASM(fclVelvetAnimePlayInit);
 INCLUDE_ASM(fclVelvetAnimePlayUpdate);
 INCLUDE_ASM(stsSetupPersona);
 INCLUDE_ASM(fclPersonaMutateSetPanels);
+
+#ifdef NON_MATCHING
+/* jump and initializer tables need a data unit; scheduling and register allocation (976 words differ) */
+void fclPersonaMutateDraw(void)
+{
+    s32 promptX, promptId;
+
+    if (fclMutatePanelFlags & 0x80) {
+        u32 color;
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+                shopDrawOneTimeListValueB[0] = 0;
+                menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+                goto drawList;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+
+drawList:
+    switch (fclPersonaMutateNextState) {
+    case 1:
+    case 4:
+        if (fclPersonaMutateInitFlagD != 1) {
+            s32 titleA = shopGetPictureSlot(6);
+            s32 titleB = shopGetPictureSlot(6);
+            s32 titleC = shopGetPictureSlot(6);
+            s32 titleD = shopGetPictureSlot(6);
+            s32 arrow = shopGetPictureSlot(1);
+            s32 backdropA = shopGetPictureSlot(13);
+            s32 backdropB = shopGetPictureSlot(13);
+            s32 backdropC = shopGetPictureSlot(13);
+            /* Portrait indices for character IDs 54 through 59. */
+            s32 portraits[6] = { 22, 25, 23, 24, 27, 26 };
+            s16 x, y, lineLeft, lineRight;
+            s16 rectX, dividerX;
+            u16 rectY, textY;
+            s32 row = 0;
+            s32 rowY;
+            f32 backdropY, headingY, portraitX;
+            f32 backdropHeight = 173.0f;
+            f32 columnX = 120.0f;
+            f32 headingU = 96.0f;
+            f32 headingHeight = 16.0f;
+            f32 headingNameWidth = 24.0f;
+            f32 headingArrowWidth = 32.0f;
+            f32 headingResultWidth = 48.0f;
+
+            if (menuGetBattlePartyStatusSetValueGet() != 0) {
+                portraits[1] = 28;
+            }
+            x = fclPersonaMutateDrawValueB[0];
+            y = fclPersonaMutateTitleMove.move.y >> 16;
+            menuDrawFilledFrame(0x3B, x, y, 471, 17, 0xE61E1AB9, 0xE63C38D7);
+
+            backdropY = (f32)(y + 19);
+            drawCmdCreateSprite(backdropA, 0x3A, 0xE6FFFFFF, 0.0f, 0.0f, 175.0f, backdropHeight, (f32)x, backdropY);
+            portraitX = (f32)(x + 175);
+            drawCmdCreateSprite(backdropB, 0x3A, 0xE6FFFFFF, 217.0f, 0.0f, columnX, backdropHeight, portraitX, backdropY);
+            drawCmdCreateSprite(backdropC, 0x3A, 0xE6FFFFFF, 295.0f, 0.0f, 177.0f, backdropHeight, (f32)(x + 295), backdropY);
+
+            headingY = (f32)(y + 1);
+            drawCmdCreateSprite(titleA, 0x39, -1, headingU, 0.0f, headingNameWidth, headingHeight, (f32)(x + 2), headingY);
+            drawCmdCreateSprite(titleB, 0x39, -1, columnX, 0.0f, headingArrowWidth, headingHeight, (f32)(x + 83), headingY);
+            drawCmdCreateSprite(titleC, 0x39, -1, 104.0f, headingHeight, headingResultWidth, headingHeight, (f32)(x + 190), headingY);
+            drawCmdCreateSprite(titleA, 0x39, -1, headingU, 0.0f, headingNameWidth, headingHeight, (f32)(x + 297), headingY);
+            drawCmdCreateSprite(titleD, 0x39, -1, 184.0f, headingArrowWidth, headingResultWidth, headingHeight, (f32)(x + 370), headingY);
+
+            shopSetCountArrowsDraw(0x3A, x + 469, y + 20, 2, 171,
+                                   fclPersonaMutateTitleMove.top, fclPersonaMutateTitleMove.cursor,
+                                   fclPersonaMutateTitleMove.count - 1, 10, 255);
+
+            lineLeft = x + 1;
+            lineRight = x + 468;
+            rectX = x + 175;
+            dividerX = x + 234;
+            rowY = (s16)(y + 21);
+            rectY = y + 21;
+            textY = y + 21;
+            do {
+                s32 index = row + fclPersonaMutateTitleMove.top;
+                const fclPersonaMutatePanelsRec_t *panel = &fclPersonaMutatePanels[index];
+                const u32 emptyColor = 0xE6020220;
+                const u32 portraitColor = 0xFF03012E;
+                s32 arrowY = rowY - 1;
+                s16 persona;
+                u16 owner;
+                s32 panelKind, color, showMutation;
+                s32 amountY;
+                s8 result;
+
+                if (panel->kind == 3) {
+                    menuDrawLine(0x3A, lineLeft, rectY - 1, lineRight, rectY - 1, 0xE61E1AB9, 0xE61E1AB9);
+                    menuDrawLine(0x3A, lineLeft, rectY + 16, lineRight, rectY + 16, 0xE61E1AB9, 0xE61E1AB9);
+                    menuDrawRect(0x3B, rectX, rectY, 78, 16, 0xE6000000, 0xE6000000, 0xE6000000, 0xE6000000);
+                    fontDrawStrCenter(sysCenterTable, dividerX, rectY, 14, 14, 0x37, 0xFF1E1AB9, -1, 36);
+                    goto nextRow;
+                }
+                persona = panel->pictureId;
+                if (persona == 0 || index >= fclPersonaMutateTitleMove.count) {
+                    menuDrawRect(0x3B, rectX, rectY, 78, 16, emptyColor, emptyColor, emptyColor, emptyColor);
+                    goto nextRow;
+                }
+
+                owner = panel->owner;
+                if (owner == 109 || owner == 53) {
+                    showMutation = 1;
+                    panelKind = 2;
+                    color = -1;
+                } else {
+                    drawCmdCreateSprite(portraits[owner - 54] + 0x3A, 0x36, -1,
+                                        0.0f, 0.0f, 78.0f, 16.0f, portraitX, (f32)rowY);
+                    showMutation = 0;
+                    panelKind = 1;
+                    color = 0xFF4B4B4B;
+                }
+                if (row == fclPersonaMutateTitleMove.cursor) {
+                    if (color == -1) {
+                        color = 0xFF27E072;
+                    }
+                    menuDrawPanelBg(0x39, x + 3, rowY, 463, 16,
+                                    fclPersonaMutateTitleMove.cursorBlink, panelKind);
+                }
+                if (showMutation) {
+                    menuDrawRect(0x3B, rectX, rectY, 78, 16, emptyColor, emptyColor, emptyColor, emptyColor);
+                } else if (row == fclPersonaMutateTitleMove.cursor) {
+                    menuDrawRect(0x37, rectX, rectY, 78, 16, portraitColor, portraitColor, portraitColor, portraitColor);
+                } else {
+                    menuDrawRect(0x3B, rectX, rectY, 78, 16, portraitColor, portraitColor, portraitColor, portraitColor);
+                }
+
+                amountY = rowY + 2;
+                menuDrawAmount((u8)datCharTable[persona & 0xFFF].level, 0x31, x + 25, amountY, color);
+                fontDrawMesStr(datGetName(2, persona), x + 30, textY, 14, 14, 0x31, color, -1, 10);
+                menuDrawSpriteGlow(arrow, 0x31, 0, 0, 15, 17, x + 268, arrowY);
+                result = fclPersonaMutatePanels[row + fclPersonaMutateTitleMove.top].flags;
+                if (result == 0) {
+                    goto nextRow;
+                }
+                menuDrawAmount((u8)datCharTable[(u8)result].level, 0x31, x + 320, amountY, color);
+                fontDrawMesStr(datGetName(2, (u8)result), x + 324, textY, 14, 14, 0x31, color, -1, 10);
+                rectY += 17;
+                row++;
+                textY += 17;
+                rowY += 17;
+                continue;
+
+            nextRow:
+                rectY += 17;
+                row++;
+                textY += 17;
+                rowY += 17;
+            } while (row != 10);
+            if (++fclPersonaMutateTitleMove.blinkTimer >= 41) {
+                fclPersonaMutateTitleMove.blinkTimer = 0;
+                menuUpdateCursorBlink(&fclPersonaMutateCursorBlink);
+            } else {
+                menuUpdateCursorBlink(&fclPersonaMutateCursorBlink);
+            }
+        }
+        break;
+    }
+
+    if (fclPersonaMutateNextState == 1) {
+        menuDrawFacilityPartyStatus();
+    } else if (fclPersonaMutateNextState == 4 && fclPersonaMutateInitFlagD == 0) {
+        menuDrawFacilityPartyStatus();
+    }
+    if ((u32)(fclPersonaMutateNextState - 2) < 2 ||
+        (fclPersonaMutateNextState == 4 && fclPersonaMutateInitFlagD != 0)) {
+        s16 x, y;
+        stsDrawStatusCard(0x34, fclSummonStatusMove.x >> 16, fclSummonStatusMove.y >> 16, 0, 1);
+        stsDrawStatusParams(0, 0x38, fclSummonParamMove.x >> 16, fclSummonParamMove.y >> 16);
+        stsDrawStatusPersonality(0x38, fclSummonHelpMove.x >> 16, fclSummonHelpMove.y >> 16, 0, 1);
+        menuDrawCardFrameArg100(0x3B, fclSummonStatusMove.x >> 16, fclSummonStatusMove.y >> 16, 1);
+        menuDrawParamFrameArg100(0x3B, fclSummonParamMove.x >> 16, fclSummonParamMove.y >> 16, 1);
+        menuDrawPersonalityFrameArg100(0x3B, fclSummonHelpMove.x >> 16, fclSummonHelpMove.y >> 16, 1);
+        y = fclSummonSkillMove.y >> 16;
+        x = fclSummonSkillMove.x >> 16;
+        menuDrawSkillListFrameArg100(0x23, x, y, 1);
+        stsDrawSkillListColor(0x21, x, y, 0, 0);
+        if (fclPersonaMutateStatusUpdateFlagB != 0) {
+            stsDrawSkillHelp(0x21, 54, 119, -1, 0);
+            shopDrawPicture();
+        } else {
+            shopDrawPicture();
+        }
+    }
+
+    switch (fclPersonaMutateNextState) {
+    case 1:
+    case 4:
+        if (fclPersonaMutateInitFlagD != 1) {
+            const fclPersonaMutatePanelsRec_t *panel = &fclPersonaMutatePanels[
+                fclPersonaMutateTitleMove.top + fclPersonaMutateTitleMove.cursor];
+            /* Compatibility labels in the game's two-byte font encoding. */
+            char compatibility[5][6] __attribute__((aligned(4))) = {
+                "\x09\x85\x09\x42\xFF\xFF",
+                "\x11\x07\x01\x22\xFF\xFF",
+                "\x0F\x41\x0D\x4A\xFF\xFF",
+                "\x05\xAB\x01\x22\xFF\xFF",
+                "\x09\x85\x05\xAB\xFF\xFF",
+            };
+            u32 colors[5] = { 0xFFAC47FF, 0xFF00FFFF, 0xFF27E072, 0xFFE0BD00, 0xFF757575 };
+            const datChar_t *persona = &datCharTable[panel->flags];
+            const u8 *slot = perPartyList.slot;
+            s32 i;
+            for (i = 0; i < perPartyList.count; i++, slot++) {
+                u32 x, y;
+                s32 character, rating;
+                menuGetPartyStatusPos(i, &x, &y);
+                character = sysGameWork.member[*slot].id - 1;
+                rating = (persona->compat[character >> 1] >> ((character & 1) * 4)) & 15;
+                drawCmdCreateSprite(0x6D, 0x22, -1, (f32)((4 - rating) * 11), 0.0f,
+                                    11.0f, 11.0f, (f32)((s32)x + 19), (f32)((s32)y + 25));
+                fontDrawMesStr(compatibility[rating], x + 34, y + 22, 14, 14, 0x22, colors[rating], -1, 2);
+            }
+        }
+        break;
+    }
+
+    switch (fclPersonaMutateNextState) {
+    case 0:
+    case 4:
+        promptX = 431;
+        promptId = 1;
+        goto drawTwoPrompts;
+    case 1:
+        drawButtonPrompt(0x14, 383, 6, 0);
+        drawButtonPrompt(0x14, 335, 6, 13);
+        drawButtonPrompt(0x14, 431, 6, 1);
+        break;
+    case 2:
+    case 3:
+        drawButtonPrompt(0x14, 431, 6, 1);
+        if (fclPersonaMutateStatusUpdateFlagB == 0) {
+            promptX = 335;
+            promptId = 12;
+    drawTwoPrompts:
+            drawButtonPrompt(0x14, promptX, 6, promptId);
+            drawButtonPrompt(0x14, 383, 6, 0);
+        }
+        break;
+    }
+
+    if (fclPersonaMutateClearWorkFlagR == 0 || (u32)(fclPersonaMutateNextState - 2) >= 2) {
+        menuGaugeAnimStep();
+        return;
+    }
+    {
+        s32 leftX = 356;
+        if (fclPersonaMutateDrawFlagC != 0) {
+            fclPersonaMutateDrawFlagC = 0;
+            leftX = 354;
+            if (fclPersonaMutateDrawFlagD != 0) {
+                goto drawShiftedRight;
+            }
+        } else if (fclPersonaMutateDrawFlagD != 0) {
+    drawShiftedRight:
+            fclPersonaMutateDrawFlagD = 0;
+            menuDrawSpriteGlow(0x68, 0x3B, 0, 0, 16, 16, leftX, 24);
+            menuDrawSpriteGlow(0x68, 0x3B, 16, 0, 32, 16, 456, 24);
+            goto stepGauge;
+        }
+        menuDrawSpriteGlow(0x68, 0x3B, 0, 0, 16, 16, leftX, 24);
+        menuDrawSpriteGlow(0x68, 0x3B, 16, 0, 32, 16, 454, 24);
+    stepGauge:
+        menuGaugeAnimStep();
+    }
+}
+#else
 INCLUDE_ASM(fclPersonaMutateDraw);
+#endif
+
 INCLUDE_ASM(fclPersonaMutateClearWork);
 INCLUDE_ASM(fclPersonaMutateInit);
 INCLUDE_ASM(fclPersonaMutateMain);

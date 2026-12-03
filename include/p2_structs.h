@@ -1722,6 +1722,16 @@ typedef struct menuMove_tag {
     s32 alphaStep;
 } menuMove_t;  /* 0x34 */
 
+/* Velvet Room mutation list movement and scrolling state. */
+typedef struct fclPersonaMutateTitleMove_tag {
+    menuMove_t move;
+    s32 top;
+    s32 cursor;
+    s32 cursorBlink;
+    s32 count;
+    s32 blinkTimer;
+} fclPersonaMutateTitleMove_t;  /* 0x48 */
+
 typedef struct menuPartyMove_tag {  /* menuResetPartyMoveStatusBufB[5]: party panel slide */
     u8 pad_0[0x4];  /* only cleared */
     s32 x;  /* 16.16 */
