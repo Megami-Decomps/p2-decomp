@@ -20611,7 +20611,7 @@ typedef struct efcHolyLightInitShardWork_tag {
 
 typedef struct efcHeartfeltPrayerModel_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 value;  /* 2 */
     u16 scale;  /* 2 */
     u16 valueC;  /* 2 */

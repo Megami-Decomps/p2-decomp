@@ -849,13 +849,12 @@ INCLUDE_ASM(efcDeathsRouletteUpdateWheelCalc);
 
 #ifdef NON_MATCHING
 /* 7 of 14 words differ: 7 reg-only: retail lui btlEffectTable in v1 and index math in v0, ours swapped (same swap as comCmd_TALKEND). Tried void (worse), result local, table local */
-s32 btlCheckEffectSlotUsedSet(s16 a1)
+void btlCheckEffectSlotUsedSet(s16 a1)
 {
     fclSummonEffectMdlTable_t *table = btlEffectTable;
     btlInitEffectTableWork_t *obj = &table->objs[a1];
 
     obj->flagsB |= 6;
-    return obj->flagsB;
 }
 #else
 INCLUDE_ASM(btlCheckEffectSlotUsedSet);
@@ -961,7 +960,7 @@ s32 btlDebugFuncTableProcId1(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags,
     return btlCalcEffectNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 1, 0);
 }
 
-s16 btlDebugFuncTableProcId0(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s16 btlDebugFuncTableProcId0(btlEffectNodeMatrixArgB_t *a1, void *a2, s16 flags, s16 a4, const void *a5, s32 a6)
 {
     return btlCalcEffectNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 0, 0);
 }
