@@ -52,7 +52,7 @@ s32 *menuSetSubPanelOn(s32 a1);
 void menuSetBgOn(s32 on);
 s32 menuGetBgOn();
 void menuClearBarMoves(void);
-s32 menuClearBarMovesProc(s32 a1, s32 *a2);
+s32 menuClearBarMovesProc(s32 a1, menuMove_t *move);
 s32 menuClearBarMovesProcB(u32 *a1);
 s32 menuWinUpdateOpenUpdate(u32 *a1, s32 a2);
 s32 menuWinUpdateOpen(menuWin_t *);

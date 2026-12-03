@@ -357,7 +357,7 @@ stepCardHelp:
             stsResetSkillCursor();
             for (;;) {
                 motion = menuMoveUpdate(5, &cmpPersonaWork.titleMove);
-                if (!(motion | menuClearBarMovesProc(5, &cmpPersonaWork.move.x))) {
+                if (!(motion | menuClearBarMovesProc(5, &cmpPersonaWork.move))) {
                     break;
                 }
                 sysWaitFrame(0);

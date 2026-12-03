@@ -860,7 +860,7 @@ extern s32 qstResetMovesFlagB;
 extern s32 qstEditorActive;
 extern s32 qstMsgTypeIndex;
 extern s32 qstPrevScreen;
-extern u8 qstPhaseListCopySlots[520];
+extern menuMove_t qstPhaseListCopySlots[10];
 extern u8 qstMsgInputUpdateBuf[256];
 extern u8 qstMsgInputSaveBuf[256];
 extern u8 qstMsgInputUpdateEndB[96];

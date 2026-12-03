@@ -27,7 +27,7 @@ void qstPhaseListDrawPanels(void);
 s32 qstPhaseListInit(void);
 s32 qstPhaseListSaveUpdate(void);
 void qstPhaseListSelectInit(void);
-s32 qstPhaseListCopyUpdate(void);
+void qstPhaseListCopyUpdate(void);
 s32 qstPhaseListDraw(void);
 s32 qstPhaseListDeleteUpdate(void);
 qstMapEntry_t *qstGetMapEntry(s32 map, s32 floor);
