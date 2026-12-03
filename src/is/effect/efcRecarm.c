@@ -2,8 +2,11 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcRecarm.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcRecarmInitModel);
@@ -20,8 +23,6 @@ s32 efcRecarmUpdateModel(efcRecarmModel_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* Register and sprite store order still differ. */
 s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
 {
     efcSlot_t *slot;
@@ -35,7 +36,7 @@ s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
     frmSprObj_t *subSprObj;
 
     slot = efcRecarmSlot;
-    a1->slotCur = (s32)slot;
+    a1->slotCur = slot;
     v4 = efcRecarmSys->rec[slot->group] + slot->index;
     unit_low = v4->unit;
     v6 = -1;
@@ -55,16 +56,13 @@ s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
     sprObj = v10->sprObj[0].sprObj;
     v10->scale = 0;
     subSprObj = v10->sprObj[0].subSprObj;
-    obj[sprObj->index].flags = obj[sprObj->index].flags & 0xFFFFFC7F | 0x180;
+    obj[sprObj->index].flags = obj[sprObj->index].flags & 0xFFFFFCFF | 0x180;
     if (subSprObj == (frmSprObj_t *)-1) {
         return v6;
     }
-    obj[subSprObj->index].flags = obj[subSprObj->index].flags & 0xFFFFFC7F | 0x180;
+    obj[subSprObj->index].flags = obj[subSprObj->index].flags & 0xFFFFFCFF | 0x180;
     return 0;
 }
-#else
-INCLUDE_ASM(efcRecarmInitTarget);
-#endif
 
 INCLUDE_ASM(efcRecarmUpdateTarget);
 INCLUDE_ASM(efcSkillRecarm);

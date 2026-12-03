@@ -38256,7 +38256,7 @@ typedef struct efcRecarmModel_tag {
 
 typedef struct efcRecarmTarget_tag {
     utlPoolElem_t hdr;
-    s32 slotCur;  /* 2 */
+    efcSlot_t *slotCur;  /* 2 */
 } efcRecarmTarget_t;  /* 0xc */
 
 typedef struct efcSamarecarmModel_tag {
