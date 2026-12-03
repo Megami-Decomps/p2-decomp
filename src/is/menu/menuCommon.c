@@ -10,6 +10,7 @@
 #include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
@@ -21,9 +22,34 @@
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline __attribute__((always_inline)) void menuDialogSplitLines(const u16 *text, u16 *first, u16 *second)
+{
+    s32 i = 0;
+    s32 next = 0;
+    s32 onSecondLine = 0;
+    u16 *line = first;
+
+    do {
+        u16 code = text[i];
+        if (code == 0x3FF && !onSecondLine) {
+            line[i] = 0xFFFF;
+            onSecondLine = 1;
+            line = second;
+            continue;
+        }
+        if (onSecondLine) {
+            line[next++] = code;
+        } else {
+            line[i] = code;
+        }
+        if (code == 0xFFFF) {
+            break;
+        }
+    } while (++i != 128);
+}
 
 static inline __attribute__((always_inline)) void menuCardFrameFill(GuVertexCV16 *v, u32 layer,
         s16 left, s16 right, s16 top, s16 bottom, u32 color)
@@ -163,7 +189,186 @@ INCLUDE_ASM(menuDialogDrawBoxDraw);
 #endif
 
 INCLUDE_ASM(menuDialogDrawBoxDrawB);
+
+#ifdef NON_MATCHING
+/* register allocation, branch scheduling and generated literal pools (559 words differ, 660/641 words) */
+s32 menuDialogDrawBox(u32 layer, s32 frame, s32 duration, u16 *text, u16 *text2,
+                       s32 textX, s32 text2X, s32 darkText, s32 fixedSize,
+                       s32 choices, s32 charWidth, s32 charHeight, s32 centered)
+{
+    struct {
+        s32 id;
+        s32 width;
+        s32 height;
+    } pictures[2] = { { 53, 464, 108 }, { 54, 464, 71 } };
+    u16 mainLine[128] __attribute__((aligned(4)));
+    u16 choiceLine[128] __attribute__((aligned(4)));
+    u16 mainSecond[128] __attribute__((aligned(4)));
+    u16 choiceSecond[128] __attribute__((aligned(4)));
+    f32 quad[12];
+    s32 pictureIndex;
+    s32 halfHeight;
+    s32 boxAlpha;
+    s32 textAlpha;
+    s32 spacing;
+    s32 zoom;
+    s32 textY;
+    s32 textColor;
+    f32 top;
+    f32 bottom;
+
+    memcpy(mainLine, menuDialogDrawBoxInitH, sizeof(mainLine));
+    memcpy(choiceLine, menuDialogDrawBoxInitG, sizeof(choiceLine));
+    memcpy(mainSecond, menuDialogDrawBoxInitF, sizeof(mainSecond));
+    memcpy(choiceSecond, menuDialogDrawBoxInitE, sizeof(choiceSecond));
+
+    if (duration != 0) {
+        duration /= 2;
+    }
+    pictureIndex = darkText == 0;
+    if (frame >= duration) {
+        halfHeight = pictures[pictureIndex].height / 2;
+        boxAlpha = 204;
+        textAlpha = 255;
+        zoom = 100;
+        spacing = 19;
+    } else {
+        s32 alphaStep = 20400 / duration;
+        s32 spacingStep = 1900 / duration;
+        s32 heightStep = ((pictures[pictureIndex].height / 2) * 100) / duration;
+        s32 textAlphaStep = 25500 / duration;
+        s32 zoomStep = 10000 / duration;
+        boxAlpha = (frame * alphaStep) / 100;
+        spacing = (frame * spacingStep) / 100;
+        halfHeight = (frame * heightStep) / 100;
+        textAlpha = (frame * textAlphaStep) / 100;
+        zoom = (frame * zoomStep) / 100;
+    }
+    if (fixedSize != 0) {
+        zoom = 100;
+        spacing = 19;
+        halfHeight = pictures[pictureIndex].height / 2;
+    }
+
+    top = (f32)(126 - halfHeight);
+    bottom = (f32)(126 + halfHeight);
+    quad[0] = 8.0f;
+    quad[3] = 472.0f;
+    quad[1] = top;
+    quad[7] = bottom;
+    quad[6] = 8.0f;
+    quad[9] = 472.0f;
+    quad[4] = top;
+    quad[10] = bottom;
+    /* The dialog is a screen-space quad; give all four vertices zero depth. */
+    quad[2] = quad[5] = quad[8] = quad[11] = 0.0f;
+    drawCmdCreateSpriteScaled(pictures[pictureIndex].id, layer,
+                              ((u32)(u8)boxAlpha << 24) | 0xFFFFFF, quad,
+                              (f32)pictures[pictureIndex].width,
+                              (f32)pictures[pictureIndex].height, 0.0f, 0.0f);
+
+    if (text != NULL) {
+        menuDialogSplitLines(text, mainLine, mainSecond);
+    }
+    if (text2 != NULL) {
+        menuDialogSplitLines(text2, choiceLine, choiceSecond);
+    }
+    textColor = (u32)textAlpha << 24;
+    textY = (s32)(quad[1] + (f32)(zoom / 10));
+    if (darkText == 0) {
+        textColor |= 0xFFFFFF;
+    }
+    if (choices != 0) {
+        s16 choiceY = textY + spacing * 3 - 3;
+        s32 yesColor;
+        s32 noColor;
+
+        if (mainLine[0] != 0xFFFF) {
+            s16 y = textY;
+            textY += spacing;
+            fontDrawIconStrCenter((char *)mainLine, 240, y, charWidth, charHeight,
+                                  layer, textColor, -1, 255, 100, zoom);
+        }
+        if (mainSecond[0] != 0xFFFF) {
+            fontDrawIconStrCenter((char *)mainSecond, 240, textY, charWidth, charHeight,
+                                  layer, textColor, -1, 255, 100, zoom);
+        }
+        if (menuDialogState != 2) {
+            yesColor = -1;
+            noColor = -1;
+        } else if (menuDialogSelect == 0) {
+            yesColor = 0xFF27E072;
+            noColor = -1;
+        } else {
+            yesColor = -1;
+            noColor = menuDialogSelect == 1 ? 0xFF27E072 : -1;
+        }
+        if (choiceLine[0] != 0xFFFF) {
+            s16 y = choiceY;
+            choiceY += spacing;
+            fontDrawIconStr((char *)choiceLine, 227, y, charWidth, charHeight,
+                            layer - 2, yesColor, -1, 255, 100, zoom);
+        }
+        if (choiceSecond[0] != 0xFFFF) {
+            fontDrawIconStr((char *)choiceSecond, 221, choiceY, charWidth, charHeight,
+                            layer - 2, noColor, -1, 255, 100, zoom);
+        }
+    } else {
+        if (mainLine[0] != 0xFFFF) {
+            if (centered == 0) {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStr((char *)mainLine, textX + 40, y, charWidth, charHeight,
+                                layer, textColor, -1, 255, 100, zoom);
+            } else {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStrCenter((char *)mainLine, 240, y, charWidth, charHeight,
+                                      layer, textColor, -1, 255, 100, zoom);
+            }
+        }
+        if (mainSecond[0] != 0xFFFF) {
+            if (centered == 0) {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStr((char *)mainSecond, textX + 40, y, charWidth, charHeight,
+                                layer, textColor, -1, 255, 100, zoom);
+            } else {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStrCenter((char *)mainSecond, 240, y, charWidth, charHeight,
+                                      layer, textColor, -1, 255, 100, zoom);
+            }
+        }
+        if (choiceLine[0] != 0xFFFF) {
+            if (centered == 0) {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStr((char *)choiceLine, text2X + 40, y, charWidth, charHeight,
+                                layer, textColor, -1, 255, 100, zoom);
+            } else {
+                s16 y = textY;
+                textY += spacing;
+                fontDrawIconStrCenter((char *)choiceLine, 240, y, charWidth, charHeight,
+                                      layer, textColor, -1, 255, 100, zoom);
+            }
+        }
+        if (choiceSecond[0] != 0xFFFF) {
+            if (centered != 0) {
+                fontDrawIconStrCenter((char *)choiceSecond, 240, textY, charWidth, charHeight,
+                                      layer, textColor, -1, 255, 100, zoom);
+                return boxAlpha;
+            }
+            fontDrawIconStr((char *)choiceSecond, text2X + 40, textY, charWidth, charHeight,
+                            layer, textColor, -1, 255, 100, zoom);
+        }
+    }
+    return boxAlpha;
+}
+#else
 INCLUDE_ASM(menuDialogDrawBox);
+#endif
+
 INCLUDE_ASM(menuDialogDrawText);
 INCLUDE_ASM(ttlQuestNetDrawDraw);
 INCLUDE_ASM(menuDrawDigitDraw);

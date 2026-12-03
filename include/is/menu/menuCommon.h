@@ -20,7 +20,7 @@ void mmpDrawNameFrameWait(menuWin_t *a1, mmpDrawNameFrameWork_t *a2);
 u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 s32 menuDialogDrawBoxDraw(u32 p1, s32 p7, s32 p8);
 s32 menuDialogDrawBoxDrawB(u32 p1, s32 p7, s32 p8);
-void menuDialogDrawBox(u32 p1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10, s16 a11, s16 a12, s32 a13);
+s32 menuDialogDrawBox(u32 p1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13);
 s32 menuDialogDrawText(u32 a1, s32 a2, s32 a3, s32 a4, s16 a5, s32 a6, s32 a7, s32 a8, s16 a9, s16 a10, s32 a11);
 void ttlQuestNetDrawDraw(u32 a1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8);
 s32 menuDrawDigitDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s16 a6, s32 a7, s32 a8);
@@ -261,10 +261,10 @@ extern float menuBgScrollAFrac;
 extern menuSetBgOnWork_t menuBgCells[510];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 menuDialogDrawBoxInitE[256];
-extern u8 menuDialogDrawBoxInitF[256];
-extern u8 menuDialogDrawBoxInitG[256];
-extern u8 menuDialogDrawBoxInitH[256];
+extern const u16 menuDialogDrawBoxInitE[128] __attribute__((aligned(4)));
+extern const u16 menuDialogDrawBoxInitF[128] __attribute__((aligned(4)));
+extern const u16 menuDialogDrawBoxInitG[128] __attribute__((aligned(4)));
+extern const u16 menuDialogDrawBoxInitH[128] __attribute__((aligned(4)));
 extern u8 menuDialogDrawTextInitE[256];
 extern u8 menuDialogDrawTextInitF[256];
 extern u8 menuDialogDrawTextInitG[256];
