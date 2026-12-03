@@ -4,15 +4,15 @@
 
 #include "common.h"
 
-s32 efcExplosiveGetawayInitParticle(efcGetawayParticle_t *a1);
-s32 efcExplosiveGetawayInitMove(efcExplosiveGetawayMove_t *a1);
-s32 efcExplosiveGetawayUpdateMove(efcExplosiveGetawayMove_t *obj);
-s32 efcExplosiveGetawayInitHit(efcExplosiveGetawayInitHitWork_t *a1);
-s32 efcExplosiveGetawayUpdateHit(efcObj_t *p0);
-s32 efcExplosiveGetawayInitCamera(efcGetawayInitCameraWork_t *a1);
-s32 efcExplosiveGetawayUpdateCamera(efcGetawayUpdateCameraWork_t *p0);
+s32 efcExplosiveGetawayInitParticle(void *elem);
+s32 efcExplosiveGetawayInitMove(void *elem);
+s32 efcExplosiveGetawayUpdateMove(void *elem);
+s32 efcExplosiveGetawayInitHit(void *elem);
+s32 efcExplosiveGetawayUpdateHit(void *elem);
+s32 efcExplosiveGetawayInitCamera(void *elem);
+s32 efcExplosiveGetawayUpdateCamera(void *elem);
 s32 efcSkillExplosiveGetaway(efcSys_t *);
-s32 efcExplosiveGetawayUpdateParticle(efcGetawayParticle_t *a1);
+s32 efcExplosiveGetawayUpdateParticle(void *elem);
 void efcSummonGuardsDrawTarget(efcSummonGuardsDrawTargetWork_t *);
 s32 efcSummonGuardsInitTarget(efcSummonGuardsInitTargetWork_t *);
 s32 efcSummonGuardsInitHit(efcSummonGuardsHit_t *);
@@ -39,7 +39,19 @@ s32 efcChillDrillUpdateAttack(efcObj_t *obj);
 s32 efcSkillChillDrill(efcSys_t *);
 extern efcExplosiveGetawayHit_t efcExplosiveGetawayHitTable[128];
 extern u32 efcChillDrillHitTable[3];
-extern utlPool_t *efcExplosiveGetawayPool;
+typedef struct efcExplosiveGetawayPools_tag {
+    utlPool_t move;
+    u8 moveElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    utlPool_t hit;
+    u8 hitElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    utlPool_t particle;
+    u8 particleElemData[32 * sizeof(efcGetawayParticle_t) - sizeof(utlPoolElem_t)];
+    utlPool_t camera;
+    u8 cameraElemData[sizeof(efcExplosiveGetawayMove_t) - sizeof(utlPoolElem_t)];
+    u8 drawFlags;
+} efcExplosiveGetawayPools_t;  /* 0x38c */
+
+extern efcExplosiveGetawayPools_t *efcExplosiveGetawayPool;
 extern efcSlot_t *efcExplosiveGetawaySlot;
 extern efcSys_t *efcExplosiveGetawaySys;
 extern efcSlot_t *efcExplosiveGetawaySlotCopy;

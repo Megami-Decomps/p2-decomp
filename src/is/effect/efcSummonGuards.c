@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "effect/efcSummonGuards.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcExplosiveGetawayInitParticle);
 INCLUDE_ASM(efcExplosiveGetawayInitMove);
@@ -10,7 +11,38 @@ INCLUDE_ASM(efcExplosiveGetawayInitHit);
 INCLUDE_ASM(efcExplosiveGetawayUpdateHit);
 INCLUDE_ASM(efcExplosiveGetawayInitCamera);
 INCLUDE_ASM(efcExplosiveGetawayUpdateCamera);
-INCLUDE_ASM(efcSkillExplosiveGetaway);
+
+s32 efcSkillExplosiveGetaway(efcSys_t *sys)
+{
+    efcExplosiveGetawaySysCopy = sys;
+    efcExplosiveGetawaySlotCopy = sys->slotCur;
+    efcExplosiveGetawaySys = sys;
+    efcExplosiveGetawaySlot = sys->slotCur;
+    if (efcExplosiveGetawaySlot->frame == 0) {
+        sys->alloc(sizeof(*efcExplosiveGetawayPool));
+        efcExplosiveGetawayPool = (efcExplosiveGetawayPools_t *)efcExplosiveGetawaySlot->pool;
+        utlPoolInit(&efcExplosiveGetawayPool->move, 1, 24, efcExplosiveGetawayInitMove, efcExplosiveGetawayUpdateMove);
+        utlPoolInit(&efcExplosiveGetawayPool->hit, 1, 24, efcExplosiveGetawayInitHit, efcExplosiveGetawayUpdateHit);
+        utlPoolInit(&efcExplosiveGetawayPool->particle, 32, 24, efcExplosiveGetawayInitParticle, efcExplosiveGetawayUpdateParticle);
+        utlPoolInit(&efcExplosiveGetawayPool->camera, 1, 24, efcExplosiveGetawayInitCamera, efcExplosiveGetawayUpdateCamera);
+        utlPoolAlloc(&efcExplosiveGetawayPool->camera);
+        efcExplosiveGetawayPool->drawFlags = frmUnitWork->unit[(u8)efcExplosiveGetawaySys->rec[0][0].unit].drawFlags;
+    }
+    efcExplosiveGetawayPool = (efcExplosiveGetawayPools_t *)efcExplosiveGetawaySlot->pool;
+    if (efcExplosiveGetawaySlot->frame == efcExplosiveGetawayFrames[2]) {
+        utlPoolAlloc(&efcExplosiveGetawayPool->move);
+    }
+    if (efcExplosiveGetawaySlot->frame == efcExplosiveGetawayFrames[4]) {
+        utlPoolAlloc(&efcExplosiveGetawayPool->hit);
+    }
+    utlPoolUpdate(&efcExplosiveGetawayPool->move);
+    utlPoolUpdate(&efcExplosiveGetawayPool->hit);
+    utlPoolUpdate(&efcExplosiveGetawayPool->particle);
+    utlPoolUpdate(&efcExplosiveGetawayPool->camera);
+    return utlPoolCount(&efcExplosiveGetawayPool->move) || utlPoolCount(&efcExplosiveGetawayPool->hit)
+        || utlPoolCount(&efcExplosiveGetawayPool->particle) || utlPoolCount(&efcExplosiveGetawayPool->camera);
+}
+
 INCLUDE_ASM(efcExplosiveGetawayUpdateParticle);
 INCLUDE_ASM(efcSummonGuardsDrawTarget);
 INCLUDE_ASM(efcSummonGuardsInitTarget);
