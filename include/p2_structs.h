@@ -5865,7 +5865,7 @@ typedef struct bjCurPlayer_tag {
     u8 hands[4];                /* address taken */
 } bjCurPlayer_t;              /* 0x10 */
 typedef struct bjCurPlayerB_tag {   /* IS 08cecc84, alloc 4 */
-    bjCurPlayer_t *obj;
+    struct bjPlayerB_tag *obj;
 } bjCurPlayerB_t;             /* 0x4 */
 typedef struct bngPrompts_tag {   /* IS 08e65940 */
     s32 active;
@@ -5881,7 +5881,7 @@ typedef struct bjActionMenu_tag {   /* IS 08cecca8, alloc 8 */
     s16 targetX;                  /* set to 349 / 480 */
     u8 flags;                   /* set to 16 */
     u8 cursor;
-    u8 pad_6[2];
+    s16 height;
 } bjActionMenu_t;             /* 0x8 */
 
 /* Combination menu (fw_cmbi) map characters, static IS 08d02e18 / EP 08d935d0 [32]. */
@@ -10876,10 +10876,14 @@ typedef struct bjCardMoves_tag {
 #endif
 
 typedef struct bjPayouts_tag {
-    s32 amounts;  /* 76 */
-    u8 pad_4[0x1c];
-    s32 halved;  /* 22 */
-    s32 value;  /* 16 */
+    s32 amounts[8];
+    union {
+        u8 halved[8];
+        struct {
+            u32 halvedLo;
+            s32 value;
+        };
+    };
 } bjPayouts_t;  /* 0x28 */
 
 typedef struct bngCallWork_tag {
@@ -10975,28 +10979,50 @@ typedef struct fldObjShadowTable_tag {
 typedef struct bjEvalHandWork_tag {
     s16 bet;
     u8 label;
-    u8 pad_3[0x5];
+    u8 actionIcon;
+    u8 pad_4[0x4];
     u8 dealFlag;
-    u8 pad_9[0x2];
+    u8 actionCount;
+    u8 payoutRow;
     u8 softAces;
     u16 count;
     u16 total;
     void *rankMask;
 } bjEvalHandWork_t;  /* 0x14 */
 
+typedef struct bjCard_tag {
+    u8 dealerFlag;
+    u8 dealerFlagUnused[0x3];
+    s16 rank;
+    u8 pad_6[0x2];
+    union {
+        s32 x;
+        struct { u16 screenXFraction; s16 screenX; };
+    };
+    union {
+        s32 dealRoundCount;
+        struct { u16 screenYFraction; s16 screenY; };
+    };
+    u8 dealRoundCountUnused[0x6];
+    s16 flip;
+    s16 roundCount;
+    u8 pad_1a[0xe];
+} bjCard_t;
+
 typedef struct bjPlayerB_tag {
     s16 slot;  /* 10 */
     u8 manual;  /* 6 */
-    u8 pad_3[0x1];
+    u8 faceTextureIndexIndex;  /* 0x3 */
     u8 seat;  /* 4 */
     u8 applyActionFlag;  /* 14 */
     s16 nextHandFlags;  /* 38 */
     u8 nextHandFlagsUnused[0x4];
     bjEvalHandWork_t hands[2];
     datParty datParty;  /* 2 */
-    u8 datPartyUnused[0x234];
-    s16 * prev;  /* 2 */
-    s16 * next;  /* 2 */
+    u8 datPartyUnused[4];
+    bjCard_t cards[2][7];
+    struct bjPlayerB_tag *prev;
+    struct bjPlayerB_tag *next;
 } bjPlayerB_t;  /* 0x274, merged 3 */
 
 typedef struct bjInfoPlayer_tag {
@@ -11729,10 +11755,8 @@ typedef struct btlLoadDispWork_tag {
 } btlLoadDispWork_t;  /* 0xf4 */
 
 typedef struct bjSeatMarkers_tag {
-    u16 x;  /* 12 */
-    u8 pad_2[0xa];
-    s8 shade;  /* 6 */
-    u8 pad_d[0x7];
+    u16 x[6];
+    s8 shade[8];
     u16 cursorX;  /* 12 */
     u16 pulseAlpha;  /* 10 */
     u16 pulseStep;  /* 10 */
@@ -11756,18 +11780,6 @@ typedef struct unkWork8CECC7CP8Rec_tag {  /* element of bjDealerHand_t.pad_8 */
     u8 unused[0x28];
 } unkWork8CECC7CP8Rec_t;  /* 0x28 */
 
-typedef struct bjCard_tag {
-    u8 dealerFlag;
-    u8 dealerFlagUnused[0x3];
-    s16 rank;
-    u8 pad_6[0x2];
-    s32 x;
-    s32 dealRoundCount;
-    u8 dealRoundCountUnused[0x6];
-    s16 flip;
-    s16 roundCount;
-    u8 pad_1a[0xe];
-} bjCard_t;
 typedef struct bjDealerHand_tag {
     u16 label;
     u16 index;
@@ -11808,6 +11820,16 @@ typedef struct bngRoundEnd_tag {
     u8 pad_1[0x1];
     u16 slot;  /* 16 */
 } bngRoundEnd_t;  /* 0x4 */
+
+typedef struct bjDimRect_tag {
+    s16 step;
+    s16 unused;
+    s16 x;
+    s16 y;
+    s16 width;
+    s16 height;
+    s16 alpha;
+} bjDimRect_t;  /* 0xe */
 
 typedef struct bjDoubleIconFade_tag {
     u8 state;  /* 16 */
@@ -12190,7 +12212,7 @@ typedef struct pkrDealAnim_tag {
 } pkrDealAnim_t;  /* 0x8 */
 
 typedef struct bjFirstPlayer_tag {
-    bjPlayer_t * bjPlayer;  /* 28 */
+    bjPlayerB_t *bjPlayer;
 } bjFirstPlayer_t;  /* 0x4 */
 
 typedef struct casCoinMoveWork_tag {
