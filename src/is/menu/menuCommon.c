@@ -1239,7 +1239,7 @@ INCLUDE_DATA(lit_F162_08c11d34);
 INCLUDE_DATA(lit_F0p4333_08c11d38);
 
 #ifdef NON_MATCHING
-/* 186 real diffs: recovered tile and cell loop structure; sprite and vertex scheduling still differ */
+/* 177 real diffs: scrolling tile argument setup, grid scheduling, and register allocation */
 void menuDrawBackground(void)
 {
     GuVertexCV16 vtx[4];
@@ -1251,6 +1251,7 @@ void menuDrawBackground(void)
     s32 x;
     s32 clipped;
     s32 visible;
+    s32 scroll;
     s32 clippedWidth;
     f32 frac;
     u16 rowY;
@@ -1291,7 +1292,8 @@ void menuDrawBackground(void)
     drawGetPictureSize(&w, &h, 103);
     total = 5 * w;
 tileLoopA:
-    x = pos - menuBgScrollA;
+    scroll = menuBgScrollA;
+    x = pos - scroll;
     clipped = -x;
     visible = clipped < w;
     if (x < 0) {
@@ -1305,11 +1307,15 @@ nextA:
     if (i != 5) {
         goto tileLoopA;
     }
-    vtx[0].color = vtx[1].color = vtx[2].color = vtx[3].color = 0x99000000;
-    vtx[0].x = 0; vtx[0].y = 272; vtx[0].z = 0;
+    vtx[0].color = 0x99000000;
+    vtx[1].color = 0x99000000;
+    vtx[2].color = 0x99000000;
+    vtx[3].color = 0x99000000;
+    vtx[0].x = 0; vtx[0].z = 0;
     vtx[1].x = 0; vtx[1].y = 222; vtx[1].z = 0;
-    vtx[2].x = 480; vtx[2].y = 272; vtx[2].z = 0;
+    vtx[2].x = 480; vtx[2].z = 0;
     vtx[3].x = 480; vtx[3].y = 222; vtx[3].z = 0;
+    vtx[2].y = vtx[0].y = 272;
     drawCmdCreatePolyG4(0x94, vtx);
 
     frac = menuBgScrollAFrac + 0.1333f;
@@ -1358,11 +1364,12 @@ nextA:
     } while (rowY != 287);
 
     drawGetPictureSize(&w, &h, 102);
-    total = 3 * w;
     pos = 0;
     i = 3;
+    total = 3 * w;
 tileLoopB:
-    x = pos - menuBgScrollB;
+    scroll = menuBgScrollB;
+    x = pos - scroll;
     clipped = -x;
     visible = clipped < w;
     if (x < 0) {
@@ -1376,7 +1383,10 @@ nextB:
     if (i != 0) {
         goto tileLoopB;
     }
-    vtx[0].color = vtx[1].color = vtx[2].color = vtx[3].color = 0x80000000;
+    vtx[0].color = 0x80000000;
+    vtx[1].color = 0x80000000;
+    vtx[2].color = 0x80000000;
+    vtx[3].color = 0x80000000;
     vtx[0].x = 0; vtx[0].y = 272; vtx[0].z = 0;
     vtx[1].x = 0; vtx[1].y = 242; vtx[1].z = 0;
     vtx[2].x = 480; vtx[2].y = 272; vtx[2].z = 0;
@@ -1397,7 +1407,7 @@ nextB:
     return;
 
 wrapA:
-    x = (total + pos) - menuBgScrollA;
+    x = (total + pos) - scroll;
     clippedWidth = w - clipped;
     if (!visible) {
         goto wholeA;
@@ -1407,7 +1417,7 @@ wrapA:
     goto nextA;
 
 wrapB:
-    x = (total + pos) - menuBgScrollB;
+    x = (total + pos) - scroll;
     clippedWidth = w - clipped;
     if (!visible) {
         goto wholeB;
