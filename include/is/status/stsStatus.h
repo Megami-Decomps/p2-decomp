@@ -25,7 +25,7 @@ void stsDrawStatusCardNopH(void);
 s32 stsDrawStatusParamsAlpha(u8 unit, u32 layer, s32 x, s32 y, s32 alphaPercent);
 void stsDrawStatusParams(u8 unit, u32 layer, s32 x, s32 y);
 void stsDrawStatusPersonalityAlpha(u32 layer, s16 x, s16 y, u8 unit, u8 kind, s32 alphaPercent);
-s32 stsDrawStatusPersonality(u32 layer, s16 x, s16 y, u8 unit, u8 kind);
+void stsDrawStatusPersonality(u32 layer, s16 x, s16 y, u8 unit, u8 kind);
 void stsSetStatusHelp(s8 kind, s32 window, s32 baseId);
 void stsSetStatusHelpNop(void);
 void stsBuildSkillListPreNop(void);

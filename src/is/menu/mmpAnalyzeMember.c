@@ -618,10 +618,6 @@ INCLUDE_ASM(mmpAnalyzeDrawBattleHelp);
 INCLUDE_ASM(mmpAnalyzeWaitMoves);
 INCLUDE_ASM(mmpAnalyzeInit);
 
-INCLUDE_DATA(lit_JtblAnalyzeDrawContractFrame_08bfb3c0);
-
-#ifdef NON_MATCHING
-/* 3 real diffs: arrow guard swaps v0 and v1; also jump-table symbols and HI16 pairing */
 void mmpAnalyzeDraw(void)
 {
     if (mmpAnalyzeDrawOn == 0) {
@@ -709,9 +705,6 @@ void mmpAnalyzeDraw(void)
         break;
     }
 }
-#else
-INCLUDE_ASM(mmpAnalyzeDraw);
-#endif
 
 INCLUDE_DATA(lit_JtblAnalyzeMain_08bfb3e8);
 INCLUDE_DATA(mmpAnalyzeModelWait);
