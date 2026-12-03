@@ -1675,7 +1675,309 @@ INCLUDE_ASM(ttlDrawLogo);
 
 INCLUDE_ASM(ttlDrawLogoArg1);
 INCLUDE_ASM(ttlDrawLogoArg0);
+
+#ifdef NON_MATCHING
+/* branch layout, scheduling and register allocation (648 words differ, 633/652 words) */
+s32 btlCmdMenuDrawItemPanel(menuWin_t *win, s32 style, u32 layer, s32 x, s32 y,
+                           s32 width, s32 height, char *text, s32 textX, s32 textY,
+                           s32 opacity, s32 blinkStyle)
+{
+    GuVertexCV16 capLeft[4];
+    GuVertexCV16 capPlain[4];
+    GuVertexCV16 capRight[4];
+    GuVertexCV16 quad[4];
+    GuVertexCV16 capSelected[4];
+    u32 textAlpha;
+    u32 fill;
+    u32 overlay;
+    u32 edge;
+    u32 textLayer;
+    u32 overlayLayer;
+    s32 selected;
+    s16 left;
+    s16 top;
+    s16 capX;
+
+    if (style != 2 && style != 4) {
+        s32 fillPct = opacity * 191 / 100;
+        s32 scaled = opacity * 255;
+        if (style == 3) {
+            fillPct = scaled / 100;
+        }
+        fill = ((u32)fillPct << 24) | btlCmdMenuDrawItemPanelBufB[style][0];
+        textAlpha = (u32)(scaled / 100) << 24;
+    } else {
+        s32 blink;
+        textAlpha = (u32)(opacity * 255 / 100) << 24;
+        fill = textAlpha | btlCmdMenuDrawItemPanelBufB[1][0];
+        if (blinkStyle != 0) {
+            blink = opacity * (((win->blink * 50 / 80) * 255) / 100) / 100;
+        } else {
+            blink = opacity * ((win->blink * 255 + 5100) / 100) / 100;
+        }
+        if (style == 2) {
+            if (win->pressAnimOn != 0) {
+                blink = win->pressAnim * 255 / 100;
+            }
+        }
+        overlay = ((u32)blink << 24) | btlCmdMenuDrawItemPanelBufB[style][1];
+    }
+    selected = (style == 2) | (style == 4);
+    edge = (btlPanelFillColors[style * 2] & 0xFFFFFF) | textAlpha;
+
+    if (selected) {
+        memcpy(capSelected, btlCmdMenuDrawItemPanelInitH, sizeof(capSelected));
+        top = y;
+        textLayer = layer - 2;
+        left = x;
+        overlayLayer = layer - 3;
+        capSelected[1].y += top;
+        capSelected[2].x += left;
+        capSelected[2].y += top;
+        capSelected[0].x += left;
+        capSelected[0].y += top;
+        capSelected[1].x += left;
+        capSelected[3].x += left;
+        capSelected[3].y += top;
+        capSelected[0].color = fill;
+        capSelected[1].color = fill;
+        capSelected[2].color = fill;
+        capSelected[3].color = fill;
+        drawCmdCreatePolyG4(textLayer, capSelected);
+        capSelected[0].color = overlay;
+        capSelected[1].color = overlay;
+        capSelected[2].color = overlay;
+        capSelected[3].color = overlay;
+        drawCmdAllocLayer(overlayLayer, capSelected);
+
+        memcpy(capLeft, btlCmdMenuDrawItemPanelInitG, sizeof(capLeft));
+        capLeft[3].x += left;
+        capLeft[0].x += left;
+        capLeft[0].y += top;
+        capLeft[1].x += left;
+        capLeft[1].y += top;
+        capLeft[2].x += left;
+        capLeft[2].y += top;
+        capLeft[3].y += top;
+        capLeft[0].color = fill;
+        capLeft[1].color = fill;
+        capLeft[2].color = fill;
+        capLeft[3].color = fill;
+        drawCmdCreatePolyG4(textLayer, capLeft);
+        capLeft[0].color = overlay;
+        capLeft[1].color = overlay;
+        capLeft[2].color = overlay;
+        capLeft[3].color = overlay;
+        drawCmdAllocLayer(overlayLayer, capLeft);
+    } else {
+        memcpy(capPlain, btlCmdMenuDrawItemPanelInitF, sizeof(capPlain));
+        top = y;
+        left = x;
+        capPlain[0].x += left;
+        textLayer = layer - 2;
+        capPlain[0].y += top;
+        capPlain[1].x += left;
+        capPlain[1].y += top;
+        capPlain[2].x += left;
+        capPlain[2].y += top;
+        capPlain[3].x += left;
+        capPlain[3].y += top;
+        capPlain[0].color = fill;
+        capPlain[1].color = fill;
+        capPlain[2].color = fill;
+        capPlain[3].color = fill;
+        drawCmdCreatePolyG4(layer, capPlain);
+    }
+
+    memcpy(capRight, btlCmdMenuDrawItemPanelInitE, sizeof(capRight));
+    capX = width + left;
+    capRight[0].x = capX + capRight[0].x - 8;
+    capRight[0].y += top;
+    capRight[1].x = capX + capRight[1].x - 8;
+    capRight[1].y += top;
+    capRight[2].x = capX + capRight[2].x - 8;
+    capRight[2].y += top;
+    capRight[3].x = capX + capRight[3].x - 8;
+    capRight[3].y += top;
+    capRight[0].color = fill;
+    capRight[1].color = fill;
+    capRight[2].color = fill;
+    capRight[3].color = fill;
+    drawCmdCreatePolyG4(layer, capRight);
+
+    if (!selected) {
+        s16 x0 = left + 8;
+        s16 x1 = width - 16 + x0;
+        s16 bottom = height + top;
+        quad[3].color = fill;
+        quad[2].y = bottom;
+        quad[3].x = x1;
+        quad[3].y = top;
+        quad[0].color = fill;
+        quad[1].color = fill;
+        quad[2].color = fill;
+        quad[0].x = x0;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = x0;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = x1;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer, quad);
+    } else {
+        s16 x0;
+        s16 x1;
+        s16 bottom;
+        s16 lowerEdge;
+        s16 edgeLeft;
+        s16 edgeRight;
+        s16 badgeX;
+        s16 badgeY;
+        s16 badgeInnerL;
+        s16 badgeInnerR;
+        s16 badgeRight;
+        s16 badgeMiddle;
+        s16 badgeBottom;
+
+        overlayLayer = layer - 3;
+        x0 = left + 8;
+        capRight[0].color = overlay;
+        capRight[1].color = overlay;
+        x1 = width - 16 + x0;
+        capRight[2].color = overlay;
+        capRight[3].color = overlay;
+        drawCmdAllocLayer(overlayLayer, capRight);
+        menuLineRec[1].y = capRight[0].y + 1;
+        menuLineRec[0].x = capRight[1].x;
+        menuLineRec[0].color = edge;
+        menuLineRec[0].y = capRight[1].y;
+        menuLineRec[1].x = capRight[0].x;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(textLayer, menuLineRec);
+        menuLineRec[0].x = capRight[3].x;
+        menuLineRec[0].y = capRight[3].y;
+        menuLineRec[1].x = capRight[2].x;
+        menuLineRec[0].color = edge;
+        menuLineRec[1].y = capRight[2].y - 1;
+        menuLineRec[1].color = edge;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(textLayer, menuLineRec);
+
+        quad[3].color = fill;
+        bottom = top + height;
+        quad[1].y = top;
+        lowerEdge = top + height - 1;
+        quad[3].y = top;
+        quad[0].color = fill;
+        quad[1].color = fill;
+        quad[2].color = fill;
+        quad[0].x = x0;
+        quad[0].y = bottom;
+        quad[1].x = x0;
+        quad[2].x = x1;
+        quad[2].y = bottom;
+        quad[3].x = x1;
+        quad[0].z = 0;
+        quad[1].z = 0;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer, quad);
+
+        quad[1].x = x0;
+        quad[1].y = top;
+        quad[3].y = top;
+        quad[2].y = bottom;
+        quad[3].x = x1;
+        quad[0].color = overlay;
+        quad[1].color = overlay;
+        quad[2].color = overlay;
+        quad[3].color = overlay;
+        quad[0].x = x0;
+        edgeRight = capX - 7;
+        quad[0].y = bottom;
+        quad[2].x = x1;
+        edgeLeft = left - 5;
+        quad[0].z = 0;
+        quad[1].z = 0;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdAllocLayer(overlayLayer, quad);
+        menuLineRec[0].color = edge;
+        menuLineRec[1].y = top;
+        menuLineRec[0].x = edgeLeft;
+        menuLineRec[0].y = top;
+        menuLineRec[1].x = edgeRight;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(textLayer, menuLineRec);
+        menuLineRec[0].color = edge;
+        menuLineRec[0].x = edgeLeft;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].x = edgeRight;
+        menuLineRec[1].y = lowerEdge;
+        menuLineRec[0].y = lowerEdge;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(textLayer, menuLineRec);
+
+        badgeX = x - 30;
+        badgeY = y - 8;
+        badgeInnerR = badgeX + 17;
+        badgeInnerL = badgeX + 15;
+        badgeMiddle = badgeY + 16;
+        badgeRight = badgeX + 32;
+        quad[0].y = badgeY;
+        quad[1].y = badgeY;
+        badgeBottom = badgeY + 32;
+        quad[0].x = badgeInnerL;
+        quad[0].z = 0;
+        quad[0].color = overlay;
+        quad[1].x = badgeInnerR;
+        quad[1].z = 0;
+        quad[1].color = overlay;
+        quad[2].x = badgeX;
+        quad[2].y = badgeMiddle;
+        quad[2].z = 0;
+        quad[2].color = overlay;
+        quad[3].x = badgeRight;
+        quad[3].y = badgeMiddle;
+        quad[3].z = 0;
+        quad[3].color = overlay;
+        drawCmdAllocLayer(overlayLayer, quad);
+        quad[0].x = badgeX;
+        quad[1].x = badgeRight;
+        quad[1].y = badgeMiddle;
+        quad[2].x = badgeInnerL;
+        quad[3].x = badgeInnerR;
+        quad[3].y = badgeBottom;
+        quad[3].color = overlay;
+        quad[0].y = badgeMiddle;
+        quad[0].z = 0;
+        quad[0].color = overlay;
+        quad[1].z = 0;
+        quad[1].color = overlay;
+        quad[2].y = badgeBottom;
+        quad[2].z = 0;
+        quad[2].color = overlay;
+        quad[3].z = 0;
+        drawCmdAllocLayer(overlayLayer, quad);
+    }
+    if (text != NULL) {
+        return fontDrawMesStr(text, left + textX, top + textY, 14, 14, textLayer,
+                              btlPanelTextColors[style] | textAlpha, -1, 255);
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(btlCmdMenuDrawItemPanel);
+#endif
+
 INCLUDE_ASM(btlDrawChoicePanel);
 
 #ifdef NON_MATCHING
