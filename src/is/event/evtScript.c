@@ -1073,22 +1073,23 @@ s32 fontGetEventStrWidth2(u16 *a1)
 INCLUDE_ASM(evtMesUpdateTexts);
 
 #ifdef NON_MATCHING
-static inline void evtMesShiftTextGlyphs(cmbTextWork_t *text, s32 idx, s32 dx, s32 dy)
+static inline __attribute__((always_inline)) void evtMesShiftTextGlyphs(cmbTextWork_t *text, s32 idx, s32 dx, s32 dy)
 {
     struct {
         evtMesLink_t heads[4];
         evtMesLink_t tails[4];
     } positionLists;
-    s32 i = 0;
+    u32 bytes = 0;
+    evtMesLink_t *head = positionLists.heads;
 
     positionLists.heads[0] = EVTMES_LINK_FROM_SLOT(&text->head[idx]);
     positionLists.heads[1] = EVTMES_LINK_FROM_SLOT(&text->glyphHead[idx]);
     positionLists.tails[1] = text->glyphTail[idx];
     positionLists.tails[0] = text->tail[idx];
     do {
-        evtMesLink_t curr = *EVTMES_SLOT_FROM_LINK(positionLists.heads[i]);
+        evtMesLink_t curr = *EVTMES_SLOT_FROM_LINK(*head);
         if (curr != EVTMES_LINK_END) {
-            evtMesLink_t tail = positionLists.tails[i];
+            evtMesLink_t tail = positionLists.tails[bytes / sizeof(*head)];
             do {
                 ScreenChar *ch = (ScreenChar *)curr;
                 u8 kind = (u8)ch->evtMesAddCharValue;
@@ -1101,10 +1102,11 @@ static inline void evtMesShiftTextGlyphs(cmbTextWork_t *text, s32 idx, s32 dx, s
                 curr = EVTMES_BLOCK_FROM_LINK(curr)->next;
             } while (1);
         }
-    } while (++i != 2);
+        ++head;
+    } while ((bytes += sizeof(*head)) != 2 * sizeof(*head));
 }
 
-/* Position-list cursor allocation and reveal-loop branch layout differ (133 positional words; 2 extra). */
+/* 124 real positional diffs: position-list setup and reveal-loop branch layout (154 vs 149 words). */
 void evtMesTextDraw(void **list, cmbTextWork_t *text)
 {
     evtMesLink_t *pending;
