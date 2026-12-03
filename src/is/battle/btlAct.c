@@ -1489,22 +1489,19 @@ void btlSeqCmdStartHpChangeProcD(s16 a1)
 INCLUDE_ASM(btlSeqCmdStartHpChangeProcD);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 47 words differ: nonmatch 2: btlUnitWork.index read as s8 (lb, header u8); frmUnit.unitsFlags read as u16 (lhu, header word); fix those types */
 s32 btlSeqCmd_StartHpChange(void)
 {
-    s32 v0;
+    btlActRecoverHpSpWork_t *p;
+    s16 hp;
 
-    v0 = (s16)((btlUnitWork->work8E8B104P14C->mode << 8) | btlUnitWork->work8E8B104P14C->index);
-    frmStartHpChange(btlUnitWork->index, (btlUnitWork->work8E8B104P14C->mode << 8) | btlUnitWork->work8E8B104P14C->index);
-    if ((frmUnitWork->unit[btlUnitWork->index].unitsFlags & 0x1E) != 2 || v0 <= 0)
-        return 1;
-    btlDrawAllocPrimNopC(v0);
+    p = btlUnitWork->work8E8B104P14C;
+    hp = (p->mode << 8) | p->index;
+    frmStartHpChange(btlUnitWork->index, hp);
+    if ((frmUnitWork->unit[(u8)btlUnitWork->index].unitsFlags & 0x1E) == 2 && hp > 0) {
+        btlDrawAllocPrimNopC(hp);
+    }
     return 1;
 }
-#else
-INCLUDE_ASM(btlSeqCmd_StartHpChange);
-#endif
 
 s32 btlSeqCmd_AddHpMax(void)
 {

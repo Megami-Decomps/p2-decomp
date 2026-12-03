@@ -156,7 +156,7 @@ s32 frmStartHpChangeLoad(s8 index, s32 a2, s32 a3, s32 *a4, s32 a5);
 void btlPlayEscapeProc(s8 index, s32 *a2, s32 a3);
 void frmStartHpChangeProc(s8 index, char a2, s32 a3);
 void frmStartHpChangeRun(u8 a1, s16 a2, s16 a3);
-s32 frmStartHpChange(u8 a1, s16 a2);
+s32 frmStartHpChange(s8 a1, s16 a2);
 void frmStartSpChange(s8 index, s16 a2);
 s32 frmStartSpChangeRun(u8 a1, u8 *a2);
 s32 frmInitModelSlotsRun(u8 a1);
