@@ -2270,17 +2270,18 @@ s32 mmpRunBranchEvent(void)
 }
 
 #ifdef NON_MATCHING
-/* 45 of 68 words differ: stores at the start schedule in a different order than retail (115a, 1156, money, delta, 1155, 1157, 1158); loops and ins ops match; tried Hex-Rays, reverse and split orders */
+/* 7 real diffs: schedule of duplicate work-base addiu around the options guard */
 void mmpInitInventory(s32 keepOpts)
 {
     s32 i;
+    u32 flags;
+    sysGameWork_t *work;
 
-    sysGameWork.delta = 0;
+    fldLocation.field_1156 = fldLocation.field_1155 = -1;
     sysGameWork.money = 5000;
-    fldLocation.field_1158 = 0;
+    sysGameWork.delta = 0;
     fldLocation.field_1157 = 0;
-    fldLocation.field_1155 = -1;
-    fldLocation.field_1156 = -1;
+    fldLocation.field_1158 = 0;
     fldLocation.field_115a = -1;
     for (i = 0; i < 0x384; i++) {
         sysGameWork.itemCount[i] = 0;
@@ -2289,12 +2290,20 @@ void mmpInitInventory(s32 keepOpts)
     for (i = 0; i < 140; i++) {
         sysGameWork.cardCount[i] = 0;
     }
+    work = &sysGameWork;
     if (!keepOpts) {
-        sysGameWork.inventoryFlags = sysGameWork.inventoryFlags & 0xFFFFFFF9 | 6;
+        sysGameWork.inventoryFlags &= ~6u;
+        sysGameWork.inventoryFlags |= 6;
     }
-    sysGameWork.inventoryInitInventoryValue = 13;
-    sysGameWork.inventoryFlags = sysGameWork.inventoryFlags & 0x80000187 | 0x82000;
-    sysGameWork.inventoryValue = 8;
+    flags = work->inventoryFlags;
+    flags &= 0xFFFF8187;
+    flags |= 0x2000;
+    flags &= ~(0x3Fu << 15);
+    flags |= 0x80000;
+    flags &= ~(0x3FFu << 21);
+    work->inventoryFlags = flags;
+    work->inventoryValue = 8;
+    work->inventoryInitInventoryValue = 13;
     fldLocation.cmpSystemWin = NULL;
 }
 #else
