@@ -1420,6 +1420,13 @@ typedef struct sprAnimEntry_tag {
     s16 frameCount;
     s16 frameOffset;  /* byte offset of the frame data */
 } sprAnimEntry_t;
+
+typedef struct sprAnimFrame_tag {
+    u16 tileIndex;
+    u8 duration;
+    u8 attributes[5];
+} sprAnimFrame_t;  /* 0x8 */
+
 /* VRAM x/y pair, 2-aligned, copied as one word (lw/sw, lwl/lwr when only 2-aligned) */
 typedef struct sprVramPos_tag {
     s16 xy[2];
@@ -10950,7 +10957,7 @@ typedef struct fldObjShadow_tag {
     u16 flags;
     u16 value;
     u16 shade;
-    u16 valueC;
+    s16 valueC;
     SVECTOR pos;
     u16 bufC;
     s16 valueF;
@@ -12503,11 +12510,16 @@ typedef struct evtMainWork_tag {  /* evtQuakeData_t.pad_4 */
 
 typedef struct evtQuakeData_tag {
     s32 value;  /* 2 */
-    evtMainWork_t *main;  /* 6 */
-    u8 pad_8[0x10];
-    s32 x;  /* 4 */
-    s32 y;  /* 4 */
-    s32 z;  /* 4 */
+    union {
+        MATRIX camera;
+        struct {
+            evtMainWork_t *main;  /* 6 */
+            u8 pad_8[0x10];
+            s32 x;  /* 4 */
+            s32 y;  /* 4 */
+            s32 z;  /* 4 */
+        };
+    };
 } evtQuakeData_t;  /* 0x24 */
 
 typedef struct fclPersonaDeleteHeldList_tag {

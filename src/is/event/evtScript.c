@@ -37,10 +37,10 @@
 
 INCLUDE_ASM(evtQuakeInit);
 
-evtMainWork_t **evtQuakeGetCamera(void)
+MATRIX *evtQuakeGetCamera(void)
 {
     if (evtQuakeWork->level)
-        return &evtQuakeWork->data->main;
+        return &evtQuakeWork->data->camera;
     return NULL;
 }
 

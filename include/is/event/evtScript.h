@@ -5,7 +5,7 @@
 #include "common.h"
 
 void evtQuakeInit(evtQuakeMove_t *a1);
-evtMainWork_t **evtQuakeGetCamera(void);
+MATRIX *evtQuakeGetCamera(void);
 void evtQuakeSetTarget(s32 level);
 void evtQuakeSetLevel(s32 level);
 void evtQuakeUpdate(void);
