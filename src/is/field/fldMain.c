@@ -1630,13 +1630,12 @@ void cmbDrawMap(s32 p0)
 INCLUDE_ASM(cmbDrawMap);
 #endif
 
-#ifdef NON_MATCHING
-/* 10 of 92 words differ: 10 words off (2 reg): retail mtlo base, madd idx*0xBB80, then addu 0xCA0B0 (offset added last); ours adds the member offset to base first; local idx makes it worse (82). proto_fixes for fldSwapPrimBufProc, fldSetPrimPtrNopV, fldSetPrimPtr; header_gaps primBufs [1] should be [2] */
 void fldSwapPrimBuf(void)
 {
     fldSwapPrimBufProc(&fldInitPlayerValueB.view);
     fldWarpFadeIndex = fldSetPrimPtrRet0B();
-    fldSetPrimPtr(&fldMapWork->primBufs[fldWarpFadeIndex]);
+    fldSetPrimPtr((void *)((u8 *)fldMapWork + fldWarpFadeIndex * sizeof(fldMapWork->primBufs[0])
+                          + __builtin_offsetof(fldMapWork_t, primBufs)));
     fldSetPrimPtrNopV(0, 0, &fldWarpFadePrims0[fldWarpFadeIndex]);
     fldSetPrimPtrNopV(200, 7, &cmbPrimsWork[fldWarpFadeIndex]);
     fldSetPrimPtrNopV(0, 5, &fldWarpFadeParams[fldWarpFadeIndex]);
@@ -1645,9 +1644,6 @@ void fldSwapPrimBuf(void)
     fldSetPrimPtrNopV(0, 1, &fldWarpMesBuf[fldWarpFadeIndex]);
     fldSetPrimPtrNopV(0, 1, &fldWarpFadePrims1[fldWarpFadeIndex]);
 }
-#else
-INCLUDE_ASM(fldSwapPrimBuf);
-#endif
 
 void fldMapViewDraw(void)
 {
