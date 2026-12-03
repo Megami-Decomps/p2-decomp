@@ -3230,10 +3230,10 @@ INCLUDE_DATA(lit_F12_08c11ddc);
 INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
-/* 26 real diffs: panel coordinate spills and play-time clamp scheduling */
+/* 24 real diffs: panel coordinate spills and play-time clamp scheduling */
 void menuDrawPlayTime(void)
 {
-    s32 alpha;
+    s16 alpha;
     s32 x;
     s32 y;
     u32 minutes;
