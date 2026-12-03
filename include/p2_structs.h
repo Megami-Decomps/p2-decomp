@@ -1935,6 +1935,12 @@ typedef struct utlState_tag {
     s32 (*update)(s32 arg);
 } utlState_t;  /* 0x8 */
 
+/* The quest editor state tables: their runners call update with no argument and return its result. */
+typedef struct qstState_tag {
+    s32 (*init)(void);
+    s32 (*update)(void);
+} qstState_t;  /* 0x8 */
+
 /* data_is_08c01824 entry, run by func_is_089dab44 like utlState_t; field_8 is 1 or 0xffff */
 typedef struct shopFacilityTable_tag {
     s32 (*init)(void);

@@ -14,7 +14,7 @@ s32 menuDrawSkillName(datSkill skillId, u32 color, s16 x, s16 y, u32 a5);
 s32 fontDrawIconCharDraw(s32 index, s32 a2, s32 a3, s32 a4, s32 a5);
 u8 *evtMesSetSkillIconText(u16 index);
 void drawSkillIcon(s32 flags, u32 p1, s32 a3, s32 p8, s32 p2);
-void stsDrawSkillName(s32 skillId, ...);
+void stsDrawSkillName(s32 skillId, s32 a2, s32 x, s32 y, s32 a5);
 void cmpSkillClearCast(void);
 void cmpSkillClearCastNop(void);
 s32 cmpFindPartyMemberSlot(s32 a1);

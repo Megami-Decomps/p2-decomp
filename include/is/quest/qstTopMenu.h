@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-utlState_t *qstTopMenuRunState(void);
+s32 qstTopMenuRunState(void);
 s32 qstTopMenuRunWidgets(void);
 s32 qstTopMenuInit(void);
 void j_qstResetMoves_0(void);
@@ -22,7 +22,7 @@ s32 qstTopMenuScreenInit(void);
 s32 qstTopMenuUpdate(void);
 s32 qstTopMenuDraw(void);
 s32 qstTopMenuSubInit(void);
-utlState_t *qstTopMenuRunSubState(void);
+s32 qstTopMenuRunSubState(void);
 s32 qstTopMenuSubRunWidgets(void);
 s32 qstTopMenuSubStateTableProcId4(void);
 void qstTopMenuSubStateInitNopId0(void);
@@ -40,8 +40,8 @@ void qstTopMenuSubStateTableSetId5(void);
 void qstTopMenuSubDrawProc(void);
 s32 qstTopMenuSubDraw(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork218, s32 a8);
 s32 qstPhaseListUpdateSet(void);
-extern utlState_t qstTopMenuStateTable[6];
-extern utlState_t qstTopMenuSubStateTable[6];
+extern qstState_t qstTopMenuStateTable[6];
+extern qstState_t qstTopMenuSubStateTable[6];
 extern u16 qstTopMenuMesYesNo;
 extern u16 qstTopMenuMesQuitConfirm;
 extern u16 qstSaveQuestFileMessageTable;

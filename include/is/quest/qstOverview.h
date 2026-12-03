@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 qstLoadInit(void);
-utlState_t *qstLoadRunState(void);
+s32 qstLoadRunState(void);
 s32 qstLoadRunWidgets(void);
 s32 qstLoadDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork2182, s32 a8);
 void menuSetCursorRepeatArg1(void);
@@ -17,7 +17,7 @@ s32 qstLoadWaitSave(void);
 void qstLoadStateTableSetId3(void);
 void qstLoadStateUpdateNopId3(void);
 s32 qstOverviewInit(void);
-utlState_t *qstOverviewUpdate(void);
+s32 qstOverviewUpdate(void);
 s32 qstOverviewRunWidgets(void);
 void qstClearMapCursor(void);
 void qstClearOverviewState(void);
@@ -36,8 +36,8 @@ s32 qstOverviewConfirmUpdateRet0(void);
 void qstOverviewStateInitNopId7(void);
 void qstOverviewStateTableProcId7(void);
 s32 qstOverviewDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork2182, s32 a8);
-extern utlState_t qstLoadStateTable[4];
-extern utlState_t qstOverviewStateTable[8];
+extern qstState_t qstLoadStateTable[4];
+extern qstState_t qstOverviewStateTable[8];
 extern s32 qstOverviewPrevState;
 extern qstWidgetFn qstLoadWidgets[3];
 extern s32 qstOverviewMapMoveStartFlagB;
