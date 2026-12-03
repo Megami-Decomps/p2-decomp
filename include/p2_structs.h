@@ -1741,6 +1741,22 @@ typedef struct menuMove_tag {
     s32 alphaStep;
 } menuMove_t;  /* 0x34 */
 
+/* Velvet Room card-painting movement and list state. */
+typedef struct fclCardPaintTitleMove_tag {
+    menuMove_t title;
+    menuMove_t count;
+    menuMove_t panel;
+    menuMove_t panel2;
+    s32 basePicture;
+    s32 cardPicture;
+    s32 top;
+    s32 cursor;
+    s32 cursorColor;
+    s32 valueE4;
+    s32 listCount;
+    s32 paintState;
+} fclCardPaintTitleMove_t;  /* 0xf0 */
+
 /* Velvet Room mutation list movement and scrolling state. */
 typedef struct fclPersonaMutateTitleMove_tag {
     menuMove_t move;

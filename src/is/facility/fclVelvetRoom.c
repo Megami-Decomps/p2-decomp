@@ -41,6 +41,25 @@ typedef struct fclSummonIcon_tag {
     s32 width;
     s32 height;
 } fclSummonIcon_t;
+static inline __attribute__((always_inline)) u32 fclCardPaintAlpha(s32 opacity, s32 scale)
+{
+    return (u32)(opacity * scale / 100) << 24;
+}
+static inline __attribute__((always_inline)) void fclCardPaintDrawRules(s16 x, s16 y, u32 color)
+{
+    s16 start = x + 0x18;
+    s16 right = start + 0x4b;
+    s16 bottom = y + 0x5c;
+    s16 top;
+    s16 topRight;
+
+    menuDrawLineDstAlpha(0x34, start + 0x33, bottom, right, bottom, 0x878787, color);
+    top = y + 0x49;
+    topRight = start + 0x57;
+    menuDrawLineDstAlpha(0x34, right, bottom, 480, bottom, color, color);
+    menuDrawLineDstAlpha(0x34, start + 0x3f, top, topRight, top, 0x878787, color);
+    menuDrawLineDstAlpha(0x34, topRight, top, 480, top, color, color);
+}
 
 static inline __attribute__((always_inline)) btlEffectBlock_t *
 mdlGetEffectBlock(btlCalcEffectNodeMatricesWorkC_t *file, s16 index)
@@ -2413,7 +2432,183 @@ INCLUDE_ASM(fclCardPaintCountInit);
 INCLUDE_ASM(fclCardPaintCountUpdate);
 INCLUDE_ASM(fclCardPaintDecideInit);
 INCLUDE_ASM(fclCardPaintDecideUpdate);
+
+#ifdef NON_MATCHING
+/* float literal pools in non-data unit; register allocation and scheduling (860 words differ; 889 vs 887 words) */
+void fclCardPaintDraw(void)
+{
+    fclCardPaintTitleMove_t *work = &fclCardPaintTitleMove;
+    s32 countPicture;
+    s32 cardCountPicture;
+    s32 glowPicture;
+    s32 cardIndex;
+    s32 cardItem;
+    s32 pending;
+    s32 owned;
+    s32 slot;
+    s16 x;
+    s16 y;
+    s32 amountY;
+    s32 opacity;
+    u32 white;
+    u32 countColor;
+    u32 altCountColor;
+    u32 outline;
+    u32 panelAlpha;
+    u32 green;
+    u32 textureColor;
+    s32 titlePicture;
+    s32 titleTextPicture;
+    s32 listPicture;
+    s16 contentsY;
+    s16 listRight;
+    s16 nameX;
+    s16 nameY;
+    s16 rowBaseY;
+    s32 rowY;
+    s32 i;
+    f32 titleY;
+    f32 listX;
+
+    if (fclCardPaintPanelFlags & 4) {
+        u32 color;
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+                shopDrawOneTimeListValueB[0] = 0;
+                menuDrawRect(0x1c, 0, 0, 480, 272, color, color, color, color);
+                goto drawPanels;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1c, 0, 0, 480, 272, color, color, color, color);
+    }
+
+drawPanels:
+    countPicture = shopGetPictureSlot(8);
+    cardCountPicture = shopGetPictureSlot(8);
+    glowPicture = shopGetPictureSlot(2);
+    shopGetPictureSlot(0);
+    cardIndex = work->top + work->cursor;
+    cardItem = cardIndex | 0x2000;
+    pending = shopGetPendingItemCount(cardIndex + 0x2000);
+    owned = sysGetItemCount(cardItem);
+    opacity = work->count.alpha >> 16;
+    x = work->count.x >> 16;
+    y = work->count.y >> 16;
+    white = fclCardPaintAlpha(opacity, 255) | 0xffffff;
+    slot = shopGetPictureSlot(0xe);
+    amountY = y + 0x4d;
+    j_drawCmdCreateQuad(slot, 0x30, white, (f32)(x + 0x16), (f32)(y + 0xc), 80.0f, 120.0f,
+                        0.0f, 0.0f, 40.0f, 60.0f, 1.0f, 1.0f, 5.76f);
+    slot = shopGetPictureSlot(0);
+    j_drawCmdCreateQuad(slot, 0x31, fclCardPaintAlpha(opacity, 127) | 0xffffff,
+                        (f32)(x + 0x17), (f32)(y + 0x11), 80.0f, 120.0f,
+                        0.0f, 0.0f, 40.0f, 60.0f, 1.0f, 1.0f, 5.76f);
+    drawCmdCreateSprite(countPicture, 0x33, white, 0.0f, 0.0f, 48.0f, 16.0f, (f32)(x + 0xf2), (f32)(y + 0x4b));
+    menuDrawItemKindIconNameRight(0x2017, 0x2a, x + 0x148, y + 0x37,
+                                 fclCardPaintAlpha(work->count.alpha >> 16, 255) | 0x878787);
+    altCountColor = fclCardPaintAlpha(work->count.alpha >> 16, 255) | 0x2900fe;
+    countColor = sysGetItemCount(0x2017) == fclCardPaintItemCount ? white : altCountColor;
+    drawCmdCreateSprite(0x2d, 0x2a, countColor, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 0x128), (f32)amountY);
+    menuDrawAmount(fclCardPaintItemCount, 0x2a, x + 0x14c, amountY, countColor);
+    fclCardPaintDrawRules(x, y, fclCardPaintAlpha(work->count.alpha >> 16, 127) | 0x878787);
+
+    x = work->panel2.x >> 16;
+    y = work->panel2.y >> 16;
+    drawCmdCreateSprite(cardCountPicture, 0x33, fclCardPaintAlpha(work->panel2.alpha >> 16, 255) | 0xffffff,
+                        48.0f, 0.0f, 48.0f, 16.0f, (f32)(x + 0xc1), (f32)(y + 0x4b));
+    amountY = y + 0x4d;
+    menuDrawItemKindIconNameRight(cardItem, 0x2a, x + 0x116, y + 0x37,
+                                 fclCardPaintAlpha(work->panel2.alpha >> 16, 255) | 0x878787);
+    countColor = fclCardPaintAlpha(work->panel2.alpha >> 16, 255) | 0x27e072;
+    drawCmdCreateSprite(0x2d, 0x2a, countColor, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 0xf6), (f32)amountY);
+    menuDrawAmount(pending + owned, 0x2a, x + 0x11a, amountY, countColor);
+    fclCardPaintDrawRules(x, y, fclCardPaintAlpha(work->panel2.alpha >> 16, 127) | 0x878787);
+
+    if (fclCardPaintStartInitFlagB != 0 && work->paintState == 9) {
+        opacity = work->panel.alpha >> 16;
+        x = work->panel.x >> 16;
+        y = work->panel.y >> 16;
+        j_drawCmdCreateQuad(work->cardPicture, 0x30, fclCardPaintAlpha(opacity, 255) | 0xffffff,
+                            (f32)(x + 0x17), (f32)(y + 0xd), 80.0f, 120.0f,
+                            0.0f, 0.0f, 40.0f, 60.0f, 1.0f, 1.0f, 5.76f);
+        slot = shopGetPictureSlot(0);
+        j_drawCmdCreateQuad(slot, 0x31, fclCardPaintAlpha(opacity, 127) | 0xffffff,
+                            (f32)(x + 0x18), (f32)(y + 0x12), 80.0f, 120.0f,
+                            0.0f, 0.0f, 40.0f, 60.0f, 1.0f, 1.0f, 5.76f);
+        if (fclCardPaintMoveDone == 1) {
+            menuDrawSpriteGlow(glowPicture, 0x33, 0, 0x10, 0x20, 0x18, 0x14c, 0x8a);
+        }
+    }
+
+    opacity = work->title.alpha >> 16;
+    outline = fclCardPaintAlpha(opacity, 229) | 0x1e1ab9;
+    white = fclCardPaintAlpha(opacity, 255) | 0xffffff;
+    x = fclCardPaintDrawValueB[0];
+    y = work->title.y >> 16;
+    textureColor = fclCardPaintAlpha(opacity, 35) | 0xffffff;
+    panelAlpha = fclCardPaintAlpha(opacity, 204);
+    green = fclCardPaintAlpha(opacity, 255) | 0x27e072;
+    titlePicture = shopGetPictureSlot(6);
+    titleTextPicture = shopGetPictureSlot(6);
+    listPicture = shopGetPictureSlot(9);
+    menuDrawFilledFrame(0x3b, x, y, 0x7f, 0x11, outline, panelAlpha | 0x3c38d7);
+    contentsY = y + 0x13;
+    menuDrawFrame(0x3a, x, contentsY, 0x7f, 0xdf, outline);
+    listRight = x + 0x7c;
+    menuDrawLine(0x3a, listRight, y + 0x14, listRight, y + 0xf2, outline, outline);
+    menuDrawRect(0x3b, x, contentsY, 0x7f, 0xdf, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+    shopSetCountArrowsDraw(0x3a, x + 0x7d, y + 0x14, 2, 0xde, work->top - 1, work->cursor,
+                           work->listCount - 1, 13, (work->title.alpha >> 16) * 255 / 100);
+    titleY = (f32)(y + 1);
+    drawCmdCreateSprite(titlePicture, 0x3a, white, 0.0f, 0.0f, 48.0f, 16.0f, (f32)(x + 0x11), titleY);
+    drawCmdCreateSprite(titleTextPicture, 0x3a, white, 64.0f, 48.0f, 48.0f, 16.0f, (f32)(x + 0x49), titleY);
+    listX = (f32)(x + 0x4c);
+    drawCmdCreateSprite(listPicture, 0x3a, textureColor, 0.0f, 0.0f, 44.0f, 167.0f, listX, (f32)(y + 0x16));
+    drawCmdCreateSprite(listPicture, 0x3a, textureColor, 0.0f, 0.0f, 44.0f, 48.0f, listX, (f32)(y + 0xc0));
+    nameX = x + 0x27;
+    nameY = y + 0x15;
+    rowBaseY = y;
+    rowY = y + 0x17;
+    for (i = 0; i < 13; i++) {
+        u32 color = white;
+        s32 amount;
+
+        if (i == work->cursor) {
+            shopDrawListArrows(0x31, x + 0x4a, rowY, 1);
+            menuDrawPanelBg(0x39, x + 3, rowBaseY + 0x15, 0x77, 0x10, work->cursorColor, 2);
+            color = green;
+        }
+        rowBaseY += 0x11;
+        fontDrawStrCenter(datGetName(0x13, i + work->top), nameX, nameY, 14, 14, 0x31, color, -1, 5);
+        nameY += 0x11;
+        amount = shopGetPendingItemCount(i + work->top + 0x2000);
+        if (amount >= 1) {
+            color = green;
+        }
+        drawCmdCreateSprite(0x2d, 0x31, color, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 0x52), (f32)rowY);
+        menuDrawAmount(amount, 0x31, x + 0x76, rowY, color);
+        rowY += 0x11;
+    }
+    menuUpdateCursorBlink(&fclCardPaintCursorBlink);
+    if ((u32)fclCardPaintNextState < 3) {
+        drawButtonPrompt(0x14, 0x17f, 6, 0);
+        drawButtonPrompt(0x14, 0x1af, 6, 1);
+    }
+}
+#else
 INCLUDE_ASM(fclCardPaintDraw);
+#endif
+
 INCLUDE_ASM(fclCardPaintInit);
 INCLUDE_ASM(fclVelvetAnimeInit);
 INCLUDE_ASM(fclVelvetAnimeMain);

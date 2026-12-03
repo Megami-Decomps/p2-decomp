@@ -157,7 +157,7 @@ s32 fclCardPaintCountInit(void);
 s32 fclCardPaintCountUpdate(void);
 s32 fclCardPaintDecideInit(void);
 s32 fclCardPaintDecideUpdate(void);
-drawCmd_t *fclCardPaintDraw(void);
+void fclCardPaintDraw(void);
 s32 fclCardPaintInit(void);
 s32 fclVelvetAnimeInit(void);
 s32 fclVelvetAnimeMain(void);
