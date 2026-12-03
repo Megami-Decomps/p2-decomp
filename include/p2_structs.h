@@ -12212,16 +12212,32 @@ typedef struct btlDataMem_tag {
 } btlDataMem_t;  /* 0x10058 */
 
 typedef struct bngButtons_tag {
-    u8 value;  /* 40 */
-    u8 flag;  /* 12 */
+    union {
+        struct {
+            u8 value;  /* 40 */
+            u8 flag;  /* 12 */
+        };
+        u16 state;
+    };
     u16 valueB;  /* 12 */
-} bngButtons_t;  /* 0x4 */
+    u8 pad_4[0x18];
+} bngButtons_t;  /* 0x1c */
 
 typedef struct bngEndTile_tag {
-    u16 xFraction;
-    s16 x;
-    u16 yFraction;
-    s16 y;
+    union {
+        struct {
+            u16 xFraction;
+            s16 x;
+        };
+        s32 xFixed;
+    };
+    union {
+        struct {
+            u16 yFraction;
+            s16 y;
+        };
+        s32 yFixed;
+    };
 } bngEndTile_t;
 
 typedef struct bngEndTiles_tag {
@@ -12598,9 +12614,14 @@ typedef struct bngDropBall_tag {
     s32 x;  /* 4 */
     s32 y;  /* 6 */
     bngDrawBuf_t *draw;  /* 4 */
-    u8 ball;  /* 4 */
-    u8 valueG;  /* 2 */
-    u8 pad_1a[0x2];
+    union {
+        struct {
+            u8 ball;  /* 4 */
+            u8 valueG;  /* 2 */
+            u8 pad_1a[0x2];
+        };
+        s32 ballData;
+    };
 } bngDropBall_t;  /* 0x1c */
 
 /* efc skill target list, IS storage 0x4c reached through a .data pointer (efcRagnarokTargetList etc.). */
