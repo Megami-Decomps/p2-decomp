@@ -8028,7 +8028,10 @@ typedef struct btlResClearFieldCDrawWork_tag {
     u8 unitDefeatValue;  /* 10 */
     u8 encounterResValueB;  /* 10 */
     s32 count;  /* 14 */
-    void * flags;  /* 1 */
+    union {
+        void *flags;
+        s32 defeatStep;
+    };
     u8 flagsUnused[0x4];
     s16 encounterResValueC;  /* 4 */
     u8 pad_12[0xa];
