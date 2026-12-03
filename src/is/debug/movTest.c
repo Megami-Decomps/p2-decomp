@@ -348,20 +348,22 @@ INCLUDE_ASM(movTestInitBgm);
 INCLUDE_ASM(movTestDrawBgmEntry);
 
 #ifdef NON_MATCHING
-/* Scheduling and loop/block layout, plus sprite float literal relocations (501 positional words differ; 559 vs 570 words) */
+/* 492 real positional diffs: entry loop layout, register scheduling and note paths; float relocations also differ */
 void movTestDrawPlayer(void)
 {
     u8 quotedName[64];
     u8 nowPlaying[64];
     u8 withNote[64];
-    movTestBgm_t *entry;
+    u32 dim, normal;
+    movTestBgmCursor_t *cursor;
     menuMove_t *playerMove;
     char *modeName;
+    char *trackText;
     u8 *note;
     s32 i, width, playing, seconds, tenths, hundredths;
     s32 scrollY, scrollHeight;
-    s16 listX, y;
-    u32 alpha, footerFrame, selected, modeBg, footerHighlight, white, normal, dim;
+    s16 listX, y, trackY;
+    u32 alpha, footerFrame, selected, modeBg, footerHighlight, white;
     s32 elapsed;
     s32 panelAlpha = movTestPlayerAlpha;
     s32 labelAlpha = movTestPlayerTextAlpha;
@@ -376,7 +378,8 @@ void movTestDrawPlayer(void)
     dim = textAlpha | 0x878787;
     modeBg = textAlpha | 0x080A75;
     footerHighlight = alpha | 0x3C38D7;
-    elapsed = movTestBgmCursor.elapsed;
+    cursor = &movTestBgmCursor;
+    elapsed = cursor->elapsed;
     movTestDrawPlayerPanel(movTestBgmListMove.x >> 16, 1, labelAlpha, panelAlpha);
     listX = movTestBgmListMove.x >> 16;
     {
@@ -388,9 +391,9 @@ void movTestDrawPlayer(void)
     scrollY = movTestInitBgmValueF;
     movTestDrawScrollBar(scrollY, 155, scrollHeight, movTestBgmListMove.x >> 16,
                          movTestPlayerTextAlpha, movTestPlayerAlpha);
-    if (movTestMenuState[0] == 3) {
-        if (movTestInitFlagD == 1) {
-            menuDrawPanelBg(25, movTestBgmCursor.panelX, movTestBgmCursor.panelY + 17 * movTestBgmCursor.row + 1,
+    if (movTestMenuState.states[0] == 3) {
+        if (movTestMenuState.flagD == 1) {
+            menuDrawPanelBg(25, cursor->panelX, cursor->panelY + 17 * cursor->row + 1,
                             361, 16, movTestBgmScroll.anim, 2);
             if (movTestBgmScrollPos[0]) {
                 s32 active = menuRunFlashSyncUpdate(&movTestBgmScroll, movTestBgmScrollPos);
@@ -401,26 +404,26 @@ void movTestDrawPlayer(void)
         }
     }
 
-    entry = movTestBgmEntries;
     i = 0;
     do {
-        if ((u32)entry->row < 9) {
-            if (movTestMenuState[0] == 3) {
-                if ((movTestBgmCursor.selection == i || movTestBgmCursor.playing == i) && movTestInitFlagD) {
-                    movTestDrawBgmEntry(24, i, selected, selected);
-                    continue;
-                }
-            }
-            movTestDrawBgmEntry(24, i, normal, dim);
+        if ((u32)movTestBgmEntries[i].row >= 9) {
+            continue;
         }
-    } while (++entry, ++i != 114);
+        if (movTestMenuState.states[0] == 3) {
+            if ((cursor->selection == i || cursor->playing == i) && movTestMenuState.flagD) {
+                movTestDrawBgmEntry(24, i, selected, selected);
+                continue;
+            }
+        }
+        movTestDrawBgmEntry(24, i, normal, dim);
+    } while (++i != 114);
     movTestUpdateBlink();
 
     menuDrawRect(26, (movTestBgmListMove.x >> 16) + 107, 219, 100, 18,
                  footerHighlight, footerHighlight, footerHighlight, footerHighlight);
     menuDrawRect(26, (movTestBgmListMove.x >> 16) + 207, 219, 268, 18, alpha, alpha, alpha, alpha);
     menuDrawFrame(26, (movTestBgmListMove.x >> 16) + 106, 218, 369, 19, footerFrame);
-    drawCmdCreateSprite(*movTestMoviePictures[20], 26, modeBg, 112.0f, 0.0f, 72.0f, 16.0f,
+    drawCmdCreateSprite(*D_08E9F910[0], 26, modeBg, 112.0f, 0.0f, 72.0f, 16.0f,
                         (movTestBgmListMove.x >> 16) + 121, 220.0f);
 
     modeName = &movTestModeNames[movTestBgmCursor.mode * 18];
@@ -440,36 +443,43 @@ void movTestDrawPlayer(void)
     menuDrawRect(26, 0, (playerMove->y >> 16) + 246, 480, 4, 0xFF020143, 0xFF1D19B9, 0xFF020143, 0xFF1D19B9);
     y = 250;
     do {
-        if (y & 1)
-            menuDrawLine(26, 0, y, (playerMove->y >> 16) + 480, y, 0xCE030303, 0xCE030303);
-        else
+        if (!(y & 1)) {
             menuDrawLine(26, 0, y, (playerMove->y >> 16) + 480, y, 0xCE060525, 0xCE060525);
+        } else {
+            menuDrawLine(26, 0, y, (playerMove->y >> 16) + 480, y, 0xCE030303, 0xCE030303);
+        }
     } while (++y != 326);
     playing = movTestBgmCursor.playing;
     if (playing == -1) {
-        fontDrawStr(movTestNoTrackText, 46, (movTestPlayerMove.y >> 16) + 254, 14, 14, 24, white, -1, 255);
-    } else {
-        menuStrCat(quotedName, movTestQuote, &movTestDrawPlayerBufB[playing * 34]);
-        menuStrCat(nowPlaying, quotedName, movTestNowPlayingMes);
-        switch (movTestNoteFrame) {
-        case 0:
-            fontDrawStr((char *)nowPlaying, 46, 254, 14, 14, 24, white, -1, 255);
-            break;
-        case 1:
-            note = movTestNote1;
-            goto appendNote;
-        case 2:
-            note = movTestNote2;
-            goto appendNote;
-        case 3:
-            note = movTestNote3;
-appendNote:
-            menuStrCat(withNote, nowPlaying, note);
-            fontDrawStr((char *)withNote, 46, 254, 14, 14, 24, white, -1, 255);
-            break;
-        }
+        trackY = (movTestPlayerMove.y >> 16) + 254;
+        trackText = movTestNoTrackText;
+        goto drawTrack;
     }
+    menuStrCat(quotedName, movTestQuote, &movTestDrawPlayerBufB[playing * 34]);
+    menuStrCat(nowPlaying, quotedName, movTestNowPlayingMes);
+    trackY = 254;
+    switch (movTestNoteFrame) {
+    case 0:
+        trackText = (char *)nowPlaying;
+        goto drawTrack;
+    case 1:
+        note = movTestNote1;
+        break;
+    case 2:
+        note = movTestNote2;
+        break;
+    case 3:
+        note = movTestNote3;
+        break;
+    default:
+        goto drawTime;
+    }
+    menuStrCat(withNote, nowPlaying, note);
+    trackText = (char *)withNote;
+drawTrack:
+    fontDrawStr(trackText, 46, trackY, 14, 14, 24, white, -1, 255);
 
+drawTime:
     if (movTestBgmCursor.playing != -1) {
         seconds = elapsed / 1000;
         menuDrawDigit(seconds, 24, 429, (movTestPlayerMove.y >> 16) + 255, white);

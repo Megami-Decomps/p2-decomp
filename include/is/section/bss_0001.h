@@ -868,8 +868,11 @@ extern u8 qstMsgInputUpdateBuf[256];
 extern u8 qstMsgInputSaveBuf[256];
 extern u8 qstMsgInputUpdateEndB[96];
 extern s32 D_08E9F2B6[];
-extern s32 movTestMenuState[5];
-extern s32 movTestInitFlagD;
+extern struct {
+    s32 states[5];
+    s32 flagD;
+} movTestMenuState;
+extern s32 movTestInitFlagD; /* aliases movTestMenuState.flagD */
 extern s32 *D_08E9F910[3]; /* aliases movTestMoviePictures[20..22] */
 extern movTestBgmCursor_t movTestBgmCursor;
 extern s32 dbgAdhocTestWork;
