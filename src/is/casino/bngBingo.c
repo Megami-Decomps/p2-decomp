@@ -1,12 +1,26 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1020,88 +1034,94 @@ INCLUDE_DATA(lit_F142_08c12334);
 INCLUDE_DATA(lit_F224_08c12338);
 
 #ifdef NON_MATCHING
-/* Scheduling and literal tables (1256 words differ; 1336/1332 words). */
+/* 1098 real diffs: interpolation branch layout and window draw scheduling/register allocation */
 void bngDrawWindows(void)
 {
     bngMenuWindow_t *menu = bngMenuWindow;
-    bngInfoWindow_t *info = bngInfoWindow;
+    bngInfoWindow_t *stateInfo = bngInfoWindow;
+    bngInfoWindow_t *info;
     bngBetWindow_t *bet;
     bngCursorBlink_t *blink;
     s16 alpha, step, maxAlpha;
     s32 detail0, detail1, label;
     u32 color;
+    s32 y, x, targetY, targetX, currentAlpha, targetAlpha;
 
-    if (bngState != 0) {
-        if (bngState != 1) {
-            if (menu->y == 280)
-                goto updateInfo;
-            menu->targetY = 280;
-        }
+    if (bngState == 0)
+        goto showMenu;
+    if (bngState == 1)
+        goto keepMenu;
+    y = menu->y;
+    if (y == 280)
+        goto updateInfo;
+    x = menu->x;
+    targetX = menu->targetX;
+    menu->targetY = 280;
+checkMenuPosition:
+    if (x == targetX) {
+        targetY = menu->targetY;
+        if (y == targetY && menu->alpha == menu->targetAlpha)
+            goto drawMenu;
     } else {
-        if (info->state < 2 && bngMaxBetRequest == 0)
-            menu->targetY = 175;
-        else
-            menu->targetY = 280;
+        goto moveMenuX;
     }
-    if (menu->x != menu->targetX || menu->y != menu->targetY || menu->alpha != menu->targetAlpha) {
-        if (menu->x > menu->targetX) {
-            menu->x -= menu->speed;
-            if (menu->x < menu->targetX)
-                menu->x = menu->targetX;
-        } else if (menu->x < menu->targetX) {
-            menu->x += menu->speed;
-            if (menu->x > menu->targetX)
-                menu->x = menu->targetX;
-        }
-        if (menu->y > menu->targetY) {
-            menu->y -= menu->speed;
-            if (menu->y < menu->targetY)
-                menu->y = menu->targetY;
-        } else if (menu->y < menu->targetY) {
-            menu->y += menu->speed;
-            if (menu->y > menu->targetY)
-                menu->y = menu->targetY;
-        }
-        if (menu->valueD > menu->valueF) {
-            menu->valueD -= menu->speed;
-            if (menu->valueD < menu->valueF)
-                menu->valueD = menu->valueF;
-        } else if (menu->valueD < menu->valueF) {
-            menu->valueD += menu->speed;
-            if (menu->valueD > menu->valueF)
-                menu->valueD = menu->valueF;
-        }
-        if (menu->valueE > menu->valueG) {
-            menu->valueE -= menu->speed;
-            if (menu->valueE < menu->valueG)
-                menu->valueE = menu->valueG;
-        } else if (menu->valueE < menu->valueG) {
-            menu->valueE += menu->speed;
-            if (menu->valueE > menu->valueG)
-                menu->valueE = menu->valueG;
-        }
-        if (menu->alpha > menu->targetAlpha) {
-            menu->alpha -= menu->speed;
-            if (menu->alpha < menu->targetAlpha)
-                menu->alpha = menu->targetAlpha;
-        } else if (menu->alpha < menu->targetAlpha) {
-            menu->alpha += menu->speed;
-            if (menu->alpha > menu->targetAlpha)
-                menu->alpha = menu->targetAlpha;
-        }
+
+moveMenuY:
+    currentAlpha = menu->alpha;
+    targetAlpha = menu->targetAlpha;
+    if (y > targetY) {
+        y -= menu->speed;
+        menu->y = y;
+        if (y < targetY)
+            goto clampMenuY;
+    } else if (y < targetY) {
+        y += menu->speed;
+        menu->y = y;
+        if (y > targetY)
+            goto clampMenuY;
     }
+moveMenuValues:
+    if (menu->valueD > menu->valueF) {
+        menu->valueD -= menu->speed;
+        if (menu->valueD < menu->valueF)
+            menu->valueD = menu->valueF;
+    } else if (menu->valueD < menu->valueF) {
+        menu->valueD += menu->speed;
+        if (menu->valueD > menu->valueF)
+            menu->valueD = menu->valueF;
+    }
+    if (menu->valueE > menu->valueG) {
+        menu->valueE -= menu->speed;
+        if (menu->valueE < menu->valueG)
+            menu->valueE = menu->valueG;
+    } else if (menu->valueE < menu->valueG) {
+        menu->valueE += menu->speed;
+        if (menu->valueE > menu->valueG)
+            menu->valueE = menu->valueG;
+    }
+    if (currentAlpha > targetAlpha) {
+        currentAlpha -= menu->speed;
+        menu->alpha = currentAlpha;
+        if (currentAlpha < targetAlpha)
+            menu->alpha = targetAlpha;
+    } else if (currentAlpha < targetAlpha) {
+        currentAlpha += menu->speed;
+        menu->alpha = currentAlpha;
+        if (currentAlpha > targetAlpha)
+            menu->alpha = targetAlpha;
+    }
+drawMenu:
     {
-        s32 x = menu->x;
-        s32 y = menu->y;
-        s32 frame = casGetTexture(11);
-        s32 icon0 = casGetTexture(6);
-        s32 icon1 = casGetTexture(6);
-        s32 icon2 = casGetTexture(6);
-        s32 label0 = casGetTexture(1);
-        s32 label1 = casGetTexture(1);
-        s32 label2 = casGetTexture(1);
-        s32 label3 = casGetTexture(1);
-        s32 label4 = casGetTexture(1);
+        s32 label4, label3, label2, label1, label0, icon2, icon1, icon0, frame;
+        frame = casGetTexture(11);
+        icon0 = casGetTexture(6);
+        icon1 = casGetTexture(6);
+        icon2 = casGetTexture(6);
+        label0 = casGetTexture(1);
+        label1 = casGetTexture(1);
+        label2 = casGetTexture(1);
+        label3 = casGetTexture(1);
+        label4 = casGetTexture(1);
         s32 colors[] = { 0x66C56C07, 0x66DDC207, 0xFFFFFFFF,
                          0xFF30DE02, 0xFFD0FD00, 0xFF33DF02, 0xFFCDFC00 };
         s32 border = 3;
@@ -1391,6 +1411,40 @@ updateBanner:
     }
     if ((bngBannerMove.y >> 16) >= -79)
         casDrawBanner(1, bngBannerMove.x >> 16, bngBannerMove.y >> 16);
+    return;
+
+showMenu:
+    if (stateInfo->state < 2) {
+        if (bngMaxBetRequest == 0) {
+            menu->targetY = 175;
+            goto keepMenu;
+        }
+    }
+    menu->targetY = 280;
+keepMenu:
+    y = menu->y;
+    x = menu->x;
+    targetX = menu->targetX;
+    goto checkMenuPosition;
+
+clampMenuY:
+    menu->y = y = targetY;
+    goto moveMenuValues;
+
+moveMenuX:
+    if (x > targetX) {
+        x -= menu->speed;
+        menu->x = x;
+        if (x < targetX)
+            menu->x = x = targetX;
+    } else if (x < targetX) {
+        x += menu->speed;
+        menu->x = x;
+        if (x > targetX)
+            menu->x = x = targetX;
+    }
+    targetY = menu->targetY;
+    goto moveMenuY;
 }
 #else
 INCLUDE_ASM(bngDrawWindows);
