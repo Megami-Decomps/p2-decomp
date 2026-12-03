@@ -126,26 +126,12 @@ INCLUDE_ASM(efcDynamicAgilaoUpdateCore_368);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_369);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_369);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: nonmatch: 2 words, efcDynamicAgilaoBlast lo offset (link layout) */
-s32 efcDynamicAgilaoUpdateBlast_369(efcObj_t *obj)
+s32 efcDynamicAgilaoUpdateBlast_369(efcBlastCore_t *obj)
 {
-  utlPool_t *p_index;
-  s32 v2;
-  s32 v3;
-
-  p_index = (utlPool_t *)&obj->index;
-  efcDynamicAgilaoBlast_369 = (s32)obj[1].atomicBufulaBlast371;
-  utlPoolUpdate((utlPool_t *)&obj->index);
-  v2 = utlPoolCount(p_index);
-  v3 = -1;
-  if ( v2 )
-    return 0;
-  return v3;
+    efcDynamicAgilaoBlast_369 = obj->rec;
+    utlPoolUpdate(&obj->core);
+    return utlPoolCount(&obj->core) ? 0 : -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_369);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_369);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_369);
