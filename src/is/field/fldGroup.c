@@ -365,19 +365,21 @@ void fldSpriteInitWork(fldSpriteList_t *list)
 }
 
 #ifdef NON_MATCHING
-/* 23 of 115 words differ: nonmatch 69: &list->free for pool; alpha*229 is li/mult in retail vs our shifts (known const-multiply cost idiom); s0/s1 swap */
+/* 16 real diffs: GCC folds the alpha division into the clamp arms instead of dividing after their join; two float relocations also differ */
 void fldSpriteDrawAll(void)
 {
-    fldSpriteAllLocal_t *prev;
     fldSpriteList_t *list;
+    fldSpriteAllLocal_t *prev;
     fldSpriteAllLocal_t *cur;
     s32 x;
     s32 y;
     s32 alpha;
+    s32 scaled;
 
     list = fldSpriteWork;
+    cur = list->head;
     prev = (fldSpriteAllLocal_t *)list;
-    for (cur = list->head; cur != NULL; prev = cur, cur = cur->local) {
+    while (cur != NULL) {
         if (cur->flags & 1) {
             x = cur->x;
             y = cur->y;
@@ -392,17 +394,20 @@ void fldSpriteDrawAll(void)
             }
             alpha = cur->alpha * 100 / 4096;
             if (alpha > 100) {
-                alpha = 22900;
+                scaled = 22900;
             } else if (alpha < 0) {
-                alpha = 0;
+                scaled = 0;
             } else {
-                alpha *= 229;
+                scaled = alpha * 229;
             }
-            drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 18.0f, 18.0f, x, y);
+            drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((u32)(scaled / 100) << 24) | 0xFFFFFF,
+                                        0.0f, 0.0f, 18.0f, 18.0f, x, y);
         }
         if (cur->flags & 4) {
             evtPoolFree(&cur, &list->tail, &list->free, prev, sizeof(fldSpriteAllLocal_t));
         }
+        prev = cur;
+        cur = cur->local;
     }
 }
 #else
