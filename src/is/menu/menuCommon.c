@@ -27,6 +27,26 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
+static inline void menuDialogSetBgQuad(GuVertexCV16 *v, s16 left, s16 top, s16 right, s16 bottom, u32 color)
+{
+    v[0].color = color;
+    v[1].color = color;
+    v[2].color = color;
+    v[3].color = color;
+    v[0].x = left;
+    v[0].y = bottom;
+    v[0].z = 0;
+    v[1].x = left;
+    v[1].y = top;
+    v[1].z = 0;
+    v[2].x = right;
+    v[2].y = bottom;
+    v[2].z = 0;
+    v[3].x = right;
+    v[3].y = top;
+    v[3].z = 0;
+}
+
 static inline __attribute__((always_inline)) void menuDialogSplitLines(const u16 *text, u16 *first, u16 *second)
 {
     s32 i = 0;
@@ -2406,13 +2426,19 @@ INCLUDE_DATA(menuBoxBgColor);
 INCLUDE_DATA(menuDialogDrawBoxBgValueB);
 
 #ifdef NON_MATCHING
-/* 314 of 316 words differ: retest */
-u32 menuDialogDrawBoxBg(u32 index, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8)
+/* 305 real diffs: recovered 160-byte frame and scanline loop; geometry spills and scheduling still differ */
+u32 menuDialogDrawBoxBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
 {
     GuVertexCV16 v[4];
     s32 i;
-    s32 level;
+    s32 level = (u16)a7;
+    s32 highlight = (u8)(a7 >> 16);
+    s32 type = a8;
     s32 step;
+    s32 left;
+    s32 top;
+    s32 width;
+    s32 height;
     s32 x1;
     s32 y1;
     u32 color;
@@ -2421,52 +2447,56 @@ u32 menuDialogDrawBoxBg(u32 index, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a
     u32 lineColor;
     u32 alpha;
 
-    if (a8 == 3) {
+    if (type == 3) {
         menuDrawStripedBox(index, a2, a3, a4, a5, a6, 0);
         return menuBoxBgColor | 0xFF000000;
     }
-    if (a8 == 4) {
+    if (type == 4) {
         menuDrawStripedBox(index, a2, a3, a4, a5, a6, 1);
         return menuBoxBgColor | 0xFF000000;
     }
-    x1 = (s16)(a2 + a4);
-    y1 = (s16)(a3 + a5);
     color = (255 * a6 / 100) << 24;
-    v[0].color = color;
-    v[1].color = color;
-    v[2].color = color;
-    v[3].color = color;
-    v[0].x = a2;
-    v[0].y = y1;
-    v[0].z = 0;
-    v[1].x = a2;
-    v[1].y = a3;
-    v[1].z = 0;
-    v[2].x = x1;
-    v[2].y = y1;
-    v[2].z = 0;
-    v[3].x = x1;
-    v[3].y = a3;
-    v[3].z = 0;
+    left = (s16)a2;
+    top = (s16)a3;
+    width = (s16)a4;
+    x1 = (s16)(left + width);
+    height = (s16)a5;
+    y1 = (s16)(top + height);
+    menuDialogSetBgQuad(v, left, top, x1, y1, color);
     drawCmdCreatePolyG4(index, v);
     alpha = (229 * a6 / 100) << 24;
-    level = (u16)a7;
-    for (i = 0; i < a5; i++) {
-        step = ttlLogoStepTable[a8][i & 1];
-        s32 scale = (level < 81 ? level : 160 - level) + 20;
-        menuLineRec[0].x = a2;
-        menuLineRec[0].y = a3 + i;
-        menuLineRec[0].z = 0;
-        menuLineRec[1].x = x1;
-        menuLineRec[1].y = a3 + i;
-        menuLineRec[1].z = 0;
-        menuLineRec[1].color = alpha
-                             | ((u32)(u8)step * scale / 100)
-                             | (((u32)(u8)(step >> 8) * scale / 100) << 8)
-                             | (((u32)(u8)(step >> 16) * scale / 100) << 16);
-        menuLineRec[0].color = menuLineRec[1].color;
-        drawCmdCreateLineG2(index, menuLineRec);
+    if (a5 > 0) {
+        s32 *steps = ttlLogoStepTable[type];
+        u16 y = top;
+        i = 0;
+        do {
+            s32 scale;
+            u32 red, green, blue;
+            if (i & 1) {
+                step = steps[1];
+            } else {
+                step = steps[0];
+            }
+            scale = (level < 81 ? level : 160 - level) + 20;
+            red = (u8)step * scale;
+            green = (u8)(step >> 8) * scale;
+            blue = (u8)(step >> 16) * scale;
+            menuLineRec[1].y = y;
+            i++;
+            menuLineRec[0].x = left;
+            menuLineRec[0].y = y;
+            menuLineRec[0].z = 0;
+            menuLineRec[1].x = x1;
+            menuLineRec[1].z = 0;
+            color = alpha | ((red / 100) | ((green / 100) << 8) | ((blue / 100) << 16));
+            menuLineRec[1].color = color;
+            menuLineRec[0].color = color;
+            drawCmdCreateLineG2(index, menuLineRec);
+            ++y;
+        } while (a5 != i);
     }
+    x1 = (s16)(a2 + width);
+    y1 = (s16)(a3 + height);
     colA = ttlLogoColorTable[a8][0] | 0xFF000000;
     colB = ttlLogoColorTable[a8][1] | 0xFF000000;
     menuLineRec[0].color = colA;
@@ -2505,24 +2535,13 @@ u32 menuDialogDrawBoxBg(u32 index, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a
     menuLineRec[0].z = 0;
     menuLineRec[1].z = 0;
     drawCmdCreateLineG2(index, menuLineRec);
-    if ((u8)(a7 >> 16)) {
-        lineColor = ((255 * (u8)(a7 >> 16) / 100) << 24) | (a8 == 1 ? 0xE0E0E0 : 0x27E072);
-        v[0].color = lineColor;
-        v[1].color = lineColor;
-        v[2].color = lineColor;
-        v[3].color = lineColor;
-        v[0].x = a2;
-        v[0].y = y1;
-        v[0].z = 0;
-        v[1].x = a2;
-        v[1].y = a3;
-        v[1].z = 0;
-        v[2].x = x1;
-        v[2].y = y1;
-        v[2].z = 0;
-        v[3].x = x1;
-        v[3].y = a3;
-        v[3].z = 0;
+    if (highlight != 0) {
+        u32 lineAlpha = (255 * highlight / 100) << 24;
+        lineColor = lineAlpha | 0x27E072;
+        if (type == 1) {
+            lineColor = lineAlpha | 0xE0E0E0;
+        }
+        menuDialogSetBgQuad(v, left, top, (s16)(left + width), (s16)(top + height), lineColor);
         drawCmdAllocLayer(index, v);
     }
     return menuDialogDrawBoxBgValueB[0];
