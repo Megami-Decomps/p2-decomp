@@ -27,6 +27,48 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) void qstPictureSelectHelp(s32 textId)
+{
+    qstHelpTextId = textId;
+    qstHelpBarLabelPrev = qstHelpBarLabel;
+    qstHelpBarLabel = 0x1C;
+    qstHelpLabel = 0x1C;
+    qstHelpMode = 0;
+}
+static inline __attribute__((always_inline)) void qstPictureReleasePreview(void)
+{
+    if (qstPicturePreviewId != 0) {
+        drawFreePicture(qstPicturePreviewTex);
+        sysMemFree(qstPicturePreviewBuf);
+        sysMemFree(qstPicturePreviewData);
+        qstPicturePreviewTex = 0;
+        qstPicturePreviewBuf = NULL;
+        qstPicturePreviewData = NULL;
+        qstPicturePreviewId = 0;
+    }
+}
+static inline __attribute__((always_inline)) const qstPicture_t *qstPictureSelectEntry(s32 index)
+{
+    switch (qstButtonCursor) {
+    case 1:
+        return &qstPictureDemon[index];
+    case 2:
+        return &qstPictureOther[index];
+    case 0:
+        return &qstPictureHuman[index];
+    default:
+        return NULL;
+    }
+}
+static inline __attribute__((always_inline)) s32 qstPictureCopyNoPictureText(u8 *message)
+{
+    s32 i;
+
+    for (i = 0; qstNpcNoPictureMsg[i] != 0xFF || qstNpcNoPictureMsg[i + 1] != 0xFF; i++)
+        message[i] = qstNpcNoPictureMsg[i];
+    return i;
+}
+
 static inline __attribute__((always_inline)) s16 qstSceneCopyItemList(s16 first, const s16 *tail)
 {
     s16 count = 1;
@@ -587,7 +629,7 @@ s32 qstPictureUpdatePanels(void)
     v0 = menuMoveUpdate(5, &qstPictureListPanel);
     v1 = v0 | menuMoveUpdate(5, &qstPicturePreviewPanel);
     if (!v1)
-        qstPictureUpdateFunc[0] = 0;
+        qstPictureUpdateFunc = NULL;
     return v1;
 }
 
@@ -635,7 +677,260 @@ void qstReloadMapImages(void)
 
 INCLUDE_ASM(qstPictureExitUpdate);
 INCLUDE_ASM(qstCopyChosenImage);
+
+#ifdef NON_MATCHING
+/* 755 words differ (778 vs 792 total): dispatch and loop layout, register allocation and scheduling */
+void qstPictureSelectUpdate(void)
+{
+    qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+    qstNpc_t *npcs = phase->npc;
+    qstNpc_t *npc = &npcs[qstNpcTop + qstNpcCursor];
+
+    if (!qstPictureListActive) {
+        if (sysPadCheckTrigger(0x4000)) {
+            sndPlaySe(0, 1);
+            switch (qstPrevScreen) {
+            case 16:
+                qstPictureSelectHelp(0x65);
+                break;
+            case 18:
+                qstPictureSelectHelp(0x2A);
+                break;
+            }
+            qstPictureNextSub = 1;
+            if (qstPrevScreen == 11)
+                qstNpcEditRestore();
+        } else if (sysPadCheckTrigger(0x2000)) {
+            qstPictureScrollX = 0;
+            qstPictureScrollY = 0;
+            sndPlaySe(0, 0);
+            qstFlashHelpBar();
+            qstPictureListActive = 1;
+            qstHelpTextId = 0x32;
+            qstHelpBarLabelPrev = qstHelpBarLabel;
+            qstButtonFocus = 0;
+            qstHelpBarLabel = 0x1C;
+            qstHelpLabel = 0x1C;
+            qstHelpMode = 0;
+        } else {
+            s32 delta;
+
+            if (sysPadCheckRepeat(0x10))
+                delta = -1;
+            else if (sysPadCheckRepeat(0x40))
+                delta = 1;
+            else
+                delta = 0;
+            if (delta) {
+                qstPictureScrollY = 0;
+                qstPictureScrollX = 0;
+                qstMoveButtonCursor(delta);
+                qstPictureSelectHelp(qstButtonCursor + 0x5C);
+                return;
+            }
+            if (sysPadCheckRepeat(0x80))
+                delta = -1;
+            else if (sysPadCheckRepeat(0x20))
+                delta = 1;
+            else
+                delta = 0;
+            if (delta) {
+                qstPictureScrollY = 0;
+                qstPictureScrollX = 0;
+                qstJumpButtonCursor(delta);
+                qstPictureSelectHelp(qstButtonCursor + 0x5C);
+            } else {
+                menuUpdateCursorRepeat();
+            }
+        }
+        return;
+    }
+
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        qstButtonFocus = 1;
+        qstHelpTextId = qstButtonCursor + 0x5C;
+        qstHelpBarLabelPrev = qstHelpBarLabel;
+        qstHelpBarLabel = 0x1C;
+        qstPictureListActive = 0;
+        qstHelpLabel = 0x1C;
+        qstHelpMode = 0;
+    } else if (sysPadCheckTrigger(0x2000)) {
+        s32 prevScreen;
+        const qstPicture_t *entry;
+        s32 chosenId;
+
+        if (qstButtonDisabled[qstButtonCursor]) {
+            sndPlaySe(0, 4);
+            return;
+        }
+        prevScreen = qstPrevScreen;
+        sndPlaySe(0, 0);
+        qstFlashValue(&qstPictureFlash);
+        entry = qstPictureSelectEntry(qstPictureScrollX + qstPictureScrollY);
+        if (entry == NULL)
+            return;
+        chosenId = (entry->idHi << 8) | entry->idLo;
+        qstPictureChosenId = chosenId;
+        if ((prevScreen == 16 || prevScreen == 18) &&
+            (s8)(chosenId >> 8) == 1 && (s8)chosenId == 0x7A) {
+            menuDialogSetMessageOnly();
+            sysCallbackAdd(qstPictureDrawDialog, 0);
+            do {
+                sysWaitFrame(0);
+            } while (menuDialogRunYesNo(qstPictureMesNpcOnly, qstPictureMesOk, 1) != 1);
+            sysCallbackRemove(qstPictureDrawDialog);
+            qstButtonFocus = 1;
+            return;
+        }
+
+        switch (qstPrevScreen) {
+        case 10:
+        case 14:
+            qstPickedPictureId = chosenId;
+            if ((s8)(chosenId >> 8) == 1 && (s8)chosenId == 0x7A) {
+                s32 end;
+                npc->picture = chosenId;
+                npc->used = qstNpcTop + qstNpcCursor + 2;
+                npc->msgType = 1;
+                end = qstPictureCopyNoPictureText(npc->message);
+                npc->message[end] = 0xFF;
+                npc->message[end + 1] = 0xFF;
+                qstNextScreen = 9;
+            } else {
+                qstNextScreen = 14;
+                qstSetMsgReturnFlag(0);
+            }
+            break;
+        case 16:
+        case 18:
+            qstCopyChosenImage();
+            qstPickedPictureId = qstPictureChosenId;
+            qstNextScreen = qstPrevScreen;
+            qstPickResult.valid = 1;
+            qstPickResult.buf[2] = 0;
+            qstPickResult.value = 0;
+            qstPickResult.unread = 0;
+            qstPickResult.phaseCreateMarker = 0;
+            qstPickResult.dir = 0;
+            qstPickResult.buf[0] = 0;
+            qstPickResult.buf[1] = 0;
+            break;
+        default: {
+            s32 npcIndex = qstNpcTop + qstNpcCursor;
+            qstNpc_t *selected = &npcs[npcIndex];
+            s8 oldBank = selected->pictureBank;
+            u16 oldPicture = selected->picture;
+
+            if (oldBank == 1 && (s8)oldPicture == 0x7A)
+                goto checkPictureChange;
+            if ((s8)(chosenId >> 8) == 1 && (s8)chosenId == 0x7A) {
+                qstPlace_t *place;
+                s32 yes;
+
+                menuDialogInitYesNo(0);
+                sysCallbackAdd(qstPictureDrawDialog, 0);
+                yes = menuDialogRunYesNo(qstPictureMsgNoPicture, qstPictureYesNo, 0);
+                sysCallbackRemove(qstPictureDrawDialog);
+                if (yes != 1) {
+                    qstButtonFocus = 1;
+                    return;
+                }
+                qstPictureCopyNoPictureText(selected->message);
+                for (place = phase->place; place != phase->place + 32; place++) {
+                    if (place->used != 0 && place->npc == npcIndex + 1)
+                        memset(place, 0, sizeof(*place));
+                }
+                selected->picture = qstPictureChosenId;
+                goto npcSelected;
+            }
+            if (oldBank == 1) {
+            checkPictureChange:
+                if ((s8)oldPicture == 0x7A &&
+                    ((s8)(chosenId >> 8) != 1 || (s8)chosenId != (s8)oldPicture)) {
+                    memset(selected->message, 0xFF, sizeof(selected->message));
+                    selected->picture = qstPictureChosenId;
+                    qstNextScreen = 14;
+                    qstSetMsgReturnFlag(1);
+                    qstButtonFocus = 1;
+                    return;
+                }
+            }
+            selected->picture = chosenId;
+        npcSelected:
+            qstNextScreen = 11;
+            break;
+        }
+        }
+        qstPictureReleasePreview();
+        qstResetMoves();
+        menuMoveStart(&qstPictureListPanel, 107, 32, 587, 32, 1, 0, 2);
+        menuMoveStart(&qstPicturePreviewPanel, 309, 32, 789, 32, 1, 0, 2);
+        qstPictureUpdateFunc = qstPictureUpdatePanels;
+        qstButtonFocus = 1;
+    } else {
+        s32 count;
+        s32 held;
+
+        switch (qstButtonCursor) {
+        case 1:
+            count = 45;
+            break;
+        case 2:
+            count = 31;
+            break;
+        case 0:
+            count = 209;
+            break;
+        default:
+            count = 0;
+            break;
+        }
+        held = sysPadCheckHeld(0x10) || sysPadCheckHeld(0x40) ||
+               sysPadCheckHeld(0x80) || sysPadCheckHeld(0x20);
+        if (sysPadCheckRepeat(0x10)) {
+            if (menuListMoveWrapPress(12, count, &qstPictureScrollY, &qstPictureScrollX, 0) == 1)
+                sndPlaySe(0, 2);
+        } else if (sysPadCheckRepeat(0x40)) {
+            if (menuListMoveWrapPress(12, count, &qstPictureScrollY, &qstPictureScrollX, 1) == 1)
+                sndPlaySe(0, 2);
+        } else if (sysPadCheckRepeatDir(0x80)) {
+            if (menuListMovePage(12, count, &qstPictureScrollY, &qstPictureScrollX, 0) == 1)
+                sndPlaySe(0, 2);
+        } else if (sysPadCheckRepeatDir(0x20)) {
+            if (menuListMovePage(12, count, &qstPictureScrollY, &qstPictureScrollX, 1) == 1)
+                sndPlaySe(0, 2);
+        } else {
+            menuUpdateCursorRepeat();
+        }
+
+        if (!held) {
+            const qstPicture_t *entry = qstPictureSelectEntry(qstPictureScrollX + qstPictureScrollY);
+            s32 previewId;
+
+            if (entry == NULL)
+                return;
+            previewId = (entry->idHi << 8) | entry->idLo;
+            if (previewId != qstPicturePreviewId) {
+                qstPictureReleasePreview();
+                qstPictureLoadId = previewId;
+                fileBnpStartLoad(7000, sysFileTable[previewId], qstPictureLoadCallback);
+                fileBnpLoadWait();
+                qstPicturePreviewTex = qstPictureLoadTex;
+                qstPicturePreviewBuf = qstPictureLoadBuf;
+                qstPicturePreviewData = qstPictureLoadData;
+                qstPicturePreviewBufSize = qstPictureLoadBufSize;
+                qstPicturePreviewDataSize = qstPictureLoadDataSize;
+                qstPicturePreviewId = previewId;
+            }
+        } else {
+            qstPictureReleasePreview();
+        }
+    }
+}
+#else
 INCLUDE_ASM(qstPictureSelectUpdate);
+#endif
 
 void qstSetMsgReturnFlag(s32 flag)
 {

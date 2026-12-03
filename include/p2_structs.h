@@ -805,7 +805,13 @@ typedef struct cmbMapFile_tag {
 typedef struct qstNpc_tag {
     u32 used;                   /* slot + 2 when used */
     u16 value;
-    u16 picture;
+    union {
+        u16 picture;
+        struct {
+            u8 pictureIndex;
+            s8 pictureBank;
+        };
+    };
     u16 msgType;                /* 0 conversation, 1 system */
     u8 pad_a[0x2];
     u8 message[0x100];          /* 0xff filled */
