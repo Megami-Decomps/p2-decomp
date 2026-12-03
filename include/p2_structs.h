@@ -2039,6 +2039,11 @@ typedef struct {
     union {
         u8 data[0x404];
         struct {
+            u8 imageFlags[0x80];
+            u8 systemFlags1[0x80];
+            u8 systemFlags23[0x100];
+        };
+        struct {
             saveSysFlagsBlock_t flagBlocks[64];
             u32 flagTail;
         };

@@ -283,15 +283,10 @@ void sysClearSysFlag2(s32 id)
 INCLUDE_ASM(sysClearSysFlag2);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 20 words differ: 3 words differ: asm is index id/8+0x80 with the load at +0x100; 0x180 folds to addiu 384. Same as sysSetSysFlag3 */
 void sysClearSysFlag3(s32 id)
 {
-  sysFlags.data[0x180 + id / 8] &= ~(1 << (id % 8));
+    sysFlags.systemFlags23[0x80 + id / 8] &= ~(1 << (id % 8));
 }
-#else
-INCLUDE_ASM(sysClearSysFlag3);
-#endif
 
 INCLUDE_ASM(sysClearMusicFlag);
 
