@@ -4260,9 +4260,14 @@ typedef struct btlMemberListWork_tag {  /* IS ptr 8e8b8dc / 8f2dde8 */
 } btlMemberListWork_t;  /* 0x338 */
 
 typedef struct bngIdleReelBalls_tag {
-    u8 numberLow;
-    u8 numberHigh;
-    s16 texture;
+    union {
+        struct {
+            u8 numberLow;
+            u8 numberHigh;
+            s16 texture;
+        };
+        s32 ballData;
+    };
     struct bngIdleReelBalls_tag *balls;
     struct bngIdleReelBalls_tag *next;
 } bngIdleReelBalls_t;  /* 0xc */
@@ -6144,9 +6149,17 @@ typedef struct btlItemMenuWork_tag {
 /* Casino bingo (yn_bingo). */
 typedef struct bngCell_tag {
     s16 number;
-    u16 flags;                  /* 1 called, 2 reach, 4 bingo, 8 bingo shown */
-    s16 pad_4;
+    u16 flags;                  /* highlight intensity */
+    union {
+        s16 pad_4;
+        u16 state;              /* 1 called, 2 reach, 4 bingo, 8 bingo shown */
+    };
 } bngCell_t;  /* 0x6 */
+
+typedef struct bngDeadNumbers_tag {
+    s16 count;
+    s16 numbers[5];
+} bngDeadNumbers_t;  /* 0xc */
 
 typedef struct bngCard_tag {    /* bngCards[4] */
     s32 bet;

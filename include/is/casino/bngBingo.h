@@ -132,7 +132,7 @@ typedef struct pkrGlyphCell_tag {
 extern pkrGlyphCell_t pkrMainLoopInitB[31];
 extern s32 lit_InitMainLoop_08bfd65c[8];
 extern const s16 bngBingoTextY[7];
-extern u8 bngLineTable[120];
+extern s16 bngLineTable[12][5];
 extern u8 bngRoundTable[12];
 extern u8 bngCallReelNumbers[24];
 extern u8 bngSpareReelNumbers[72];
