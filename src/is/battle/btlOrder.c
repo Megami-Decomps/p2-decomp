@@ -11,13 +11,13 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
-#include "camp/cmpEquip.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -35,6 +35,26 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "system/sysMain.h"
+
+static inline sprAnimFrame_t *sprGetAnimFrames(sprObj_t *obj)
+{
+    u8 index = obj->sprAnimEntryIndex;
+    sprAnimEntry_t *anim = obj->sprAnimEntry;
+    s32 offset = anim[index].frameOffset;
+
+    return (sprAnimFrame_t *)((u8 *)anim + offset);
+}
+static inline s32 sprGetFrameSpeed(sprPool_t *pool, sprObj_t *sprite)
+{
+    return sprite->speed == 255 ? (sprite->baseSpeed != 0 ? sprite->baseSpeed : pool->speed) : sprite->speed;
+}
+static inline void sprSetFrameCounter(sprObj_t *obj, sprPool_t *pool, sprObj_t *sprite, s32 duration)
+{
+    if (duration / sprGetFrameSpeed(pool, sprite) > 0)
+        obj->counter = duration / sprGetFrameSpeed(pool, sprite);
+    else
+        obj->counter = 1;
+}
 
 static inline void btlOrderMenuDrawListSprite(const btlOrderMenuListSprite_t *sprite, u32 layer, s32 x, f32 y)
 {
@@ -3023,7 +3043,56 @@ INCLUDE_ASM(sprObjFuncTableInitId11);
 INCLUDE_ASM(sprObjFuncTableUpdateId12);
 INCLUDE_ASM(sprObjFuncTableUpdateId13);
 INCLUDE_ASM(sprObjFuncTableUpdateId14);
+
+#ifdef NON_MATCHING
+/* Speed-division fallback duplication and return scheduling (45 words differ) */
+s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *work)
+{
+    sprObj_t *obj = work->obj;
+    sprAnimFrame_t *frames = sprGetAnimFrames(obj);
+    const sprAnimFrame_t *cursor = frames;
+    u32 index = 0;
+    sprPool_t *pool;
+    sprObj_t *sprite;
+    u32 action = frames->attributes[0] >> 4;
+
+    while (action != 14) {
+        if (action == 1 || action == 4) {
+            obj->frame = 0;
+            obj = work->obj;
+            pool = fldCharaSprPool;
+            frames = sprGetAnimFrames(obj);
+            sprite = &pool->obj[obj->id];
+            work->frameEntry = frames;
+            sprSetFrameCounter(obj, pool, sprite, frames->duration);
+            work->obj->sprObjCreateState = 1;
+            return 1;
+        }
+        ++cursor;
+        ++index;
+        action = cursor->attributes[0] >> 4;
+    }
+
+    obj->frame = index;
+    obj = work->obj;
+    obj->frame++;
+    pool = fldCharaSprPool;
+    obj->flags &= ~0x10;
+    obj = work->obj;
+    frames = sprGetAnimFrames(obj) + obj->frame;
+    sprite = &pool->obj[obj->id];
+    work->frameEntry = frames;
+    {
+        s32 counter = frames->duration / sprGetFrameSpeed(pool, sprite);
+        obj->counter = counter > 0 ? counter : 1;
+    }
+    work->obj->sprObjCreateState = 1;
+    return 1;
+}
+#else
 INCLUDE_ASM(sprObjFuncTableProcId15);
+#endif
+
 INCLUDE_ASM(utlPoolInit);
 INCLUDE_ASM(utlPoolAlloc);
 INCLUDE_ASM(utlPoolUpdate);

@@ -28796,8 +28796,8 @@ typedef struct sprObjFuncTablePtrC_tag {
 } sprObjFuncTablePtrC_t;  /* 0xc0 */
 
 typedef struct sprObjFuncTableWorkC_tag {
-    sprObjFuncTablePtrC_t * obj;  /* 22 */
-    s32 * frameEntry;  /* 4 */
+    sprObj_t *obj;
+    sprAnimFrame_t *frameEntry;
 } sprObjFuncTableWorkC_t;  /* 0x8 */
 
 typedef struct sprObjFuncTableValueB_tag {

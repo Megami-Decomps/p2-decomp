@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| peeled frame scan with an `lbu` in the back-edge delay slot | Walk a typed frame pointer and increment a word-sized unsigned frame index. Walking only the embedded attribute byte by the frame stride biased the initial pointer too early; the typed cursor kept a separate first-frame test and let GCC put the next attribute load in the back-edge delay slot. | sprObjFuncTableProcId15 |
 | repeated `seh` and a spilled edge coordinate | Pass each line's endpoints to a single inline drawing helper with halfword coordinate parameters. Direct member stores skipped the repeated extensions and combined coordinate snapshots; inlining retained the extensions and the stack slot for the bottom edge. | menuDrawFrameLines |
 | `movn` before shifts in RGB saturation | Keep the saturated channels in byte locals, then pack the channels. The word locals let GCC move the shifts into the saturation arms and branch around them; byte locals restored separate conditional moves and post-clamp shifts. | gteSetPrimBlend |
 | addiu before address setup, then ins (size alignment) | Split four-byte size rounding into an add before binding the array base and a mask after it. GCC interleaved the independent base adjustment between the size add and low-bit clear; a single rounding expression scheduled both size operations after the base adjustment. | evtAtexLoadDone |
