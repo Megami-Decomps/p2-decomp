@@ -902,8 +902,6 @@ s32 movInitIo(movReadStreamWork_t *file, u8 *path)
 INCLUDE_ASM(movInitIo);
 #endif
 
-#ifdef NON_MATCHING
-/* 47 of 84 words differ: nonmatch ~47 of 84 (83 words): prologue, loop test and calls match; retail lays the state==1 put block out of line and the total==streamSize join inline, ours inline put block. num = 32; if (avail<32) num = min(streamSize-total, avail) matches the min. while loop gives retail's entry; do-while 88 words; state local from pseudocode gave 58 */
 s32 movThreadRead(SceSize args, void *argp)
 {
     movThreadReadWork_t **readArg = argp;
@@ -913,6 +911,7 @@ s32 movThreadRead(SceSize args, void *argp)
     s32 avail;
     s32 num;
     s32 put;
+    s32 bytes;
 
     work = *readArg;
     total = 0;
@@ -935,12 +934,13 @@ s32 movThreadRead(SceSize args, void *argp)
                 }
             }
             put = sceMpegRingbufferPut(work->ringbuffer, num, avail);
+            bytes = (u32)put << 11;
             if (put < 0) {
                 work->state = 2;
                 sceKernelSetEventFlag(work->eventFlag->control, 0xC00);
-            } else {
-                total += put << 11;
+                bytes = 0;
             }
+            total += bytes;
         }
         if (total == work->streamSize && work->state == 1) {
             work->state = 3;
@@ -952,9 +952,6 @@ s32 movThreadRead(SceSize args, void *argp)
     sceKernelExitThread(0);
     return 0;
 }
-#else
-INCLUDE_ASM(movThreadRead);
-#endif
 
 INCLUDE_ASM(movCheckRingbufferFull);
 
