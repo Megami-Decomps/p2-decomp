@@ -107,7 +107,7 @@ void gte_stsxy1(s16 *sxy);
 void gte_stsxy2(s16 *sxy);
 void gte_stsxy3_f3(POLY_F3 *p);
 void gte_stsxy3_g3(POLY_G3 *p);
-void gte_stsxy3_ft3(POLY_G3 *p);
+void gte_stsxy3_ft3(POLY_FT3 *p);
 void gte_stsxy3_gt3(POLY_GT3 *p);
 void gte_stsxy3_f4(POLY_F4 *p);
 void gte_stsxy3_g4(POLY_G4 *p);

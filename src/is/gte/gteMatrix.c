@@ -733,7 +733,7 @@ void gte_stsxy3_g3(POLY_G3 *p)
     p->y2 = gteSxy2[1];
 }
 
-void gte_stsxy3_ft3(POLY_G3 *p)
+void gte_stsxy3_ft3(POLY_FT3 *p)
 {
     p->x0 = gteSxy0[0];
     p->y0 = gteSxy0[1];

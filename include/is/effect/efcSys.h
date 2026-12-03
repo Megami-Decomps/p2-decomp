@@ -47,7 +47,7 @@ s32 efcFieldFindEntry(s16, s16);
 s32 efcFieldCheckActiveSet(s16);
 s32 efcFieldCheckActive(void);
 s32 efcFieldDrawPrimsGet(s16 a1);
-s32 efcFieldDrawFuncsGetId0(s32 a1, char a2);
+s32 efcFieldDrawFuncsGetId0(s32 a1, s32 a2);
 void efcField47DrawPrims(void);
 u32 *efcModelSetMatrix_0(efcModelSetMatrixWork_t *p0);
 char *efcInitPoolsProc(s16 index);
@@ -93,9 +93,9 @@ void efcFieldUpdateNodesProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *efcFieldPoolInitRun(efcField47Nodes_t *p0, s16 p1, s32 p2, s32 p3, s32 p4, u32 p5);
 s32 efcFieldUpdateNodesProcB(void);
 s32 efcField47UpdateNodes(void);
-void efcField47Draw(s32 a1, s32 a2, s32 a3, s32 a4);
+void efcField47Draw(s32 *layerOverride, s32 drawArg, void *packets, s32 projMode);
 void efcUpdateFieldSys(s32 flags);
-extern s32 (*efcField47DrawFuncs[4])(s32, s8);
+extern s32 (*efcField47DrawFuncs[4])(s32, s32);
 extern u32 efcField47Table[4];
 extern efcSlot_t *efcField39Slot;
 extern efcSys_t *efcField39Sys;
@@ -137,13 +137,13 @@ extern efcSys_t *efcFieldSys;
 extern fclSummonEffectMdlTable_t *efcField47Work;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcField47DrawValueD[6];
+extern SVECTOR efcField47DrawValueD[3] __attribute__((aligned(4)));
 extern u8 efcFieldTable[192];
 extern u8 efcInitFieldSysBuf[8];
 extern u8 efcInitFieldSysBufB[8];
 extern s32 efcField47FuncTable;
 extern s32 efcField47UpdateNodesValueB;
 extern s16 D_08D04F68[4];
-extern s32 efcField47DrawValueE[8];
+extern MATRIX efcField47DrawValueE;
 
 #endif

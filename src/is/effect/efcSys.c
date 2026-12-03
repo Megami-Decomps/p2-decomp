@@ -1,13 +1,92 @@
 #include "common.h"
+#include "battle/btlBg.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "battle/btlProject.h"
 #include "effect/efcSys.h"
 #include "event/evtModelList.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void efcField47SetupDraw(
+    efcField47DrawWork_t *work, const btlSprObj_t *model, btlEffectPackedPrims_t *prim,
+    const btlInitEffectTableWork_t *effect, btlEffectNodeMatrix_t *node,
+    s32 r, s32 g, s32 b, s32 *layerOverride, s32 drawArg, void *packets)
+{
+    s32 flags;
+
+    work->value = model->groundVertices;
+    work->valueB = model->value;
+    work->valueC = model->valueB;
+    work->valueD = model->valueC;
+    work->valueE = model->commands;
+    work->valueF = model->commandCount;
+    work->valueG = model->valueE;
+    work->ptr = packets;
+    work->ptrB = prim;
+    work->funcArg = drawArg;
+    work->tintR = r;
+    work->tintG = g;
+    work->tintB = b;
+    work->matrix = node->matrix.m[0];
+    flags = effect->flagsB;
+    work->valueM = flags & 0x200;
+    work->func = efcField47DrawFuncs[(flags >> 7) & 3];
+    work->ptrC = layerOverride;
+}
+static inline __attribute__((always_inline)) void efcField47ProjectTri(
+    efcField47DrawWork_t *work, SVECTOR *vertices, const u16 *indices)
+{
+    gte_ldv0(&vertices[indices[0]]);
+    gte_ldv1(&vertices[indices[1]]);
+    gte_ldv2(&vertices[indices[2]]);
+    efcModelSetMatrixProc(&gteV0.vx, work->matrix);
+    efcModelSetMatrixProc(&gteV1.vx, work->matrix);
+    efcModelSetMatrixProc(&gteV2.vx, work->matrix);
+    if (btlGetProjMode() != 2) {
+        gte_rtpt();
+    } else {
+        gteRtptMap();
+    }
+}
+static inline __attribute__((always_inline)) s32 efcField47AdjustLayer(s32 layer)
+{
+    if (btlGetProjMode() == 1) {
+        s32 camera = efcGetActCameraId();
+        if (camera == 0xAF || camera == 0x119 || camera == 0x11A || camera == 0x139) {
+            return 0x100;
+        }
+    }
+    return layer;
+}
+static inline __attribute__((always_inline)) void efcField47SetTexture(drawCmd_t *cmd, const u16 *tpage, const u8 *code)
+{
+    s32 type;
+
+    if (btlGetProjMode() == 1) {
+        cmd->flags = 0x48;
+        type = -0x50;
+        if (*code & 2) {
+            drawCmdSetSemiTrans((*tpage >> 5) & 3, cmd);
+        }
+    } else {
+        u16 page = *tpage;
+        type = (page & 0x1F) + 0xF2;
+        if (*code & 2) {
+            drawCmdSetSemiTrans((page >> 5) & 3, cmd);
+        }
+    }
+    cmd->type = type;
+}
+static inline __attribute__((always_inline)) u32 efcField47VertexColor(u8 r, u8 g, u8 b)
+{
+    u32 color = btlBgInitNopIdCalc(r, g, b, 0);
+    return color != 0 ? color | 0xFF000000 : 0;
+}
 
 INCLUDE_ASM(efcField39InitTrail);
 INCLUDE_ASM(efcField39UpdateTrail);
@@ -102,7 +181,7 @@ s32 efcFieldDrawPrimsGet(s16 a1)
     return efcField47Work->objs[a1].flagsB != 0;
 }
 
-s32 efcFieldDrawFuncsGetId0(s32 a1, char a2)
+s32 efcFieldDrawFuncsGetId0(s32 a1, s32 a2)
 {
     return a1 >> (14 - a2);
 }
@@ -310,7 +389,420 @@ INCLUDE_ASM(efcFieldUpdateNodesProc);
 INCLUDE_ASM(efcFieldPoolInitRun);
 INCLUDE_ASM(efcFieldUpdateNodesProcB);
 INCLUDE_ASM(efcField47UpdateNodes);
+
+#ifdef NON_MATCHING
+/* 1510 words differ: jump table remains in asm; stack spills, register allocation and scheduling differ (1547 vs. 1528 words). */
+void efcField47Draw(s32 *layerOverride, s32 drawArg, void *packets, s32 projMode)
+{
+    fclSummonEffectMdlTable_t *table = efcField47Work;
+    btlEffectNodeMatrix_t *node = table->nodeMatrices;
+    union {
+        s32 clip;
+        u32 depth;
+    } front, back;
+    SVECTOR vertex __attribute__((aligned(4)));
+    s32 z0, z1, z2;
+    u32 z3;
+    union {
+        MATRIX matrix;
+        struct { u32 rotation[5]; s32 translation[3]; };
+    } identity;
+    MATRIX view, camera;
+    s32 h;
+    s32 i;
+
+    btlProjMode = projMode;
+    h = gteGetH();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+    efcField47UpdateNodes();
+    identity.rotation[0] = 4096;
+    identity.rotation[1] = 0;
+    identity.rotation[2] = 4096;
+    identity.rotation[3] = 0;
+    identity.rotation[4] = 4096;
+    identity.translation[0] = 0;
+    identity.translation[1] = 0;
+    identity.translation[2] = 0;
+    view = *btlGetViewMatrix();
+    PushMatrix();
+
+    for (i = 0, table = efcField47Work; i < table->dataCount; i++, node++, table = efcField47Work) {
+        btlInitEffectTableWork_t *effect;
+        s32 flags, scale;
+        s32 r, g, b;
+
+        if (node->bufIndex == -1) {
+            continue;
+        }
+        effect = &table->objs[node->bufIndex];
+        flags = effect->flagsB;
+        if (!(flags & 1)) {
+            continue;
+        }
+        if (!(flags & 2)) {
+            continue;
+        }
+        if (effect->effectNodesBuf < 2) {
+            continue;
+        }
+        scale = effect->scale;
+        if (node->drawType == 3 || node->drawType == 0x2F) {
+            continue;
+        }
+        efcCalcNodeMatrix(node, 0);
+        if (node->sprObj == (btlSprObj_t *)-1) {
+            continue;
+        }
+
+        view = *btlGetViewMatrix();
+        camera = (effect->flagsB & 0x10) ? identity.matrix : view;
+        efcField47DrawValueE = node->matrix;
+        gte_SetRotMatrix(&camera);
+        gte_SetTransMatrix(&camera);
+        scale = (scale * (s16)node->scaleD) >> 12;
+        b = ((s16)node->scaleZ * scale) >> 12;
+        r = ((s16)node->scaleX * scale) >> 12;
+        g = ((s16)node->scaleY * scale) >> 12;
+
+        if (node->drawType == 2) {
+            sprObj_t *sprite = &fldCharaSprPool->obj[node->spriteIndex];
+            s32 prio;
+            s16 size;
+
+            vertex = efcField47DrawValueD[0];
+            gte_ldv0(&vertex);
+            gte_rtps();
+            gte_stsxy(&sprite->x);
+            gte_stsz(&front.depth);
+            prio = efcField47DrawFuncs[(effect->flagsB >> 7) & 3](front.depth, drawArg);
+            sprite->colorR = (r * 255) >> 12;
+            sprite->colorG = (g * 255) >> 12;
+            sprite->colorB = (b * 255) >> 12;
+            size = (((h << 12) / front.clip) * node->nodeMatrixScaledBufB) >> 12;
+            sprite->prio = prio;
+            sprite->scale = (size * efcField47FuncTable) >> 12;
+            if (effect->flagsB & 0x4000) {
+                sprite->flags |= 8;
+            } else {
+                sprite->flags &= ~8;
+            }
+        } else if (node->drawType == 5) {
+            efcField47DrawValueF[0] = (r * 255) >> 12;
+            efcField47DrawValueF[1] = (g * 255) >> 12;
+            efcField47DrawValueF[2] = (b * 255) >> 12;
+        } else if (node->drawType == 0) {
+            btlSprObj_t *model = node->sprObj;
+            btlEffectPackedPrims_t *prim = model->commands;
+            u32 count = model->commandCount;
+            u32 j;
+
+            for (j = 0; j < count; j++) {
+                switch (prim->header.code & ~2) {
+                case 0x20:
+                    prim = (void *)(&prim->f3 + 1);
+                    break;
+                case 0x30:
+                    prim = (void *)(&prim->ft3 + 1);
+                    break;
+                case 0x34:
+                case 0x39:
+                    prim = (void *)(&prim->g4 + 1);
+                    break;
+                case 0x25: {
+                    efcField47DrawWork_t *setup = &btlGetScratchBuf(0)->f89d4ab8;
+                    efcField47DrawWork_t *work;
+                    btlEffectPackedFT3_t *src;
+                    SVECTOR *vertices;
+                    s32 n, k;
+                    POLY_FT3 *dst, *p;
+
+                    efcField47SetupDraw(setup, model, prim, effect, node, r, g, b, layerOverride, drawArg, packets);
+                    work = &btlGetScratchBuf(0)->f89d4ab8;
+                    src = &work->ptrB->flatTriangle;
+                    vertices = work->value;
+                    n = src->header.count;
+                    dst = work->ptr;
+                    p = &btlGetScratchBuf(0)->f89d4ab8.ft3;
+                    for (k = 0; k < n; k++, src++) {
+                        s32 layer;
+                        u32 color;
+                        drawCmd_t *cmd;
+
+                        efcField47ProjectTri(work, vertices, src->index);
+                        memcpy(&p->u0, &src->uv[0], sizeof(src->uv[0]));
+                        memcpy(&p->u1, &src->uv[1], sizeof(src->uv[1]));
+                        memcpy(&p->u2, &src->uv[2], sizeof(src->uv[2]));
+                        p->r0 = (src->rgb.r * work->tintR) >> 12;
+                        p->g0 = (src->rgb.g * work->tintG) >> 12;
+                        p->b0 = (src->rgb.b * work->tintB) >> 12;
+                        gte_stsxy3_ft3(p);
+                        gte_stsz(&back.depth);
+                        gte_stsz3(&z0, &z1, &z2);
+                        gte_nclip();
+                        p->tpage = src->uv[1].page;
+                        p->clut = src->uv[0].page;
+                        gte_stopz(&front.clip);
+                        if (work->valueM && front.clip >= 0) {
+                            continue;
+                        }
+                        p->code = (src->header.code & 2) | 0x24;
+                        p->tag = 0x07000000;
+                        *dst = *p;
+                        work->func(back.depth, work->funcArg);
+                        layer = btlGetProjMode() == 2 ? z0 + 0x100 : z0 / 4 + 0x100;
+                        layer = efcField47AdjustLayer(layer);
+                        color = btlBgInitNopIdCalc(dst->r0, dst->g0, dst->b0, 0xFF);
+                        if (*work->ptrC != 0) {
+                            layer = *work->ptrC;
+                        }
+                        cmd = drawCmdAlloc(layer);
+                        cmd->layer = layer;
+                        cmd->color = color;
+                        cmd->vertex_count = 3;
+                        cmd->tv[0].u = dst->u0;
+                        cmd->tv[0].v = dst->v0;
+                        cmd->tv[1].u = dst->u1;
+                        cmd->tv[1].v = dst->v1;
+                        cmd->tv[2].u = dst->u2;
+                        cmd->tv[2].v = dst->v2;
+                        efcField47SetTexture(cmd, &dst->tpage, &dst->code);
+                        cmd->tv[0].x = dst->x0;
+                        cmd->tv[0].y = dst->y0;
+                        cmd->tv[1].x = dst->x1;
+                        cmd->tv[1].y = dst->y1;
+                        cmd->tv[2].x = dst->x2;
+                        cmd->tv[2].y = dst->y2;
+                        dst++;
+                    }
+                    work->valueH = k;
+                    work->ptrB = (void *)src;
+                    work->ptr = dst;
+                    j += setup->valueH - 1;
+                    prim = setup->ptrB;
+                    count = model->commandCount;
+                    break;
+                }
+                case 0x2D: {
+                    efcField47DrawWork_t *setup = &btlGetScratchBuf(0)->f89d4ab8;
+                    efcField47DrawWork_t *work;
+                    btlEffectPackedFT4_t *src;
+                    SVECTOR *vertices;
+                    s32 n, k;
+                    POLY_FT4 *dst, *p;
+
+                    efcField47SetupDraw(setup, model, prim, effect, node, r, g, b, layerOverride, drawArg, packets);
+                    setup->uvOffsetU = effect->polyOptions[0];
+                    setup->uvOffsetV = effect->polyOptions[1];
+                    work = &btlGetScratchBuf(0)->f89d4ab8;
+                    src = &work->ptrB->ft4;
+                    vertices = work->value;
+                    n = src->header.count;
+                    dst = work->ptr;
+                    p = &btlGetScratchBuf(0)->f89d4ab8.ft4;
+                    for (k = 0; k < n; k++, src++) {
+                        s32 layer;
+                        u32 color;
+                        drawCmd_t *cmd;
+
+                        efcField47ProjectTri(work, vertices, src->index);
+                        p->u0 = src->uv[0].u + (u8)work->uvOffsetU;
+                        p->v0 = src->uv[0].v + (u8)work->uvOffsetV;
+                        p->u1 = src->uv[1].u + (u8)work->uvOffsetU;
+                        p->v1 = src->uv[1].v + (u8)work->uvOffsetV;
+                        p->u2 = src->uv[2].u + (u8)work->uvOffsetU;
+                        p->v2 = src->uv[2].v + (u8)work->uvOffsetV;
+                        p->r0 = (src->rgb.r * work->tintR) >> 12;
+                        p->g0 = (src->rgb.g * work->tintG) >> 12;
+                        p->b0 = (src->rgb.b * work->tintB) >> 12;
+                        gte_stsxy3_ft4(p);
+                        gte_stsz(&front.depth);
+                        gte_stsz3(&z0, &z1, &z2);
+                        gte_nclip();
+                        p->tpage = src->uv[1].page;
+                        p->clut = src->uv[0].page;
+                        gte_stopz(&back.clip);
+                        if (work->valueM && back.clip >= 0) {
+                            continue;
+                        }
+                        gte_ldv0(&vertices[src->index[3]]);
+                        efcModelSetMatrixProc(&gteV0.vx, work->matrix);
+                        if (btlGetProjMode() == 2) {
+                            gteRtpsMap();
+                        } else {
+                            gte_rtps();
+                        }
+                        p->u3 = src->uv[3].u + (u8)work->uvOffsetU;
+                        p->v3 = src->uv[3].v + (u8)work->uvOffsetV;
+                        p->code = (src->header.code & 2) | 0x2C;
+                        gte_stsxy(&p->x3);
+                        gte_stsz(&z3);
+                        p->tag = 0x09000000;
+                        *dst = *p;
+                        work->func(front.depth, work->funcArg);
+                        if (btlGetProjMode() == 2) {
+                            layer = (z0 + z1 + z2 + (s32)z3) / 4 + 0x100;
+                        } else {
+                            layer = z0 / 4 + 0x100;
+                        }
+                        layer = efcField47AdjustLayer(layer);
+                        color = btlBgInitNopIdCalc(dst->r0, dst->g0, dst->b0, 0xFF);
+                        if (*work->ptrC != 0) {
+                            layer = *work->ptrC;
+                        }
+                        cmd = drawCmdAlloc(layer);
+                        cmd->layer = layer;
+                        cmd->color = color;
+                        cmd->tv[0].u = dst->u0;
+                        cmd->tv[0].v = dst->v0;
+                        cmd->tv[1].u = dst->u1;
+                        cmd->tv[1].v = dst->v1;
+                        cmd->tv[2].u = dst->u2;
+                        cmd->tv[2].v = dst->v2;
+                        cmd->tv[3].u = dst->u3;
+                        cmd->tv[3].v = dst->v3;
+                        efcField47SetTexture(cmd, &dst->tpage, &dst->code);
+                        cmd->tv[0].x = dst->x0;
+                        cmd->tv[0].y = dst->y0;
+                        cmd->tv[1].x = dst->x1;
+                        cmd->tv[1].y = dst->y1;
+                        cmd->tv[2].x = dst->x2;
+                        cmd->tv[2].y = dst->y2;
+                        cmd->tv[3].x = dst->x3;
+                        cmd->tv[3].y = dst->y3;
+                        dst++;
+                    }
+                    work->valueH = k;
+                    work->ptrB = (void *)src;
+                    work->ptr = dst;
+                    j += setup->valueH - 1;
+                    prim = setup->ptrB;
+                    count = model->commandCount;
+                    break;
+                }
+                case 0x35: {
+                    efcField47DrawWork_t *setup = &btlGetScratchBuf(0)->f89d4ab8;
+                    efcField47DrawWork_t *work;
+                    btlEffectPackedGT3_t *src;
+                    SVECTOR *vertices;
+                    s32 n, k;
+                    POLY_GT3 *dst, *p;
+
+                    efcField47SetupDraw(setup, model, prim, effect, node, r, g, b, layerOverride, drawArg, packets);
+                    work = &btlGetScratchBuf(0)->f89d4ab8;
+                    src = &work->ptrB->gt3;
+                    vertices = work->value;
+                    n = src->header.count;
+                    dst = work->ptr;
+                    p = &btlGetScratchBuf(0)->f89d4ab8.gt3;
+                    for (k = 0; k < n; k++, src++) {
+                        s32 layer;
+                        u32 color;
+                        drawCmd_t *cmd;
+
+                        efcField47ProjectTri(work, vertices, src->index);
+                        memcpy(&p->u0, &src->uv[0], sizeof(src->uv[0]));
+                        memcpy(&p->u1, &src->uv[1], sizeof(src->uv[1]));
+                        memcpy(&p->u2, &src->uv[2], sizeof(src->uv[2]));
+                        p->r0 = (src->rgb[0].r * work->tintR) >> 12;
+                        p->g0 = (src->rgb[0].g * work->tintG) >> 12;
+                        p->b0 = (src->rgb[0].b * work->tintB) >> 12;
+                        p->r1 = (src->rgb[1].r * work->tintR) >> 12;
+                        p->g1 = (src->rgb[1].g * work->tintG) >> 12;
+                        p->b1 = (src->rgb[1].b * work->tintB) >> 12;
+                        gte_stsxy3_gt3(p);
+                        gte_stsz(&back.depth);
+                        gte_nclip();
+                        p->r2 = (src->rgb[2].r * work->tintR) >> 12;
+                        p->g2 = (src->rgb[2].g * work->tintG) >> 12;
+                        p->b2 = (src->rgb[2].b * work->tintB) >> 12;
+                        gte_stopz(&front.clip);
+                        if (work->valueM && front.clip < 0) {
+                            continue;
+                        }
+                        p->tag = 0x09000000;
+                        p->tpage = src->uv[1].page;
+                        p->clut = src->uv[0].page;
+                        p->code = (src->header.code & 2) | 0x34;
+                        *dst = *p;
+                        layer = btlGetProjMode() == 2 ? back.clip + 0x100 : back.clip / 4 + 0x100;
+                        color = btlBgInitNopIdCalc(dst->r0, dst->g0, dst->b0, 0xFF);
+                        if (*work->ptrC != 0) {
+                            layer = *work->ptrC;
+                        }
+                        cmd = drawCmdAlloc(layer);
+                        cmd->vertex_count = 3;
+                        cmd->layer = layer;
+                        cmd->color = color;
+                        cmd->flags = 1;
+                        cmd->vtx.tcv[0].u = dst->u0;
+                        cmd->vtx.tcv[0].v = dst->v0;
+                        cmd->vtx.tcv[1].u = dst->u1;
+                        cmd->vtx.tcv[1].v = dst->v1;
+                        cmd->vtx.tcv[2].u = dst->u2;
+                        cmd->vtx.tcv[2].v = dst->v2;
+                        efcField47SetTexture(cmd, &dst->tpage, &dst->code);
+                        cmd->vtx.tcv[0].x = dst->x0;
+                        cmd->vtx.tcv[0].y = dst->y0;
+                        cmd->vtx.tcv[1].x = dst->x1;
+                        cmd->vtx.tcv[1].y = dst->y1;
+                        cmd->vtx.tcv[2].x = dst->x2;
+                        cmd->vtx.tcv[2].y = dst->y2;
+                        cmd->vtx.tcv[0].color = efcField47VertexColor(dst->r0, dst->g0, dst->b0);
+                        cmd->vtx.tcv[1].color = efcField47VertexColor(dst->r1, dst->g1, dst->b1);
+                        cmd->vtx.tcv[2].color = efcField47VertexColor(dst->r2, dst->g2, dst->b2);
+                        dst++;
+                    }
+                    work->valueH = k;
+                    work->ptrB = (void *)src;
+                    work->ptr = dst;
+                    j += setup->valueH - 1;
+                    prim = setup->ptrB;
+                    count = model->commandCount;
+                    break;
+                }
+                case 0x3C: {
+                    efcField47DrawWork_t *setup = &btlGetScratchBuf(0)->f89d4ab8;
+                    efcField47DrawWork_t *work;
+                    btlEffectPackedPrims_t *src;
+                    void *dst;
+
+                    efcField47SetupDraw(setup, model, prim, effect, node, r, g, b, layerOverride, drawArg, packets);
+                    work = &btlGetScratchBuf(0)->f89d4ab8;
+                    src = work->ptrB;
+                    dst = work->ptr;
+                    btlGetScratchBuf(0);
+                    work->valueH = 0;
+                    work->ptrB = src;
+                    work->ptr = dst;
+                    j += setup->valueH - 1;
+                    prim = setup->ptrB;
+                    count = model->commandCount;
+                    break;
+                }
+                case 0x3D: {
+                    efcField47DrawWork_t *setup = &btlGetScratchBuf(0)->f89d4ab8;
+
+                    efcField47SetupDraw(setup, model, prim, effect, node, r, g, b, layerOverride, drawArg, packets);
+                    efcField47DrawPrims();
+                    j += setup->valueH - 1;
+                    prim = setup->ptrB;
+                    count = model->commandCount;
+                    break;
+                }
+                }
+            }
+        }
+    }
+    PopMatrix();
+    view = *btlGetViewMatrix();
+    gte_SetRotMatrix(&view);
+    gte_SetTransMatrix(&view);
+}
+#else
 INCLUDE_ASM(efcField47Draw);
+#endif
 
 #ifdef NON_MATCHING
 /* 117 of 142 words differ: nonmatch 117 first draft; prologue/reg alloc differ (flags kept in s5), index->buf is s32 but asm sb byte (header gap?), sys vs efcFieldSys reload shapes untried */
@@ -366,7 +858,7 @@ void efcUpdateFieldSys(s32 flags)
         }
     }
     buf = sysMemZalloc(0x4000);
-    efcField47Draw((s32)sys->ptrG[flags], 10, (s32)buf, 2);
+    efcField47Draw(sys->ptrG[flags], 10, buf, 2);
     sysMemFree(buf);
     PopMatrix();
 }
