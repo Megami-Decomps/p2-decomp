@@ -16,12 +16,12 @@ extern efcSlot_t *D_08D38204;
 extern efcSys_t *D_08D38208;
 extern efcSlot_t *D_08D3820C;
 extern efcSys_t *D_08D38210;
+extern efcSlot_t *D_08D38214;
+extern efcSys_t *D_08D38218;
+extern efcSlot_t *D_08D3821C;
+extern efcSys_t *D_08D38220;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcAquaTable[4];
-extern s32 D_08D38214;
-extern s32 D_08D38218;
-extern s32 D_08D3821C;
-extern s32 D_08D38220;
 
 #endif

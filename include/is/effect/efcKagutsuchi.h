@@ -39,7 +39,7 @@ extern efcMegaBlaze_t *efcMegaBlazeWork;
 extern utlPool_t *efcKagutsuchiHitPool;
 extern utlPool_t *efcKagutsuchiPools;
 extern efcSlot_t *efcKagutsuchiSlot;
-extern efcKagutsuchiData_t *efcKagutsuchiData;
+extern efcSys_t *efcKagutsuchiData;
 extern efcSlot_t *efcKagutsuchiSlotCopy;
 extern efcSys_t *efcKagutsuchiSys;
 extern utlPool_t *efcHachimanHitPool;

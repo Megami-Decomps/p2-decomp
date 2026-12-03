@@ -4605,43 +4605,7 @@ typedef struct unkWork8D386A0_tag {  /* IS ptr 8d386a0 */
 } unkWork8D386A0_t;  /* 0x714 */
 #endif
 
-typedef struct efcKagutsuchiWork_tag {
-    u8 pad_0[6];
-    s16 value;
-    u8 pad_8[0x20];
-} efcKagutsuchiWork_t;
-typedef struct efcKagutsuchiData_tag {  /* IS ptr 8d3b088 / 8d8f2ac */
-    u8 pad_0[0x88a];
-    u8 unused;  /* 4 */
-    u8 buf;  /* 2 */
-    u8 bufUnused[0x18];
-    s32 bufB;  /* 1 */
-    s32 bufC;  /* 1 */
-    u8 pad_8ac[0x4a8];
-    s32 rec44P4;  /* 2 */
-    s32 value;  /* 2 */
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 2 */
-    s32 valueF;  /* 2 */
-    s32 valueG;  /* 2 */
-    u8 pad_d74[0x24];
-    efcKagutsuchiWork_t *ptr;  /* 2 */
-    u8 pad_d9c[0x4];
-    void *func;  /* 2 */
-    void *funcB;  /* 2 */
-    u8 pad_da8[0x4];
-    void *funcC;  /* 6 */
-    u8 pad_db0[0x8];
-    void *playSe;  /* 6 */
-    u8 pad_dbc[0x28];
-    s32 valueH;  /* 6 */
-    s32 valueI;  /* 6 */
-    u8 valueIUnused[0x2c];
-} efcKagutsuchiData_t;  /* 0xe18 */
-
-/* Record of the 0x44-stride table at efcKagutsuchiData_t+0x888 (efcSkillKagutsuchi; record 18 at +0xd50). */
+/* Record of efcSys_t.rec[2] (0x44 stride, efcSkillKagutsuchi; record 18 at sys+0xd50). */
 typedef struct efcSkillKagutsuchiWorkB_tag {
     u8 unused[0x18];
     s32 value;
@@ -4653,26 +4617,6 @@ typedef struct efcSkillKagutsuchiWorkB_tag {
 typedef struct dbgDungeonViewUpdateValueB_tag {  /* IS ptr 8e56e35 / 8ee11a1 */
     u8 pad_0[0x4];
 } dbgDungeonViewUpdateValueB_t;  /* 0x4 */
-
-typedef struct efcHappy7Data_tag {  /* IS ptr 8d3bb5c */
-    u8 pad_0[0xa];
-    u8 unused[0xd4a];
-    s32 buf;  /* 2 */
-    s32 value;  /* 2 */
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 4 */
-    s32 valueF;  /* 4 */
-    s32 valueG;  /* 4 */
-    u8 pad_d74[0x38];
-    void *func;  /* 3 */
-    u8 pad_db0[0x8];
-    void *playSe;  /* 1 */
-    u8 pad_dbc[0x28];
-    s32 valueH;  /* 1 */
-    s32 valueI;  /* 1 */
-} efcHappy7Data_t;  /* 0xdec */
 
 typedef struct mmpWinWork_tag {  /* IS ptr 8e653b0, alloc [1228] / 8ef74d0, alloc [1240] */
     s32 dimAlpha;  /* 16 */

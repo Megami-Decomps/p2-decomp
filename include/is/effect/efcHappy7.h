@@ -29,7 +29,7 @@ extern efcSlot_t *efcPanaceasBlessingSlotCopy;
 extern efcSys_t *efcPanaceasBlessingSysCopy;
 extern utlPool_t *efcHappy7Pools;
 extern efcSlot_t *efcHappy7Slot;
-extern efcHappy7Data_t *efcHappy7Data;
+extern efcSys_t *efcHappy7Data;
 extern efcSlot_t *efcHappy7SlotCopy;
 extern efcSys_t *efcHappy7Sys;
 
