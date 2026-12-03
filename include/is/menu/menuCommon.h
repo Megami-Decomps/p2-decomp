@@ -14,7 +14,7 @@ s32 menuCheckPadRepeat(s32 a1, u32 a2, s32 a3);
 s32 menuGetCursorRepeat();
 void menuSetCursorRepeat(s32 on);
 u32 menuGetBlinkColor(menuWin_t *a1, s32 a2, s32 a3);
-u32 menuGetBlinkColorCalc(u32 *a1, s32 a2, s32 a3);
+u32 menuGetBlinkColorCalc(const s32 *a1, s32 a2, s32 a3);
 void menuGetBlinkColorWait(menuWin_t *a1);
 void mmpDrawNameFrameWait(menuWin_t *a1, mmpDrawNameFrameWork_t *a2);
 u32 mmpDrawNameFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
@@ -69,7 +69,7 @@ void btlResultDrawExpBar(s32 index, s32 a2, s32 a3, u32 a4, s32 a5, u16 a6, u16 
 u32 menuUpdateCursorBlink(s32 *);
 s32 menuAddMesBandCount(s32 delta);
 s32 menuMesBandGetAlpha(void);
-void menuMesBandCheckActive(void);
+s32 menuMesBandCheckActive(void);
 void menuMesBandOpen(void);
 s32 menuMesBandCloseGet(void);
 s32 menuMesBandCloseGetB(void);
