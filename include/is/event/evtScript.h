@@ -98,7 +98,7 @@ void evtMesSetGlyphSpacing(s32 spacing);
 s32 evtMesGetRunLength(u16 *str);
 s32 evtMesGetStrLength(u16 *str);
 void *evtMesSetTextMode(u8 mode, u8 flags);
-void evtMesTextSetSpeed(cmbTextWork_t *text, s16 n);
+void evtMesTextSetSpeed(cmbTextWork_t *text, u16 n);
 void evtMesTextSetDelay(cmbTextWork_t *text, s16 n);
 s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src);
 s32 evtMesTextCheckDone(cmbTextWork_t *text);

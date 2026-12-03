@@ -892,7 +892,7 @@ s32 evtMesGetRunLength(u16 *str)
 INCLUDE_ASM(evtMesGetStrLength);
 INCLUDE_ASM(evtMesSetTextMode);
 
-void evtMesTextSetSpeed(cmbTextWork_t *text, s16 n)
+void evtMesTextSetSpeed(cmbTextWork_t *text, u16 n)
 {
     text->speed = n;
 }

@@ -1,15 +1,24 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgModelMenu.h"
+#include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 
 INCLUDE_ASM(comInitLoadQueue);
 INCLUDE_ASM(comAddLoadQueue);
@@ -217,7 +226,73 @@ INCLUDE_ASM(comUpdateWinFuncsDraw);
 INCLUDE_ASM(comUpdateWinFuncsProc);
 INCLUDE_ASM(comUpdateWinFuncs);
 INCLUDE_ASM(comResetSceneRun);
-INCLUDE_ASM(comReqTextUpdate);
+
+s32 comReqTextUpdate(comReqText_t *a1)
+{
+    comRequestFuncsState_t *state = &comInitRequestFuncsValueD;
+    u32 flags;
+    u32 mask;
+    s32 bit;
+
+    if (state->curWork->flags & 8) {
+        a1->flags |= 8;
+    }
+    for (bit = 0; bit != 13; bit++) {
+        flags = a1->flags;
+        mask = 1u << bit;
+        switch (flags & mask) {
+        case 1:
+            if (flags & 0x1000) {
+                evtMesTextAdd(a1->text);
+                a1->text = NULL;
+                a1->flags &= ~0x1000;
+                flags = a1->flags;
+            }
+            a1->flags = flags & ~mask;
+            break;
+        case 2: {
+            s32 str = a1->str;
+
+            if (flags & 0x1000) {
+                evtMesTextAdd(a1->text);
+                a1->text = NULL;
+                a1->flags &= ~0x1000;
+            }
+            a1->str = str;
+            comReqTextCreate(a1);
+            a1->flags &= ~mask;
+            break;
+        }
+        case 8:
+        case 16:
+        case 32:
+            if (!(flags & 0x1000)) {
+                break;
+            }
+            /* fall through */
+        case 64:
+            a1->flags = flags & ~mask;
+            break;
+        case 128:
+            if (flags & 0x1000) {
+                evtMesTextSetSpeed(a1->text, (u16)a1->n);
+                a1->flags &= ~mask;
+            }
+            break;
+        case 4096:
+            if (flags & 0x20000) {
+                comReqCurWork_t *cur = state->curWork;
+
+                if (cur->flags & 0x20000) {
+                    evtMesTextDraw(&comReqSlots[state->drawBuffer][cur->value][cur->valueB], a1->text);
+                }
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(comReqObjectMoveUpdate);
 INCLUDE_ASM(comUpdateMesWindows);
 INCLUDE_ASM(func_08972000);

@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| rematerialized `li` / `addiu` in a flag dispatch loop | Apply the initial flag update directly to the work record, then snapshot its flags at the top of a counted `for` loop. An initial snapshot plus a reload at the loop's tail hoisted the mask constant and two table addresses into saved registers; loading at the top restored the retail prologue and both continuation paths. | comReqTextUpdate |
 | repeated `andi` and an early `bnez` | Preserve independent byte guards in the inlined draw helpers and their wrapper. Flattening the guards into the wrapper removed the second mask and moved the early return epilogue to the end. | mmpMemberDrawPortraitDraw |
 | `beqzl` returning to a shared draw-area setup | Keep the unit-kind tests separate on the repositioned and stationary paths. Marking only the repositioned path's zero-kind arm unlikely let GCC keep the skipped-unit iteration beside its reposition block and the area update after the clamp checks. | frmCompareUnitDistNopRun |
 | aggregate load/store order and saved registers | Declare two local table records in stack order, then copy their read-only templates in the opposite order. This retained the retail stack offsets but reversed their copy schedule and recovered the seventh saved register. | btlEffectLoadNextUpdate |

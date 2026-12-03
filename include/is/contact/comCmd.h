@@ -345,8 +345,24 @@ extern u8 comSpriteWork[16];
 extern char comResetSpriteAnimsValueB[];
 extern u8 comSpriteLoadEntryBuf;
 extern u8 comResetRequestQueueBuf[2];
-extern char comInitRequestFuncsValueD[];
-extern u32 comReqSlots[50];
+typedef struct comRequestFuncsEntry_tag {
+    s32 workSize;
+    void (*handlers[3])(void);
+} comRequestFuncsEntry_t;
+
+typedef struct comRequestFuncsState_tag {
+    u8 enabled;
+    u8 drawBuffer;
+    void *drawLists[2][5][5];
+    comRequestFuncsEntry_t funcs[14];
+    u8 unk1AC[16];
+    u16 x, y;
+    u16 baseX, baseY;
+    comReqCurWork_t *curWork;
+} comRequestFuncsState_t;
+
+extern comRequestFuncsState_t comInitRequestFuncsValueD;
+extern void *comReqSlots[2][5][5];
 extern comReqCurWork_t *comReqCurWork;
 extern s16 comInitForBattleValueB[44];
 extern comCmdScriptWork_t *comCmdScriptWork;
