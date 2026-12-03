@@ -1,12 +1,52 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlAttack.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlEffectCalc.h"
 #include "battle/btlFusionCond.h"
+#include "battle/btlMain.h"
 #include "battle/btlMenuOp.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlText.h"
+#include "battle/frmForm.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
+#include "lib/libc/libc.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "title/ttlScreen.h"
+
+static inline __attribute__((always_inline)) s32 btlFusionComboHasDistinctUnits(u8 *units, s32 count)
+{
+    const u8 *next = units + 1;
+    s32 checked = 0;
+
+    for (;;) {
+        u8 unit, otherUnit;
+        const u8 *other;
+        const u8 *last;
+
+        if (++checked == count)
+            return 1;
+        unit = next[-1];
+        otherUnit = *next;
+        if (unit == otherUnit || unit == 0xFF || otherUnit == 0xFF)
+            return 0;
+        other = next;
+        last = next + (count - checked - 1);
+        while (other != last) {
+            otherUnit = *++other;
+            if (otherUnit == unit || otherUnit == 0xFF)
+                return 0;
+        }
+        next++;
+    }
+}
 
 /* 0xFE ends the row table; 0xFF ends a candidate list or marks an unused slot. */
 static inline __attribute__((always_inline)) void btlFusionMarkCandidate(u8 unit, u8 slot)
@@ -237,7 +277,253 @@ INCLUDE_ASM(btlFusionAssignSlot);
 #undef BTL_FUSION_ASSIGN_BODY
 
 INCLUDE_ASM(btlFusionBuildCombos);
+
+#ifdef NON_MATCHING
+/* candidate scans, combo loop and register scheduling (583 words differ; 587 vs 574 words) */
+s32 btlFusionSetupMembers(s16 spell, s32 apply)
+{
+    const btlFusionPart_t *recipe = btlFusionSpellTable[spell - 256].part;
+    const btlFusionPart_t *part;
+    btlFusionCandidate_t *candidate;
+    s32 count, candidates;
+    s32 i, j;
+
+    btlFusionComboCount[0] = 1;
+    i = 0;
+    do {
+        candidate = btlFusionSlotCands[i].candidates;
+        j = 0;
+        do {
+            candidate->unit = 0xFF;
+            candidate->slot = 0xFF;
+            candidate++;
+        } while (++j != 6);
+    } while (++i != 6);
+    btlFusionSlotCount = 0;
+    part = recipe;
+    count = 0;
+    do {
+        s32 slot;
+
+        if (!part->skill)
+            break;
+        btlRandPickUnique(NULL, NULL, 0);
+        btlRandPickUniqueProc(NULL, NULL, 0);
+        btlInitEffectPoolProc(NULL, NULL, 0, 2);
+        btlRandPickUniqueProcB(NULL, NULL, 1, 1);
+        if (!mmpCondInitFlagB[0])
+            btlFusionSetupMembersProc(NULL, NULL, 1);
+        btlGetRecBufEntrySet(0, part->skill);
+        btlGetRecBufEntrySet(1, part->persona);
+        candidates = btlGetRecBufEntryRun(NULL, NULL, 0, btlFusionCheckCandidate);
+        if (candidates == 0)
+            return 1;
+        if (candidates > 0)
+            goto fillCandidates;
+sortCandidates:
+        qsort((char *)btlFusionSlotCands[btlFusionSlotCount].candidates, candidates,
+              sizeof(btlFusionCandidate_t), btlFusionCompareUnits);
+        count++;
+        part++;
+        slot = btlFusionSlotCount + 1;
+        btlFusionSlotCands[slot].candidates[0].unit = 0xFE;
+        btlFusionSlotCount = slot;
+    } while (count != 5);
+
+    candidate = btlFusionSlotCands[0].candidates;
+    if (candidate->unit != 0xFE) {
+        while (candidate->unit != 0xFF) {
+            if (candidate->slot == 0xFF) {
+                btlFusionMarkCandidate(candidate->unit, 0);
+                if (btlFusionAssignSlot(1) == 1)
+                    goto assigned;
+                btlFusionMarkCandidate(candidate->unit, 0xFF);
+            }
+            candidate++;
+        }
+        return 1;
+    }
+assigned:
+    if (apply == 1) {
+        s32 others;
+
+        part = recipe;
+        if (count > 0) {
+            char *member = btlFusionMembers;
+
+            i = 0;
+            do {
+                frmCmdArgs_t args;
+                frmUnit_t *unit = &frmUnitWork->unit[(u8)*member];
+                btlPartyRec_t *rec;
+                s16 skill;
+                s16 selectedSkill = 0;
+                s32 targetSkill;
+                s16 *known;
+
+                unit->cmd = 1;
+                targetSkill = part->skill;
+                rec = btlGetUnitRec((s8)frmUnitWork->unit[(u8)unit->unit].index);
+                known = &rec->gameRec.skill[7];
+                j = 7;
+                do {
+                    skill = *known;
+                    if (skill && btlCheckIdAlias(targetSkill, skill) == 1) {
+                        selectedSkill = *known;
+                        break;
+                    }
+                    if (--j == -1)
+                        break;
+                    known--;
+                } while (1);
+                unit->skillId = selectedSkill;
+                member++;
+                args.unit = unit->unit;
+                part++;
+                unit->target = 0xFF;
+                frmCheckUnitCmd(&args);
+                unit->order = i;
+                i++;
+            } while (i != count);
+        }
+        if (!mmpCondInitFlagB[0])
+            sysGameWork.fusion.sel = btlFusionSetGroup(spell, count, btlFusionMembers);
+        btlRandPickUnique(NULL, NULL, 0);
+        btlRandPickUniqueProc(NULL, NULL, 0);
+        btlInitEffectPoolProc(NULL, NULL, 0, 2);
+        others = btlGetRecBufEntryRun(NULL, NULL, 0, btlFusionCheckNotMember);
+        qsort(btlGetRandBuf(), others, 1, btlFusionCompareOrder);
+        if (others > 0) {
+            i = 0;
+            do {
+                frmUnit_t *units = frmUnitWork->unit;
+                s32 index = btlGetRandBufGet(i);
+
+                units[index].order = count + i;
+            } while (++i != others);
+            btlUpdatePartyOrder();
+            return 0;
+        }
+        btlUpdatePartyOrder();
+        return 0;
+    }
+
+    i = 0;
+    for (;;) {
+        btlFusionSlotCands_t *row = btlFusionSlotCands;
+        u8 unit = 0xFE;
+
+        for (; row->candidates[0].unit != 0xFE; row++) {
+            candidate = row->candidates;
+            for (; candidate->unit != 0xFF; candidate++) {
+                if (candidate->slot == i) {
+                    unit = candidate->unit;
+                    goto foundUnit;
+                }
+            }
+        }
+foundUnit:
+        if (unit == 0xFE)
+            break;
+        btlFusionMembers[i++] = unit;
+    }
+    btlFusionMembers[i] = -1;
+    {
+        u8 units[5];
+        s32 limits[5];
+        btlFusionSlotCands_t *row = btlFusionSlotCands;
+        btlFusionCandidate_t *a, *b, *c, *d, *e;
+        s32 slots = 0;
+        s32 combos = 0;
+        s32 ia, ib, ic, id, ie;
+        s32 limitA, limitB, limitC, limitD, limitE;
+        u8 (*out)[6] = btlFusionCombos;
+
+        limits[0] = btlPersonaPicLoadValueB[0];
+        limits[1] = btlPersonaPicLoadValueB[1];
+        limits[2] = btlPersonaPicLoadValueB[2];
+        limits[3] = btlPersonaPicLoadValueB[3];
+        limits[4] = btlPersonaPicLoadValueB[4];
+        do {
+            if (row->candidates[0].unit == 0xFE)
+                break;
+            row++;
+            limits[slots++] = 5;
+        } while (slots != 5);
+        limitA = limits[0];
+        if (limitA <= 0)
+            goto combosDone;
+        limitB = limits[1];
+        limitC = limits[2];
+        limitD = limits[3];
+        limitE = limits[4];
+        a = btlFusionSlotCands[0].candidates;
+        ia = 0;
+        do {
+            units[0] = a->unit;
+            if (limitB <= 0)
+                continue;
+            b = btlFusionSlotCands[1].candidates;
+            ib = 0;
+            do {
+                units[1] = b->unit;
+                if (limitC <= 0)
+                    continue;
+                c = btlFusionSlotCands[2].candidates;
+                ic = 0;
+                do {
+                    units[2] = c->unit;
+                    if (limitD <= 0)
+                        continue;
+                    d = btlFusionSlotCands[3].candidates;
+                    id = 0;
+                    do {
+                        units[3] = d->unit;
+                        if (limitE <= 0)
+                            continue;
+                        e = btlFusionSlotCands[4].candidates;
+                        ie = 0;
+                        do {
+                            units[4] = e->unit;
+                            if (slots > 0) {
+                                if (!btlFusionComboHasDistinctUnits(units, slots))
+                                    continue;
+                                j = 0;
+                                do {
+                                    (*out)[j] = units[j];
+                                } while (++j != slots);
+                            }
+                            (*out)[slots] = 0xFF;
+                            out++;
+                            combos++;
+                        } while (e++, ++ie != limitE);
+                    } while (d++, ++id != limitD);
+                } while (c++, ++ic != limitC);
+            } while (b++, ++ib != limitB);
+        } while (a++, ++ia != limitA);
+combosDone:
+        btlFusionComboCount[0] = combos;
+    }
+    return 0;
+
+fillCandidates:
+    i = 0;
+    do {
+        u8 unit = btlGetRandBufGet(i);
+
+        candidate = btlFusionSlotCands[btlFusionSlotCount].candidates;
+        while ((u8)(candidate->unit + 2) >= 2)
+            candidate++;
+        candidate->unit = unit;
+        candidate[1].unit = 0xFF;
+        i++;
+    } while (i != candidates);
+    goto sortCandidates;
+}
+#else
 INCLUDE_ASM(btlFusionSetupMembers);
+#endif
+
 INCLUDE_ASM(btlFusionCheckCastable);
 INCLUDE_ASM(btlFusionApplyMembers);
 INCLUDE_ASM(btlFusionCondUpdatePreview);

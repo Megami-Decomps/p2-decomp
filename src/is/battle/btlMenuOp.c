@@ -31,7 +31,7 @@ s32 btlGetForcedTarget(void)
     return -1;
 }
 
-s32 btlUnitFilter(u8 unit)
+s32 btlUnitFilter(s8 unit)
 {
     return 0;
 }

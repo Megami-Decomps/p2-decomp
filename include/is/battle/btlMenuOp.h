@@ -12,7 +12,7 @@ s32 btlDebugUpdate(void);
 void btlDebugUpdateNop(void);
 s32 btlGetSkillTargetSide(u8 unit, datSkill skillId);
 s32 btlGetForcedTarget(void);
-s32 btlUnitFilter(u8 unit);
+s32 btlUnitFilter(s8 unit);
 s32 btlCheckFilteredUnits(void);
 s32 btlGetCursorMemory(s32 menu);
 void btlSetCursorMemory(s32 menu, s8 pos);

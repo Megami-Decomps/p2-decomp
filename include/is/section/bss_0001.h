@@ -288,7 +288,7 @@ extern s32 btlPersonaViewWorkBuf[488];
 extern btlPersonaViewWork_t *btlPersonaViewWork;
 extern btlOption_t *btlOptionWork;
 extern s32 btlOptionBuf[130];
-extern char btlFusionMembers[3];
+extern char btlFusionMembers[6]; /* up to five members and a terminator */
 extern btlFusionSlotCands_t btlFusionSlotCands[6];
 extern u16 btlPersonaChangeOldId;
 extern s16 btlPersonaChangeNewId;

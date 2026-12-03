@@ -72,7 +72,7 @@ void *btlDrawEffectNodes(s32 *layerOverride, s32 layer, void *prims, s32 projMod
 s32 btlGetRecBufEntryProc(void);
 void btlGetRecBufEntrySet(s32 index, s32 a2);
 s32 btlGetRecBufEntry(s32 index);
-s32 btlGetRecBufEntryRun(char *a1, btlActGetHpDamageWork_t *a2, char flags, s32 (*a4)());
+s32 btlGetRecBufEntryRun(char *a1, btlActGetHpDamageWork_t *a2, char flags, s32 (*a4)(s8));
 s32 btlGetRecBufEntryRet1(void);
 s32 btlGetRecBufEntryRetGet(u8 index);
 char *btlGetRandBuf(void);
