@@ -9,7 +9,7 @@ s32 bjUpdateCloseWipe(void);
 s32 bjCheckStandBasic(bjGetCpuActionWork_t *a1);
 s32 bjCheckStandHighCard(bjGetCpuActionWork_t *a1);
 s32 bjCheckStandSoft19(bjPlayerB_t *a1);
-s32 bjDrawCard(bjCard_t *, u8, u32);
+void bjDrawCard(bjCard_t *, u8, u32);
 void bjDrawHandLabel(s16 x, s16 y, s16 label, s16 total, u8 show);
 void casDrawBetBox(s32 value, s32 x, s32 y);
 s32 bjGetCpuAction(bjPlayerB_t *a1);
@@ -141,9 +141,15 @@ extern const casSlotIndicator_t casSlotDrawInitC[8];
 extern const casSlotDrawValueD_t casSlotDrawValueD;
 extern const sysIntPair_t casSlotDrawInitD[10];
 extern const s16 lit_InitFuncIs088c1c10_08bfdb84[8];
-extern u8 bjPipPositions[300];
-extern u8 bjPipLayout[440];
-extern u8 bjAcePipLayout[40];
+typedef struct bjPipPosition_tag {
+    s32 x;
+    s32 y;
+    s32 flipped;
+} bjPipPosition_t;
+
+extern const bjPipPosition_t bjPipPositions[25];
+extern const s32 bjPipLayout[11][10];
+extern const s32 bjAcePipLayout[10];
 extern u8 bjLabelGlyphs[360];
 extern u8 bjBonusHandTable[80];
 extern u8 bjLayoutHandBufK[16];

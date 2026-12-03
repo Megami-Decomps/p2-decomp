@@ -151,7 +151,157 @@ INCLUDE_ASM(bjUpdateCloseWipe);
 INCLUDE_ASM(bjCheckStandBasic);
 INCLUDE_ASM(bjCheckStandHighCard);
 INCLUDE_ASM(bjCheckStandSoft19);
+
+#ifdef NON_MATCHING
+/* pip loop layout, coordinate loads and register scheduling (379 words differ; 568 vs 570 words) */
+void bjDrawCard(bjCard_t *card, u8 shaded, u32 layer)
+{
+    bjDrawTile_t tiles[] = {
+        {bjCardTextures[0], 64, 0, 64, 96},
+        {bjCardTextures[0], 0, 0, 64, 96},
+        {bjCardTextures[1], 64, 40, 8, 8},
+        {bjCardTextures[1], 72, 40, 8, 8},
+        {bjCardTextures[1], 80, 40, 8, 8},
+        {bjCardTextures[1], 88, 40, 8, 8},
+        {bjCardTextures[1], 0, 0, 8, 16},
+        {bjCardTextures[1], 0, 16, 8, 16},
+        {bjCardTextures[1], 0, 32, 16, 16},
+        {bjCardTextures[1], 16, 32, 16, 16},
+        {bjCardTextures[1], 32, 32, 16, 16},
+        {bjCardTextures[1], 48, 32, 16, 16},
+        {bjCardTextures[1], 120, 0, 48, 56},
+        {bjCardTextures[2], 0, 0, 48, 80},
+        {bjCardTextures[2], 96, 0, 48, 80},
+        {bjCardTextures[2], 48, 0, 48, 80},
+        {bjCardTextures[2], 144, 0, 48, 80},
+    };
+    s32 x, y;
+    s32 top, left, rank, suit;
+    s32 texture, rankU;
+    f32 markerX, mirrorX, topF;
+    f32 u, v, w, h;
+    bjDrawTile_t tile;
+    bjCamera_t *camera = bjCamera;
+
+    if (card->dealerFlag) {
+        x = (s16)(card->screenX - (u16)camera->high + 240);
+        y = (s16)(card->screenY + 136);
+    } else {
+        x = (s16)(card->screenX + 240);
+        y = (s16)(card->screenY + 136);
+    }
+    if ((u16)(x + 32) >= 545 || y < -48)
+        return;
+    if (y >= 321)
+        return;
+    if (card->flip)
+        goto drawBack;
+
+    top = y - 48;
+    topF = top;
+    left = x - 32;
+    drawCmdCreateSprite(tiles[0].texture, layer, -1, tiles[0].u, tiles[0].v,
+                        tiles[0].w, tiles[0].h, left, topF);
+    rank = card->rank;
+    if (rank < 11) {
+        const s32 *pips = bjPipLayout[rank];
+        u16 suitIndex = card->suit;
+        s32 index = (s16)suitIndex + 8;
+
+        if ((s16)suitIndex == 0 && rank == 1) {
+            pips = bjAcePipLayout;
+            index = 12;
+        }
+        suit = (s16)suitIndex;
+        if (rank > 0) {
+            const bjPipPosition_t *positions = bjPipPositions;
+            s32 i = 0;
+
+            do {
+                s32 pip = *pips;
+                const bjPipPosition_t *pos = &positions[pip];
+
+                if (pip != 0) {
+                    if (!pos->flipped) {
+                        drawCmdCreateSprite(tiles[index].texture, layer, -1, tiles[index].u, tiles[index].v,
+                                            tiles[index].w, tiles[index].h, x + pos->x - 32, y + pos->y - 48);
+                    } else {
+                        drawFreeAllPicturesProcB(tiles[index].texture, layer, -1U, 1, x + pos->x - 32,
+                                                y + pos->y - 48, tiles[index].w, tiles[index].h,
+                                                tiles[index].u, tiles[index].v);
+                    }
+                }
+                i++;
+                pips++;
+            } while (i < card->rank);
+            suit = card->suit;
+        }
+    } else {
+        tile = tiles[card->suit + 13];
+        drawCmdCreateSprite(tile.texture, layer, -1, tile.u, tile.v + rank * 80 - 880,
+                            tile.w, tile.h, x - 24, y - 40);
+        suit = card->suit;
+    }
+
+    tile = tiles[suit + 2];
+    w = tile.w;
+    h = tile.h;
+    markerX = x - 33;
+    u = tile.u;
+    v = tile.v;
+    texture = tile.texture;
+    drawCmdCreateSprite(texture, layer, -1, u, v, w, h, markerX, y - 31);
+    mirrorX = x + 25;
+    drawFreeAllPicturesProcB(texture, layer, -1U, 3, mirrorX, y + 23, w, h, u, v);
+
+    tile = tiles[(card->suit >> 1) + 6];
+    rankU = tile.u;
+    w = tile.w;
+    v = tile.v;
+    h = tile.h;
+    texture = tile.texture;
+    drawCmdCreateSprite(texture, layer, -1, rankU + card->rank * 8 - 8, v, w, h, markerX, topF);
+    drawFreeAllPicturesProcB(texture, layer, -1U, 3, mirrorX, y + 32, w, h,
+                            rankU + card->rank * 8 - 8, v);
+
+    if (shaded) {
+        s16 inset4Left = left + 4;
+        s16 inset4Right = left + 60;
+        s16 inset2Left, inset2Right, inset1Left, inset1Right;
+        s16 row;
+        u32 tint = 0x99000000;
+
+        menuDrawRect(layer, left, top + 4, 64, 88, tint, tint, tint, tint);
+        menuDrawLine(layer, inset4Left, top, inset4Right, top, tint, tint);
+        inset2Left = left + 2;
+        row = top + 1;
+        inset2Right = left + 62;
+        menuDrawLine(layer, inset2Left, row, inset2Right, row, tint, tint);
+        inset1Right = left + 63;
+        row = top + 2;
+        inset1Left = left + 1;
+        menuDrawLine(layer, inset1Left, row, inset1Right, row, tint, tint);
+        row = top + 3;
+        menuDrawLine(layer, inset1Left, row, inset1Right, row, tint, tint);
+        row = top + 92;
+        menuDrawLine(layer, inset1Left, row, inset1Right, row, tint, tint);
+        row = top + 93;
+        menuDrawLine(layer, inset1Left, row, inset1Right, row, tint, tint);
+        row = top + 94;
+        menuDrawLine(layer, inset2Left, row, inset2Right, row, tint, tint);
+        row = top + 95;
+        menuDrawLine(layer, inset4Left, row, inset4Right, row, tint, tint);
+    }
+    return;
+
+drawBack:
+    drawCmdCreateSprite(tiles[1].texture, layer, -1, tiles[1].u, tiles[1].v,
+                        tiles[1].w, tiles[1].h, x - 32, y - 48);
+}
+#else
 INCLUDE_ASM(bjDrawCard);
+#endif
+
 INCLUDE_ASM(bjDrawHandLabel);
 INCLUDE_ASM(casDrawBetBox);
 INCLUDE_ASM(bjGetCpuAction);
