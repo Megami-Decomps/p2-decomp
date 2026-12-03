@@ -173,7 +173,27 @@ extern s32 mmpAnalyzeArrowTimer;
 extern s32 mmpAnalyzeArrowRight;
 extern s32 mmpAnalyzeArrowLeft;
 extern mmpAnalyzeBlock_t mmpAnalyzeBlock;
-extern menuMove_t mmpMemberProfileMove;
+
+/* The draw routine addresses these fields from the first move record. */
+typedef struct mmpMemberWork_tag {
+    menuMove_t profile;
+    menuMove_t summary;
+    menuMove_t card;
+    menuMove_t param;
+    menuMove_t personality;
+    menuMove_t skillList;
+    menuMove_t portrait;
+    menuMove_t pictureMove;
+    s32 unk1A0;
+    s32 mode;
+    s32 arrowTimer;
+    s32 arrowLeft;
+    s32 arrowRight;
+    s32 picture;
+    menuWin_t *win;
+} mmpMemberWork_t;
+
+extern mmpMemberWork_t mmpMemberProfileMove;
 extern menuMove_t mmpMemberSummaryMove;
 extern menuMove_t mmpMemberCardMove;
 extern menuMove_t mmpMemberParamMove;

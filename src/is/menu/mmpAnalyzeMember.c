@@ -37,6 +37,66 @@
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) void mmpMemberDrawArrows(mmpMemberWork_t *work)
+{
+    if (work->win->state >= 2) {
+        s32 timer = work->arrowTimer + 1;
+        work->arrowTimer = timer;
+        if (timer >= 61) {
+            work->arrowTimer = 0;
+            timer = 0;
+        }
+        menuDrawSideArrow(0x24, 0, 356, 24, timer, work->arrowLeft);
+        menuDrawSideArrow(0x24, 1, 454, 24, work->arrowTimer, work->arrowRight);
+        work->arrowLeft = 0;
+        work->arrowRight = 0;
+    }
+}
+
+static inline __attribute__((always_inline)) void mmpMemberDrawPicture(mmpMemberWork_t *work)
+{
+    menuDrawTexture(0x24, work->picture, (s16)(work->pictureMove.x >> 16),
+                    (s16)(work->pictureMove.y >> 16),
+                    ((u32)(255 * (s16)(work->pictureMove.alpha >> 16) / 100) << 24) | 0xFFFFFF);
+}
+
+static inline __attribute__((always_inline)) void mmpMemberDrawCardParams(mmpMemberWork_t *work)
+{
+    s16 x = (s16)(work->card.x >> 16);
+    s16 y = (s16)(work->card.y >> 16);
+    s16 alpha = (s16)(work->card.alpha >> 16);
+    s32 opacity = 255 * alpha / 100;
+
+    j_menuDrawCardFrame(0x27, x, y, 0, alpha);
+    if (work->mode == 1) {
+        stsDrawStatusCardFullAlpha(0x22, x, y, 0, 2, opacity);
+    } else {
+        stsDrawStatusCardFullAlpha(0x22, x, y, 0, 1, opacity);
+    }
+
+    {
+        s16 paramAlpha = (s16)(work->param.alpha >> 16);
+        s16 paramX = (s16)(work->param.x >> 16);
+        s16 paramY = (s16)(work->param.y >> 16);
+        j_menuDrawParamFrame(0x27, paramX, paramY, 0, paramAlpha);
+        stsDrawStatusParamsAlpha(0, 0x27, paramX, paramY, paramAlpha);
+    }
+}
+
+static inline __attribute__((always_inline)) void mmpMemberDrawPersonalitySkills(mmpMemberWork_t *work)
+{
+    s16 alpha = (s16)(work->personality.alpha >> 16);
+    s16 x = (s16)(work->personality.x >> 16);
+    s16 y = (s16)(work->personality.y >> 16);
+
+    j_menuDrawPersonalityFrame(0x27, x, y, 0, alpha);
+    stsDrawStatusPersonalityAlpha(0x26, x, y, 0, 1, alpha);
+    y = (s16)(work->skillList.y >> 16);
+    x = (s16)(work->skillList.x >> 16);
+    j_menuDrawSkillListFrame(0x1B, x, y, 0, alpha);
+    stsDrawSkillListAlpha(0x17, x, y, 0, alpha);
+}
+
 static inline s32 mmpInitWorkTestFlag(u32 flag)
 {
     return (sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) != 0;
@@ -1581,7 +1641,7 @@ s32 mmpMemberUpdatePortraitMove(s32 unused)
 
 s32 mmpMemberUpdateProfileMove(s32 unused)
 {
-    return menuMoveUpdate(unused, &mmpMemberProfileMove);
+    return menuMoveUpdate(unused, &mmpMemberProfileMove.profile);
 }
 
 s32 mmpMemberUpdateSummaryMove(s32 unused)
@@ -1626,103 +1686,70 @@ INCLUDE_ASM(mmpMemberMain);
 INCLUDE_ASM(mmpMemberDrawSummary);
 
 #ifdef NON_MATCHING
-/* 590 of 594 words differ: retest */
+/* float literal pool relocations and register scheduling (42 words differ) */
 void mmpMemberDraw(void)
 {
+    mmpMemberWork_t *work = &mmpMemberProfileMove;
     sysGameRec_t *rec;
     char *name;
     u8 buf[256];
-    s32 x;
-    s32 y;
-    s32 alpha;
-    s32 cardKind;
+    s16 x, y, alpha;
+    s32 profileY, nameX;
     u32 color;
-    s32 arrow;
+    f32 drawY, drawProfileY;
 
     if (!mmpMemberDrawOn) {
         return;
     }
-    switch (mmpMemberMode) {
-    case 2:
-    case 3:
-    case 1:
-        if (mmpMemberMode == 1) {
-            mmpMemberDrawPortrait();
-        }
-        if (mmpMemberWin->state >= 2) {
-            arrow = mmpMemberArrowTimer + 1;
-            mmpMemberArrowTimer = arrow;
-            if (arrow >= 61) {
-                mmpMemberArrowTimer = 0;
-                arrow = 0;
-            }
-            menuDrawSideArrow(0x24, 0, 356, 24, arrow, mmpMemberArrowLeft);
-            menuDrawSideArrow(0x24, 1, 454, 24, mmpMemberArrowTimer, mmpMemberArrowRight);
-            mmpMemberArrowRight = 0;
-            mmpMemberArrowLeft = 0;
-        }
-        if (mmpMemberMode == 1) {
-            mmpMemberDrawSummary();
-        } else {
-            menuDrawTexture(0x24, mmpMemberPicture, (s16)(mmpMemberPictureMove.x >> 16),
-                            (s16)(mmpMemberPictureMove.y >> 16),
-                            ((255 * (s16)(mmpMemberPictureMove.alpha >> 16) / 100) << 24) | 0xFFFFFF);
-        }
-        x = (s16)(mmpMemberCardMove.x >> 16);
-        y = (s16)(mmpMemberCardMove.y >> 16);
-        alpha = (s16)(mmpMemberCardMove.alpha >> 16);
-        j_menuDrawCardFrame(0x27, x, y, 0, alpha);
-        cardKind = 1;
-        if (mmpMemberMode == 1) {
-            cardKind = 2;
-        }
-        stsDrawStatusCardFullAlpha(0x22, x, y, 0, cardKind, 255 * alpha / 100);
-        x = (s16)(mmpMemberParamMove.x >> 16);
-        y = (s16)(mmpMemberParamMove.y >> 16);
-        alpha = (s16)(mmpMemberParamMove.alpha >> 16);
-        j_menuDrawParamFrame(0x27, x, y, 0, alpha);
-        stsDrawStatusParamsAlpha(0, 0x27, x, y, alpha);
-        if (mmpMemberMode != 1) {
-            alpha = (s16)(mmpMemberPersonalityMove.alpha >> 16);
-            x = (s16)(mmpMemberPersonalityMove.x >> 16);
-            y = (s16)(mmpMemberPersonalityMove.y >> 16);
-            j_menuDrawPersonalityFrame(0x27, x, y, 0, alpha);
-            stsDrawStatusPersonalityAlpha(0x26, x, y, 0, 1, alpha);
-            x = (s16)(mmpMemberSkillListMove.x >> 16);
-            y = (s16)(mmpMemberSkillListMove.y >> 16);
-            j_menuDrawSkillListFrame(0x1B, x, y, 0, alpha);
-            stsDrawSkillListAlpha(0x17, x, y, 0, alpha);
-        }
-        if (mmpMemberMode == 3) {
-            stsDrawSkillHelp(0x15, 54, 119, -1, 0);
-        }
-        break;
+    switch (work->mode) {
     default:
         if (mmpMemberMoveInDraw) {
             menuMoveUpdate(5, &mmpMemberPortraitMove);
         }
         mmpMemberDrawPortrait();
-        alpha = (s16)(mmpMemberProfileMove.alpha >> 16);
-        y = (s16)(mmpMemberProfileMove.y >> 16);
-        x = (s16)(mmpMemberProfileMove.x >> 16);
-        rec = &sysGameWork.member[perPartyList.slot[mmpMemberWin->cursor]];
-        drawCmdCreateSprite(122, 0x27, ((229 * alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 376.0f, 119.0f,
-                            (float)x, (float)y);
+        alpha = (s16)(work->profile.alpha >> 16);
+        y = (s16)(work->profile.y >> 16);
+        x = (s16)(work->profile.x >> 16);
+        drawY = (f32)y;
+        rec = &sysGameWork.member[perPartyList.slot[work->win->cursor]];
+        drawCmdCreateSprite(122, 0x27, ((u32)(229 * alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f,
+                            376.0f, 119.0f, (f32)x, drawY);
         name = datGetName(18, ((sysGameWork.flags[11] >> 10) & 1) + 2 * rec->id);
-        color = ((255 * alpha / 100) << 24) | 0xFFFFFF;
+        color = ((u32)(255 * alpha / 100) << 24) | 0xFFFFFF;
         fontDrawStr(name, x + 21, y + 40, 14, 19, 0x26, color, -1, 255);
+        nameX = x + 266;
         if (rec->id == 1) {
             menuWinResetCursorRepeatProcB(buf);
-            name = (char *)buf;
+            fontDrawStrRight((char *)buf, nameX, y, 14, 14, 0x26, color, -1, 255);
         } else {
-            name = mmpCharNameTable[rec->id - 1];
+            fontDrawStrRight(mmpCharNameTable[rec->id - 1], nameX, y, 14, 14, 0x26, color, -1, 255);
         }
-        fontDrawStrRight(name, x + 266, y, 14, 14, 0x26, color, -1, 255);
-        drawCmdCreateSprite(117, 0x26, color, 0.0f, 0.0f, 64.0f, 16.0f, (float)(x + 6), (float)y);
-        drawCmdCreateSprite(118, 0x26, color, 0.0f, 0.0f, 32.0f, 16.0f, (float)(x + 9), (float)(y + 18));
-        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 2], x + 98, y + 18, 14, 14, 0x26, color, -1, 255);
-        drawCmdCreateSprite(118, 0x26, color, 32.0f, 0.0f, 48.0f, 16.0f, (float)(x + 102), (float)(y + 18));
-        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 1], x + 202, y + 18, 14, 14, 0x26, color, -1, 255);
+        profileY = y + 18;
+        drawCmdCreateSprite(117, 0x26, color, 0.0f, 0.0f, 64.0f, 16.0f, (f32)(x + 6), drawY);
+        drawProfileY = (f32)profileY;
+        drawCmdCreateSprite(118, 0x26, color, 0.0f, 0.0f, 32.0f, 16.0f, (f32)(x + 9), drawProfileY);
+        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 2], x + 98, profileY, 14, 14, 0x26, color, -1, 255);
+        drawCmdCreateSprite(118, 0x26, color, 32.0f, 0.0f, 48.0f, 16.0f, (f32)(x + 102), drawProfileY);
+        fontDrawStrRight(mmpCharProfileTable[2 * rec->id - 1], x + 202, profileY, 14, 14, 0x26, color, -1, 255);
+        break;
+    case 2:
+        mmpMemberDrawArrows(work);
+        mmpMemberDrawPicture(work);
+        mmpMemberDrawCardParams(work);
+        mmpMemberDrawPersonalitySkills(work);
+        return;
+    case 3:
+        mmpMemberDrawArrows(work);
+        mmpMemberDrawPicture(work);
+        mmpMemberDrawCardParams(work);
+        mmpMemberDrawPersonalitySkills(work);
+        stsDrawSkillHelp(0x15, 54, 119, -1, 0);
+        return;
+    case 1:
+        mmpMemberDrawPortrait();
+        mmpMemberDrawArrows(work);
+        mmpMemberDrawSummary();
+        mmpMemberDrawCardParams(work);
         break;
     }
 }
