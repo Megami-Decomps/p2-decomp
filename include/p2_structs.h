@@ -39934,8 +39934,11 @@ typedef struct fldQuestChunkTable_tag {
 #ifndef P2_EP
 #endif
 typedef struct evtPicAltWork_tag {
-    s16 value;
-} evtPicAltWork_t;  /* 0x2 */
+    u16 value;
+    u16 unk2;
+    s32 argument;
+    s32 position;
+} evtPicAltWork_t;  /* 0xC */
 #ifndef P2_EP
 #endif
 typedef struct fldSetupQuestPackBuildInit_tag {

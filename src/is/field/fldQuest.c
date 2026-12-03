@@ -1,9 +1,30 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "system/sysBoot.h"
+#include "system/sysMain.h"
+
+static inline u16 fldQuestReadHalf(const u8 *bytes)
+{
+    return bytes[0] | (bytes[1] << 8);
+}
+typedef struct fldQuestDialogChunk_tag {
+    u8 usePrefix[2];
+    u8 pictureIds[3][2];
+    u8 prefixSize[2];
+    u8 reserved[2];
+    u16 prefix[];
+} fldQuestDialogChunk_t;
+typedef struct fldQuestDialogLine_tag {
+    u8 length[2];
+    u8 reserved[2];
+    u16 text[];
+} fldQuestDialogLine_t;
 
 static inline s32 fldQuestReadWord(const fldQuestFileWord_t *word)
 {
@@ -92,7 +113,390 @@ s32 qstGetBgmId(void)
 INCLUDE_ASM(fldCheckQuestBattleChunk);
 INCLUDE_ASM(fldFreeStartEvent);
 INCLUDE_ASM(fldFreeStartEventProc);
+
+#ifdef NON_MATCHING
+/* switch/local tables need a data unit; dispatch layout and register allocation (1102 words differ) */
+void fldSetupQuestPackBuild(void)
+{
+    fldQuestDataBuf_t *work = &fldDataBuf;
+    fldParseQuestChunksWork_t *chunk = work->chunk;
+    s32 startIndex = 0;
+
+    if (fldLocation.field_23c0 == 1) {
+        s32 i;
+        startIndex = fldLocation.field_23d4;
+        for (i = 0; i < startIndex; i++) {
+            u16 size = fldQuestReadHalf(chunk->buf) - 2;
+            chunk = (fldParseQuestChunksWork_t *)(chunk->size + size);
+        }
+    }
+    if (startIndex < work->scriptChunkCount) {
+        s32 index = startIndex;
+        s32 storedReturn = 0;
+        s32 keepBuilding = 1;
+        do {
+            s32 kind = fldQuestReadChunkKind(chunk);
+            u16 size = fldQuestReadHalf(chunk->buf) - 2;
+            const u8 *payload = chunk->size;
+            s32 value;
+            switch (kind) {
+            default:
+                for (;;) {
+                    sysWaitFrame(0);
+                }
+            case 0x1010:
+                value = fldQuestReadChunkSize(chunk);
+                if (work->eventLoaded == 1) {
+                    if (value == work->eventId) {
+                        break;
+                    }
+                    fldSetupQuestPackUpdate(0x91, work->firstCommand, 0, work->eventId, 0, 0, 0);
+                    fldLocation.field_23d8 = 0;
+                    work->firstCommand = 0;
+                    work->eventLoaded = 0;
+                    fldSetupQuestPackUpdate(0x5C, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x5D, 0, 0, 3, 0, 0, 0);
+                    work->firstCommand = 0;
+                }
+                fldSetupQuestPackUpdate(0x8E, work->firstCommand, 0, value, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x8F, 0, 0, value, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x90, 0, 0, value, 0, 0, 0);
+                fldLocation.field_23dc = value;
+                work->eventId = value;
+                fldLocation.field_23d8 = 1;
+                work->firstCommand = 0;
+                work->eventLoaded = 1;
+                break;
+            case 0x1002:
+            case 0x1007:
+            case 0x1009:
+                break;
+            case 0x1015:
+            case 0x1004:
+                fldLocation.field_247c = -1;
+                fldSetupQuestPackUpdate(0x52, work->firstCommand, 0, 0, 0, 0, 0);
+                keepBuilding = 0;
+                work->firstCommand = 0;
+                break;
+            case 0x1001: {
+                const fldQuestDialogChunk_t *dialog = (const fldQuestDialogChunk_t *)payload;
+                s32 pictureArgs[3] = { 1, 3, 5 };
+                u16 prefix[32];
+                u16 linePrefix[256];
+                s32 usePrefix;
+                s32 prefixSize;
+                s32 prefixWords;
+                s32 lineCount;
+                const fldQuestDialogLine_t *line;
+                const u8 *lineCountBytes;
+                evtPicAltWork_t *pic;
+                s32 i;
+                s32 next;
+
+                usePrefix = (s16)fldQuestReadHalf(dialog->usePrefix);
+                memset(work->altPic, 0, sizeof(work->altPic));
+                work->altPic[0].value = fldQuestReadHalf(dialog->pictureIds[0]);
+                work->altPic[1].value = fldQuestReadHalf(dialog->pictureIds[1]);
+                work->altPic[2].value = fldQuestReadHalf(dialog->pictureIds[2]);
+                prefixSize = fldQuestReadHalf(dialog->prefixSize);
+                prefixWords = prefixSize >> 1;
+                for (i = 0; i < prefixWords; i++) {
+                    prefix[i] = dialog->prefix[i];
+                }
+                lineCountBytes = (const u8 *)dialog->prefix + prefixSize + (prefixSize & 3);
+                lineCount = fldQuestReadHalf(lineCountBytes) | ((u32)fldQuestReadHalf(lineCountBytes + 2) << 16);
+                line = (const fldQuestDialogLine_t *)(lineCountBytes + sizeof(s32));
+                for (i = 0, pic = work->altPic; i < 3; i++, pic++) {
+                    if (pic->value != 0) {
+                        fldSetupQuestPackUpdate(0x1C, work->firstCommand, 0, pic->value, i, 0, 0);
+                        work->firstCommand = 0;
+                        fldSetupQuestPackUpdate(0x21, 0, 0, pic->argument, 0, 0, 0);
+                        work->firstCommand = 0;
+                        fldSetupQuestPackUpdate(0x1D, 0, 0, pic->value, pictureArgs[i], i, 0);
+                        work->firstCommand = 0;
+                        fldSetupQuestPackUpdate(0x20, 0, 0, pic->position, 0x80, 0x1E, i);
+                        work->firstCommand = 0;
+                    }
+                }
+                fldSetupQuestPackUpdate(0x24, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                memset(linePrefix, 0xFFFF, sizeof(linePrefix));
+                linePrefix[0] = 0xFF2B;
+                next = 1;
+                for (i = 0; prefix[i] <= 0xFEFF; i++) {
+                    linePrefix[next++] = prefix[i];
+                }
+                linePrefix[next] = 0xFF03;
+                for (i = 0; i < lineCount; i++) {
+                    s32 words = fldQuestReadHalf(line->length);
+                    u16 *out = (u16 *)((u8 *)work->text + work->sizes.addedTextSize);
+                    const u16 *in;
+                    s32 j;
+                    fldSetupQuestPackUpdate(0x13, work->firstCommand, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    if (usePrefix == 0) {
+                        if (words > 0) {
+                            s32 textSize = work->sizes.addedTextSize;
+                            for (j = 0, in = line->text; j < words; j++) {
+                                *out++ = *in++;
+                                textSize += 2;
+                            }
+                            work->sizes.addedTextSize = textSize;
+                        }
+                    } else {
+                        if (linePrefix[0] != 0xFFFF) {
+                            s32 textSize = work->sizes.addedTextSize;
+                            for (in = linePrefix; *in != 0xFFFF; in++) {
+                                *out++ = *in;
+                                textSize += 2;
+                            }
+                            work->sizes.addedTextSize = textSize;
+                        }
+                        if (words > 0) {
+                            s32 textSize = work->sizes.addedTextSize;
+                            for (j = 0, in = line->text; j < words; j++) {
+                                *out++ = *in++;
+                                textSize += 2;
+                            }
+                            work->sizes.addedTextSize = textSize;
+                        }
+                    }
+                    fldSetupQuestPackUpdate(0x12, work->firstCommand, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    line = (const fldQuestDialogLine_t *)((const u8 *)line->text + words + (words & 3));
+                }
+                fldSetupQuestPackUpdate(0x25, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                for (i = 0, pic = work->altPic; i < 3; i++, pic++) {
+                    if (pic->value != 0) {
+                        fldSetupQuestPackUpdate(0x20, work->firstCommand, 0, pic->position, 0, 0xA, i);
+                        work->firstCommand = 0;
+                        fldSetupQuestPackUpdate(0x21, 0, 0, pic->argument, 0, 0, 0);
+                        work->firstCommand = 0;
+                        fldSetupQuestPackUpdate(0x1E, 0, 0, pic->position, 0, 0, 0);
+                        work->firstCommand = 0;
+                    }
+                }
+                break;
+            }
+            case 0x1003:
+                fldLocation.field_247c = fldQuestReadChunkSize(chunk);
+                fldSetupQuestPackUpdate(0x52, work->firstCommand, 0, 0, 0, 0, 0);
+                keepBuilding = 0;
+                work->firstCommand = 0;
+                break;
+            case 0x100D:
+                fldSetupQuestPackUpdate(0x2A, work->firstCommand, 0, -0x80, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x2A, 0, 0, 0, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x2A, 0, 0, -0x80, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x2A, 0, 0, 0, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x2A, 0, 0, -0x80, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x2A, 0, 0, 0, 2, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x100E:
+                value = fldQuestReadChunkSize(chunk);
+                fldSetupQuestPackUpdate(0x9B, work->firstCommand, 0, value, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x12, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x99, 0, 0, value, 0x7F, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x100F:
+                fldSetupQuestPackUpdate(0x98, work->firstCommand, 0, fldQuestReadChunkSize(chunk), 0x7F, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x1011:
+                if (work->eventLoaded == 1) {
+                    fldSetupQuestPackUpdate(0x91, work->firstCommand, 0, work->eventId, 0, 0, 0);
+                    fldLocation.field_23d8 = 0;
+                    work->firstCommand = 0;
+                    work->eventLoaded = 0;
+                    fldSetupQuestPackUpdate(0x5C, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x5D, 0, 0, 3, 0, 0, 0);
+                    work->firstCommand = 0;
+                }
+                break;
+            case 0x1012:
+                fldLocation.field_23e0 = 0;
+                fldSetupQuestPackUpdate(0xEE, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x1013:
+                fldLocation.field_23e0 = 1;
+                fldSetupQuestPackUpdate(0xEF, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x1014:
+                fldSetupQuestPackUpdate(0x9E, work->firstCommand, 0, fldQuestReadChunkSize(chunk), 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x1008: {
+                u16 message[21] __attribute__((aligned(4))) = {
+                    0x4400, 0x11FF, 0xC20C, 0x4D01, 0x2700, 0x23FF, 0x13FF,
+                    0x21FF, 0x2800, 0x7001, 0x03FF, 0x4081, 0x680A, 0x4901,
+                    0x3C0E, 0x6A01, 0x3D01, 0x0200, 0xFDFF, 0xFEFF, 0xFFFF,
+                };
+                u16 *in = message;
+                u16 *out = (u16 *)((u8 *)work->text + work->sizes.addedTextSize);
+                s32 textSize;
+                u16 word;
+                fldSetupQuestPackUpdate(0x74, work->firstCommand, 0, fldQuestReadHalf(payload), fldQuestReadHalf(payload + 2), 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x24, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x13, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                word = *in;
+                *out = (word >> 8) + (word << 8);
+                textSize = work->sizes.addedTextSize + 2;
+                work->sizes.addedTextSize = textSize;
+                if (*in != 0xFFFF) {
+                    do {
+                        word = *++in;
+                        *++out = (word >> 8) + (word << 8);
+                        textSize += 2;
+                    } while (*in != 0xFFFF);
+                    work->sizes.addedTextSize = textSize;
+                }
+                fldSetupQuestPackUpdate(0x12, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x25, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            }
+            case 0x100A:
+                if (work->unk27F8 != 0) {
+                    fldSetupQuestPackUpdate(0x92, work->firstCommand, 0, 0xFFFFFF, work->unk27FC, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x93, 0, 0, 0, 0x4000, 1, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x94, 0, 0, 0, 0x4000, 1, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0xF4, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 1, 0, 0, 0);
+                    work->unk27F8 = 0;
+                    work->firstCommand = 0;
+                }
+                break;
+            case 0x100B:
+                value = fldQuestReadChunkSize(chunk);
+                if (work->unk27F8 != 1) {
+                    fldSetupQuestPackUpdate(0xF3, work->firstCommand, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x92, 0, 0, 0, value, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x93, 0, 0, 0xFFFFFF, 0x4000, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x94, 0, 0, 0xFFFFFF, 0x4000, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 1, 0, 0, 0);
+                    work->unk27FC = value;
+                    work->unk27F8 = 1;
+                    work->firstCommand = 0;
+                }
+                break;
+            case 0x100C:
+                if (work->unk27F8 != 1) {
+                    fldSetupQuestPackUpdate(0x92, work->firstCommand, 0, 0, 1, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x93, 0, 0, 0xFFFFFF, 0x60000, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x94, 0, 0, 0xFFFFFF, 0x60000, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 1, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x92, 0, 0, 0xFFFFFF, 1, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x93, 0, 0, 0, 0x60000, 1, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x94, 0, 0, 0, 0x60000, 1, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 0, 0, 0, 0);
+                    work->firstCommand = 0;
+                    fldSetupQuestPackUpdate(0x95, 0, 0, 1, 0, 0, 0);
+                    work->firstCommand = 0;
+                }
+                break;
+            case 0x1005:
+                value = fldQuestReadChunkSize(chunk);
+                fldSetupQuestPackUpdate(0x5C, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x5D, 0, 0, value, 0, 0, 0);
+                work->firstCommand = 0;
+                break;
+            case 0x1006:
+                fldSetupQuestPackUpdate(0xED, work->firstCommand, 0, fldQuestReadHalf(payload), fldQuestReadHalf(payload + 2), 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x5C, 0, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                fldSetupQuestPackUpdate(0x5D, 0, 0, 4, 0, 0, 0);
+                work->firstCommand = 0;
+                if (!storedReturn) {
+                    storedReturn = 1;
+                    fldStoreReturnPosValueB = index;
+                }
+                break;
+            }
+            index++;
+            chunk = (fldParseQuestChunksWork_t *)(payload + size);
+        } while (index < work->scriptChunkCount && keepBuilding);
+        if (!keepBuilding) {
+            return;
+        }
+    }
+
+    {
+        s32 next = work->scriptQuestIndex + 1;
+        if (next < 64) {
+            s32 offset = work->questFileIndex->offsets[next];
+            if (offset != 0 && offset != 0x33333333) {
+                fldLocation.field_247c = next;
+                fldSetupQuestPackUpdate(0x52, work->firstCommand, 0, 0, 0, 0, 0);
+                work->firstCommand = 0;
+                return;
+            }
+        }
+        fldLocation.field_247c = -1;
+        fldSetupQuestPackUpdate(0x52, work->firstCommand, 0, 0, 0, 0, 0);
+        work->firstCommand = 0;
+    }
+}
+#else
 INCLUDE_ASM(fldSetupQuestPackBuild);
+#endif
+
 INCLUDE_ASM(fldLoadQuest);
 
 #ifdef NON_MATCHING

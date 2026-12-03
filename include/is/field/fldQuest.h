@@ -79,11 +79,18 @@ typedef struct fldQuestPackSizes_tag {
     s32 addedTextSize;
 } fldQuestPackSizes_t;
 
+typedef struct fldQuestFileIndex_tag {
+    s32 header;
+    s32 offsets[64];
+} fldQuestFileIndex_t;
+
 /* Field work at 08D30A24. The split also labels members separately:
- * pack (+0x8) is utlZallocWork and sizes (+0x26B0) begins at fldSetupQuestPackValueC.
+ * pack (+0x8) is utlZallocWork, sizes (+0x26B0) begins at fldSetupQuestPackValueC,
+ * altPic (+0x27CC) is evtPicAltWork, and +0x27F0/+0x27F8 are the FlagC/FlagD pairs.
  */
 typedef struct fldQuestDataBuf_tag {
-    u8 pad_0[8];
+    u8 pad_0[4];
+    fldQuestFileIndex_t *questFileIndex;
     union {
         u8 *packData;
         fldQuestFileHdr_t *pack;
@@ -113,13 +120,16 @@ typedef struct fldQuestDataBuf_tag {
     s32 specialCmdParameter;
     s32 specialArgA;
     s32 specialArgB;
-    u8 pad_269C[0xC];
+    u8 pad_269C[8];
+    s32 scriptChunkCount;
     fldParseQuestChunksWork_t *chunk;
-    u8 pad_26AC[4];
+    s32 scriptQuestIndex;
     fldQuestPackSizes_t sizes;
-    u8 pad_27CC[0x24];
+    evtPicAltWork_t altPic[3];
     s32 eventLoaded;
     s32 eventId;
+    s32 unk27F8;
+    s32 unk27FC;
 } fldQuestDataBuf_t;
 
 extern fldQuestDataBuf_t fldDataBuf;
@@ -138,7 +148,7 @@ extern u8 fldSetupQuestPackValueC[4];
 extern u8 fldSetupQuestPackBufB[4];
 extern u8 fldSetupQuestPackCountB[132];
 extern u8 fldSetupQuestPackValueD[144];
-extern s32 evtPicAltWork[9];
+extern evtPicAltWork_t evtPicAltWork[3];
 extern s32 fldSetupQuestPackFlagC[2];
 extern s32 fldSetupQuestPackFlagD[2];
 
