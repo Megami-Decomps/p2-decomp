@@ -1750,7 +1750,7 @@ INCLUDE_ASM(movPlay);
 
 #ifdef NON_MATCHING
 /* 5 of 164 words differ: nonmatch: 5 words differ, only lit_F64_08c11554 float literal symbol (C gives .rodata.cst4); format string via lit_SDisc0_08c1422c + 0x30 (pool gap) */
-s32 movPlayIndex(s32 index, float f1, float f2, float f3, float f4)
+s32 movPlayIndex(const char *index, float f1, float f2, float f3, float f4)
 {
     char name[64];
     s32 ret;

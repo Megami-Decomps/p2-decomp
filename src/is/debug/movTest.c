@@ -1,15 +1,20 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
-#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
+#include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(movTestInit);
@@ -30,7 +35,312 @@ s32 movTestMoviePageUpdateMove(s32 a1)
 
 INCLUDE_ASM(movTestFreePictures);
 INCLUDE_ASM(movTestInitTrigger);
+
+#ifdef NON_MATCHING
+/* jump table requires a data unit; scroll-loop layout and scheduling differ (611 positional words off; 651 vs 677 words) */
+void movTestUpdateTrigger(void)
+{
+    movTestTriggerWork_t *work = &movTestInitTriggerPtrB;
+    const ttlMovieEntry_t *movie = &sndTriggerMovieTable[work->selection];
+    movTestMovieEntry_t *entry;
+    s32 x, y, w, h;
+    s32 i, steps, count, step, divisor, selection;
+
+    switch (work->state) {
+    case 6:
+        menuSetBgOn(1);
+        entry = &movTestMovieEntries[work->selection];
+        if (entry->state == 1)
+            entry->state = 2;
+        drawFadeInBlack(16);
+        drawFadeWait();
+        work->state = 0;
+        break;
+    case 5:
+        if (drawFadeGetState() == 0)
+            work->state = 6;
+        break;
+    case 4:
+        if (movPlayIndex(movie->index, work->x, work->y, (s32)work->width, (s32)work->height) == 0) {
+            drawFadeWait();
+            work->state = 6;
+        }
+        break;
+    case 3:
+        w = work->width;
+        h = work->height;
+        x = 240 - w / 2;
+        y = 136 - h / 2;
+        work->x = x;
+        work->y = y;
+        if (movPlayIndex(movie->index, x, y, w, h) != 0) {
+            sndTriggerCount++;
+            if (sysPadCheckTrigger(0x4000) && sndTriggerCount >= 60 && movCheckBeforeEnd() == 1) {
+                sndPlaySe(0, 1);
+                movClearAbortReq();
+                drawFadeOutBlack(16);
+                work->state = 4;
+            }
+        } else {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            work->state = 5;
+        }
+        break;
+    case 2:
+        drawFadeInBlack(16);
+        drawFadeWait();
+        work->state = 3;
+        break;
+    case 1:
+        if (movTestMovieScrollPos[0] == 0) {
+            drawFadeOutBlack(16);
+            drawFadeWait();
+            movSetRingbufferBlocks(16, 90);
+            movPreparePlay(movie->arg1, movie->arg2, 14, movie->arg3, movie->arg4, movie->width, movie->height);
+            work->x = movie->arg3;
+            work->y = movie->arg4;
+            work->width = movie->width;
+            work->height = movie->height;
+            sysScaleMovieSize(&movTestPictureW, &movTestPictureH);
+            menuSetBgOn(0);
+            sndTriggerCount = 0;
+            work->state = 2;
+        }
+        break;
+    case 0:
+        if (movTestInitFlagD == 0)
+            break;
+        if (sysPadCheckTrigger(0x2000)) {
+            if (movTestMovieEntries[work->selection].state != 0) {
+                sndPlaySe(0, 0);
+                movTestMovieScrollPos[0] = 1;
+                sysSetSysFlag1(sndTriggerTable[work->selection]);
+                work->state = 1;
+                break;
+            }
+            sndPlaySe(0, 4);
+        }
+        if (sysPadCheckRepeat(0x40)) {
+            if (!sndTriggerFlag || work->selection != 18)
+                sndPlaySe(0, 2);
+            selection = work->selection;
+            if (selection < 18) {
+                sndTriggerMode = movTestTriggerMode;
+                if (movTestTriggerMode < 4) {
+                    movTestTriggerMode++;
+                    movTestMovieListY += 41;
+                } else {
+                    entry = movTestMovieEntries;
+                    do {
+                        entry->y -= 41;
+                    } while (++entry != movTestMovieEntries + 19);
+                }
+            }
+            selection++;
+            work->selection = selection;
+            if (selection >= 19) {
+                if (!sndTriggerFlag) {
+                    movTestMovieListY = 58;
+                    work->selection = 0;
+                    movTestTriggerMode = 0;
+                    entry = movTestMovieEntries;
+                    for (y = 72; y != 851; y += 41, entry++)
+                        entry->y = y;
+                } else {
+                    work->selection = 18;
+                }
+            }
+            if (movTestTriggerMode == 4) {
+                if (work->selection < 18)
+                    movTestInitTriggerValueC = ((s32)((u32)(53 - movTestInitTriggerCountB) << 16) / (19 - work->selection)) >> 16;
+            }
+            if (sndTriggerMode == 4)
+                movTestInitTriggerCountB += movTestInitTriggerValueC;
+            if (work->selection == 18)
+                goto repeatLast;
+            if (work->selection == 0)
+                goto repeatFirst;
+            sndTriggerFlag = 1;
+            break;
+        }
+        if (sysPadCheckRepeat(0x10)) {
+            if (!sndTriggerFlag || work->selection != 0)
+                sndPlaySe(0, 2);
+            selection = work->selection;
+            if (selection > 0) {
+                sndTriggerMode = movTestTriggerMode;
+                if (movTestTriggerMode > 0) {
+                    movTestTriggerMode--;
+                    movTestMovieListY -= 41;
+                } else {
+                    entry = movTestMovieEntries;
+                    do {
+                        entry->y += 41;
+                    } while (++entry != movTestMovieEntries + 19);
+                }
+            }
+            selection--;
+            work->selection = selection;
+            if (selection < 0) {
+                if (!sndTriggerFlag) {
+                    movTestMovieListY = 222;
+                    work->selection = 18;
+                    movTestTriggerMode = 4;
+                    entry = &movTestMovieEntries[18];
+                    y = 236;
+                    for (;;) {
+                        entry->y = y;
+                        if (entry == movTestMovieEntries)
+                            break;
+                        y -= 41;
+                        entry--;
+                    }
+                } else {
+                    work->selection = 0;
+                }
+            }
+            if (movTestTriggerMode == 0) {
+                if (work->selection > 0)
+                    movTestInitTriggerValueC = ((s32)((u32)movTestInitTriggerCountB << 16) / (work->selection + 1)) >> 16;
+            }
+            if (sndTriggerMode == 0)
+                movTestInitTriggerCountB -= movTestInitTriggerValueC;
+            if (work->selection == 0) {
+repeatFirst:
+                movTestInitTriggerCountB = 0;
+                sndTriggerFlag = 1;
+            } else if (work->selection == 18) {
+repeatLast:
+                movTestInitTriggerCountB = 52;
+                sndTriggerFlag = 1;
+            } else {
+                sndTriggerFlag = 1;
+            }
+            break;
+        }
+        if (sysPadCheckRepeatDir(0x20)) {
+            if (work->selection != 18)
+                sndPlaySe(0, 2);
+            work->selection += 5;
+            steps = movTestTriggerMode + 1;
+            if (work->selection >= 19)
+                work->selection = 18;
+            sndTriggerMode = movTestTriggerMode;
+            if (movTestTriggerMode < 4) {
+                sndTriggerMode = 1;
+                movTestTriggerMode = 4;
+            }
+            movTestMovieListY = 222;
+            if (steps > 0 && movTestMovieEntries[18].y >= 237) {
+                i = 0;
+                do {
+                    entry = movTestMovieEntries;
+                    do {
+                        entry->y -= 41;
+                    } while (++entry != movTestMovieEntries + 19);
+                    ++i;
+                } while (i != steps && movTestMovieEntries[18].y >= 237);
+            }
+            steps = sndTriggerMode;
+            if (steps > 0) {
+                selection = work->selection;
+                divisor = 19 - selection;
+                step = movTestInitTriggerValueC;
+                count = movTestInitTriggerCountB;
+                if (movTestTriggerMode == 4) {
+                    if (selection < 18) {
+                        i = 0;
+                        do {
+                            step = ((s32)((u32)(53 - count) << 16) / divisor) >> 16;
+                            ++i;
+                            count += step;
+                        } while (i != steps);
+                        goto finishPageDown;
+                    }
+                }
+                i = 0;
+                do {
+                    ++i;
+                    count += step;
+                } while (i != steps);
+finishPageDown:
+                movTestInitTriggerValueC = step;
+                movTestInitTriggerCountB = count;
+            } else {
+                count = movTestInitTriggerCountB;
+            }
+            if (count >= 53)
+                movTestInitTriggerCountB = 52;
+            if (work->selection == 18)
+                movTestInitTriggerCountB = 52;
+            break;
+        }
+        if (sysPadCheckRepeatDir(0x80)) {
+            if (work->selection != 0)
+                sndPlaySe(0, 2);
+            steps = 5;
+            if (movTestTriggerMode > 0)
+                steps = 5 - movTestTriggerMode;
+            i = work->selection - 5;
+            work->selection = i > 0 ? i : 0;
+            sndTriggerMode = movTestTriggerMode;
+            if (movTestTriggerMode > 0) {
+                movTestMovieListY = 58;
+                sndTriggerMode = 3;
+                movTestTriggerMode = 0;
+            }
+            if (steps > 0 && movTestMovieEntries[0].y < 72) {
+                i = 0;
+                do {
+                    entry = movTestMovieEntries;
+                    do {
+                        entry->y += 41;
+                    } while (++entry != movTestMovieEntries + 19);
+                    ++i;
+                } while (i != steps && movTestMovieEntries[0].y < 72);
+            }
+            steps = 4 - sndTriggerMode;
+            if (steps > 0) {
+                selection = work->selection;
+                divisor = selection + 1;
+                step = movTestInitTriggerValueC;
+                count = movTestInitTriggerCountB;
+                if (movTestTriggerMode == 0) {
+                    if (selection > 0) {
+                        i = 0;
+                        do {
+                            step = ((s32)((u32)count << 16) / divisor) >> 16;
+                            ++i;
+                            count -= step;
+                        } while (i != steps);
+                        goto finishPageUp;
+                    }
+                }
+                i = 0;
+                do {
+                    ++i;
+                    count -= step;
+                } while (i != steps);
+finishPageUp:
+                movTestInitTriggerValueC = step;
+                movTestInitTriggerCountB = count;
+            }
+            count = movTestInitTriggerCountB;
+            movTestInitTriggerCountB = (count < 0) ? 0 : count;
+            if (work->selection == 0)
+                movTestInitTriggerCountB = 0;
+            break;
+        }
+        if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40))
+            sndTriggerFlag = 0;
+        break;
+    }
+}
+#else
 INCLUDE_ASM(movTestUpdateTrigger);
+#endif
+
 INCLUDE_ASM(movTestDrawMovieList);
 INCLUDE_ASM(movTestInitBgm);
 INCLUDE_ASM(movTestDrawBgmEntry);

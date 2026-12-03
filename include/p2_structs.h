@@ -40699,6 +40699,25 @@ typedef struct fldSetupQuestPackWorkD_tag {
 } fldSetupQuestPackWorkD_t;  /* 0x290 */
 #ifndef P2_EP
 #endif
+typedef struct movTestTriggerWork_tag {
+    s32 state;
+    s32 selection;
+    s32 x;
+    s32 y;
+    u32 width;
+    u32 height;
+} movTestTriggerWork_t;  /* 0x18 */
+
+typedef struct ttlMovieEntry_tag {
+    const char *index;
+    s32 arg1;
+    s32 arg2;
+    s32 arg3;
+    s32 arg4;
+    u32 width;
+    u32 height;
+} ttlMovieEntry_t;  /* 0x1C */
+
 typedef struct movTestMovieEntry_tag {
     s32 movie;
     s32 picture;

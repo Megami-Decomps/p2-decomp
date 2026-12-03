@@ -75,7 +75,7 @@ void sysTaskBootNopP(void);
 void sysTaskBootNopQ(void);
 void sysTaskBootNopR(s32 a1, s32 a2);
 extern u16 sysTaskBootTextTable[18];
-typedef struct { s32 index; s32 arg1; s32 arg2; s32 arg3; s32 arg4; u32 width; u32 height; } ttlMovieEntry_t; extern ttlMovieEntry_t ttlMovieTable[20];
+extern ttlMovieEntry_t ttlMovieTable[20];
 extern u16 sysTaskBootMesAutoSave[100];
 extern sysModeEntry_t sysModeTable[13];
 extern u8 stsPersonaPersonality[216];

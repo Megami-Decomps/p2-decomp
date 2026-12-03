@@ -66,7 +66,7 @@ extern s32 movTestInitBgmValueF;
 extern u8 movTestNote2[22];
 extern u8 movTestNote3[22];
 extern u8 movTestUnknownText[12];
-extern u8 sndTriggerMovieTable[416];
+extern ttlMovieEntry_t sndTriggerMovieTable[19];
 extern s32 movTestMusicFlag;
 extern s32 movTestInitFlagC;
 extern u8 movTestInitValueB[4];

@@ -444,9 +444,9 @@ extern menuRunFlashSyncWork_t qstMapListFlash;
 extern u32 movTestMove_0;
 extern menuMove_t movTestMove_1;
 extern menuMove_t movTestMenuMove;
-extern menuStaffCreditWork_t *movTestInitTriggerPtrB;
-extern u32 movTestPictureW;
-extern u32 movTestPictureH;
+extern movTestTriggerWork_t movTestInitTriggerPtrB;
+extern u32 movTestPictureW;  /* movTestInitTriggerPtrB.width */
+extern u32 movTestPictureH;  /* movTestInitTriggerPtrB.height */
 extern s32 movTestMoviePictures[20];
 extern s32 movTestBlinkColor;
 extern s32 movTestBgmIndex;  /* movTestBgmCursor.playing */

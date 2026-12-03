@@ -101,7 +101,7 @@ s32 movTermIo(void);
 s32 movCheckPlayEnd(movThreadArgs_t *q, movThreadReadWork_t *read, movEventFlags_t *eventFlag);
 s32 movPlayLoop(SceMpeg *mpeg, SceMpegRingbuffer *ringbuffer, movStreamPair_t *streams, movThreadReadWork_t *read, movThreadArgs_t *q, movEventFlags_t *eventFlag);
 s32 movPlay(u8 *a1);
-s32 movPlayIndex(s32 index, float f1, float f2, float f3, float f4);
+s32 movPlayIndex(const char *index, float f1, float f2, float f3, float f4);
 s32 movPlayName(const char *name);
 s32 movPlayDiscFileSprite(const char *a1, u32 a2);
 s32 movPlayDiscFile(const char *a1);
