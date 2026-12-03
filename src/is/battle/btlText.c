@@ -1,6 +1,9 @@
 #include "common.h"
 #include "battle/btlCamera.h"
 #include "battle/btlText.h"
+#include "casino/bngBingo.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 
 INCLUDE_ASM(btlPlayIntroProc);
 INCLUDE_ASM(btlPlayIntroProcB);
@@ -37,16 +40,10 @@ s32 btlGetDemonSeGet(s16 a1, s32 a2)
     return btlDemonSeTable[40 * (a1 & 0x1FF) + 417 + 2 * a2];
 }
 
-#ifdef NON_MATCHING
-/* 2 of 11 words differ: nonmatch 2: same scheduling as btlGetDemonSeSet; needs struct type for btlDemonSeTable */
-u8 *btlGetDemonSeSetB(s16 a1, s32 a2, u8 a3)
+void btlGetDemonSeSetB(s16 flags, s32 index, u8 bank)
 {
-    btlDemonSeTable[40 * (a1 & 0x1FF) + 417 + 2 * a2] = a3;
-    return btlDemonSeTable;
+    btlDemonSeTable[40 * (flags & 0x1FF) + 417 + 2 * index] = bank;
 }
-#else
-INCLUDE_ASM(btlGetDemonSeSetB);
-#endif
 
 INCLUDE_ASM(btlGetDemonSeSetC);
 INCLUDE_ASM(btlGetDemonSeGetB);
