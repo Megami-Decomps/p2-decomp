@@ -13,6 +13,7 @@
 #include "contact/comCmd.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "facility/fclVelvetRoom.h"
@@ -911,31 +912,42 @@ static inline __attribute__((always_inline)) void btlTargetInfoFlashQuad(GuVerte
 }
 
 #ifdef NON_MATCHING
-/* Quad stores, register scheduling and external float literals differ (1093 positional words off, 1483 vs 1474 words). */
+/* 840 real diffs: remaining chart block layout, spill slots and scheduling; 22 data diffs */
 void btlDrawTargetInfo(void)
 {
     typedef struct {
         u32 outer;
         u32 inner;
     } EmotionColors;
-    btlCmdMenuUnitListEntry_t *entry;
+    u32 redIcon, greenIcon, yellowIcon, blueIcon;
+    s32 chartRightX, chartMidY, chartMidX, chartBottomY;
+    s32 x, y, panelX, panelY;
+    s32 opacity;
+    u32 white, frame, blueFrame, blue;
     btlPartyRec_t *unit;
+    btlCmdMenuUnitListEntry_t *entry;
     s32 selected = 0;
     s16 id = 0;
-    s32 opacity, x, y, panelX, panelY;
-    s32 phase, pulse, arcana, items;
-    u32 shadeAlpha, alpha, white, red, darkRed, frame, blue, blueFrame;
+    s32 phase, pulse, arcana;
+    s32 fadePhase;
+    u8 pulseByte;
+    u32 shadeAlpha, alpha, red, darkRed;
     u32 itemColor, personalityColor, flashColor, background;
-    GuVertexCV16 trim[4];
-    GuVertexCV16 divider[3][4];
-    GuVertexCV16 chartBackground[4];
-    GuVertexCV16 chartTop[4], chartRight[4], chartLeft[4], chartBottom[4];
+    struct {
+        GuVertexCV16 chartBottom[4];
+        GuVertexCV16 trim[4];
+        GuVertexCV16 chartBackground[4];
+        GuVertexCV16 chartTop[4];
+        GuVertexCV16 chartRight[4];
+        GuVertexCV16 chartLeft[4];
+        GuVertexCV16 divider[3][4];
+    } vertices;
     EmotionColors colors[4], cappedColors[4];
     s32 top, right, left, bottom, limit;
     s32 capMask, cappedCount, i;
-    s16 offset;
+    s16 y1, y2, y16, offset;
+    s32 chartOriginX, chartOriginY, chartLeftCenterX, chartTopCenterY;
     f32 chartX1, chartX2, chartY1, chartY2;
-    u32 redIcon, greenIcon, yellowIcon, blueIcon;
 
     btlWork->beginBattleMesCount++;
     opacity = (100 * (btlWork->selX >> 16) - 48000) / -203;
@@ -976,31 +988,63 @@ void btlDrawTargetInfo(void)
     unit = btlGetUnitRec(frmUnitWork->unit[(u8)btlWork->index].index);
     y = btlWork->selY >> 16;
     x = btlWork->selX >> 16;
-    fontDrawStr(datGetEnemyName(unit->id), x + 56, y + 1, 14, 14, 0x14, white, -1, 10);
+    y1 = y + 1;
+    fontDrawStr(datGetEnemyName(unit->id), x + 56, y1, 14, 14, 0x14, white, -1, 10);
     menuDrawRect(0x16, x + 51, y, 150, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
     menuDrawFrame(0x15, x, y, 200, 17, frame);
-    menuDrawRect(0x16, x + 1, y + 1, 51, 17, red, red, red, red);
-    menuDrawRect(0x15, x + 10, y + 2, 34, 14, darkRed, darkRed, darkRed, darkRed);
-    btlTargetInfoVertex(&trim[0], darkRed, x + 11, y + 2);
-    btlTargetInfoVertex(&trim[1], darkRed, x + 8, y + 5);
-    btlTargetInfoVertex(&trim[2], darkRed, x + 11, y + 16);
-    btlTargetInfoVertex(&trim[3], darkRed, x + 8, y + 13);
-    drawCmdCreatePolyG4(0x15, trim);
-    btlTargetInfoVertex(&trim[0], darkRed, x + 43, y + 2);
-    btlTargetInfoVertex(&trim[1], darkRed, x + 46, y + 4);
-    btlTargetInfoVertex(&trim[2], darkRed, x + 43, y + 16);
-    btlTargetInfoVertex(&trim[3], darkRed, x + 46, y + 14);
-    drawCmdCreatePolyG4(0x15, trim);
+    menuDrawRect(0x16, x + 1, y1, 51, 17, red, red, red, red);
+    y2 = y + 2;
+    menuDrawRect(0x15, x + 10, y2, 34, 14, darkRed, darkRed, darkRed, darkRed);
+    y16 = y + 16;
+    vertices.trim[0].x = x + 11;
+    vertices.trim[0].y = y2;
+    vertices.trim[0].z = 0;
+    vertices.trim[1].x = x + 8;
+    vertices.trim[1].y = y + 5;
+    vertices.trim[1].z = 0;
+    vertices.trim[2].x = x + 11;
+    vertices.trim[2].y = y16;
+    vertices.trim[2].z = 0;
+    vertices.trim[3].x = x + 8;
+    vertices.trim[3].y = y + 13;
+    vertices.trim[3].z = 0;
+    vertices.trim[3].color = darkRed;
+    vertices.trim[2].color = darkRed;
+    vertices.trim[1].color = darkRed;
+    vertices.trim[0].color = darkRed;
+    drawCmdCreatePolyG4(0x15, vertices.trim);
+    vertices.trim[0].x = x + 43;
+    vertices.trim[0].y = y2;
+    vertices.trim[0].z = 0;
+    vertices.trim[1].x = x + 46;
+    vertices.trim[1].y = y + 4;
+    vertices.trim[1].z = 0;
+    vertices.trim[2].x = x + 43;
+    vertices.trim[2].y = y16;
+    vertices.trim[2].z = 0;
+    vertices.trim[3].x = x + 46;
+    vertices.trim[3].y = y + 14;
+    vertices.trim[3].z = 0;
+    vertices.trim[3].color = darkRed;
+    vertices.trim[2].color = darkRed;
+    vertices.trim[1].color = darkRed;
+    vertices.trim[0].color = darkRed;
+    drawCmdCreatePolyG4(0x15, vertices.trim);
 
     if (gwGetMoneyCalc(unit->id) != 0) {
         phase = (u32)btlWork->beginBattleMesCount % 60;
+        fadePhase = phase - 20;
         if (phase < 20) {
             pulse = phase * 127 / 20 + 128;
         } else {
-            pulse = (phase - 20) * -127 / 40 + 255;
+            pulse = fadePhase * -127 / 40 + 255;
         }
-        pulse = pulse < 256 ? (u8)pulse : 255;
-        flashColor = ((u32)(opacity * pulse / 100) << 24) | 0xFFFFFF;
+        pulseByte = pulse;
+        if (pulse >= 256) {
+            pulseByte = 255;
+        }
+        pulse = opacity * pulseByte;
+        flashColor = ((u32)(pulse / 100) << 24) | 0xFFFFFF;
         drawCmdCreateSprite(0x6E, 0x14, flashColor, 0.0f, 0.0f, 38.0f, 14.0f, x + 8, y + 2);
     }
     if (btlWork->detail != 1) {
@@ -1024,43 +1068,43 @@ void btlDrawTargetInfo(void)
     menuDrawFrame(0x15, panelX, panelY, 149, 17, frame);
     menuDrawRect(0x16, panelX + 80, panelY, 70, 18, red, red, red, red);
     menuDrawRect(0x16, panelX, panelY, 79, 18, shadeAlpha, shadeAlpha, shadeAlpha, shadeAlpha);
-    btlTargetInfoVertex(&divider[0][0], shadeAlpha, 79, 1);
-    btlTargetInfoVertex(&divider[0][1], shadeAlpha, 79, 17);
-    btlTargetInfoVertex(&divider[0][2], shadeAlpha, 86, 8);
-    btlTargetInfoVertex(&divider[0][3], shadeAlpha, 86, 9);
-    btlTargetInfoVertex(&divider[1][0], red, 79, 1);
-    btlTargetInfoVertex(&divider[1][1], red, 86, 9);
-    btlTargetInfoVertex(&divider[1][2], red, 86, 1);
-    btlTargetInfoVertex(&divider[1][3], red, 86, 1);
-    btlTargetInfoVertex(&divider[2][0], red, 79, 17);
-    btlTargetInfoVertex(&divider[2][1], red, 86, 9);
-    btlTargetInfoVertex(&divider[2][2], red, 86, 17);
-    btlTargetInfoVertex(&divider[2][3], red, 86, 17);
+    btlTargetInfoVertex(&vertices.divider[0][0], shadeAlpha, 79, 1);
+    btlTargetInfoVertex(&vertices.divider[0][1], shadeAlpha, 79, 17);
+    btlTargetInfoVertex(&vertices.divider[0][2], shadeAlpha, 86, 8);
+    btlTargetInfoVertex(&vertices.divider[0][3], shadeAlpha, 86, 9);
+    btlTargetInfoVertex(&vertices.divider[1][0], red, 79, 1);
+    btlTargetInfoVertex(&vertices.divider[1][1], red, 86, 9);
+    btlTargetInfoVertex(&vertices.divider[1][2], red, 86, 1);
+    btlTargetInfoVertex(&vertices.divider[1][3], red, 86, 1);
+    btlTargetInfoVertex(&vertices.divider[2][0], red, 79, 17);
+    btlTargetInfoVertex(&vertices.divider[2][1], red, 86, 9);
+    btlTargetInfoVertex(&vertices.divider[2][2], red, 86, 17);
+    btlTargetInfoVertex(&vertices.divider[2][3], red, 86, 17);
     for (i = 0; i < 3; i++) {
-        divider[i][0].x += panelX;
-        divider[i][0].y += panelY;
-        divider[i][1].x += panelX;
-        divider[i][1].y += panelY;
-        divider[i][2].x += panelX;
-        divider[i][2].y += panelY;
-        divider[i][3].x += panelX;
-        divider[i][3].y += panelY;
+        vertices.divider[i][0].x += panelX;
+        vertices.divider[i][0].y += panelY;
+        vertices.divider[i][1].x += panelX;
+        vertices.divider[i][1].y += panelY;
+        vertices.divider[i][2].x += panelX;
+        vertices.divider[i][2].y += panelY;
+        vertices.divider[i][3].x += panelX;
+        vertices.divider[i][3].y += panelY;
     }
-    drawCmdCreatePolyG4(0x15, divider[0]);
-    drawCmdCreatePolyG4(0x15, divider[1]);
-    drawCmdCreatePolyG4(0x15, divider[2]);
+    drawCmdCreatePolyG4(0x15, vertices.divider[0]);
+    drawCmdCreatePolyG4(0x15, vertices.divider[1]);
+    drawCmdCreatePolyG4(0x15, vertices.divider[2]);
     drawCmdCreateSprite(0x8E, 0x14, white, 0.0f, 0.0f, 13.0f, 13.0f, x + 140, y + 22);
     itemColor = alpha | 0x080A75;
     drawCmdCreateSprite(0x2D, 0x14, itemColor, 120.0f, 0.0f, 8.0f, 12.0f, x + 154, y + 23);
     arcana = datGetArcana(unit->id, 0);
-    if (arcana >= 34) {
-        fontDrawStr(datGetName(0x15, 11), panelX + 33, panelY + 1, 14, 14, 0x15, white, -1, 5);
-        items = 0;
-    } else {
+    if (arcana < 34) {
         fontDrawStr(datGetName(0x13, arcana), panelX + 5, panelY + 1, 14, 14, 0x15, white, -1, 5);
-        items = gwGetItemCount(comGetArcana(unit->id) | 0x2000);
+        s32 items = gwGetItemCount(comGetArcana(unit->id) | 0x2000);
+        menuDrawDigitChars((u8 *)sysSplitDigits(items) + 2, 0x14, panelX + 115, panelY + 4, 3, 0, 1, itemColor);
+    } else {
+        fontDrawStr(datGetName(0x15, 11), panelX + 33, panelY + 1, 14, 14, 0x15, white, -1, 5);
+        menuDrawDigitChars((u8 *)sysSplitDigits(0) + 2, 0x14, panelX + 115, panelY + 4, 3, 0, 1, itemColor);
     }
-    menuDrawDigitChars((u8 *)sysSplitDigits(items) + 2, 0x14, panelX + 115, panelY + 4, 3, 0, 1, itemColor);
 
     y = btlWork->selY >> 16;
     x = btlWork->selX >> 16;
@@ -1088,27 +1132,37 @@ void btlDrawTargetInfo(void)
     blueIcon = alpha | 0xFF5A00;
     drawCmdCreateSprite(0x8F, 0x15, blueIcon, 96.0f, 0.0f, 32.0f, 32.0f, chartX2, chartY2);
 
-    y = (btlWork->selY >> 16) + 66;
-    x = (btlWork->selX >> 16) + 131;
+    chartOriginY = (btlWork->selY >> 16) + 66;
+    chartOriginX = (btlWork->selX >> 16) + 131;
     background = (u32)(opacity * 128 / 100) << 24;
-    btlTargetInfoVertex(&chartBackground[0], background, x + 30, y);
-    btlTargetInfoVertex(&chartBackground[1], background, x + 61, y + 30);
-    btlTargetInfoVertex(&chartBackground[2], background, x, y + 31);
-    btlTargetInfoVertex(&chartBackground[3], background, x + 31, y + 61);
-    drawCmdCreatePolyG4(0x15, chartBackground);
+    chartMidY = (s16)(chartOriginY + 31);
+    chartLeftCenterX = (s16)(chartOriginX + 30);
+    chartRightX = (s16)(chartOriginX + 61);
+    chartTopCenterY = (s16)(chartOriginY + 30);
+    chartMidX = (s16)(chartOriginX + 31);
+    chartBottomY = (s16)(chartOriginY + 61);
+    btlTargetInfoVertex(&vertices.chartBackground[0], background, chartLeftCenterX, chartOriginY);
+    btlTargetInfoVertex(&vertices.chartBackground[1], background, chartRightX, chartTopCenterY);
+    btlTargetInfoVertex(&vertices.chartBackground[2], background, chartOriginX, chartMidY);
+    btlTargetInfoVertex(&vertices.chartBackground[3], background, chartMidX, chartBottomY);
+    drawCmdCreatePolyG4(0x15, vertices.chartBackground);
 
     top = btlWork->countB[2];
     right = btlWork->countB[1];
     bottom = btlWork->countB[3];
     left = btlWork->countB[0];
     limit = emtGetEmotionMax() + 1;
-    if (comCheckUnitSelectable((u8)btlWork->index) != 1) {
+    if (comCheckUnitSelectable((s8)btlWork->index) == 1) {
+        goto classifyEmotions;
+    }
+    {
         const s32 *rect = btlTargetInfoRects[btlWork->index];
         bottom = rect[3];
         top = rect[2];
         right = rect[1];
         left = rect[0];
     }
+classifyEmotions:
     capMask = top >= limit;
     if (right >= limit) {
         capMask |= 2;
@@ -1130,7 +1184,9 @@ void btlDrawTargetInfo(void)
     cappedCount = 0;
     for (i = 0; i < 4; i++) {
         if ((capMask >> i) & 1) {
-            cappedColors[cappedCount++] = colors[i];
+            cappedColors[cappedCount].outer = colors[i].outer;
+            cappedColors[cappedCount].inner = colors[i].inner;
+            cappedCount++;
         }
     }
     /* At the cap, cycle the whole chart through the capped emotions' colors. */
@@ -1138,74 +1194,81 @@ void btlDrawTargetInfo(void)
         s32 cycleCount = cappedCount > 1 ? cappedCount : 1;
         EmotionColors color = cappedColors[((u32)btlWork->beginBattleMesCount / 60) % (u32)cycleCount];
 
-        for (i = 0; i < 4; i++) {
-            colors[i] = color;
-        }
+        EmotionColors *cursor = colors;
+        do {
+            cursor->outer = color.outer;
+            cursor->inner = color.inner;
+        } while (++cursor != colors + 4);
         top = right = left = bottom = limit;
     }
     phase = (u32)btlWork->beginBattleMesCount % 60;
+    fadePhase = phase - 30;
     if (phase < 30) {
         pulse = phase * 179 / 30;
     } else {
-        pulse = 179 - (phase - 30) * 179 / 30;
+        pulse = 179 - fadePhase * 179 / 30;
     }
-    pulse = pulse < 256 ? (u8)pulse : 255;
-    flashColor = ((u32)(opacity * pulse / 100) << 24) | 0xFFFFFF;
+    pulseByte = pulse;
+    if (pulse >= 256) {
+        pulseByte = 255;
+    }
+    pulse = opacity * pulseByte;
+    flashColor = ((u32)(pulse / 100) << 24) | 0xFFFFFF;
 
-    btlTargetInfoVertex(&chartTop[0], colors[0].outer, x + 30, y + 1);
-    btlTargetInfoVertex(&chartTop[1], colors[0].outer, x + 1, y + 30);
-    btlTargetInfoVertex(&chartTop[2], colors[0].inner, x + 30, y + 30);
-    btlTargetInfoVertex(&chartTop[3], colors[0].inner, x + 30, y + 30);
+    btlTargetInfoVertex(&vertices.chartTop[0], colors[0].outer, chartLeftCenterX, chartOriginY + 1);
+    btlTargetInfoVertex(&vertices.chartTop[1], colors[0].outer, chartOriginX + 1, chartTopCenterY);
+    btlTargetInfoVertex(&vertices.chartTop[2], colors[0].inner, chartLeftCenterX, chartTopCenterY);
+    btlTargetInfoVertex(&vertices.chartTop[3], colors[0].inner, chartLeftCenterX, chartTopCenterY);
     offset = btlTargetInfoOffset(top);
-    chartTop[2].x -= offset;
-    chartTop[2].y -= offset;
-    chartTop[3].x -= offset;
-    chartTop[3].y -= offset;
-    drawCmdCreatePolyG4(0x14, chartTop);
+    vertices.chartTop[2].x -= offset;
+    vertices.chartTop[2].y -= offset;
+    vertices.chartTop[3].x -= offset;
+    vertices.chartTop[3].y -= offset;
+    drawCmdCreatePolyG4(0x14, vertices.chartTop);
     if (capMask != 0) {
-        btlTargetInfoFlashQuad(chartTop, flashColor);
+        btlTargetInfoFlashQuad(vertices.chartTop, flashColor);
     }
 
-    btlTargetInfoVertex(&chartRight[0], colors[1].outer, x + 31, y);
-    btlTargetInfoVertex(&chartRight[1], colors[1].outer, x + 61, y + 30);
-    btlTargetInfoVertex(&chartRight[2], colors[1].inner, x + 31, y + 30);
-    btlTargetInfoVertex(&chartRight[3], colors[1].inner, x + 31, y + 30);
+    btlTargetInfoVertex(&vertices.chartRight[0], colors[1].outer, chartMidX, chartOriginY);
+    btlTargetInfoVertex(&vertices.chartRight[1], colors[1].outer, chartRightX, chartTopCenterY);
+    btlTargetInfoVertex(&vertices.chartRight[2], colors[1].inner, chartMidX, chartTopCenterY);
+    btlTargetInfoVertex(&vertices.chartRight[3], colors[1].inner, chartMidX, chartTopCenterY);
     offset = btlTargetInfoOffset(right);
-    chartRight[2].x += offset;
-    chartRight[2].y -= offset;
-    chartRight[3].x += offset;
-    chartRight[3].y -= offset;
-    drawCmdCreatePolyG4(0x14, chartRight);
+    vertices.chartRight[2].x += offset;
+    vertices.chartRight[2].y -= offset;
+    vertices.chartRight[3].x += offset;
+    vertices.chartRight[3].y -= offset;
+    drawCmdCreatePolyG4(0x14, vertices.chartRight);
     if (capMask != 0) {
-        btlTargetInfoFlashQuad(chartRight, flashColor);
+        btlTargetInfoFlashQuad(vertices.chartRight, flashColor);
     }
 
-    btlTargetInfoVertex(&chartLeft[0], colors[2].outer, x + 1, y + 31);
-    btlTargetInfoVertex(&chartLeft[1], colors[2].outer, x + 30, y + 60);
-    btlTargetInfoVertex(&chartLeft[2], colors[2].inner, x + 30, y + 31);
-    btlTargetInfoVertex(&chartLeft[3], colors[2].inner, x + 30, y + 31);
+    btlTargetInfoVertex(&vertices.chartLeft[0], colors[2].outer, chartOriginX + 1, chartMidY);
+    btlTargetInfoVertex(&vertices.chartLeft[1], colors[2].outer, chartLeftCenterX, chartOriginY + 60);
+    btlTargetInfoVertex(&vertices.chartLeft[2], colors[2].inner, chartLeftCenterX, chartMidY);
+    btlTargetInfoVertex(&vertices.chartLeft[3], colors[2].inner, chartLeftCenterX, chartMidY);
     offset = btlTargetInfoOffset(left);
-    chartLeft[2].x -= offset;
-    chartLeft[2].y += offset;
-    chartLeft[3].x -= offset;
-    chartLeft[3].y += offset;
-    drawCmdCreatePolyG4(0x14, chartLeft);
+    vertices.chartLeft[2].x -= offset;
+    vertices.chartLeft[2].y += offset;
+    vertices.chartLeft[3].x -= offset;
+    vertices.chartLeft[3].y += offset;
+    drawCmdCreatePolyG4(0x14, vertices.chartLeft);
     if (capMask != 0) {
-        btlTargetInfoFlashQuad(chartLeft, flashColor);
+        btlTargetInfoFlashQuad(vertices.chartLeft, flashColor);
     }
 
-    btlTargetInfoVertex(&chartBottom[0], colors[3].outer, x + 61, y + 31);
-    btlTargetInfoVertex(&chartBottom[1], colors[3].outer, x + 31, y + 61);
-    btlTargetInfoVertex(&chartBottom[2], colors[3].inner, x + 31, y + 31);
-    btlTargetInfoVertex(&chartBottom[3], colors[3].inner, x + 31, y + 31);
+    btlTargetInfoVertex(&vertices.chartBottom[0], colors[3].outer, chartRightX, chartMidY);
+    btlTargetInfoVertex(&vertices.chartBottom[1], colors[3].outer, chartMidX, chartBottomY);
+    btlTargetInfoVertex(&vertices.chartBottom[2], colors[3].inner, chartMidX, chartMidY);
+    btlTargetInfoVertex(&vertices.chartBottom[3], colors[3].inner, chartMidX, chartMidY);
     offset = btlTargetInfoOffset(bottom);
-    chartBottom[2].x += offset;
-    chartBottom[2].y += offset;
-    chartBottom[3].x += offset;
-    chartBottom[3].y += offset;
-    drawCmdCreatePolyG4(0x14, chartBottom);
+    vertices.chartBottom[2].x += offset;
+    vertices.chartBottom[2].y += offset;
+    vertices.chartBottom[3].x += offset;
+    vertices.chartBottom[3].y += offset;
+    drawCmdCreatePolyG4(0x14, vertices.chartBottom);
     if (capMask != 0) {
-        btlTargetInfoFlashQuad(chartBottom, flashColor);
+        btlTargetInfoFlashQuad(vertices.chartBottom, flashColor);
     }
 }
 #else
