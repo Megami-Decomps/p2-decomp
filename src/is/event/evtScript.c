@@ -2,6 +2,7 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bngBingo.h"
@@ -31,6 +32,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -38,7 +40,6 @@
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
@@ -2115,8 +2116,6 @@ void fldCmdTableProcId33(u32 *a1, u8 *a2)
     }
 }
 
-#ifdef NON_MATCHING
-/* 5 of 35 words differ: retest */
 void fldCmd_InvertPicturePalette(u32 *a1, u8 *a2)
 {
     btlEcmWorkScrBuf_t *pack;
@@ -2134,9 +2133,6 @@ void fldCmd_InvertPicturePalette(u32 *a1, u8 *a2)
     drawInvertPicturePalette(index);
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmd_InvertPicturePalette);
-#endif
 
 void fldCmd_OpenMesBox(void)
 {
