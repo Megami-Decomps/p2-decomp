@@ -195,7 +195,7 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char 
 {
     f32 u = 0.0f;
     f32 v = 0.0f;
-    s32 c = *text;
+    s8 c = *text;
 
     while (c != '\0') {
         drawCmdCreateSpriteRecWork_t glyph;
@@ -846,7 +846,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3132 real positional diffs: missing f27 save shifts entry; room flow and inlined font code still differ */
+/* 3131 real positional diffs: f27 save and renderer layout; aligned through room glyph setup */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
