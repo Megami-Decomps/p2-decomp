@@ -385,7 +385,7 @@ s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5)
     v17 = 16;
     do {
         --v17;
-        v16->unit = 255;
+        v16->unit = -1;
         ++v16;
     } while (v17);
     a1->recEnd[0].unit = -1;
@@ -393,7 +393,7 @@ s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5)
     v19 = 16;
     do {
         --v19;
-        v18->unit = 255;
+        v18->unit = -1;
         ++v18;
     } while (v19);
     a1->recEnd[1].unit = -1;
@@ -401,7 +401,7 @@ s32 efcInitFieldSys(efcSys_t *a1, s32 a2, s16 a3, s32 a4, s32 a5)
     v21 = 16;
     do {
         --v21;
-        v20->unit = 255;
+        v20->unit = -1;
         ++v20;
     } while (v21);
     result = a4 + (4 << a5);

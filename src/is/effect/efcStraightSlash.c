@@ -32,7 +32,7 @@ s32 efcStraightSlashInitHit(efcStraightSlashHit_t *a1)
     slot = a1->slot;
     rec = &efcStraightSlashSys->rec[slot->group][0] + slot->index;
     ret = -1;
-    if (rec->unit != 0xFF && rec->mode != 0 && rec->mode != 127) {
+    if (rec->unit != -1 && rec->mode != 0 && rec->mode != 127) {
         id = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
         a1->scale = id;
         sprObjSetAnim(id, 0, 0);

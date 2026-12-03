@@ -8,10 +8,10 @@ INCLUDE_ASM(efcAnotherDimensionInitHit);
 INCLUDE_ASM(efcAnotherDimensionUpdateHit);
 
 #ifdef NON_MATCHING
-/* 64 of 68 words differ: SLOBYTE/SHIBYTE are not macros here (jal calls): use (s8)unit and (s8)(unit>>8); rec address is rec[16*index+group] per asm (lh 4 times 1088); register order and return path still differ */
+/* Register order and return path still differ. */
 s32 efcAnotherDimensionInitTarget(efcDimensionTarget_t *a1)
 {
-    efcRec44_t *rec;
+    efcSlot_t *slot;
     efcRec44_t *v4;
     s32 unit_low;
     s32 v6;
@@ -21,15 +21,15 @@ s32 efcAnotherDimensionInitTarget(efcDimensionTarget_t *a1)
     frmSprObj_t *subSprObj;
     s32 v12;
 
-    rec = efcAnotherDimensionSys->rec;
-    a1->anotherDimensionSlotCur = efcAnotherDimensionSlotCur;
-    v4 = &rec[16 * efcAnotherDimensionSlotCur->index + efcAnotherDimensionSlotCur->group];
-    unit_low = (s8)v4->unit;
+    slot = efcAnotherDimensionSlotCur;
+    a1->anotherDimensionSlotCur = slot;
+    v4 = efcAnotherDimensionSys->rec[slot->group] + slot->index;
+    unit_low = v4->unit;
     v6 = -1;
     if (unit_low == -1) {
         return v6;
     }
-    unit_high = (s8)(v4->unit >> 8);
+    unit_high = v4->mode;
     if (!unit_high) {
         return v6;
     }

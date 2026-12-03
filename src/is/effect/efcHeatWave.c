@@ -2,7 +2,9 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcHeatWave.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillHeatWave);
 INCLUDE_ASM(efcHeatWaveInitModel);
@@ -43,8 +45,6 @@ INCLUDE_ASM(efcDeathboundUpdateHit);
 INCLUDE_ASM(efcDoublePierceInitAttack);
 INCLUDE_ASM(efcDoublePierceUpdateAttack);
 
-#ifdef NON_MATCHING
-/* 2 of 60 words differ: retest */
 s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
 {
     efcSlot_t *slot;
@@ -55,7 +55,7 @@ s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
     efcDoublePierceSys->checkRunningNopCB(efcDoublePierceSlot->group, efcDoublePierceSlot->index);
     slot = a1->slot;
     rec = &efcDoublePierceSys->rec[slot->group][0] + slot->index;
-    if (rec->unit != 0xFF && rec->mode != 0 && rec->mode != 127) {
+    if (rec->unit != -1 && rec->mode != 0 && rec->mode != 127) {
         id = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
         a1->sprObj = id;
         sprObjSetAnim(id, 0, 0);
@@ -65,9 +65,6 @@ s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
     }
     return -1;
 }
-#else
-INCLUDE_ASM(efcDoublePierceInitHit);
-#endif
 
 #ifdef NON_MATCHING
 /* 47 of 70 words differ: 47 of 70, size 74 vs 70: ours keeps extra saves and the pool pointer in s0 across the calls. Retail stores SysCopy, Sys, then SlotCopy, Slot; ours reorders. Try the pool pointer without a local v3 (reload slot after the alloc branch). */

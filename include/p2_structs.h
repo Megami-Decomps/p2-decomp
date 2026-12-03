@@ -2190,7 +2190,7 @@ typedef struct efcRec44S24_tag {  /* embedded in efcRec44_t at 0x24 */
 
 typedef struct efcRec44_tag {
     s16 master18Buf;
-    u8 unit;  /* 255 at init */
+    s8 unit;  /* -1 at init */
     s8 mode;  /* 126, 127: special (btlProjectActPointRun) */
     efcRec44P4_t *efcRec44P4;  /* 427 */
     s32 flags;  /* 47 */
@@ -2208,7 +2208,7 @@ typedef struct efcSys_tag {
     s16 slotCount;
     u8 slotCountUnused[0x2];
     efcRec44_t rec[3][16];  /* [group][index] */
-    efcRec44_t recEnd[3];  /* per group, unit 0xff */
+    efcRec44_t recEnd[3];  /* per group, unit -1 */
     efcSlot_t *slotCur;
     efcSlot_t *slotList;  /* = slot */
     s32 (*alloc)(s32 size);

@@ -21,10 +21,10 @@ s32 efcRecarmUpdateModel(efcRecarmModel_t *a1)
 }
 
 #ifdef NON_MATCHING
-/* 65 of 69 words differ: 64 of 69, same shape as efcAnotherDimensionInitTarget (casts for SLOBYTE/SHIBYTE, rec[16*index+group] by the asm). Left: register order of the slot loads (retail loads index first, then group) and the sprObj store order. */
+/* Register and sprite store order still differ. */
 s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
 {
-    efcRec44_t *rec;
+    efcSlot_t *slot;
     efcRec44_t *v4;
     s32 unit_low;
     s32 v6;
@@ -34,15 +34,15 @@ s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
     frmSprObj_t *sprObj;
     frmSprObj_t *subSprObj;
 
-    rec = efcRecarmSys->rec;
-    a1->slotCur = (s32)efcRecarmSlot;
-    v4 = &rec[16 * efcRecarmSlot->index + efcRecarmSlot->group];
-    unit_low = (s8)v4->unit;
+    slot = efcRecarmSlot;
+    a1->slotCur = (s32)slot;
+    v4 = efcRecarmSys->rec[slot->group] + slot->index;
+    unit_low = v4->unit;
     v6 = -1;
     if (unit_low == -1) {
         return v6;
     }
-    unit_high = (s8)(v4->unit >> 8);
+    unit_high = v4->mode;
     if (!unit_high) {
         return v6;
     }
