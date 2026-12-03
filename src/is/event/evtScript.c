@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlOrder.h"
@@ -2129,21 +2130,15 @@ void fldCmd_CWAIT(u32 *a1, u8 *a2)
     }
 }
 
-#ifdef NON_MATCHING
-/* 6 of 24 words differ: local s16[2] literal compiles to .rodata copy, target uses lit_ symbol; reg order differs */
 void fldCmdTableProcId19(u32 *a1, u8 *a2)
 {
-    u16 *v2;
-    fldCmdJumpIfTrueWork_t *current;
-    s16 v4[2] = { 0x36, 0xC8 };
+    u16 *text = (u16 *)(scrPack->text + *a1);
+    fldCmdJumpIfTrueWork_t *current = scrWork->current;
+    s16 position[2] __attribute__((aligned(4)));
 
-    v2 = (u16 *)(scrPack->text + *a1);
-    current = scrWork->current;
-    current->cmdTableValue = *(u16 *)evtSelectInitWorkInit(v2, v4, 1, a2);
+    memcpy(position, lit_InitFuncIs088dc1d8_08bfe458, sizeof(position));
+    current->cmdTableValue = evtSelectInitWorkInit(text, position, 1, a2)->win;
 }
-#else
-INCLUDE_ASM(fldCmdTableProcId19);
-#endif
 
 INCLUDE_ASM(fldCmdTableProcId20);
 

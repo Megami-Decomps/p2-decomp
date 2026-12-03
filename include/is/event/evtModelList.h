@@ -37,6 +37,7 @@ extern s32 evtDrawReturnLabelValueB;
 extern u8 evtMesIconTable[268];
 extern s32 evtMesColorCodeTable[4];
 extern const u8 evtMesSpaceWidths[3] __attribute__((aligned(2)));
+extern const s16 lit_InitFuncIs088dc1d8_08bfe458[2] __attribute__((aligned(4)));
 extern s32 evtMesSpaceStr;
 extern u8 evtMesGlyphTable[76];
 extern u8 evtMesAsciiKern[20];
