@@ -11,30 +11,21 @@ INCLUDE_ASM(efcMakarakarnHitMain);
 INCLUDE_ASM(efcDiaDrawTarget);
 INCLUDE_ASM(efcDiaInitTarget);
 
-#ifdef NON_MATCHING
-/* 10 real diffs: address setup order and register allocation for system/current slot */
 s32 efcSkillDia(efcSys_t *a1)
 {
-    efcSlot_t *slot;
-
     efcDiaSysB = a1;
     efcDiaSlot = a1->slotCur;
-    slot = a1->slotCur;
     efcDiaSlotCur = a1->slotCur;
     efcDiaSys = a1;
-    if (slot->frame == 0) {
-        a1->alloc(40);
+    if (efcDiaSlotCur->frame == 0) {
+        efcDiaSys->alloc(40);
         utlPoolInit(efcDiaSlotCur->pool, 1, 24, efcDiaInitTarget, efcDiaUpdateTarget);
         utlPoolAlloc(efcDiaSlotCur->pool);
         efcDiaSys->playSe(0);
-        slot = efcDiaSlotCur;
     }
-    utlPoolUpdate(slot->pool);
+    utlPoolUpdate(efcDiaSlotCur->pool);
     return utlPoolCount(efcDiaSlotCur->pool) != 0;
 }
-#else
-INCLUDE_ASM(efcSkillDia);
-#endif
 
 INCLUDE_ASM(efcDiaUpdateTarget);
 INCLUDE_ASM(efcSkillMedia);
