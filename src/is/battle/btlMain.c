@@ -3,6 +3,7 @@
 #include "battle/btlActTurn.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlContactScript.h"
@@ -38,7 +39,6 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -1373,15 +1373,10 @@ INCLUDE_ASM(btlFusionAddQueue);
 INCLUDE_ASM(btlFusionRemoveQueueBySpell);
 INCLUDE_ASM(btlFusionRemoveQueue);
 
-#ifdef NON_MATCHING
-/* 6 of 6 words differ: retest */
 void btlFusionSetUsed(void)
 {
     btlFusionFlagWork.btlFusionFlagMode |= 1;
 }
-#else
-INCLUDE_ASM(btlFusionSetUsed);
-#endif
 
 INCLUDE_ASM(btlCheckIdAlias);
 
