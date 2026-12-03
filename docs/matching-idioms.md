@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| coordinate truncations around an unsigned float conversion | Snapshot the coordinates as `s32` before converting the alpha from `f32` to `u32`, then convert those coordinates back to float at the draw call. The two `trunc.w.s` instructions stay on opposite sides of the unsigned conversion's threshold branch; converting alpha first postponed both coordinate loads. | ttlDrawParticles |
 | shared epilogue after two busy tests | Return the two pool-count tests as a short-circuit `||`. Separate early returns compiled the same tests but duplicated the register restores; the logical expression reused the common return tail with an RA load in the jump delay slot. | efcSkillDoublePierce |
 | duplicated alpha shifts and saved color registers | Compute the HP percentage before assigning alpha in the HP arm, and assign alpha again in the other arm. In both arms, set the sprite color first and copy it into the bar endpoint color; reversing that assignment in one arm merged a move and swapped the saved registers. | menuDrawPartyMoveStatusDraw |
 | shared digit conversion with `nop` in the call delay slot | Write the digit conversion and its full draw in each label arm. GCC merged the identical call suffix after the two arms had set different conversion arguments. Joining the count first let it instead use the delay slot to move the argument on both paths. | btlDrawTargetInfo |

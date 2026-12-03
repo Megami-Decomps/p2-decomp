@@ -409,38 +409,54 @@ INCLUDE_DATA(lit_F1_08c119bc);
 INCLUDE_DATA(lit_F24_08c119c0);
 
 #ifdef NON_MATCHING
-/* 140 of 152 words differ: 142 off: header gaps ttlWork_t.animTimer s32 (signed /6) and .flags s8 (lb, bltz); float literal relocs; frames are two local s32[4] arrays (sp+0, sp+0x10); x/y kept as s32 then cvt at the call; loop uses p = &ttlWork->particles[i] reloaded each iteration, retail has one byte-offset induction var (limit 0x1710), ours still saves 2 more s regs */
+/* 64 real diffs: particle draw-loop scheduling and float register allocation; emitter path recovered */
 void ttlDrawParticles(void)
 {
-    u32 alpha = ttlWork->emitterAlpha;
-    s32 x = ttlWork->savedEmitterX;
-    s32 y = ttlWork->emitterY;
-    s32 timer = ttlWork->animTimer;
-    s32 flags = ttlWork->flags;
+    ttlWork_t *work = ttlWork;
+    s32 x = work->savedEmitterX;
+    s32 y = work->emitterY;
+    u32 alpha = work->emitterAlpha;
+    s32 timer = work->animTimer;
+    s8 flags = work->flags;
     s32 framesA[4] = { 0, 48, 96, 48 };
     s32 framesB[4] = { 144, 192, 240, 192 };
     s32 frame = 0;
     s32 i;
-    ttlAddParticleWork_t *p;
 
     if (timer != 0) {
         frame = timer / 6;
     }
-    if (flags & 0x80) {
-        frame = framesA[frame];
-    } else {
-        frame = framesB[frame];
+    if (flags < 0) {
+        goto firstFrames;
     }
-    drawCmdCreateSpriteDstAlpha(ttlWork->particlesValue, 0x14, (alpha << 24) | 0xFFFFFF, (f32)frame, 0.0f, 48.0f,
+    frame = framesB[frame];
+
+drawEmitter:
+    drawCmdCreateSpriteDstAlpha(work->particlesValue, 0x14, (alpha << 24) | 0xFFFFFF, (f32)frame, 0.0f, 48.0f,
                                 48.0f, (f32)x, (f32)y);
-    for (i = 0; i < 164; i++) {
-        p = &ttlWork->particles[i];
-        if (p->percent / 100.0f <= 1.0f) {
+    i = 0;
+    do {
+        ttlWork_t *current = ttlWork;
+        ttlAddParticleWork_t *particle = ttlParticleAt(i, current);
+        f32 percent = particle->percent;
+        f32 px, py;
+        s32 picture;
+        u32 particleAlpha;
+        if (percent / 100.0f <= 1.0f) {
             continue;
         }
-        drawCmdCreateSpriteScaledProc(ttlWork->particlesValueB, 0x15, ((u32)p->percent << 24) | 0xFFFFFF, 0.0f, 0.0f,
-                                      24.0f, 24.0f, (f32)(s32)p->x, (f32)(s32)p->y, (f32)(p->scale / 100));
-    }
+        px = (s32)particle->x;
+        py = (s32)particle->y;
+        picture = current->particlesValueB;
+        particleAlpha = percent;
+        drawCmdCreateSpriteScaledProc(picture, 0x15, (particleAlpha << 24) | 0xFFFFFF, 0.0f, 0.0f,
+                                      24.0f, 24.0f, px, py, (f32)(particle->scale / 100));
+    } while (++i != 164);
+    return;
+
+firstFrames:
+    frame = framesA[frame];
+    goto drawEmitter;
 }
 #else
 INCLUDE_ASM(ttlDrawParticles);
