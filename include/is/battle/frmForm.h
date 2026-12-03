@@ -199,7 +199,7 @@ void frmClearModelLoadAddr();
 s32 frmSetupModelSlot(frmSetupModelSlotWork_t *, s16, s16, s8);
 void btlInitUnitsInit(void);
 s32 btlSetupPloadModelSlotProc(s16 a1, s16 a2, u8 a3);
-s32 btlSetupPloadModelSlot(s16 a1, s16 a2, u8 a3);
+s32 btlSetupPloadModelSlot(s16 a1, s16 a2, s8 a3);
 void frmLoadModel(s16 a1, s32 a2);
 void frmLoadPersonaModel(s16 a1, s16 a2);
 void btlFreeEncounterRes(void);

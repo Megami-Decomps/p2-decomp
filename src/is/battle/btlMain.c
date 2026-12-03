@@ -22,8 +22,10 @@
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "debug/dbgMenu.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcFadeEntry.h"
+#include "effect/efcRagnarok.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -753,7 +755,105 @@ INCLUDE_ASM(btlCheckQuoteShown);
 INCLUDE_ASM(btlUpdateFrame);
 INCLUDE_ASM(btlWaitFrames);
 INCLUDE_ASM(btlStartEcmEvent);
+
+#ifdef NON_MATCHING
+/* Load-success and polling blocks are laid out differently; initial cursor registers and the zero-table relocation differ (36 positional words; 2 shorter). */
+void btlLoadPartyPersonaModels(void)
+{
+    s16 ids[5] = { 0, 0, 0, 0, 0 };
+    fldLocation_t *location = &fldLocation;
+    sysGameRec_t *member = location->btlMemberRecTable;
+    s32 memberIndex = 0;
+    s16 *write = ids;
+    s32 i, frames;
+    u32 state;
+    s16 *id;
+
+    do {
+        if (member->flags & 1) {
+            if (member->flags & 0x10) {
+                s32 unitIndex;
+                *write++ = location->btlGameRecs[member->persona].personaChangeOldId;
+                unitIndex = frmFindUnitByPersona(member->persona);
+                frmGetModelSlot(frmUnitWork->unit[(u8)unitIndex].modelSlot);
+            }
+        }
+        ++member;
+    } while (++memberIndex != 6);
+    qsort((char *)ids, 5, sizeof(ids[0]), btlCompareId);
+
+    i = 0;
+    state = 0;
+    frames = -1;
+    do {
+        switch (state) {
+        case 0:
+            if (j_fileGetBnpBusy()) {
+                state = 0;
+                break;
+            }
+            id = &ids[i];
+            state = 1;
+            if (*id == 0) {
+                frames = 1;
+                break;
+            }
+            if (__builtin_expect(btlSetupPloadModelSlot(*id | 0x4000, -1, -1) >= 0, 0))
+                goto loadModel;
+            state = 2;
+            do {
+                btlLoadPartyPersonaModelsWork_t *slot = frmGetModelSlot(frmFindModelSlotByOwner(13));
+                ++i;
+                slot->state = state;
+                slot->flags = 0;
+            } while (i < 5);
+            state = 0;
+            break;
+        case 1:
+            if (frames == -1)
+                goto waitModel;
+            if (--frames == 0) {
+                ++i;
+                state = 0;
+            }
+            break;
+        }
+    update:
+        btlUpdateFrame();
+    } while (i < 5);
+    return;
+
+loadModel:
+    state = 1;
+    frmLoadModel(*id | 0x4000, 0);
+    frames = -1;
+    goto update;
+
+waitModel:
+    {
+        s8 updateFlag = btlQueueUpdateFlagB[0];
+        if ((u32)updateFlag == state) {
+            state = 1;
+            frames = -1;
+            goto update;
+        }
+        state = 1;
+        if (__builtin_expect(j_fileGetBnpBusy() != 0, 0)) {
+            frames = -1;
+            goto update;
+        }
+        {
+            s16 persona = ids[i++];
+            state = 0;
+            btlAllocPersonaModel(persona | 0x4000);
+        }
+    }
+    goto update;
+}
+#else
 INCLUDE_ASM(btlLoadPartyPersonaModels);
+#endif
+
 INCLUDE_ASM(btlDebugPlaySkillEffect);
 INCLUDE_ASM(btlLoadMesNames);
 INCLUDE_ASM(btlUpdateResultFrame);
