@@ -497,7 +497,7 @@ extern s32 sysGameTimer[3];
 extern s32 sndInitStreamsUnread[4];
 extern s32 sndInitStreamsUnreadB;
 extern s32 movPreparePlayValueD[1];
-extern s32 movVideoBuf[2];
+extern void *movVideoBuf[2];
 extern s32 movPlayMode[2];
 extern s32 movPlayEndResult[1];
 extern f32 movPosX;

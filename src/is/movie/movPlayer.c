@@ -1156,45 +1156,52 @@ next:
 
 INCLUDE_ASM(movSoundWriteQueued);
 
-#ifdef NON_MATCHING
-/* 80 of 115 words differ: 76 off; single-exit ret shape and early-return shape both tried (same asm); proto fix a2 is {stream, au} pair; movFramePtsStep read as s32 cast (gap) */
-SceInt32 movDecodeVideo(SceMpeg *a1, movStreamPair_t *a2, movThreadArgs_t *a3)
+SceInt32 movDecodeVideo(SceMpeg *mpeg, movStreamPair_t *streams, movThreadArgs_t *q)
 {
     SceInt32 ret;
+    SceInt32 status;
+    SceInt32 unknown[3];
     movDisplayFrameWork_t *display;
+    void *frame;
     s32 pts;
     s32 count;
     s32 size;
     s32 tail;
-    s32 init;
-    SceInt32 unk[3];
+    s32 nextTail;
+    s32 framePts;
+    s32 *displayPts;
 
     ret = 1;
-    if (a3->display->capacity != a3->display->threadDisplayCount) {
-        ret = sceMpegGetAvcAu(a1, a2->avc, a2->avcAu, unk);
-        if (!ret) {
-            movVideoBuf[0] = 0;
-            if (a3->display->capacity - a3->display->threadDisplayCount > 0) {
-                movVideoBuf[0] = (s32)a3->display->frames[a3->display->ptrIndex];
+    if (__builtin_expect(q->display->capacity != q->display->threadDisplayCount, 0)) {
+        ret = sceMpegGetAvcAu(mpeg, streams->avc, streams->avcAu, unknown);
+        if (ret == 0) {
+            display = q->display;
+            frame = NULL;
+            if (display->capacity - display->threadDisplayCount > 0) {
+                frame = display->frames[display->ptrIndex];
             }
-            ret = sceMpegAvcDecodeYCbCr((u32)a1, a2->avcAu, movVideoBuf, &init);
-            if (!ret) {
-                pts = a2->avcAu->iPts;
+            movVideoBuf[0] = frame;
+            ret = sceMpegAvcDecodeYCbCr(mpeg, streams->avcAu, movVideoBuf, &status);
+            if (ret == 0) {
+                pts = streams->avcAu->iPts;
                 if (pts == -1) {
-                    pts = a3->last + *(s32 *)movFramePtsStep;
+                    pts = movFramePtsStep + q->last;
                 }
-                a3->last = pts;
-                a3->pts[a3->head] = pts;
-                size = a3->size;
-                count = a3->count;
-                a3->count = count + 1;
-                a3->head = (a3->head + 1) % size;
-                if (init == 1) {
-                    tail = a3->tail;
-                    display = a3->display;
-                    a3->count = count;
-                    a3->tail = (tail + 1) % size;
-                    display->framePts[display->ptrIndex] = a3->pts[tail];
+                q->last = pts;
+                q->pts[q->head] = pts;
+                size = q->size;
+                count = q->count;
+                q->count = count + 1;
+                q->head = (q->head + 1) % size;
+                if (status == 1) {
+                    tail = q->tail;
+                    display = q->display;
+                    nextTail = (tail + 1) % size;
+                    framePts = q->pts[tail];
+                    q->count = count;
+                    displayPts = display->framePts;
+                    q->tail = nextTail;
+                    displayPts[display->ptrIndex] = framePts;
                     sceKernelWaitSema(display->semaid, 1, NULL);
                     display->threadDisplayCount++;
                     display->ptrIndex = (display->ptrIndex + 1) % display->capacity;
@@ -1206,9 +1213,6 @@ SceInt32 movDecodeVideo(SceMpeg *a1, movStreamPair_t *a2, movThreadArgs_t *a3)
     }
     return ret;
 }
-#else
-INCLUDE_ASM(movDecodeVideo);
-#endif
 
 INCLUDE_ASM(movStopDecodeVideo);
 
