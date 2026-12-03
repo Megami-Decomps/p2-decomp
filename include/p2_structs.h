@@ -3689,6 +3689,13 @@ typedef struct casHelpInitTable_tag {
     s32 text;  /* 2 */
 } casHelpInitTable_t;  /* 0x20 */
 
+typedef struct {
+    s32 index;
+    f32 x;
+    f32 y;
+    f32 targetX;
+} casHelpSlide_t;
+
 typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, alloc [416] */
     s32 index;  /* 4 */
     s32 layer;  /* 6 */
@@ -3713,8 +3720,13 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     s32 page;  /* 6 */
     casHelpInitTable_t initTable[8];
     casHelpInit_t *init;  /* 4 */
-    s32 arrowTimers;  /* 2 */
-    s32 flag;  /* 4 */
+    union {
+        struct {
+            s32 arrowTimers;  /* 2 */
+            s32 flag;  /* 4 */
+        };
+        s32 arrowTimer[2];
+    };
     float panelX;  /* 4 */
     float panelY;  /* 2 */
     float panelTargetX;  /* 8 */
@@ -3723,14 +3735,19 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     s32 panelDelay;  /* 14 */
     u8 pad_178[0x4];
     s32 pageText;  /* 2 */
-    s32 slides;  /* 6 */
-    float valueX;  /* 12 */
-    float valueY;  /* 4 */
-    float valueZ;  /* 6 */
-    s32 updateIndex;  /* 6 */
-    float valueQ;  /* 4 */
-    float valueR;  /* 4 */
-    float valueS;  /* 4 */
+    union {
+        struct {
+            s32 slides;  /* 6 */
+            float valueX;  /* 12 */
+            float valueY;  /* 4 */
+            float valueZ;  /* 6 */
+            s32 updateIndex;  /* 6 */
+            float valueQ;  /* 4 */
+            float valueR;  /* 4 */
+            float valueS;  /* 4 */
+        };
+        casHelpSlide_t slide[2];
+    };
 } casHelpWork_t;  /* 0x1a0 */
 
 typedef struct pkrCoinWork_tag {  /* IS ptr 8cecae8, alloc [112] / 8d7c6a4, alloc [112] */

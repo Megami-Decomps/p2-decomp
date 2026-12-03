@@ -14,7 +14,7 @@ void casSlotMainLoop(void);
 void casSlotMain(s32 a1);
 void casHelpFree(void);
 void casHelpInit(s32 index, s32 a2);
-drawCmd_t *casHelpDraw(s32 a1);
+drawCmd_t *casHelpDraw(void);
 void casHelpUpdate(void);
 s32 *casHelpUpdateNopProc(void);
 void casHelpUpdateNop(void);

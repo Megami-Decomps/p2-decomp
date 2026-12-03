@@ -21,6 +21,105 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 casHelpRaise(s32 *value, s32 step, s32 limit)
+{
+    if (*value < limit) {
+        *value += step;
+        if (*value > limit) {
+            *value = limit;
+        }
+        return 1;
+    }
+    *value = limit;
+    return 0;
+}
+
+static inline s32 casHelpLower(s32 *value, s32 step, s32 limit)
+{
+    if (*value > limit) {
+        *value -= step;
+        if (*value < limit) {
+            *value = limit;
+        }
+        return 1;
+    }
+    *value = limit;
+    return 0;
+}
+
+static inline __attribute__((always_inline)) void casHelpStepAxis(f32 *pos, const f32 *target, const f32 *speed, s32 *moving)
+{
+    if (*pos < *target) {
+        *moving = 1;
+        *pos += *speed;
+        if (*target < *pos) {
+            *pos = *target;
+        }
+    }
+    if (*target < *pos) {
+        *moving = 1;
+        *pos -= *speed;
+        if (*pos < *target) {
+            *pos = *target;
+        }
+    }
+}
+
+static inline __attribute__((always_inline)) s32 casHelpStepTabs(casHelpWork_t *help)
+{
+    casHelpInitTable_t *tab = help->initTable;
+    s32 moving = 0;
+    s32 i;
+
+    for (i = 0; i < help->count; i++, tab++) {
+        if (!tab->delay) {
+            casHelpStepAxis(&tab->posX, &tab->targetX, &tab->speed, &moving);
+            casHelpStepAxis(&tab->x, &tab->targetY, &tab->speed, &moving);
+        } else {
+            tab->delay--;
+            moving = 1;
+        }
+    }
+    return moving;
+}
+
+static inline __attribute__((always_inline)) s32 casHelpStepPanel(casHelpWork_t *help)
+{
+    s32 moving = 0;
+
+    if (help->panelDelay != 0) {
+        help->panelDelay--;
+        return 1;
+    }
+    casHelpStepAxis(&help->panelX, &help->panelTargetX, &help->panelSpeed, &moving);
+    casHelpStepAxis(&help->panelY, &help->panelTargetY, &help->panelSpeed, &moving);
+    return moving;
+}
+
+static inline void casHelpAimTabs(casHelpWork_t *help, s32 show)
+{
+    casHelpInitTable_t *tab = help->initTable;
+    s32 i;
+
+    for (i = 0; i < help->count; i++, tab++) {
+        tab->delay = show ? i : help->count - i - 1;
+        tab->targetX = show ? 40.0f : -255.0f;
+        tab->speed = 15.0f;
+    }
+}
+
+static inline s32 casHelpPageCount(char **pages)
+{
+    s32 count;
+
+    for (count = 0; count != 16; count++, pages++) {
+        if (*pages == NULL) {
+            break;
+        }
+    }
+    return count;
+}
+
 static inline s32 casSlotMoveBet(s32 amount)
 {
     pkrCoinCounter_t *coins = casCoinWork->entries;
@@ -1217,7 +1316,265 @@ INCLUDE_ASM(casSlotMain);
 INCLUDE_ASM(casHelpFree);
 INCLUDE_ASM(casHelpInit);
 INCLUDE_ASM(casHelpDraw);
+
+#ifdef NON_MATCHING
+/* Switch table and float pools in non-data unit; block layout and scheduling (1149 words differ) */
+void casHelpUpdate(void)
+{
+    if (sysPadCheckTrigger(1)) {
+        s32 running = 1;
+        casHelpWork_t *help;
+        sndPlaySe(0, 0);
+        help = casHelpWork;
+        help->state = 1;
+        do {
+            s32 i;
+            switch (help->state) {
+            case 1:
+                casHelpRaise(&help->percent, 10, 100);
+                casHelpRaise(&help->bgPercent, 2, 15);
+                help->state = 2;
+                break;
+            case 2: {
+                s32 moving = casHelpRaise(&help->percent, 10, 100);
+                moving |= casHelpRaise(&help->bgPercent, 2, 15);
+                moving |= casHelpRaise(&help->openPercent, 10, 100);
+                if (!moving) {
+                    casHelpAimTabs(help, 1);
+                    help->state = 3;
+                    help->cursor = -1;
+                }
+                break;
+            }
+            case 3:
+                if (!casHelpStepTabs(help)) {
+                    help->state = 5;
+                    help->cursor = 0;
+                }
+                break;
+            case 4:
+                if (!casHelpStepTabs(help)) {
+                    help->state = 5;
+                }
+                break;
+            case 5:
+                if (sysPadCheckTrigger(0x10)) {
+                    sndPlaySe(0, 2);
+                    help = casHelpWork;
+                    if (--help->cursor < 0) {
+                        help->cursor = help->count - 1;
+                    }
+                } else if (sysPadCheckTrigger(0x40)) {
+                    sndPlaySe(0, 2);
+                    help = casHelpWork;
+                    if (++help->cursor > help->count - 1) {
+                        help->cursor = 0;
+                    }
+                } else if (sysPadCheckTrigger(0x2000)) {
+                    casHelpInitTable_t *tab;
+                    sndPlaySe(0, 0);
+                    help = casHelpWork;
+                    help->state = 6;
+                    help->pageCount = casHelpPageCount(help->init[help->cursor].count);
+                    help->page = 0;
+                    casHelpAimTabs(help, 0);
+                    tab = &help->initTable[help->cursor];
+                    tab->speed = 8.0f;
+                    tab->targetX = 40.0f;
+                    tab->targetY = 51.0f;
+                    tab->delay = 0;
+                } else if (sysPadCheckTrigger(1) || sysPadCheckTrigger(0x4000)) {
+                    sndPlaySe(0, 1);
+                    help = casHelpWork;
+                    help->state = 12;
+                    help->cursor = -1;
+                    casHelpAimTabs(help, 0);
+                }
+                break;
+            case 6:
+                if (!casHelpStepTabs(help)) {
+                    help->panelX = 480.0f;
+                    help->state = 7;
+                    help->panelTargetY = 83.0f;
+                    help->panelSpeed = 32.0f;
+                    help->page = 0;
+                    help->panelY = 83.0f;
+                    help->panelTargetX = 0.0f;
+                    help->panelDelay = 0;
+                }
+                break;
+            case 7: {
+                s32 moving = casHelpRaise(&help->panelPercent, 10, 100);
+                moving |= casHelpLower(&help->bgPercent, 2, 4);
+                moving |= casHelpStepPanel(help);
+                if (!moving) {
+                    help->state = 8;
+                }
+                break;
+            }
+            case 8:
+                if (sysPadCheckTrigger(0x100)) {
+                    if (casHelpWork->cursor > 0) {
+                        s32 cursor;
+                        sndPlaySe(0, 0);
+                        help = casHelpWork;
+                        help->state = 11;
+                        cursor = help->cursor;
+                        help->valueZ = 295.0f;
+                        help->arrowTimers = 1;
+                        help->updateIndex = cursor - 1;
+                        help->valueQ = -170.0f;
+                        help->valueR = 54.0f;
+                        help->valueS = 67.0f;
+                        help->slides = cursor;
+                        help->valueX = 67.0f;
+                        help->valueY = 54.0f;
+                    }
+                } else if (sysPadCheckTrigger(0x200)) {
+                    if (casHelpWork->cursor < casHelpWork->count - 1) {
+                        s32 cursor;
+                        sndPlaySe(0, 0);
+                        help = casHelpWork;
+                        help->state = 11;
+                        cursor = help->cursor;
+                        help->valueZ = -170.0f;
+                        help->flag = 1;
+                        help->updateIndex = cursor + 1;
+                        help->valueQ = 295.0f;
+                        help->valueR = 54.0f;
+                        help->valueS = 67.0f;
+                        help->slides = cursor;
+                        help->valueX = 67.0f;
+                        help->valueY = 54.0f;
+                    }
+                } else if (sysPadCheckTrigger(0x2000)) {
+                    help = casHelpWork;
+                    if (++help->page > help->pageCount - 1) {
+                        sndPlaySe(0, 1);
+                        help = casHelpWork;
+                        help->state = 9;
+                        help->page = help->pageCount - 1;
+                        help->panelTargetY = 83.0f;
+                        help->panelTargetX = 480.0f;
+                        help->panelDelay = 0;
+                        help->panelSpeed = 32.0f;
+                        help->panelX = 0.0f;
+                        help->panelY = 83.0f;
+                    } else {
+                        sndPlaySe(0, 3);
+                    }
+                } else if (sysPadCheckTrigger(0x4000)) {
+                    sndPlaySe(0, 1);
+                    help = casHelpWork;
+                    help->state = 9;
+                    help->panelTargetX = 480.0f;
+                    help->panelTargetY = 83.0f;
+                    help->panelSpeed = 32.0f;
+                    help->panelDelay = 0;
+                    help->panelX = 0.0f;
+                    help->panelY = 83.0f;
+                }
+                break;
+            case 9: {
+                s32 moving = casHelpLower(&help->panelPercent, 10, 0);
+                moving |= casHelpRaise(&help->bgPercent, 2, 15);
+                moving |= casHelpStepPanel(help);
+                if (!moving) {
+                    casHelpInitTable_t *tab;
+                    casHelpAimTabs(help, 1);
+                    tab = &help->initTable[help->cursor];
+                    tab->delay = 0;
+                    tab->speed = 8.0f;
+                    tab->targetX = 40.0f;
+                    tab->targetY = help->cursor * 25 + 51;
+                    help->state = 4;
+                }
+                break;
+            }
+            case 10:
+                if (!casHelpStepTabs(help)) {
+                    help->state = 5;
+                }
+                break;
+            case 11: {
+                s32 moving = 0;
+                f32 speed = casHelpUpdateValueB;
+                casHelpSlide_t *slide = help->slide;
+                for (i = 0; i < 2; i++, slide++) {
+                    f32 x = slide->x;
+                    f32 target = slide->targetX;
+                    if (x < target) {
+                        x += speed;
+                        slide->x = x;
+                        if (target <= x) {
+                            slide->x = target;
+                        }
+                        moving = 1;
+                    } else if (target < x) {
+                        x -= speed;
+                        slide->x = x;
+                        if (x <= target) {
+                            slide->x = target;
+                        }
+                        moving = 1;
+                    }
+                }
+                if (!moving) {
+                    s32 from = help->slides;
+                    s32 to = help->updateIndex;
+                    f32 y = from * 25 + 51;
+                    char **pages = help->init[to].count;
+                    casHelpInitTable_t *outgoing = &help->initTable[from];
+                    casHelpInitTable_t *incoming = &help->initTable[to];
+                    s32 count;
+
+                    outgoing->x = y;
+                    outgoing->posX = -255.0f;
+                    outgoing->targetX = -255.0f;
+                    outgoing->targetY = y;
+                    incoming->x = 51.0f;
+                    incoming->posX = 40.0f;
+                    incoming->targetX = 40.0f;
+                    incoming->targetY = 51.0f;
+                    help->cursor = to;
+                    count = casHelpPageCount(pages);
+                    help->state = 8;
+                    help->pageCount = count;
+                    help->page = 0;
+                }
+                break;
+            }
+            case 12: {
+                s32 moving = casHelpLower(&help->percent, 10, 0);
+                moving |= casHelpLower(&help->bgPercent, 2, 0);
+                moving |= casHelpLower(&help->openPercent, 10, 0);
+                moving |= casHelpStepTabs(help);
+                if (!moving) {
+                    running = 0;
+                    help->state = 0;
+                }
+                break;
+            }
+            }
+            help = casHelpWork;
+            for (i = 0; i != 2; i++) {
+                if (help->arrowTimer[i] != 0) {
+                    if (++help->arrowTimer[i] >= 4) {
+                        help->arrowTimer[i] = 0;
+                    }
+                }
+            }
+            casHelpDraw();
+            sysWaitFrame(0);
+            help = casHelpWork;
+        } while (running);
+    }
+    casHelpDraw();
+}
+#else
 INCLUDE_ASM(casHelpUpdate);
+#endif
+
 INCLUDE_ASM(casHelpUpdateNopProc);
 
 void casHelpUpdateNop(void)
