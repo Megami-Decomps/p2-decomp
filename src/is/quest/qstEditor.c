@@ -287,8 +287,6 @@ void qstPhaseListExitUpdate(void)
 
 INCLUDE_ASM(qstPhaseListResetPanels);
 
-#ifdef NON_MATCHING
-/* 2 of 29 words differ: gap closed; code matches, only the loop end reloc differs: qstPhaseListPanels+0x68 vs qstCursorFlash (same address, byte-equal after link) */
 s32 qstPhaseListUpdatePanels(void)
 {
     s32 moving = menuMoveUpdate(5, &qstPhaseListTitlePanel);
@@ -300,9 +298,6 @@ s32 qstPhaseListUpdatePanels(void)
     qstPhaseListPanelsMoving = moving;
     return moving;
 }
-#else
-INCLUDE_ASM(qstPhaseListUpdatePanels);
-#endif
 
 INCLUDE_ASM(qstPhaseListUpdateSlide);
 INCLUDE_ASM(qstPhaseListDrawPanels);
