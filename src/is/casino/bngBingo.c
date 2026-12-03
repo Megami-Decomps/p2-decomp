@@ -1517,7 +1517,7 @@ INCLUDE_DATA(lit_F235_08c12424);
 INCLUDE_DATA(lit_F240_08c12428);
 
 #ifdef NON_MATCHING
-/* Register allocation and render scheduling (1830 words differ; 1809/1852 words). */
+/* 1812 real diffs: saved-register allocation, branch layout, and sprite scheduling */
 drawCmd_t *bngDraw(void)
 {
     s32 canBet = 0;
@@ -1587,8 +1587,8 @@ drawCmd_t *bngDraw(void)
                 {casGetTexture(13), 40, 64, 40, 64},
                 {casGetTexture(13), 360, 128, 40, 64},
             };
-            const s32 quadX[4] = {187, 214, 239, 264};
-            const s32 pivotX[4] = {55, 28, 3, -22};
+            s32 quadX[4] = {187, 214, 239, 264};
+            s32 pivotX[4] = {55, 28, 3, -22};
             const bngEndTiles_t *banner = bngEndTiles;
             const bngEndTile_t *pos = banner->entries;
             f32 scale = ((s16)banner->scrollX + 720) / 360.0f;
@@ -1600,11 +1600,15 @@ drawCmd_t *bngDraw(void)
                 }
             } else {
                 const bngTileSprite_t *tile = tiles + 8;
+                f32 angleScale = 0.017444445f;
                 for (i = 0; i < 4; i++, pos += 2, tile++) {
                     s32 y = pos->y;
-                    j_drawCmdCreateQuad(tile->texture, 12, -1, quadX[i], y, tile->width, tile->height,
-                                        tile->u, tile->v, pivotX[i], y / 2, scale, scale,
-                                        (s16)banner->scrollX * 0.017444445f);
+                    s32 halfY = y / 2;
+                    s32 x = quadX[i];
+                    s32 pivot = pivotX[i];
+                    f32 angle = (s16)banner->scrollX * angleScale;
+                    j_drawCmdCreateQuad(tile->texture, 12, -1, x, y, tile->width, tile->height,
+                                        tile->u, tile->v, pivot, halfY, scale, scale, angle);
                 }
             }
         }
