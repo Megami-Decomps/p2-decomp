@@ -385,10 +385,8 @@ s32 mmpFadeWait(void)
     return 1;
 }
 
-s32 mmpRunBranchEvent(void)
+void mmpRunBranchEvent(void)
 {
-    s32 result;
-
     eflwRunBranchEvent();
     drawFadeOutBlack(16);
     do {
@@ -397,9 +395,7 @@ s32 mmpRunBranchEvent(void)
     } while (fileGetBnpBusy());
     do {
         sysWaitFrame(0);
-        result = drawFadeGetState();
-    } while (result);
-    return result;
+    } while (drawFadeGetState());
 }
 
 #ifdef NON_MATCHING

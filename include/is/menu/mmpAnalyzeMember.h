@@ -75,7 +75,7 @@ s32 mmpModeDistrictWinOpen(void);
 void mmpFadeSet(s32 a1);
 void mmpFadeInside(s32 a1, s32 a2, s32 a3);
 s32 mmpFadeWait(void);
-s32 mmpRunBranchEvent(void);
+void mmpRunBranchEvent(void);
 void mmpInitInventory(s32 keepOpts);
 void mmpRestoreLocation(void);
 s32 mmpLoadDungeon(void);
