@@ -88,7 +88,7 @@ refer to literals, strings and switch tables by their data symbols. A unit marke
 `config/<game>/unit_options.txt` takes all its sections from the C object instead: its stub also gets one
 `INCLUDE_DATA(item)` per data item; delete the lines of the items the compiler generates (string and
 float literals, switch tables). Compiler flags after the unit name (and `data`) replace the default
-`-O2 -G0 -mpreferred-stack-boundary=4 -fno-unit-at-a-time`.
+`-O2 -G0 -mpreferred-stack-boundary=4 -fno-unit-at-a-time -fgcse-after-reload`.
 
 `tools/bin/match` checks one function in well under a second, without ninja or a link:
 

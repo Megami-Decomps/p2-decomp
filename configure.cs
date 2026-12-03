@@ -551,7 +551,7 @@ static partial class Configure
 
     // C units and headers
 
-    const string Cflags = "-O2 -G0 -mpreferred-stack-boundary=4 -fno-unit-at-a-time";
+    const string Cflags = "-O2 -G0 -mpreferred-stack-boundary=4 -fno-unit-at-a-time -fgcse-after-reload";
     static readonly UnitOptions NoOptions = new(false, Cflags);
     // Sony as 2.14 knows only numbered GPRs.
     static readonly string[] GprNames =
