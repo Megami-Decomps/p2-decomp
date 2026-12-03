@@ -2424,7 +2424,271 @@ INCLUDE_ASM(btlCmdMenuDrawItemPanel);
 INCLUDE_DATA(btlCmdMenuDrawItemPanelEndB);
 INCLUDE_DATA(btlDrawChoicePanelInitB);
 
+#ifdef NON_MATCHING
+/* Different outline/overlay block layout, duplicated center draw, spills and instruction scheduling (574 vs 561 words) */
+void btlDrawChoicePanel(menuWin_t *win, s32 style, u32 layer, s32 x, s32 y,
+                        s32 width, s32 height, void *text, s32 textX, s32 textY,
+                        s32 opacity, s32 blinkStyle, s32 eventText)
+{
+    GuVertexCV16 capLeft[4];
+    GuVertexCV16 capRight[4];
+    GuVertexCV16 quad[4];
+    u32 textAlpha;
+    u32 fill;
+    u32 overlay;
+    u32 edge;
+    s32 selected;
+    s16 left;
+    s16 top;
+    s16 capX;
+    s16 panelWidth;
+    s16 panelHeight;
+    s16 x0;
+    s16 x1;
+    s16 bottom;
+    s16 edgeRight;
+    s16 lowerEdge;
+
+    if (style != 2 && style != 4) {
+        u32 fillAlpha = (u32)(opacity * 191 / 100) << 24;
+        s32 scaled = opacity * 255;
+        if (style == 3) {
+            fillAlpha = (u32)(scaled / 100) << 24;
+        }
+        fill = fillAlpha | btlCmdMenuDrawItemPanelBufB[style][0];
+        textAlpha = (u32)(scaled / 100) << 24;
+    } else {
+        s32 blink;
+        textAlpha = (u32)(opacity * 255 / 100) << 24;
+        fill = textAlpha | btlCmdMenuDrawItemPanelBufB[1][0];
+        if (blinkStyle != 0) {
+            blink = opacity * (((win->blink * 50 / 80) * 255) / 100) / 100;
+        } else {
+            blink = opacity * ((win->blink * 255 + 5100) / 100) / 100;
+        }
+        if (style == 2) {
+            if (win->pressAnimOn != 0) {
+                blink = win->pressAnim * 255 / 100;
+            }
+        }
+        overlay = ((u32)blink << 24) | btlCmdMenuDrawItemPanelBufB[style][1];
+    }
+    edge = (btlPanelFillColors[style * 2] & 0xFFFFFF) | textAlpha;
+
+    memcpy(capLeft, btlDrawChoicePanelInitB, sizeof(capLeft));
+    left = x;
+    top = y;
+    capLeft[3].x += left;
+    capLeft[0].x += left;
+    capLeft[0].y += top;
+    capLeft[1].x += left;
+    capLeft[1].y += top;
+    capLeft[2].x += left;
+    capLeft[2].y += top;
+    capLeft[3].y += top;
+    capLeft[0].color = fill;
+    capLeft[1].color = fill;
+    capLeft[2].color = fill;
+    capLeft[3].color = fill;
+    drawCmdCreatePolyG4(layer, capLeft);
+
+    selected = (style == 2) | (style == 4);
+    if (selected || style == 3) {
+        menuLineRec[0].x = capLeft[0].x;
+        menuLineRec[1].x = capLeft[1].x;
+        menuLineRec[1].y = capLeft[1].y;
+        menuLineRec[0].color = edge;
+        menuLineRec[0].y = capLeft[0].y + 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+        menuLineRec[0].color = edge;
+        menuLineRec[0].x = capLeft[2].x;
+        menuLineRec[0].y = capLeft[2].y - 1;
+        menuLineRec[1].x = capLeft[3].x;
+        menuLineRec[1].y = capLeft[3].y;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+        if (selected) {
+            capLeft[0].color = overlay;
+            capLeft[1].color = overlay;
+            capLeft[2].color = overlay;
+            capLeft[3].color = overlay;
+            drawCmdAllocLayer(layer - 3, capLeft);
+        }
+    }
+
+    memcpy(capRight, btlCmdMenuDrawItemPanelEndB, sizeof(capRight));
+    panelWidth = width;
+    capX = left + panelWidth;
+    capRight[2].y += top;
+    capRight[0].x = capX + capRight[0].x - 8;
+    capRight[0].y += top;
+    capRight[1].x = capX + capRight[1].x - 8;
+    capRight[1].y += top;
+    capRight[2].x = capX + capRight[2].x - 8;
+    capRight[3].x = capX + capRight[3].x - 8;
+    capRight[3].y += top;
+    capRight[0].color = fill;
+    capRight[1].color = fill;
+    capRight[2].color = fill;
+    capRight[3].color = fill;
+    drawCmdCreatePolyG4(layer, capRight);
+
+    if (selected || style == 3) {
+        goto drawRightEdges;
+    }
+drawPlainCenter:
+    {
+        s16 x0 = left + 8;
+        s16 x1 = panelWidth - 16 + x0;
+        s16 bottom = height + top;
+        quad[3].color = fill;
+        quad[2].y = bottom;
+        quad[3].x = x1;
+        quad[3].y = top;
+        quad[0].color = fill;
+        quad[1].color = fill;
+        quad[2].color = fill;
+        quad[0].x = x0;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = x0;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = x1;
+        quad[2].z = 0;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer, quad);
+    }
+
+drawText:
+    if (text != NULL) {
+        u32 textLayer = layer - 2;
+        u32 color = btlPanelTextColors[style] | textAlpha;
+        if (eventText != 0) {
+            fontDrawEventStr(text, x + textX, y + textY, 13, 14, textLayer, color, 0x1103, 255);
+        } else {
+            fontDrawMesStr(text, left + textX, top + textY, 14, 14, textLayer, color, -1, 255);
+        }
+    }
+    return;
+
+drawRightEdges:
+    {
+        menuLineRec[0].x = capRight[1].x;
+        menuLineRec[0].color = edge;
+        menuLineRec[0].y = capRight[1].y;
+        menuLineRec[1].x = capRight[0].x;
+        menuLineRec[1].y = capRight[0].y + 1;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+        menuLineRec[1].y = capRight[2].y - 1;
+        menuLineRec[0].x = capRight[3].x;
+        menuLineRec[0].color = edge;
+        menuLineRec[0].y = capRight[3].y;
+        menuLineRec[1].x = capRight[2].x;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+        if (selected) {
+            goto drawRightOverlay;
+        }
+        if (style != 3) {
+            goto drawPlainCenter;
+        }
+    }
+
+drawCenter:
+    {
+        x0 = left + 8;
+        panelHeight = height;
+        bottom = panelHeight + top;
+        x1 = panelWidth - 16 + x0;
+        quad[3].color = fill;
+        quad[0].color = fill;
+        quad[1].color = fill;
+        quad[2].color = fill;
+        quad[0].x = x0;
+        quad[0].y = bottom;
+        quad[0].z = 0;
+        quad[1].x = x0;
+        quad[1].y = top;
+        quad[1].z = 0;
+        quad[2].x = x1;
+        quad[2].y = bottom;
+        quad[2].z = 0;
+        quad[3].x = x1;
+        quad[3].y = top;
+        quad[3].z = 0;
+        drawCmdCreatePolyG4(layer, quad);
+        if (selected) {
+            goto drawCenterOverlay;
+        }
+    }
+
+drawCenterEdges:
+    {
+        edgeRight = capX - 8;
+        menuLineRec[0].color = edge;
+        menuLineRec[1].y = top;
+        menuLineRec[0].x = x0;
+        menuLineRec[0].y = top;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].x = edgeRight;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+        lowerEdge = top + panelHeight - 1;
+        menuLineRec[0].color = edge;
+        menuLineRec[0].x = x0;
+        menuLineRec[1].color = edge;
+        menuLineRec[1].x = edgeRight;
+        menuLineRec[1].y = lowerEdge;
+        menuLineRec[0].y = lowerEdge;
+        menuLineRec[0].z = 0;
+        menuLineRec[1].z = 0;
+        drawCmdCreateLineG2(layer, menuLineRec);
+    }
+    goto drawText;
+
+drawRightOverlay:
+    capRight[0].color = overlay;
+    capRight[1].color = overlay;
+    capRight[2].color = overlay;
+    capRight[3].color = overlay;
+    drawCmdAllocLayer(layer - 3, capRight);
+    goto drawCenter;
+
+drawCenterOverlay:
+    quad[3].color = overlay;
+    quad[2].y = bottom;
+    quad[3].x = x1;
+    quad[0].color = overlay;
+    quad[1].color = overlay;
+    quad[2].color = overlay;
+    quad[0].x = x0;
+    quad[0].y = bottom;
+    quad[0].z = 0;
+    quad[1].x = x0;
+    quad[1].y = top;
+    quad[1].z = 0;
+    quad[2].x = x1;
+    quad[2].z = 0;
+    quad[3].y = top;
+    quad[3].z = 0;
+    drawCmdAllocLayer(layer - 3, quad);
+    goto drawCenterEdges;
+}
+#else
 INCLUDE_ASM(btlDrawChoicePanel);
+#endif
 
 #ifdef NON_MATCHING
 /* 173 of 178 words differ: retest */
