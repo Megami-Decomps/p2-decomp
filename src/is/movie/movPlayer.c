@@ -1070,7 +1070,7 @@ INCLUDE_ASM(movThreadDisplay);
 #endif
 
 #ifdef NON_MATCHING
-/* 61 of 84 words differ: nonmatch 61: retail puts the shared epilogue right after the capacity test (bne into body, early exits jump back, 84 words); nested ifs and flat early returns both put it at the end (92 words). movStreamPair_t/movThreadArgs_t proto fix recorded */
+/* 8 real diffs: s1/s2 swapped for the stream and queue arguments */
 SceInt32 _nsMpegAudioDecode(SceMpeg *mpeg, movStreamPair_t *streams, movThreadArgs_t *args, SceInt32 init)
 {
     SceInt32 ret;
@@ -1080,7 +1080,7 @@ SceInt32 _nsMpegAudioDecode(SceMpeg *mpeg, movStreamPair_t *streams, movThreadAr
     s32 unk;
 
     ret = 1;
-    if (args->sound->capacity != args->sound->count) {
+    if (__builtin_expect(args->sound->capacity != args->sound->count, 0)) {
         ret = sceMpegGetAtracAu(mpeg, streams->atrac, streams->atracAu, &unk);
         if (ret == 0) {
             sound = args->sound;
