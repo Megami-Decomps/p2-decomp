@@ -7,6 +7,7 @@ the shape, and a function that shows it.
 | mnemonic | shape | example |
 |-|-|-|
 | seh | An s16 parameter is sign extended (seh) in the function that takes it. A pass-through wrapper whose asm has no seh takes s32. | btlShowMesWaitCb |
+| seh after lhu in dispatch | A `switch ((s16)member)` on a shared `u16` field emitted the retail `seh` before the first case tests; switching on the member as unsigned gave `andi 0xffff` instead. | bjDrawBetPanel |
 | sll, addu | Offset table: `(T *)((char *)tbl + tbl[i])`; adding to a `T *` other than char scales the offset (extra sll). | btlGetBossMes |
 | lw off(reg) | `tbl[id + k]`: the constant index folds into the load offset (k = offset / 4, negative allowed). | btlGetMenuMes |
 | lui, addiu %lo(lit_Jtbl*) | A switch jump table is C-generated .rodata: only a `data` unit (config/is/unit_options.txt) can match it. | |

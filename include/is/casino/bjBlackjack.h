@@ -39,7 +39,15 @@ s32 bjStartRound(void);
 s32 bjUpdateDeal(void);
 void bjApplyAction(s32 a1, bjPlayerB_t *a2);
 s32 bjUpdateActionInput(void);
-extern const s32 bjBetPanelTable;
+typedef struct {
+    u32 backdrop;
+    u32 top;
+    u32 bottom;
+    u32 texture;
+    u32 edges[2][2];
+} bjBetPanelColors_t;
+
+extern const bjBetPanelColors_t bjBetPanelTable;
 extern bjStateFn bjStateTable[14];
 extern s32 (*bjUpdateTable[2])();
 extern bjSplitStepFn bjSplitStepTable[2];

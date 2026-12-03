@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -16,6 +17,7 @@ typedef struct bjDrawTile_tag {
     s32 texture;
     s32 u, v, w, h;
 } bjDrawTile_t;
+
 static inline void bjDrawTile(const bjDrawTile_t *tile, s32 color, f32 x, f32 y)
 {
     drawCmdCreateSprite(tile->texture, 19, color, tile->u, tile->v, tile->w, tile->h, x, y);
@@ -31,7 +33,310 @@ INCLUDE_ASM(bjDrawHandLabel);
 INCLUDE_ASM(casDrawBetBox);
 INCLUDE_ASM(bjGetCpuAction);
 INCLUDE_ASM(bjCheckStandSoft18);
+
+#ifdef NON_MATCHING
+/* Float and local initializer pools in non-data unit, stack frame and scheduling (1113 words differ) */
+void bjDrawBetPanel(s32 unused)
+{
+    bjResultPanel_t *result = bjResultPanel;
+    s32 total = *bjBetTotal;
+    bjBetPanelAnim_t *anim = bjBetPanelAnim;
+    bjPanelScroll_t *scroll = bjPanelScroll;
+    s32 slide;
+    bjBetEntries_t *entry;
+    s32 i;
+    s32 panelX;
+    s32 headerTexture;
+    s32 glyph0;
+    s32 glyph1;
+    s32 glyph2;
+    s32 title0;
+    s32 title1;
+    s32 title2;
+    bjBetPanelColors_t colors;
+    s16 edge0;
+    s16 edge1;
+    f32 glyphX;
+    f32 titleX;
+
+    if ((s16)result->id != 0) {
+        return;
+    }
+    switch ((s16)anim->state) {
+    case 0: {
+        s32 speed = anim->speed - 0x8000;
+        s16 scrollPos = scroll->pos + 16;
+        slide = anim->slide - speed;
+        anim->speed = speed;
+        anim->slide = slide;
+        scroll->pos = scrollPos;
+        if (scrollPos > 61) {
+            scroll->pos = 61;
+        }
+        if (speed <= 0) {
+            anim->state = 2;
+        }
+        break;
+    }
+    case 1: {
+        s32 speed = anim->speed + 0x8000;
+        slide = anim->slide + speed;
+        anim->speed = speed;
+        anim->slide = slide;
+        if (slide >= 0x1180000) {
+            anim->id = 0;
+        }
+        break;
+    }
+    default:
+        slide = anim->slide;
+        break;
+    }
+    if (anim->state == 2) {
+        anim->data += bjStepSize;
+    } else {
+        anim->data = 0;
+    }
+    entry = bjBetEntries;
+    for (i = 0; i < bjMemberCount; i++, entry++) {
+        s16 frames = entry->moveFrames;
+        if (frames > 0) {
+            s16 distance = entry->betPanelCount + entry->moveDist;
+            entry->moveFrames = frames - 1;
+            entry->betPanelCount = distance;
+            if (distance >= 8) {
+                s32 step = distance >> 3;
+                if (!step) {
+                    step = 1;
+                }
+                entry->betPanelCount -= step * 8;
+                entry->y += step * entry->moveDir;
+            }
+        }
+    }
+
+    casDrawBanner(2, 240, 60 - (slide >> 16));
+    panelX = bjBetPanelX[0];
+    switch (bjState) {
+    case 0:
+        panelX -= 8;
+        bjBetPanelX[0] = panelX;
+        if (panelX < 336) {
+            panelX = 336;
+            bjBetPanelX[0] = 336;
+        }
+        break;
+    case 2:
+    case 13:
+        break;
+    default:
+        if (panelX < 480) {
+            panelX += 8;
+            bjBetPanelX[0] = panelX;
+        }
+        break;
+    }
+    headerTexture = casGetTexture(11);
+    glyph0 = casGetTexture(6);
+    glyph1 = casGetTexture(6);
+    glyph2 = casGetTexture(6);
+    title0 = casGetTexture(1);
+    title1 = casGetTexture(1);
+    title2 = casGetTexture(1);
+
+    colors = bjBetPanelTable;
+    menuDrawRect(17, panelX + 6, 172, 124, 68, colors.backdrop, colors.backdrop, colors.backdrop, colors.backdrop);
+    menuDrawRect(17, panelX + 6, 172, 124, 68, colors.top, colors.top, colors.bottom, colors.bottom);
+    drawCmdCreateSprite(headerTexture, 17, colors.texture, 128.0f, 8.0f, 136.0f, 8.0f, panelX, 166.0f);
+    drawFreeAllPicturesProcB(headerTexture, 17, colors.texture, 1,
+                             panelX, 236.0f, 136.0f, 8.0f, 128.0f, 8.0f);
+    edge0 = panelX;
+    edge1 = panelX + 4;
+    for (i = 0; i != 2; i++) {
+        u32 outer = colors.edges[0][i];
+        u32 inner;
+        menuDrawLine(17, edge0, 174, edge0, 238, outer, outer);
+        menuDrawLine(17, edge0 + 1, 174, edge0 + 1, 238, outer, outer);
+        inner = colors.edges[1][i];
+        menuDrawLine(17, edge1, 174, edge1, 238, inner, inner);
+        menuDrawLine(17, edge1 + 1, 174, edge1 + 1, 238, inner, inner);
+        edge0 += 134;
+        edge1 += 126;
+    }
+    glyphX = panelX + 6;
+    drawCmdCreateSprite(glyph0, 17, colors.texture, 48.0f, 0.0f, 24.0f, 24.0f, glyphX, 173.0f);
+    drawCmdCreateSprite(glyph1, 17, colors.texture, 0.0f, 0.0f, 24.0f, 24.0f, glyphX, 194.0f);
+    drawCmdCreateSprite(glyph2, 17, colors.texture, 72.0f, 0.0f, 24.0f, 24.0f, glyphX, 215.0f);
+    titleX = panelX + 29;
+    drawCmdCreateSprite(title0, 17, colors.texture, 0.0f, 32.0f, 96.0f, 16.0f, titleX, 177.0f);
+    drawCmdCreateSprite(title1, 17, colors.texture, 96.0f, 32.0f, 88.0f, 16.0f, titleX, 198.0f);
+    drawCmdCreateSprite(title2, 17, colors.texture, 120.0f, 16.0f, 72.0f, 16.0f, titleX, 219.0f);
+
+    if (scroll->flag) {
+        s16 pos = scroll->pos;
+        s16 tableX = pos + 3;
+        s32 numberX = pos + 194;
+        bjBetCursor_t *cursor;
+        u8 input;
+        f32 titleY = 108.0f;
+
+        for (i = 0; i != 129; i++) {
+            u32 stripe = i & 1 ? 0xFF101010 : 0xFF212121;
+            menuDrawLine(17, tableX, i + 121, pos + 269, i + 121, stripe, stripe);
+        }
+        menuDrawRect(17, pos + 181, 122, 26, 129, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+        menuDrawRect(17, tableX, 109, 265, 11, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+        drawCmdCreateSprite(casGetTexture(10), 17, -1, 0.0f, 160.0f, 272.0f, 144.0f, pos, titleY);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, 216.0f, 32.0f, 24.0f, 16.0f, pos + 11, titleY);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, 184.0f, 32.0f, 32.0f, 16.0f, pos + 82, titleY);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, 216.0f, 48.0f, 24.0f, 16.0f, pos + 182, titleY);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, 192.0f, 16.0f, 32.0f, 16.0f, pos + 220, titleY);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, 80.0f, 64.0f, 48.0f, 16.0f, pos + 116, 232.0f);
+        casDrawNumber(total, numberX, 233);
+
+        cursor = bjBetCursor;
+        input = cursor->betBetInputFlag;
+        if (input != 2) {
+            if (input == 1 || (s16)bjBetEntries[cursor->betEntriesIndex].moveFrames > 0) {
+                s16 bounds[2][2] = {{51, 127}, {204, 255}};
+                u32 arrowColor = ((u32)cursor->arrowAlpha << 24) | 0xFFFFFF;
+                u32 cursorColor = ((u32)(u8)cursor->cursorAlpha << 24) | 0xFFFFFF;
+                s16 rowY = 0;
+
+                if (input == 1) {
+                    s16 srcY = cursor->swapSrcY;
+                    rowY = bjBetEntries[(srcY - 130) / 16].y + 123;
+                } else {
+                    bjBetEntries_t *selected = &bjBetEntries[cursor->betEntriesIndex];
+                    if ((s16)selected->moveFrames > 0) {
+                        rowY = selected->y + 123;
+                    }
+                }
+                for (i = 0; i != 2; i++) {
+                    s16 value = cursor->pulseAlpha[i] + (cursor->pulseUp[i] ? 5 : -5);
+                    cursor->pulseAlpha[i] = value;
+                    if (value <= bounds[i][0]) {
+                        cursor->pulseUp[i] = 1;
+                    } else if (value >= bounds[i][1]) {
+                        cursor->pulseUp[i] = 0;
+                    }
+                }
+                drawCmdCreateSprite(bjTextures[10], 17, cursorColor, 0.0f, 0.0f, 259.0f, 22.0f, 66.0f, rowY);
+                drawCmdCreateSprite(bjTextures[9], 17, cursorColor, 0.0f, 0.0f, 259.0f, 22.0f, 66.0f,
+                                    cursor->betEntriesIndex * 21 + 123);
+                drawCmdCreateSprite(casGetTexture(5), 16, arrowColor, 0.0f, 32.0f, 160.0f, 32.0f, 85.0f,
+                                    cursor->betEntriesIndex * 21 + 118);
+            } else {
+                s16 selectX = bjPanelScroll->pos;
+                drawCmdCreateSprite(bjTexturesWork, 17, -1, 0.0f, 0.0f, 259.0f, 22.0f, selectX + 5,
+                                    cursor->betEntriesIndex * 21 + 123);
+                switch (cursor->count) {
+                case 0:
+                    drawCmdCreateSprite(casGetTexture(5), 16, -1, 0.0f, 32.0f, 160.0f, 32.0f, selectX + 24,
+                                        cursor->betEntriesIndex * 21 + 118);
+                    break;
+                case 1:
+                    drawCmdCreateSprite(casGetTexture(5), 16, -1, 160.0f, 32.0f, 40.0f, 32.0f, selectX + 174,
+                                        cursor->betEntriesIndex * 21 + 118);
+                    break;
+                case 2:
+                    drawCmdCreateSprite(casGetTexture(5), 16, -1, 200.0f, 32.0f, 64.0f, 32.0f, selectX + 205,
+                                        cursor->betEntriesIndex * 21 + 118);
+                    break;
+                }
+            }
+        }
+
+        entry = bjBetEntries;
+        for (i = 0; i < bjMemberCount; i++, entry++) {
+            s16 y = entry->y;
+            s16 bet = entry->bet;
+            s16 row = y + 108;
+            s16 frameY = y + 127;
+            s16 frameX = pos + 37;
+            u8 hasBet = bet;
+            u32 border = hasBet ? 0xCCAEAEAE : 0xFF000000;
+            casDrawNumber(bet, numberX, row + 19);
+            menuDrawRect(17, frameX, frameY, 55, 15, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+            menuDrawFrame(17, frameX, frameY, 54, 14, border);
+            drawCmdCreateSprite(bjTextures[bjFaceTextureIndex[entry->faceTextureIndexIndex]], 17,
+                                hasBet ? -1 : 0xCC000000, 0.0f, 0.0f, 50.0f, 16.0f, pos + 40, row + 18);
+        }
+        entry = bjBetEntries;
+        for (i = 0; i < bjMemberCount; i++, entry++) {
+            s16 row = entry->y + 108;
+            s16 width;
+            s16 opacity;
+            s32 panelLeft;
+            f32 panelWidth;
+            f32 lineY;
+            u8 manual = entry->manual;
+
+            entry->panelX += manual ? 4 : -4;
+            if (!manual) {
+                if ((s16)entry->panelX < 0) {
+                    entry->panelX = 0;
+                }
+                opacity = entry->nameAlpha;
+                if ((s16)entry->panelX < 43) {
+                    opacity += 4;
+                    entry->nameAlpha = opacity;
+                    if (opacity > 33) {
+                        opacity = 33;
+                        entry->nameAlpha = opacity;
+                    }
+                }
+            } else {
+                if ((s16)entry->panelX > 52) {
+                    entry->panelX = 52;
+                }
+                opacity = entry->nameAlpha;
+                if ((s16)entry->panelX >= 10) {
+                    opacity -= 4;
+                    entry->nameAlpha = opacity;
+                    if (opacity < 0) {
+                        opacity = 0;
+                        entry->nameAlpha = 0;
+                    }
+                }
+            }
+            width = entry->panelX;
+            panelLeft = pos - width;
+            panelWidth = width;
+            lineY = row + 21;
+            drawCmdCreateSprite(bjTextures[8], 17, 0xFFE88800, 0.0f, 0.0f, panelWidth, 11.0f, panelLeft + 265, lineY);
+            drawCmdCreateSprite(bjTextures[8], 17, 0xFF006DE8, panelWidth, 0.0f, 52 - width, 11.0f, pos + 213, lineY);
+            if (width > 48) {
+                panelWidth = 48.0f;
+                panelLeft = pos - 48;
+            }
+            lineY = row + 22;
+            drawCmdCreateSprite(bjTextures[12], 17, -1, 0.0f, 0.0f, panelWidth, 10.0f, panelLeft + 263, lineY);
+            drawCmdCreateSprite(bjTextures[13], 17, -1, 33 - opacity, 0.0f, opacity, 10.0f,
+                                pos - (width > 10 ? 10 : width) + 223, lineY);
+        }
+        entry = bjBetEntries;
+        for (i = 0; i < bjMemberCount; i++, entry++) {
+            u32 nameColor = -1;
+            u32 border = 0xFFAEAEAE;
+            s16 y = entry->y;
+            s16 frameY = y + 125;
+            s16 nameRow = y + 108;
+            if ((s16)entry->bet == 0) {
+                border = 0xFF464646;
+                nameColor = 0xFF323232;
+            }
+            menuDrawRect(17, pos + 94, frameY, 80, 18, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            menuDrawFrame(17, pos + 94, frameY, 79, 17, border);
+            drawCmdCreateSprite(casGetTexture(1), 17, -1, i * 16, 64.0f, 16.0f, 16.0f, pos + 13, nameRow + 17);
+            fontDrawStrCenter(menuGetCharName(entry->charId), pos + 134, y + 126, 14, 14, 17, nameColor, -1, 10);
+        }
+    }
+}
+#else
 INCLUDE_ASM(bjDrawBetPanel);
+#endif
+
 INCLUDE_ASM(bjInitBets);
 
 #ifdef NON_MATCHING

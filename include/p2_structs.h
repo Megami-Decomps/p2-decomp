@@ -11365,11 +11365,21 @@ typedef struct bjBetCursor_tag {
     u8 betInputValueC;  /* 6 */
     u8 betInputIndex;  /* 2 */
     u8 pad_10[0x8];
-    u8 betPanelFlag;  /* 44 */
-    u8 arrowPulseUp;  /* 2 */
-    u16 cursorAlpha;  /* 8 */
-    u8 arrowAlpha;  /* 4 */
-    u8 betInputValueEUnused[0x3];
+    union {
+        struct {
+            u8 betPanelFlag;  /* 44 */
+            u8 arrowPulseUp;  /* 2 */
+        };
+        u8 pulseUp[2];
+    };
+    union {
+        struct {
+            u16 cursorAlpha;  /* 8 */
+            u8 arrowAlpha;  /* 4 */
+            u8 betInputValueEUnused[0x3];
+        };
+        s16 pulseAlpha[2];
+    };
 } bjBetCursor_t;  /* 0x20 */
 
 typedef struct btlTextSetupTableWork_tag {
