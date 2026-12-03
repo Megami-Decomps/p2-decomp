@@ -537,8 +537,6 @@ INCLUDE_ASM(qstTriggerMapUpdateProc);
 INCLUDE_ASM(qstPictureWaitConfirm);
 INCLUDE_ASM(qstWaitWarp);
 
-#ifdef NON_MATCHING
-/* 2 of 60 words differ: nonmatch 2: init block written twice (shown==0 / else x<0) gives retail's duplicated block; 2nd copy swaps sw [0][2] and sw shown. Tried ||, goto, reordered stores (worse) */
 void menuShowPlaceName(void)
 {
     if (menuPlaceNameShown.shown == 0) {
@@ -555,10 +553,10 @@ void menuShowPlaceName(void)
         fldTimerStartMove(3);
     } else if (menuPlaceNameShown.x < 0) {
         menuBgWork.menuWinMode = 2;
-        menuPlaceNameShown.shown = 1;
         menuWinModes.mode = 1;
         menuWinModes.offsetX = 0;
         menuWinModes.offsetY = 0;
+        menuPlaceNameShown.shown = 1;
         menuPlaceNameShown.value = 0;
         menuPlaceNameShown.valueB = 0;
         if (menuPlaceNameShown.debugWarpFlag == 0 && menuPlaceNameShown.x < -299) {
@@ -571,9 +569,6 @@ void menuShowPlaceName(void)
     }
     fldTimerTick();
 }
-#else
-INCLUDE_ASM(menuShowPlaceName);
-#endif
 
 INCLUDE_ASM(menuWinMapRestore);
 INCLUDE_ASM(menuWinUpdateMap);
