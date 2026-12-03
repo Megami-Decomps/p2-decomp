@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| duplicated count check before the next encoded character | Let the full-line control code update and test the count before jumping directly to the next character fetch. A shared `advance` label for every control code removed the separate full-line count-and-fetch edge. | fontDrawMesStr |
 | grouped `addu` and `sh` (vector offset) | Add the origin to each component in a local before writing the whole result. Separating the additions from the member assignments changed which narrow load/add/store chains the scheduler placed first. | efcMagnaUpdateShard |
 | mult/mfhi after both clamp branches | Clamp the percentage first, then multiply by the scale after the join. GCC folded the multiplication into the saturated constants but kept the division after the join; assigning the already-multiplied constants in C made it fold the division into those arms too. | fldSpriteDrawAll |
 | coordinate spills across panel and digit draws | Put the panel quad in an inline helper taking word-sized snapshots of the narrowed coordinates. Halfword coordinate locals made GCC hold different coordinates in saved registers and spill the border color; taking word snapshots and passing them to the helper recovered the retail spill slots. | menuDrawPlayTime |

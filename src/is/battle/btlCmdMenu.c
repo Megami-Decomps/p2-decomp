@@ -241,15 +241,15 @@ INCLUDE_ASM(fontDrawStrRight);
 #endif
 
 #ifdef NON_MATCHING
-/* 268 real diffs: restored substitution dispatch and glyph advances; loop layout and literal relocations still differ */
+/* 270 positional diffs including literal/table references; register allocation and block layout remain */
 s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
 {
     drawCmdCreateSpriteRecWork_t rec;
-    s32 y = a3;
-    s16 glyphAdvance = a4;
+    s32 y = a4;
+    s16 glyphAdvance = a3;
     s16 x;
     s16 raw;
-    s16 c;
+    s32 c;
     s16 term = a8;
     s32 count;
     s32 halfLine;
@@ -271,7 +271,10 @@ s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16
         if (c == -253) {
             y = (s16)(y + a5);
             x = a2;
-            goto advance;
+            if (++count == a9) {
+                return count;
+            }
+            goto readNext;
         }
         if (c == -252) {
             x = a2;
@@ -383,6 +386,7 @@ advance:
         if (count == a9) {
             break;
         }
+readNext:
         raw = a1[2] * 256 + (u8)a1[3];
         if (term == raw) {
             break;
