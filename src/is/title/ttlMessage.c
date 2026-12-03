@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -9,6 +11,7 @@
 #include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -2325,563 +2328,120 @@ updateAnimation:
 INCLUDE_ASM(ttlMessageUpdateInput);
 #endif
 
+static inline __attribute__((always_inline)) void ttlMessageWrapText(const u8 *snapshot, s32 width, s32 appendEndCommands)
+{
+    const u8 *glyph = snapshot;
+    s32 read = 0;
+    s32 written = 0;
+
+    do {
+        u8 lead = glyph[0];
+        if (lead == 0xFF && glyph[1] == 0xFF) {
+            if (appendEndCommands) {
+                if (read != 0) {
+                    ttlMessageWork.text[written * 2] = 0xFF;
+                    ttlMessageWork.text[written * 2 + 1] = 0xFD;
+                    ttlMessageWork.text[(written + 1) * 2] = 0xFF;
+                    ttlMessageWork.text[(written + 1) * 2 + 1] = 0xFE;
+                    written += 2;
+                }
+                ttlMessageWork.text[written * 2] = snapshot[read * 2];
+            } else {
+                ttlMessageWork.text[written * 2] = 0xFF;
+            }
+            ttlMessageWork.text[written * 2 + 1] = snapshot[read * 2 + 1];
+            break;
+        }
+        if (read == (read / width) * width) {
+            if (read != 0) {
+                s32 insert = written * 2;
+                u8 *end = &ttlMessageWork.text[insert];
+                /* Trim trailing full-width spaces before writing the line break. */
+                if (end[-2] == 0x81) {
+                    if (end[-1] == 0x40) {
+                        do {
+                            end -= 2;
+                            written--;
+                            insert -= 2;
+                        } while (end[-2] == 0x81 && end[-1] == 0x40);
+                        end = &ttlMessageWork.text[insert];
+                    }
+                }
+                *end = 0xFF;
+                written++;
+                ttlMessageWork.text[insert + 1] = 3;
+                ttlMessageWork.text[written * 2] = glyph[0];
+                ttlMessageWork.text[written * 2 + 1] = glyph[1];
+                goto nextGlyph;
+            }
+        }
+        ttlMessageWork.text[written * 2] = lead;
+        ttlMessageWork.text[written * 2 + 1] = glyph[1];
+nextGlyph:
+        ++read;
+        ++written;
+        glyph += 2;
+    } while (read != 128);
+}
+
 #ifdef NON_MATCHING
-/* 635 of 606 words differ: nonmatch 642 of 606 words (26 reg-only), frame 304 vs retail 288; compiles from Hex-Rays gotos against exported ttlMessageWork_t, untuned (over 150 words, more than 30% off) */
+/* copy-loop unrolling, text-wrap scheduling and register allocation (602 words differ; size 581 vs 606) */
 void ttlMessageEnd(void)
 {
-  menuStaffCreditWork_t *v0;
-  s32 v1;
-  s32 v2;
-  s32 v3;
-  s32 v4;
-  s32 v5;
-  s32 v6;
-  u32 *text;
-  u32 *v8;
-  u32 *v9;
-  u32 v10;
-  u32 v11;
-  u32 v12;
-  s32 v13;
-  u32 *v14;
-  u32 v15;
-  u32 i;
-  u32 *TextBuf;
-  u32 *v18;
-  u32 *v19;
-  u32 v20;
-  u32 v21;
-  u32 v22;
-  s32 v23;
-  s32 v24;
-  u8 *v25;
-  s32 v26;
-  u8 *v27;
-  u8 *v28;
-  s32 v29;
-  s32 v30;
-  u32 v31;
-  u32 v32;
-  u32 v33;
-  u32 *v34;
-  u32 *v35;
-  u32 v36;
-  u32 v37;
-  u32 v38;
-  s32 v39;
-  s32 v40;
-  u32 *v41;
-  u32 *v42;
-  u32 v43;
-  u32 v44;
-  u32 v45;
-  s32 v46;
-  s32 v47;
-  u8 *v48;
-  s32 v49;
-  u8 *v50;
-  u8 *v51;
-  s32 v52;
-  s32 v53;
-  u32 v54;
-  u32 v55;
-  u32 v56;
-  s32 v57;
-  u8 *v58;
-  s32 v59;
-  u8 *v60;
-  s32 v61;
-  u32 *v62;
-  u32 *v63;
-  u32 *v64;
-  u32 v65;
-  u32 v66;
-  u32 v67;
-  s32 v68;
-  s32 v69;
-  u8 *v70;
-  s32 v71;
-  u8 *v72;
-  u8 *v73;
-  s32 v74;
-  s32 v75;
-  u32 v76;
-  u32 v77;
-  u32 v78;
-  u32 *v79;
-  u32 *v80;
-  u32 v81;
-  u32 v82;
-  u32 v83;
-  u32 v84;
-  u32 v85;
-  u32 v86;
-  s32 v87;
-  u8 *v88;
-  s32 v89;
-  u8 *v90;
-  s32 v91;
-  s32 v92;
-  s32 v93;
-  s32 v94;
-  u8 *v95;
-  s32 v96;
-  u8 *v97;
-  s32 v98;
-  u8 v99[256];
+    u8 snapshot[256] __attribute__((aligned(4)));
 
-  if ( !ttlMessageWork.cursorIdx )
-  {
-    ttlMessageWork.field_2c = 1;
-    ttlMessageWork.field_3c = 1;
-  }
-  while ( menuUpdateBarMoves() )
-    sysWaitFrame(0);
-  ttlMessageUpdateInput();
-  while ( ttlMessageWork.state != 1 )
-  {
-    sysWaitFrame(0);
+    if (ttlMessageWork.cursorIdx == 0) {
+        ttlMessageWork.field_3c = 1;
+        ttlMessageWork.field_2c = 1;
+    }
+    while (menuUpdateBarMoves()) {
+        sysWaitFrame(0);
+    }
     ttlMessageUpdateInput();
-  }
-  drawFadeOutBlack(16);
-  drawFadeWait();
-  if ( !ttlDoneFlag )
-    goto LABEL_8;
-  text = (u32 *)ttlMessageWork.text;
-  v8 = (u32 *)v99;
-  v9 = (u32 *)(ttlMessageWork.text + 256);
-  if ( ((s32)ttlMessageWork.text & 3) != 0 )
-  {
-    do
-    {
-      v31 = text[1];
-      v32 = text[2];
-      v33 = text[3];
-      *v8 = *text;
-      v34 = text + 4;
-      v8[1] = v31;
-      v35 = v8 + 4;
-      *(v35 - 2) = v32;
-      *(v35 - 1) = v33;
-      if ( v34 == v9 )
-        break;
-      v36 = v34[1];
-      v37 = v34[2];
-      v38 = v34[3];
-      *v35 = *v34;
-      text = v34 + 4;
-      v35[1] = v36;
-      v8 = v35 + 4;
-      *(v8 - 2) = v37;
-      *(v8 - 1) = v38;
+    while (ttlMessageWork.state != 1) {
+        sysWaitFrame(0);
+        ttlMessageUpdateInput();
     }
-    while ( text != v9 );
-  }
-  else
-  {
-    do
-    {
-      v10 = text[1];
-      v11 = text[2];
-      v12 = text[3];
-      *v8 = *text;
-      text += 4;
-      v8 += 4;
-      *(v8 - 3) = v10;
-      *(v8 - 2) = v11;
-      *(v8 - 1) = v12;
-    }
-    while ( text != v9 );
-  }
-  if ( (u16)ttlMessageWork.cursorIdx >= 0xDu )
-  {
-    ttlDoneFlag = 0;
-    goto LABEL_8;
-  }
-  v13 = 1 << ttlMessageWork.cursorIdx;
-  if ( ((1 << ttlMessageWork.cursorIdx) & 0xC0) != 0 )
-  {
-    v14 = (u32 *)ttlMessageWork.text;
-    v41 = (u32 *)v99;
-    v42 = (u32 *)(ttlMessageWork.text + 256);
-    if ( ((s32)ttlMessageWork.text & 3) != 0 )
-    {
-      do
-      {
-        v54 = v14[1];
-        v55 = v14[2];
-        v56 = v14[3];
-        *v41 = *v14;
-        v14 += 4;
-        v41[1] = v54;
-        v41 += 4;
-        *(v41 - 2) = v55;
-        *(v41 - 1) = v56;
-      }
-      while ( v14 != v42 );
-      v46 = 0;
-    }
-    else
-    {
-      do
-      {
-        v43 = v14[1];
-        v44 = v14[2];
-        v45 = v14[3];
-        *v41 = *v14;
-        v14 += 4;
-        v41 += 4;
-        *(v41 - 3) = v43;
-        *(v41 - 2) = v44;
-        *(v41 - 1) = v45;
-      }
-      while ( v14 != v42 );
-      v46 = 0;
-    }
-    v47 = 0;
-    v48 = v99;
-    v49 = 1;
-    while ( 1 )
-    {
-      v53 = *v48;
-      if ( v53 == 255 && v48[1] == 255 )
-      {
-        ttlMessageWork.text[2 * v47] = -1;
-        ttlMessageWork.text[2 * v47 + 1] = v99[v49];
+    drawFadeOutBlack(16);
+    drawFadeWait();
+
+    if (ttlDoneFlag) {
+        u16 index;
+
+        memcpy(snapshot, ttlMessageWork.text, sizeof(snapshot));
+        index = ttlMessageWork.cursorIdx;
+        if (index < 13) {
+            u32 mask = 1u << index;
+            if (mask & 0xC0) {
+                memcpy(snapshot, ttlMessageWork.text, sizeof(snapshot));
+                ttlMessageWrapText(snapshot, 20, 0);
+            } else if (mask & 0x600) {
+                s32 savedIndex = ttlBufTimer;
+                u32 i;
+                for (i = 0; i != 8; i++) {
+                    ttlMessageWork.text = qstGetTextBuf(i);
+                    memcpy(snapshot, ttlMessageWork.text, sizeof(snapshot));
+                    ttlMessageWrapText(snapshot, 26, 1);
+                }
+                ttlMessageWork.field_58 = 0;
+                ttlBufTimer = savedIndex;
+                ttlMessageWork.text = qstGetTextBuf(savedIndex);
+            } else if (mask & 0x1800) {
+                memcpy(snapshot, ttlMessageWork.text, sizeof(snapshot));
+                ttlMessageWrapText(snapshot, 26, 1);
+                ttlMessageWork.field_58 = 0;
+            }
+        }
         ttlDoneFlag = 0;
-        goto LABEL_8;
-      }
-      if ( v46 == 20 * (v46 / 20) )
-      {
-        if ( v46 )
-        {
-          v51 = &ttlMessageWork.text[2 * v47];
-          v52 = 2 * v47;
-          if ( *(v51 - 2) == 129 )
-          {
-            v57 = 2 * v47 - 2;
-            v58 = &ttlMessageWork.text[2 * v47];
-            if ( *(v51 - 1) == 64 )
-            {
-              while ( 1 )
-              {
-                v59 = *(v58 - 4);
-                v60 = v58;
-                --v47;
-                v58 -= 2;
-                v61 = v57;
-                v52 = v57;
-                if ( v59 != 129 )
-                  break;
-                v57 -= 2;
-                if ( *(v60 - 3) != 64 )
-                {
-                  v51 = &ttlMessageWork.text[v61];
-                  goto LABEL_49;
-                }
-              }
-              v51 = &ttlMessageWork.text[v57];
-            }
-          }
-LABEL_49:
-          *v51 = -1;
-          ++v47;
-          ttlMessageWork.text[v52 + 1] = 3;
-          ttlMessageWork.text[2 * v47] = *v48;
-          ttlMessageWork.text[2 * v47 + 1] = v48[1];
-          goto LABEL_50;
-        }
-        v50 = ttlMessageWork.text;
-      }
-      else
-      {
-        v50 = ttlMessageWork.text;
-      }
-      v50[2 * v47] = v53;
-      ttlMessageWork.text[2 * v47 + 1] = v48[1];
-LABEL_50:
-      ++v46;
-      ++v47;
-      v48 += 2;
-      v49 += 2;
-      if ( v46 == 128 )
-        goto LABEL_41;
     }
-  }
-  if ( (v13 & 0x600) == 0 )
-  {
-    if ( (v13 & 0x1800) == 0 )
-    {
-      ttlDoneFlag = 0;
-      goto LABEL_8;
+    sysMemFree(ttlMessageWork.textData);
+    if (!ttlMessageWork.savedBgOn) {
+        menuSetBgOn(0);
     }
-    v62 = (u32 *)ttlMessageWork.text;
-    v63 = (u32 *)v99;
-    v64 = (u32 *)(ttlMessageWork.text + 256);
-    if ( ((s32)ttlMessageWork.text & 3) != 0 )
-    {
-      do
-      {
-        v65 = v62[1];
-        v66 = v62[2];
-        v67 = v62[3];
-        *v63 = *v62;
-        v62 += 4;
-        v63[1] = v65;
-        v63 += 4;
-        *(v63 - 2) = v66;
-        *(v63 - 1) = v67;
-      }
-      while ( v62 != v64 );
-      v68 = 0;
-    }
-    else
-    {
-      do
-      {
-        v84 = v62[1];
-        v85 = v62[2];
-        v86 = v62[3];
-        *v63 = *v62;
-        v62 += 4;
-        v63 += 4;
-        *(v63 - 3) = v84;
-        *(v63 - 2) = v85;
-        *(v63 - 1) = v86;
-      }
-      while ( v62 != v64 );
-      v68 = 0;
-    }
-    v69 = 0;
-    v70 = v99;
-    v71 = 0;
-    while ( 1 )
-    {
-      v75 = *v70;
-      if ( v75 == 255 && v70[1] == 255 )
-      {
-        if ( v68 )
-        {
-          v92 = 2 * v69;
-          ttlMessageWork.text[2 * v69] = -1;
-          v93 = 2 * (v69 + 1);
-          v69 += 2;
-          ttlMessageWork.text[v92 + 1] = -3;
-          ttlMessageWork.text[v93] = -1;
-          ttlMessageWork.text[v93 + 1] = -2;
-        }
-        ttlMessageWork.text[2 * v69] = v99[v71];
-        ttlMessageWork.text[2 * v69 + 1] = v99[v71 + 1];
-LABEL_91:
-        ttlMessageWork.field_58 = 0;
-        ttlDoneFlag = 0;
-        goto LABEL_8;
-      }
-      if ( v68 == 26 * (v68 / 26) )
-      {
-        if ( v68 )
-        {
-          v73 = &ttlMessageWork.text[2 * v69];
-          v74 = 2 * v69;
-          if ( *(v73 - 2) == 129 )
-          {
-            v94 = 2 * v69 - 2;
-            v95 = &ttlMessageWork.text[2 * v69];
-            if ( *(v73 - 1) == 64 )
-            {
-              while ( 1 )
-              {
-                v96 = *(v95 - 4);
-                v97 = v95;
-                --v69;
-                v95 -= 2;
-                v98 = v94;
-                v74 = v94;
-                if ( v96 != 129 )
-                  break;
-                v94 -= 2;
-                if ( *(v97 - 3) != 64 )
-                {
-                  v73 = &ttlMessageWork.text[v98];
-                  goto LABEL_72;
-                }
-              }
-              v73 = &ttlMessageWork.text[v94];
-            }
-          }
-LABEL_72:
-          *v73 = -1;
-          ++v69;
-          ttlMessageWork.text[v74 + 1] = 3;
-          ttlMessageWork.text[2 * v69] = *v70;
-          ttlMessageWork.text[2 * v69 + 1] = v70[1];
-          goto LABEL_73;
-        }
-        v72 = ttlMessageWork.text;
-      }
-      else
-      {
-        v72 = ttlMessageWork.text;
-      }
-      v72[2 * v69] = v75;
-      ttlMessageWork.text[2 * v69 + 1] = v70[1];
-LABEL_73:
-      ++v68;
-      ++v69;
-      v70 += 2;
-      v71 += 2;
-      if ( v68 == 128 )
-        goto LABEL_91;
-    }
-  }
-  v15 = ttlBufTimer;
-  for ( i = 0; i != 8; ++i )
-  {
-    TextBuf = (u32 *)qstGetTextBuf(i);
-    ttlMessageWork.text = (u8 *)TextBuf;
-    v18 = (u32 *)v99;
-    v19 = TextBuf + 64;
-    if ( ((u8)TextBuf & 3) != 0 )
-    {
-      do
-      {
-        v20 = TextBuf[1];
-        v21 = TextBuf[2];
-        v22 = TextBuf[3];
-        *v18 = *TextBuf;
-        TextBuf += 4;
-        v18[1] = v20;
-        v18 += 4;
-        *(v18 - 2) = v21;
-        *(v18 - 1) = v22;
-      }
-      while ( TextBuf != v19 );
-    }
-    else
-    {
-      while ( 1 )
-      {
-        v76 = TextBuf[1];
-        v77 = TextBuf[2];
-        v78 = TextBuf[3];
-        *v18 = *TextBuf;
-        v79 = TextBuf + 4;
-        v80 = v18 + 4;
-        *(v80 - 3) = v76;
-        *(v80 - 2) = v77;
-        *(v80 - 1) = v78;
-        if ( v79 == v19 )
-          break;
-        v81 = v79[1];
-        v82 = v79[2];
-        v83 = v79[3];
-        *v80 = *v79;
-        TextBuf = v79 + 4;
-        v18 = v80 + 4;
-        *(v18 - 3) = v81;
-        *(v18 - 2) = v82;
-        *(v18 - 1) = v83;
-        if ( TextBuf == v19 )
-        {
-          v23 = 0;
-          goto LABEL_22;
-        }
-      }
-    }
-    v23 = 0;
-LABEL_22:
-    v24 = 0;
-    v25 = v99;
-    v26 = 0;
-    while ( 1 )
-    {
-      v30 = *v25;
-      if ( v30 == 255 && v25[1] == 255 )
-        break;
-      if ( v23 == 26 * (v23 / 26) )
-      {
-        if ( v23 )
-        {
-          v28 = &ttlMessageWork.text[2 * v24];
-          v29 = 2 * v24;
-          if ( *(v28 - 2) == 129 )
-          {
-            v87 = 2 * v24 - 2;
-            v88 = &ttlMessageWork.text[2 * v24];
-            if ( *(v28 - 1) == 64 )
-            {
-              while ( 1 )
-              {
-                v89 = *(v88 - 4);
-                v90 = v88;
-                --v24;
-                v88 -= 2;
-                v91 = v87;
-                v29 = v87;
-                if ( v89 != 129 )
-                  break;
-                v87 -= 2;
-                if ( *(v90 - 3) != 64 )
-                {
-                  v28 = &ttlMessageWork.text[v91];
-                  goto LABEL_26;
-                }
-              }
-              v28 = &ttlMessageWork.text[v87];
-            }
-          }
-LABEL_26:
-          *v28 = -1;
-          ++v24;
-          ttlMessageWork.text[v29 + 1] = 3;
-          ttlMessageWork.text[2 * v24] = *v25;
-          ttlMessageWork.text[2 * v24 + 1] = v25[1];
-          goto LABEL_27;
-        }
-        v27 = ttlMessageWork.text;
-      }
-      else
-      {
-        v27 = ttlMessageWork.text;
-      }
-      v27[2 * v24] = v30;
-      ttlMessageWork.text[2 * v24 + 1] = v25[1];
-LABEL_27:
-      ++v23;
-      ++v24;
-      v25 += 2;
-      v26 += 2;
-      if ( v23 == 128 )
-        goto LABEL_39;
-    }
-    if ( v23 )
-    {
-      v39 = 2 * v24;
-      ttlMessageWork.text[2 * v24] = -1;
-      v40 = 2 * (v24 + 1);
-      v24 += 2;
-      ttlMessageWork.text[v39 + 1] = -3;
-      ttlMessageWork.text[v40] = -1;
-      ttlMessageWork.text[v40 + 1] = -2;
-    }
-    ttlMessageWork.text[2 * v24] = v99[v26];
-    ttlMessageWork.text[2 * v24 + 1] = v99[v26 + 1];
-LABEL_39:
-    ;
-  }
-  ttlMessageWork.field_58 = 0;
-  ttlBufTimer = v15;
-  ttlMessageWork.text = qstGetTextBuf(v15);
-LABEL_41:
-  ttlDoneFlag = 0;
-LABEL_8:
-  sysMemFree(ttlMessageWork.textData);
-  if ( !ttlMessageWork.savedBgOn )
-    menuSetBgOn(0);
-  menuSetPartyMoveStatusMode(ttlMessageWork.savedPartyMoveState);
-  memset(&ttlMessageWork, 0, sizeof(ttlMessageWork));
-  drawFadeInBlack(16);
-  drawFadeWait();
+    menuSetPartyMoveStatusMode(ttlMessageWork.savedPartyMoveState);
+    memset(&ttlMessageWork, 0, sizeof(ttlMessageWork));
+    drawFadeInBlack(16);
+    drawFadeWait();
 }
 #else
 INCLUDE_ASM(ttlMessageEnd);
