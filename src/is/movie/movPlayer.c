@@ -367,7 +367,8 @@ s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags
     if (sceWaveAudioSetSample(0, 2048) != 0) {
         goto cleanup;
     }
-    sound->semaid = sceKernelCreateSema("sound_lockSema", 0, 1, 1, NULL);
+    /* Keep the string's trailing padding before the next fixed-slot literal. */
+    sound->semaid = sceKernelCreateSema("sound_lockSema\0", 0, 1, 1, NULL);
     allocated = sysMemZalloc3(4 * count);
     sound->buffers = allocated;
     if (allocated == NULL) {
