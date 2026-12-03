@@ -3473,7 +3473,7 @@ INCLUDE_ASM(qstSceneYesNoUpdate);
 INCLUDE_ASM(qstSceneItemInit);
 
 #ifdef NON_MATCHING
-/* control flow, scheduling and register allocation (685 words differ) */
+/* 637 real positional diffs: switch paths, relocation bases, and scheduling */
 void qstSceneItemUpdate(void)
 {
     s32 state = qstSceneBattleInitFlagD;
@@ -3501,6 +3501,7 @@ void qstSceneItemUpdate(void)
         if (sysPadCheckTrigger(0x2000)) {
             s32 i, y;
             s16 count;
+            s16 *quantity;
             menuMove_t *move = qstSceneItemMoveBuf;
             sndPlaySe(0, 0);
             qstFlashValue(&qstSceneFlash);
@@ -3531,9 +3532,10 @@ void qstSceneItemUpdate(void)
                 break;
             }
             qstSceneItemPressCount = count - 1;
-            qstSceneBuf = (s16 *)sysMemZalloc(count * sizeof(*qstSceneBuf));
-            qstSceneBuf[0] = 0;
-            qstSceneBuf[1] = 0;
+            quantity = sysMemZalloc(count * sizeof(*quantity));
+            qstSceneBuf = quantity;
+            quantity[0] = 0;
+            quantity[1] = 0;
             qstSceneBattleInitFlagD = 1;
             qstHelpTextId = 0x49;
             qstHelpBarLabelPrev = qstHelpBarLabel;
@@ -3591,7 +3593,10 @@ void qstSceneItemUpdate(void)
             goto updateRepeat;
         }
         return;
-    case 1:
+    case 1: {
+        s32 choiceIndex;
+        s16 *choices;
+
         if (sysPadCheckTrigger(0x4000)) {
             s32 i, y;
             menuMove_t *move = qstSceneItemMoveBuf;
@@ -3625,32 +3630,41 @@ void qstSceneItemUpdate(void)
                         u8 *base = (u8 *)qstGetScene(0);
                         const qstScene_t *selected = qstGetScene(qstSceneIndex);
                         s32 offset = (const u8 *)selected - base;
-                        if (qstSceneMode == 0) {
-                            qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
-                            if (phase->buf_count != qstSceneIndex) {
-                                s32 tailStart = offset + ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
-                                s32 tailSize = phase->buf_used - tailStart;
-                                memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
-                                qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[tailStart], id, quantity);
-                                memcpy(base + tailStart + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
-                            } else {
-                                qstWriteSceneItemCommand(&phase->scene[phase->buf_used], id, quantity);
-                            }
-                            if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count > 0) {
-                                qstSceneSelIndex[0]++;
-                            }
-                        } else {
-                            s32 oldSize = ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
-                            s32 tailStart = offset + oldSize;
-                            s32 tailSize = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used - tailStart;
-                            memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
-                            work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used -= oldSize;
-                            work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count--;
-                            qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[offset], id, quantity);
-                            memcpy(base + offset + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
-                        }
+                        qstPhaseBackup_t *phase;
+                        if (qstSceneMode != 0)
+                            goto replaceItem;
+                        phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+                        if (phase->buf_count != qstSceneIndex)
+                            goto insertItem;
+                        qstWriteSceneItemCommand(&phase->scene[phase->buf_used], id, quantity);
+
+                    updateSelection:
+                        if (work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count > 0)
+                            qstSceneSelIndex[0]++;
+                    updateSize:
                         work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used += sizeof(qstSceneItemCommand_t);
                         work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count++;
+                        continue;
+
+                    insertItem: {
+                        s32 tailStart = offset + ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
+                        s32 tailSize = phase->buf_used - tailStart;
+                        memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
+                        qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[tailStart], id, quantity);
+                        memcpy(base + tailStart + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
+                        goto updateSelection;
+                    }
+                    replaceItem: {
+                        s32 oldSize = ((selected->sizeBytes[1] << 8) | selected->sizeBytes[0]) + 2;
+                        s32 tailStart = offset + oldSize;
+                        s32 tailSize = work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used - tailStart;
+                        memcpy(work1411E8Ptr->editRec.scene, base + tailStart, tailSize);
+                        work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_used -= oldSize;
+                        work1411E8Ptr->rec[work1411E8Ptr->cur_rec].buf_count--;
+                        qstWriteSceneItemCommand(&work1411E8Ptr->rec[work1411E8Ptr->cur_rec].scene[offset], id, quantity);
+                        memcpy(base + offset + sizeof(qstSceneItemCommand_t), work1411E8Ptr->editRec.scene, tailSize);
+                        goto updateSize;
+                    }
                     }
                 }
                 memset(fldLocation.itemSelectWork, -1, sizeof(fldLocation.itemSelectWork));
@@ -3673,48 +3687,61 @@ void qstSceneItemUpdate(void)
             }
         } else if (sysPadCheckRepeat(0x80)) {
             s32 index = qstSceneSoundTop + qstSceneSoundCursor;
-            s16 quantity = qstSceneBuf[index];
-            qstSceneBuf[index] = quantity <= 0 ? 10 : quantity - 1;
+            s16 *buf = qstSceneBuf;
+            s16 quantity = buf[index];
+            s16 cursorAfter;
+            s16 topAfter;
+            if (quantity <= 0) {
+                quantity = 10;
+            } else {
+                quantity--;
+            }
+            buf[index] = quantity;
+            cursorAfter = qstSceneSoundCursor;
+            topAfter = qstSceneSoundTop;
             qstSceneLeftArrowShift = state;
-            index = qstSceneSoundTop + qstSceneSoundCursor;
-            if (qstSceneBuf[index] == 0) {
+            index = topAfter + cursorAfter;
+            if (buf[index] == 0) {
                 qstSceneItemSel[0] = -1;
             }
             if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
-                qstSceneBuf[qstSceneItemSel[0]] = 0;
+                buf[qstSceneItemSel[0]] = 0;
                 sndPlaySe(0, 1);
             }
             qstSceneItemSel[0] = qstSceneSoundTop + qstSceneSoundCursor;
             sndPlaySe(0, 2);
         } else if (sysPadCheckRepeat(0x20)) {
-            s32 index = qstSceneSoundTop + qstSceneSoundCursor;
-            if (qstSceneBuf[index] < 10) {
-                if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
-                    qstSceneBuf[qstSceneItemSel[0]] = 0;
-                    sndPlaySe(0, 1);
-                }
-                index = qstSceneSoundTop + qstSceneSoundCursor;
-                qstSceneItemSel[0] = index;
-                qstSceneRightArrowShift = 1;
-                qstSceneBuf[index]++;
-                sndPlaySe(0, 2);
-            } else {
-                s16 currentCursor = qstSceneSoundCursor;
-                if (qstSceneItemSel[0] != -1 && index != qstSceneItemSel[0]) {
-                    qstSceneBuf[qstSceneItemSel[0]] = 0;
-                    sndPlaySe(0, 1);
-                }
-                index = qstSceneSoundTop + currentCursor;
-                qstSceneItemSel[0] = index;
-                qstSceneRightArrowShift = 1;
-                qstSceneBuf[index] = 0;
-                sndPlaySe(0, 2);
+            choiceIndex = qstSceneSoundTop + qstSceneSoundCursor;
+            choices = qstSceneBuf;
+            if (choices[choiceIndex] >= 10)
+                goto wrapQuantity;
+            if (qstSceneItemSel[0] != -1 && choiceIndex != qstSceneItemSel[0]) {
+                choices[qstSceneItemSel[0]] = 0;
+                sndPlaySe(0, 1);
             }
+            choiceIndex = qstSceneSoundCursor + qstSceneSoundTop;
+            qstSceneItemSel[0] = choiceIndex;
+            qstSceneRightArrowShift = 1;
+            qstSceneBuf[choiceIndex]++;
+            sndPlaySe(0, 2);
         } else {
         updateRepeat:
             menuUpdateCursorRepeat();
         }
+        return;
+
+    wrapQuantity:
+        if (qstSceneItemSel[0] != -1 && choiceIndex != qstSceneItemSel[0]) {
+            choices[qstSceneItemSel[0]] = 0;
+            sndPlaySe(0, 1);
+        }
+        choiceIndex = qstSceneSoundCursor + qstSceneSoundTop;
+        qstSceneItemSel[0] = choiceIndex;
+        qstSceneRightArrowShift = 1;
+        qstSceneBuf[choiceIndex] = 0;
+        sndPlaySe(0, 2);
         break;
+    }
     }
 }
 #else
