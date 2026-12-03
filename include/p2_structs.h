@@ -37615,9 +37615,23 @@ typedef struct movTestBgm_tag {
 } movTestBgm_t;  /* 0x4, merged 1 */
 #else
 typedef struct movTestBgm_tag {
-    s32 bgm;  /* 1 */
-    u8 pad_4[0xc];
-} movTestBgm_t;  /* 0x10, merged 2 */
+    s32 bgm;
+    s32 lastTrack;
+    s32 y;
+    s32 state;
+    s32 row;
+} movTestBgm_t;  /* 0x14 */
+
+typedef struct movTestBgmCursor_tag {
+    s32 row;
+    s32 prevRow;
+    s32 selection;
+    s32 panelX;
+    s32 panelY;
+    s32 playing;
+    s32 mode;
+    s32 elapsed;
+} movTestBgmCursor_t;  /* 0x20 */
 #endif
 
 typedef struct dbgModelPrintLoopWork_tag {

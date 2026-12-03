@@ -449,7 +449,7 @@ extern u32 movTestPictureW;
 extern u32 movTestPictureH;
 extern s32 movTestMoviePictures[20];
 extern s32 movTestBlinkColor;
-extern movTestBgm_t *movTestBgmIndex;
+extern s32 movTestBgmIndex;  /* movTestBgmCursor.playing */
 extern s32 *dbgStoreTestState;
 extern void *adhocSendData;
 extern SceNetAdhocctlPeerInfo adhocChildPeerInfo;
@@ -868,7 +868,7 @@ extern s32 D_08E9F2B6[];
 extern s32 movTestMenuState[5];
 extern s32 movTestInitFlagD;
 extern s32 D_08E9F910[3];
-extern s32 movTestBgmCursor[5];
+extern movTestBgmCursor_t movTestBgmCursor;
 extern s32 dbgAdhocTestWork;
 extern s32 dbgTransTestWork[2];
 extern s32 adhocTransferWork[1];

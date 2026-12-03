@@ -55,7 +55,7 @@ extern s32 movTestInitTriggerCountB;
 extern s32 movTestMovieScroll;
 extern menuMove_t movTestPlayerMove;
 extern menuMove_t movTestBgmListMove;
-extern movTestBgm_t movTestBgmEntries;
+extern movTestBgm_t movTestBgmEntries[114];
 extern s32 movTestPlayerAlpha;
 extern s32 movTestPlayerTextAlpha;
 extern s32 movTestBgmScroll;

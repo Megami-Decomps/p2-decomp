@@ -1,6 +1,16 @@
 #include "common.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgMenu.h"
 #include "debug/movTest.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
+#include "section/bss_0001.h"
+#include "shop/shopSell.h"
+#include "sound/sndControl.h"
+#include "system/sysMain.h"
 
 INCLUDE_ASM(movTestInit);
 INCLUDE_ASM(movTestDrawProc);
@@ -28,5 +38,327 @@ INCLUDE_ASM(movTestDrawPlayer);
 INCLUDE_ASM(movTestBgmPageInit);
 INCLUDE_ASM(movTestBgmPageUpdateMoves);
 INCLUDE_ASM(movTestSetBgmEntryValue);
+
+#ifdef NON_MATCHING
+/* control-flow layout and register scheduling (816 words differ; 851 vs 878 words) */
+void movTestBgmUpdate(void)
+{
+    movTestBgmCursor_t *cursor = &movTestBgmCursor;
+    s32 playing, mode, next;
+
+    if (movTestInitFlagD != 0) {
+        if (sysPadCheckTrigger(0x2000) && movTestBgmEntries[cursor->selection].state != 0) {
+            if (cursor->selection != cursor->playing) {
+                sndPlaySe(0, 0);
+                movTestInitBgmCountB = 114;
+                movTestBgmScrollPos[0] = 1;
+                cursor->playing = cursor->selection;
+                cursor->elapsed = 0;
+                movTestNoteFrame = 0;
+                drawConfigCount = 0;
+                sndStopStream(0);
+                sndWaitStream(0);
+                sndPlayBgmDefault(drawConfigBgmTable[drawConfigFlag[0]][cursor->playing], 0);
+                movTestInitBgmFlagC = 0;
+                movTestStartSec = sysClockGetElapsedSec();
+            }
+        } else if (sysPadCheckTrigger(0x4000)) {
+            sndPlaySe(0, 1);
+            if (cursor->playing != -1) {
+                sndStopStream(0);
+                sndWaitStream(0);
+                drawConfigCount = 0;
+                cursor->playing = -1;
+                cursor->elapsed = 0;
+                movTestInitBgmFlagC = 0;
+                movTestStartSec = 0;
+            }
+        } else if (sysPadCheckTrigger(0x1000)) {
+            sndPlaySe(0, 0);
+            cursor->mode = (cursor->mode + 1) % 3;
+            if (cursor->mode == 2)
+                movTestInitBgmCountB = 114;
+        } else if (sysPadCheckRepeat(0x40)) {
+            s32 selected;
+            if (movTestInitBgmFlagD[0] == 0 || cursor->selection != 113)
+                sndPlaySe(0, 2);
+            if (cursor->selection < 113)
+                cursor->selection++;
+            cursor->prevRow = cursor->row;
+            if (cursor->row < 8) {
+                cursor->row++;
+            } else if (movTestBgmEntries[113].row >= 9) {
+                movTestBgm_t *entry = movTestBgmEntries;
+                do {
+                    s32 row = entry->row - 1;
+                    entry->y = row * 17 + 60;
+                    entry->row = row;
+                    entry++;
+                } while (entry != movTestBgmEntries + 114);
+            } else if (movTestInitBgmFlagD[0] == 0) {
+                movTestBgm_t *entry = movTestBgmEntries;
+                s32 row = 0;
+                s32 y = 60;
+                cursor->row = 0;
+                cursor->selection = 0;
+                do {
+                    entry->row = row++;
+                    entry->y = y;
+                    entry++;
+                    y += 17;
+                } while (row != 114);
+            }
+            selected = cursor->selection;
+            if (selected < 113)
+                movTestInitBgmValueD = (selected * 0x7D95 - 257192) >> 16;
+            if (cursor->prevRow == 8)
+                movTestInitBgmValueF = movTestInitBgmValueD;
+            if (selected == 113)
+                movTestInitBgmValueF = 51;
+            else if (selected == 0)
+                movTestInitBgmValueF = 0;
+            movTestInitBgmFlagD[0] = 1;
+        } else if (sysPadCheckRepeat(0x10)) {
+            s32 selected;
+            if (movTestInitBgmFlagD[0] == 0 || cursor->selection != 0)
+                sndPlaySe(0, 2);
+            if (cursor->selection > 0)
+                cursor->selection--;
+            cursor->prevRow = cursor->row;
+            if (cursor->row > 0) {
+                cursor->row--;
+            } else if (movTestBgmEntries[0].row < 0) {
+                movTestBgm_t *entry = movTestBgmEntries;
+                do {
+                    s32 row = entry->row + 1;
+                    entry->y = row * 17 + 60;
+                    entry->row = row;
+                    entry++;
+                } while (entry != movTestBgmEntries + 114);
+            } else if (movTestInitBgmFlagD[0] == 0) {
+                movTestBgm_t *entry = movTestBgmEntries + 114;
+                s32 row = 8;
+                s32 y = 196;
+                cursor->row = 8;
+                cursor->selection = 113;
+                do {
+                    entry--;
+                    entry->row = row--;
+                    entry->y = y;
+                    y -= 17;
+                } while (row != -106);
+            }
+            selected = cursor->selection;
+            if (selected > 0)
+                movTestInitBgmValueD = (selected * 0x7D95) >> 16;
+            if (cursor->prevRow == 0)
+                movTestInitBgmValueF = movTestInitBgmValueD;
+            if (selected == 113)
+                movTestInitBgmValueF = 51;
+            else if (selected == 0)
+                movTestInitBgmValueF = 0;
+            movTestInitBgmFlagD[0] = 1;
+        } else if (sysPadCheckRepeatDir(0x20)) {
+            s32 selected;
+            s32 steps, n;
+            if (cursor->selection != 113)
+                sndPlaySe(0, 2);
+            cursor->selection += 9;
+            if (cursor->selection >= 114)
+                cursor->selection = 113;
+            steps = cursor->row + 1;
+            cursor->prevRow = cursor->row;
+            cursor->row = 8;
+            for (n = 0; n < steps && movTestBgmEntries[113].row >= 9; n++) {
+                movTestBgm_t *entry = movTestBgmEntries;
+                do {
+                    s32 row = entry->row - 1;
+                    entry->y = row * 17 + 60;
+                    entry->row = row;
+                    entry++;
+                } while (entry != movTestBgmEntries + 114);
+            }
+            selected = cursor->selection;
+            if (selected < 113)
+                movTestInitBgmValueD = (selected * 0x7D95 - 257192) >> 16;
+            if (cursor->prevRow == 8)
+                movTestInitBgmValueF = movTestInitBgmValueD;
+            if (selected == 113)
+                movTestInitBgmValueF = 51;
+            else if (selected == 0)
+                movTestInitBgmValueF = 0;
+        } else if (sysPadCheckRepeatDir(0x80)) {
+            s32 selected;
+            s32 steps = 9;
+            s32 n;
+            if (cursor->selection != 0)
+                sndPlaySe(0, 2);
+            selected = cursor->selection - 9;
+            cursor->selection = selected > 0 ? selected : 0;
+            if (cursor->row > 0)
+                steps -= cursor->row;
+            cursor->prevRow = cursor->row;
+            cursor->row = 0;
+            for (n = 0; n < steps && movTestBgmEntries[0].row < 0; n++) {
+                movTestBgm_t *entry = movTestBgmEntries;
+                do {
+                    s32 row = entry->row + 1;
+                    entry->y = row * 17 + 60;
+                    entry->row = row;
+                    entry++;
+                } while (entry != movTestBgmEntries + 114);
+            }
+            selected = cursor->selection;
+            if (selected > 0)
+                movTestInitBgmValueD = (selected * 0x7D95) >> 16;
+            if (cursor->prevRow == 0)
+                movTestInitBgmValueF = movTestInitBgmValueD;
+            if (selected == 0)
+                movTestInitBgmValueF = 0;
+            else if (selected == 113)
+                movTestInitBgmValueF = 51;
+        } else if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40)) {
+            movTestInitBgmFlagD[0] = 0;
+        }
+    }
+
+    playing = cursor->playing;
+    if (playing != -1) {
+        s32 seconds, elapsed;
+        if (++drawConfigCount < 30) {
+            seconds = sysClockGetElapsedSec();
+            seconds -= movTestStartSec;
+            elapsed = seconds / 60 * 100 + seconds % 60;
+            cursor->elapsed = elapsed;
+            if (elapsed > 9959)
+                goto cap_time;
+        } else {
+            drawConfigCount = 0;
+            movTestNoteFrame = (movTestNoteFrame + 1) % 4;
+            seconds = sysClockGetElapsedSec();
+            seconds -= movTestStartSec;
+            elapsed = seconds / 60 * 100 + seconds % 60;
+            cursor->elapsed = elapsed;
+            if (elapsed > 9959) {
+cap_time:
+                cursor->elapsed = 9959;
+            }
+        }
+        playing = cursor->playing;
+    }
+    if (playing == -1)
+        return;
+    mode = cursor->mode;
+    if (mode != 0 && cursor->elapsed < movTestBgmIds[drawConfigFlag[0]][playing])
+        return;
+
+    switch (mode) {
+    case 0:
+        if (btlStreamCheckActive(0) == 0) {
+            sndStopStream(0);
+            sndWaitStream(0);
+            sndPlayBgmDefault(drawConfigBgmTable[drawConfigFlag[0]][cursor->playing], 0);
+        }
+        return;
+    case 1:
+        if (movTestInitBgmFlagC == 0)
+            goto stop;
+        next = playing;
+        do {
+            next = (next + 1) % 114;
+        } while (movTestBgmEntries[next].state == 0);
+        cursor->playing = next;
+        sndPlayBgmDefault(drawConfigBgmTable[drawConfigFlag[0]][next], 0);
+        goto mark_playing;
+    case 2:
+        if (movTestInitBgmFlagC == 0)
+            goto stop;
+        if (++movTestInitBgmCountB >= 114) {
+            s32 i, j;
+            s32 rejected = 0;
+            s32 incomplete = 0;
+            movTestInitBgmCountB = 1;
+            for (i = 0; i != 114; i++)
+                D_08D33D90[i] = -1;
+            D_08D33D90[0] = playing;
+            i = 1;
+            do {
+                s32 candidate = (u32)j_rand() % 114;
+                for (j = 0; j < i; j++) {
+                    if (candidate == D_08D33D90[j])
+                        break;
+                }
+                if (j == i) {
+                    D_08D33D90[i++] = candidate;
+                    rejected = 0;
+                } else if (++rejected >= 100) {
+                    i++;
+                    incomplete = 1;
+                }
+            } while (i < 114);
+            /* Fill any holes left by the bounded duplicate search. */
+            if (incomplete) {
+                s32 remaining[114];
+                s32 *slot = remaining;
+                i = 0;
+                do {
+                    *slot++ = i++;
+                } while (i != 114);
+                slot = remaining;
+                do {
+                    s32 *track = D_08D33D90;
+                    do {
+                        if (*slot == *track) {
+                            *slot = -1;
+                            break;
+                        }
+                        track++;
+                    } while (track != D_08D33D90 + 114);
+                    slot++;
+                } while (slot != remaining + 114);
+                slot = remaining;
+                do {
+                    s32 candidate = *slot;
+                    if (candidate != -1) {
+                        s32 *track = D_08D33D90;
+                        j = 0;
+                        do {
+                            if (*track++ == -1) {
+                                D_08D33D90[j] = candidate;
+                                break;
+                            }
+                            j++;
+                        } while (j != 114);
+                    }
+                    slot++;
+                } while (slot != remaining + 114);
+            }
+        }
+        next = D_08D33D90[movTestInitBgmCountB];
+        movTestBgmCursor.playing = next;
+        sndPlayBgmDefault(drawConfigBgmTable[drawConfigFlag[0]][next], 0);
+        break;
+    default:
+        return;
+    }
+
+mark_playing:
+    if (movTestBgmEntries[cursor->playing].state == 1)
+        movTestBgmEntries[cursor->playing].state = 2;
+    cursor->elapsed = 0;
+    drawConfigCount = 0;
+    movTestNoteFrame = 0;
+    movTestStartSec = sysClockGetElapsedSec();
+    movTestInitBgmFlagC = 0;
+    return;
+
+stop:
+    sndStopStream(0);
+    sndWaitStream(0);
+    movTestInitBgmFlagC = 1;
+}
+#else
 INCLUDE_ASM(movTestBgmUpdate);
+#endif
+
 INCLUDE_ASM(dbgAdhocTestInit);
