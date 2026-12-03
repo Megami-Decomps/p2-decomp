@@ -1,9 +1,11 @@
 #include "common.h"
 #include "battle/btlPreload.h"
+#include "casino/bngBingo.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -78,28 +80,29 @@ INCLUDE_ASM(fileBnpStartLoadWithFunc);
 INCLUDE_ASM(fileBnpStartLoadAlloc);
 
 #ifdef NON_MATCHING
-/* 43 of 64 words differ: retest */
-void fileBnpStartLoad(s32 a1, s16 *a2, fileBnpCallback_t a3)
+/* 14 real diffs: saved-register allocation and initialization-store scheduling */
+void fileBnpStartLoad(s32 fileId, s16 *entry, fileBnpCallback_t callback)
 {
-    s32 index = a2[0];
-    s32 rest = a2[2];
-    s32 head = (u16)a2[1];
+    s16 index = entry[0];
+    s32 rest = entry[2];
+    s32 head = (u16)entry[1];
+    fileBnpLoad_t *work = &fileBnpUnpackFunc;
 
-    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpStartLoadPackedValueC = entry[3];
     fileBnpCurList = NULL;
-    j_memset(&fileBnpUnpackFunc, 0, 0x48);
-    fileBnpStartLoadPackedValueD = 1;
-    fileBnpUnpackFunc.count = 1;
-    fileBnpUnpackIndex = index;
-    fileBnpLoading = 1;
-    fileBnpUnpackFunc.callback = a3;
-    fileBnpFileId = a1;
-    fileBnpUnpackFunc.field_1c = 0;
+    j_memset(work, 0, sizeof(*work));
+    work->count = 1;
+    fileBnpStartLoadPackedValueD = fileBnpLoading = 1;
+    fileBnpFileId = fileId;
+    work->callback = callback;
+    work->field_1c = 0;
     fileBnpUnpackFlag = 0;
     fileBnpHeadSize = head << 11;
-    fileBnpRestSize = rest << 11;
+    fileBnpRestSize = (u32)rest << 11;
+    fileBnpUnpackIndex = index;
     fileBnpUnpackIdBuf = NULL;
-    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileUpdateLoadByIdAlloc(fileId, &fileBnpUnpackIdBuf, &fileBnpLoadBuf,
+                            fileBnpHeadSize, fileBnpRestSize);
     fileSetBnpBusy(1);
 }
 #else
