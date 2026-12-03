@@ -272,8 +272,12 @@ extern u8 menuDialogDrawTextInitH[256];
 extern s32 fontDrawNumberValueB[6];
 extern u8 menuDrawParamFrameInitB[180];
 extern u8 menuSideArrowSprites[112];
-extern s32 menuWaitIconOfsX[4];
-extern s32 menuWaitIconOfsY[4];
+typedef struct menuWaitIconOffsets_tag {
+    s32 cell[4];
+} menuWaitIconOffsets_t;
+
+extern const menuWaitIconOffsets_t menuWaitIconOfsX;
+extern const menuWaitIconOffsets_t menuWaitIconOfsY;
 extern s32 menuGaugeOrder[6];
 extern char *menuAffinityGlyphs[23];  /* glyph pointers before the sprite descriptors */
 extern const GuVertexCV16 btlCmdMenuDrawItemPanelInitE[4];

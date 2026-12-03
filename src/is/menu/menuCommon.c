@@ -1355,25 +1355,27 @@ INCLUDE_ASM(menuDrawBackground);
 INCLUDE_DATA(menuWaitIconOfsX);
 INCLUDE_DATA(menuWaitIconOfsY);
 
-#ifdef NON_MATCHING
-/* 29 of 96 words differ: retest */
 s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff)
 {
-    s32 ofsX[4] = {1, 1, 0, 0};
-    s32 ofsY[4] = {0, 1, 1, 0};
+    menuWaitIconOffsets_t ofsX;
+    menuWaitIconOffsets_t ofsY;
     GuVertexCV16 v[4];
-    u32 frame = (sysTaskFrameCount >> 3) & 3;
+    u32 frame;
     s32 i;
-    s16 px;
-    s16 py;
+    s32 px;
+    s32 py;
     u32 color;
 
+    frame = (sysTaskFrameCount >> 3) & 3;
+    ofsX = menuWaitIconOfsY;
+    ofsY = menuWaitIconOfsX;
+
     for (i = 0; i < 4; i++) {
-        px = 4 * ofsX[i] + x;
-        py = 4 * ofsY[i] + y;
-        color = colorOn;
-        if (frame != i) {
-            color = colorOff;
+        px = 4 * ofsX.cell[i] + x;
+        py = 4 * ofsY.cell[i] + y;
+        color = colorOff;
+        if (frame == i) {
+            color = colorOn;
         }
         v[0].color = color;
         v[1].color = color;
@@ -1395,9 +1397,6 @@ s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff)
     }
     return sysTaskFrameCount;
 }
-#else
-INCLUDE_ASM(menuDrawWaitIcon);
-#endif
 
 INCLUDE_DATA(menuGaugeOrder);
 INCLUDE_DATA(lit_F5_08c11d3c);
