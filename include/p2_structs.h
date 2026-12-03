@@ -12081,8 +12081,8 @@ typedef struct bjPlayer_tag {
             u16 hands;  /* 9 */
             u8 valueC;  /* 2 */
             u8 valueD;  /* 4 */
-            u16 resultPanelValue;  /* 2 */
-            u8 pad_12[0x6];
+            s32 resultPanelValue;
+            u8 pad_12[0x4];  /* 0x14 */
             s16 valueE;  /* 6 */
             u8 pad_1a[0x6];
             u8 resultPanelValueB;  /* 2 */

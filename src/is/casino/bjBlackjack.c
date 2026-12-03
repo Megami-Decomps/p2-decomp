@@ -936,7 +936,174 @@ INCLUDE_ASM(bjSplitDealSecond);
 INCLUDE_ASM(bjUpdateQuit);
 INCLUDE_ASM(bjUpdateAutoBet);
 INCLUDE_ASM(bjEvalHand);
+
+#ifdef NON_MATCHING
+/* float literal pool relocations and state/loop scheduling (489 positional words differ; 584 vs 583 words) */
+void bjDrawResultPanel(s32 unused)
+{
+    s32 texture0 = casGetTexture(13);
+    s32 texture1 = casGetTexture(13);
+    s32 texture2 = casGetTexture(13);
+    s32 texture3 = casGetTexture(13);
+    s32 texture4 = casGetTexture(13);
+    s32 texture5 = casGetTexture(13);
+    bjDrawTile_t tiles[] = {
+        {texture0, 200, 64, 40, 64},
+        {texture1, 160,  0, 40, 64},
+        {texture2, 240, 64, 40, 64},
+        {texture3, 320, 64, 40, 64},
+        {texture4, 440,  0, 40, 64},
+        {texture5, 280, 64, 40, 64},
+    };
+    bjResultPanel_t *panel = bjResultPanel;
+    bjPanelScroll_t *scroll = bjPanelScroll;
+    u16 state = panel->value;
+    bjDrawTile_t *tile;
+    bjPlayer_t *player;
+    s32 slide;
+    s32 i, x;
+    s32 panelY, titleY;
+    s16 rowBase, rectY;
+    u16 row;
+    s32 visibleCount;
+    f32 titleDrawY;
+
+    switch ((s16)state) {
+    case 0: {
+        s16 scrollPos = scroll->pos + 16;
+        s32 speed = panel->speed - 0x8000;
+        slide = panel->slide - speed;
+        panel->speed = speed;
+        panel->slide = slide;
+        scroll->pos = scrollPos;
+        if (scrollPos > 61) {
+            scroll->pos = 61;
+        }
+        if (speed <= 0) {
+            state = 2;
+            panel->value = state;
+        } else {
+            state = panel->value;
+        }
+        break;
+    }
+    case 1: {
+        s32 speed = panel->speed + 0x8000;
+        slide = panel->slide + speed;
+        panel->speed = speed;
+        panel->slide = slide;
+        if (slide >= 0x1180000) {
+            panel->id = 0;
+        }
+        break;
+    }
+    default:
+        slide = panel->slide;
+        break;
+    }
+    if ((s16)state == 2) {
+        s32 data = panel->data + bjStepSize;
+        panel->data = data;
+        if (data >= bjMemberCount * 8 + 24) {
+            panel->value = 3;
+            panel->data = 0;
+        }
+    } else if ((s16)state == 3) {
+        s32 data = panel->data + bjStepSize;
+        panel->data = data;
+        if (data >= 120) {
+            panel->value = 4;
+            panel->data = 0;
+        }
+    }
+    tile = tiles;
+    x = 131;
+    do {
+        drawCmdCreateSprite(tile->texture, 17, -1, (f32)tile->u, (f32)tile->v,
+                            (f32)tile->w, (f32)tile->h, (f32)x, (f32)(36 - (slide >> 16)));
+        x += 30;
+        ++tile;
+        if (x == 311) {
+            break;
+        }
+        slide = panel->slide;
+    } while (1);
+
+    panelY = (s16)(panel->slide >> 16);
+    titleY = panelY + 108;
+    rowBase = titleY;
+    row = rowBase + 13;
+    for (i = 0; i < 129; ++i, ++row) {
+        s32 color = (i & 1) ? 0xFF212121 : 0xFF101010;
+        menuDrawLine(17, 87, row, 353, row, color, color);
+    }
+    rectY = rowBase + 14;
+    menuDrawRect(17, 265, rectY, 26, 129, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+    titleDrawY = (f32)titleY;
+    menuDrawRect(17, 87, rowBase + 1, 265, 11, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+    menuDrawRect(17, 265, rectY, 26, 109, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+    menuDrawRect(17, 296, rectY, 56, 127, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+    drawCmdCreateSprite(casGetTexture(10), 17, -1, 0.0f, 160.0f, 272.0f, 144.0f, 84.0f, titleDrawY);
+    drawCmdCreateSprite(casGetTexture(1), 17, -1, 216.0f, 32.0f, 24.0f, 16.0f, 95.0f, titleDrawY);
+    drawCmdCreateSprite(casGetTexture(1), 17, -1, 184.0f, 32.0f, 32.0f, 16.0f, 166.0f, titleDrawY);
+    drawCmdCreateSprite(casGetTexture(1), 17, -1, 216.0f, 48.0f, 24.0f, 16.0f, 266.0f, titleDrawY);
+    drawCmdCreateSprite(casGetTexture(1), 17, -1, 200.0f, 64.0f, 24.0f, 16.0f, 313.0f, titleDrawY);
+    drawCmdCreateSprite(casGetTexture(1), 17, -1, 80.0f, 64.0f, 48.0f, 16.0f, 200.0f, (f32)(panelY + 232));
+
+    player = bjPlayers;
+    row = rowBase;
+    for (i = 0; i < bjMemberCount; ++i, ++player, row += 21) {
+        s16 bet = (u16)player->live.hands[0].bet + (u16)player->live.hands[1].bet;
+        s16 betY = row + 19;
+        s32 frameColor = (bet & 255) ? 0xCCAEAEAE : 0xFF000000;
+        s32 faceColor = (bet & 255) ? -1 : 0xCC000000;
+
+        casDrawNumber(bet, 278, (s16)row + 19);
+        menuDrawRect(17, 121, betY, 55, 15, 0x7F000000, 0x7F000000, 0x7F000000, 0x7F000000);
+        menuDrawFrame(17, 121, betY, 54, 14, frameColor);
+        drawCmdCreateSprite(bjTextures[bjFaceTextureIndex[player->live.faceTextureIndexIndex]],
+                            17, faceColor, 0.0f, 0.0f, 50.0f, 16.0f, 124.0f, (f32)((s16)row + 18));
+    }
+
+    state = panel->value;
+    player = bjPlayers;
+    visibleCount = panel->data >> 3;
+    if ((s16)state >= 3 || visibleCount > bjMemberCount) {
+        visibleCount = bjMemberCount;
+    }
+    if (visibleCount > 0) {
+        i = 0;
+        row = rowBase;
+        do {
+            casDrawNumber(player->resultPanelValue + player->resultPanelValueC, 339, (s16)row + 19);
+            ++player;
+            row += 21;
+        } while (++i != visibleCount);
+        state = panel->value;
+    }
+    if ((s16)state >= 3 || panel->data >= bjMemberCount * 8 + 24) {
+        casDrawNumber(*bjBetTotal, 339, panelY + 233);
+    }
+
+    player = bjPlayers;
+    row = rowBase;
+    for (i = 0; i < bjMemberCount; ++i, ++player, row += 21) {
+        s32 frameColor = 0xFFAEAEAE;
+        u32 textColor = 0xFFFFFFFF;
+        s16 nameY = row + 17;
+        if (player->live.hands[0].bet == 0) {
+            frameColor = 0xFF464646;
+            textColor = 0xFF323232;
+        }
+        menuDrawRect(17, 178, nameY, 80, 18, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+        menuDrawFrame(17, 178, nameY, 79, 17, frameColor);
+        drawCmdCreateSprite(casGetTexture(1), 17, -1, (f32)(i * 16), 64.0f, 16.0f, 16.0f, 97.0f, (f32)((s16)row + 17));
+        fontDrawStrCenter(menuGetCharName(player->live.datParty), 218, row + 19, 14, 14, 17, textColor, -1, 10);
+    }
+}
+#else
 INCLUDE_ASM(bjDrawResultPanel);
+#endif
 
 static inline __attribute__((always_inline)) void bjSetBetPrompt(bjPromptState_t *state, s16 mode, s16 arg)
 {
