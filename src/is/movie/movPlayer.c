@@ -353,7 +353,7 @@ s32 movFreeIoSema(void)
 INCLUDE_DATA(lit_SSoundLockSema_08c141f4);
 
 #ifdef NON_MATCHING
-/* 20 of 147 words differ: nonmatch 20: only symbols (lit_SSoundLockSema string, movPlayEndResult end pointer), addu operand order in &buffers[i] (2 reg-only) and the sema call arg order; proto fix sysMemZalloc3/sysMemAlign return void* */
+/* 12 real diffs: semaphore argument scheduling and buffer allocation branch/reload; other differences are the string pool and equivalent PCM end-pointer relocations */
 s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags_t *eventFlag)
 {
     s32 ret;
@@ -397,9 +397,11 @@ s32 movSoundInit(movQueueB_t *sound, size_t bufferSize, s32 count, movEventFlags
 cleanup:
     if (sound->buffers) {
         for (i = 0; i < sound->capacity; i++) {
-            if (sound->buffers[i]) {
-                sysMemFree_1(sound->buffers[i]);
-                sound->buffers[i] = NULL;
+            void **buffers = sound->buffers;
+            if (buffers[i]) {
+                sysMemFree_1(buffers[i]);
+                buffers = sound->buffers;
+                buffers[i] = NULL;
             }
         }
         sysMemFree_1(sound->buffers);
