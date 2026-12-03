@@ -134,7 +134,7 @@ typedef struct fldTriggerWork_tag {
     s32 map0;
     s32 skipPlace;
     s32 skipMob;
-    u8 pad_50[4];
+    void (*loadRoomCallback)(void);
     void (*draw)(void);
     s32 (*fldLeaveMapFunc)(void);
     u8 pad_5c[4];
@@ -147,6 +147,9 @@ typedef struct fldTriggerWork_tag {
         };
         s32 positionWords[2];  /* qstEditPos coordinate payload */
     };
+    s32 entryRoom;
+    s32 entryX;
+    s32 entryZ;
 } fldTriggerWork_t;
 
 extern fldTriggerWork_t fldTriggerWork;

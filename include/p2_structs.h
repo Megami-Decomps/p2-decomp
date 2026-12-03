@@ -1504,9 +1504,13 @@ typedef struct sysGameWork_tag {
    y 248..255). IS stores the slot data inline; EP stores a pointer per slot. Shared fields keep
    their IS name; EP has no second pool (IS 0x74..0x8f). */
 typedef struct mapArea_tag {
-    s32 pad_0[2];
+    s32 pad_0;
+    u32 entryDir;
     s32 dirMask;  /* 0x8 */
-    s32 pad_c[4];
+    s16 entryX;
+    u8 pad_e[2];
+    s16 entryZ;
+    u8 pad_12[0xa];
     SVECTOR rect[4];  /* 0x1c, room area corners */
 } mapArea_t;  /* 0x3c */
 typedef struct mapAreaData_tag {

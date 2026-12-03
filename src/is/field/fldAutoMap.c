@@ -5,10 +5,12 @@
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldCamera.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -455,7 +457,122 @@ INCLUDE_ASM(evtPlaceNameSetMode);
 INCLUDE_ASM(menuStartPlaceNameMove);
 INCLUDE_ASM(fldStepFloor);
 INCLUDE_ASM(fldDrawFloorLabel);
+
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void qstOffsetEntryAxis(s16 *axis, u16 origin, s32 step)
+{
+    s16 start = origin;
+    s16 pos = start + step;
+    s16 remainder;
+
+    *axis = pos;
+    if ((s16)(pos % 100) == 0) {
+        pos = start + step * 2;
+        *axis = pos;
+    }
+    remainder = pos % 50;
+    if (remainder != 0) {
+        pos -= remainder;
+        *axis = pos;
+        if ((s16)(pos % 100) == 0)
+            *axis = pos + step;
+    }
+}
+
+/* Duplicated grid rounding, branch layout, and register allocation (522 words differ; 22 shorter) */
+s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
+{
+    s32 roomId = (u16)(fldGetCellRoom(fldLocation.floor, menuWinModes.cursorX, menuWinModes.cursorY) - 1);
+    s32 baseRoom = mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+    mapAreaData_t *areas;
+    mapArea_t *entry;
+    u32 entryDir;
+    u16 x, z;
+    s32 view;
+    s32 moveFlag;
+
+    roomId += baseRoom;
+    drawFadeOutBlack(16);
+    roomId = (u16)roomId;
+    drawFadeWait();
+    fldSaveTexPages();
+    fldTriggerWork.mode = 2;
+    fldTriggerWork.fldMapId = roomId;
+    sysFlushStart();
+    sysReopenPack();
+    qstInitMapImages(1);
+    mapLoadRoom(roomId);
+    mapInitDraw();
+    fldTriggerWork.x = 0;
+    fldTriggerWork.y = 0;
+    fldTriggerWork.z = 0;
+    fldCameraSetOffset(&fldTriggerWork.x);
+    sysWaitFrame(0);
+    if (fldTriggerWork.loadRoomCallback != NULL)
+        fldTriggerWork.loadRoomCallback();
+    sysFlushPendingFrames();
+
+    areas = mapGetAreaData();
+    entry = areas->entries + roomEntry;
+    z = entry->entryZ;
+    x = entry->entryX;
+    entryDir = entry->entryDir;
+    fldTriggerWork.z = z;
+    fldTriggerWork.x = x;
+    fldTriggerWork.y = 0;
+    switch (entryDir) {
+    case 1:
+        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, 50);
+        view = 4;
+        break;
+    case 4:
+        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        view = 6;
+        break;
+    case 0x10:
+        qstOffsetEntryAxis(&fldTriggerWork.x, x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        view = 0;
+        break;
+    case 0x40:
+        qstOffsetEntryAxis(&fldTriggerWork.x, x, -50);
+        qstOffsetEntryAxis(&fldTriggerWork.z, fldTriggerWork.z, -50);
+        view = 2;
+        break;
+    default:
+        view = (u16)entryDir;
+        break;
+    }
+    if (fldTriggerWork.entryX != -1) {
+        if (roomId == fldTriggerWork.entryRoom) {
+            fldTriggerWork.x = fldTriggerWork.entryX;
+            fldTriggerWork.z = fldTriggerWork.entryZ;
+        }
+    }
+    fldSetCameraView((view - 1) & 7);
+    mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
+    mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
+    if (findPlace && qstFindPlaceInRoom() >= 0)
+        qstNpcPlacePickAtCursor();
+    fldLocation.fldTimerRunning = 0;
+    menuPlaceNameShown.shown = 1;
+    menuPlaceNameShown.value = 1;
+    menuPlaceNameShown.valueB = 1;
+    if (!menuPlaceNameShown.debugWarpFlag && menuPlaceNameShown.x < -299)
+        menuPlaceNameShown.debugWarpFlag = 1;
+    drawFadeInBlack(16);
+    drawFadeWait();
+    do {
+        sysWaitFrame(0);
+        moveFlag = menuPlaceNameShown.debugWarpFlag;
+    } while (moveFlag != 0);
+    return moveFlag;
+}
+#else
 INCLUDE_ASM(qstTriggerPosLoadRoom);
+#endif
 
 #ifdef NON_MATCHING
 /* switch and text literal data, branch scheduling and regalloc (687 words differ; 10 words longer) */
