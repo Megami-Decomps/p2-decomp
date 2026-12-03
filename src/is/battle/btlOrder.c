@@ -1,16 +1,23 @@
 #include "common.h"
 #include "battle/btlAct.h"
 #include "battle/btlAttack.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlBgm.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlFusionCond.h"
 #include "battle/btlMain.h"
 #include "battle/btlMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -18,8 +25,10 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
@@ -1608,7 +1617,242 @@ INCLUDE_ASM(btlFusionCondDraw);
 INCLUDE_ASM(btlFusionCondResetLayoutProc);
 INCLUDE_ASM(btlFusionCondResetLayout);
 INCLUDE_ASM(mmpCondInitInit);
+
+#ifdef NON_MATCHING
+/* control-flow and register scheduling; float literal relocations (891 words differ, 947 vs 958 words) */
+void btlFusionDrawCond(s32 a1)
+{
+    btlFusionCondSpellList_t spellList;
+    btlFusionCondWork_t *work = btlFusionCondWork;
+    s32 spellFade;
+    s16 spellIndex;
+    u16 flags;
+    s32 spellX, spellY;
+    s32 condFade;
+    s16 condX, condY;
+    u32 condAlpha, frameColor, textAlpha;
+    u32 spellColor;
+    s32 spellKnown, showMembers;
+    s32 offset;
+    s32 nameX, skillX, boxX, iconX, memberSkillX, memberIconX;
+    s32 rowY, textY;
+    s32 i;
+    btlFusionPart_t *part;
+    u8 *members;
+    s32 pulse, count;
+
+    work->count++;
+    spellFade = (work->spellX * 100 + 37000) / 425;
+    spellIndex = work->index;
+    flags = work->flags;
+    if (sysGetFrameInterval() != 0) {
+        work = btlFusionCondWork;
+        work->count++;
+    }
+    spellX = btlFusionCondWork->spellX;
+    spellY = btlFusionCondWork->spellY;
+    if (a1 == 0) {
+        u32 alpha = (u32)(spellFade * 230 / 100) << 24;
+        menuDrawRect(33, spellX, spellY, 370, 20, alpha, alpha, alpha, alpha);
+        menuDrawFrame(32, spellX, spellY, 369, 19, alpha | 0x1E1AB9);
+        spellY = btlFusionCondWork->spellY + 3;
+        spellX = btlFusionCondWork->spellX + 25;
+    }
+    spellKnown = (flags >> 3) & 1;
+    if (spellKnown) {
+        showMembers = (flags & 1) == 0;
+        spellColor = ((u32)(spellFade * 255 / 100) << 24) | 0xFFFFFF;
+    } else {
+        showMembers = 0;
+        spellColor = ((u32)(spellFade * 255 / 100) << 24) | 0x4B4B4B;
+    }
+    if (a1 != 0) {
+        condX = btlFusionCondWork->condX;
+        showMembers = 0;
+        condFade = (condX * 100 + 37000) / 425;
+        condAlpha = (u32)(condFade * 230 / 100) << 24;
+        frameColor = condAlpha | 0x1E1AB9;
+        textAlpha = (u32)(condFade * 255 / 100) << 24;
+    } else {
+        s32 textTop = spellY - 1;
+        s16 x, y;
+        u32 color, alpha;
+
+        if ((flags & 1) == 0) {
+            s32 skill = spellIndex + 256;
+            s32 state;
+            drawSkillIcon(skill, 23, spellX - 20, textTop, spellColor);
+            fontDrawStr(datGetName(14, skill), spellX, textTop, 14, 14, 23, spellColor, -1, 10);
+            state = (sysGameWork.fusionSpellKnown[spellIndex] >> 1) & 3;
+            fontDrawStr(btlFusionCondStateNames[state], btlFusionCondWork->spellX + 316,
+                        btlFusionCondWork->spellY + 2, 14, 14, 23, spellColor, -1, 2);
+        } else {
+            fontDrawStr(btlFusionCondMesUnknown, spellX, textTop, 14, 14, 23, spellColor, -1, 10);
+        }
+        x = btlFusionCondWork->spellX;
+        y = btlFusionCondWork->spellY + 21;
+        color = ((u32)(spellFade * 230 / 100) << 24) | 0x3C38D7;
+        menuDrawRect(33, x, y, 370, 38, color, color, color, color);
+        alpha = (u32)(spellFade * 255 / 100) << 24;
+        menuDrawFrame(32, x, y, 369, 37, alpha | 0x7084F);
+        x = btlFusionCondWork->spellX;
+        y = btlFusionCondWork->spellY;
+        fontDrawStr(datGetName(16, spellIndex), x + 5, y + 23, 14, 18, 31, alpha | 0x6074F, -1, 255);
+
+        condX = btlFusionCondWork->condX;
+        condFade = (condX * 100 + 37000) / 425;
+        y = btlFusionCondWork->condY + 63;
+        condAlpha = (u32)(condFade * 230 / 100) << 24;
+        color = condAlpha | 0x3C38D7;
+        menuDrawRect(33, condX, y, 370, 20, color, color, color, color);
+        frameColor = condAlpha | 0x1E1AB9;
+        menuDrawFrame(32, condX, y, 369, 19, frameColor);
+        if (showMembers) {
+            textAlpha = (u32)(condFade * 255 / 100) << 24;
+            drawCmdCreateSprite(118, 31, textAlpha | 0xFFFFFF, 56.0f, 64.0f, 48.0f, 16.0f,
+                                btlFusionCondWork->condX + 34, btlFusionCondWork->condY + 65);
+            drawCmdCreateSprite(118, 31, textAlpha | 0xFFFFFF, 168.0f, 48.0f, 56.0f, 16.0f,
+                                btlFusionCondWork->condX + 257, btlFusionCondWork->condY + 65);
+        } else {
+            textAlpha = (u32)(condFade * 255 / 100) << 24;
+            drawCmdCreateSprite(118, 31, textAlpha | 0xFFFFFF, 168.0f, 48.0f, 56.0f, 16.0f,
+                                btlFusionCondWork->condX + 69, btlFusionCondWork->condY + 65);
+            drawCmdCreateSprite(118, 31, textAlpha | 0xFFFFFF, 0.0f, 64.0f, 56.0f, 16.0f,
+                                btlFusionCondWork->condX + 267, btlFusionCondWork->condY + 65);
+        }
+    }
+
+    condY = btlFusionCondWork->condY;
+    condX = btlFusionCondWork->condX;
+    condY += a1 != 0 ? 152 : 84;
+    menuDrawRect(33, condX, condY, 370, 90, condAlpha, condAlpha, condAlpha, condAlpha);
+    menuDrawFrame(31, condX, condY, 369, 89, frameColor);
+    for (offset = 0; offset != 68; offset += 17) {
+        s16 lineY = condY + 19 + offset;
+        u32 lineColor = textAlpha | 0x090838;
+        menuDrawLine(32, condX, lineY, condX + 369, lineY, lineColor, lineColor);
+    }
+
+    condX = btlFusionCondWork->condX;
+    part = btlFusionSpellTable[spellIndex].part;
+    condY = btlFusionCondWork->condY;
+    nameX = condX + 23;
+    skillX = condX + 47;
+    rowY = condY + 87;
+    boxX = condX + 3;
+    textY = condY + 88;
+    memberIconX = condX + 205;
+    memberSkillX = condX + 225;
+    iconX = condX + 27;
+    if (a1 != 0) {
+        rowY = condY + 155;
+        textY = condY + 156;
+        members = btlFusionCombos[0];
+    } else {
+        members = btlFusionCombos[btlFusionCondWork->combo];
+        btlCmdMenuPersonaClearRecs();
+    }
+    if (flags & 0x10)
+        return;
+
+    btlFusionBuildSpellListThunk(spellIndex + 256, &spellList);
+    /* The active combo shows its members; the other layout shows recipe requirements. */
+    if (showMembers) {
+        u32 boxColor = textAlpha | 0x101160;
+        u32 textColor = textAlpha | 0xFFFFFF;
+        u16 rectY = rowY;
+        u16 nameY = textY - 1;
+        u16 skillY = textY - 1;
+        s32 iconY = rowY;
+
+        for (i = 0; i != 5 && *members != 0xFF; i++, members++, part++) {
+            frmUnit_t *unit;
+            s16 memberSkill;
+            menuDrawRect(24, boxX, rectY, 16, 16, boxColor, boxColor, boxColor, boxColor);
+            btlDrawSpriteEntry(i, 23, boxX, rowY, textAlpha | 0x4548A0);
+            unit = &frmUnitWork->unit[*members];
+            rowY += 17;
+            fontDrawStr(btlGetUnitName(btlGetUnitRec((s8)unit->index)->id), nameX, nameY,
+                        14, 14, 28, textColor, -1, 5);
+            memberSkill = btlFusionFindMemberSkill(part->skill, *members);
+            fontDrawStr(datGetName(14, memberSkill), memberSkillX, skillY, 14, 14, 23, textColor, -1, 10);
+            drawSkillIcon(memberSkill, 28, memberIconX, iconY, textColor);
+            iconY += 17;
+            if (a1 == 0)
+                menuStartBarMoveInIfMovedProc(unit->unit);
+            rectY += 17;
+            nameY += 17;
+            skillY += 17;
+        }
+    } else {
+        u32 textColor = textAlpha | (spellKnown ? 0xFFFFFF : 0x4B4B4B);
+        u16 skillY = textY - 1;
+        u16 personaY = textY - 1;
+        u16 rectY = rowY;
+        s32 iconY = rowY;
+
+        for (i = 0; i != 5 && part->skill != 0; i++, part++) {
+            u32 boxColor = textAlpha | 0x101160;
+            menuDrawRect(24, boxX, rectY, 16, 16, boxColor, boxColor, boxColor, boxColor);
+            btlDrawSpriteEntry(i, 23, boxX, rowY, textAlpha | 0x4548A0);
+            if (spellList.part[i].skill != 0xFFFF) {
+                fontDrawStr(datGetName(14, part->skill), skillX, skillY, 14, 14, 28, textColor, -1, 10);
+                drawSkillIcon(part->skill, 28, iconX, iconY, textColor);
+                if (part->persona == 0)
+                    fontDrawStr(mmpCondTable, memberSkillX, personaY, 14, 14, 28, textColor, -1, 10);
+                else
+                    fontDrawStr(datGetName(2, part->persona), memberSkillX, personaY, 14, 14, 28, textColor, -1, 255);
+            } else {
+                fontDrawStr(btlFusionCondMesUnknown, skillX, skillY, 14, 14, 28, textColor, -1, 10);
+            }
+            skillY += 17;
+            rowY += 17;
+            iconY += 17;
+            personaY += 17;
+            rectY += 17;
+        }
+    }
+
+    work = btlFusionCondWork;
+    count = work->count;
+    if ((u32)count >= 61) {
+        count = 0;
+        work->count = 0;
+    }
+    if ((u32)count < 20)
+        pulse = count * 4;
+    else
+        pulse = 120 - count * 2;
+    if (work->comboCount == 0)
+        work->valueBJ = 0;
+    else
+        work->comboCount--;
+
+    if (a1 == 0 && btlFusionGetComboCount() >= 2 && condFade == 100) {
+        s32 arrow = btlFusionCondWork->valueBJ;
+        s32 leftX, rightX;
+        f32 left, right;
+        u32 glow;
+        if (arrow == 1) {
+            leftX = 35;
+            rightX = 425;
+        } else {
+            leftX = 37;
+            rightX = arrow == 2 ? 427 : 425;
+        }
+        left = leftX;
+        drawCmdCreateSprite(104, 21, -1, 0.0f, 16.0f, 24.0f, 24.0f, left, 143.0f);
+        right = rightX;
+        glow = ((u32)(pulse * 255 / 100) << 24) | 0xFFFFFF;
+        drawCmdCreateSpriteDstAlpha(104, 21, glow, 0.0f, 16.0f, 24.0f, 24.0f, left, 143.0f);
+        drawCmdCreateSprite(104, 21, -1, 24.0f, 16.0f, 24.0f, 24.0f, right, 143.0f);
+        drawCmdCreateSpriteDstAlpha(104, 21, glow, 24.0f, 16.0f, 24.0f, 24.0f, right, 143.0f);
+    }
+}
+#else
 INCLUDE_ASM(btlFusionDrawCond);
+#endif
+
 INCLUDE_ASM(func_088FA5D4);
 
 void func_088FA5DC(void)

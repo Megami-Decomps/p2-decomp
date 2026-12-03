@@ -17965,6 +17965,15 @@ typedef struct btlFusionRecipe_tag {
     btlFusionPart_t part[5];
 } btlFusionRecipe_t;  /* 0xa */
 
+typedef struct btlFusionCondSpellList_tag {
+    u16 flags;
+    u16 count;
+    struct {
+        u16 skill;
+        u16 persona;
+    } part[5];
+} btlFusionCondSpellList_t;  /* 0x18 */
+
 /* ---- eleventh pass: int params that are struct pointers (structs12/args/gen.py) ---- */
 typedef struct btlResSetFieldBUpdateWork_tag {
     u8 index;  /* 12 */

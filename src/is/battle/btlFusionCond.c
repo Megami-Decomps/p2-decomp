@@ -41,7 +41,7 @@ INCLUDE_ASM(btlFusionCondInitProcB);
 INCLUDE_ASM(btlFusionCondInitProcC);
 INCLUDE_ASM(btlFusionCondInit);
 
-void btlFusionBuildSpellListThunk(s16 a1, u16 *a2)
+void btlFusionBuildSpellListThunk(s16 a1, btlFusionCondSpellList_t *a2)
 {
     btlFusionBuildSpellList(a1, a2);
 }

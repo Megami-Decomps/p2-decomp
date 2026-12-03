@@ -13,7 +13,7 @@ extern u16 btlResistRateTable[14];
 extern u16 btlRateTable[10];
 extern u8 btlMemberAttackAttr[8];
 extern u8 stsRankExpTable[8][7];
-extern char btlFusionSpellTable[];
+extern btlFusionRecipe_t btlFusionSpellTable[];
 extern u8 btlSkillActFlags[80];
 extern u8 btlAttackAttrTable[244];
 extern u16 btlResultTable[126];

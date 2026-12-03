@@ -725,7 +725,7 @@ extern s32 btlCmdMenuFusionUpdateFlagB;
 extern u8 btlPersonaListWorkBuf[44];
 extern s32 btlOptionWorkBuf[1];
 extern u8 btlFusionComboCount[4];
-extern u8 btlFusionCombos[720];
+extern u8 btlFusionCombos[120][6];
 extern s32 btlFusionSlotCount;
 extern s32 btlPersonaChangeCount;
 extern s32 btlInitMenuLayoutsNopProcValue;
