@@ -39,8 +39,6 @@ s32 efcHolyArkUpdateModel(efcHolyArkModel_t *a1)
 
 INCLUDE_ASM(efcHolyArkInitCaster);
 
-#ifdef NON_MATCHING
-/* 1 of 50 words differ: retest */
 s32 efcHolyArkUpdateCaster(efcHolyArkUpdateCasterWork_t *a1)
 {
     sprObj_t *obj = &fldCharaSprPool->obj[a1->sprObj];
@@ -51,12 +49,9 @@ s32 efcHolyArkUpdateCaster(efcHolyArkUpdateCasterWork_t *a1)
     }
     if (a1->frame < 9)
         obj->fade = rsin(a1->frame << 7);
-    efcHolyArkSys->checkRunningNop(obj, &efcHolyArkSys->rec[0][0].efcRec44P4, a1[1].pad_4);
+    efcHolyArkSys->checkRunningNop(obj, &efcHolyArkSys->rec[0][0].efcRec44P4, &a1->offset);
     return 0;
 }
-#else
-INCLUDE_ASM(efcHolyArkUpdateCaster);
-#endif
 
 INCLUDE_ASM(efcHolyArkUpdateShard);
 INCLUDE_ASM(efcHolyArkInitSprite);

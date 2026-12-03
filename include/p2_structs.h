@@ -36364,7 +36364,9 @@ typedef struct efcHolyArkUpdateCasterWork_tag {
     s16 frame;  /* 1 */
     u8 pad_4[0xa];
     s16 sprObj;  /* 1 */
-} efcHolyArkUpdateCasterWork_t;  /* 0x10 */
+    u8 pad_10[0x4];
+    SVECTOR offset;
+} efcHolyArkUpdateCasterWork_t;  /* 0x1c */
 #endif
 
 typedef struct efcBreikonzertAttack_tag {
