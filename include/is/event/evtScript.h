@@ -119,7 +119,7 @@ cmbTextWork_t *evtMesTextCreate(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 cmbTextWork_t *evtMesTextCreateEvent(u16 *str, u16 x, s16 y, u8 mode, u8 flags);
 cmbTextWork_t *evtMesTextCreateSwap(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 s32 evtMesWinCheckFlag(s32 win, u8 bit);
-void evtMesWinInit(void *mem, s32 size, s32 count);
+void evtMesWinInit(void *mem, void *memB, s32 count);
 void evtMesWinSetPos(s32 index, s32 a2, s32 a3);
 s32 evtMesWinCreate(u16 *str, s16 x, s16 y);
 void evtMesWinClose(s32 index);

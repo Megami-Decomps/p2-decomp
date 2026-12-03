@@ -400,7 +400,7 @@ INCLUDE_ASM(fldDngEfctStart);
 
 #ifdef NON_MATCHING
 /* 341 of 348 words differ: nonmatch 341 (shifted layout, 16 reg-only): compiles on current headers, no new header gap beyond fldTexAnim_t.mode u8 (lbu, andi 0x40, seb; header_gaps.tsv). Retail walks 6 parallel pointers (InitBufB, InitBuf, StepBufB..E) and does not peel the first slot; the indexed for(;;i++) form peels it (first id check reused) and uses sll/addu. Next: pointer walk form or while(1) with the counter in a local stored after the body */
-void fldTexAnimInit(s32 a1)
+void fldTexAnimInit(void)
 {
     s32 i;
     s32 first;
@@ -840,13 +840,13 @@ INCLUDE_ASM(fldObjCalcMatrix);
 
 INCLUDE_ASM(cmbSetRoomName);
 
-void fldInitMes(fldInitMesWork_t *a1)
+void fldInitMes(fldPrimList_t *a1)
 {
     evtMesInit(fldGetMapWork()->mem, 0x15000, 0x130, 496);
-    evtMesWinInit(a1->mem, a1->size, 2);
+    evtMesWinInit(a1[0].buf, a1[1].buf, 2);
 }
 
-void cmbInitScript(void *ctx)
+void cmbInitScript(void *ctx, u8 *script)
 {
     cmbScriptCtx = ctx;
     cmbScriptFirstRun = 1;

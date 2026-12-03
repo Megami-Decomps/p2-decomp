@@ -2105,7 +2105,312 @@ INCLUDE_ASM(fldAllocMapWorkLarge);
 
 INCLUDE_ASM(fldAllocMapWorkSmall);
 INCLUDE_ASM(fldWaitFrames);
+
+#ifdef NON_MATCHING
+/* jump-table relocation, depth-scale literal ABI, block layout and regalloc (613 words differ; 675/676 words) */
+void fldLoadMap(u32 mode)
+{
+    u8 map;
+    s32 fresh;
+    SVECTOR rot;
+
+    fldLocation.field_24 = 1;
+    drawFadeInit();
+    if (mode == 0) {
+        u8 initialMap = fldLocation.map;
+        s32 available = fldMapLoadFlag[initialMap];
+        fldWarpCount[0] = 0;
+        fldUpdateSceneValueB[0] = 0;
+        if (!available) {
+            cmbTileSeEnable = 0;
+            sndStopSe(0x20, 0xE);
+        } else if (initialMap == 0) {
+            if (sysGameWork.flags[8] & 0x2000) {
+                cmbTileSeEnable = 0;
+            } else if (sysGameWork.flags[8] & 0x1000) {
+                cmbTileSeEnable = 1;
+            } else {
+                cmbTileSeEnable = 0;
+            }
+        } else if (initialMap == 29 && !(sysGameWork.flags[15] & 0x40000)) {
+            cmbTileSeEnable = 0;
+        } else if (fldLocation.mapFloor == 37) {
+            cmbTileSeEnable = (sysGameWork.flags[17] & 0x20) ? 1 : 2;
+        } else if (fldLocation.mapFloor == 30) {
+            cmbTileSeEnable = (sysGameWork.flags[14] & 0x8000) ? 2 : 1;
+        } else {
+            cmbTileSeEnable = 1;
+        }
+
+        switch (cmbTileSeEnable) {
+        case 0:
+            sysGameWork.ambientSe = -1;
+            sndStopSe(0x20, 0xE);
+            break;
+        case 2:
+            sysGameWork.ambientSe = -1;
+            break;
+        }
+        if (sysGameWork.ambientSe != (u32)-1) {
+            cmbPlayAmbientSe(sysGameWork.ambientSe, 1, -1);
+        }
+        if (cmbTileSeEnable != 0) {
+            cmbTileSeEnable = 1;
+        }
+
+        switch (fldLocation.sysModePrev) {
+        case -4:
+            mode = 4;
+            cmbPlayerSprPos.fldPlayerDir = fldLocation.field_48;
+            break;
+        case -3:
+        case -2:
+        case -1:
+            mode = 0;
+            break;
+        case 0:
+            mode = 0;
+            cmbPlayerSprPos.fldPlayerDir = fldLocation.field_48;
+            break;
+        case 1:
+        case 3:
+            mode = 0;
+            cmbPlayerSprPos.fldPlayerDir = fldLocation.dir;
+            break;
+        case 2:
+            mode = 3;
+            cmbPlayerSprPos.fldPlayerDir = fldLocation.field_48;
+            break;
+        default:
+            mode = 0;
+            break;
+        }
+        if (fldLocation.sndEventSoundOn) {
+            s32 chunk;
+            if (fldLocation.field_23e4 == 0) {
+                switch (fldLocation.dir) {
+                case 0:
+                    cmbPlayerSprPos.fldPlayerDir = 4;
+                    break;
+                case 2:
+                    cmbPlayerSprPos.fldPlayerDir = 6;
+                    break;
+                case 4:
+                    cmbPlayerSprPos.fldPlayerDir = 0;
+                    break;
+                case 6:
+                    cmbPlayerSprPos.fldPlayerDir = 2;
+                    break;
+                }
+            }
+            chunk = fldGetQuestChunkMapFloorCalc();
+            if (chunk == 4 || chunk == 7) {
+                fldLocation.dir = 1;
+            }
+            if (fldLocation.field_23e4 == 1) {
+                cmbPlayerSprPos.fldPlayerDir = fldLocation.field_23ec;
+                fldLocation.dir = fldLocation.field_23e8;
+                fldLocation.field_48 = fldLocation.field_23ec;
+            } else if (fldLocation.field_23e4 == 2) {
+                fldLocation.field_48 = fldLocation.field_23ec;
+                cmbPlayerSprPos.fldPlayerDir = fldLocation.field_23ec;
+            }
+        }
+        fldLocation.field_10a8 = fldLocation.sysModeCurrentHigh;
+        fldLocation.sysModeCurrentHigh = -1;
+        fldLocation.field_23e4 = 0;
+    }
+
+    map = fldLocation.map;
+    if (map == 37) {
+        if (fldLocation.floor == 0 && !(sysGameWork.flags[17] & 0x20)) {
+            cmbTileSeEnable = 0;
+        } else {
+            cmbTileSeEnable = 1;
+        }
+    } else if (map == 30) {
+        if (fldLocation.floor == 0 && (sysGameWork.flags[14] & 0x8000)) {
+            cmbTileSeEnable = 0;
+        } else {
+            cmbTileSeEnable = 1;
+        }
+    }
+    if (!cmbTileSeEnable) {
+        sysGameWork.ambientSe = -1;
+    }
+    if (map == 20 || map == 31) {
+        fldLoadMapValueE = 1;
+    } else {
+        fldLoadMapValueE = 0;
+    }
+
+    if (mode == 1) {
+        s32 offset = 0x280;
+        do {
+            u32 *picture = &fldTextureTable[(u16)(offset / 0x40)];
+            offset += 0x40;
+            if (*picture != 0) {
+                drawFreePicture(*picture);
+                *picture = 0;
+            }
+        } while (offset != 0xA80);
+    }
+    fresh = mode == 0;
+    if (fresh || mode == 3 || mode == 4) {
+        s32 i;
+        if (cmbGetMapFileFlag() == 0) {
+            fldTexPage_t *page = fldTexPageTable;
+            u32 *texture = fldTextureTable;
+            cmbPrimUvMask[0] = 0x1F;
+            do {
+                page->ent[0].mem = 0;
+                page->ent[1].mem = 0;
+                page->ent[2].mem = 0;
+                page->ent[3].mem = 0;
+                page++;
+                *texture++ = 0;
+            } while (page != &fldTexPageTable[64]);
+        } else {
+            cmbPrimUvMask[0] = 0x3F;
+        }
+        for (i = 0; i < fldLocation.field_28[2]; i++) {
+            fldMapHdr_t *hdr = fldMapHdr;
+            fldLoadTexPage((sysTim_t *)&hdr->texPageData[hdr->texPageOffsets[i]], i);
+        }
+        btlWaitOneFrame(0);
+        fldTexAnimInit();
+        fileBnpStartLoad(0x1388, fldMapTextureBnpTable, cmbLoadMapTexCb);
+        fileBnpLoadWait();
+        btlWaitOneFrame(0);
+    }
+
+    fldSetupFloor(mode);
+    if (fldLocation.sndEventSoundOn) {
+        fldGetQuestDataWork_t *quest = fldGetQuestData();
+        fldMapEvents_t *events;
+        fldMapHdr_t *hdr;
+        s32 x, y;
+
+        if (!fresh) {
+            if (fldMapHdrBuf != NULL) {
+                memset(fldMapHdrBuf, 0, 0x400);
+                cmbClearCharas();
+            } else {
+                fldMapHdrBuf = sysMemZalloc(0x400);
+            }
+        } else {
+            fldMapHdrBuf = sysMemZalloc(0x400);
+        }
+        events = fldMapEvents;
+        cmbCharaEventCount = 0;
+        events->hdr = FLD_MAP_LINK_FROM_PTR(fldMapHdrBuf);
+        hdr = fldMapHdr;
+        if (quest->rate != 0) {
+            for (y = 0; y < fldLocation.cellHeight; y++) {
+                u16 *cells = (void *)((u8 *)hdr + events->cellInfo);
+                for (x = 0; x < fldLocation.cellWidth; x++) {
+                    cells[x + y * fldLocation.cellWidth] |= 0x40;
+                }
+            }
+        } else {
+            for (y = 0; y < fldLocation.cellHeight; y++) {
+                u16 *cells = (void *)((u8 *)hdr + events->cellInfo);
+                for (x = 0; x < fldLocation.cellWidth; x++) {
+                    cells[x + y * fldLocation.cellWidth] &= ~0x40;
+                }
+            }
+        }
+    }
+    if (mode != 2) {
+        cmbLoadMapBanks();
+    }
+
+    fldLoadMapFlagC.r = 0x80;
+    fldLoadMapFlagC.g = 0x80;
+    fldLoadMapFlagC.vx = 0;
+    fldLoadMapFlagC.vy = 0;
+    fldLoadMapFlagC.vz = 0;
+    fldLoadMapFlagC.b = 0x80;
+    gteSetProjectionRet0(0, &fldLoadMapFlagC);
+    if (fldLocation.map == 12) {
+        fldLoadMapValueD[0] = 0x1000;
+        fldLoadMapValueD[1] = 0x800;
+        fldLoadMapValueD[2] = 0x800;
+    } else {
+        fldLoadMapValueD[0] = 0x1000;
+        fldLoadMapValueD[2] = 0x1000;
+        fldLoadMapValueD[1] = 0x1000;
+    }
+    fldLoadMapValueD[4] = 0;
+    D_08E93E08[2] = 0;
+    fldLoadMapValueD[3] = 0;
+    D_08E93E08[1] = 0;
+    fldLoadMapValueD[5] = 0;
+    fldLoadMapFlagD = 0;
+    D_08E93E08[0] = 0;
+    fldLocation.field_20 = 0x100;
+    gteSetProjectionNop(0);
+    fldUpdateSceneUpdate();
+    gteInitDepthScale();
+
+    map = fldLocation.map;
+    if (map == 12 || map == 40 || map == 42 || map == 43 || map == 44) {
+        /* Retail passes this literal as two GPR words, not through the float prototype. */
+        gteSetDepthScale(0.5f);
+    }
+    fldLoadMapObjs((fldMapObjPack_t *)fldMapHdr->objData);
+    cmbInitPlayerSpr(cmbPrimsWork, &fldSprBuf);
+    fldInitMes(fldWarpMesBuf);
+    cmbInitScript(fldWarpMesBuf, fldMapHdr->scriptBuf);
+    cmbResetRoom();
+    fldInitFloorState();
+    fldUpdateMapVisit(0);
+    gteInitDepthScale();
+
+    map = fldLocation.map;
+    if (map == 3 || map == 13 || map == 14 || map == 20 || map == 25 ||
+        map == 26 || map == 31 || map == 38) {
+        fldDngEfctInit();
+    } else if (map == 12 || map == 40 || map == 42 || map == 43 || map == 44) {
+        fldLoadMapValueF[0] = 0;
+        fldInitProjectionSteps();
+    } else {
+        fldLoadMapValueF[0] = 0;
+    }
+    if (fldLocation.sndEventSoundOn && fldLocation.map == 39 && fldLocation.x == 0 && fldLocation.y == 0) {
+        fldLoadMapValueF[0] = 1;
+    }
+    cmbClearZoom();
+    if (fldLocation.sysModePrev == 1 && sysGameWork.pendingExitActive) {
+        const cmbExit_t *exit;
+        s16 rect[4];
+        if (fldLocation.mapFloor != (u16)(sysGameWork.pendingExit >> 8)) {
+            for (;;) {
+            }
+        }
+        exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[sysGameWork.pendingExitIndex];
+        rect[0] = exit->rectX;
+        rect[1] = exit->rectZ;
+        rect[2] = exit->exitRectZ;
+        rect[3] = exit->rect3;
+        cmbSetMapBitRect(rect);
+        sysGameWork.pendingExitActive = 0;
+    }
+    rot.vx = -fldInitPlayerValueB.rotation.vx;
+    rot.vy = 0;
+    rot.vz = fldInitPlayerValueB.rotation.vz;
+    gteLoadRotMatrix(&rot, &fldInitPlayerValueB.view.mat);
+    fldInitPlayerValueB.view.mat.t[0] = 0;
+    fldInitPlayerValueB.view.mat.t[2] = fldInitPlayerValueB.viewOffset.vz + fldInitPlayerValueB.viewDist;
+    fldInitPlayerValueB.view.mat.t[1] = 0;
+    fldUpdatePlayerPos(0);
+    cmbRefreshAilmentSpr();
+    fldWaitFrames(1);
+}
+#else
 INCLUDE_ASM(fldLoadMap);
+#endif
+
 INCLUDE_ASM(fldWarp);
 INCLUDE_ASM(fldWarpFade);
 

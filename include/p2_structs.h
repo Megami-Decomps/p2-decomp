@@ -1185,7 +1185,15 @@ typedef struct sysGameWork_tag {
     u16 flagsInitFlagsValueE; /* 0x2f2e 1fn w EP 0x4046 */
     u16 flagsInitFlagsValueF; /* 0x2f30 1fn w EP 0x4048 */
     u16 flagsInitFlagsValueG; /* 0x2f32 1fn w EP 0x404a */
-    u32 pendingExit; /* 0x2f34 1fn r */
+    union {
+        u32 pendingExit; /* 0x2f34 */
+        struct {
+            u8 pendingExitActive;
+            u8 pendingExitMap;
+            u8 pendingExitFloor;
+            u8 pendingExitIndex;
+        };
+    };
     u32 track; /* 0x2f38 2fn r/w EP 0x4050 */
     u32 flagsInitFlagsValueH; /* 0x2f3c 1fn w EP 0x4054 */
     sysGameRec_t sysGameRecTable[48]; /* 0x2f40 15fn same record layout as member */
