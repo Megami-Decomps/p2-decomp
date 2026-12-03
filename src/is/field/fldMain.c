@@ -782,7 +782,7 @@ INCLUDE_ASM(evtGetCurPlaceName);
 
 INCLUDE_ASM(fldGetRoomMapName);
 
-s32 qstGetMapName(u16 index)
+s16 *qstGetMapName(u16 index)
 {
     return qstMapNames[index];
 }

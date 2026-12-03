@@ -101,7 +101,12 @@ typedef struct menuAreaMapRegion_tag {
 
 extern menuAreaMapRegion_t menuDrawAreaMapValueD[10];
 extern u8 fldMapBitMasks[8];
-extern u32 fldPlaceNameGlyphs[256];
+typedef struct fldPlaceNameGlyph_tag {
+    s32 x;
+    s32 y;
+} fldPlaceNameGlyph_t;
+
+extern fldPlaceNameGlyph_t fldPlaceNameGlyphs[128];
 extern char menuAreaInfoText_CurrentArea[24];
 extern char *menuAreaInfoTexts[17];
 extern s32 menuAreaMarkPos[66];

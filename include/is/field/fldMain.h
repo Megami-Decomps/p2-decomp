@@ -68,7 +68,7 @@ char *evtGetCurPlaceLongName(void);
 s32 mapGetFloorName(s32 a1, s32 a2);
 s16 *evtGetCurPlaceName(void);
 s16 *fldGetRoomMapName(void);
-s32 qstGetMapName(u16 index);
+s16 *qstGetMapName(u16 index);
 s32 fldGetMapBgmId(s16);
 s32 fldTimerTick(void);
 void fldTimerStop();

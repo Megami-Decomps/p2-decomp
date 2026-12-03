@@ -25047,8 +25047,8 @@ typedef struct menuPlaceName_tag {
     u8 pad_9[0x3];
     s32 x;
     s32 y;
-    s32 valueC;
-    s16 valueD;
+    u16 *valueC;
+    u16 valueD;
     u8 pad_1a[0x2];
     s32 valueB;
 } menuPlaceName_t;  /* 0x20 */

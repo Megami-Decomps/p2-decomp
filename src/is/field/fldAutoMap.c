@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -9,6 +10,7 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldMain.h"
@@ -26,6 +28,37 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void fldDrawPlaceNameCompassGlyphs(s32 x, s32 y, s32 yaw)
+{
+    s32 index = (-(u32)yaw >> 5) & 127;
+    const fldPlaceNameGlyph_t *glyphs = fldPlaceNameGlyphs;
+    const fldPlaceNameGlyph_t *glyph, *last;
+
+    glyph = &glyphs[index];
+    fldDrawPlaceNameDraw(122, 0, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 16) & 127];
+    fldDrawPlaceNameDraw(122, -1, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 32) & 127];
+    fldDrawPlaceNameDraw(122, 1, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 48) & 127];
+    fldDrawPlaceNameDraw(122, -1, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 64) & 127];
+    fldDrawPlaceNameDraw(122, 3, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 80) & 127];
+    fldDrawPlaceNameDraw(122, -1, x + glyph->x, y + glyph->y);
+    glyph = &glyphs[(index + 96) & 127];
+    last = &glyphs[(index + 112) & 127];
+    fldDrawPlaceNameDraw(122, 2, x + glyph->x, y + glyph->y);
+    fldDrawPlaceNameDraw(122, -1, x + last->x, y + last->y);
+}
+static inline void fldDrawPlaceNameCompassFrame(s16 x, s16 y)
+{
+    menuDrawRect(123, x, y, 48, 48, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+    x += 17;
+    y += 17;
+    menuDrawFrameDstAlpha(122, x, y, 13, 13, 0xFF1010D8);
+}
 
 static inline __attribute__((always_inline)) void fldDrawAutoMapCursorQuad(GuVertexCV16 *v, u32 color, s16 right, s16 bottom)
 {
@@ -345,7 +378,160 @@ INCLUDE_ASM(qstGetDebugWarpPosRun);
 INCLUDE_ASM(fldWaitDebugWarpDraw);
 INCLUDE_ASM(fldWaitDebugWarp);
 INCLUDE_ASM(qstGetEditPosXyz);
+
+#ifdef NON_MATCHING
+/* Register allocation, scheduling and separator literal relocation (117 words differ) */
+void fldDrawPlaceName(void)
+{
+    menuPlaceName_t *banner = &menuPlaceNameShown;
+
+    if (banner->shown != 0) {
+        if (banner->value != 0) {
+            s16 *name;
+            s32 yOffset, width, frameWidth, centerX;
+            s32 textX, textY;
+
+            if (banner->valueB == 0) {
+                yOffset = 0;
+                name = evtGetCurPlaceName();
+            } else {
+                yOffset = 24;
+                name = fldGetRoomMapName();
+            }
+            if (*name == -1) {
+                return;
+            }
+
+            width = fontGetStrWidth((char *)name, -1, 32);
+            frameWidth = 164;
+            centerX = 70;
+            if (width >= 140) {
+                frameWidth = width + 24;
+                centerX = width >> 1;
+            }
+            textX = banner->x + centerX;
+            textY = banner->y + yOffset;
+            fontDrawStrCenter((char *)name, (s16)(textX + 12), (s16)(textY + 3),
+                              14, 14, 123, 0xFFFFFFFF, -1, 32);
+            mmpDrawNameFrame(124, banner->x, yOffset + banner->y, frameWidth, 21, 100);
+            if (banner->debugWarpFlag < 0) {
+                s32 x = banner->x - 76;
+                banner->x = x;
+                if (x < -304) {
+                    banner->x = -304;
+                    banner->debugWarpFlag = 0;
+                    banner->shown = 0;
+                }
+            } else if (banner->debugWarpFlag > 0) {
+                s32 x = banner->x + 76;
+                banner->x = x;
+                if (x > 4) {
+                    banner->x = 4;
+                    banner->debugWarpFlag = 0;
+                }
+            }
+            if (banner->valueB != 0) {
+                s32 compassX = -(u32)banner->x;
+                s32 compassY = banner->y;
+                compassX += 428;
+                compassY += 33;
+                fldDrawPlaceNameCompassFrame(compassX, compassY);
+                fldDrawPlaceNameCompassGlyphs(compassX, compassY, fldGetCameraRotY());
+            }
+        } else {
+            fldFloorState_t *floor = sysGetModeFieldIndex();
+            s32 shortName, width, yOffset, room, compassX, compassY;
+            u16 *suffix;
+
+            if (banner->shown == 0) {
+                return;
+            }
+            if (banner->valueB != 0) {
+                yOffset = 24;
+            } else {
+                yOffset = 0;
+            }
+            suffix = banner->valueC;
+            if ((u8)(fldLocation.map - 39) < 6 &&
+                (room = fldGetCellRoom(fldLocation.floor, fldLocation.x, fldLocation.y)) != 0) {
+                s32 base = mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+                s16 *name = qstGetMapName(room + base - 1);
+                s32 centerX;
+                width = fontGetStrWidth((char *)name, -1, 256);
+                centerX = width >> 1;
+                if (width < 140) {
+                    width = 140;
+                    centerX = 70;
+                }
+                shortName = 0;
+                fontDrawStrCenter((char *)name, banner->x + centerX + 12, banner->y + yOffset + 3,
+                                  14, 14, 123, 0xFFFFFFFF, -1, 32);
+            } else {
+                s32 total = fontGetEventStrWidth(floor->floorEntryTable->name, 4096, 10);
+                s32 xOffset;
+
+                if (suffix != NULL && *suffix != 0) {
+                    s32 suffixWidth = fontGetEventStrWidth(suffix, 4096, 10);
+                    if (suffixWidth != 0) {
+                        total += suffixWidth + 14;
+                    }
+                }
+                xOffset = 0;
+                if (total < 140) {
+                    xOffset = 70 - total / 2;
+                }
+                fontDrawEventStr(floor->floorEntryTable->name, xOffset + banner->x + 12, yOffset + banner->y + 3,
+                                 14, 14, 123, 0xFFFFFFFF, 4096, 10);
+                width = fontGetEventStrWidth(floor->floorEntryTable->name, 4096, 10);
+                shortName = width < 140;
+                if (suffix != NULL && *suffix != 0) {
+                    u32 color = banner->valueD != 0 ? 0xFF555555 : 0xFFFFFFFF;
+                    if (fontDrawEventStr(suffix, width + (xOffset + banner->x) + 26, yOffset + banner->y + 3,
+                                         14, 14, 123, color, 4096, 10) > 0) {
+                        u32 separator = 0xFFFF0600; /* glyph 0x0600 followed by the terminator */
+                        fontDrawStr((char *)&separator, banner->x + xOffset + width + 12, banner->y + yOffset + 3,
+                                    14, 14, 123, color, -1, 1);
+                        width += fontGetEventStrWidth(suffix, 4096, 10) + 14;
+                        shortName = width < 140;
+                    }
+                }
+            }
+            mmpDrawNameFrame(124, banner->x, yOffset + banner->y, shortName ? 164 : width + 24, 21, 100);
+            fldTimerDraw();
+            compassX = -(u32)banner->x;
+            compassY = banner->y;
+            compassX += 428;
+            compassY += 33;
+            fldDrawPlaceNameCompassFrame(compassX, compassY);
+            fldDrawPlaceNameCompassGlyphs(compassX, compassY, fldInitPlayerValueB.rotation.vy);
+            if (banner->debugWarpFlag < 0) {
+                s32 x = banner->x - 76;
+                banner->x = x;
+                if (x < -304) {
+                    banner->x = -304;
+                    banner->debugWarpFlag = 0;
+                    banner->shown = 0;
+                    fldTimerUpdateMove();
+                    return;
+                }
+            } else if (banner->debugWarpFlag > 0) {
+                s32 x = banner->x + 76;
+                banner->x = x;
+                if (x > 4) {
+                    banner->x = 4;
+                    banner->debugWarpFlag = 0;
+                    fldTimerUpdateMove();
+                    return;
+                }
+            }
+            fldTimerUpdateMove();
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldDrawPlaceName);
+#endif
+
 INCLUDE_ASM(fldCheckCellBlocked);
 INCLUDE_ASM(qstTriggerMapUpdateProc);
 INCLUDE_ASM(qstPictureWaitConfirm);
