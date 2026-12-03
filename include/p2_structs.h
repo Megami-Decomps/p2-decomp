@@ -3327,7 +3327,10 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     u8 pad_0[0x1c];
     u8 flag;  /* 2 */
     u8 value;  /* 6 */
-    u8 pad_1e[0x5b];
+    union {
+        u8 pad_1e[0x5b];
+        struct { u8 bgGreen, bgBlue; };
+    };
     u8 clearR;  /* 2 */
     u8 clearG;  /* 2 */
     u8 clearB;  /* 2 */
@@ -3344,15 +3347,25 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     s32 mesSize;  /* 14 */
     s32 mesBufferValue;  /* 9 */
     u8 pad_1cc[0x10];
-    s32 frameValue;  /* 17 */
-    s32 frameValueB;  /* 4 */
+    union {
+        struct {
+            s32 frameValue;  /* 17 */
+            s32 frameValueB;  /* 4 */
+        };
+        s32 frameValues[2];
+    };
     s32 modeBattleValue;  /* 3 */
     u8 modeBattleValueUnused[0xc];
 #ifdef P2_EP
     u32 *ots[2];  /* ordering table per draw buffer, indexed by flags */
 #else
-    s32 sceneBuf;  /* 3 */
-    s32 modeBattleValueB;  /* 3 */
+    union {
+        struct {
+            s32 sceneBuf;  /* 3 */
+            s32 modeBattleValueB;  /* 3 */
+        };
+        s32 sceneBufs[2];
+    };
 #endif
     u8 pad_1fc[0x10];
     s32 matrix;  /* 2 */
@@ -4114,9 +4127,41 @@ typedef struct btlBgFreeEffectWorkB_tag {
     u8 bufUnused[0x4];
 } btlBgFreeEffectWorkB_t;  /* 0x10, merged 2 */
 
+typedef struct btlBgTableWorkJ_tag {
+    u8 pad_0[0x4];
+    u8 value;  /* 2 */
+    u8 pad_5[0x3];
+    u8 valueB;  /* 2 */
+    u8 pad_9[0x3];
+} btlBgTableWorkJ_t;  /* 0xc */
+
 #ifndef P2_EP
+typedef struct btlBgTableDrawId22Vertex_tag {
+    union {
+        u32 rgb;
+        struct { u8 r, g, b, code; };
+    };
+    union {
+        s32 xy;
+        s16 sxy[2];
+    };
+    u8 u, v;
+    u16 texture;
+} btlBgTableDrawId22Vertex_t;  /* 0xc */
+
+typedef union btlBgTableDrawId22Prim_tag {
+    struct {
+        u32 tag;
+        btlBgTableDrawId22Vertex_t vertices[4];
+    };
+    btlBgTableWorkJ_t setup;
+} btlBgTableDrawId22Prim_t;  /* 0x34 */
+
 typedef struct btlBgWork_tag {  /* IS ptr 8e915ac */
-    struct unkWork8E915ACP0EP_tag *work8E915ACP0;  /* 18 */
+    union {
+        struct unkWork8E915ACP0EP_tag *work8E915ACP0;  /* 18 */
+        btlBgTableDrawId22Prim_t *drawId22Prim;
+    };
     u8 pad_4[0x4];
     s32 value;  /* 1 */
     s32 bgIndex;  /* 1 */
@@ -31301,6 +31346,36 @@ typedef struct btlBgTableWorkH_tag {  /* IS 8ceec38 view of function 895e9dc */
     u8 pad_1660[0x9a0];
 } btlBgTableWorkH_t;  /* 0x2000 */
 
+typedef union btlBgTableDrawId22Matrix_tag {
+    MATRIX matrix;
+    struct {
+        u32 basis[5];
+        s32 translation[3];
+    };
+} btlBgTableDrawId22Matrix_t;
+
+typedef struct btlBgTableDrawId22Scratch_tag {
+    btlBgTableDrawId22Matrix_t initial;
+    btlBgTableDrawId22Matrix_t rotation;
+    SVECTOR sample;
+    union {
+        struct {
+            SVECTOR ring[39];  /* 0x48 */
+            SVECTOR shiftedRing[39];  /* 0x180 */
+        };
+        SVECTOR rings[78];
+    };
+    union {
+        s32 xy[78];
+        u16 xyHalfwords[156];
+    };  /* 0x2b8 */
+    s32 depth[78];  /* 0x3f0 */
+    u8 unused[0x138];
+    btlBgTableDrawId22Prim_t templates[5];  /* 0x660 */
+    s32 frameValue;  /* 0x764 */
+    s32 sceneBuf;  /* 0x768 */
+} btlBgTableDrawId22Scratch_t;
+
 typedef struct btlBgTableWorkI_tag {  /* IS 8ceec38 view of function 895f38c */
     s32 buf[2048];
 } btlBgTableWorkI_t;  /* 0x2000 */
@@ -31782,6 +31857,7 @@ typedef union btlScratchBuf_tag {  /* IS 8ceec38 data_is_08ceec38; member order 
     btlBgTableWorkI_t f895f38c;
     fclEffectModelTris_t f89ec4a0;
     fclEffectModel_t f89ef158;
+    btlBgTableDrawId22Scratch_t drawId22;
     btlScratchEp898F01C_t fe898f01c;
     unkScratchEp8990BEC_t fe8990bec;
     unkScratchEp89912F4_t fe89912f4;
@@ -35320,14 +35396,6 @@ typedef struct btlGetScratchBufWork_tag {
     u8 valueB;  /* 2 */
     u8 pad_9[0x3];
 } btlGetScratchBufWork_t;  /* 0xc */
-
-typedef struct btlBgTableWorkJ_tag {
-    u8 pad_0[0x4];
-    u8 value;  /* 2 */
-    u8 pad_5[0x3];
-    u8 valueB;  /* 2 */
-    u8 pad_9[0x3];
-} btlBgTableWorkJ_t;  /* 0xc */
 
 #ifdef P2_EP
 typedef struct btlDrawSprObjWorkE_tag {
