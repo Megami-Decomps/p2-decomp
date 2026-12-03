@@ -4,10 +4,10 @@
 
 #include "common.h"
 
-s32 (*fldDrawObjsProc(s16 *))(fldDrawObjsWorkB_t *a1);
+sprDrawFunc_t fldDrawObjsProc(s16 *a1);
 char *fldDrawObjsSet(s16 index);
 void fclSummonEffectFadeOutSet(char index);
-s32 fldDrawObjsDraw(fldDrawObjsWorkB_t *a1);
+void fldDrawObjsDraw(sprDrawArgs_t *args);
 fldDrawObjsWorkC_t *fldDrawObjsCalc(s32 a1);
 fldDrawObjsWorkC_t *fldDrawObjsProcB(void);
 fldDrawObjsWorkD_t *fldDrawObjsCalcB(s32 a1);

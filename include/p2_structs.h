@@ -2222,7 +2222,9 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     s16 pictureAttr;  /* 2 */
     struct btlDrawSprObjWorkB_tag * sprDefaultAnim;  /* 6 */
     s16 cel;  /* 6 */
-    u8 pad_4a[0x6];
+    u16 offsetX;
+    u16 offsetY;
+    u16 width;
     s32 link;  /* 4 */
     s16 hookArg;  /* 16 */
     s16 sprObjCreateValueH;  /* 12 */
@@ -2230,15 +2232,29 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     u8 sprFlag;
     s16 celFormat;
 } sprObj_t;  /* 0x5c */
+/* argument record of the sprPool_t draw callbacks, filled on the stack by cmbDrawSprObjs and btlDrawSprObjs */
+typedef struct sprDrawArgs_tag {
+    sprObj_t *obj;
+    s32 value;
+    void *prims;  /* primitive buffer cursor, advanced by the callback */
+    s32 rect;
+    u8 pad_10[0x14];
+    s32 sprIndex;
+    struct fldDrawObjsWorkM_tag *ctx;
+    char *frame;
+    u16 *part;
+    u16 *uv;
+} sprDrawArgs_t;  /* 0x38 */
+
+typedef void (*sprDrawFunc_t)(sprDrawArgs_t *args);
+
 typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
     s32 count;  /* 36 */
     s32 speed;  /* 26 */
     s32 texOffsets[4];
     s32 firstOt;  /* 2 */
     s32 secondOt;  /* 2 */
-    s32 nop;  /* 2 */
-    s32 targetTarget;  /* 2 */
-    void *modelHeightDraw;  /* 8 */
+    sprDrawFunc_t drawFuncs[3];  /* indexed by sprObj_t.funcIndex */
     s32 sprite;  /* 1 */
     s32 target;  /* 42 */
     u8 pad_34[0xc];
@@ -23915,23 +23931,6 @@ typedef struct cmbInitPlayerSprWork_tag {
 } cmbInitPlayerSprWork_t;  /* 0x1c */
 
 #ifdef P2_EP
-typedef struct fldDrawObjsWorkL_tag {
-    s32 flags;  /* 2 */
-    u8 pad_4[0x18];
-    u16 value;  /* 4 */
-    u8 pad_1e[0xa];
-    u16 x;  /* 1 */
-    u16 y;  /* 1 */
-    u8 pad_2c[0x18];
-    void * tex;  /* 3 */
-    s16 partCount;  /* 2 */
-    u16 boxLeft;  /* 1 */
-    u16 boxTop;  /* 1 */
-    u16 boxW;  /* 1 */
-    u16 boxH;  /* 1 */
-    u8 pad_52[0x2];
-} fldDrawObjsWorkL_t;  /* 0x54 */
-
 typedef struct fldDrawObjsWorkM_tag {
     u8 pad_0[0x3c];
     s32 r;  /* 2 */
@@ -23939,33 +23938,7 @@ typedef struct fldDrawObjsWorkM_tag {
     s32 b;  /* 2 */
 } fldDrawObjsWorkM_t;  /* 0x48 */
 
-typedef struct fldDrawObjsWorkB_tag {
-    fldDrawObjsWorkL_t * sprObj;  /* 3 */
-    u8 pad_4[0x20];
-    s32 sprIndex;  /* 1 */
-    fldDrawObjsWorkM_t * ctx;  /* 1 */
-    char * frame;  /* 1 */
-    u16 * part;  /* 1 */
-    u16 * uv;  /* 1 */
-} fldDrawObjsWorkB_t;  /* 0x38 */
 #else
-typedef struct fldDrawObjsWorkL_tag {
-    s32 flags;  /* 1 */
-    u8 pad_4[0x18];
-    u16 value;  /* 2 */
-    u8 pad_1e[0xa];
-    u16 x;  /* 1 */
-    u16 y;  /* 1 */
-    u8 pad_2c[0x18];
-    void * tex;  /* 2 */
-    s16 partCount;  /* 2 */
-    u16 boxLeft;  /* 1 */
-    u16 boxTop;  /* 1 */
-    u16 boxW;  /* 1 */
-    u16 boxH;  /* 1 */
-    u8 pad_52[0x2];
-} fldDrawObjsWorkL_t;  /* 0x54 */
-
 typedef struct fldDrawObjsWorkM_tag {
     u8 pad_0[0x3c];
     s32 r;  /* 1 */
@@ -23973,15 +23946,6 @@ typedef struct fldDrawObjsWorkM_tag {
     s32 b;  /* 1 */
 } fldDrawObjsWorkM_t;  /* 0x48 */
 
-typedef struct fldDrawObjsWorkB_tag {
-    fldDrawObjsWorkL_t * sprObj;  /* 3 */
-    u8 pad_4[0x20];
-    s32 sprIndex;  /* 2 */
-    fldDrawObjsWorkM_t * ctx;  /* 1 */
-    char * frame;  /* 1 */
-    u16 * part;  /* 1 */
-    u16 * uv;  /* 1 */
-} fldDrawObjsWorkB_t;  /* 0x38 */
 #endif
 
 typedef struct fclSummonEffectStartAnimeWork_tag {
@@ -25002,20 +24966,6 @@ typedef struct efcNovaKaiserSprite_tag {
 } efcNovaKaiserSprite_t;  /* 0x38 */
 
 #ifdef P2_EP
-typedef struct frmGetModelHeightWorkB_tag {
-    u8 pad_0[0x28];
-    u16 x;  /* 3 */
-    u16 y;  /* 5 */
-    u8 pad_2c[0x18];
-    void * polys;  /* 1 */
-    s16 polyCount;  /* 2 */
-    u16 offsetX;  /* 3 */
-    u16 offsetY;  /* 5 */
-    u16 width;  /* 5 */
-    u16 height;  /* 5 */
-    u8 pad_52[0x2];
-} frmGetModelHeightWorkB_t;  /* 0x54 */
-
 typedef struct frmGetModelHeightWorkC_tag {
     u8 pad_0[0x4];
     s32 poly;  /* 1 */
@@ -25049,27 +24999,7 @@ typedef struct frmGetModelHeightWorkC_tag {
     u16 valueXUnused;  /* 1 */
 } frmGetModelHeightWorkC_t;  /* 0x5c */
 
-typedef struct frmGetModelHeightWork_tag {
-    frmGetModelHeightWorkB_t * model;  /* 2 */
-    u8 pad_4[0x4];
-    frmGetModelHeightWorkC_t * prims;  /* 5 */
-    s32 rect;  /* 1 */
-} frmGetModelHeightWork_t;  /* 0x10 */
 #else
-typedef struct frmGetModelHeightWorkB_tag {
-    u8 pad_0[0x28];
-    u16 x;  /* 3 */
-    u16 y;  /* 5 */
-    u8 pad_2c[0x18];
-    void * polys;  /* 1 */
-    s16 polyCount;  /* 2 */
-    u16 offsetX;  /* 3 */
-    u16 offsetY;  /* 5 */
-    u16 width;  /* 5 */
-    u16 height;  /* 5 */
-    u8 pad_52[0x2];
-} frmGetModelHeightWorkB_t;  /* 0x54 */
-
 typedef struct frmGetModelHeightWorkC_tag {
     u8 pad_0[0x4];
     s32 poly;  /* 1 */
@@ -25103,12 +25033,6 @@ typedef struct frmGetModelHeightWorkC_tag {
     u8 valueXUnused[0x2];
 } frmGetModelHeightWorkC_t;  /* 0x5c */
 
-typedef struct frmGetModelHeightWork_tag {
-    frmGetModelHeightWorkB_t * model;  /* 2 */
-    u8 pad_4[0x4];
-    frmGetModelHeightWorkC_t * prims;  /* 5 */
-    s32 rect;  /* 1 */
-} frmGetModelHeightWork_t;  /* 0x10 */
 #endif
 
 typedef struct efcDiaDrawTargetWorkB_tag {
@@ -42326,16 +42250,6 @@ typedef struct evtAtexStartWork_tag {
 } evtAtexStartWork_t;
 #ifndef P2_EP
 #endif
-typedef struct btlSprCopyPrimsWorkC_tag {
-    u8 pad_0[0xc];
-    s16 value;
-    u8 pad_e[0x36];
-    void * ptr;
-    s16 count;
-    u8 pad_4a[0xa];
-    s16 valueC;
-    u8 pad_56[0x2];
-} btlSprCopyPrimsWorkC_t;
 #ifndef P2_EP
 #endif
 typedef struct btlPersonaViewShowExpWork_tag {
@@ -42651,11 +42565,6 @@ typedef struct efcBlackHoleDrawSpriteWorkD_tag {
 } efcBlackHoleDrawSpriteWorkD_t;
 #ifndef P2_EP
 #endif
-typedef struct btlSprCopyPrimsWorkD_tag {
-    btlSprCopyPrimsWorkC_t * ptr;
-    u8 pad_4[0x4];
-    void * buf;
-} btlSprCopyPrimsWorkD_t;
 #ifndef P2_EP
 #endif
 typedef struct btlUpdatePartyOrderWorkB_tag {

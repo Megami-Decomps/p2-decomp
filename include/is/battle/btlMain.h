@@ -105,7 +105,7 @@ void btlResetFrameStepNop(void);
 void btlDrawResetEnv(s32 unused);
 void btlSprSetCopyHook(void);
 void btlSprSetCopyHookSet(s8 index);
-s32 btlSprCopyPrims(void **args);
+void btlSprCopyPrims(sprDrawArgs_t *args);
 s32 btlSetStateBit(s8 bit);
 s32 btlClearStateBit(s8 bit);
 s32 btlCheckStateBit(s8 bit);

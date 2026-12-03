@@ -6,7 +6,7 @@
 
 s32 frmGetModelWidth(s16);
 s32 frmGetModelHeight(s16 flags);
-s32 frmGetModelHeightDraw(frmGetModelHeightWork_t *a1);
+void frmGetModelHeightDraw(sprDrawArgs_t *args);
 void frmInitUnitWork(frmUnitWork_t *a1, s32 a2);
 u32 frmInitUnitWorkProc(void);
 s32 frmInitUnitWorkProcB(efcDekajaInitTargetWork_t *a1, s16 a2, u16 *a3);

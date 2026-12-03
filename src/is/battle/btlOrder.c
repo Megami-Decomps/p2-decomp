@@ -1101,7 +1101,7 @@ void *sprGetDefaultAnim(void)
 INCLUDE_ASM(btlDrawSprObj);
 INCLUDE_ASM(sprObjSetAnimPreNopDraw);
 
-void sprObjSetAnimPreNop(void)
+void sprObjSetAnimPreNop(sprDrawArgs_t *args)
 {
 }
 

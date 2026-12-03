@@ -287,7 +287,7 @@ INCLUDE_ASM(btlDrawResetEnv);
 
 void btlSprSetCopyHook(void)
 {
-    fldCharaSprPool->nop = btlSprCopyPrims;
+    fldCharaSprPool->drawFuncs[0] = btlSprCopyPrims;
 }
 
 void btlSprSetCopyHookSet(s8 index)
