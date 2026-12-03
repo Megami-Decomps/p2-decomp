@@ -514,7 +514,8 @@ extern u8 qstSceneBgmTable[30];
 extern u8 D_08C0695A[64];
 extern u8 qstSceneSeIds[68];
 extern u8 qstSceneTypeList[34];
-extern u8 qstSceneDrawItemListInitB[80];
+extern const s32 qstSceneDrawItemListInitB[20];
+extern const s32 *const lit_InitSceneDrawItemList_08c133cc;
 typedef struct qstSceneDrawPosTable_tag {
     s8 *text[3];
 } qstSceneDrawPosTable_t;

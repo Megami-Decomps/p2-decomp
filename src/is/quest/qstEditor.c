@@ -1,8 +1,10 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
+#include "battle/btlPreload.h"
 #include "encount/encRoll.h"
 #include "menu/menuCommon.h"
+#include "menu/menuItem.h"
 #include "menu/menuWin.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
@@ -865,7 +867,218 @@ s32 qstGetSceneMode(void)
 
 INCLUDE_ASM(qstSceneBgmInit);
 INCLUDE_ASM(qstSceneSeInit);
+
+#ifdef NON_MATCHING
+/* Register allocation, block layout and float/jump-table data relocations differ (877 positional words differ; 851 vs 880 words). */
+void qstSceneDrawItemList(void)
+{
+    s32 i;
+    s16 x;
+    s16 y;
+    s16 item;
+    s32 icon;
+    s32 opacity;
+    u32 alpha;
+    u32 darkAlpha;
+    u32 panelColor;
+    u32 frameColor;
+    u32 headerColor;
+    u32 selectedColor;
+    u32 scrollColor;
+    u32 textColor;
+    u32 white;
+    f32 headerY;
+    s32 rowY;
+    s32 highlightY;
+    u16 statY;
+    s32 statX;
+    s32 statNames[20];
+
+    if (qstSceneBattleInitFlagD == 0) {
+        menuMove_t *move = qstSceneItemMoveBuf;
+        for (i = 0; i < qstSceneItemCount; i++, move++) {
+            s32 fade = (s16)(move->alpha >> 16);
+            if (qstSceneItemFlag != 0)
+                fade = 255 - fade;
+            alpha = ((u32)(fade * 255) / 100) << 24;
+            x = move->x >> 16;
+            y = move->y >> 16;
+            if (i == qstSceneInitCountB) {
+                menuDrawFadeBox(20, x, y, 90, 16, fade, qstSceneFlash, 2);
+                fontDrawStr(datGetName(26, i + 34), x + 2, y, 14, 14, 19, alpha | 0x27F490, -1, 16);
+            } else {
+                menuDrawFadeBox(20, x, y, 90, 16, fade, qstSceneFlash, 3);
+                fontDrawStr(datGetName(26, i + 34), x + 2, y, 14, 14, 19, alpha | 0x1010D8, -1, 16);
+            }
+        }
+        goto updateBlink;
+    }
+    if (qstSceneBattleInitFlagD != 1)
+        return;
+
+    opacity = qstScenePanelAlpha();
+    darkAlpha = ((u32)(opacity * 229) / 100) << 24;
+    alpha = ((u32)(opacity * 255) / 100) << 24;
+    x = qstScenePanelX();
+    y = qstScenePanelY();
+    panelColor = darkAlpha | 0x3C38D7;
+    frameColor = darkAlpha | 0x7084F;
+    textColor = darkAlpha | 0x6074F;
+    selectedColor = alpha | 0x27E072;
+    scrollColor = alpha | 0x322DEB;
+    menuDrawRect(30, x + 1, y + 1, 350, 16, panelColor, panelColor, panelColor, panelColor);
+    menuDrawFrame(29, x, y, 351, 17, darkAlpha | 0x1E1AB9);
+    drawCmdCreateSprite(0xE9, 30, darkAlpha | 0xFFFFFF, 0.0f, 0.0f, 352.0f, 105.0f, (f32)x, 51.0f);
+    white = alpha | 0xFFFFFF;
+    if (qstSceneInitCountB == 0) {
+        menuDrawFrame(29, x, 157, 351, 37, frameColor);
+        menuDrawRect(30, x + 1, 158, 350, 36, panelColor, panelColor, panelColor, panelColor);
+    } else {
+        menuDrawFrame(29, x, 157, 351, 19, frameColor);
+        menuDrawRect(30, x + 1, 158, 350, 18, panelColor, panelColor, panelColor, panelColor);
+    }
+
+    item = fldLocation.mmpAnalyzeRecBuf[qstSceneSoundTop + qstSceneSoundCursor];
+    icon = menuGetItemIconId(item);
+    headerY = (f32)(y + 1);
+    headerColor = alpha | 0x80A75;
+    drawCmdCreateSprite(0xE4, 29, headerColor, 120.0f, 64.0f, 32.0f, 16.0f, (f32)(x + 306), headerY);
+    if (item == 0x4A)
+        goto defaultHeader;
+    switch (icon) {
+    case 0:
+    defaultHeader:
+        drawCmdCreateSprite(0xE4, 29, headerColor, 96.0f, 80.0f, 48.0f, 16.0f, (f32)(x + 59), headerY);
+        break;
+    case 4:
+    case 6: {
+        s32 u;
+        s32 headerX = x + 193;
+        drawCmdCreateSprite(0xE4, 29, headerColor, 32.0f, 80.0f, 64.0f, 16.0f, (f32)(x + 54), headerY);
+        for (u = 0; u != 80; u += 16, headerX += 19)
+            drawCmdCreateSprite(0xE4, 29, headerColor, (f32)u, 96.0f, 16.0f, 16.0f, (f32)headerX, headerY);
+        break;
+    }
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+        drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 48.0f, 32.0f, 16.0f, (f32)(x + 68), headerY);
+        drawCmdCreateSprite(0xE4, 29, headerColor, 72.0f, 64.0f, 48.0f, 16.0f, (f32)(x + 185), headerY);
+        drawCmdCreateSprite(0xE4, 29, headerColor, 192.0f, 32.0f, 32.0f, 16.0f, (f32)(x + 250), (f32)(y + 2));
+        break;
+    case 13:
+    case 14:
+    case 15:
+        drawCmdCreateSprite(0xE4, 29, headerColor, 152.0f, 64.0f, 32.0f, 16.0f, (f32)(x + 59), headerY);
+        drawCmdCreateSprite(0xE4, 29, headerColor, 184.0f, 64.0f, 40.0f, 16.0f, (f32)(x + 189), headerY);
+        drawCmdCreateSprite(0xE4, 29, headerColor, 0.0f, 80.0f, 32.0f, 16.0f, (f32)(x + 250), headerY);
+        break;
+    }
+
+    if (qstSceneItemPressCount >= 7) {
+        s32 step = 0x280000 / (qstSceneItemPressCount - 6);
+        s16 top = 92;
+        if (qstSceneSoundTop + qstSceneSoundCursor < qstSceneItemPressCount)
+            top = ((step * (qstSceneSoundTop - 1)) >> 16) + 52;
+        menuDrawRect(30, x + 349, top, 2, 63, scrollColor, scrollColor, scrollColor, scrollColor);
+    } else {
+        menuDrawRect(30, x + 349, 52, 2, 103, scrollColor, scrollColor, scrollColor, scrollColor);
+    }
+
+    rowY = y + 23;
+    statY = y + 20;
+    highlightY = y;
+    statX = x + 265;
+    for (i = 0; i != 6; i++, rowY += 17, statY += 17, highlightY += 17) {
+        s32 color = white;
+        s32 *dest;
+        const s32 *names;
+        const s32 *end;
+        const itemRec_t *rec;
+        s32 stat;
+        char *name;
+
+        item = fldLocation.mmpAnalyzeRecBuf[qstSceneSoundTop + i];
+        if (item < 0)
+            break;
+        if (qstSceneSoundCursor == i) {
+            f32 arrowY;
+            menuDrawPanelBg(28, x + 3, highlightY + 21, 342, 16, qstSceneFlash, 2);
+            arrowY = (f32)(highlightY + 22);
+            drawCmdCreateSprite(0xDB, 22, white, 0.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 297 - qstSceneLeftArrowShift * 2), arrowY);
+            drawCmdCreateSprite(0xDB, 22, white, 16.0f, 16.0f, 16.0f, 16.0f, (f32)(x + 331 + qstSceneRightArrowShift * 2), arrowY);
+            color = selectedColor;
+            qstSceneRightArrowShift = 0;
+            qstSceneLeftArrowShift = 0;
+        }
+        menuDrawItemTypeIcon(item, 22, x + 5, rowY - 2, color);
+        end = lit_InitSceneDrawItemList_08c133cc;
+        names = qstSceneDrawItemListInitB;
+        dest = statNames;
+        do {
+            dest[0] = names[0];
+            dest[1] = names[1];
+            dest[2] = names[2];
+            dest[3] = names[3];
+            names += 4;
+            dest += 4;
+        } while (names != end);
+        rec = &datItemRecs[item & 0xFFF];
+        icon = menuGetItemIconId(item);
+        if (icon != 0 && item != 0x4A) {
+            if (icon == 6 || (icon < 7 && icon == 4)) {
+                s32 slot;
+                s32 digitX = x + 195;
+                s32 dashX = x + 197;
+                const itemRec_t *equip = &datItemRecs[item];
+                for (slot = 0; slot != 5; slot++, digitX += 19, dashX += 19) {
+                    stat = (equip->memberParam[slot / 2] >> ((slot % 2) * 4)) & 0xF;
+                    if (stat != 0)
+                        menuDrawDigitsColor(stat, 22, digitX, rowY, color);
+                    else
+                        drawCmdCreateSprite(0x2D, 22, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)dashX, (f32)rowY);
+                }
+            } else if ((u32)(icon - 13) < 3) {
+                stat = rec->statAdd2;
+                menuDrawDigitsColor(stat < 999 ? stat : 999, 22, x + 212, rowY, color);
+                {
+                    s16 nameX;
+                    if ((rec->memberMask >> 6) == 1) {
+                        name = datGetName(21, 13);
+                        nameX = statX - 6;
+                    } else if ((rec->memberMask >> 6) == 2) {
+                        name = datGetName(21, 14);
+                        nameX = statX - 5;
+                    } else {
+                        drawCmdCreateSprite(0x2D, 22, color, 112.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 262), (f32)(rowY - 1));
+                        goto countItem;
+                    }
+                    fontDrawStr(name, nameX, statY, 14, 14, 22, color, -1, 1);
+                }
+            } else {
+                stat = rec->statAdd0;
+                menuDrawDigitsColor(stat < 999 ? stat : 999, 22, x + 212, rowY, color);
+                name = datGetName(21, statNames[rec->index]);
+                fontDrawStr(name, statX - 6, statY + 1, 14, 14, 22, color, -1, 1);
+            }
+        }
+    countItem:
+        if (qstSceneBuf[qstSceneSoundTop + i] != 0 || color == selectedColor) {
+            drawCmdCreateSprite(0x2D, 22, selectedColor, 120.0f, 0.0f, 8.0f, 12.0f, (f32)(x + 310), (f32)rowY);
+            menuDrawDigitsColor(qstSceneBuf[qstSceneSoundTop + i], 22, x + 326, rowY + 1, selectedColor);
+        }
+        if (qstSceneSoundCursor == i)
+            fontDrawStr(datGetName(13, item & 0xFFF), x + 5, 159, 14, 14, 22, textColor, -1, 65);
+    }
+updateBlink:
+    menuUpdateCursorBlink(&qstSceneFlash);
+}
+#else
 INCLUDE_ASM(qstSceneDrawItemList);
+#endif
 
 #ifdef NON_MATCHING
 /* Regalloc/scheduling and jump table/float relocations in an asm-backed data unit; 1813 vs 1824 words (1747 positional differences), same frame. */
