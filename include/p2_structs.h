@@ -22852,7 +22852,7 @@ typedef struct fldCmdEVENTONWork_tag {
 typedef struct btlAilmentTurnNornsBlinkWork_tag {
     s32 flags;  /* 2 */
     u8 pad_4[0x8];
-    u8 pad_c[1];
+    s8 r146Turns;  /* 0xC */
     s8 holyGrailTurns;  /* 0xD */
     u8 pad_e[0x2];
     s8 count;

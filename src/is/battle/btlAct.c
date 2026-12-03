@@ -3226,25 +3226,18 @@ s32 btlActStart_DarkGrandCross(u8 *a1, s8 a2, s8 a3)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 5 of 27 words differ: 4 reg-only: ptr for decrement lands in v0 not v1; count is read lb (field should be s8); tried local ptr, assign-in-if */
-u8 *btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1)
+void btlAilmentTurn_R146(btlAilmentTurnDiamaiWork_t *a1)
 {
     btlAilmentTurnNornsBlinkWork_t *ptr;
-    s8 count;
 
-    a1->ptr->count--;
+    a1->ptr->r146Turns--;
     btlSeqAddSetAilmentTurns(8, -1);
     ptr = a1->ptr;
-    if ((count = ptr->count) <= 0) {
+    if (ptr->r146Turns <= 0) {
         ptr->flags &= ~0x100;
-        return btlSeqAddClearAilment(a1->value, 8);
+        btlSeqAddClearAilment(a1->value, 8);
     }
-    return (u8 *)(s32)count;
 }
-#else
-INCLUDE_ASM(btlAilmentTurn_R146);
-#endif
 
 void btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1)
 {
