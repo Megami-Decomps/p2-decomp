@@ -187,8 +187,8 @@ void menuDrawHelpBarArg24(s32 *a1, s32 a2, s32 a3, char *a4, s32 a5, s32 a6, s32
 void menuDrawHelpBarPlain(s32 *a1, s32 a2, s32 a3, char *a4);
 void menuDrawStripedBox(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
 u32 menuDialogDrawBoxBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
-u32 menuDrawBoxBg(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 index);
-u32 menuDrawPanelBg(u32 index, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 index2);
+u32 menuDrawBoxBg(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index);
+u32 menuDrawPanelBg(u32 index, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 index2);
 drawCmd_t *menuDialogDraw(u32 a1);
 s32 menuDrawFadeBox(u32 a1, s16 a2, s16 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 index);
 void qstPhaseListDrawBar(u32 a1, s32 a2, s32 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8);

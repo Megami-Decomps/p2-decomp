@@ -42,7 +42,7 @@ s32 shopFacilityMain(s32 a1);
 void shopLoadPicture(void);
 s32 shopSetListArrows(s32 a1, s32 a2);
 void shopSetCountArrows(s32 a1, s32 a2);
-void shopSetCountArrowsDraw(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, u8 a10);
+void shopSetCountArrowsDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, u8 a10);
 void shopSetPicture(s32, s32, s32);
 s32 shopPictureMoveStart(s32);
 s32 shopUpdatePictureMove(void);
