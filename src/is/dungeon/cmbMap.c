@@ -2,11 +2,16 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "contact/comSelect.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -21,6 +26,8 @@
 #include "lib/libc/libc.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
@@ -2866,7 +2873,49 @@ INCLUDE_ASM(cmbCreateMapEffect);
 INCLUDE_ASM(cmbDrawCharas);
 INCLUDE_ASM(cmbStartFallEffect);
 INCLUDE_ASM(cmbStartTrapEffect);
-INCLUDE_ASM(cmbCreatePoisonSpr);
+
+void cmbCreatePoisonSpr(void)
+{
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    cmbSprAnim_t *anim = &cmbPoisonSprAnim;
+    sprPool_t *pool;
+    sprObj_t *sprites, *poison, *colored;
+    s32 index;
+    s16 markIndex, scale, poisonIndex;
+    s32 flags, markFlags;
+
+    index = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord,
+                            player->animTable, player->animData);
+    pool = fldCharaSprPool;
+    sprites = pool->obj;
+    anim->sprIndex = index;
+    scale = sprites[player->sprIndex].scale;
+    sprites[index].scale = scale;
+
+    poison = sprites + anim->sprIndex;
+    markIndex = player->sprIndex;
+    anim->base = scale;
+    pool->obj[anim->sprIndex].x = player->screenX;
+    pool->obj[anim->sprIndex].y = player->screenY;
+    sprites[anim->sprIndex].scale = sprites[player->sprIndex].scale;
+    markFlags = sprites[markIndex].flags;
+    flags = poison->flags;
+    colored = sprites + anim->sprIndex;
+    pool->obj[anim->sprIndex].sprFlag = 1;
+    flags |= markFlags & 8;
+    fldCharaSprPool->obj[anim->sprIndex].tintR = 128;
+    poison->flags = flags;
+    fldCharaSprPool->obj[anim->sprIndex].tintG = 0;
+    flags = colored->flags;
+    flags |= 0x80;
+    flags &= ~0x300;
+    fldCharaSprPool->obj[anim->sprIndex].tintB = 128;
+    colored->flags = flags;
+
+    poisonIndex = anim->sprIndex;
+    sprObjSetAnim(poisonIndex, player->animId, player->depth - 1);
+    fldCharaSprPool->obj[poisonIndex].animEnabled = 1;
+}
 
 #ifdef NON_MATCHING
 /* 5 of 13 words differ: gap closed (cmbPoisonSprAnim); 5 reg-only (v0/v1 swap); try after proto fix cmbCreatePoisonSpr void */
@@ -2897,7 +2946,7 @@ void cmbSetPlayerAnim(s32 index)
     cmbPlayerSprPos.cmbPlayerSprPosArg = v % 704 + 320;
     cmbPlayerSprPos.cmbPlayerSprAttr = 16712000;
     sprObjFree(cmbPlayerSprPos.sprIndex);
-    slot = cmbCreateSprObj(&cmbPlayerSprPos.cmbPlayerSprPosArg, &cmbPlayerSprPos.cmbPlayerSprAttr, cmbPlayerSprPos.animTable, cmbPlayerSprPos.animData);
+    slot = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord, cmbPlayerSprPos.animTable, cmbPlayerSprPos.animData);
     cmbPlayerSprPos.sprIndex = slot;
     fldCharaSprPool->obj[slot].x = cmbPlayerSprPos.screenX;
     fldCharaSprPool->obj[cmbPlayerSprPos.sprIndex].y = cmbPlayerSprPos.screenY;

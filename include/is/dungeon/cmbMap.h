@@ -136,7 +136,7 @@ fldMapHdr_t *cmbCreateMapEffect(s32 a1, s32 a2, u32 a3, u32 a4);
 void cmbDrawCharas(void);
 s32 cmbStartFallEffect(void);
 s32 cmbStartTrapEffect(s32 kind);
-s32 cmbCreatePoisonSpr(void);
+void cmbCreatePoisonSpr(void);
 void cmbStartPoisonSpr(void);
 void cmbSetPlayerAnim(s32 index);
 void cmbClearCharas(void);

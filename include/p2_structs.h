@@ -25064,10 +25064,20 @@ typedef struct cmbPlayerSpr_tag {  /* IS cmbPlayerSprPos 08e9232c: player sprite
     s32 otzBias;  /* 0x10 lw4 sw2 */
     s16 screenX;  /* 0x14 lh2 lhu10 sh4 */
     s16 screenY;  /* 0x16 lh2 lhu14 sh4 */
-    s16 cmbPlayerSprPosArg;  /* 0x18 sh2 */
-    s16 animFlag;  /* 0x1a sh2 */
-    s16 cmbPlayerSprAttr;  /* 0x1c sh2 */
-    s16 field_1e;  /* 0x1e sh2 */
+    union {
+        struct {
+            s16 cmbPlayerSprPosArg;  /* 0x18 sh2 */
+            s16 animFlag;  /* 0x1a sh2 */
+        };
+        s32 spritePosWord;
+    };
+    union {
+        struct {
+            s16 cmbPlayerSprAttr;  /* 0x1c sh2 */
+            s16 field_1e;  /* 0x1e sh2 */
+        };
+        u32 spriteAttrWord;
+    };
     s16 field_20;  /* 0x20 sh2 */
     u8 pad_22[0x2];
     u32 cmbPlayerSprScreen;  /* 0x24  */
