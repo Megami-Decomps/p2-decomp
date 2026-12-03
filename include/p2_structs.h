@@ -2032,7 +2032,17 @@ typedef struct {
 
 #ifndef P2_EP
 typedef struct {
-    u8 data[0x404];
+    u32 words[4];
+} saveSysFlagsBlock_t;
+
+typedef struct {
+    union {
+        u8 data[0x404];
+        struct {
+            saveSysFlagsBlock_t flagBlocks[64];
+            u32 flagTail;
+        };
+    };
     u32 magic;
 } saveSysData_t;  /* 0x408 */
 #endif

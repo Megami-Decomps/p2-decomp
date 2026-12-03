@@ -1,11 +1,15 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -2633,11 +2637,239 @@ INCLUDE_ASM(saveSaveMain);
 INCLUDE_ASM(saveProcListSaveRetry);
 INCLUDE_ASM(saveProcConfirmListSave);
 INCLUDE_ASM(saveInitAutoSave);
-INCLUDE_ASM(saveAutoSaveWait);
 
-s32 saveAutoSave(saveKind_t kind)
+static inline __attribute__((always_inline)) void saveAutoSaveInitWork(void)
 {
-    return saveAutoSaveWait(kind, 0);
+    const saveSysFlagsBlock_t *src = sysFlags.flagBlocks;
+    const saveSysFlagsBlock_t *end = D_08C11568;
+    saveSysFlagsBlock_t *dest = saveSysData.flagBlocks;
+    saveProcFunc *slot;
+    saveProcFunc *last;
+    void (*set)(saveProc_t *, s32, saveProcFunc);
+    saveProcFunc (*get)(saveProc_t *, s32);
+    void (*clear)(saveProc_t *, s32);
+    void (*setMain)(saveProc_t *, saveProcFunc);
+
+    do {
+        *dest++ = *src++;
+    } while (src != end);
+    set = D_08C1156C;
+    get = D_08C11570;
+    clear = D_08C11574;
+    setMain = D_08C11578;
+    saveIcon0Size = saveIcon0FileSize;
+    saveIcon1Size = saveIcon1FileSize;
+    saveIcon1Buf = saveIcon1File;
+    savePic1Size = savePic1FileSize[0];
+    savePic1Buf = savePic1File;
+    saveSysData.flagTail = sysFlags.flagTail;
+    saveUtilitySavedataWork.loadOk = 0;
+    saveIcon0Buf = saveIcon0File;
+    saveSysData.magic = SAVE_DATA_MAGIC;
+
+    last = lit_InitAutoSaveWait_08c1157c;
+    saveUtilitySavedataWork.saveProcC.set = set;
+    saveUtilitySavedataWork.saveProcC.get = get;
+    saveUtilitySavedataWork.saveProcC.clear = clear;
+    saveUtilitySavedataWork.saveProcC.setMain = setMain;
+    slot = saveUtilitySavedataWork.saveProcC.slot;
+    do {
+        *slot++ = NULL;
+    } while (slot != last);
+
+    last = lit_InitAutoSaveWait_08c11580;
+    saveUtilitySavedataWork.saveProcB.set = set;
+    saveUtilitySavedataWork.saveProcB.get = get;
+    saveUtilitySavedataWork.saveProcB.clear = clear;
+    saveUtilitySavedataWork.saveProcB.setMain = setMain;
+    slot = saveUtilitySavedataWork.saveProcB.slot;
+    do {
+        *slot++ = NULL;
+    } while (slot != last);
+
+    last = lit_InitAutoSaveWait_08c11584;
+    saveUtilitySavedataWork.saveProc.set = set;
+    saveUtilitySavedataWork.saveProc.get = get;
+    saveUtilitySavedataWork.saveProc.clear = clear;
+    saveUtilitySavedataWork.saveProc.setMain = setMain;
+    slot = saveUtilitySavedataWork.saveProc.slot;
+    do {
+        *slot++ = NULL;
+    } while (slot != last);
+}
+
+#ifdef NON_MATCHING
+/* literal-pointer loads hoist out of state loop; register allocation and dispatch layout (578 positional words differ, 573 vs 580 words) */
+void saveAutoSaveWait(saveKind_t kind, s32 flag)
+{
+    char detail[0x180];
+    u32 length;
+    u32 glyph;
+    const u16 *next;
+    u32 state;
+
+retry:
+    memset(detail, 0, sizeof(detail));
+    length = 0;
+    glyph = saveDetailStr[0];
+    next = &saveDetailStr[1];
+    if (glyph != 0xFFFF) {
+        do {
+            if (glyph == 0x04A7 || glyph == 0xFBE8) {
+                length = saveDetailPutKanji(length);
+                if ((const void *)next == saveAutoSaveWaitEndB) {
+                    saveUtilitySavedataWork.src[length] = 0;
+                    goto copyDetail;
+                }
+                goto nextGlyph;
+            }
+            if (glyph == 0x2122) {
+                saveUtilitySavedataWork.src[length] = 0xE2;
+                (&saveUtilitySavedataWork.src[1])[length] = 0x84;
+                (&saveUtilitySavedataWork.src[2])[length] = 0xA2;
+                length += 3;
+            } else {
+                length = saveDetailPutGlyph(length, glyph);
+            }
+            if ((const void *)next == saveAutoSaveWaitEndB) {
+                saveUtilitySavedataWork.src[length] = 0;
+                goto copyDetail;
+            }
+        nextGlyph:
+            glyph = *next++;
+        } while (glyph != 0xFFFF);
+    }
+    saveUtilitySavedataWork.src[length] = 0;
+copyDetail:
+    memcpy(detail, saveUtilitySavedataWork.src, length);
+    detail[length] = '\0';
+    strcpy(saveUtilitySavedataWork.detailText, detail);
+    saveDialogPending = 0;
+
+waitFrame:
+    sysWaitFrame(0);
+    state = saveMainState[0];
+    saveKind = kind;
+    if (state == 4) {
+        goto finish;
+    }
+dispatch:
+    switch (state) {
+    case 1:
+        saveMainState[0] = 2;
+        break;
+    case 2:
+        saveUtilityState = 1;
+        saveMainState[0] = 3;
+        break;
+    case 3:
+        if (saveUpdateResult != 0) {
+            if (saveUtilitySavedataWork.params.base.result == 2 && saveUtilitySavedataWork.params.abortStatus != 0) {
+                sceKernelDelayThreadCB(200000);
+                saveMainState[0] = 5;
+                saveConfirmResult = 0;
+                saveConfirmActive = 1;
+                saveConfirmMsgId = 1;
+                saveConfirmText = NULL;
+                saveConfirmState[0] = 0;
+            } else {
+                saveUtilityState = 0;
+                saveUpdateStatus = 0;
+                saveMainState[0] = 4;
+            }
+        }
+        break;
+    case 5:
+        if (saveConfirmResult == 1) {
+            saveMainState[0] = 4;
+        } else if (saveConfirmResult == 2) {
+            saveMainState[0] = 6;
+        }
+        break;
+    case 6:
+        saveAutoSaveInitWork();
+        saveInitAutoSave();
+        saveUtilityState = 1;
+        saveMainState[0] = 3;
+        break;
+    case 100:
+        saveMainState[0] = 101;
+        saveUtilityState = 1;
+        break;
+    case 101:
+        if (saveUpdateResult != 0) {
+            saveInitAutoSave();
+            saveMainState[0] = 1;
+            saveUpdateStatus = 0;
+        }
+        break;
+    default: {
+        s32 icon;
+        u32 *pack;
+
+        saveSavePending[0] = 1;
+        sceGzipDecompress(sysFrameTexBuf, 0x83B00, saveGzipData, NULL);
+        pack = (u32 *)sysFrameTexBuf;
+        saveUtilitySavedataWork.autoSaveFlag = 0;
+        savePackData = pack;
+        if (saveKind == SAVE_KIND_QM || saveKind == SAVE_KIND_QF) {
+            icon = 2;
+        } else if (saveKind == SAVE_KIND_FD) {
+            icon = 3;
+        } else {
+            icon = saveKind != SAVE_KIND_SYSI;
+        }
+        packGetEntry(pack, icon, &saveIcon0File, &saveIcon0FileSize);
+        saveIcon1FileSize = 0;
+        packGetEntry(savePackData, 4, &savePic1File, savePic1FileSize);
+        drawLoadPictureFile(savePackData, 1, 5);
+        saveMainState[0] = 1;
+        saveAutoSaveInitWork();
+        saveInitSizes();
+        saveMainState[0] = 100;
+        saveUpdateStatus = 0;
+        break;
+    }
+    }
+    if (saveDialogPending != 0) {
+        goto waitFrame;
+    }
+    fontDrawStr(saveAutoSaveStrTable, 83, 120, 15, 16, 0, -1, -1, 128);
+    sysWaitFrame(0);
+    state = saveMainState[0];
+    saveKind = kind;
+    if (state != 4) {
+        goto dispatch;
+    }
+
+finish:
+    drawFreePicture(1);
+    saveMainState[0] = 0;
+    saveUtilityState = 0;
+    saveUpdateStatus = 0;
+    if (flag != 0 && saveUtilitySavedataWork.autoSaveFlag == 1) {
+        sceKernelDelayThreadCB(200000);
+        saveConfirmText = saveAutoSaveWaitTable;
+        saveConfirmActive = 1;
+        saveConfirmMsgId = 0;
+        saveConfirmState[0] = 0;
+        saveConfirmResult = 0;
+        do {
+            sysWaitFrame(0);
+        } while (saveConfirmActive != 0);
+        if (saveConfirmResult == 1) {
+            goto retry;
+        }
+    }
+    saveUtilitySavedataWork.autoSaveFlag = 0;
+}
+#else
+INCLUDE_ASM(saveAutoSaveWait);
+#endif
+
+void saveAutoSave(saveKind_t kind)
+{
+    saveAutoSaveWait(kind, 0);
 }
 
 INCLUDE_ASM(saveProcAutoSaveRetry);
