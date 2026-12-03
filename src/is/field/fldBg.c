@@ -17,6 +17,9 @@
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
+INCLUDE_DATA(evtInitBgWorkUnread);
+INCLUDE_DATA(evtBgWork);
+
 #ifdef NON_MATCHING
 /* 6 of 19 words differ: retest */
 void evtInitBgWork(evtBgWork_t *a1)
@@ -46,6 +49,13 @@ void mapDrawBgObjCalc(u8 a1)
 }
 
 INCLUDE_ASM(dbgEditSaveEmkProc);
+INCLUDE_DATA(lit_F100_08c128c0);
+INCLUDE_DATA(lit_F90_08c128c4);
+INCLUDE_DATA(lit_F270_08c128c8);
+INCLUDE_DATA(lit_F3p1415927_08c128cc);
+INCLUDE_DATA(lit_F180_08c128d0);
+INCLUDE_DATA(lit_F1_08c128d4);
+
 INCLUDE_ASM(mapDrawBgObj);
 INCLUDE_ASM(evtDrawBgObjs);
 INCLUDE_ASM(evtInitBgEntries);
@@ -64,6 +74,8 @@ INCLUDE_ASM(evtInitBgEntriesProcC);
 INCLUDE_ASM(fldStartRasterDraw);
 INCLUDE_ASM(fldStartRasterProc);
 INCLUDE_ASM(fldStartRasterProcB);
+INCLUDE_DATA(D_08CEDF54);
+
 INCLUDE_ASM(fldStartRasterSet);
 INCLUDE_ASM(fldStartRasterProcC);
 INCLUDE_ASM(fldStartRasterProcD);
@@ -74,6 +86,9 @@ void evtWorkInitInit(void)
     fldRasterOn[0] = 0;
 }
 
+INCLUDE_DATA(mapProjection);
+INCLUDE_DATA(fldRasterOn);
+
 void evtDrawProc(void)
 {
     if (fldRasterOn[0]) {
@@ -83,8 +98,6 @@ void evtDrawProc(void)
 
 INCLUDE_ASM(fldStartRaster);
 
-#ifdef NON_MATCHING
-/* 12 of 59 words differ: only the 6 float literal relocs differ (.rodata.cst4 vs lit_F*_08c128d8..ec); code matches. Needs lit decls (header_gaps) or fldBg as data unit */
 void mapSetProjection(void)
 {
     ScePspFVector3 scale;
@@ -104,12 +117,47 @@ void mapSetProjection(void)
         sceGumLoadIdentity();
     }
 }
-#else
-INCLUDE_ASM(mapSetProjection);
-#endif
 
 INCLUDE_ASM(dbgBattleInit);
 INCLUDE_ASM(dbgBattleFindFormation);
+
+INCLUDE_DATA(lit_F16_08c128f0);
+INCLUDE_DATA(lit_F32_08c128f4);
+INCLUDE_DATA(lit_F160_08c128f8);
+INCLUDE_DATA(lit_F64_08c128fc);
+INCLUDE_DATA(lit_F96_08c12900);
+INCLUDE_DATA(lit_F106_08c12904);
+INCLUDE_DATA(lit_F144_08c12908);
+INCLUDE_DATA(lit_F176_08c1290c);
+INCLUDE_DATA(lit_F192_08c12910);
+INCLUDE_DATA(lit_F208_08c12914);
+INCLUDE_DATA(lit_F120_08c12918);
+INCLUDE_DATA(lit_F152_08c1291c);
+INCLUDE_DATA(lit_F184_08c12920);
+INCLUDE_DATA(lit_F112_08c12924);
+INCLUDE_DATA(lit_SEVENTBTLNo_08c1679c);
+INCLUDE_DATA(lit_SENCOUNTAREA_08c167b0);
+INCLUDE_DATA(lit_SENEMYDEBUG_08c167c4);
+INCLUDE_DATA(lit_STALK_08c167d8);
+INCLUDE_DATA(lit_SOFF_08c167ec);
+INCLUDE_DATA(lit_SON_08c167f0);
+INCLUDE_DATA(lit_SSTR_08c167f4);
+INCLUDE_DATA(lit_SVIT_08c167f8);
+INCLUDE_DATA(lit_STEC_08c167fc);
+INCLUDE_DATA(lit_SAGI_08c16800);
+INCLUDE_DATA(lit_SLUC_08c16804);
+INCLUDE_DATA(lit_SSym_08c16808);
+INCLUDE_DATA(lit_SSym_08c1680c);
+INCLUDE_DATA(lit_SKatsuyama_08c16810);
+INCLUDE_DATA(lit_SBattleStart_08c1681c);
+INCLUDE_DATA(lit_SRotation_08c1682c);
+INCLUDE_DATA(lit_SLoadSystemType_08c16838);
+INCLUDE_DATA(lit_SBGMType_08c1684c);
+INCLUDE_DATA(lit_SBtlEvt_08c16858);
+INCLUDE_DATA(lit_SContact_08c16864);
+INCLUDE_DATA(lit_S20000519231453_08c16870);
+INCLUDE_DATA(lit_S20000520202247_08c16884);
+INCLUDE_DATA(lit_SVer2104_08c16898);
 
 #ifdef NON_MATCHING
 /* Literal/string relocations and input block layout (487 positional words differ; 563 vs 567 words) */
