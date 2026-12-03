@@ -358,7 +358,7 @@ extern s32 qstGuideTextures[6];
 extern s32 qstSaveCount[];
 extern char qstEdatPath[256];
 extern qstFiles_t *qstFiles[53];
-extern u32 qstCursorAlpha;
+extern stsDrawSkillHelpWork_t qstCursorAlpha;
 extern s16 qstListCursor;
 extern s16 qstListTop;
 extern s32 qstListCount;

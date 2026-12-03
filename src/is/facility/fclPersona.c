@@ -2,9 +2,14 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
@@ -13,12 +18,14 @@
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "movie/movPlayer.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
@@ -1136,7 +1143,183 @@ s32 qstGetBoughtKind(void)
     return qstBoughtKind;
 }
 
+#ifdef NON_MATCHING
+/* block layout, stack spills, and float/data relocations (689 words differ) */
+void qstShopDraw(void)
+{
+    if (qstLoading[0] != 0)
+        return;
+    if (qstShopNextState[0] == 2) {
+        drawButtonPrompt(20, 383, 6, 0);
+        drawButtonPrompt(20, 431, 6, 1);
+    }
+    if (qstGuideShown != 0) {
+        drawButtonPrompt(20, 383, 6, 0);
+        drawButtonPrompt(20, 431, 6, 1);
+    }
+    if (qstShopNextState[0] != 0 && qstListShown != 0) {
+        s32 opacity = qstListMove.move.alpha >> 16;
+        s32 x = qstListMove.move.x >> 16;
+        s32 y = qstListMove.move.y >> 16;
+        u32 panel, alpha, white, frame, header, selected, dim;
+        s16 bodyY, edgeX;
+        f32 spriteY;
+        s32 rows;
+
+        if (qstPanelsClosing != 0)
+            opacity = 100 - opacity;
+        panel = (u32)(opacity * 229 / 100) << 24;
+        alpha = (u32)(opacity * 255 / 100) << 24;
+        white = alpha | 0xFFFFFF;
+        header = panel | 0x3C38D7;
+        frame = panel | 0x1E1AB9;
+        selected = alpha | 0x27E072;
+        dim = alpha | 0x4B4B4B;
+        bodyY = y + 19;
+        menuDrawRect(60, x, y, 400, 17, header, header, header, header);
+        menuDrawFrame(59, x, y, 400, 17, frame);
+        menuDrawFrame(59, x, bodyY, 400, 155, frame);
+        edgeX = x + 397;
+        menuDrawLine(59, edgeX, y + 20, edgeX, y + 174, frame, frame);
+        menuDrawRect(60, x, bodyY, 400, 155, panel, panel, panel, panel);
+        spriteY = y + 1;
+        drawCmdCreateSprite(118, 57, white, 136.0f, 112.0f, 56.0f, 16.0f, x + 121, spriteY);
+        drawCmdCreateSprite(118, 57, white, 0.0f, 128.0f, 64.0f, 16.0f, x + 317, spriteY);
+        shopSetCountArrowsDraw(60, x + 398, y + 20, 2, 154, qstListTop, qstListCursor,
+                               qstListCount - 1, qstListRows, 255);
+        rows = qstListRows;
+        if (rows > 0) {
+            s16 top = qstListTop;
+            s32 id = qstListIndex[top];
+            if (id != -1 && rows - 1 >= 0) {
+                s32 row = 0;
+                s16 nameX = x + 9;
+                s32 amountX = x + 389;
+                s32 rowY = 110;
+                do {
+                    qstListMove_t *quest = &qstQuests[id];
+                    s32 price = quest->price;
+                    u32 color = dim;
+                    s32 cursorStyle = 1;
+                    if (sysGameWork.money >= price) {
+                        color = 0xFFFFFFFF;
+                        cursorStyle = 2;
+                    }
+                    if (top == 0 && row == 0 && qstListCount == 53) {
+                        color = dim;
+                        cursorStyle = 1;
+                    }
+                    if (row == qstListCursor) {
+                        menuDrawPanelBg(59, x + 3, rowY, 392, 16, qstCursorAlpha.anim, cursorStyle);
+                        if (color == 0xFFFFFFFF)
+                            color = selected;
+                    }
+                    fontDrawStr((char *)quest->title, nameX, rowY, 14, 14, 58, color, -1, 32);
+                    menuDrawAmount(price, 58, amountX, rowY + 2, color);
+                    row++;
+                    rows = qstListRows;
+                    if (row >= rows)
+                        break;
+                    top = qstListTop;
+                    id = qstListIndex[top + row];
+                    if (id == -1)
+                        break;
+                    rowY += 17;
+                } while (rows - 1 >= 0);
+            }
+        }
+        if (qstCursorFadeOn != 0) {
+            if (menuRunFlashSyncUpdate(&qstCursorAlpha, qstCursorFade) == 0) {
+                qstCursorAlpha.anim = 0;
+                qstCursorFade[0] = 0;
+            }
+        } else if (qstShopNextState[0] == 2) {
+            menuUpdateCursorBlink(&qstCursorAlpha.anim);
+        }
+        if (qstCursorFade[0] != 0 && menuRunFlashSyncUpdate(&qstCursorAlpha, qstCursorFade) == 0) {
+            qstCursorFade[0] = 0;
+            qstCursorAlpha.anim = 0;
+        }
+    }
+    if (qstShopNextState[0] != 0 && qstListShown != 0) {
+        s32 opacity = qstDetailMove.alpha >> 16;
+        s32 x = qstDetailMove.x >> 16;
+        s32 y = qstDetailMove.y >> 16;
+        u32 alpha, panel, header, white, description, descFrame, descLabel, levelFrame, levelPanel, levelLabel;
+        s32 id;
+
+        if (qstPanelsClosing != 0)
+            opacity = 100 - opacity;
+        panel = (u32)(opacity * 229 / 100) << 24;
+        alpha = (u32)(opacity * 255 / 100) << 24;
+        description = alpha | 0x4548A0;
+        header = panel | 0x3C38D7;
+        white = alpha | 0xFFFFFF;
+        descFrame = panel | 0x07084F;
+        levelPanel = panel | 0x3B4184;
+        levelFrame = panel | 0x292B6C;
+        id = qstListIndex[qstListTop + qstListCursor];
+        levelLabel = alpha | 0x0A0E2A;
+        descLabel = panel | 0x101160;
+        if (id != -1) {
+            qstListMove_t *quest = &qstQuests[id];
+            s16 levelX, titleY, descY, textX;
+            s32 spriteY;
+            u8 level;
+
+            menuDrawRect(59, x, y, 200, 17, panel, panel, panel, panel);
+            menuDrawFrame(57, x, y, 200, 17, panel | 0x1E1AB9);
+            spriteY = y + 1;
+            levelX = x + 202;
+            menuDrawRect(58, x, y, 52, 17, header, header, header, header);
+            drawCmdCreateSprite(118, 56, white, 104.0f, 112.0f, 32.0f, 16.0f, x + 9, spriteY);
+            textX = x + 56;
+            titleY = y + 1;
+            fontDrawStr((char *)quest->author, textX, titleY, 14, 14, 57, white, -1, 10);
+            level = quest->level;
+            menuDrawRect(59, levelX, titleY, 138, 16, panel, panel, panel, panel);
+            menuDrawFrame(57, levelX, y, 138, 17, levelFrame);
+            menuDrawRect(58, levelX, titleY, 82, 16, levelPanel, levelPanel, levelPanel, levelPanel);
+            drawCmdCreateSprite(228, 56, levelLabel, 80.0f, 208.0f, 80.0f, 16.0f, x + 203, spriteY);
+            if (level != 0)
+                fontDrawNumber(level, 57, level < 10 ? x + 305 : x + 312, spriteY, white);
+            else
+                fontDrawStr(qstShopStrTable, x + 298, y, 14, 14, 57, white, -1, 2);
+            descY = y + 19;
+            menuDrawRect(59, x, descY, 340, 34, panel, panel, panel, panel);
+            menuDrawFrame(57, x, descY, 340, 34, descFrame);
+            menuDrawRect(58, x, descY, 52, 34, descLabel, descLabel, descLabel, descLabel);
+            drawCmdCreateSprite(228, 56, description, 152.0f, 192.0f, 56.0f, 16.0f, x - 2, y + 28);
+            fontDrawStr((char *)quest->desc, textX, descY + 1, 14, 17, 57, description, -1, 256);
+        }
+    }
+    menuDialogDraw(23);
+    if (qstShopFlags & 4) {
+        u32 shade;
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+                shade = (u32)(u8)shopDrawOneTimeListCountB << 24;
+                menuDrawRect(28, 0, 0, 480, 272, shade, shade, shade, shade);
+                return;
+            }
+        }
+        shade = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(28, 0, 0, 480, 272, shade, shade, shade, shade);
+    }
+}
+#else
 INCLUDE_ASM(qstShopDraw);
+#endif
+
 INCLUDE_ASM(qstShopConfirmInit);
 INCLUDE_ASM(qstShopConfirmUpdate);
 INCLUDE_ASM(qstShopInit);
