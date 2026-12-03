@@ -2,7 +2,8 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcDarkThunder.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillDarkThunderInferno);
 INCLUDE_ASM(efcDarkThunderInfernoInitSprite);
@@ -34,26 +35,21 @@ INCLUDE_ASM(efcFaerieWindUpdateShard);
 INCLUDE_ASM(efcSkillFaerieWind);
 INCLUDE_ASM(efcFaerieWindUpdateSprite);
 
-#ifdef NON_MATCHING
-/* 26 of 40 words differ: 26 of 40: compiles with rec[0][0]; retail schedules slot/sys loads and arg setup earlier, 0 arg in call delay slot; slot store moved, no change */
 s32 efcUnseasonableBloomInitModel(efcBloomModel_t *a1)
 {
-    efcSlot_t *slot;
+    efcSlot_t *slot = efcUnseasonableBloomSlot;
+    efcSys_t *sys = efcUnseasonableBloomSys;
+    s32 tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX >> 6) & 0xF) | ((slot->tpageY & 0x200) << 2);
+    s16 clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
     s16 index;
 
-    slot = efcUnseasonableBloomSlot;
     a1->slot = slot;
-    index = btlDebugFuncTableProcId0(slot->valueB, (u32 *)slot->ptrC,
-        ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0,
-        (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F), &efcUnseasonableBloomSys->rec[0][0].efcRec44S24.p4, 0);
+    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage | 0xC0, clut, &sys->rec[0][0].efcRec44S24.p4, 0);
     a1->scale = index;
     btlCheckEffectSlotUsedSet(index);
     a1->sprObj = 4096;
     return 0;
 }
-#else
-INCLUDE_ASM(efcUnseasonableBloomInitModel);
-#endif
 
 INCLUDE_ASM(efcSkillUnseasonableBloom);
 
