@@ -30,10 +30,10 @@
 static inline s32 menuDrawPlayTimePanel(s32 alpha, s32 top, s32 left)
 {
     GuVertexCV16 quad[4];
-    s32 right = (s16)(left + 129);
+    s16 right = left + 129;
     s32 shade = (u32)alpha << 24;
     s32 color = shade | 0x1010D8;
-    s32 bottom = (s16)(top + 17);
+    s16 bottom = top + 17;
 
     quad[1].color = shade;
     quad[0].color = shade;
@@ -3230,7 +3230,7 @@ INCLUDE_DATA(lit_F12_08c11ddc);
 INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
-/* 24 real diffs: panel coordinate spills and play-time clamp scheduling */
+/* 23 real diffs: panel coordinate spills and play-time clamp scheduling */
 void menuDrawPlayTime(void)
 {
     s16 alpha;
