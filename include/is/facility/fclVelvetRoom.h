@@ -435,5 +435,6 @@ extern u8 fclPersonaMutateEffectEndBuf[108];
 extern s32 fclPersonaMutateEffectInitValueE[4];
 extern s16 fclPersonaMutateEffectInitValueF[8];
 extern s16 fclPersonaMutateEffectInitValueG[8];
+extern const char lit_SFatms0_08c16ce0[];
 
 #endif

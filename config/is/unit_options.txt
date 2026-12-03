@@ -9,3 +9,4 @@ event/evtScript data
 field/fldBg data
 system/sysBoot data
 title/ttlScreen data
+facility/fclPersona data

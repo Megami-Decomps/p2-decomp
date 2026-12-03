@@ -108,9 +108,15 @@ s32 fclPersonaMutateEffectGetParam(fclMutateEffectGetParamWorkB_t *a1, fclMutate
     return 0;
 }
 
+INCLUDE_DATA(lit_F80_08c12fac);
+INCLUDE_DATA(lit_F120_08c12fb0);
+
 INCLUDE_ASM(fclPersonaMutateEffectDrawPoints);
 INCLUDE_ASM(fclPersonaMutateEffectDrawModel);
 INCLUDE_ASM(fclPersonaMutateEffectLoadMesWin);
+INCLUDE_DATA(fclPersonaMutateEffectSprData);
+INCLUDE_DATA(fclPersonaMutateEffectPictureSlot);
+
 INCLUDE_ASM(fclPersonaMutateEffectLoadDone);
 INCLUDE_ASM(fclPersonaMutateEffectDrawLoad);
 INCLUDE_ASM(fclPersonaMutateEffectDrawLoadB);
@@ -124,6 +130,9 @@ INCLUDE_ASM(fclPersonaMutateEffectClearPersona);
 INCLUDE_ASM(fclPersonaMutateEffectGotoResetAnime);
 INCLUDE_ASM(fclPersonaMutateEffectEnd);
 INCLUDE_ASM(fclPersonaMutateEffectLoadPicture);
+INCLUDE_DATA(fclPersonaMutateEffectFadeInSpriteValueC);
+INCLUDE_DATA(fclPersonaMutateEffectFadeInSpriteValueD);
+
 INCLUDE_ASM(fclPersonaMutateEffectFadeInSprite);
 INCLUDE_ASM(fclPersonaMutateEffectStartMes);
 INCLUDE_ASM(fclPersonaMutateEffectFadeOut);
@@ -148,11 +157,63 @@ INCLUDE_ASM(fclPersonaMutateEffectResetFade);
 INCLUDE_ASM(fclPersonaMutateEffectWaitLoad);
 INCLUDE_ASM(fclPersonaMutateEffectWaitInput);
 INCLUDE_ASM(fclPersonaMutateEffectWaitMes);
+INCLUDE_DATA(fclPersonaMutateEffectInitValueH);
+INCLUDE_DATA(fclPersonaMutateEffectSprId);
+INCLUDE_DATA(D_08D17508);
+
 INCLUDE_ASM(fclPersonaMutateEffectInit);
+INCLUDE_DATA(fclPersonaMutateEffectStateTable);
+INCLUDE_DATA(fclPersonaMutateEffectPictureId);
+INCLUDE_DATA(fclPersonaMutateEffectAlphaUp);
+INCLUDE_DATA(fclPersonaMutateEffectAlphaBase);
+INCLUDE_DATA(fclPersonaMutateEffectAlphaDown);
+INCLUDE_DATA(fclPersonaMutateEffectBnpLoad);
+INCLUDE_DATA(D_08CADDB4);
+INCLUDE_DATA(fclMutateEffectFiles);
+INCLUDE_DATA(fclMutateEffectBnpIds);
+INCLUDE_DATA(fclPersonaMutateEffectPoints);
+INCLUDE_DATA(lit_JtblPersonaMutateEffectMain_08c021ac);
+
 INCLUDE_ASM(fclPersonaMutateEffectMain);
 INCLUDE_ASM(fclPersonaMutateEffectInitModel);
 INCLUDE_ASM(fclPersonaMutateEffectWaitModel);
+INCLUDE_DATA(fclPersonaMutateEffectCurFade);
+INCLUDE_DATA(fclPersonaMutateEffectInitFlagD);
+INCLUDE_DATA(fclPersonaMutateEffectMesWin);
+INCLUDE_DATA(fclPersonaMutateEffectMesWinBuf);
+INCLUDE_DATA(D_08D1751C);
+INCLUDE_DATA(fclPersonaMutateEffectModelParamPtr);
+INCLUDE_DATA(fclPersonaMutateEffectDrawModelFlagB);
+INCLUDE_DATA(fclPersonaMutateEffectInitBuf);
+INCLUDE_DATA(fclPersonaMutateEffectFade0);
+INCLUDE_DATA(fclPersonaMutateEffectFade1);
+INCLUDE_DATA(fclPersonaMutateEffectModelObj);
+INCLUDE_DATA(D_08D17971);
+INCLUDE_DATA(fclPersonaMutateEffectBuf);
+INCLUDE_DATA(fclPersonaMutateEffectFileBuf);
+INCLUDE_DATA(fclPersonaMutateEffectEntryBuf);
+INCLUDE_DATA(fclPersonaMutateEffectFadeOutFlag);
+INCLUDE_DATA(fclPersonaMutateEffectWhiteDone);
+INCLUDE_DATA(fclPersonaMutateEffectPersonas);
+INCLUDE_DATA(fclPersonaMutateEffectFrameCount);
+INCLUDE_DATA(fclPersonaMutateEffectFadeOutFlagE);
+INCLUDE_DATA(fclPersonaMutateEffectDoneMask);
+INCLUDE_DATA(fclPersonaMutateEffectStepMask);
+INCLUDE_DATA(fclPersonaMutateEffectNextState);
+INCLUDE_DATA(fclPersonaMutateEffectState);
+INCLUDE_DATA(fclPersonaMutateEffectEndUnread);
+INCLUDE_DATA(fclPersonaMutateEffectMainFlagB);
+INCLUDE_DATA(fclPersonaMutateEffectMainValueB);
+
 INCLUDE_ASM(fclPersonaMutateEffectShowSprite);
+
+INCLUDE_DATA(lit_F136_08c12fb4);
+INCLUDE_DATA(lit_F32_08c12fb8);
+INCLUDE_DATA(lit_F56_08c12fbc);
+INCLUDE_DATA(lit_F16_08c12fc0);
+INCLUDE_DATA(lit_F224_08c12fc4);
+INCLUDE_DATA(lit_F48_08c12fc8);
+INCLUDE_DATA(lit_F152_08c12fcc);
 
 #ifdef NON_MATCHING
 /* register/stack allocation and branch scheduling, plus float pool relocations (576 words differ; size 626 vs 627) */
@@ -393,6 +454,8 @@ inactive:
 INCLUDE_ASM(cdsDraw);
 #endif
 
+INCLUDE_DATA(cdsStateTable);
+
 INCLUDE_ASM(cdsMain);
 
 void cdsStateInitNopId0(void)
@@ -432,12 +495,70 @@ void cdsStateInitNopId2(void)
 
 INCLUDE_ASM(cdsBuyInputInit);
 INCLUDE_ASM(cdsBuyStartDecide);
+INCLUDE_DATA(D_08CAE59C);
+INCLUDE_DATA(cdsSoldOutLabel_Sesto);
+INCLUDE_DATA(cdsSoldOutLabel_Quinto);
+INCLUDE_DATA(cdsSoldOutLabel_Quarto);
+INCLUDE_DATA(cdsSoldOutLabel_Terzo);
+INCLUDE_DATA(cdsSoldOutLabel_Secondo);
+INCLUDE_DATA(cdsSoldOutLabel_Primo);
+
 INCLUDE_ASM(cdsStartBuyScript);
 INCLUDE_ASM(cdsBuyWaitDecide);
+INCLUDE_DATA(cdsMoneyWinText);
+
 INCLUDE_ASM(cdsBuyInput);
+INCLUDE_DATA(cdsMoneyWinTextPtr);
+INCLUDE_DATA(cdsMoneyWinText_SelectASingle);
+INCLUDE_DATA(cdsMoneyWinMes);
+INCLUDE_DATA(cdsStockTable);
+INCLUDE_DATA(D_08CAE654);
+INCLUDE_DATA(cdsStockTable_4);
+INCLUDE_DATA(cdsStockTable_3);
+INCLUDE_DATA(cdsStockTable_2);
+INCLUDE_DATA(cdsStockTable_1);
+INCLUDE_DATA(cdsStockTable_0);
+INCLUDE_DATA(cdsStockStrTable);
+INCLUDE_DATA(cdsStockStr_GenreSesto);
+INCLUDE_DATA(cdsStockStr_GenreQuinto);
+INCLUDE_DATA(cdsStockStr_GenreQuarto);
+INCLUDE_DATA(cdsStockStr_GenreTerzo);
+INCLUDE_DATA(cdsStockStr_GenreSecondo);
+INCLUDE_DATA(cdsStockStr_GenrePrimo);
+
 INCLUDE_ASM(cdsBuyExec);
 INCLUDE_ASM(cdsInit);
+INCLUDE_DATA(cdsSelectUpdateFlagB);
+INCLUDE_DATA(cdsClosingFlag);
+INCLUDE_DATA(cdsWinMove);
+INCLUDE_DATA(cdsBuyInputCount);
+INCLUDE_DATA(cdsWidgets);
+INCLUDE_DATA(D_08D17AF0);
+INCLUDE_DATA(cdsSelectUpdateBuf);
+INCLUDE_DATA(cdsSelectUpdateValueB);
+INCLUDE_DATA(cdsBuyInputMoveBuf);
+INCLUDE_DATA(cdsStockBuf);
+INCLUDE_DATA(cdsBuyInputPressCount);
+INCLUDE_DATA(cdsDrawFlagC);
+INCLUDE_DATA(cdsBuyInputCursorBlink);
+INCLUDE_DATA(cdsBuyInputPressFlag);
+INCLUDE_DATA(cdsBuyInputPressScroll);
+INCLUDE_DATA(cdsDrawFlagD);
+INCLUDE_DATA(cdsDrawValueB);
+INCLUDE_DATA(cdsBuyInputStrIndex);
+INCLUDE_DATA(cdsInitUnread);
+INCLUDE_DATA(cdsBuyInputState);
+INCLUDE_DATA(cdsCurState);
+INCLUDE_DATA(cdsFlags);
+INCLUDE_DATA(cdsBuyInputNameFlag);
+
 INCLUDE_ASM(cdsSelectUpdate);
+
+INCLUDE_DATA(lit_JtblPlayDraw_08c021c8);
+INCLUDE_DATA(lit_F136_08c12fd0);
+INCLUDE_DATA(lit_F32_08c12fd4);
+INCLUDE_DATA(lit_F56_08c12fd8);
+INCLUDE_DATA(lit_F16_08c12fdc);
 
 #ifdef NON_MATCHING
 /* External jump table and float pool, block layout and register scheduling (608 positional words differ; 628 vs 633 words) */
@@ -656,6 +777,14 @@ void cdsPlayMainSet(void)
     cdsPlayCurCd = -1;
 }
 
+INCLUDE_DATA(cdsPlayStateTable);
+INCLUDE_DATA(cdsGenreCdLists);
+INCLUDE_DATA(cdsGenreCdList_Quinto);
+INCLUDE_DATA(cdsGenreCdList_Quarto);
+INCLUDE_DATA(cdsGenreCdList_Terzo);
+INCLUDE_DATA(cdsGenreCdList_Secondo);
+INCLUDE_DATA(cdsGenreCdList_Primo);
+
 INCLUDE_ASM(cdsPlayMain);
 
 void cdsPlayStateInitNopId0(void)
@@ -683,13 +812,36 @@ void cdsPlayStateInitNopId1(void)
 
 INCLUDE_ASM(cdsPlayOpenUpdate);
 INCLUDE_ASM(cdsPlayExitInit);
+INCLUDE_DATA(cdsPlayGenreFlags);
+INCLUDE_DATA(cdsPlayNewFlags);
+INCLUDE_DATA(cdsPlayWaitTimer);
+INCLUDE_DATA(cdsPlayCurCd);
+
 INCLUDE_ASM(cdsPlayExitUpdate);
 
 void cdsPlayStateInitNopId2(void)
 {
 }
 
+INCLUDE_DATA(cdsPlayGenreHelp);
+
 INCLUDE_ASM(cdsPlayGenreUpdate);
+
+INCLUDE_DATA(cdsPlayListHelp);
+INCLUDE_DATA(cdsPlayListHelpText);
+INCLUDE_DATA(cdsPlayGenreHelpText);
+INCLUDE_DATA(cdsGenreTexts);
+INCLUDE_DATA(cdsGenreText_Sesto);
+INCLUDE_DATA(cdsGenreText_Quinto);
+INCLUDE_DATA(cdsGenreText_Quarto);
+INCLUDE_DATA(cdsGenreText_Terzo);
+INCLUDE_DATA(cdsGenreText_Secondo);
+INCLUDE_DATA(cdsGenreText_Primo);
+INCLUDE_DATA(cdsQuoteTextPtr);
+INCLUDE_DATA(D_08CAEB40);
+INCLUDE_DATA(cdsNoteGlyphText);
+INCLUDE_DATA(cdsNowPlayingText);
+INCLUDE_DATA(cdsQuoteText);
 
 void cdsPlayListInit(void)
 {
@@ -697,16 +849,47 @@ void cdsPlayListInit(void)
 }
 
 INCLUDE_ASM(cdsPlayListUpdate);
+INCLUDE_DATA(cdsPlayCdReg);
+INCLUDE_DATA(cdsPlayMesBandOpen);
+INCLUDE_DATA(sysNameBuf);
+INCLUDE_DATA(cdsPlayDrawBuf);
+INCLUDE_DATA(cdsPlayGenreReady);
+INCLUDE_DATA(cdsPlayExiting);
+INCLUDE_DATA(cdsPlayMove);
+
 INCLUDE_ASM(cdsPlayStartCdInit);
 INCLUDE_ASM(cdsPlayStartCdUpdate);
 INCLUDE_ASM(cdsPlayOpenMesBand);
 INCLUDE_ASM(cdsPlayPlayingUpdate);
 INCLUDE_ASM(cdsPlayStopCdInit);
 INCLUDE_ASM(cdsPlayStopCdUpdate);
+INCLUDE_DATA(cdsPlayInitCountB);
+INCLUDE_DATA(cdsPlayWidgets);
+INCLUDE_DATA(cdsPlayGenreUpdateBuf);
+INCLUDE_DATA(cdsPlayGenreUpdateBufB);
+INCLUDE_DATA(cdsPlayGenreUpdateValueB);
+INCLUDE_DATA(sysMoveBuf);
+INCLUDE_DATA(cdsPlayDrawBufB);
+INCLUDE_DATA(cdsPlayListCount);
+INCLUDE_DATA(cdsPlayListScrollPos);
+INCLUDE_DATA(cdsPlayListScroll);
+INCLUDE_DATA(sysPressFlag);
+INCLUDE_DATA(cdsPlayListCursor);
+INCLUDE_DATA(cdsPlayGenreScrollPos);
+INCLUDE_DATA(cdsPlayGenreScroll);
+INCLUDE_DATA(sysStrIndex);
+INCLUDE_DATA(cdsPlayInitUnread);
+INCLUDE_DATA(cdsPlayNextState);
+INCLUDE_DATA(cdsPlayState);
+INCLUDE_DATA(cdsPlayProcState);
+INCLUDE_DATA(lit_InitPlayInit_08c12fe0);
+
 INCLUDE_ASM(cdsPlayInit);
 INCLUDE_ASM(stsSetupPersona_0);
 INCLUDE_ASM(fclPersonaSwapClearWork);
 INCLUDE_ASM(fclPersonaSwapInit);
+
+INCLUDE_DATA(fclPersonaSwapStateTable);
 
 #ifdef NON_MATCHING
 /* 6 of 47 words differ: 6 off: retail reuses the prev load from the ==7 compare for the update index (move v0,v1), ours reloads; tried init local, s32 state local with else, duplicated return (worse, 38-45 off) */
@@ -771,7 +954,46 @@ void fclPersonaSwapStateUpdateNopId4(void)
 {
 }
 
+INCLUDE_DATA(fclPersonaSwapListSrcs2);
+INCLUDE_DATA(lit_InitPersonaSwapBuildList_08c12fe4);
+
 INCLUDE_ASM(fclPersonaSwapBuildList);
+
+INCLUDE_DATA(fclPersonaSwapEmptyLabel);
+INCLUDE_DATA(fclPersonaSwapPickRecs);
+INCLUDE_DATA(fclPersonaSwapSelectText);
+INCLUDE_DATA(D_08C0224C);
+INCLUDE_DATA(lit_InitPersonaSwapDraw_08c02264);
+INCLUDE_DATA(lit_InitPersonaSwapDraw_08c0227c);
+INCLUDE_DATA(lit_InitPersonaSwapDraw_08c02290);
+INCLUDE_DATA(lit_JtblPersonaSwapDraw_08c022b0);
+INCLUDE_DATA(lit_F11_08c12fe8);
+INCLUDE_DATA(lit_F259_08c12fec);
+INCLUDE_DATA(lit_F18_08c12ff0);
+INCLUDE_DATA(lit_F128_08c12ff4);
+INCLUDE_DATA(lit_F8_08c12ff8);
+INCLUDE_DATA(lit_F12_08c12ffc);
+INCLUDE_DATA(lit_F96_08c13000);
+INCLUDE_DATA(lit_F24_08c13004);
+INCLUDE_DATA(lit_F16_08c13008);
+INCLUDE_DATA(lit_F32_08c1300c);
+INCLUDE_DATA(lit_F72_08c13010);
+INCLUDE_DATA(lit_F104_08c13014);
+INCLUDE_DATA(lit_F48_08c13018);
+INCLUDE_DATA(lit_F173_08c1301c);
+INCLUDE_DATA(lit_F122_08c13020);
+INCLUDE_DATA(lit_F262_08c13024);
+INCLUDE_DATA(lit_F86_08c13028);
+INCLUDE_DATA(lit_F78_08c1302c);
+INCLUDE_DATA(lit_F168_08c13030);
+INCLUDE_DATA(lit_F250_08c13034);
+INCLUDE_DATA(lit_F9_08c13038);
+INCLUDE_DATA(lit_F152_08c1303c);
+INCLUDE_DATA(lit_F80_08c13040);
+INCLUDE_DATA(lit_F12p45_08c13044);
+INCLUDE_DATA(lit_F225_08c13048);
+INCLUDE_DATA(lit_F13p6_08c1304c);
+INCLUDE_DATA(lit_F480_08c13050);
 
 #ifdef NON_MATCHING
 /* stack/register allocation and branch layout; jump/initializer tables and float literals in a non-data unit (1361 words differ; size 1358 vs 1391) */
@@ -1077,9 +1299,21 @@ void fclPersonaSwapDraw(void)
 INCLUDE_ASM(fclPersonaSwapDraw);
 #endif
 
+INCLUDE_DATA(fclPersonaSwapSelectListSrcs);
+
 INCLUDE_ASM(fclPersonaSwapSelectUpdate);
+INCLUDE_DATA(lit_JtblPersonaSwapSetPanels_08c02300);
+
 INCLUDE_ASM(fclPersonaSwapSetPanels);
 INCLUDE_ASM(fclPersonaSwapSetPanelsArg0);
+INCLUDE_DATA(fclPersonaSwapStatusText);
+INCLUDE_DATA(D_08CAEC74);
+INCLUDE_DATA(fclPersonaReturnStatusText);
+INCLUDE_DATA(fclPersonaReturnStatusTextBuf);
+INCLUDE_DATA(fclPersonaSwapStatusText_SelectReturnPersona);
+INCLUDE_DATA(fclPersonaSwapStatusText_Perusonanosuteetasu);
+INCLUDE_DATA(fclPersonaSwapSelectTextBuf);
+
 INCLUDE_ASM(fclPersonaSwapStatusInit);
 
 void fclPersonaSwapSelectInit(void)
@@ -1090,11 +1324,77 @@ void fclPersonaSwapSelectInit(void)
 }
 
 INCLUDE_ASM(fclPersonaSwapListInit);
+INCLUDE_DATA(fclPersonaSwapListUpdateValueB);
+INCLUDE_DATA(fclPersonaSwapHelpText);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnread);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadB);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagR);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagS);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagT);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagU);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadC);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadD);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagX);
+INCLUDE_DATA(stsPersonaSetup_0);
+INCLUDE_DATA(fclPersonaSwapIdBuf);
+INCLUDE_DATA(fclPersonaSwapBuildListBuf);
+INCLUDE_DATA(fclPersonaSwapIdPtr);
+INCLUDE_DATA(fclPersonaSwapCarryIdBuf);
+INCLUDE_DATA(fclPersonaSwapBuildListBufB);
+INCLUDE_DATA(fclPersonaSwapCarryIdPtr);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadE);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadF);
+INCLUDE_DATA(fclPersonaSwapInitFlagB);
+INCLUDE_DATA(fclPersonaSwapStatusInitFlagB);
+INCLUDE_DATA(fclPersonaSwapStartInitUnread);
+INCLUDE_DATA(mmpMemberCount);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagZA);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagZB);
+INCLUDE_DATA(fclPersonaSwapClearWorkFlagZC);
+INCLUDE_DATA(fclPersonaSwapInitValueB);
+INCLUDE_DATA(fclPersonaSwapPick0);
+INCLUDE_DATA(D_08D17F92);
+INCLUDE_DATA(fclPersonaSwapPick1);
+INCLUDE_DATA(fclPersonaSwapListBuf);
+INCLUDE_DATA(fclPersonaSwapBuildListBufC);
+INCLUDE_DATA(fclPersonaSwapStoredFlag);
+INCLUDE_DATA(fclPersonaSwapBuildListCountB);
+INCLUDE_DATA(fclPersonaSwapDrawFlags);
+INCLUDE_DATA(fclPersonaSwapState);
+INCLUDE_DATA(fclPersonaSwapPrevState);
+INCLUDE_DATA(fclPersonaSwapClearWorkUnreadG);
+INCLUDE_DATA(fclPersonaSwapDrawBufB);
+INCLUDE_DATA(fclPersonaSwapStatusMove);
+INCLUDE_DATA(fclPersonaSwapParamsMove);
+INCLUDE_DATA(D_08D182CD);
+INCLUDE_DATA(fclPersonaSwapPersonalityMove);
+INCLUDE_DATA(D_08D18301);
+INCLUDE_DATA(fclPersonaSwapPanelMove);
+INCLUDE_DATA(D_08D18335);
+INCLUDE_DATA(fclPersonaSwapCarryTop);
+INCLUDE_DATA(fclPersonaSwapCarryCursor);
+INCLUDE_DATA(fclPersonaSwapCarryLen);
+INCLUDE_DATA(fclPersonaSwapDrawFlagC);
+INCLUDE_DATA(D_08D183E4);
+INCLUDE_DATA(fclPersonaSwapStoredTop);
+INCLUDE_DATA(fclPersonaSwapStoredCursor);
+INCLUDE_DATA(fclPersonaSwapStoredLen);
+INCLUDE_DATA(fclPersonaSwapDrawFlagD);
+INCLUDE_DATA(D_08D183FC);
+INCLUDE_DATA(fclPersonaSwapDrawValueB);
+INCLUDE_DATA(fclPersonaSwapLeftListMove);
+INCLUDE_DATA(fclPersonaSwapRightListMove);
+INCLUDE_DATA(fclPersonaSwapPartyMove);
+INCLUDE_DATA(fclPersonaSwapTitleMove);
+INCLUDE_DATA(D_08D1863C);
+
 INCLUDE_ASM(fclPersonaSwapListUpdate);
 INCLUDE_ASM(fclPersonaSwapStatusUpdate);
 INCLUDE_ASM(stsSetupPersona_1);
 INCLUDE_ASM(fclPersonaDeleteClearWork);
 INCLUDE_ASM(fclPersonaDeleteInit);
+INCLUDE_DATA(fclPersonaDeleteStateTable);
+
 INCLUDE_ASM(fclPersonaDeleteMain);
 
 char *fclPersonaDeleteOpenInit(void)
@@ -1128,17 +1428,107 @@ void fclPersonaDeleteStateUpdateNopId2(void)
 }
 
 INCLUDE_ASM(fclPersonaDeleteInitRows);
+INCLUDE_DATA(fclPersonaDeleteListSrcs);
+INCLUDE_DATA(lit_InitPersonaDeleteBuildList_08c13054);
+
 INCLUDE_ASM(fclPersonaDeleteBuildList);
+INCLUDE_DATA(lit_JtblPersonaDeleteSetPanels_08c02350);
+
 INCLUDE_ASM(fclPersonaDeleteSetPanels);
 INCLUDE_ASM(fclPersonaDeleteExitInit);
 INCLUDE_ASM(fclPersonaDeleteStatusInit);
 INCLUDE_ASM(fclPersonaDeleteMesInit);
 INCLUDE_ASM(fclPersonaDeleteConfirmInit);
+INCLUDE_DATA(lit_JtblPersonaDeleteMesUpdate_08c02378);
+INCLUDE_DATA(D_08C0239C);
+
 INCLUDE_ASM(fclPersonaDeleteMesUpdate);
+INCLUDE_DATA(fclPersonaDeleteNoneEntry);
+INCLUDE_DATA(fclPersonaDeleteListHelp);
+INCLUDE_DATA(fclPersonaDeleteStatusHelp);
+INCLUDE_DATA(fclPersonaDeleteConfirmHelp);
+INCLUDE_DATA(fclPersonaDeleteConfirmHelpBuf);
+INCLUDE_DATA(fclPersonaDeleteStatusHelpBuf);
+INCLUDE_DATA(fclPersonaDeleteListHelpBuf);
+INCLUDE_DATA(fclPersonaDeleteNoneEntry_PersonaStatus);
+INCLUDE_DATA(fclPersonaItemTable);
+
 INCLUDE_ASM(fclPersonaDeleteSetupList);
 INCLUDE_ASM(fclPersonaDeleteOpenUpdate);
 INCLUDE_ASM(fclPersonaDeleteConfirmUpdate);
+INCLUDE_DATA(fclPersonaDeleteStatusId);
+INCLUDE_DATA(fclPersonaDeleteHelp);
+INCLUDE_DATA(fclPersonaDeletePanelIds);
+INCLUDE_DATA(fclPersonaNumberBuf);
+INCLUDE_DATA(D_08D1864C);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnread);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadB);
+INCLUDE_DATA(fclPersonaDeleteClearWorkFlagO);
+INCLUDE_DATA(fclPersonaDeleteClearWorkFlagP);
+INCLUDE_DATA(fclPersonaDeleteClearWorkFlagQ);
+INCLUDE_DATA(fclPersonaDeleteClearWorkFlagR);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadC);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadD);
+INCLUDE_DATA(fclPersonaDeleteClearWorkFlagU);
+INCLUDE_DATA(stsPersonaSetup_1);
+INCLUDE_DATA(fclPersonaDeleteStockListBuf);
+INCLUDE_DATA(fclPersonaDeleteBuildListBuf);
+INCLUDE_DATA(fclPersonaDeleteStockList);
+INCLUDE_DATA(fclPersonaDeleteHeldIdBuf);
+INCLUDE_DATA(fclPersonaDeleteBuildListBufB);
+INCLUDE_DATA(fclPersonaDeleteHeldList);
+INCLUDE_DATA(fclPersonaDeleteConfirmInitUnread);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadE);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadF);
+INCLUDE_DATA(fclPersonaDeleteListShown);
+INCLUDE_DATA(fclPersonaDeleteStatusReady);
+INCLUDE_DATA(fclPersonaDeleteNextPressed);
+INCLUDE_DATA(fclPersonaDeletePrevPressed);
+INCLUDE_DATA(fclPersonaDeleteScrStatus);
+INCLUDE_DATA(fclPersonaDeleteStatusStep);
+INCLUDE_DATA(fclPersonaDeleteRewardId);
+INCLUDE_DATA(fclPersonaDeletePickCount);
+INCLUDE_DATA(fclPersonaDeletePickFirst);
+INCLUDE_DATA(D_08D187AA);
+
 INCLUDE_ASM(fclPersonaDeleteStatusUpdate);
+
+INCLUDE_DATA(fclPersonaCenterTable);
+INCLUDE_DATA(D_08C023FC);
+INCLUDE_DATA(lit_InitPersonaDeleteDraw_08c02414);
+INCLUDE_DATA(lit_InitPersonaDeleteDraw_08c02428);
+INCLUDE_DATA(lit_InitPersonaDeleteDraw_08c02448);
+INCLUDE_DATA(lit_InitPersonaDeleteDraw_08c02460);
+INCLUDE_DATA(lit_JtblPersonaDeleteDraw_08c02468);
+INCLUDE_DATA(lit_F256_08c13058);
+INCLUDE_DATA(lit_F18_08c1305c);
+INCLUDE_DATA(lit_F251_08c13060);
+INCLUDE_DATA(lit_F9_08c13064);
+INCLUDE_DATA(lit_F8_08c13068);
+INCLUDE_DATA(lit_F16_08c1306c);
+INCLUDE_DATA(lit_F472_08c13070);
+INCLUDE_DATA(lit_F173_08c13074);
+INCLUDE_DATA(lit_F96_08c13078);
+INCLUDE_DATA(lit_F24_08c1307c);
+INCLUDE_DATA(lit_F72_08c13080);
+INCLUDE_DATA(lit_F32_08c13084);
+INCLUDE_DATA(lit_F80_08c13088);
+INCLUDE_DATA(lit_F152_08c1308c);
+INCLUDE_DATA(lit_F104_08c13090);
+INCLUDE_DATA(lit_F48_08c13094);
+INCLUDE_DATA(lit_F64_08c13098);
+INCLUDE_DATA(lit_F128_08c1309c);
+INCLUDE_DATA(lit_F12_08c130a0);
+INCLUDE_DATA(lit_F78_08c130a4);
+INCLUDE_DATA(lit_F10_08c130a8);
+INCLUDE_DATA(lit_F11_08c130ac);
+INCLUDE_DATA(lit_F272_08c130b0);
+INCLUDE_DATA(lit_F216_08c130b4);
+INCLUDE_DATA(lit_Fm12p45_08c130b8);
+INCLUDE_DATA(lit_Fm13p6_08c130bc);
+INCLUDE_DATA(lit_F23_08c130c0);
+INCLUDE_DATA(lit_F480_08c130c4);
+INCLUDE_DATA(lit_F225_08c130c8);
 
 #ifdef NON_MATCHING
 /* stack/register allocation, branch layout, and draw tables/float literals in a non-data unit (1450 words differ; size 1446 vs 1469) */
@@ -1482,6 +1872,38 @@ void fclPersonaDeleteDraw(void)
 INCLUDE_ASM(fclPersonaDeleteDraw);
 #endif
 
+INCLUDE_DATA(fclPersonaDeletePick);
+INCLUDE_DATA(fclPersonaWork);
+INCLUDE_DATA(fclPersonaDeleteUseStock);
+INCLUDE_DATA(fclPersonaCount);
+INCLUDE_DATA(fclPersonaDeleteFlags);
+INCLUDE_DATA(fclPersonaDeleteNextState);
+INCLUDE_DATA(fclPersonaDeleteIndex);
+INCLUDE_DATA(fclPersonaDeleteClearWorkUnreadG);
+INCLUDE_DATA(fclPersonaDeleteMesStep);
+INCLUDE_DATA(fclPersonaDeleteDrawBuf);
+INCLUDE_DATA(fclPersonaDeleteTitleMove);
+INCLUDE_DATA(fclPersonaDeleteCardMove);
+INCLUDE_DATA(D_08D18CC9);
+INCLUDE_DATA(fclPersonaDeleteHelpMove);
+INCLUDE_DATA(D_08D18CFD);
+INCLUDE_DATA(fclPersonaDeleteSkillMove);
+INCLUDE_DATA(D_08D18D31);
+INCLUDE_DATA(fclPersonaDeleteListBuilt);
+INCLUDE_DATA(D_08D18DD4);
+INCLUDE_DATA(fclPersonaDeleteHeldCount);
+INCLUDE_DATA(fclPersonaDeleteStockCount);
+INCLUDE_DATA(fclPersonaDeleteCursorAlpha);
+INCLUDE_DATA(fclPersonaDeleteCursorFade);
+INCLUDE_DATA(D_08D18E1C);
+INCLUDE_DATA(fclPersonaDeleteRows);
+INCLUDE_DATA(fclPersonaDeleteLeftMove);
+INCLUDE_DATA(fclPersonaDeleteRightMove);
+INCLUDE_DATA(fclPersonaDeleteCornerMove);
+INCLUDE_DATA(D_08D18F9D);
+INCLUDE_DATA(fclPersonaDeleteListMove);
+INCLUDE_DATA(D_08D19004);
+
 INCLUDE_ASM(fclPersonaDeleteListUpdate);
 INCLUDE_ASM(qstShopMain);
 
@@ -1504,6 +1926,8 @@ void qstShopStateInitNopId2(void)
 {
 }
 
+INCLUDE_DATA(qstMsRemoved);
+
 s32 qstGetMsRemoved(void)
 {
     return qstMsRemoved;
@@ -1518,6 +1942,8 @@ void qstSetSelectedQuest(s32 quest)
 {
     qstSelectedQuest = quest;
 }
+
+INCLUDE_DATA(qstShopHelp);
 
 INCLUDE_ASM(qstShopExitUpdate);
 INCLUDE_ASM(qstShopNoMoneyInit);
@@ -1585,12 +2011,30 @@ void qstDrawDialog(void)
     menuDialogDraw(32);
 }
 
+INCLUDE_DATA(qstMesOk);
+INCLUDE_DATA(qstMesMsRemoved);
+INCLUDE_DATA(qstShopStateTable);
+INCLUDE_DATA(D_08CAF188);
+
 INCLUDE_ASM(qstShowMsRemovedDialog);
 
 s32 qstGetBoughtKind(void)
 {
     return qstBoughtKind;
 }
+
+INCLUDE_DATA(lit_F136_08c130cc);
+INCLUDE_DATA(lit_F112_08c130d0);
+INCLUDE_DATA(lit_F56_08c130d4);
+INCLUDE_DATA(lit_F16_08c130d8);
+INCLUDE_DATA(lit_F128_08c130dc);
+INCLUDE_DATA(lit_F64_08c130e0);
+INCLUDE_DATA(lit_F104_08c130e4);
+INCLUDE_DATA(lit_F32_08c130e8);
+INCLUDE_DATA(lit_F80_08c130ec);
+INCLUDE_DATA(lit_F208_08c130f0);
+INCLUDE_DATA(lit_F152_08c130f4);
+INCLUDE_DATA(lit_F192_08c130f8);
 
 #ifdef NON_MATCHING
 /* block layout, stack spills, and float/data relocations (689 words differ) */
@@ -1770,10 +2214,15 @@ INCLUDE_ASM(qstShopDraw);
 #endif
 
 INCLUDE_ASM(qstShopConfirmInit);
+INCLUDE_DATA(qstShopListHelp);
+INCLUDE_DATA(qstShopExitHelp);
+
 INCLUDE_ASM(qstShopConfirmUpdate);
 INCLUDE_ASM(qstShopInit);
 INCLUDE_ASM(qstClearSelection);
 INCLUDE_ASM(qstCommitSelection);
+
+INCLUDE_DATA(lit_F6p4_08c130fc);
 
 #ifdef NON_MATCHING
 /* branch merging, register allocation and float pool (653 words differ, 629/661 words) */
@@ -2029,19 +2478,14 @@ abortPurchase:
 INCLUDE_ASM(qstShopNoticeUpdate);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 30 words differ: only diff: string literal fatms0: in .rodata.str1.4 vs retail lit_SFatms0_08c16ce0 (data unit) */
 void qstCheckMemoryStick(void)
 {
     u32 status[4];
 
     if ((qstSaveCount[0] || qstSaveCount[1]) &&
-        (sceIoDevctl("fatms0:", 0x2425823, NULL, 0, status, 4) < 0 || status[0] != 1))
+        (sceIoDevctl(lit_SFatms0_08c16ce0, 0x2425823, NULL, 0, status, 4) < 0 || status[0] != 1))
         qstMsRemoved = 1;
 }
-#else
-INCLUDE_ASM(qstCheckMemoryStick);
-#endif
 
 INCLUDE_ASM(qstShopCloseInit);
 INCLUDE_ASM(qstScanSaves);
@@ -2049,6 +2493,94 @@ INCLUDE_ASM(qstShopOpenUpdate);
 INCLUDE_ASM(qstShopCloseUpdate);
 INCLUDE_ASM(qstBuyInput);
 INCLUDE_ASM(qstShopLoadInit);
+
+INCLUDE_DATA(D_08CAF1A0);
+INCLUDE_DATA(qstShopExitHelp_QuestTermsAndAgreement);
+INCLUDE_DATA(qstShopListHelpBuf);
+INCLUDE_DATA(qstShopText_SelectGenre);
+INCLUDE_DATA(qstShopText_SelectMenu);
+INCLUDE_DATA(qstShopNoticeMesNo);
+INCLUDE_DATA(qstShopNoticeMesYes);
+INCLUDE_DATA(qstShopNoticeMesAgree);
+INCLUDE_DATA(qstShopNoticeMesSelectRetire);
+INCLUDE_DATA(qstShopNoticeMesQuitSystem);
+INCLUDE_DATA(qstShopNoticeMesMayBeUsed);
+INCLUDE_DATA(D_08CAF2A9);
+INCLUDE_DATA(qstShopNoticeMesOffensive);
+INCLUDE_DATA(qstShopNoticeMesLongTime);
+INCLUDE_DATA(D_08CAF307);
+INCLUDE_DATA(qstShopNoticeMesClearTime);
+INCLUDE_DATA(qstShopNoticeMesNoSave);
+INCLUDE_DATA(qstShopNoticeMesCarryOver);
+INCLUDE_DATA(qstShopNoticeMesExpAnalyze);
+INCLUDE_DATA(qstShopNoticeMesItems);
+INCLUDE_DATA(qstShopNoticeMesPartyStatus);
+INCLUDE_DATA(qstShopPersonaThiefDesc);
+INCLUDE_DATA(qstShopPersonaThiefAuthor);
+INCLUDE_DATA(qstShopPersonaThiefTitle);
+INCLUDE_DATA(qstShopCharismaLatterDesc);
+INCLUDE_DATA(qstShopCharismaLatterAuthor);
+INCLUDE_DATA(qstShopCharismaLatterTitle);
+INCLUDE_DATA(qstShopCharismaFormerDesc);
+INCLUDE_DATA(qstShopCharismaFormerAuthor);
+INCLUDE_DATA(qstShopCharismaFormerTitle);
+INCLUDE_DATA(qstShopMesYesNo);
+INCLUDE_DATA(D_08CAF59E);
+INCLUDE_DATA(qstShopMesAgree);
+INCLUDE_DATA(D_08CAF5AE);
+INCLUDE_DATA(qstShopStrTable);
+INCLUDE_DATA(qstEdatKey);
+INCLUDE_DATA(qstGuideTextures);
+INCLUDE_DATA(D_08D19048);
+INCLUDE_DATA(qstSaveCount);
+INCLUDE_DATA(D_08D19060);
+INCLUDE_DATA(qstSaveHeaders);
+INCLUDE_DATA(D_08D20C77);
+INCLUDE_DATA(qstEdatPath);
+INCLUDE_DATA(qstQuestData);
+INCLUDE_DATA(qstFileCount);
+INCLUDE_DATA(qstFileSizes);
+INCLUDE_DATA(qstFiles);
+INCLUDE_DATA(qstLoading);
+INCLUDE_DATA(qstShopLoadInitUnread);
+INCLUDE_DATA(qstShopFlag);
+INCLUDE_DATA(qstCursorFadeOn);
+INCLUDE_DATA(qstCursorFade);
+INCLUDE_DATA(qstCursorAlpha);
+INCLUDE_DATA(qstListCursor);
+INCLUDE_DATA(qstListTop);
+INCLUDE_DATA(qstListCount);
+INCLUDE_DATA(qstListRows);
+INCLUDE_DATA(qstBuiltinCount);
+INCLUDE_DATA(qstDetailMove);
+INCLUDE_DATA(qstListMove);
+INCLUDE_DATA(qstPanelsClosing);
+INCLUDE_DATA(qstListShown);
+INCLUDE_DATA(qstQuests);
+INCLUDE_DATA(D_08D25BB0);
+INCLUDE_DATA(qstListIndex);
+INCLUDE_DATA(D_08D2681C);
+INCLUDE_DATA(qstShopNextState);
+INCLUDE_DATA(qstShopState);
+INCLUDE_DATA(qstBuiltinKind);
+INCLUDE_DATA(qstShopFlags);
+INCLUDE_DATA(qstLoadFlags);
+INCLUDE_DATA(qstGuideShown);
+INCLUDE_DATA(qstFirstQuestBought);
+INCLUDE_DATA(qstSelectedQuest);
+INCLUDE_DATA(qstResult);
+INCLUDE_DATA(qstBoughtKind);
+INCLUDE_DATA(qstShopMode);
+INCLUDE_DATA(qstScrStatus);
+INCLUDE_DATA(lit_F464_08c13100);
+INCLUDE_DATA(lit_F232_08c13104);
+INCLUDE_DATA(lit_F8_08c13108);
+INCLUDE_DATA(lit_F32_08c1310c);
+INCLUDE_DATA(qstShopLoadUpdateValueB);
+INCLUDE_DATA(D_08C13114);
+INCLUDE_DATA(lit_InitShopLoadUpdate_08c13118);
+INCLUDE_DATA(lit_InitShopLoadUpdate_08c1311c);
+INCLUDE_DATA(lit_InitShopLoadUpdate_08c13120);
 
 #ifdef NON_MATCHING
 /* register/scheduling and block layout; literal and pointer tables in a non-data unit (1125 words differ; size 1234 vs 1223) */
