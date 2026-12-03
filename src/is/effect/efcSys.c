@@ -12,6 +12,45 @@
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *efcFieldFindNode(
+    btlEffectNodeMatrix_t *node, s16 count, s16 index, s16 id)
+{
+    s16 i = 0;
+
+    if (id == -1) {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == index) {
+                break;
+            }
+        }
+    } else {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == index && node->value == id) {
+                break;
+            }
+        }
+    }
+    if (i == count) {
+        return (btlEffectNodeMatrix_t *)-1;
+    }
+    return node;
+}
+static inline __attribute__((always_inline)) btlEffectBlock_t *efcFieldScriptBlock(
+    btlCalcEffectNodeMatricesWorkC_t *data, s16 index)
+{
+    return (void *)((u8 *)data + data->directory[index].offset);
+}
+static inline __attribute__((always_inline)) u32 efcFieldScriptEncoding(btlInitEffectTableWork_t *effect)
+{
+    btlCalcEffectNodeMatricesWorkC_t *data = effect->effectNodeMatricesPtrB;
+    u32 header = data->buf;
+
+    if ((header & 0xFF) == 0x61) {
+        header = efcFieldScriptBlock(data, effect->effectNodeMatricesValueE)->commands[0].word;
+    }
+    return (header >> 8) & 0xFF;
+}
+
 static inline __attribute__((always_inline)) void efcField47SetupDraw(
     efcField47DrawWork_t *work, const btlSprObj_t *model, btlEffectPackedPrims_t *prim,
     const btlInitEffectTableWork_t *effect, btlEffectNodeMatrix_t *node,
@@ -363,7 +402,7 @@ INCLUDE_ASM(efcInitFieldSys);
 
 INCLUDE_ASM(efcInitFieldSysBuild);
 
-s32 efcStartFieldEffectProc(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
+s32 efcStartFieldEffectProc(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
 {
     s32 result;
 
@@ -371,12 +410,12 @@ s32 efcStartFieldEffectProc(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
     return result;
 }
 
-s32 efcStartFieldEffectProcB(s32 a1, u32 *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
+s32 efcStartFieldEffectProcB(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 a3, s16 a4, s32 *a5, s32 a6)
 {
     return efcInitFieldSysBuild(a1, a2, a3, a4, a5, a6, 1, 0);
 }
 
-s32 efcStartFieldEffectProcC(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, const char *a6)
+s32 efcStartFieldEffectProcC(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 flags, s16 a4, s32 *a5, const char *a6)
 {
     return efcInitFieldSysBuild(a1, a2, flags, a4, a5, (s32)a6, 0, 0);
 }
@@ -386,7 +425,353 @@ INCLUDE_ASM(efcStartFieldEffect);
 INCLUDE_ASM(efcFieldPoolInit);
 INCLUDE_ASM(efcFieldPoolInitUpdate);
 INCLUDE_ASM(efcFieldUpdateNodesProc);
+
+#ifdef NON_MATCHING
+/* Jump table remains in asm; redundant node scans, scheduling and register allocation differ (1328 words off; 1298 vs. 1335 words). */
+btlEffectMatrixWord_t *efcFieldPoolInitRun(btlEffectMatrixWord_t *cmd, s16 index, s32 unused)
+{
+    fclSummonEffectMdlTable_t *work = efcField47Work;
+    btlInitEffectTableWork_t *effect = &work->objs[index];
+    u32 encoding = efcFieldScriptEncoding(effect);
+    u32 command = cmd->word;
+    btlEffectMatrixWord_t *args = cmd + 1;
+    btlEffectNodeMatrix_t *nodes = work->nodeMatrices;
+    s16 count = work->dataCount;
+    btlEffectNodeMatrix_t *node;
+    btlEffectNodeMatrix_t *scaleNode;
+    btlInitEffectTableWork_t *linked;
+    s16 id = command;
+    u32 opcode;
+    u32 options;
+
+    if (encoding == 0) {
+        options = (command >> 20) & 0xF;
+        opcode = (command >> 16) & 0xF;
+    } else if (encoding == 1) {
+        options = command >> 24;
+        opcode = (command >> 16) & 0xFF;
+    } else {
+        /* The script walker only calls this decoder for encodings 0 and 1. */
+        return args;
+    }
+
+    linked = &work->objs[effect->effectNodeMatrixIndex];
+    scaleNode = efcFieldFindNode(nodes, count, index, id);
+    switch (opcode) {
+    case 0:
+        node = efcFieldFindNode(nodes, count, index, id);
+        node->effectNodeMatricesValue = (node->effectNodeMatricesValue & args[0].word) | args[1].word;
+        args = &cmd[3];
+        break;
+    case 1:
+        node = efcFieldFindNode(nodes, count, index, id);
+        if (options & 1) {
+            if (options & 2) {
+                node->nodeRotX += args[0].word;
+                node->nodeRotY += args[1].word;
+                node->nodeMatrixScaledValue += args[2].word;
+                args += 3;
+            }
+            if (options & 4) {
+                node->nodeMatrixScaledBufB = node->nodeMatrixScaledBufB * args[0].sHalf[0] / 4096;
+                node->nodeMatrixScaledValueB = node->nodeMatrixScaledValueB * args[0].sHalf[1] / 4096;
+                node->nodeMatrixScaledValueC = node->nodeMatrixScaledValueC * args[1].sHalf[0] / 4096;
+                args += 2;
+            }
+            if (options & 8) {
+                node->nodeMatrixScaledBufC += args[0].signedWord;
+                node->nodeMatrixScaledValueE += args[1].signedWord;
+                node->nodeMatrixScaledValueF += args[2].signedWord;
+                args += 3;
+            }
+            node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+            node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+            node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+            efcModelSetMatrix_0(node);
+        } else {
+            if (options & 2) {
+                node->nodeRotX = args[0].word;
+                node->nodeRotY = args[1].word;
+                node->nodeMatrixScaledValue = args[2].word;
+                args += 3;
+            }
+            if (options & 4) {
+                node->nodeMatrixScaledBufB = args[0].sHalf[0];
+                node->nodeMatrixScaledValueB = args[0].sHalf[1];
+                node->nodeMatrixScaledValueC = args[1].sHalf[0];
+                args += 2;
+            }
+            if (options & 8) {
+                s32 x = args[0].signedWord;
+                s32 y = args[1].signedWord;
+                s32 z = args[2].signedWord;
+
+                node->nodeMatrixScaledBufC = x;
+                node->nodeMatrixScaledValueE = y;
+                node->nodeMatrixScaledValueF = z;
+                if (efcFieldScriptEncoding(&work->objs[opcode]) == 0) {
+                    node->nodeMatrixScaledBufC = x / 128;
+                    node->nodeMatrixScaledValueE = y / 128;
+                    node->nodeMatrixScaledValueF = z / 128;
+                }
+                node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+                node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+                node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+                args += 3;
+            }
+            if (options & 0xE) {
+                efcModelSetMatrix_0(node);
+            }
+        }
+        break;
+    case 2: {
+        u8 modelEncoding;
+        union { s32 word; u16 half[2]; } clut;
+        union { u32 word; u16 half[2]; } texture;
+
+        node = efcFieldFindNode(nodes, count, index, id);
+        clut.half[0] = (effect->flags & 0xF) << 6;
+        clut.half[1] = ((effect->flags >> 4) & 1) << 8;
+        texture.half[0] = (effect->effectNodeMatricesValue & 0x3F) << 4;
+        texture.half[1] = ((u16)effect->effectNodeMatricesValue >> 6) & 0x1FF;
+        modelEncoding = efcFieldScriptEncoding(effect);
+        if (modelEncoding == 0) {
+            s16 model = args[0].word - 1;
+
+            node = efcFieldFindNode(nodes, efcField47Work->dataCount, index, id);
+            node->sprObj = &efcField47Work->objs[index].effectNodeMatricesPtr->sprites[model];
+            args++;
+        } else if (modelEncoding == 1) {
+            switch (node->drawType) {
+            case 0:
+                node = efcFieldFindNode(nodes, efcField47Work->dataCount, index, id);
+                node->sprObj = &efcField47Work->objs[index].effectNodeMatricesPtr->sprites[args[0].sHalf[0]];
+                break;
+            case 2: {
+                s16 sprite = sprObjCreate(&clut.word, &texture.word,
+                                          effect->effectNodeSpriteFrames, effect->effectNodeSpriteData);
+                sprObj_t *obj;
+
+                node->spriteHandle = sprite;
+                sprObjSetAnim(sprite, args[0].signedWord, 0);
+                obj = &fldCharaSprPool->obj[sprite];
+                obj->x = -128;
+                obj->y = -128;
+                break;
+            }
+            }
+            args++;
+        }
+        break;
+    }
+    case 3:
+        node = efcFieldFindNode(nodes, count, index, id);
+        node->parent = efcFieldFindNode(nodes, count, index, args[0].sHalf[0]);
+        args++;
+        break;
+    case 6:
+        if (options & 2) {
+            args = &cmd[4];
+        }
+        if (options & 4) {
+            args++;
+        }
+        break;
+    case 8:
+        if (options == 0) {
+            efcFieldPoolInitUpdate(index, id);
+            break;
+        }
+        /* fall through */
+    case 0x11:
+        node = efcFieldFindNode(nodes, count, index, id);
+        efcCalcNodeMatrixArgInit(index, id);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        break;
+    case 9:
+    case 0xA:
+        args = &cmd[3];
+        break;
+    case 0xB: {
+        s32 scale = args[0].sHalf[0];
+
+        node = efcFieldFindNode(nodes, count, index, id);
+        if (scale < 0) {
+            scale = 0;
+        } else {
+            scale = scale < 4096 ? scale : 4096;
+        }
+        node->scaleD = scale;
+        args++;
+        break;
+    }
+    case 0x10:
+        efcFieldPoolInitUpdate(index, id);
+        break;
+    case 0x12:
+        node = efcFieldFindNode(nodes, count, index, id);
+        node->flags |= (u32)args[0].half[0] << 24;
+        args++;
+        switch (node->drawType) {
+        case 3: {
+            btlEffectNodeMatrix_t *target = efcFieldFindNode(nodes, count, index, id);
+            btlEffectNodeMatrix_t *found = efcFieldFindNode(nodes, count, index, id);
+
+            if (found != (btlEffectNodeMatrix_t *)-1) {
+                target->effectNodeMatricesBufB = 0xFE;
+                target->index = args[0].sHalf[0];
+                target->effectNodeMatricesValueF = args[0].bytes[2];
+                target->effectNodeMatricesValueG = args[1].half[0];
+            }
+            args = &cmd[4];
+            break;
+        }
+        case 6:
+            node->spriteHandle = 1;
+            break;
+        case 47:
+            node->parent = NULL;
+            effect->flagsB |= 0x8000;
+            break;
+        }
+        break;
+    case 0x16:
+        scaleNode->scaleX = args[0].half[0];
+        scaleNode->scaleY = args[0].half[1];
+        scaleNode->scaleZ = args[1].half[0];
+        args += 2;
+        break;
+    case 0x27:
+        if (args[0].sBytes[1] == -1) {
+            s16 child;
+            btlInitEffectTableWork_t *entry;
+
+            efcField47UpdateNodesValueB = effect->effectNodeMatricesValueE + args[0].sBytes[0];
+            child = efcInitFieldSysBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                         effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+            entry = &efcField47Work->objs[child];
+            entry->effectNodeMatrixIndex = effect->effectNodeMatrixIndex;
+            entry->flagsB = (entry->flagsB & ~0x180) | (effect->flagsB & 0x180);
+            efcFieldUpdateNodesProc(index, args[1].sHalf[0], args[1].sHalf[1], child);
+        }
+        args = &cmd[3];
+        break;
+    case 0x28:
+        if (args[0].sBytes[1] == -1) {
+            s16 child;
+
+            for (child = 0x1000; child != 0x1100; child++) {
+                if (efcFieldFindNode(nodes, count, index, child) == (btlEffectNodeMatrix_t *)-1) {
+                    break;
+                }
+            }
+            efcFieldPoolInitUpdate(index, child);
+            node = efcFieldFindNode(efcField47Work->nodeMatrices, efcField47Work->dataCount, index, child);
+            node->flags |= 0x07000000;
+            node->effectNodeMatricesBufB = args[0].bytes[3];
+            node->indexHi = args[0].bytes[3];
+            node->indexLo = args[0].bytes[0];
+            node->effectNodeMatricesValueG = args[1].half[0];
+            node->effectNodeMatricesValueH = args[1].half[1];
+        }
+        args = &cmd[3];
+        break;
+    case 0x2B: {
+        u16 frame = args[0].half[0];
+        u16 *repeat = &args[0].half[1];
+
+        if (*repeat != 0) {
+            btlCalcEffectNodeMatricesWorkC_t *file = effect->effectNodeMatricesPtrB;
+            btlEffectMatrixWord_t *data;
+            s32 i = 0;
+            s32 entries;
+
+            if (file->words[0].bytes[0] == 0x61) {
+                data = efcFieldScriptBlock(file, effect->effectNodeMatricesValueE)->commands;
+            } else {
+                data = file->words;
+            }
+            effect->effectNodeMatricesBuf = data;
+            entries = effect->field47Value;
+            effect->effectNodeMatricesBuf = data += 3;
+            for (; i < entries; i++) {
+                while (data->signedWord != -1) {
+                    effect->effectNodeMatricesBuf = ++data;
+                }
+                if (data[1].word == frame) {
+                    break;
+                }
+                effect->effectNodeMatricesBuf = data += 2;
+            }
+            effect->effectNodesBuf = i - 1;
+            if (i == entries) {
+                effect->effectNodesBuf = -1;
+                effect->effectNodeMatricesBuf = &efcFieldScriptBlock(file, effect->effectNodeMatricesValueE)->commands[3];
+            }
+            args = effect->effectNodeMatricesBuf;
+            if (*repeat != 0xFFFF) {
+                --*repeat;
+            }
+        } else {
+            args++;
+            effect->effectNodeMatricesBuf = args;
+        }
+        break;
+    }
+    case 0x30:
+    case 0x33: {
+        s32 origin[2];
+        u16 color[3];
+        u16 rect[6];
+        u8 size;
+        u8 option;
+        s32 flags;
+
+        node = efcFieldFindNode(nodes, count, index, id);
+        efcCalcNodeMatrixArgInit(index, id);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        efcFieldPoolInitUpdate(effect->effectNodeMatrixIndex, id);
+        work = efcField47Work;
+        linked->flagsB |= 0x400;
+        node = efcFieldFindNode(work->nodeMatrices, work->dataCount, effect->effectNodeMatrixIndex, id);
+
+        size = args[0].bytes[2];
+        rect[0] = 128 - ((size * 2 + 8) >> 1) + ((effect->flags & 0xF) << 6);
+        rect[1] = 248 - size * 2 + (((effect->flags >> 4) & 1) << 8);
+        rect[2] = size;
+        rect[3] = size;
+        rect[4] = (effect->effectNodeMatricesValue & 0x3F) << 4;
+        rect[5] = ((u16)effect->effectNodeMatricesValue >> 6) & 0x1FF;
+        color[0] = args[4].bytes[3];
+        color[1] = args[5].bytes[0];
+        color[2] = args[5].bytes[1];
+        origin[0] = work->valueB;
+        origin[1] = work->valueC;
+        node->flags |= 0x09000000;
+        node->drawParams = args;
+        option = args[4].bytes[0];
+        flags = args[4].bytes[1] ? 0x130 : 0x120;
+        if (option != 0) {
+            flags |= 0x400 | efcField47Table[option - 1];
+        }
+        if (args[4].bytes[2] != 0) {
+            flags |= 0x80;
+        }
+        node->effectHandle = btlEffectInitProc(origin, color, rect, &node->matrix, flags);
+        args += 6;
+        break;
+    }
+    }
+    return args;
+}
+#else
 INCLUDE_ASM(efcFieldPoolInitRun);
+#endif
+
 INCLUDE_ASM(efcFieldUpdateNodesProcB);
 INCLUDE_ASM(efcField47UpdateNodes);
 
