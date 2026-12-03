@@ -41,7 +41,7 @@ void fldPlayWarpSe(void);
 void fldPlayWarpSeNop(void);
 void fldRotateByPlayerDirPreNop(void);
 s32 fldPlayWarpSeRet0(void);
-s32 *fldRotateByPlayerDir(s32 *vec);
+MATRIX *fldRotateByPlayerDir(MATRIX *mat);
 void fldSetCameraFromPlayer(void);
 void fldInitCoords(void);
 s32 fldSetObjFrame(void *list, fldMapObj_t *obj, u8 index);

@@ -34,7 +34,7 @@ extern btlEcmWorkScrBuf_t *utlZallocWork;
 extern u32 fldInitQuestBufD[32];
 extern u32 fldInitQuestBufE[32];
 extern u32 fldInitQuestBufF[32];
-extern u32 utlDataWork[32];
+extern fldGetQuestDataWork_t utlDataWork;
 extern fldQuestObjRec_t fldQuestObjs[32];
 extern s32 fldQuestId;
 

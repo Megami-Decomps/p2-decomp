@@ -2,23 +2,111 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comSelect.h"
+#include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/libm/libm.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
+#include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+#ifdef NON_MATCHING
+static inline s32 cmbFrontFlagSet(u32 flag)
+{
+    return (sysGameWork.flags[flag >> 5] & (1u << (flag & 31))) != 0;
+}
+static inline fldMapObj_t *cmbFrontCellObj(s32 corner)
+{
+    fldMapWork_t *work = fldGetMapWork();
+    u16 x = cmbFrontHit.cellX[corner];
+    u16 z = cmbFrontHit.cellZ[corner];
+    return &work->cellObjs[(x >> 1) + (z >> 1) * fldLocation.field_5];
+}
+static inline void cmbFrontMarkCell(s16 x, s16 z)
+{
+    u8 *column = &fldMapBits[(s16)(x / 8)];
+    column[z * fldMapBitsStride] |= cmbMapBitMask[(s16)(x % 8)];
+}
+static inline void cmbFrontMarkExitRect(cmbExit_t *exit)
+{
+    s32 x = exit->rectX;
+    s32 z = exit->rectZ;
+    s32 w = exit->exitRectZ;
+    s32 h = exit->rect3;
+    s32 i, j;
+
+    for (j = 0; j < h; j++) {
+        for (i = 0; i < w; i++) {
+            s32 xPos = x + i;
+            u8 *column = &fldMapBits[xPos / 8];
+            column[(z + j) * fldMapBitsStride] |= cmbMapBitMaskRect[xPos % 8];
+        }
+    }
+}
+static inline void cmbFrontAnimateDoor(fldMapObj_t *obj, s32 event)
+{
+    fldMapWork_t *work;
+    fldMapObj_t *link;
+    s32 map;
+    s32 index;
+    s32 sound;
+
+    if (fldLocation.sndEventSoundOn != 0) {
+        map = fldLocation.map;
+        index = obj->index;
+        sound = 1;
+        if (map == 39 || map == 40 || map == 43) {
+            if (index == 0x4F || index == 0x51 || index == 0x52 || index == 0x53 || index == 0x6F) {
+                sound = 0;
+            }
+        } else if (map == 41 || map == 42 || map == 44) {
+            if (index == 0x2F || index == 0x30) {
+                sound = 0;
+            }
+        }
+        sndPlayEventSe(sound);
+    } else {
+        sndPlaySe(0x20, cmbGetFrontEventId(event));
+    }
+
+    link = obj;
+    while ((s16)link->objsIndex != -1) {
+        work = fldGetMapWork();
+        link = &work->objs[(s16)link->objsIndex];
+        link->flags = 1;
+    }
+    fldWaitFrames(2);
+wait:
+    fldWaitFrames(1);
+    link = obj;
+    while ((s16)link->objsIndex != -1) {
+        work = fldGetMapWork();
+        link = &work->objs[(s16)link->objsIndex];
+        if (link->flags >= 0) {
+            goto wait;
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM(fldDrawEncounterBars);
 INCLUDE_ASM(fldInitEncounterShards);
@@ -1271,7 +1359,443 @@ INCLUDE_ASM(cmbCheckWallExit);
 #endif
 
 INCLUDE_ASM(cmbCheckFloorEvent);
+
+#ifdef NON_MATCHING
+/* branch layout, tail merging, register allocation and chest jump table in a non-data unit (1396 words differ; size 1449 vs 1501) */
+u32 cmbCheckFrontEvent(s32 checkOnly)
+{
+    fldPlayerMove_t move;
+    MATRIX mat;
+    u8 *corners;
+    u8 *corner;
+    const s8 *offset;
+    s32 count, i;
+    s32 unionFlags = 0;
+    s32 best = 0;
+    s32 bestArea = 0;
+    s32 area;
+    u16 tile;
+    s32 type;
+    s32 kind;
+    s32 index;
+    u32 flag;
+    s32 script;
+    cmbExit_t *exit;
+    fldMapObj_t *obj;
+    fldMapEventsHdr_t *event;
+    fldSwitchEvent_t *switchEvent;
+
+    fldInitPlayerValueB.dirRot.vx = 0;
+    fldInitPlayerValueB.dirRot.vy = fldInitPlayerValueB.rot[1];
+    fldInitPlayerValueB.dirRot.vz = 0;
+    mat.t[2] = 0;
+    mat.t[1] = 0;
+    mat.t[0] = 0;
+    fldRotateByPlayerDir(&mat);
+    SetRotMatrix(&mat);
+    SetTransMatrix(&mat);
+    offset = cmbDirOffsets[cmbPlayerSprPos.fldPlayerDir];
+    move.count = 0;
+    move.pos = offset[0] * 96;
+    move.z = offset[1] * 96;
+    cmbCheckMapHit(&cmbFrontHit, &move, 1);
+
+    corners = cmbDirHitCorners[cmbPlayerSprPos.fldPlayerDir];
+    count = corners[3];
+    if (count <= 0) {
+        goto clearLastTile;
+    }
+    corner = corners;
+    for (i = 0; i < count; i++, corner++) {
+        unionFlags |= cmbFrontHit.w[*corner];
+    }
+    if (unionFlags == 0) {
+        goto clearLastTile;
+    }
+    corner = corners;
+    for (i = 0; i < count; i++, corner++) {
+        s32 index = *corner;
+        area = cmbFrontHit.h[index] * cmbFrontHit.areaA[index];
+        if (area <= bestArea) {
+            continue;
+        }
+        if (cmbFrontHit.w[index] != 0) {
+            if ((cmbFrontHit.w[index] & 0x6000) != 0x6000) {
+                bestArea = area;
+                best = index;
+            }
+        }
+    }
+    tile = cmbFrontHit.w[best];
+    cmbFrontTile[0] = tile;
+    type = tile & 0x6000;
+    if (tile == 0x8000 || type == 0x6000) {
+        goto clearLastTile;
+    }
+
+    /* The prompt probe still starts status-4 quest events, but only once per tile. */
+    if (checkOnly) {
+        if (type == 0x2000) {
+            kind = tile & 0x1C00;
+            index = tile & 0x3FF;
+            if (kind != 0xC00) {
+                cmbLastProcTile = 0;
+            }
+            switch (kind) {
+            case 0:
+                if ((s16)tile < 0 && cmbFrontFlagSet(FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].flag)) {
+                    return tile;
+                }
+                break;
+            case 0x400:
+                if (FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[index].kind == 3) {
+                    return tile;
+                }
+                break;
+            case 0xC00:
+                if (fldLocation.sndEventSoundOn != 0) {
+                    if (cmbGetEventStatus(index) == 4) {
+                        if (cmbLastProcTile != tile) {
+                            btlEcmWorkScrBuf_t *pack = fldGetQuestPack();
+                            mapRequestReload();
+                            script = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].script;
+                            cmbStartScriptProc(pack, script, 0);
+                            cmbLastProcTile = tile;
+                        }
+                        return 0;
+                    }
+                    cmbLastProcTile = 0;
+                }
+                flag = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].flag;
+                if (!cmbFrontFlagSet(flag)) {
+                    return tile;
+                }
+                break;
+            case 0x1000:
+                if (!(sysGameWork.chestOpened[index >> 3] & cmbFlagBitMask[index & 7])) {
+                    return tile;
+                }
+                break;
+            }
+            return 0;
+        }
+        if (type == 0x4000) {
+            cmbLastProcTile = 0;
+            if ((tile & 0x1800) == 0x800) {
+                return tile;
+            }
+            return 0;
+        }
+        goto clearLastTile;
+    }
+
+    if (type == 0x2000) {
+        kind = tile & 0x1C00;
+        index = tile & 0x3FF;
+        switch (kind) {
+        case 0:
+            if ((s16)tile < 0) {
+                switchEvent = &FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index];
+                if (cmbFrontFlagSet(switchEvent->flag)) {
+                    script = switchEvent->script;
+                    goto loadScript;
+                }
+            }
+            return 0;
+        case 0x400: {
+            s16 warpMap;
+            exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[index];
+            if (exit->kind != 3) {
+                return 0;
+            }
+            cmbFrontMarkExitRect(exit);
+            fldGetMapWork();
+            flag = exit->entryFlag;
+            script = exit->entry & 0x0FFFFFFF;
+            if (flag != 0xFFFF && !cmbFrontFlagSet(flag) && ((u32)exit->entry >> 30) == 0) {
+                goto loadScript;
+            }
+            obj = cmbFrontCellObj(best);
+            cmbFrontAnimateDoor(obj, (s16)exit->floor);
+            warpMap = exit->map;
+            cmbRunWarpSelect(warpMap, obj);
+            return 0;
+        }
+        case 0xC00:
+            if (fldLocation.sndEventSoundOn == 0) {
+                event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index];
+                if (!cmbFrontFlagSet((u16)event->flag)) {
+                    script = (u16)event->script;
+                    cmbFrontMarkCell(cmbFrontHit.cellX[best], cmbFrontHit.cellZ[best]);
+                    cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+                }
+                return 0;
+            }
+
+            if (qstCheckNoPicture(FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank)) {
+                u16 id = FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].id;
+                s16 entries = 0;
+                s16 total = 0;
+                s16 roll, weight;
+                s16 item = 1;
+                s32 category;
+                const cmbRandomItem_t *entry = cmbRandomItemTable;
+
+                if (fldCheckItemTaken(fldLocation.floor, id)) {
+                    goto itemTaken;
+                }
+                while (entry->item != -1) {
+                    total += cmbRandomItemTable[entries].weight;
+                    entries++;
+                    entry++;
+                }
+                roll = rand() % total;
+                if (entries > 0) {
+                    weight = cmbRandomItemTable[0].weight;
+                    if (roll < weight) {
+                        item = cmbRandomItemTable[0].item;
+                    } else {
+                        s16 j;
+                        for (j = 1; j != entries; j++) {
+                            s32 nextWeight = cmbRandomItemTable[j].weight + weight;
+                            if (roll < nextWeight) {
+                                item = cmbRandomItemTable[j].item;
+                                break;
+                            }
+                            weight = nextWeight;
+                        }
+                    }
+                }
+                cmbScriptRegs[0] = item & 0xFFF;
+                cmbScriptRegs[1] = 1;
+                category = item & 0xF000;
+                if (category != 0x1000 && sysCheckItemCountAdd(item, 1) == -1) {
+                    cmbSetScript(cmbItemFullScripts[category >> 12], 0, 3);
+                    cmbWaitScript();
+                    return 0;
+                }
+                cmbSetScript(cmbGetItemScripts[category >> 12], 0, 3);
+                cmbWaitScript();
+                sysAddItemCount(item, 1);
+                fldSetItemTaken(fldLocation.floor, id);
+            } else if (cmbGetEventStatus(index) != 4) {
+                btlEcmWorkScrBuf_t *pack = fldGetQuestPack();
+                mapRequestReload();
+                script = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].script;
+                cmbStartScriptProc(pack, script, 0);
+            }
+            return 0;
+        case 0x1000: {
+            cmbChest_t *chest;
+            s32 byte = index >> 3;
+            s32 bit = index & 7;
+            u16 flags;
+            u8 amount;
+            void *fullScript;
+            u32 fullMask;
+            fldMapHdr_t *hdr;
+
+            if (sysGameWork.chestOpened[byte] & cmbFlagBitMask[bit]) {
+                goto itemTaken;
+            }
+            cmbFrontMarkCell(cmbFrontHit.cellX[best], cmbFrontHit.cellZ[best]);
+            obj = cmbFrontCellObj(best);
+            sndPlaySe(0, 0x107);
+            hdr = fldGetMapHdr();
+            fldSetObjFrame(hdr->objData, obj, obj->index + 1);
+            chest = &cmbChestTable[index];
+            switch (chest->kind) {
+            case 0:
+                cmbSetScript(cmbNothingScript, 0, 0);
+                break;
+            case 1:
+                flags = chest->flags;
+                amount = chest->count;
+                cmbScriptRegs[0] = flags & 0xFFF;
+                cmbScriptRegs[1] = amount;
+                if ((flags & 0xF000) != 0x1000 && sysCheckItemCountAdd(flags, amount) == -1) {
+                    fullScript = cmbItemFullScripts[(u16)chest->flags >> 12];
+                    fullMask = 3;
+                    goto chestFull;
+                }
+                cmbSetScript(cmbGetItemScripts[(u16)chest->flags >> 12], 0, 3);
+                cmbWaitScript();
+                sysAddItemCount(chest->flags, chest->count);
+                break;
+            case 2:
+                flags = chest->flags;
+                cmbScriptRegs[0] = flags;
+                if (sysGameWork.money + flags > 999999999) {
+                    fullScript = cmbMoneyFullScript;
+                    fullMask = 1;
+                    goto chestFull;
+                }
+                cmbSetScript(cmbGetMoneyScript, 0, 1);
+                cmbWaitScript();
+                sysAddMoney((u16)chest->flags);
+                break;
+            case 3:
+                cmbStartTrapEffect(1);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbDamageParty(0);
+                break;
+            case 4:
+                cmbStartTrapEffect(3);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbDrainPartySp(0);
+                break;
+            case 5:
+                cmbStartTrapEffect(5);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbInflictPoison();
+                break;
+            case 6:
+                cmbBattleReq[0] = 1;
+                fldLocation.sysBattleArea = chest->flags;
+                break;
+            default:
+                return 0;
+            }
+            sysGameWork.chestOpened[byte] |= cmbFlagBitMask[bit];
+            return 0;
+
+        chestFull:
+            cmbSetScript(fullScript, 0, fullMask);
+            cmbWaitScript();
+            hdr = fldGetMapHdr();
+            fldSetObjFrame(hdr->objData, obj, obj->index - 1);
+            return 0;
+        }
+        }
+        return 0;
+    }
+
+    if (type == 0x4000) {
+        s32 exitType = tile & 0x1800;
+        s32 entry;
+        s16 x, z;
+
+        /* A quest map can restrict doors by the room the player is leaving. */
+        if (fldLocation.sndEventSoundOn != 0) {
+            u16 room = fldGetCellRoom(fldLocation.floor, fldLocation.x, fldLocation.y) - 1;
+            if (room != 0xFFFF) {
+                room += mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+                if (mapGetRoomInfo(room)[10] == 0) {
+                    fldGetQuestDataWork_t *quest = fldGetQuestData();
+                    fldQuestObjRec_t *roomObj;
+                    s32 objects;
+                    s32 mode;
+                    if ((s16)quest->value >= 0 && room == quest->value) {
+                        goto runDoor;
+                    }
+                    roomObj = quest->objects;
+                    objects = quest->objectCount;
+                    for (i = 0; i < objects; i++, roomObj++) {
+                        if (room == roomObj->valueE && (s16)room >= 0) {
+                            goto runDoor;
+                        }
+                    }
+                    mode = quest->mode;
+                    if (mode != 2 && mode != 3 && mode != 1) {
+                        goto blockedDoor;
+                    }
+                    if ((s16)quest->valueE < 0 || room != quest->valueE) {
+                    blockedDoor:
+                        cmbSaveMesArg();
+                        cmbLoadScript(fldGetMapHdr()->scriptBuf, 14, 0, 0);
+                        return 0;
+                    }
+                }
+            }
+        }
+
+    runDoor:
+        if (exitType != 0x800) {
+            return 0;
+        }
+        exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[tile & 0x1FF];
+        obj = cmbFrontCellObj(best);
+        entry = exit->entry;
+        flag = exit->entryFlag;
+        script = entry & 0x0FFFFFFF;
+        if (flag != 0xFFFF && !cmbFrontFlagSet(flag)) {
+            switch ((u32)entry >> 30) {
+            case 2:
+                cmbFrontAnimateDoor(obj, (tile >> 9) & 3);
+                cmbRunExit(exit, 1);
+                if (cmbExitPending == -1) {
+                    fldLocation.id = script;
+                    return 0;
+                }
+                /* fall through */
+            case 0:
+                cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+                return 0;
+            case 1:
+                bcopy(exit, &cmbSavedExit, sizeof(cmbSavedExit));
+                bcopy(obj, &cmbSavedObj, sizeof(cmbSavedObj));
+                cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 2);
+                return 0;
+            }
+        } else {
+            cmbFrontAnimateDoor(obj, (tile >> 9) & 3);
+            if (exit->entry & 0x20000000) {
+                switch (fldLocation.map) {
+                case 23:
+                case 27:
+                case 28:
+                    fldLocation.field_10c0 = exit->map;
+                    fldLocation.field_10b4 = 13;
+                    fldLocation.field_10bc = 1;
+                    fldLocation.field_10b8 = 0;
+                    break;
+                case 24:
+                    fldLocation.field_10c0 = exit->map;
+                    fldLocation.field_10b4 = 3;
+                    fldLocation.field_10bc = 1;
+                    fldLocation.field_10b8 = 0;
+                    break;
+                }
+                if (exit->exitRectZ != 0 && exit->rect3 != 0) {
+                    cmbFrontMarkExitRect(exit);
+                }
+                fldLocation.sysModeRequest = 11;
+                fldLocation.field_10ac = -1;
+                cmbExitPending = -1;
+                cmbExitPendingFlag[0] = 0;
+                return 0;
+            }
+        }
+        z = cmbFrontHit.cellZ[best];
+        x = cmbFrontHit.cellX[best];
+        if (mapGetTileAttr(x, z) == 0x30) {
+            cmbFrontMarkCell(x, z);
+        }
+        cmbRunExit(exit, 1);
+    }
+    return 0;
+
+clearLastTile:
+    cmbLastProcTile = 0;
+    return 0;
+
+loadScript:
+    cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+    return 0;
+
+itemTaken:
+    cmbSetScript(cmbItemTakenScript, 0, 0);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbCheckFrontEvent);
+#endif
 
 s32 cmbGetMapFileFlag(void)
 {

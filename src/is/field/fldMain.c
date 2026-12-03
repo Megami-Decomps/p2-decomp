@@ -473,7 +473,7 @@ s32 fldPlayWarpSeRet0(void)
 
 #ifdef NON_MATCHING
 /* 2 of 28 words differ: only diff: local SVECTOR rot[8] initializer in .rodata vs retail fldDirTable (its copy source, data unit) */
-s32 *fldRotateByPlayerDir(s32 *vec)
+MATRIX *fldRotateByPlayerDir(MATRIX *mat)
 {
     s32 dir = (fldInitPlayerValueB.dirRot.vy >> 9) & 7;
     SVECTOR rot[8] = {
@@ -481,7 +481,7 @@ s32 *fldRotateByPlayerDir(s32 *vec)
         { 0, 0x800, 0 }, { 0, 0x600, 0 }, { 0, 0x400, 0 }, { 0, 0x200, 0 },
     };
 
-    return fldSetRotMatrixYXZ(&rot[dir].vx, vec);
+    return fldSetRotMatrixYXZ(&rot[dir], mat);
 }
 #else
 INCLUDE_ASM(fldRotateByPlayerDir);

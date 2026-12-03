@@ -218,20 +218,6 @@ typedef struct mapGetModelRecWork_tag {
 } mapGetModelRecWork_t;  /* 0x3c */
 #ifndef P2_EP
 #endif
-typedef struct fldGetQuestDataWork_tag {
-    u8 pad_0[0x8c];
-    u16 value;
-    u8 pad_8e[0x2];
-    s32 rate;  /* encGetAreaSet */
-    s16 battleArea;
-    u8 pad_96[0x2a];
-    u16 valueC;
-    u8 pad_c2[0x116];
-    u16 valueD;
-    u8 pad_1da[0x22e6];
-    u16 valueE;
-    u8 pad_24c2[0x2];
-} fldGetQuestDataWork_t;  /* 0x24c4 */
 #ifndef P2_EP
 #endif
 
@@ -4061,6 +4047,11 @@ typedef u32 fldMapLink_t;
 #define FLD_MAP_LINK_IS_OFFSET(l) ((l) <= 0x08000000)
 #define FLD_MAP_LINK_FROM_PTR(p) ((fldMapLink_t)(p))
 #define FLD_MAP_LINK_IS_NONE(l) ((s32)(l) < 0)
+typedef struct fldSwitchEvent_tag {
+    u16 flag;
+    u16 script;
+} fldSwitchEvent_t;
+#define FLD_SWITCHES_FROM_LINK(l) ((fldSwitchEvent_t *)(l))
 #define FLD_EXITS_FROM_LINK(l) ((struct cmbExit_tag *)(l))
 #define FLD_EVENTS_FROM_LINK(l) ((fldMapEventsHdr_t *)(l))
 #define FLD_ROOMS_FROM_LINK(l) ((cmbSetRoomNameWork_t *)(l))
@@ -4075,7 +4066,7 @@ typedef struct fldMapEvents_tag {  /* IS ptr 8e9311c; also the 0x28 byte floor r
     s32 indexB;  /* 2 */
     s32 index;  /* 2 */
     s32 cellInfo;  /* 5 */
-    s32 valueD;  /* 3 */
+    fldMapLink_t valueD;  /* 0x18 fldSwitchEvent_t records */
     fldMapLink_t cmbExit;  /* 0x1c cmbExit_t records */
     fldMapLink_t hdr;      /* 0x20 fldMapEventsHdr_t records */
     fldMapLink_t rooms;    /* 0x24 cmbSetRoomNameWork_t records */
@@ -42548,6 +42539,38 @@ typedef struct fldQuestObjRec_tag {
         s16 script[0x80];
     };
 } fldQuestObjRec_t;
+
+typedef struct fldGetQuestDataWork_tag {
+    u8 pad_0[0x8c];
+    u16 value;
+    u8 pad_8e[0x2];
+    s32 rate;  /* encGetAreaSet */
+    s16 battleArea;
+#ifndef P2_EP
+    u8 pad_96[0x1e];
+    s32 objectCount;  /* 0xb4: fldDataBuf.objectCount relative to utlDataWork */
+    union {
+        fldQuestObjRec_t objects[32];
+        struct {
+            u8 pad_b8[8];
+            u16 valueC;
+            u8 pad_c2[0x116];
+            u16 valueD;
+        };
+    };
+    u8 pad_23b8[0x104];
+    s32 mode;
+#else
+    u8 pad_96[0x2a];
+    u16 valueC;
+    u8 pad_c2[0x116];
+    u16 valueD;
+    u8 pad_1da[0x22e6];
+#endif
+    u16 valueE;
+    u8 pad_24c2[0x2];
+} fldGetQuestDataWork_t;  /* 0x24c4 */
+
 #ifndef P2_EP
 #endif
 typedef struct bjScatterEnt_tag {
