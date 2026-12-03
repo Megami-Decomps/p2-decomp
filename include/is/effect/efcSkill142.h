@@ -16,11 +16,11 @@ s32 efcRInitShard_142(void *);
 /* Three contiguous pools, with one model and eight elements in each shard pool. */
 typedef struct efcRHitPools142_tag {
     utlPool_t model;
-    u8 modelElems[sizeof(efcObj_t) - sizeof(utlPoolElem_t)];
+    u8 modelElems[0x10]; /* remaining bytes after utlPool_t.elem[0] */
     utlPool_t shard;
-    u8 shardElems[8 * sizeof(efcRInitShard142Work_t) - sizeof(utlPoolElem_t)];
+    u8 shardElems[0xB8];
     utlPool_t hit;
-    u8 hitElems[8 * sizeof(efcRInitHitShard142Work_t) - sizeof(utlPoolElem_t)];
+    u8 hitElems[0xB8];
 } efcRHitPools142_t;
 
 extern u32 efcRAnimTable_142[6];
