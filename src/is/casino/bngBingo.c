@@ -390,16 +390,16 @@ INCLUDE_DATA(lit_F11_08c122ac);
 INCLUDE_DATA(lit_SGfff_08c122b0);
 
 #ifdef NON_MATCHING
-/* literal pools, register allocation and branch layout (611 words differ) */
+/* 578 real diffs: register allocation, scheduling, and branch layout; seven data relocation diffs */
 void bngDrawCards(void)
 {
+    bngCardPoint_t positions[4] = { {111, 9}, {111, 147}, {266, 9}, {266, 147} };
     s32 textures[4] = { bngTextures[5], bngTextures[6], bngTextures[7], bngTextures[8] };
     s32 showPayout[4] = { 0, 0, 0, 0 };
     bngCardCenter_t centers[4] __attribute__((aligned(4))) = { {153, 66}, {153, 204}, {308, 66}, {308, 204} };
-    bngCardPoint_t positions[4] = { {111, 9}, {111, 147}, {266, 9}, {266, 147} };
     bngCallWork_t *call = bngCallWork;
-    u32 frameLayer = 18;
-    u32 digitLayer = 17;
+    u32 digitLayer;
+    u32 frameLayer;
     s32 tick;
     bngCard_t *card;
     bngCardPoint_t *pos;
@@ -407,7 +407,10 @@ void bngDrawCards(void)
     s32 *texture;
     s32 cardIndex;
 
-    if ((u32)bngState < 6) {
+    if ((u32)bngState >= 6) {
+        frameLayer = 18;
+        digitLayer = 17;
+    } else {
         frameLayer = 16;
         digitLayer = 15;
     }
