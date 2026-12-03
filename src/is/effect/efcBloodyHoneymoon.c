@@ -1,36 +1,33 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "effect/efcBloodyHoneymoon.h"
+#include "facility/fclVelvetRoom.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillBloodyHoneymoon);
 INCLUDE_ASM(efcBloodyHoneymoonInitSprite);
 INCLUDE_ASM(efcBloodyHoneymoonUpdateSprite);
 INCLUDE_ASM(efcBloodyHoneymoonInitHit2);
 
-#ifdef NON_MATCHING
-/* 8 of 67 words differ: 8 of 67: compiles with rec[g][i]; retail loads efcBloodyHoneymoonSys after slti, addu order t1,a1 vs a1,t1 */
 s32 efcBloodyHoneymoonUpdateHit2(efcObj_t *a1)
 {
     s16 id = a1->index;
     sprObj_t *obj = &fldCharaSprPool->obj[id];
-    efcSys_t *sys;
+    if (obj->sprObjCreateState != 0 && obj->sprObjCreateState != 3) {
+        efcSys_t *sys;
 
-    if (obj->sprObjCreateState == 0 || obj->sprObjCreateState == 3) {
-        sprObjFree(id);
-        return -1;
+        if (a1->hdr.frame < 4) {
+            obj->fade += 0x400;
+        }
+        sys = efcBloodyHoneymoonSys;
+        sys->checkRunningNopB(obj, &(sys->rec[a1->slot->group] + a1->slot->index)->efcRec44S24, NULL);
+        return 0;
     }
-    sys = efcBloodyHoneymoonSys;
-    if (a1->hdr.frame < 4) {
-        obj->fade += 0x400;
-    }
-    sys->checkRunningNopB(obj, &sys->rec[a1->slot->group][a1->slot->index].efcRec44S24, 0);
-    return 0;
+    sprObjFree(id);
+    return -1;
 }
-#else
-INCLUDE_ASM(efcBloodyHoneymoonUpdateHit2);
-#endif
 
 #ifdef NON_MATCHING
 /* 44 of 72 words differ: compiles with header fn ptr types, rec[g][i]; was 44 of 72 */
