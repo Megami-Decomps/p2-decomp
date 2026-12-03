@@ -1553,8 +1553,6 @@ INCLUDE_ASM(btlSeqCmd_FusionAction);
 INCLUDE_ASM(btlSeqCmd_WaitUnitAnimEnd);
 INCLUDE_ASM(btlSeqCmd_AddPersonaRankExp);
 
-#ifdef NON_MATCHING
-/* 1 of 47 words differ: 2 off, header types: frmUnit_t.unitsFlags read lhu (u16, as btlCheckEnemyUnit); frmStartSpChange arg 1 passed lb (s8), header u8 gives lbu (callee itself does andi) */
 s32 btlSeqCmd_StartSpChange(void)
 {
     btlActRecoverHpSpWork_t *p;
@@ -1568,9 +1566,6 @@ s32 btlSeqCmd_StartSpChange(void)
     }
     return 1;
 }
-#else
-INCLUDE_ASM(btlSeqCmd_StartSpChange);
-#endif
 
 INCLUDE_ASM(btlSeqCmd_AddSpMax);
 INCLUDE_ASM(btlSeqCmdTableProcId46);
