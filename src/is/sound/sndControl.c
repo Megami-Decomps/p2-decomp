@@ -35,7 +35,7 @@ static inline s32 sndFadeKeyAvailable(s32 key)
     return 0;
 }
 
-static inline s32 sndFadeReadVoiceLevel(u32 voices, s32 *volume)
+static inline s32 sndFadeReadVoiceLevel(u32 voices, sndSeFade_t *fade)
 {
     s32 bit = 0;
     s32 level;
@@ -46,11 +46,11 @@ static inline s32 sndFadeReadVoiceLevel(u32 voices, s32 *volume)
             sceKernelWaitSemaCB(sndSema, 1, NULL);
             sceSsVoiceGetLevel(bit, &level, &levelR);
             sceKernelSignalSema(sndSema, 1);
-            *volume = level;
+            fade->vol = level;
             break;
         }
     } while (++bit != 32);
-    return *volume;
+    return fade->vol;
 }
 
 static inline sndSeFade_t *sndFadeFindFree(void)
@@ -717,7 +717,7 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 65 words differ: shared scan end, voice-record base and register scheduling */
+/* One word shorter: shared scan end and the free-entry clear in the branch delay slot. */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
     s32 key = (slot << 8) + note;
@@ -787,7 +787,7 @@ haveBank:
     sceKernelWaitSemaCB(sndSema, 1, NULL);
     voices = sceSsGetVoice(voice, key);
     sceKernelSignalSema(sndSema, 1);
-    cur = sndFadeReadVoiceLevel(voices, &fade->vol);
+    cur = sndFadeReadVoiceLevel(voices, fade);
     scaled = 0;
     if (sysGetConfig(3)) {
         if (cur) {
