@@ -30,7 +30,7 @@ void drawLoadPictureFileRetry(const char *path, s32 size, s32 sig, s32 index, s3
 s32 dbgBgmVoiceUpdate(void);
 s32 dbgCharViewUpdate(void);
 s32 dbgDungeonViewUpdate(void);
-s32 dbgEventBgUpdate(void);
+void dbgEventBgUpdate(void);
 s32 dbgMmpUpdate(void);
 void dbgMenuUpdate(void);
 void dbgBattleMenuDraw(u32 a1, float f1, float f2);

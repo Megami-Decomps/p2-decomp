@@ -1410,8 +1410,7 @@ typedef struct mapArea_tag {
     s32 pad_0[2];
     s32 dirMask;  /* 0x8 */
     s32 pad_c[4];
-    s16 rect[4];  /* 0x1c mapCheckInArea */
-    s32 pad_24[6];
+    SVECTOR rect[4];  /* 0x1c, room area corners */
 } mapArea_t;  /* 0x3c */
 typedef struct mapAreaData_tag {
     s32 count;

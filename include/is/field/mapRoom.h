@@ -83,7 +83,7 @@ void mapGetFiles(void **tex, void **model, void **ofs, void **atr, void **effect
 void mapGetFileSizes(s32 *tex, s32 *model, s32 *ofs, s32 *atr, s32 *effect, s32 *emk);
 void mapLoadBgPack(s32 pack);
 void mapFreeBgPack(void);
-s32 mapCheckInArea(s16 *rect, s32 *pos);
+s32 mapCheckInArea(SVECTOR *rect, s32 *pos);
 s32 mapRequestExit(s32 dir, s32 exitNo);
 u16 mapGetRoomLink(s32 room, s32 exitNo);
 u16 *mapGetRoomInfo(s32 room);

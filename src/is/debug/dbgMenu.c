@@ -1,8 +1,118 @@
 #include "common.h"
+#include "battle/btlPersona.h"
 #include "debug/dbgMenu.h"
+#include "field/fldCamera.h"
+#include "field/fldMain.h"
+#include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "lib/sceGiq/sceGiq.h"
+#include "menu/menuCommon.h"
+#include "section/bss_0001.h"
+#include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+/* The debug font uses a single 8x8 tile for each character. */
+static inline __attribute__((always_inline)) void dbgEventBgDrawText(const char *text, f32 x, f32 y)
+{
+    f32 u = 0.0f;
+    f32 v = 0.0f;
+    s32 c = *text;
+
+    while (c != '\0') {
+        drawCmdCreateSpriteRecWork_t glyph;
+        s32 index;
+
+        if (c == ' ') {
+            u = 0.0f;
+            v = 0.0f;
+        } else if (c == '>') {
+            u = 104.0f;
+            v = 88.0f;
+        } else if (c == '<') {
+            u = 120.0f;
+            v = 88.0f;
+        } else if (c == '_') {
+            u = 8.0f;
+            v = 88.0f;
+        } else if (c == '-') {
+            u = 104.0f;
+            v = 80.0f;
+        } else if (c == '.') {
+            u = 0.0f;
+            v = 88.0f;
+        } else if ((u8)(index = c - '0') < 10) {
+            u = index * 8 + 8;
+            v = 0.0f;
+        } else if ((u8)(index = c - 'a') < 11) {
+            u = index * 8 + 40;
+            v = 16.0f;
+        } else if ((u8)(index = c - 'l') < 15) {
+            u = index * 8;
+            v = 24.0f;
+        } else if ((u8)(index = c - 'A') < 5) {
+            u = index * 8 + 88;
+            v = 0.0f;
+        } else if ((u8)(index = c - 'F') < 16) {
+            u = index * 8;
+            v = 8.0f;
+        } else if ((u8)(index = c - 'V') < 5) {
+            u = index * 8;
+            v = 16.0f;
+        }
+        glyph.picture = 5;
+        glyph.clut = 1;
+        glyph.u = u;
+        glyph.v = v;
+        glyph.w = 8.0f;
+        glyph.h = 8.0f;
+        drawCmdCreateSpriteRec(&glyph, 0xFFFFFFFF, x, y);
+        text++;
+        x += 8.0f;
+        c = *text;
+    }
+}
+static inline __attribute__((always_inline)) void dbgEventBgDrawHex(char *text, u32 value, f32 x, f32 y)
+{
+    s32 digit;
+
+    digit = (value >> 8) & 0xF;
+    text[0] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    digit = (value >> 4) & 0xF;
+    text[1] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    digit = value & 0xF;
+    text[2] = digit < 10 ? digit + '0' : digit + 'A' - 10;
+    text[3] = '\0';
+    dbgEventBgDrawText(text, x, y);
+}
+static inline __attribute__((always_inline)) void dbgEventBgDrawCoord(char *text, s32 value, f32 y)
+{
+    const char *digits;
+    s32 i;
+    f32 x = 432.0f;
+
+    if (value < 0) {
+        text[0] = '-';
+        value = -value;
+    } else {
+        text[0] = ' ';
+    }
+    digits = sysSplitDigits(value);
+    for (i = 0; i < 5; i++) {
+        if (i == 0) {
+            text[1] = digits[4] + '0';
+            text[2] = '\0';
+            dbgEventBgDrawText(text, x, y);
+            x += 16.0f;
+        } else {
+            text[0] = digits[4 - i] + '0';
+            text[1] = '\0';
+            dbgEventBgDrawText(text, x, y);
+            x += 8.0f;
+        }
+    }
+}
 
 INCLUDE_ASM(btlCmdMenuTopSlideUpdate);
 INCLUDE_ASM(btlCmdMenuTopSlideUpdateProc);
@@ -48,7 +158,210 @@ INCLUDE_ASM(drawLoadPictureFileRetry);
 INCLUDE_ASM(dbgBgmVoiceUpdate);
 INCLUDE_ASM(dbgCharViewUpdate);
 INCLUDE_ASM(dbgDungeonViewUpdate);
+
+#ifdef NON_MATCHING
+/* Inlined font loop layout, register allocation, and literal relocations (3156 positional words differ; 3059 vs. 3180 total) */
+void dbgEventBgUpdate(void)
+{
+    s32 state = dbgEventBgUpdateValueB;
+    s32 pos;
+    s16 cursor[2];
+    char text[4];
+    s32 rotated[4];
+    s16 p0[2], p1[2], p2[2], p3[2];
+    s32 movement[4];
+
+    if (state == 0) {
+        goto selectType;
+    }
+    if (state == 1) {
+        goto selectRoom;
+    }
+    {
+        static const s32 initialMovement[4] = {0, 0, 0, 0};
+        s32 speed;
+        s16 rotY;
+
+        memcpy(movement, initialMovement, sizeof(movement));
+        speed = sysPadCheckHeld(0x4000) ? 8 : 1;
+        if (sysPadCheckHeld(0x80)) {
+            movement[0] = -8;
+        }
+        movement[0] = sysPadCheckHeld(0x20) ? 8 : movement[0];
+        if (sysPadCheckHeld(0x40)) {
+            movement[2] = -8;
+        }
+        movement[2] = sysPadCheckHeld(0x10) ? 8 : movement[2];
+
+        if (sysPadCheckTrigger(0x1)) {
+            if (!dbgEventBgLoaded) {
+                mapFreeAll();
+            } else {
+                mapFreeAllBgPack();
+            }
+            drawFreeScenePictures();
+            dbgEventBgUpdateValueB = 1;
+            return;
+        }
+        if (sysPadCheckTrigger(0x1000)) {
+            dbgEventBgInfoToggle = (dbgEventBgInfoToggle + 1) & 1;
+        } else if (sysPadCheckHeld(0x200)) {
+            dbgEventBgRotateCamera();
+        } else if (sysPadCheckHeld(0x100)) {
+            dbgEventBgRotateCamera();
+        }
+        rotY = dbgCameraMode.fldCameraRotY;
+        dbgRotVecY(movement, rotated, rotY);
+        movement[0] *= speed;
+        movement[2] *= speed;
+        dbgRotVecY(movement, rotated, rotY);
+        if (movement[0] || movement[2]) {
+            dbgClipWork[2] += rotated[2];
+            dbgClipWork[0] += rotated[0];
+        }
+        if (dbgEventBgInfoToggle) {
+            mapAreaData_t *areas;
+
+            dbgEventBgDrawText("NO", 408.0f, 8.0f);
+            dbgEventBgDrawHex(text, dbgMenuValue, 432.0f, 8.0f);
+            dbgEventBgDrawText("X>", 408.0f, 24.0f);
+            dbgEventBgDrawText("Y>", 408.0f, 32.0f);
+            dbgEventBgDrawText("Z>", 408.0f, 40.0f);
+            dbgEventBgDrawCoord(text, dbgClipWork[0], 24.0f);
+            dbgEventBgDrawCoord(text, dbgClipWork[1], 32.0f);
+            dbgEventBgDrawCoord(text, dbgClipWork[2], 40.0f);
+            areas = mapGetAreaData();
+            if (areas != NULL) {
+                s32 count = areas->count;
+                mapArea_t *area = areas->entries;
+                s32 i;
+
+                if (count != 0) {
+                    i = 0;
+                    do {
+                        GuVertexCV16 poly[4];
+
+                        gteRtpsMapClip(area->rect[0].vx, 0.0f, area->rect[0].vz);
+                        gte_stsxy(p0);
+                        gteRtpsMapClip(area->rect[1].vx, 0.0f, area->rect[1].vz);
+                        gte_stsxy(p1);
+                        gteRtpsMapClip(area->rect[2].vx, 0.0f, area->rect[2].vz);
+                        gte_stsxy(p2);
+                        gteRtpsMapClip(area->rect[3].vx, 0.0f, area->rect[3].vz);
+                        gte_stsxy(p3);
+                        pos = ((u32)(u16)dbgClipWork[2] << 16) | (u16)dbgClipWork[0];
+                        if (mapCheckInArea(area->rect, &pos)) {
+                            poly[3].color = 0x800000FF;
+                            poly[2].color = 0x800000FF;
+                            poly[1].color = 0x800000FF;
+                            poly[0].color = 0x800000FF;
+                        } else {
+                            poly[3].color = 0x8000FF00;
+                            poly[2].color = 0x8000FF00;
+                            poly[1].color = 0x8000FF00;
+                            poly[0].color = 0x8000FF00;
+                        }
+                        poly[0].x = p0[0];
+                        poly[0].y = p0[1];
+                        poly[0].z = 0;
+                        poly[1].x = p3[0];
+                        poly[1].y = p3[1];
+                        poly[1].z = 0;
+                        poly[2].x = p1[0];
+                        poly[2].y = p1[1];
+                        poly[2].z = 0;
+                        poly[3].x = p2[0];
+                        poly[3].y = p2[1];
+                        poly[3].z = 0;
+                        drawCmdCreatePolyG4(20, poly);
+                        area++;
+                        i++;
+                    } while (i != count);
+                }
+            }
+            gteRtpsMapClip(dbgClipWork[0], dbgClipWork[1], dbgClipWork[2]);
+            gte_stsxy(cursor);
+            menuDrawRect(20, cursor[0] - 12, cursor[1] - 12, 24, 24,
+                         0x800000FF, 0x800000FF, 0x800000FF, 0x800000FF);
+        }
+        fldDrawObjPrimsNop();
+        return;
+    }
+
+selectRoom:
+    {
+        s32 increment = sysPadCheckHeld(0x200) ? 16 : 1;
+
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgClipWork[0] = 0;
+            dbgClipWork[1] = 0;
+            dbgClipWork[2] = 0;
+            sysFlushStart();
+            if (dbgEventBgLoaded) {
+                mapLoadBgPack(dbgMenuValue);
+            } else {
+                mapLoadRoom(dbgMenuValue);
+            }
+            sysFlushPendingFrames();
+            mapInitDraw();
+            fldCameraSetOffset(dbgClipWork);
+            if (dbgMenuValue == 0x118) {
+                mapGetModelRec(0x3B)->flags &= ~1;
+                mapGetModelRec(0x3C)->flags &= ~1;
+                mapGetModelRec(0x3D)->flags &= ~1;
+                mapGetModelRec(0x3E)->flags &= ~1;
+                mapGetModelRec(0x3F)->flags &= ~1;
+                mapGetModelRec(0x40)->flags &= ~1;
+                mapGetModelRec(0x41)->flags &= ~1;
+                mapGetModelRec(0x42)->flags &= ~1;
+                mapGetModelRec(0x43)->flags &= ~1;
+                mapGetModelRec(0x44)->flags &= ~1;
+            }
+            dbgEventBgUpdateValueB = 2;
+            sysWaitFrame(0);
+            return;
+        }
+        if (sysPadCheckTrigger(0x4000)) {
+            dbgEventBgUpdateValueB = 0;
+        } else if (sysPadCheckTriggerBits(0x80)) {
+            dbgMenuValue -= increment;
+        } else if (sysPadCheckTriggerBits(0x20)) {
+            dbgMenuValue += increment;
+        }
+        if ((s32)dbgMenuValue < 0) {
+            dbgMenuValue = 0x1FF;
+        } else if (dbgMenuValue >= 0x200) {
+            dbgMenuValue = 0;
+        }
+        dbgEventBgDrawText("EBG NO   ", 204.0f, 116.0f);
+        dbgEventBgDrawText("<", 220.0f, 132.0f);
+        dbgEventBgDrawHex(text, dbgMenuValue, 228.0f, 132.0f);
+        dbgEventBgDrawText(">", 252.0f, 132.0f);
+        return;
+    }
+
+selectType:
+    if (sysPadCheckTrigger(0x2000)) {
+        dbgEventBgUpdateValueB = 1;
+        dbgMenuValue = 0;
+    } else if (sysPadCheckTrigger(0x4000)) {
+        dbgMenuActive[0] = 0;
+    } else if (sysPadCheckTriggerBits(0x10)) {
+        dbgEventBgLoaded--;
+    } else if (sysPadCheckTriggerBits(0x40)) {
+        dbgEventBgLoaded++;
+        if ((u32)dbgEventBgLoaded >= 2) {
+            dbgEventBgLoaded = 0;
+        }
+    }
+    dbgEventBgDrawText("PSP NEW  ", 204.0f, 116.0f);
+    dbgEventBgDrawText("PS  ORG  ", 204.0f, 124.0f);
+    dbgEventBgDrawText(">", 196.0f, (f32)((u32)dbgEventBgLoaded * 8 + 116));
+}
+#else
 INCLUDE_ASM(dbgEventBgUpdate);
+#endif
+
 INCLUDE_ASM(dbgMmpUpdate);
 INCLUDE_ASM(dbgMenuUpdate);
 INCLUDE_ASM(dbgBattleMenuDraw);
