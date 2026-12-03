@@ -11,7 +11,9 @@
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
@@ -25,6 +27,7 @@
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
+#include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
@@ -1341,7 +1344,342 @@ void fclPersonaStockSwapInit(void)
 
 INCLUDE_ASM(fclPersonaStockListInit);
 INCLUDE_ASM(fclPersonaStockDeleteUpdate);
+
+#ifdef NON_MATCHING
+/* literal pools, split data symbols, register allocation and scheduling (1465 words differ; 17 words larger) */
+drawCmd_t *fclPersonaStockDraw(void)
+{
+    fclPersonaStockWork_t *work = &fclPersonaStockCarryTop;
+
+    if (fclPersonaStockDrawFlags & 0x200) {
+        u32 color;
+
+        if (shopDrawOneTimeListValueB[0] < 0) {
+            shopDrawOneTimeListCountB -= 15;
+            if (shopDrawOneTimeListCountB < 0) {
+                shopDrawOneTimeListValueB[0] = 0;
+                shopDrawOneTimeListCountB = 0;
+            }
+        } else if (shopDrawOneTimeListValueB[0] > 0) {
+            shopDrawOneTimeListCountB += 15;
+            if (shopDrawOneTimeListCountB > 128) {
+                shopDrawOneTimeListCountB = 128;
+                shopDrawOneTimeListValueB[0] = 0;
+            }
+        }
+        color = (u32)(u8)shopDrawOneTimeListCountB << 24;
+        menuDrawRect(0x1C, 0, 0, 480, 272, color, color, color, color);
+    }
+
+    switch (fclPersonaStockState) {
+    case 9:
+    case 3:
+    case 4: {
+        char stockLabel[] = { 0, 8, 0, 8, 0, 8, -1, -1 };
+        s32 title = shopGetPictureSlot(12);
+        s32 titleStrip = shopGetPictureSlot(12);
+        s32 titleEnd = shopGetPictureSlot(12);
+        s32 level = shopGetPictureSlot(6);
+        s32 name = shopGetPictureSlot(6);
+        s32 number = shopGetPictureSlot(6);
+        s32 arcana = shopGetPictureSlot(6);
+        s32 details = shopGetPictureSlot(6);
+        s32 background = shopGetPictureSlot(13);
+        s32 cardIcon = shopGetPictureSlot(5);
+        s32 arrow = shopGetPictureSlot(1);
+        s32 y = fclPersonaStockTitleMove.y >> 16;
+        s32 x = fclPersonaStockTitleMove.x >> 16;
+        f32 titleY = y;
+        s16 frameY;
+        s16 frameRight;
+        s32 i;
+        s32 tileX;
+        s32 limit;
+        s32 rowOffset;
+        f32 headingsY;
+
+        drawCmdCreateSprite(title, 0x3A, -1, 0.0f, 0.0f, 256.0f, 18.0f, x, titleY);
+        drawCmdCreateSprite(titleEnd, 0x3A, -1, 250.0f, 0.0f, 9.0f, 18.0f, x + 463, titleY);
+        for (i = 0, tileX = x + 256; i < 26; i++, tileX += 8) {
+            drawCmdCreateSprite(titleStrip, 0x3A, -1, 8.0f, 0.0f, 18.0f, 18.0f, tileX, titleY);
+        }
+        frameY = y + 20;
+        shopSetCountArrowsDraw(0x3A, x + 468, y + 21, 4, 172, work->listTop - 1,
+                               work->listCursor, work->listLen, 10, 255);
+        menuDrawFrame(0x3A, x, frameY, 472, 173, 0xCA1E1AB9);
+        frameRight = x + 468;
+        menuDrawFrame(0x3A, frameRight, frameY, 4, 173, 0xCA1E1AB9);
+        menuDrawRect(0x3B, frameRight, frameY, 4, 173, 0xCA000000, 0xCA000000, 0xCA000000, 0xCA000000);
+        drawCmdCreateSprite(background, 0x3A, 0xCAFFFFFF, 0.0f, 0.0f, 467.0f, 171.0f, x + 1, y + 22);
+        headingsY = y + 1;
+        drawCmdCreateSprite(level, 0x3A, 0xFF080A75, 96.0f, 0.0f, 24.0f, 16.0f, x + 2, headingsY);
+        drawCmdCreateSprite(name, 0x3A, 0xFF080A75, 72.0f, 32.0f, 80.0f, 16.0f, x + 38, headingsY);
+        drawCmdCreateSprite(number, 0x3A, 0xFF080A75, 152.0f, 32.0f, 32.0f, 16.0f, x + 176, headingsY);
+        drawCmdCreateSprite(arcana, 0x3A, 0xFF080A75, 104.0f, 16.0f, 48.0f, 16.0f, x + 232, headingsY);
+        drawCmdCreateSprite(details, 0x3A, 0xFF080A75, 0.0f, 48.0f, 64.0f, 16.0f, x + 363, headingsY);
+        menuDrawDigits(work->carryCount + work->storedCount, 0x3A, x + 126, y + 3);
+        drawCmdCreateSprite(45, 0x39, -1, 128.0f, 0.0f, 8.0f, 12.0f, x + 134, y + 3);
+        menuDrawDigits(34, 0x3A, x + 150, y + 3);
+
+        limit = itemGetPersonaCarryMax();
+        for (i = 0, rowOffset = 0; i < limit; i++, rowOffset += 17) {
+            u32 id = work->listIds[i + work->listTop];
+            u32 counts[2];
+            fclPersonaStockListEntry_t *entry;
+            s32 source;
+            s16 rowY;
+            s16 lineRight = x + 296;
+            s16 boxX;
+
+            counts[0] = itemGetPersonaCarryMax();
+            counts[1] = itemGetPersonaStockMax();
+            entry = &fclPersonaStockPickRecs[0];
+            if (entry->id != id) {
+                entry = NULL;
+                for (source = 0; source < 2; source++) {
+                    u32 j;
+                    for (j = 0; j < counts[source]; j++) {
+                        if (fclPersonaStockListBuf[source][j].id == id) {
+                            entry = &fclPersonaStockListBuf[source][j];
+                            break;
+                        }
+                    }
+                    if (entry != NULL) {
+                        break;
+                    }
+                }
+            }
+            if (i + work->listTop == work->carryCount + 1) {
+                s16 lineY;
+
+                rowY = y + (s16)rowOffset;
+                lineY = rowY + 22;
+                menuDrawLine(0x3A, x + 1, lineY, frameRight, lineY, 0xCA1E1AB9, 0xCA1E1AB9);
+                lineY = rowY + 39;
+                menuDrawLine(0x3A, x + 1, lineY, frameRight, lineY, 0xCA1E1AB9, 0xCA1E1AB9);
+                menuDrawRect(0x3B, x + 216, rowY + 23, 79, 15, 0xCA000000, 0xCA000000, 0xCA000000, 0xCA000000);
+                lineY = rowY + 38;
+                menuDrawLine(0x3B, x + 216, lineY, lineRight, lineY, 0xCA000000, 0xCA000000);
+                y += 17;
+                limit = itemGetPersonaCarryMax() - 1;
+                if (i == limit) {
+                    break;
+                }
+            }
+            rowY = y + (s16)rowOffset;
+            boxX = x + 217;
+            menuDrawRect(0x38, boxX, rowY + 23, 78, 15, 0xCA020217, 0xCA020217, 0xCA020217, 0xCA020217);
+            menuDrawLine(0x3B, boxX, rowY + 38, lineRight, rowY + 38, 0xCA000000, 0xCA000000);
+            if (id < 256 && id != 0 && entry != NULL) {
+                u32 color = -1;
+                s32 drawY = y + rowOffset;
+                s16 labelY;
+                char *personaName;
+                sysGameRec_t *sources[2];
+                s32 status;
+
+                if (i == work->listCursor) {
+                    menuDrawPanelBg(0x39, x + 2, drawY + 22, 464, 16, work->listBlink, 2);
+                    color = 0xFF27E072;
+                }
+                menuDrawAmount((u8)datCharTable[id & 0xFFF].level, 0x31, x + 24, drawY + 25, color);
+                personaName = datGetName(2, id & 0xFF);
+                labelY = rowY + 22;
+                fontDrawMesStr(personaName, x + 30, labelY, 14, 14, 0x31, color, -1, 10);
+                sources[0] = fclPersonaStockListSrcs[0];
+                sources[1] = fclPersonaStockListSrcs[1];
+                status = (s8)sources[entry->source][entry->index].statusUnitFlags & 0xFFF;
+                if (status == 8) {
+                    drawCmdCreateSprite(cardIcon, 0x31, color == 0xFF27E072 ? color : 0xCA3C38D7,
+                                        0.0f, 0.0f, 24.0f, 10.0f, x + 181, drawY + 24);
+                } else {
+                    menuDrawAmount(status, 0x31, x + 197, drawY + 25, color);
+                }
+                if (work->listPhase >= 20) {
+                    drawCmdCreateSprite(arrow, 0x31, -1, 0.0f, 0.0f, 15.0f, 17.0f, x + 301, drawY + 20);
+                } else {
+                    drawCmdCreateSprite(arrow, 0x31, 0xB3FFFFFF, 0.0f, 0.0f, 15.0f, 17.0f, x + 301, drawY + 20);
+                }
+                if (status == 8) {
+                    menuDrawItemName(sysNameTable[id].item, 0x31, x + 324, drawY + 22, color);
+                } else {
+                    fontDrawMesStr(stockLabel, x + 324, labelY, 14, 14, 0x31, color, -1, 3);
+                }
+            }
+        }
+        if (++work->listPhase >= 41) {
+            work->listPhase = 0;
+        }
+        menuUpdateCursorBlink(&work->listBlink);
+        break;
+    }
+    }
+
+    menuDrawFacilityPartyStatus();
+    if ((!fclPersonaStockListUpdateFlagB[0] || fclPersonaStockState == 5) && fclPersonaStockListUpdateFlagB[1]) {
+        s16 skillX;
+        s16 skillY;
+
+        stsDrawStatusCard(0x34, fclPersonaStockStatusMove.x >> 16, fclPersonaStockStatusMove.y >> 16, 0, 1);
+        stsDrawStatusParams(0, 0x38, fclPersonaStockParamsMove.x >> 16, fclPersonaStockParamsMove.y >> 16);
+        stsDrawStatusPersonality(0x38, fclPersonaStockPersonalityMove.x >> 16, fclPersonaStockPersonalityMove.y >> 16, 0, 1);
+        menuDrawCardFrameArg100(0x3B, fclPersonaStockStatusMove.x >> 16, fclPersonaStockStatusMove.y >> 16, 1);
+        menuDrawParamFrameArg100(0x3B, fclPersonaStockParamsMove.x >> 16, fclPersonaStockParamsMove.y >> 16, 1);
+        menuDrawPersonalityFrameArg100(0x3B, fclPersonaStockPersonalityMove.x >> 16, fclPersonaStockPersonalityMove.y >> 16, 1);
+        skillY = fclPersonaStockPanelMove.y >> 16;
+        skillX = fclPersonaStockPanelMove.x >> 16;
+        menuDrawSkillListFrameArg100(0x23, skillX, skillY, 1);
+        stsDrawSkillList(0x21, skillX, skillY, 0);
+        if (D_08D0F3E8) {
+            stsDrawSkillHelp(0x21, 54, 119, -1, 0);
+        }
+
+        if (fclPersonaStockDrawFlags & 1) {
+            s32 x = fclPersonaStockLeftListMove.x >> 16;
+            s32 y = fclPersonaStockLeftListMove.y >> 16;
+            s32 title = shopGetPictureSlot(12);
+            s32 level = shopGetPictureSlot(6);
+            s32 name = shopGetPictureSlot(6);
+            s32 arcana = shopGetPictureSlot(6);
+            f32 xDraw = x;
+            s32 frameY = y + 20;
+            f32 frameDrawY = frameY;
+            f32 headingY;
+            s32 top;
+            s32 cursor;
+            s32 rowY;
+            s32 i;
+
+            drawCmdCreateSprite(title, 0x3A, -1, 0.0f, 0.0f, 259.0f, 18.0f, xDraw, y);
+            drawCmdCreateSprite(127, 0x3A, 0xCAFFFFFF, 0.0f, 0.0f, 173.0f, 122.0f, xDraw, frameDrawY);
+            drawCmdCreateSprite(127, 0x3A, 0xCAFFFFFF, 262.0f, 0.0f, 86.0f, 122.0f, x + 173, frameDrawY);
+            menuDrawDigits(work->carryCount, 0x3A, x + 126, y + 3);
+            drawCmdCreateSprite(45, 0x39, -1, 128.0f, 0.0f, 8.0f, 12.0f, x + 134, y + 3);
+            menuDrawDigits(work->carryLen - 1, 0x3A, x + 150, y + 3);
+            headingY = y + 1;
+            drawCmdCreateSprite(level, 0x3A, -1, 96.0f, 0.0f, 24.0f, 16.0f, x + 2, headingY);
+            drawCmdCreateSprite(name, 0x3A, -1, 0.0f, 32.0f, 72.0f, 16.0f, x + 34, headingY);
+            drawCmdCreateSprite(arcana, 0x3A, -1, 104.0f, 16.0f, 48.0f, 16.0f, x + 190, headingY);
+            top = work->carryTop;
+            cursor = work->carryCursor;
+            shopSetCountArrowsDraw(0x3A, x + 256, frameY, 2, 122, top - 1, cursor, itemGetPersonaCarryMax() - 1, 7, 255);
+            rowY = y + 22;
+            for (i = 0; i < 7; i++, rowY += 17, y += 17) {
+                u16 id = fclPersonaStockCarryIdPtr[i + work->carryTop];
+                u32 color = -1;
+
+                if (i == work->carryCursor && fclPersonaStockFlag == 0) {
+                    color = 0xFF27E072;
+                    menuDrawPanelBg(0x39, x + 2, rowY, 252, 16, work->carryBlink, 2);
+                }
+                if (id == fclPersonaStockSwapPick0[0].id) {
+                    color = 0xFF27E072;
+                }
+                if (id < 256) {
+                    menuDrawAmount((u8)datCharTable[id & 0xFFF].level, 0x31, x + 24, y + 25, color);
+                    fontDrawMesStr(datGetName(2, id & 0xFF), x + 30, y + 22, 14, 14, 0x31, color, -1, 10);
+                } else {
+                    fontDrawMesStr(fclPersonaStockEmptyLabel, x + 30, rowY, 14, 14, 0x31, color, -1, 10);
+                }
+            }
+            if (fclPersonaStockFlag != 0) {
+                work->carryBlink = 0;
+            } else {
+                menuUpdateCursorBlink(&work->carryBlink);
+            }
+        }
+
+        if (fclPersonaStockDrawFlags & 2) {
+            s32 title = shopGetPictureSlot(12);
+            s32 titleEnd = shopGetPictureSlot(12);
+            s32 level = shopGetPictureSlot(6);
+            s32 y = fclPersonaStockRightListMove.y >> 16;
+            s32 name = shopGetPictureSlot(6);
+            s32 x = fclPersonaStockRightListMove.x >> 16;
+            f32 titleY = y;
+            f32 headingY;
+            s16 frameY;
+            s32 top;
+            s32 cursor;
+            s32 rowY;
+            s32 amountY;
+            s32 i;
+
+            drawCmdCreateSprite(title, 0x3A, -1, 0.0f, 0.0f, 168.0f, 18.0f, x, titleY);
+            drawCmdCreateSprite(titleEnd, 0x3A, -1, 250.0f, 0.0f, 9.0f, 18.0f, x + 168, titleY);
+            menuDrawDigits(work->storedCount, 0x3A, x + 126, y + 3);
+            drawCmdCreateSprite(45, 0x39, -1, 128.0f, 0.0f, 8.0f, 12.0f, x + 134, y + 3);
+            menuDrawDigits(work->storedLen - 1, 0x3A, x + 150, y + 3);
+            headingY = y + 1;
+            drawCmdCreateSprite(level, 0x3A, -1, 96.0f, 0.0f, 24.0f, 16.0f, x + 2, headingY);
+            drawCmdCreateSprite(name, 0x3A, -1, 152.0f, 16.0f, 80.0f, 16.0f, x + 34, headingY);
+            frameY = y + 20;
+            menuDrawFrame(0x3A, x, frameY, 177, 122, 0xCA1E1AB9);
+            menuDrawFrame(0x3A, x + 173, frameY, 4, 122, 0xCA1E1AB9);
+            menuDrawRect(0x3B, x, frameY, 177, 122, 0xCA000000, 0xCA000000, 0xCA000000, 0xCA000000);
+            top = work->storedTop;
+            cursor = work->storedCursor;
+            shopSetCountArrowsDraw(0x3A, x + 173, frameY, 4, 122, top - 1, cursor, itemGetPersonaStockMax() - 1, 7, 255);
+            rowY = y + 22;
+            amountY = y + 25;
+            for (i = 0; i < 7; i++, rowY += 17, amountY += 17) {
+                u16 id = fclPersonaStockStoredIdPtr[i + work->storedTop];
+                u32 color = -1;
+
+                if (i == work->storedCursor && fclPersonaStockFlag == 1) {
+                    color = 0xFF27E072;
+                    menuDrawPanelBg(0x39, x + 2, rowY, 170, 16, work->storedBlink, 2);
+                }
+                if (id == fclPersonaStockSwapPick0[0].id) {
+                    color = 0xFF27E072;
+                }
+                if (id < 256) {
+                    menuDrawAmount((u8)datCharTable[id & 0xFFF].level, 0x31, x + 24, amountY, color);
+                    fontDrawMesStr(datGetName(2, id & 0xFF), x + 30, rowY, 14, 14, 0x31, color, -1, 10);
+                } else {
+                    fontDrawMesStr(fclPersonaStockEmptyLabel, x + 30, rowY, 14, 14, 0x31, color, -1, 10);
+                }
+            }
+            if (fclPersonaStockFlag != 1) {
+                work->storedBlink = 0;
+            } else {
+                menuUpdateCursorBlink(&work->storedBlink);
+            }
+        }
+
+        if (work->showArrows) {
+            drawCmdCreateSprite(104, 0x3B, 0xB3FFFFFF, 0.0f, 16.0f, 24.0f, 24.0f, 272.0f, 173.0f);
+            drawCmdCreateSprite(104, 0x3B, 0xB3FFFFFF, 24.0f, 16.0f, 24.0f, 24.0f, 272.0f, 216.0f);
+            if (work->arrowPhase >= 21) {
+                drawCmdCreateSprite(104, 0x3B, -1, 0.0f, 16.0f, 24.0f, 24.0f, 272.0f, 173.0f);
+                drawCmdCreateSprite(104, 0x3B, -1, 24.0f, 16.0f, 24.0f, 24.0f, 272.0f, 216.0f);
+            }
+            if (work->arrowPhase >= 41) {
+                work->arrowPhase = 0;
+            }
+            work->arrowPhase++;
+        }
+        if (fclPersonaStockState == 5) {
+            shopDrawPicture();
+        }
+    }
+
+    fclPersonaStockDrawPrompts();
+    if (fclPersonaStockListUpdateFlagB[2]) {
+        s16 x = fclPersonaStockMove.x >> 16;
+        s16 y = fclPersonaStockMove.y >> 16;
+
+        menuDrawRect(0x13, x, y, 480, 112, 0x60FF8346, 0x00FF8346, 0x60FF8346, 0x00FF8346);
+        menuDrawRect(0x13, x, y, 480, 112, 0x40FFFFFF, 0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF);
+        menuDrawRect(0x13, x, y + 112, 480, 112, 0x00FF8346, 0x60FF8346, 0x00FF8346, 0x60FF8346);
+        return menuDrawRect(0x13, x, y + 112, 480, 112, 0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF, 0x40FFFFFF);
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM(fclPersonaStockDraw);
+#endif
+
 INCLUDE_ASM(fclCardPaintSetPanels);
 INCLUDE_ASM(fclCardPaintMain);
 INCLUDE_ASM(fclCardPaintStartInit);
