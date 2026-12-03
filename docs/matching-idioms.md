@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| repeated `andi` and an early `bnez` | Preserve independent byte guards in the inlined draw helpers and their wrapper. Flattening the guards into the wrapper removed the second mask and moved the early return epilogue to the end. | mmpMemberDrawPortraitDraw |
 | aggregate load/store order and saved registers | Declare two local table records in stack order, then copy their read-only templates in the opposite order. This retained the retail stack offsets but reversed their copy schedule and recovered the seventh saved register. | btlEffectLoadNextUpdate |
 | `bne` operand order in a sentinel scan | Assign the entry snapshot in the loop condition and the matching record's ID inside the body. The explicit snapshots swapped the branch operands; moving the ID load before the loop instead made GCC read it before testing the sentinel. | btlEffectLoadNextUpdate |
 | `lw`/`sw`, then `lhu`/`sh` for three halfwords | For an eight-byte aligned literal slot containing three halfwords, use a union of the three-halfword view and a word-plus-halfword view. Copy just the two word-view members, then pass the halfword array. `memcpy` of six bytes into an aligned array member still emitted `swl`/`swr` on this compiler. | efcField01InitSprite |
