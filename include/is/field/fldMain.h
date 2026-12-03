@@ -188,7 +188,11 @@ extern fldGetFloorInfoWork_t cmbMapWork;
 extern fldFloorState_t sysModeFieldIndex;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 fldDirTable[88];
+typedef struct {
+    SVECTOR rot[8];
+} fldDirTable_t __attribute__((aligned(4)));
+
+extern const fldDirTable_t fldDirTable;
 extern u8 mapFloorNames[2880];
 extern u8 mapCurFloorNameTable[2880];
 extern u8 fldCellBitMask[5];
