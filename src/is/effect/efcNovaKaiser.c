@@ -1,8 +1,12 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "camp/cmpEquip.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "effect/efcNovaKaiser.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
@@ -29,7 +33,141 @@ INCLUDE_ASM(efcHighPressureInitHit);
 INCLUDE_ASM(efcHighPressureHitMain);
 INCLUDE_ASM(efcHighPressureInitShard);
 INCLUDE_ASM(efcHighPressureUpdateHit);
+
+#ifdef NON_MATCHING
+/* Register allocation, packet-store scheduling and bounds-loop instruction order (223 words differ; 251 vs. 250 words). */
+void efcNovaKaiserDrawSprite(efcNovaKaiserSprite_t *sprite)
+{
+    efcNovaKaiserDrawSpriteWorkC_t *work = sprite->ptr;
+    efcNovaKaiserClip_t *clip = sprite->rect;
+    s32 partCount = work->partCount;
+    efcNovaKaiserSpriteParts_t *part = work->parts;
+    s32 minX, minY;
+    s32 width, height;
+    efcNovaKaiserDrawSpriteWorkD_t *out;
+    efcNovaKaiserSpriteParts_t *dst;
+    efcNovaKaiserDrawSpriteWorkC_t backup;
+    s16 offset[2];
+    s16 x, y;
+    s32 spriteX, scrollX;
+    u16 texX, texY;
+    s32 i;
+    void **cursor;
+
+    if (__builtin_expect(partCount > 0, 0)) {
+        goto calculateBounds;
+    }
+    minX = 0x7FFF;
+    minY = 0x7FFF;
+    width = 1;
+    height = 1;
+
+draw:
+    spriteX = work->x;
+    work->pivotX = spriteX - minX;
+    scrollX = work->pivotX - spriteX;
+    work->pivotY = work->y - minY;
+    texX = efcNovaKaiserRectX.x;
+    work->width = width;
+    work->height = height;
+    offset[0] = scrollX + texX;
+    texY = efcNovaKaiserRectX.y;
+    offset[1] = (work->pivotY - work->y) + texY;
+    cursor = &sprite->buf;
+    out = *cursor;
+    y = work->y - work->pivotY;
+    x = work->x - work->pivotX;
+    out->tpage = ((texY & 0x100) >> 4) | ((texX >> 6) & 0xF) | ((texY & 0x200) << 2) | 0x140;
+    out->x0 = x;
+    out->y0 = y;
+    out->y1 = y;
+    out->x2 = x;
+    out->x1 = x + work->width;
+    out->y2 = y + work->height;
+    out->color |= 0x2E000000;
+    out->x3 = x + work->width;
+    out->u0 = 0;
+    out->y3 = y + work->height;
+    out->v0 = 0;
+    out->v1 = 0;
+    out->u1 = work->width;
+    out->u2 = 0;
+    out->v2 = work->height;
+    out->u3 = work->width;
+    out->v3 = work->height;
+
+    backup = *work;
+    work->prio -= 2;
+    sprObjSetAnimPreNopDraw(sprite->ptrB, work, work->value, work->scale,
+                            sprite->ptrC, &sprite->ptrD->buf, sprite->ptrE, work->parts);
+    *work = backup;
+    *cursor = out->clipArea;
+    SetDrawArea(out->clipArea, &clip->area);
+    SetDrawOffset(out->clipOffset, clip->offset);
+    partCount = work->partCount;
+    *cursor = &out->tileTag;
+    /* The part loop at this point has no body in the PSP build. */
+    if (partCount > 0) {
+        i = 0;
+        do {
+            ++i;
+        } while (i != partCount);
+    }
+    out->tileColor = 0;
+    SetTile(&out->tileTag);
+    out->tileX = work->x - work->pivotX;
+    *cursor = out->drawArea;
+    out->tileY = work->y - work->pivotY;
+    out->tileW = efcNovaKaiserRectX.width;
+    out->tileH = efcNovaKaiserRectX.height;
+    SetDrawArea(out->drawArea, &efcNovaKaiserRectX);
+    SetDrawOffset(out->drawOffsetPacket, offset);
+
+    dst = out->parts;
+    *cursor = dst;
+    part = work->parts;
+    if (work->partCount > 0) {
+        i = 0;
+        do {
+            *dst = *part;
+            dst->poly.clut = 0x7E40;
+            ++part;
+            ++dst;
+        } while (++i < work->partCount);
+    }
+    *cursor = dst;
+    return;
+
+calculateBounds:
+    {
+        s32 maxX = -0x8000;
+        s32 maxY = -0x8000;
+        minX = 0x7FFF;
+        minY = 0x7FFF;
+        i = 0;
+        do {
+            efcNovaKaiserPartVertex_t *vertex = part->vertices;
+            s32 j = 0;
+            do {
+                s32 vx = vertex->x;
+                s32 vy = vertex->y;
+                minX = minX < vx ? minX : vx;
+                minY = minY < vy ? minY : vy;
+                maxX = maxX > vx ? maxX : vx;
+                maxY = maxY > vy ? maxY : vy;
+                ++vertex;
+            } while (++j != 4);
+            ++part;
+        } while (partCount != ++i);
+        width = (s16)(maxX - minX);
+        height = (s16)(maxY - minY);
+        goto draw;
+    }
+}
+#else
 INCLUDE_ASM(efcNovaKaiserDrawSprite);
+#endif
+
 INCLUDE_ASM(efcNovaKaiserInitModel);
 
 s32 efcNovaKaiserUpdateModel(efcNovaKaiserModel_t *a1)

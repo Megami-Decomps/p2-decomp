@@ -26158,12 +26158,27 @@ typedef struct efcDeathsRouletteSprite_tag {
     s32 rect;  /* 2 */
 } efcDeathsRouletteSprite_t;  /* 0x10 */
 
+typedef struct efcNovaKaiserPartVertex_tag {
+    s16 x, y;
+    u8 u, v;
+    u16 tex;
+} efcNovaKaiserPartVertex_t;
+
 typedef struct efcNovaKaiserSpriteParts_tag {
-    s32 buf;  /* 8 */
-    u8 bufUnused[0x4];
-    void * bufB;  /* 6 */
-    u8 bufBUnused[0x4];
-} efcNovaKaiserSpriteParts_t;  /* 0x10 */
+    union {
+        POLY_FT4 poly;
+        struct {
+            u32 tag, color;
+            efcNovaKaiserPartVertex_t vertices[4];
+        };
+        struct {
+            s32 buf;
+            u8 bufUnused[0x4];
+            void *bufB;
+            u8 bufBUnused[0x4];
+        };
+    };
+} efcNovaKaiserSpriteParts_t;  /* 0x28 */
 
 typedef struct efcNovaKaiserDrawSpriteWorkC_tag {
     s32 value;  /* 29 */
@@ -26191,40 +26206,53 @@ typedef struct efcNovaKaiserDrawSpriteWorkC_tag {
 typedef struct efcNovaKaiserDrawSpriteWorkD_tag {
     u8 pad_0[0x4];
     s32 color;  /* 4 */
-    u16 x0;  /* 2 */
-    u16 y0;  /* 2 */
+    s16 x0;  /* 2 */
+    s16 y0;  /* 2 */
     u8 u0;  /* 2 */
     u8 v0;  /* 2 */
     u8 pad_e[0x2];
-    u16 x1;  /* 2 */
-    u16 y1;  /* 2 */
+    s16 x1;  /* 2 */
+    s16 y1;  /* 2 */
     u8 u1;  /* 2 */
     u8 v1;  /* 2 */
     u16 tpage;  /* 2 */
-    u16 x2;  /* 2 */
-    u16 y2;  /* 2 */
+    s16 x2;  /* 2 */
+    s16 y2;  /* 2 */
     u8 u2;  /* 2 */
     u8 v2;  /* 2 */
     u8 pad_1e[0x2];
-    u16 x3;  /* 2 */
-    u16 y3;  /* 2 */
+    s16 x3;  /* 2 */
+    s16 y3;  /* 2 */
     u8 u3;  /* 2 */
     u8 v3;  /* 2 */
-    u8 pad_26[0x1e];
-    s32 tileColor;  /* 2 */
-    u16 tileX;  /* 2 */
-    u16 tileY;  /* 2 */
-    u16 tileW;  /* 2 */
-    u16 tileH;  /* 2 */
-    u8 pad_50[0xc];
-    s32 drawOffset;  /* 2 */
-    s32 valueW;  /* 2 */
-    s32 valueX;  /* 2 */
-    s32 bufB;  /* 4 */
-    s32 valueY;  /* 2 */
-    u8 pad_70[0x6];
-    u16 valueZ;  /* 2 */
-} efcNovaKaiserDrawSpriteWorkD_t;  /* 0x78 */
+    u8 pad_26[0x2];
+    u32 clipArea[3];
+    u32 clipOffset[3];
+    u32 tileTag;
+    s32 tileColor;
+    u16 tileX;
+    u16 tileY;
+    u16 tileW;
+    u16 tileH;
+    u32 drawArea[3];
+    union {
+        u32 drawOffsetPacket[3];
+        struct {
+            s32 drawOffset;
+            s32 valueW;
+            s32 valueX;
+        };
+    };
+    union {
+        efcNovaKaiserSpriteParts_t parts[1];
+        struct {
+            s32 bufB;
+            s32 valueY;
+            u8 pad_70[0x6];
+            u16 valueZ;
+        };
+    };
+} efcNovaKaiserDrawSpriteWorkD_t;  /* packet header + parts */
 
 typedef struct unkWork8AA4518P28P68_tag {
     u8 unused[0x10];
@@ -26248,16 +26276,25 @@ typedef struct efcNovaKaiserDrawSpriteWorkF_tag {
     u8 bufUnused[0x6];
 } efcNovaKaiserDrawSpriteWorkF_t;  /* 0x8 */
 
+typedef struct efcNovaKaiserRect_tag {
+    u16 x, y, width, height;
+} efcNovaKaiserRect_t;
+
+typedef struct efcNovaKaiserClip_tag {
+    efcNovaKaiserRect_t area;
+    s16 offset[2];
+} efcNovaKaiserClip_t;
+
 typedef struct efcNovaKaiserSprite_tag {
     efcNovaKaiserDrawSpriteWorkC_t * ptr;  /* 6 */
     u8 pad_4[0x4];
-    efcNovaKaiserDrawSpriteWorkD_t * buf;  /* 12 */
-    s32 rect;  /* 2 */
+    void *buf;  /* packet cursor */
+    efcNovaKaiserClip_t *rect;
     u8 pad_10[0x18];
-    efcNovaKaiserDrawSpriteValueB_t * ptrB;  /* 2 */
-    efcNovaKaiserDrawSpriteValueC_t * ptrC;  /* 2 */
-    efcNovaKaiserDrawSpriteWorkE_t * ptrD;  /* 2 */
-    efcNovaKaiserDrawSpriteWorkF_t * ptrE;  /* 2 */
+    struct btlDrawSprObjWorkC_tag *ptrB;
+    struct btlDrawSprObjWorkD_tag *ptrC;
+    efcNovaKaiserDrawSpriteWorkE_t *ptrD;
+    struct btlDrawSprObjWorkE_tag *ptrE;
 } efcNovaKaiserSprite_t;  /* 0x38 */
 
 #ifdef P2_EP

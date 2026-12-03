@@ -360,7 +360,7 @@ void btlGetScratchBufNopD(s32 a, s32 b)
 {
 }
 
-void SetDrawOffset(s32 a1, s32 a2)
+void SetDrawOffset(void *packet, s16 *offset)
 {
 }
 
