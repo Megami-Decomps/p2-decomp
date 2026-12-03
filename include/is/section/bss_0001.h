@@ -570,7 +570,7 @@ extern s32 cmpEquipWinShown;
 extern s32 cmpPersonaWinShown;
 extern s32 mmpMemberDrawOn;
 extern s32 mmpAnalyzeDrawOn;
-extern s32 menuSidePanelMoves[];
+extern menuMove_t menuSidePanelMoves[2];
 extern s16 D_08E63F96[51];
 extern u8 menuStripStates[4];
 extern u8 menuStripDrawValueB[16];

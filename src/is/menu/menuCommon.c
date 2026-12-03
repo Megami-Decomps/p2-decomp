@@ -3116,20 +3116,24 @@ INCLUDE_DATA(lit_F12_08c11ddc);
 INCLUDE_DATA(lit_F88_08c11de0);
 
 #ifdef NON_MATCHING
-/* 259 of 301 words differ: 259 off, 272 vs 301 words: retail addresses D_08E63F96 slots off menuSidePanelMoves (s16 view, header gap) and keeps x/y on the stack; hour digit loop is a for with started flag, retail unrolls the skip path differently */
+/* 183 positional real diffs (queue metric): quad coordinate spills/scheduling and retail inlines both line draws */
 void menuDrawPlayTime(void)
 {
-    menuLineRec_t quad[4];
+    GuVertexCV16 quad[4];
     s32 alpha;
     s32 x;
     s32 y;
+    s16 left;
+    s16 top;
+    s16 right;
+    s16 bottom;
     s32 shade;
     s32 color;
     s32 white;
     u32 time;
     u32 hours;
     u32 minutes;
-    char *digit;
+    const u8 *digit;
     s32 i;
     s32 started;
     s16 dx;
@@ -3138,29 +3142,33 @@ void menuDrawPlayTime(void)
     if (menuBgWork.menuSubPanelOn == 0) {
         return;
     }
-    alpha = D_08E63F96[48];
-    x = D_08E63F96[26];
-    y = D_08E63F96[28];
-    shade = (alpha * 204 / 100) << 24;
+    alpha = menuSidePanelMoves[1].alpha >> 16;
+    shade = (u32)(alpha * 204 / 100) << 24;
+    x = menuSidePanelMoves[1].x >> 16;
+    left = x;
+    y = menuSidePanelMoves[1].y >> 16;
+    top = y;
+    right = left + 129;
+    bottom = top + 17;
     color = shade | 0x1010D8;
-    quad[0].color = shade;
-    quad[0].x = x;
-    quad[0].y = y + 17;
-    quad[0].z = 0;
     quad[1].color = shade;
-    quad[1].x = x;
-    quad[1].y = y;
-    quad[1].z = 0;
+    quad[2].y = bottom;
+    quad[3].x = right;
+    quad[0].color = shade;
+    quad[0].y = bottom;
+    quad[2].x = right;
     quad[2].color = color;
-    quad[2].x = x + 129;
-    quad[2].y = y + 17;
-    quad[2].z = 0;
     quad[3].color = color;
-    quad[3].x = x + 129;
-    quad[3].y = y;
+    quad[0].x = left;
+    quad[0].z = 0;
+    quad[1].x = left;
+    quad[1].y = top;
+    quad[1].z = 0;
+    quad[2].z = 0;
+    quad[3].y = top;
     quad[3].z = 0;
-    drawCmdCreatePolyG4(0x1B, &quad[0].color);
-    white = ((alpha * 255 / 100) << 24) | 0xFFFFFF;
+    drawCmdCreatePolyG4(0x1B, quad);
+    white = ((u32)(alpha * 255 / 100) << 24) | 0xFFFFFF;
     drawCmdCreateSprite(50, 0x1B, white, 0.0f, 0.0f, 64.0f, 16.0f, x + 3, y + 1);
     time = sysPlayTime;
     hours = time / 216000;
@@ -3169,42 +3177,34 @@ void menuDrawPlayTime(void)
         hours = 999;
         minutes = 59;
     }
-    digit = sysSplitDigits(hours) + 2;
+    digit = (const u8 *)sysSplitDigits(hours) + 2;
     dy = (s16)(y + 3);
     dx = x + 62;
     started = 0;
-    for (i = 0; i < 3; i++, dx += 9, digit--) {
-        if (*digit != 0 || started || i == 2) {
-            drawCmdCreateSprite(45, 0x1B, white, (u8)*digit * 8, 0.0f, 8.0f, 12.0f, dx, dy);
+    i = 0;
+    do {
+        if (started || *digit != 0 || i == 2) {
+            drawCmdCreateSprite(45, 0x1B, white, *digit * 8, 0.0f, 8.0f, 12.0f, dx, dy);
             started = 1;
         }
-    }
+        i++;
+        dx += 9;
+        digit--;
+    } while (i < 3);
     if ((u32)sysTaskFrameCount % 60 > 30) {
         drawCmdCreateSprite(45, 0x1B, white, 88.0f, 0.0f, 8.0f, 12.0f, (s16)(x + 89), (s16)(y + 2));
     }
-    digit = sysSplitDigits(minutes) + 1;
+    digit = (const u8 *)sysSplitDigits(minutes) + 1;
     dx = x + 99;
-    for (i = 2; i != 0; i--, dx += 9, digit--) {
-        drawCmdCreateSprite(45, 0x1B, white, (u8)*digit * 8, 0.0f, 8.0f, 12.0f, dx, dy);
-    }
-    menuLineRec[0].color = color;
-    menuLineRec[0].x = x;
-    menuLineRec[0].y = y;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = color;
-    menuLineRec[1].x = x + 129;
-    menuLineRec[1].y = y;
-    menuLineRec[1].z = 0;
-    drawCmdCreateLineG2(0x1B, &menuLineRec[0].color);
-    menuLineRec[0].color = color;
-    menuLineRec[0].x = x;
-    menuLineRec[0].y = y + 17;
-    menuLineRec[0].z = 0;
-    menuLineRec[1].color = color;
-    menuLineRec[1].x = x + 129;
-    menuLineRec[1].y = y + 17;
-    menuLineRec[1].z = 0;
-    drawCmdCreateLineG2(0x1B, &menuLineRec[0].color);
+    i = 2;
+    do {
+        drawCmdCreateSprite(45, 0x1B, white, *digit * 8, 0.0f, 8.0f, 12.0f, dx, dy);
+        i--;
+        dx += 9;
+        digit--;
+    } while (i != 0);
+    menuDrawLine(0x1B, left, top, x + 129, top, color, color);
+    menuDrawLine(0x1B, left, y + 17, x + 129, y + 17, color, color);
 }
 #else
 INCLUDE_ASM(menuDrawPlayTime);
