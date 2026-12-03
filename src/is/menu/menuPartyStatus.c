@@ -1,14 +1,33 @@
 #include "common.h"
+#include "battle/btlAttack.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "camp/cmpSkill.h"
-#include "dungeon/cmbMap.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void menuDrawBattleCommandMark(s32 x, s32 y, s32 timer, f32 u, f32 v)
+{
+    f32 size = (f32)(32 - timer * 2);
+    f32 drawX = (f32)(x + timer - 6);
+    f32 drawY = (f32)(y + timer - 11);
+    f32 textureSize = 32.0f;
+    drawCmdCreateSpriteRotAt(0x88, 0x15, 0xFF0000FF, 0.0f, 0.0f, textureSize, textureSize, drawX, drawY, size, size);
+    drawCmdCreateSpriteRotAt(0x89, 0x14, 0xFF0000FF, u, v, textureSize, textureSize, drawX, drawY, size, size);
+}
 
 s32 *menuGetBattlePartyStatus(s32 a1)
 {
@@ -573,7 +592,227 @@ INCLUDE_ASM(menuDrawPartyMoveStatus);
 #endif
 
 INCLUDE_ASM(menuDrawStatusNumber);
+
+#ifdef NON_MATCHING
+/* command mark jump table needs a data unit; party record selection and register allocation (932 words differ) */
+void menuDrawBattlePartyStatus(void)
+{
+    menuPartyPanels_t *panel = menuPartyPanels;
+    const btlPartyRec_t *battleMember = btlPartyRec;
+    const u8 *slot = perPartyList.slot;
+    s32 i = 0;
+
+    if (menuBgWork.menuPartyStatusShown == 0) {
+        return;
+    }
+    if (perPartyList.count == 0) {
+        goto updateBlink;
+    }
+
+    do {
+        const sysGameRec_t *fieldMember = NULL;
+        s32 x = panel->x >> 16;
+        s32 detailOffset = panel->detailOffset;
+        s32 y = panel->y >> 16;
+        s32 detailY = detailOffset >> 16;
+        s32 status;
+        s16 frameY, detailTop;
+        s16 faceX;
+        s32 portraitY;
+        s16 id;
+        s32 hp, hpMax, sp, spMax;
+        u32 nameColor;
+        menuBattleStatusLayout_t statusLayout;
+        f32 textX;
+
+        if (panel->detailOpen != 1) {
+            s32 nextOffset = detailOffset - 0x40000;
+            panel->detailOffset = nextOffset > 0 ? nextOffset : 0;
+        } else {
+            panel->detailOffset = detailOffset + 0x40000;
+            if (panel->detailOffset > 0x10FFFF) {
+                panel->detailOffset = 0x110000;
+            }
+        }
+        if (fldLocation.sysModeCurrent != 2) {
+            fieldMember = &sysGameWork.member[*slot];
+        }
+        if (panel->shakeFrames != 0) {
+            s32 baseY;
+            panel->shakeFrames--;
+            if (sysTaskFrameCount & 1) {
+                baseY = panel->baseY;
+                panel->x = panel->baseX + 0x40000;
+                panel->y = baseY + ((rand() & 5) << 16);
+            } else {
+                baseY = panel->baseY;
+                panel->x = panel->baseX - 0x40000;
+                panel->y = baseY - ((rand() & 5) << 16);
+            }
+            if (panel->shakeFrames == 0) {
+                s32 baseX = panel->baseX;
+                baseY = panel->baseY;
+                panel->x = baseX;
+                panel->y = baseY;
+            }
+        }
+        status = fieldMember ? fieldMember->cmdMaskTableIndex : (s8)battleMember->cmdMaskTableIndex;
+        if (fldLocation.sysModeCurrent == 2) {
+            u32 flags = btlGetUnitStatus((char)i)->flags;
+            if ((flags & 0x800) || (flags & 0x80000)) {
+                status = 29;
+            }
+        }
+
+        portraitY = y + detailY;
+        frameY = portraitY;
+        detailTop = y + 17;
+        menuDrawRect(0x18, x, frameY, 79, 17, 0xFF03012E, 0xFF03012E, 0xFF03012E, 0xFF03012E);
+        if (i == menuPartyStatusMember || menuPartyStatusMember == 0xA11 || panel->highlightPanel != 0) {
+            menuDrawFrame(0x17, x, frameY, 79, 17, 0xFF27E072);
+            menuDrawRect(0x1B, x, detailTop, 79, 41, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            faceX = x + 1;
+            menuDrawPanelBg(0x1B, faceX, detailTop, 78, 41, menuPartyStatusCursorBlink, 2);
+        } else if (panel->highlightFrame != 0) {
+            s16 left, right, top, bottom;
+            u16 lineY;
+            s32 row;
+            menuDrawFrame(0x17, x, frameY, 79, 17, 0xFF27E072);
+            menuDrawRect(0x1B, x, detailTop, 79, 41, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+            top = y + 18;
+            bottom = y + 59;
+            left = x;
+            menuDrawLine(0x17, left, top, left, bottom, 0xFF27E072, 0xFF27E072);
+            right = x + 79;
+            menuDrawLine(0x17, right, top, right, bottom, 0xFF27E072, 0xFF27E072);
+            menuDrawLine(0x17, left, y + 58, x + 80, y + 58, 0xFF27E072, 0xFF27E072);
+            for (row = 0, lineY = top; row != 40; row++, lineY++) {
+                if (row & 1) {
+                    menuDrawLine(0x1B, x + 1, lineY, right, lineY, 0x7F12692D, 0x7F12692D);
+                } else {
+                    menuDrawLine(0x1B, x + 1, lineY, right, lineY, 0x7F20723A, 0x7F20723A);
+                }
+            }
+            faceX = x + 1;
+        } else if (status != 1) {
+            menuDrawFrame(0x17, x, frameY, 79, 17, 0xFF3C38D7);
+            menuDrawRect(0x1B, x, detailTop, 79, 41, 0xCC3C38D7, 0xCC3C38D7, 0xCC000000, 0xCC000000);
+            menuDrawFrame(0x19, x, detailTop, 79, 41, 0xFF3C38D7);
+            faceX = x + 1;
+        } else {
+            menuDrawFrame(0x17, x, frameY, 79, 17, 0xFF878787);
+            menuDrawRect(0x1B, x, detailTop, 79, 41, 0xCC878787, 0xCC878787, 0xCC000000, 0xCC000000);
+            menuDrawFrame(0x19, x, detailTop, 79, 41, 0xFF878787);
+            faceX = x + 1;
+        }
+        if (panel->highlightFrame != 0) {
+            s16 left = x - 2;
+            s16 top = frameY + 1;
+            s16 height = 57 - (s16)detailY;
+            menuDrawLineDstAlphaDraw(0x1B, left, frameY - 2, 84, 3, 0xFF27E072, 0xFF27E072, 0xFF27E072, 0xFF27E072);
+            menuDrawLineDstAlphaDraw(0x1B, left, y + 58, 84, 3, 0xFF105C2F, 0xFF105C2F, 0xFF105C2F, 0xFF105C2F);
+            menuDrawLineDstAlphaDraw(0x1B, left, top, 3, height, 0xFF105C2F, 0xFF27E072, 0xFF105C2F, 0xFF27E072);
+            menuDrawLineDstAlphaDraw(0x1B, x + 79, top, 3, height, 0xFF105C2F, 0xFF27E072, 0xFF105C2F, 0xFF27E072);
+        }
+
+        statusLayout = menuBattleStatusLayout;
+        if ((sysGameWork.flags[10] & 0x01000000) && !(sysGameWork.flags[11] & 0x100)) {
+            statusLayout.portrait[1].normal = 28;
+            statusLayout.portrait[1].afflicted = 21;
+        }
+        textX = (f32)faceX;
+        if (status != 0) {
+            s32 color = menuGetTextColor(status & 15);
+            id = fieldMember ? fieldMember->id : battleMember->id;
+            drawCmdCreateSprite(statusLayout.portrait[id - 1].afflicted + 0x3A, 0x17, color,
+                                0.0f, 0.0f, 78.0f, 16.0f, textX, (f32)(portraitY + 1));
+            nameColor = status == 1 ? 0xFF2900F5 : 0xFFE6E6E6;
+        } else {
+            id = fieldMember ? fieldMember->id : battleMember->id;
+            drawCmdCreateSprite(statusLayout.portrait[id - 1].normal + 0x3A, 0x17, -1,
+                                0.0f, 0.0f, 78.0f, 16.0f, textX, (f32)(portraitY + 1));
+            nameColor = 0xFFE6E6E6;
+        }
+        id = fieldMember ? fieldMember->id : battleMember->id;
+        fontDrawStr(menuGetCharName(id), x + 5, y + 19, 14, 14, 0x1A, nameColor, -1, 255);
+        hp = fieldMember ? fieldMember->hp : battleMember->hp;
+        hpMax = fieldMember ? fieldMember->hpMax : battleMember->hpMax;
+        menuDrawStatusNumber(0x1A, hp, hpMax, x + 2, y + 38, 1, 255);
+        sp = fieldMember ? fieldMember->sp : battleMember->sp;
+        spMax = fieldMember ? fieldMember->spMax : battleMember->spMax;
+        menuDrawStatusNumber(0x1A, sp, spMax, x + 2, y + 49, 0, 255);
+        if (fieldMember ? fieldMember->statusUnitBuf[0] != 0 : (s8)battleMember->backupUnitRecsBuf != 0) {
+            if (status != 1) {
+                s32 phase;
+                f32 v;
+                if (sysGetFrameInterval() != 0) {
+                    phase = (u32)sysTaskFrameCount % 30;
+                } else {
+                    phase = (u32)sysTaskFrameCount % 60;
+                }
+                if (sysGetFrameInterval() != 0) {
+                    v = (f32)phase * 1.46f;
+                } else {
+                    v = (f32)phase * 0.73f;
+                }
+                if (v + 16.0f > 60.0f) {
+                    v = 44.0f;
+                }
+                drawCmdCreateSpriteDstAlpha(0x41, 0x17, -1, 0.0f, v, 78.0f, 16.0f, textX, (f32)(portraitY + 1));
+            }
+        }
+        if (status != 0) {
+            u32 color = menuDrawStatusIcon(status, 0x15, x + 63, portraitY + 1) & 0xFFFFFF;
+            u32 layer;
+            if (status == 10) {
+                color |= 0x4D000000;
+                layer = 0x17;
+            } else {
+                color |= 0x80000000;
+                layer = 0x18;
+            }
+            menuDrawRect(layer, x + 1, frameY + 1, 78, 16, color, color, color, color);
+        }
+
+        if (panel->commandMark != 0) {
+            s32 timer;
+            btlUpdateCmdMarkAnim(i);
+            timer = btlWork->markTimer[i];
+            switch ((s8)btlWork->memberState[i]) {
+            case 0:
+                menuDrawBattleCommandMark(x, portraitY, timer, 160.0f, 32.0f);
+                break;
+            case 1:
+                menuDrawBattleCommandMark(x, portraitY, timer, 128.0f, 32.0f);
+                break;
+            case 2:
+                menuDrawBattleCommandMark(x, portraitY, timer, 96.0f, 32.0f);
+                break;
+            case 3:
+                menuDrawBattleCommandMark(x, portraitY, timer, 0.0f, 32.0f);
+                break;
+            case 5:
+                menuDrawBattleCommandMark(x, portraitY, timer, 160.0f, 0.0f);
+                break;
+            }
+        }
+        if (panel->percent != 0) {
+            u32 color = ((u32)(panel->percent * 255 / 100) << 24) | 0x27E072;
+            menuDrawLineDstAlphaDraw(0x17, x, frameY, 80, 59 - (s16)detailY, color, color, color, color);
+        }
+        i++;
+        panel++;
+        battleMember++;
+        slot++;
+    } while (i < perPartyList.count);
+
+updateBlink:
+    menuUpdateCursorBlink(&menuPartyStatusCursorBlink);
+}
+#else
 INCLUDE_ASM(menuDrawBattlePartyStatus);
+#endif
+
 INCLUDE_ASM(menuDrawGauge);
 INCLUDE_ASM(menuDrawPartyHpSp);
 

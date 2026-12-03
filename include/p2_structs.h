@@ -39093,13 +39093,28 @@ typedef struct menuDrawFacilityPartyStatusWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct menuPartyPanels_tag {
-    s32 x;
-    u8 pad_4[0x2];
-    s16 y;
-    u8 pad_8[0x7a];
+    s32 x;  /* 16.16 */
+    s32 y;  /* 16.16 */
+    s32 baseX;
+    s32 baseY;
+    s32 moveState;
+    s32 scale;
+    s32 commandMark;
+    s32 moveValue;
+    u8 pad_20[0x18];
+    s32 destX;
+    s32 destY;
+    s32 delay;
+    s32 detailOffset;
+    s32 detailOpen;
+    s32 shakeFrames;
+    u8 pad_50[0x28];
+    s32 highlightFrame;
+    s32 highlightPanel;
+    u8 pad_80[0x2];
     u8 percent;
-    u8 pad_83[0x1];
-} menuPartyPanels_t;  /* 0x84 */
+    u8 pad_83[0x5];
+} menuPartyPanels_t;  /* 0x88 */
 #ifndef P2_EP
 #endif
 typedef struct mmpLoadMapPicEntryWorkB_tag {

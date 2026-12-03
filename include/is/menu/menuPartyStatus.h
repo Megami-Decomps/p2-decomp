@@ -142,7 +142,13 @@ extern s32 cmpCardPictureId;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 menuFacilityStatusLayout[48];
-extern u8 menuBattleStatusLayout[48];
+typedef struct menuBattleStatusLayout_tag {
+    struct {
+        s32 normal;
+        s32 afflicted;
+    } portrait[6];
+} menuBattleStatusLayout_t;
+extern menuBattleStatusLayout_t menuBattleStatusLayout;
 extern s32 cmpConfigDrawOptionBoxValueB[12];
 extern u8 D_08BFAD00[144];
 extern s32 D_08CEA48C[865];
@@ -164,7 +170,7 @@ extern s32 menuResetPartyStatusUnreadB;
 extern s32 menuResetPartyStatusUnreadC;
 extern s32 menuPartyStatusParam;
 extern s32 menuResetPartyStatusUnreadD;
-extern u8 menuPartyPanels[16];
+extern menuPartyPanels_t menuPartyPanels[5];
 extern u8 btlCmdMenuFormationWork[48];
 extern s32 D_08CEBC40;
 extern u8 D_08CEBC74[8];
