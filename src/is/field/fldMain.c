@@ -1649,12 +1649,10 @@ void fldMapViewDraw(void)
     cmbDrawMap(1);
 }
 
-#ifdef NON_MATCHING
-/* 57 of 158 words differ: branch layout and scheduling. */
 void fldDraw(void)
 {
     ScePspFMatrix4 saved;
-    GuVertexCV16 v[3];
+    GuVertexCV16 v[4];
 
     if (menuGetBgOn())
         return;
@@ -1666,26 +1664,38 @@ void fldDraw(void)
         cmbSetProjection();
     fldSwapPrimBuf();
     cmbDrawMap(0);
-    cmbDrawPlayerMark(0);
+    cmbDrawPlayerMark();
     cmbDrawCharas();
     sysGuProjMatrix = saved;
     cmbDrawSprites(0);
-    if (fldLocation.sndEventSoundOn && (fldLocation.map == 39 || fldLocation.map == 41 || fldLocation.map == 0)
-        && (fldLocation.x | fldLocation.y) == 0) {
+    if (fldLocation.sndEventSoundOn) {
+        s32 map = fldLocation.map;
+        s32 x = fldLocation.x;
+        s32 y = fldLocation.y;
+
+        if (map != 39 && map != 41 && map != 0)
+            goto drawWarp;
+        if (y | x)
+            goto drawWarp;
         v[0].color = 0xFF000000;
+        v[1].color = 0xFF000000;
+        v[2].color = 0xFF000000;
         v[0].x = 0;
         v[0].y = 0;
-        v[0].z = 0;
-        v[1].color = 0xFF000000;
         v[1].x = 480;
         v[1].y = 0;
-        v[1].z = 0;
-        v[2].color = 0xFF000000;
         v[2].x = 0;
         v[2].y = 272;
+        v[3].color = 0xFF000000;
+        v[3].x = 480;
+        v[3].y = 272;
+        v[3].z = 0;
         v[2].z = 0;
+        v[1].z = 0;
+        v[0].z = 0;
         drawCmdCreatePolyG4(0x98, v);
     }
+drawWarp:
     if (fldLoadMapValueF[0])
         fldDngEfctDraw((s32)&fldWarpFadeParams[fldWarpFadeIndex]);
     if (cmbRunMemberScriptFlagB[0])
@@ -1695,9 +1705,6 @@ void fldDraw(void)
     if (!cmbRunMemberScriptFlagB[0] && (!fldLoadMapValueE || !cmbPlayerBusy[0]))
         fldTexAnimApply();
 }
-#else
-INCLUDE_ASM(fldDraw);
-#endif
 
 INCLUDE_ASM(fldDebugPosSelectCalc);
 INCLUDE_ASM(fldLoadMapTextureCalc);

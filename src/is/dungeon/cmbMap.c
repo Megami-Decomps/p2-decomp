@@ -2957,7 +2957,7 @@ INCLUDE_ASM(cmbResetPlayerSpr);
 
 #ifdef NON_MATCHING
 /* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */
-void cmbDrawPlayerMark(s32 arg)
+void cmbDrawPlayerMark(void)
 {
     SVECTOR a;
     SVECTOR b;

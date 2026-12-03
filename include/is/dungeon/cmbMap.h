@@ -143,7 +143,7 @@ void cmbClearCharas(void);
 void cmbInitPlayerSpr(fldPrimList_t *a1, fldObjCalcMatrixWork_t *a2);
 void cmbFreeMapCharas(void);
 void cmbResetPlayerSpr(void);
-void cmbDrawPlayerMark(s32 arg);
+void cmbDrawPlayerMark(void);
 void cmbUpdatePlayerSpr(s32 arg);
 void cmbUpdateSprites(s32 arg);
 void cmbLoadMapBanks(void);
