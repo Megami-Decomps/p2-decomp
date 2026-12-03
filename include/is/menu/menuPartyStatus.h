@@ -173,8 +173,9 @@ extern s32 menuResetPartyStatusUnreadD;
 extern menuPartyPanels_t menuPartyPanels[5];
 extern u8 btlCmdMenuFormationWork[48];
 extern s32 D_08CEBC40;
-extern u8 D_08CEBC74[8];
-extern u8 D_08CEBC7C[8];
+extern s32 D_08CEBC74[2][2];
+/* Interior symbol at D_08CEBC74[1]. */
+extern s32 D_08CEBC7C[2];
 extern s32 cmpCardPictureDirty;
 extern s32 cmpItemListCursor;
 extern s32 cmpItemTabWork[3];

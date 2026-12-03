@@ -1,22 +1,27 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "camp/cmpEquip.h"
 #include "camp/cmpSkill.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "movie/movPlayer.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
-#include "system/sysBoot.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) void menuDrawBattleCommandMark(s32 x, s32 y, s32 timer, f32 u, f32 v)
@@ -919,7 +924,282 @@ void cmpConfigDrawDialog(void)
     menuDialogDraw(19);
 }
 
+static inline s32 cmpConfigStepUp(s32 *setting, s32 count)
+{
+    s32 old = *setting;
+
+    *setting = old + 1;
+    if (*setting >= count) {
+        *setting = D_08CEBC40 == 0 ? 0 : old;
+    }
+    return old;
+}
+
+static inline s32 cmpConfigStepDown(s32 *setting, s32 limit)
+{
+    s32 old = *setting;
+
+    *setting = old - 1;
+    if (*setting >= 0) {
+        return old;
+    }
+    if (D_08CEBC40 != 0) {
+        *setting = old;
+        return old;
+    }
+    *setting = limit;
+    return old;
+}
+
+#ifdef NON_MATCHING
+/* two jump tables in a non-data unit, plus branch/reload scheduling (584 words differ; size 578 vs 607) */
+s32 cmpConfigUpdateInput(void)
+{
+    u8 oldInstall = cmpConfigWork[11];
+    s32 old, i, changed;
+    s32 oldSeVolume, seVolume;
+
+    if (sysPadCheckRepeat(0x40)) {
+        old = cmpConfigWork[0];
+        cmpConfigWork[0] = old + 1;
+        i = 0;
+        do {
+            D_08CEBC74[0][i] = 0;
+            D_08CEBC74[1][i] = 0;
+        } while (++i != 2);
+        if (cmpConfigWork[0] >= 11) {
+            if (D_08CEBC40 != 0) {
+                goto keepCursor;
+            }
+            cmpConfigWork[0] = 0;
+        }
+        goto compareCursor;
+    } else if (sysPadCheckRepeat(0x10)) {
+        old = cmpConfigWork[0];
+        cmpConfigWork[0] = old - 1;
+        i = 0;
+        do {
+            D_08CEBC74[0][i] = 0;
+            D_08CEBC74[1][i] = 0;
+        } while (++i != 2);
+        if (cmpConfigWork[0] < 0) {
+            if (D_08CEBC40 != 0) {
+keepCursor:
+                cmpConfigWork[0] = old;
+                D_08CEBC40 = 1;
+                goto unchanged;
+            }
+            cmpConfigWork[0] = 10;
+        }
+compareCursor:
+        D_08CEBC40 = 1;
+        if (old != cmpConfigWork[0]) {
+            goto changedOption;
+        }
+        goto unchanged;
+    } else if (sysPadCheckRepeat(0x20)) {
+        switch (cmpConfigWork[0]) {
+        case 0:
+            old = cmpConfigStepUp(&cmpConfigWork[1], 3);
+            goto updateMessage;
+        case 1:
+            old = cmpConfigStepUp(&cmpConfigWork[2], 2);
+            goto updateOption1;
+        case 2:
+            old = cmpConfigStepUp(&cmpConfigWork[3], 5);
+            goto updateBgm;
+        case 3:
+            old = cmpConfigStepUp(&cmpConfigWork[4], 5);
+            goto updateSe;
+        case 4:
+            old = cmpConfigStepUp(&cmpConfigWork[5], 5);
+            goto updateStream;
+        case 5:
+            old = cmpConfigStepUp(&cmpConfigWork[6], 2);
+            goto updateOption5;
+        case 6:
+            old = cmpConfigStepUp(&cmpConfigWork[7], 2);
+            goto updateOption6;
+        case 7:
+            old = cmpConfigStepUp(&cmpConfigWork[8], 2);
+            goto updateOption7;
+        case 8:
+            old = cmpConfigStepUp(&cmpConfigWork[9], 3);
+            goto updateConfigValue;
+        case 9:
+            old = cmpConfigStepUp(&cmpConfigWork[10], 3);
+            goto updateOption9;
+        case 10:
+            old = cmpConfigStepUp(&cmpConfigWork[11], 2);
+            goto updateInstall;
+        default:
+            goto unchanged;
+        }
+    } else if (sysPadCheckRepeat(0x80)) {
+        switch (cmpConfigWork[0]) {
+        case 0:
+            old = cmpConfigStepDown(&cmpConfigWork[1], 2);
+updateMessage:
+            changed = old != cmpConfigWork[1];
+            D_08CEBC40 = 1;
+            sysGameWork.mesMode = cmpConfigWork[1];
+            break;
+        case 1:
+            old = cmpConfigStepDown(&cmpConfigWork[2], 1);
+updateOption1:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[2]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 2:
+            old = cmpConfigStepDown(&cmpConfigWork[3], 4);
+updateBgm:
+            D_08CEBC40 = 1;
+            changed = old != cmpConfigWork[3];
+            cmpConfigUpdateInputSet(0);
+            break;
+        case 3:
+            old = cmpConfigStepDown(&cmpConfigWork[4], 4);
+updateSe:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[4]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 4:
+            old = cmpConfigStepDown(&cmpConfigWork[5], 4);
+updateStream:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[5]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 5:
+            old = cmpConfigStepDown(&cmpConfigWork[6], 1);
+updateOption5:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[6]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 6:
+            old = cmpConfigStepDown(&cmpConfigWork[7], 1);
+updateOption6:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[7]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 7:
+            old = cmpConfigStepDown(&cmpConfigWork[8], 1);
+updateOption7:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[8]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 8:
+            old = cmpConfigStepDown(&cmpConfigWork[9], 2);
+updateConfigValue:
+            changed = old != cmpConfigWork[9];
+            D_08CEBC40 = 1;
+            sysGameWork.configValue = cmpConfigWork[9];
+            break;
+        case 9:
+            old = cmpConfigStepDown(&cmpConfigWork[10], 2);
+updateOption9:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[10]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        case 10:
+            old = cmpConfigStepDown(&cmpConfigWork[11], 1);
+updateInstall:
+            D_08CEBC40 = 1;
+            if (old != cmpConfigWork[11]) {
+                goto changedOption;
+            }
+            goto unchanged;
+        default:
+            goto unchanged;
+        }
+    } else {
+        if (sysPadCheckHeld(0x10) || sysPadCheckHeld(0x40) ||
+            sysPadCheckHeld(0x80) || sysPadCheckHeld(0x20)) {
+            goto unchanged;
+        }
+        changed = 0;
+        D_08CEBC40 = 0;
+    }
+    goto updateVolumes;
+
+changedOption:
+    changed = 1;
+updateVolumes:
+    oldSeVolume = sysGameWork.seVolume;
+    seVolume = cmpConfigWork[4];
+    sysGameWork.bgmVolume = cmpConfigWork[3];
+    sysGameWork.seVolume = seVolume;
+    if (oldSeVolume == seVolume) {
+        goto updateStreamVolume;
+    }
+    goto applySeVolume;
+
+unchanged:
+    changed = 0;
+    oldSeVolume = sysGameWork.seVolume;
+    seVolume = cmpConfigWork[4];
+    sysGameWork.bgmVolume = cmpConfigWork[3];
+    sysGameWork.seVolume = seVolume;
+    if (oldSeVolume != seVolume) {
+applySeVolume:
+        sndApplySeVolume();
+    }
+updateStreamVolume:
+    sysGameWork.streamVolume = cmpConfigWork[5];
+
+    if (oldInstall != cmpConfigWork[11]) {
+        if (cmpConfigWork[11] == 0) {
+            s32 result = cpkReopenPack();
+            if (result != 0) {
+                u16 *message;
+                cmpConfigWork[11] = 1;
+                switch (result) {
+                case 1:
+                    message = cmpConfigMesInstallDataBroken;
+                    break;
+                case 2:
+                    message = cmpConfigMesNoMemoryStick;
+                    break;
+                case 3:
+                    message = D_08C1A48C;
+                    break;
+                default:
+                    return 0;
+                }
+                sysCallbackAdd(cmpConfigDrawDialog, 0);
+                menuDialogSetMessageOnly();
+                do {
+                    sysWaitFrame(0);
+                } while (menuDialogRunYesNo(message, &saveInstallYesNoItems, 1) == 0);
+                sysCallbackRemove(cmpConfigDrawDialog);
+                return 0;
+            }
+        } else {
+            cpkOpenPackProc();
+        }
+    }
+    if (changed) {
+        sndPlaySe(0, 2);
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(cmpConfigUpdateInput);
+#endif
+
 INCLUDE_ASM(cmpConfigDrawOptionBox);
 INCLUDE_ASM(cmpConfigDrawOptionBar);
 
