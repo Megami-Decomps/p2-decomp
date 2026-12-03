@@ -10,11 +10,14 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "camp/cmpEquip.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -23,9 +26,9 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
@@ -1552,16 +1555,210 @@ void btlClearCmdMenuPersonaWork(void)
     btlCmdMenuPersonaWork = 0;
 }
 
-INCLUDE_ASM(btlOrderMenuDraw);
-
-s32 func_088F66B4(saveKind_t kind)
+#ifdef NON_MATCHING
+/* regalloc/scheduling, shared cursor-draw suffix, and literal relocations (656 words differ) */
+u32 btlOrderMenuDraw(menuWin_t *win, s32 interactive)
 {
-    return btlOrderMenuDraw(kind, 0);
+    u32 member;
+    s32 fusionOffsets[6] = { 77, 69, 77, 86, 94, 103 };
+    frmCmdArgs_t cmdArgs;
+    s32 cursor = btlOrderMenuGetCursor(0);
+    s32 swap = btlOrderMenuGetSwapSel();
+    s32 x = btlOrderMenuCurMove->value;
+    s32 y = btlOrderMenuCurMove->valueB;
+    s32 opacity = (x * 100 + 43200) / 437;
+    u32 panel = (u32)(opacity * 230 / 100) << 24;
+    u32 header = panel | 0x3C38D7;
+    u32 alpha, frame, white, grid, fusionAlpha, firstFusion, secondFusion, portraitBg;
+    s16 bodyX, bodyY, divider, lineStart;
+    u16 lineY;
+    s32 headerY = y + 2;
+    s32 i, orderX, rowBase, labelX;
+    s8 *order;
+
+    menuDrawRect(33, x, y, 432, 18, header, header, header, header);
+    alpha = (u32)(opacity * 255 / 100) << 24;
+    frame = alpha | 0x1E1AB9;
+    menuDrawFrame(32, x, y, 431, 17, frame);
+    white = alpha | 0xFFFFFF;
+    {
+        f32 spriteY = headerY;
+        drawCmdCreateSprite(118, 31, white, 120.0f, 32.0f, 32.0f, 16.0f, x + 39, spriteY);
+        drawCmdCreateSprite(118, 31, white, 32.0f, 48.0f, 32.0f, 16.0f, x + 165, spriteY);
+        drawCmdCreateSprite(118, 31, white, 64.0f, 48.0f, 72.0f, 16.0f, x + 313, spriteY);
+    }
+    if (interactive) {
+        s16 footerX = btlOrderMenuCurMove->value;
+        s16 footerY = btlOrderMenuCurMove->valueB + 110;
+        menuDrawRect(32, footerX, footerY, 432, 18, panel, panel, panel, panel);
+        menuDrawFrame(32, footerX, footerY, 431, 17, frame);
+    }
+    bodyX = btlOrderMenuCurMove->value;
+    bodyY = btlOrderMenuCurMove->valueB + 19;
+    menuDrawRect(33, bodyX, bodyY, 432, 90, panel, panel, panel, panel);
+    menuDrawFrame(32, bodyX, bodyY, 431, 89, frame);
+    divider = bodyX + 265;
+    menuDrawLine(32, divider, bodyY, divider, bodyY + 90, frame, frame);
+    grid = alpha | 0x090838;
+    lineStart = bodyX + 1;
+    lineY = bodyY + 19;
+    i = 0;
+    do {
+        menuDrawLine(32, lineStart, lineY, divider, lineY, grid, grid);
+        i++;
+        lineY += 17;
+    } while (i != 4);
+
+    orderX = btlOrderMenuCurMove->value;
+    rowBase = btlOrderMenuCurMove->valueB - 46;
+    fusionAlpha = (u32)(opacity * 77 / 100) << 24;
+    firstFusion = fusionAlpha | 0xFFFF0D;
+    secondFusion = fusionAlpha | 0x2A93FA;
+    order = btlCmdMenuWork.order;
+    portraitBg = alpha | 0x101160;
+    labelX = orderX - 5;
+    for (i = 0; i != 5; i++, order++) {
+        btlCmdMenuPersonaWorkRecs_t *rec;
+        s32 shown, j;
+        s8 unitIndex;
+        u8 index;
+        frmUnit_t *unit;
+        char *name, *cmdName;
+        s32 allowed, group, swapped, rowY;
+        s16 labelLeft, rowTop, textY;
+        u32 color;
+        u8 cmd;
+
+        rec = btlCmdMenuPersonaWork->recs;
+        for (shown = 0, j = 0; j != 11; j++, rec++) {
+            if (rec->ptr != NULL && (rec->ptr->partySlotParamFlags & 0x1E) == 2) {
+                if (i == shown) {
+                    btlCmdMenuPersonaWork->recs[j].bufC = 0;
+                    break;
+                }
+                shown++;
+            }
+        }
+        unitIndex = *order;
+        if (unitIndex == -1)
+            continue;
+        index = unitIndex;
+        unit = &frmUnitWork->unit[index];
+        name = btlGetUnitName(btlPartyRec[(s8)unit->index].gameRec.id);
+        cmdArgs.unit = unitIndex;
+        cmdArgs.mode = 0;
+        cmdArgs.skillTargetSide = 0;
+        allowed = frmCheckUnitCmdAllowed(&cmdArgs);
+        group = btlFusionFindGroup(&member, unit->unit);
+        swapped = swap == i;
+        if ((cursor == i || swapped) && interactive) {
+            rowY = rowBase + 68;
+            color = alpha | 0x27E072;
+            btlDrawSpriteEntry(i, 23, orderX + 3, rowY, color);
+            if (swapped) {
+                rec = btlCmdMenuPersonaWork->recs;
+                for (shown = 0, j = 0; j != 11; j++, rec++) {
+                    if (rec->ptr != NULL && (rec->ptr->partySlotParamFlags & 0x1E) == 2) {
+                        if (shown == i) {
+                            btlCmdMenuPersonaWork->recs[j].bufC = 1;
+                            break;
+                        }
+                        shown++;
+                    }
+                }
+            }
+            rowTop = rowBase;
+            textY = rowTop + 68;
+            labelLeft = labelX;
+        } else {
+            labelLeft = labelX;
+            rowTop = rowBase;
+            textY = rowTop + 68;
+            rowY = rowBase + 68;
+            menuDrawRect(24, labelLeft + 8, textY, 16, 16, portraitBg, portraitBg, portraitBg, portraitBg);
+            btlDrawSpriteEntry(i, 23, orderX + 3, rowY, alpha | 0x4548A0);
+            color = white;
+            if (!allowed)
+                color = alpha | 0x4B4B4B;
+        }
+        fontDrawStr(name, labelLeft + 28, textY, 14, 14, 23, color, -1, 5);
+        if (!interactive) {
+            if (btlCmdMenuFormationUpdateValueB) {
+                group = -1;
+                cmd = 0;
+            } else {
+                cmd = frmUnitWork->unit[index].cmd;
+            }
+        } else {
+            cmd = frmUnitWork->unit[index].cmd;
+        }
+        if (!allowed) {
+            cmdName = btlGetMemberListName(btlGetUnitRec(frmUnitWork->unit[index].index)->gameRec.cmdMaskTableIndex + 19);
+        } else if (!interactive && btlCmdMenuFormationUpdateValueB == 1) {
+            cmdName = btlGetMemberListName(9);
+        } else {
+            cmdName = btlGetUnitCmdName(frmUnitWork->unit[index].unit);
+        }
+        fontDrawEventStr((u16 *)cmdName, orderX + 121, rowY, 14, 14, 29, color, 0x1101, 10);
+        if (allowed) {
+            if (cmd == 1)
+                drawSkillIcon(frmUnitWork->unit[index].skillId, 29, orderX + 101, rowY, color);
+            else if (cmd == 0)
+                btlDrawLabelFrame(btlOrderMenuCharIconTable[btlPartyRec[(s8)unit->index].gameRec.id - 1], orderX + 101, rowY, 29, color);
+            else if (cmd == 2)
+                btlDrawItemIcon(frmUnitWork->unit[index].skillId, 29, orderX + 101, rowY, color);
+            else if (cmd == 3)
+                btlDrawLabelFrame(45, orderX + 101, rowY, 29, color);
+        }
+        if (group < 0) {
+            fontDrawStr(btlCmdMenuStrTable, labelLeft + 293, textY, 14, 14, 23, white, -1, 10);
+            rowBase += 17;
+            continue;
+        }
+        if (member != 0) {
+            rowBase += 17;
+        } else {
+            btlFusionGroup_t *fusion = &sysGameWork.fusion.group[group];
+            s32 offset = fusionOffsets[fusion->count];
+            u32 fusionColor;
+            drawSkillIcon(fusion->skillId, 23, orderX + 268, rowBase + offset - 1, white);
+            fontDrawStr(datGetName(14, fusion->skillId), labelLeft + 293, rowTop + offset - 1, 14, 14, 23, white, -1, 12);
+            fusionColor = group == 0 ? firstFusion : secondFusion;
+            menuDrawRect(33, labelLeft + 271, textY, 165, fusion->count * 17 - 1, fusionColor, fusionColor, fusionColor, fusionColor);
+            rowBase += 17;
+        }
+    }
+    if (interactive) {
+        s16 footerX = btlOrderMenuCurMove->value + 167;
+        s16 footerY = btlOrderMenuCurMove->valueB + 111;
+        s32 memberSelected = cursor < 5;
+        if (memberSelected)
+            fontDrawStr(btlOrderMenuDrawBufB, footerX, footerY, 14, 14, 29, white, -1, 7);
+        else
+            fontDrawStr(btlOrderMenuDrawBufB, footerX, footerY, 14, 14, 29, alpha | 0x27E072, -1, 7);
+        if (memberSelected) {
+            menuDrawPanelBg(32, btlOrderMenuCurMove->value + 3, btlOrderMenuCurMove->valueB + cursor * 17 + 22,
+                            260, 16, win->list.pressAnim, 2);
+            return menuUpdateCursorBlink(&win->list.pressAnim);
+        }
+        menuDrawPanelBg(31, btlOrderMenuCurMove->value + 1, btlOrderMenuCurMove->valueB + 111,
+                        430, 16, win->list.pressAnim, 2);
+        return menuUpdateCursorBlink(&win->list.pressAnim);
+    }
+    return 5;
+}
+#else
+INCLUDE_ASM(btlOrderMenuDraw);
+#endif
+
+s32 func_088F66B4(menuWin_t *win)
+{
+    return btlOrderMenuDraw(win, 0);
 }
 
-s32 func_088F66BC(drawCmd_t *a1)
+s32 func_088F66BC(menuWin_t *win)
 {
-    return btlOrderMenuDraw(a1, 1);
+    return btlOrderMenuDraw(win, 1);
 }
 
 INCLUDE_ASM(btlOrderMenuBuildList);

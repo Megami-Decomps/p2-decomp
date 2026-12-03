@@ -3791,7 +3791,7 @@ typedef struct btlCmdMenuPersonaWorkRecs_tag {  /* btlCmdMenuPersonaWork_t.recs 
     s32 valueD;
     u8 valueDUnused[0x8];
     btlFusionDrawCondWork_t *ptr;
-    btlCmdMenuPersonaClearRecsBuf_t *bufC;
+    s32 bufC;  /* Order-menu swap highlight flag. */
 } btlCmdMenuPersonaWorkRecs_t;  /* 0x40 */
 
 typedef struct btlCmdMenuPersonaWork_tag {  /* IS ptr 8e66c84 / 8ef90a8 */
