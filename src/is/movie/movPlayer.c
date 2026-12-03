@@ -3,7 +3,6 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
-#include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "facility/fclPersona.h"
@@ -13,6 +12,7 @@
 #include "lib/libc/libc.h"
 #include "lib/sceDisplay/sceDisplay.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
+#include "lib/sceGzip/sceGzip.h"
 #include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -26,6 +26,82 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void saveLoadSnapshot(s32 kind)
+{
+    if ((u32)(kind - SAVE_KIND_QM) >= 3) {
+        saveGameData.playTime = sysPlayTime;
+        saveGameData.gameWork = sysGameWork;
+        saveGameData.magic = SAVE_DATA_MAGIC;
+    }
+    if (saveKind == SAVE_KIND_GAME)
+        saveGameDataPrev = saveGameData;
+}
+static inline __attribute__((always_inline)) void saveLoadInitProc(saveProc_t *proc)
+{
+    saveProcFunc *slot;
+
+    proc->set = saveProcSet;
+    proc->get = saveProcGet;
+    proc->clear = saveProcClear;
+    proc->setMain = saveProcSetMain;
+    for (slot = proc->slot; slot != &proc->slot[2]; slot++)
+        *slot = NULL;
+}
+static inline __attribute__((always_inline)) void saveLoadInitList(void)
+{
+    saveIcon0Buf = saveIcon0File;
+    saveIcon0Size = saveIcon0FileSize;
+    saveIcon1Buf = saveIcon1File;
+    saveIcon1Size = saveIcon1FileSize;
+    savePic1Buf = savePic1File;
+    savePic1Size = savePic1FileSize[0];
+    saveUtilitySavedataWork.loadOk = 0;
+    saveLoadInitProc(&saveUtilitySavedataWork.saveProcC);
+    saveLoadInitProc(&saveUtilitySavedataWork.saveProcB);
+    saveLoadInitProc(&saveUtilitySavedataWork.saveProc);
+    saveInitListLoad();
+}
+static inline __attribute__((always_inline)) void saveLoadRestoreGame(void)
+{
+    sysPlayTime = saveGameData.playTime;
+    sysClockReset();
+    sysGameWork = saveGameData.gameWork;
+}
+static inline __attribute__((always_inline)) u32 saveLoadMagic(saveKind_t kind)
+{
+    if ((u32)(kind - SAVE_KIND_QM) < 3)
+        return saveGetMagic(kind);
+    if (kind == SAVE_KIND_SYSI)
+        return saveSysData.magic;
+    return saveGameData.magic;
+}
+static inline __attribute__((always_inline)) void saveLoadRestoreBackup(void)
+{
+    if (saveKind == SAVE_KIND_GAME) {
+        saveGameData = saveGameDataPrev;
+    } else {
+        void *data;
+        size_t size;
+
+        if ((u32)(saveKind - SAVE_KIND_QM) < 3)
+            data = saveGetDataWork(saveKind);
+        else if (saveKind == SAVE_KIND_SYSI)
+            data = &saveSysData;
+        else
+            data = &saveGameData;
+        if ((u32)(saveKind - SAVE_KIND_QF) < 2 ||
+            (saveKind != SAVE_KIND_SYSI && (u32)(saveKind - SAVE_KIND_QM) < 3)) {
+            size = saveGetBlockSize(saveKind);
+        } else {
+            size = saveKind == SAVE_KIND_SYSI ? sizeof(saveSysData) : sizeof(saveGameData);
+        }
+        memset(data, 0, size);
+    }
+    saveApplyLoadData();
+    if ((u32)(saveKind - SAVE_KIND_QM) >= 3)
+        saveLoadRestoreGame();
+}
 
 static inline __attribute__((always_inline)) s32 saveDetailPutGlyph(s32 pos, u16 glyph)
 {
@@ -2133,7 +2209,151 @@ s32 saveStartListSave(void *buf, SceSize size)
 INCLUDE_ASM(saveInitSizes);
 INCLUDE_ASM(saveInitAutoDelete);
 INCLUDE_ASM(saveInitListLoad);
+
+#ifdef NON_MATCHING
+/* 694 words differ: branch layout and register scheduling, duplicated memset tails, jump table belongs to the asm data unit (754 of 747 words) */
+s32 saveLoadMain(saveKind_t kind)
+{
+    s32 fade;
+
+    saveKind = kind;
+    switch (saveMainState[0]) {
+    case 0:
+    default: {
+        s32 icon;
+        u32 *pack;
+
+        saveWriteFlag[0] = 0;
+        saveLoadFade = 0xff;
+        saveLoadValid[0] = 0;
+        sceGzipDecompress(sysFrameTexBuf, 0x83b00, saveGzipData, NULL);
+        pack = (u32 *)sysFrameTexBuf;
+        savePackData = pack;
+        if (saveKind == SAVE_KIND_QM || saveKind == SAVE_KIND_QF)
+            icon = 2;
+        else if (saveKind == SAVE_KIND_FD)
+            icon = 3;
+        else
+            icon = saveKind != SAVE_KIND_SYSI;
+        packGetEntry(pack, icon, &saveIcon0File, &saveIcon0FileSize);
+        saveIcon1FileSize = 0;
+        packGetEntry(savePackData, 4, &savePic1File, savePic1FileSize);
+        drawLoadPictureFile(savePackData, 1, (u32)(saveKind - SAVE_KIND_QF) < 2 ? 7 : 5);
+        saveLoadTimer = 30;
+        saveMainState[0] = 1;
+        saveLoadSnapshot(saveKind);
+        saveLoadInitList();
+        fade = saveLoadFade;
+        saveUpdateStatus = 0;
+        break;
+    }
+    case 1:
+        if (--saveLoadTimer == -1) {
+            saveLoadFade = 0;
+            saveMainState[0] = 2;
+            fade = saveLoadFade;
+            saveLoadAlpha = 0;
+        } else {
+            fade = saveLoadFade;
+        }
+        break;
+    case 2:
+        if (saveLoadAlpha >= 0xff) {
+            saveUtilityState = 1;
+            fade = saveLoadFade;
+            saveMainState[0] = 3;
+        } else {
+            fade = saveLoadFade;
+        }
+        break;
+    case 3:
+        if (saveUpdateResult == 0) {
+            fade = saveLoadFade;
+            break;
+        }
+        if (saveUtilitySavedataWork.loadOk != 0) {
+            if (saveLoadMagic(kind) == SAVE_DATA_MAGIC)
+                goto applyData;
+            saveLoadRestoreBackup();
+        } else {
+            if (saveUtilitySavedataWork.params.base.result == 2) {
+                if (saveUtilitySavedataWork.params.abortStatus == 0) {
+                    if (saveLoadMagic(kind) == SAVE_DATA_MAGIC)
+                        goto applyData;
+                }
+            }
+            saveLoadRestoreBackup();
+        }
+        sceKernelDelayThreadCB(200000);
+        saveLoadAlpha = 0xff;
+        fade = 1;
+        saveLoadFade = 1;
+        saveMainState[0] = 4;
+        break;
+
+applyData:
+        saveApplyLoadData();
+        saveLoadValid[0] = 1;
+        saveLoadFade = 1;
+        saveUpdateStatus = 0;
+        fade = saveLoadFade;
+        saveLoadAlpha = 0xff;
+        saveUtilityState = 0;
+        saveMainState[0] = 4;
+        break;
+    case 4:
+        if (saveLoadAlpha <= 0) {
+            s32 result;
+
+            if ((u32)(kind - SAVE_KIND_QM) >= 3)
+                saveLoadRestoreGame();
+            drawFreePicture(1);
+            result = (saveLoadValid[0] ^ 1) ? 2 : 1;
+            saveMainState[0] = 0;
+            saveUtilityState = 0;
+            saveUpdateStatus = 0;
+            return result;
+        }
+        fade = saveLoadFade;
+        break;
+    case 5:
+        if (saveConfirmResult == 1) {
+            saveLoadAlpha = 0xff;
+            fade = saveConfirmResult;
+            saveLoadFade = fade;
+            saveMainState[0] = 4;
+        } else if (saveConfirmResult == 2) {
+            fade = saveLoadFade;
+            saveMainState[0] = 6;
+        } else {
+            fade = saveLoadFade;
+        }
+        break;
+    case 6:
+        saveLoadSnapshot(kind);
+        saveLoadInitList();
+        saveUtilityState = 1;
+        fade = saveLoadFade;
+        saveMainState[0] = 3;
+        break;
+    }
+
+    if (fade == 0) {
+        saveLoadAlpha += 10;
+        if (saveLoadAlpha >= 0xff)
+            saveLoadAlpha = 0xff;
+    } else if (fade == 1) {
+        s32 alpha = saveLoadAlpha - 10;
+        saveLoadAlpha = alpha > 0 ? alpha : 0;
+    }
+    if (saveMainState[0] != 0)
+        drawCmdCreateSpriteRec(&saveFadeRect, ((u32)(u8)saveLoadAlpha << 24) | 0xffffff, 0.0f, 0.0f);
+    return 0;
+}
+#else
 INCLUDE_ASM(saveLoadMain);
+#endif
+
 INCLUDE_ASM(saveProcListLoadRetry);
 INCLUDE_ASM(saveAutoDeleteMain);
 INCLUDE_ASM(saveDeleteSuspendWait);
