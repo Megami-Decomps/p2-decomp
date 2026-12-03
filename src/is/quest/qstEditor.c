@@ -13,6 +13,7 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldChara.h"
 #include "field/fldPictureSprite.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -1161,7 +1162,245 @@ INCLUDE_ASM(qstDrawPictureOnMap);
 #endif
 
 INCLUDE_ASM(qstDrawChosenImage);
+
+#ifdef NON_MATCHING
+/* register scheduling, branch layout and sprite pointer literal (553 words differ; 650 vs 646) */
+void qstDrawMapObjects(void)
+{
+    s32 x, z, otz;
+    struct {
+        SVECTOR pos;
+        s16 screen[2];
+    } projection;
+    qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+    s32 mode = fldGetTriggerWork();
+    s32 depth;
+    s32 room;
+    s32 dir;
+    s32 i, picked, selected, clipped;
+    s32 *picId, *tex, *data, *buf;
+    qstPlace_t *place;
+    const qstDirSprite_t *sprite;
+
+    if (qstMapPickMode == 0x12)
+        phase = &work1411E8Ptr->editRec;
+
+    /* Draw the phase marker at its floor cell or its room coordinates. */
+    room = phase->buf[0].roomId;
+    projection.pos.vy = 0;
+    if (room & 0x8000) {
+        s32 floor = room & 0xFF;
+        if (((room >> 8) & 0x7F) == fldLocation.map) {
+            if (floor == fldLocation.floor) {
+                projection.pos.vx = phase->buf[0].x * 256 - 128;
+                projection.pos.vz = 128 - phase->buf[0].z * 256;
+                gte_ldv0(&projection.pos);
+                gteRtpsGum();
+                gte_stszotz(&otz);
+                depth = (otz - 56) / 4 + 256;
+                if (gteFlag == 0)
+                    goto drawMarker;
+            }
+        }
+    } else if (fldGetMapId() == phase->buf[0].roomId) {
+        gteRtpsMapClip((f32)phase->buf[0].x, 0.0f, (f32)phase->buf[0].z);
+        gte_stszotz(&otz);
+        depth = otz + 254;
+    drawMarker:
+        gte_stsxy(projection.screen);
+        cmbCreateMapEffect(projection.screen[0], projection.screen[1], phase->buf[1].dir, depth - 1);
+    }
+
+    if ((u32)(phase->buf[2].dir - 2) < 3) {
+        room = phase->buf[2].roomId;
+        dir = phase->buf[3].dir;
+        if (mode == 1) {
+            if ((room & 0x8000) && ((room >> 8) & 0x7F) == fldLocation.map) {
+                if ((room & 0xFF) == fldLocation.floor) {
+                    projection.pos.vz = phase->buf[3].x;
+                    projection.pos.vx = phase->buf[3].triggerX;
+                    projection.pos.vy = 0;
+                    gte_ldv0(&projection.pos);
+                    gteRtpsGum();
+                    dir = (dir - fldLocation.dir) & 7;
+                    gte_stszotz(&otz);
+                    depth = (otz - 56) / 4 + 256;
+                    if (gteFlag == 0)
+                        goto drawTrigger;
+                }
+            }
+        } else if (mode == 2) {
+            if (!(room & 0x8000) && room == fldGetMapId()) {
+                gteRtpsMapClip((f32)phase->buf[3].triggerX, 0.0f, (f32)phase->buf[3].x);
+                gte_stszotz(&otz);
+                depth = otz + 254;
+                dir = (dir - fldGetCameraView()) & 7;
+            drawTrigger:
+                gte_stsxy(projection.screen);
+                if (phase->buf[2].dir == 4) {
+                    cmbCreateMapEffect(projection.screen[0], projection.screen[1], dir, depth - 1);
+                } else if (qstMapImageIds[0] != 0) {
+                    sprite = &qstDirSprites[dir];
+                    fldCreateCharaObjSetFieldSet(&qstPictureSprite, sprite->frame, 1, 1, 0);
+                    fldCreateCharaObjGetFieldSet(&qstPictureSprite, qstMapImageTex[0], qstMapImageData[0], qstMapImageBuf[0]);
+                    qstPictureSprite.x = projection.screen[0];
+                    qstPictureSprite.y = projection.screen[1];
+                    qstDrawPictureOnMap(qstMapImageIds[0], phase->buf[3].triggerX, phase->buf[3].x,
+                                        &qstPictureSprite, depth - 1, sprite->flip);
+                }
+            }
+        }
+    }
+
+    /* Image slots 8 through 23 are the editable area markers. */
+    if (phase->buf[2].dir == 1 || phase->buf[2].dir == 4) {
+        if (mode == 2 && fldGetMapId() == phase->buf[2].roomId) {
+            s32 *picId = &qstMapImageIds[8];
+            s32 *tex = &qstMapImageTex[8];
+            s32 *data = &qstMapImageData[8];
+            s32 *buf = &qstMapImageBuf[8];
+            qstPictureStartSelect_t *area = phase->bufB;
+            s32 count = 0;
+            s32 picked = 0;
+            s32 selected;
+            s32 i;
+            for (i = 0; i != 16; i++, area++, picId++, tex++, data++, buf++) {
+                if (area->used == 0)
+                    continue;
+                x = area->x;
+                z = area->z;
+                dir = (u16)area->dir;
+                if (qstMapPickMode == 0x12 && qstGetSceneItemIdIndex() != -1 && qstGetSceneItemIdIndex() == i) {
+                    mapGetCursorPos(&x, &z);
+                    mapSetCursorState(2);
+                    picked = 1;
+                    selected = 1;
+                } else {
+                    selected = 0;
+                }
+                count++;
+                gteRtpsMapClip((f32)x, 0.0f, (f32)z);
+                gte_stsxy(projection.screen);
+                gte_stszotz(&otz);
+                depth = otz;
+                dir = (dir - fldGetCameraView()) & 7;
+                if (*picId != 0) {
+                    fldCreateCharaObjSetFieldSet(&qstPictureSprite, qstDirSprites[dir].frame, 1, 1, 0);
+                    fldCreateCharaObjGetFieldSet(&qstPictureSprite, *tex, *data, *buf);
+                    if (qstMapPickMode == 0x12 && qstFindAreaAtPos() == i && !picked) {
+                        mapSetCursorState(0);
+                        depth = 251;
+                    } else {
+                        depth = selected ? 251 : depth + 253;
+                    }
+                    qstPictureSprite.x = projection.screen[0];
+                    qstPictureSprite.y = projection.screen[1];
+                    qstDrawPictureOnMap(*picId, area->x, area->z, &qstPictureSprite, depth, qstDirSprites[dir].flip);
+                }
+            }
+            if (qstMapPickMode == 0x12)
+                qstDrawInfoPanel(count);
+        }
+    }
+
+    if ((u32)(mode - 1) >= 2) {
+        qstDrawPlaceMarks();
+        return;
+    }
+    /* Draw each placed picture belonging to the displayed floor or room. */
+    picId = &qstMapImageIds[24];
+    tex = &qstMapImageTex[24];
+    data = &qstMapImageData[24];
+    buf = &qstMapImageBuf[24];
+    place = phase->place;
+    picked = 0;
+    for (i = 0; i != 32; i++, place++, picId++, tex++, data++, buf++) {
+        if (place->used == 0)
+            continue;
+        x = place->x;
+        z = place->z;
+        dir = place->dir;
+        if (mode == 1) {
+            room = (u16)place->room;
+            if ((s16)room >= 0 || ((room >> 8) & 0x7F) != fldLocation.map || (room & 0xFF) != fldLocation.floor)
+                continue;
+            if (qstMapPickMode == 0x13 && qstGetPlacePicked() != -1 && qstGetPlacePicked() == i) {
+                qstGetDebugWarpPos(&x, &z);
+                fldSetCursorDrawMode(2);
+                picked = 1;
+                selected = 1;
+            } else {
+                selected = 0;
+            }
+            projection.pos.vz = z;
+            projection.pos.vx = x;
+            projection.pos.vy = 0;
+            gte_ldv0(&projection.pos);
+            gteRtpsGum();
+            dir = (dir - fldLocation.dir) & 7;
+            gte_stszotz(&otz);
+            depth = (otz - 56) / 4 + 256;
+            clipped = gteFlag != 0;
+        } else {
+            if (place->room < 0 || fldGetMapId() != (u16)place->room)
+                continue;
+            if (qstMapPickMode == 0x13 && qstGetPlacePicked() != -1 && qstGetPlacePicked() == i) {
+                mapGetCursorPos(&x, &z);
+                mapSetCursorState(2);
+                picked = 1;
+                selected = 1;
+            } else {
+                selected = 0;
+            }
+            clipped = 0;
+            gteRtpsMapClip((f32)x, 0.0f, (f32)z);
+            gte_stszotz(&otz);
+            depth = otz + 254;
+            dir = (dir - fldGetCameraView()) & 7;
+        }
+        gte_stsxy(projection.screen);
+        if (*picId == 0x198 || *picId == 0x199 || *picId == 0x19A || *picId == 0x19B)
+            dir = 0;
+        if (*picId == 0)
+            continue;
+
+        fldCreateCharaObjSetFieldSet(&qstPictureSprite, qstDirSprites[dir].frame, 1, 1, 0);
+        fldCreateCharaObjGetFieldSet(&qstPictureSprite, *tex, *data, *buf);
+        if (qstMapPickMode == 0x13 || qstMapPickMode == 0xB) {
+            if (mode == 2) {
+                if (qstFindPlaceInRoom() == i && !picked) {
+                    mapSetCursorState(0);
+                    goto highlight;
+                }
+            } else if (qstFindPlaceAtCursor() == i && !picked) {
+                fldSetCursorDrawMode(0);
+                goto highlight;
+            }
+        }
+        if (selected || place->highlight != 0) {
+        highlight:
+            depth = 252;
+        }
+        qstPictureSprite.x = projection.screen[0];
+        qstPictureSprite.y = projection.screen[1];
+        if (!clipped)
+            qstDrawPictureOnMap(*picId, place->x, place->z, &qstPictureSprite, depth - 1, qstDirSprites[dir].flip);
+        if (place->highlight != 0) {
+            qstPictureSprite.x = 240;
+            qstPictureSprite.y = 136;
+            qstDrawPictureOnMap(*picId, 0x8000, 0x8000, &qstPictureSprite, 252, qstDirSprites[dir].flip);
+            place->highlight = 0;
+            if (mode == 2)
+                mapSetCursorState(2);
+            else
+                fldSetCursorDrawMode(2);
+        }
+    }
+}
+#else
 INCLUDE_ASM(qstDrawMapObjects);
+#endif
+
 INCLUDE_ASM(qstPictureInit);
 INCLUDE_ASM(qstExtraPictureLoadCallback);
 INCLUDE_ASM(qstFreeMapImages);

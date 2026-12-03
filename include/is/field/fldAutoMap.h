@@ -50,7 +50,7 @@ void qstSetPosSet(s32 a1, s32 a2, s32 a3, s32 a4);
 void fldGetMapGridSize(u32 *a1, u32 *a2);
 void fldGetMapRoom(s32 *map, s32 *room);
 s32 fldGetMapId(void);
-s32 fldGetCameraView(s32 a1);
+s32 fldGetCameraView(void);
 s32 fldGetTriggerWork();
 void fldSetFloor(u8 floor);
 void qstPictureLoadRoom(u32 a1, u16 a2, s16 a3, s32 a4);

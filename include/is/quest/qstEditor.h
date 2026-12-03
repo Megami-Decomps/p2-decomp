@@ -226,7 +226,7 @@ s32 qstFindPicture(s32 pictureId, s32 *category, s32 *index);
 s32 qstPictureDraw(void);
 void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 depth, s32 spriteArg);
 drawCmd_t *qstDrawChosenImage(s32 a1, s32 a2, s32 a3, s32 a4, u32 a5, u32 a6);
-s32 qstDrawMapObjects(void);
+void qstDrawMapObjects(void);
 s32 qstPictureInit(void);
 s32 qstExtraPictureLoadCallback(qstExtraPictureLoadCallbackWork_t *a1);
 s32 *qstFreeMapImages(void);

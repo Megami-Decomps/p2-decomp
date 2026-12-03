@@ -100,7 +100,7 @@ void fldSetPictureState(s32 a1);
 void fldCreateCharaObjSetField6(fldCreateCharaObjSetField6Work_t *a1, char a2);
 void fldCreateCharaObjSetField7(fldCreateCharaObjSetField7Work_t *a1, char a2);
 void fldCreateCharaObjSetField8(fldCreateCharaObjSetField8Work_t *a1, char a2);
-void fldCreateCharaObjSetFieldSet(sysFlushWork_t *work, s16 id, s8 hold, s8 valueB, s8 stop);
+void fldCreateCharaObjSetFieldSet(sysFlushWork_t *work, u16 id, s8 hold, s8 valueB, s8 stop);
 void fldCreateCharaObjGetFieldSet(sysFlushWork_t *, s32, s32, s32);
 s32 fldCreateCharaObjGetField8(fldCreateCharaObjGetField8Work_t *a1);
 s32 fldCreateCharaObjGetField9(fldCreateCharaObjGetField9Work_t *a1);
