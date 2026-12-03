@@ -887,7 +887,7 @@ INCLUDE_DATA(lit_F32_08c117c8);
 INCLUDE_DATA(lit_F40_08c117cc);
 
 #ifdef NON_MATCHING
-/* 3149 real positional diffs: missing f27 save; PS ORG pen registers and remaining draw block layout */
+/* 3149 real positional diffs: missing f27 save, render layout and movement scratch slots */
 void dbgEventBgUpdate(void)
 {
     s32 state = dbgEventBgUpdateValueB;
@@ -924,10 +924,10 @@ void dbgEventBgUpdate(void)
             dbgClipWork[1] = 0;
             dbgClipWork[2] = 0;
             sysFlushStart();
-            if (dbgEventBgLoaded) {
-                mapLoadBgPack(dbgMenuActive.fileIndex);
-            } else {
+            if (dbgEventBgLoaded == 0) {
                 mapLoadRoom(dbgMenuActive.fileIndex);
+            } else {
+                mapLoadBgPack(dbgMenuActive.fileIndex);
             }
             sysFlushPendingFrames();
             mapInitDraw();
@@ -1015,12 +1015,17 @@ void dbgEventBgUpdate(void)
         }
         rotY = dbgCameraMode.fldCameraRotY;
         dbgRotVecY(movement, rotated, rotY);
-        movement[0] *= speed;
+        movement[0] *= (u32)speed;
         movement[2] *= speed;
         dbgRotVecY(movement, rotated, rotY);
         if (movement[0] || movement[2]) {
-            dbgClipWork[2] += rotated[2];
-            dbgClipWork[0] += rotated[0];
+            u16 x = dbgClipWork[0];
+            u16 z = dbgClipWork[2];
+
+            x += rotated[0];
+            z += rotated[2];
+            dbgClipWork[2] = z;
+            dbgClipWork[0] = x;
         }
         if (dbgEventBgInfoToggle) {
             mapAreaData_t *areas;
