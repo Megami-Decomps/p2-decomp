@@ -406,9 +406,14 @@ typedef struct btlResultStatLayout_tag {
 } btlResultStatLayout_t;
 
 extern const btlResultStatLayout_t btlResultStatWinLayout;
-extern u8 btlSkillListLayout_0[64];
-extern u8 btlSkillListLayout_1[64];
-extern u8 btlSkillListLayout_2[240];
+typedef struct btlSkillListPos_tag {
+    s32 x;
+    s32 y;
+} btlSkillListPos_t;
+
+extern const btlSkillListPos_t btlSkillListLayout_0[8];
+extern const btlSkillListPos_t btlSkillListLayout_1[8];
+extern const btlResultStatSprite_t btlSkillListLayout_2[12];
 extern s32 btlCmdMenuSkillTable[15];
 extern f32 btlDrawSprObjScaledValueC;
 extern f32 D_08C12938;

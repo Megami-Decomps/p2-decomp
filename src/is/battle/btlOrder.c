@@ -32,8 +32,12 @@
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline void btlDrawSkillListSprite(const btlResultStatSprite_t *sprite, u32 layer, u32 color, f32 x, f32 y)
+{
+    drawCmdCreateSprite(sprite->pic, layer, color, sprite->u, sprite->v, sprite->width, sprite->height, x, y);
+}
 
 static inline s32 btlResultStatWinCap(s32 value)
 {
@@ -1781,7 +1785,143 @@ INCLUDE_ASM(cmpOrderUpdateRun);
 INCLUDE_ASM(btlOrderMenuIntroStart);
 INCLUDE_ASM(btlOrderMenuInitWork);
 INCLUDE_ASM(btlCmdMenuRestoreSkillCursor);
+
+#ifdef NON_MATCHING
+/* register allocation, loop layout and scheduling (574 words differ; 633/640 words) */
+s32 btlCmdMenuSkillDrawList(menuWin_t *win)
+{
+    u8 usable[8];
+    btlSkillListPos_t right[8];
+    btlSkillListPos_t left[8];
+    btlResultStatSprite_t sprite[12];
+    btlPartyRec_t *unit;
+    s32 slide = (s16)(btlWork->itemX >> 16);
+    s32 dstY = (s16)(btlWork->itemDstY >> 16);
+    s32 dstX = (s16)(btlWork->itemDstX >> 16);
+    s32 fade = (slide * 100 + 43200) / 432;
+    s32 top = btlWork->itemY - dstY;
+    s32 x = slide - dstX;
+    u32 alpha = (u32)(fade * 255 / 100) << 24;
+    u32 bgAlpha = (u32)(fade * 230 / 100) << 24;
+    u32 white = alpha | 0xFFFFFF;
+    u32 description = alpha | 0x06074F;
+    u32 selected = alpha | 0x27E072;
+    u32 disabled = alpha | 0x4B4B4B;
+    u32 descriptionFrame = bgAlpha | 0x07084F;
+    u32 heading;
+    u32 border;
+    u32 separator;
+    f32 bannerY;
+    f32 labelY;
+    s8 order;
+    s16 textX;
+    s16 textY;
+    s16 panelX;
+    s16 panelY;
+    s16 lineX;
+    s16 skill;
+    s32 persona;
+    s32 member;
+    s32 compat;
+    s32 row;
+    s32 cursor;
+    u8 *usableSlot;
+    const btlSkillListPos_t *pos;
+    s16 *slot;
+
+    memcpy(sprite, btlSkillListLayout_2, sizeof(sprite));
+    /* The setup copies both columns, but this menu draws the left column only. */
+    memcpy(right, btlSkillListLayout_1, sizeof(right));
+    memcpy(left, btlSkillListLayout_0, sizeof(left));
+    order = btlCmdMenuWork.order[btlCmdMenuWork.orderPos];
+    textY = top;
+    textX = x;
+    unit = btlGetUnitRec(frmUnitWork->unit[(u8)order].unit);
+    persona = fldLocation.btlGameRecs[unit->gameRec.persona].id;
+    menuDrawRect(33, 0, 0, 480, 272, 0x80000000, 0x80000000, 0x80000000, 0x80000000);
+
+    bannerY = top + 32;
+    btlDrawSkillListSprite(&sprite[9], 33, bgAlpha | 0xFFFFFF, x + 55, bannerY);
+    labelY = top + 33;
+    persona &= 0xFFF;
+    btlDrawSkillListSprite(&sprite[0], 32, white, x + 56, labelY);
+    fontDrawStr(datGetName(2, persona), textX + 111, textY + 33, 14, 14, 32, white, -1, 10);
+    btlDrawSkillListSprite(&sprite[10], 33, bgAlpha | 0xFFFFFF, x + 257, bannerY);
+    row = 0;
+    btlDrawSkillListSprite(&sprite[1], 32, white, x + 263, labelY);
+    menuDrawDigitChars((u8 *)sysSplitDigits(frmGetPersonaSpCost(order)) + 2, 32, textX + 313, textY + 35, 3, 0, 1, white);
+    btlDrawSkillListSprite(&sprite[11], 33, bgAlpha | 0xFFFFFF, x + 343, bannerY);
+    btlDrawSkillListSprite(&sprite[2], 32, white, x + 353, labelY);
+
+    member = unit->gameRec.id - 1;
+    compat = (datCharTable[persona].compat[member >> 1] >> ((member & 1) * 4)) & 0xF;
+    btlDrawSkillListSprite(&sprite[compat + 4], 30, white, x + 404, top + 35);
+
+    panelX = textX + 55;
+    panelY = textY + 54;
+    heading = bgAlpha | 0x3C38D7;
+    border = bgAlpha | 0x1E1AB9;
+    menuDrawRect(33, panelX, panelY, 370, 18, heading, heading, heading, heading);
+    menuDrawFrame(32, panelX, panelY, 369, 17, border);
+    btlDrawSkillListSprite(&sprite[3], 32, white, x + 219, top + 55);
+    panelY = textY + 73;
+    menuDrawRect(33, panelX, panelY, 370, 77, bgAlpha, bgAlpha, bgAlpha, bgAlpha);
+    menuDrawFrame(32, panelX, panelY, 369, 76, border);
+    panelY = textY + 74;
+    lineX = textX + 421;
+    menuDrawLine(32, lineX, panelY, lineX, textY + 149, border, border);
+    separator = alpha | 0x322DE9;
+    menuDrawRect(32, textX + 422, panelY, 2, 75, separator, separator, separator, separator);
+
+    pos = left;
+    slot = unit->gameRec.skill;
+    usableSlot = usable;
+    do {
+        char *name;
+        u32 color;
+        s32 rowX;
+        s32 rowY;
+        *usableSlot = 0;
+        if (*slot == 0) {
+            usableSlot++;
+            slot++;
+            continue;
+        }
+        name = datGetName(14, *slot);
+        color = disabled;
+        if (btlCheckSkillBlocked(*slot) == -1) {
+            color = white;
+            if (row == btlWork->pos) {
+                color = selected;
+            }
+            *usableSlot = 1;
+        }
+        rowY = pos->y;
+        rowX = pos->x;
+        usableSlot++;
+        fontDrawStr(name, textX + rowX, textY + rowY - 1, 14, 14, 31, color, -1, 10);
+        drawSkillIcon(*slot, 31, x + rowX - 18, top + rowY - 1, color);
+        row++;
+        pos++;
+        slot++;
+    } while (usableSlot != &usable[8]);
+    cursor = btlWork->pos;
+    menuDrawPanelBg(32, x + left[cursor].x + 1, top + left[cursor].y + 1, 162, 16,
+                    win->list.pressAnim, usable[cursor] ? 2 : 1);
+    menuUpdateCursorBlink(&win->list.pressAnim);
+    panelY = textY + 151;
+    menuDrawRect(33, panelX, panelY, 370, 38, heading, heading, heading, heading);
+    menuDrawFrame(32, panelX, panelY, 369, 37, descriptionFrame);
+    skill = unit->gameRec.skill[btlWork->pos];
+    if (skill >= 368) {
+        return fontDrawStr(datGetName(17, skill - 368), textX + 60, textY + 152, 14, 18, 32, description, -1, 255);
+    }
+    return fontDrawStr(datGetName(15, skill), textX + 60, textY + 152, 14, 18, 32, description, -1, 255);
+}
+#else
 INCLUDE_ASM(btlCmdMenuSkillDrawList);
+#endif
+
 INCLUDE_ASM(btlSetSkillCursor);
 INCLUDE_ASM(btlCmdMenuMemberSlideOutProcB);
 INCLUDE_ASM(btlSetSkillCursorInit);
