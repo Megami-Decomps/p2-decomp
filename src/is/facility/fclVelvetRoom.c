@@ -32,6 +32,43 @@
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
+static inline __attribute__((always_inline)) btlEffectBlock_t *
+mdlGetEffectBlock(btlCalcEffectNodeMatricesWorkC_t *file, s16 index)
+{
+    return (btlEffectBlock_t *)((u8 *)file + file->directory[index].offset);
+}
+static inline __attribute__((always_inline)) u32
+mdlGetEffectFormat(btlInitEffectTableWork_t *effect)
+{
+    btlCalcEffectNodeMatricesWorkC_t *file = effect->effectNodeMatricesPtrB;
+    u32 header = file->words[0].word;
+
+    if ((header & 0xFF) == 0x61) {
+        header = mdlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands[0].word;
+    }
+    return (header >> 8) & 0xFF;
+}
+static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *
+mdlFindScaledNode(btlEffectNodeMatrix_t *node, s16 count, s16 owner, s16 key)
+{
+    s16 i = 0;
+
+    if (key == -1) {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == owner) {
+                break;
+            }
+        }
+    } else {
+        for (; i < count; i++, node++) {
+            if (node->bufIndex == owner && node->value == key) {
+                break;
+            }
+        }
+    }
+    return i == count ? (btlEffectNodeMatrix_t *)-1 : node;
+}
+
 static inline __attribute__((always_inline)) void fclInitModelIdentity(MATRIX *matrix)
 {
     matrix->m[0][0] = 4096;
@@ -935,17 +972,17 @@ INCLUDE_ASM(mdlCalcNodeMatrixArgUpdate);
 INCLUDE_ASM(mdlCalcNodeMatrixArgProcB);
 INCLUDE_ASM(mdlCalcNodeMatrixArgBuild);
 
-s32 fclEffectDrawModelTrisProc(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s32 fclEffectDrawModelTrisProc(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return mdlCalcNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 0, 1);
 }
 
-s32 fclEffectDrawModelTrisProcB(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s32 fclEffectDrawModelTrisProcB(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return mdlCalcNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 1, 0);
 }
 
-s32 fclEffectDrawModelTrisProcC(s32 a1, u32 *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
+s32 fclEffectDrawModelTrisProcC(btlEffectNodeMatrixArgB_t *a1, btlCalcEffectNodeMatricesWorkC_t *a2, s16 flags, s16 a4, s32 *a5, s32 a6)
 {
     return mdlCalcNodeMatrixArgBuild(a1, a2, flags, a4, a5, a6, 0, 0);
 }
@@ -954,7 +991,381 @@ INCLUDE_ASM(fclEffectDrawModelTrisProcD);
 INCLUDE_ASM(fclEffectDrawModelTris);
 INCLUDE_ASM(mdlCalcNodeMatrixScaledUpdate);
 INCLUDE_ASM(mdlCalcNodeMatrixScaled);
+
+#ifdef NON_MATCHING
+/* jump table in non-data unit; inlined scans and register allocation differ (1341 words differ; 1331 vs 1347 words) */
+s16 *mdlCalcNodeMatrixScaledBuild(mdlUpdateNodesWork_t *p0, s16 p1, s32 p2, s32 p3, s32 p4, u32 p5)
+{
+    fclSummonEffectMdlTable_t *table = mdlTable;
+    btlInitEffectTableWork_t *effect = &table->objs[p1];
+    btlEffectMatrixWord_t *cursor = &p0->words[1];
+    u32 format = mdlGetEffectFormat(effect);
+    u32 command = p0->words[0].word;
+    s16 key = command;
+    u32 opcode;
+    u32 options;
+    s16 count;
+    btlEffectNodeMatrix_t *nodes;
+    btlEffectNodeMatrix_t *node;
+    btlInitEffectTableWork_t *linkedEffect;
+
+    /* The caller dispatches only the compact and extended command formats. */
+    if (format == 0) {
+        opcode = (command >> 16) & 0xF;
+        options = (command >> 20) & 0xF;
+    } else if (format == 1) {
+        opcode = (command >> 16) & 0xFF;
+        options = command >> 24;
+    } else {
+        return cursor->sHalf;
+    }
+    count = table->dataCount;
+    nodes = table->nodeMatrices;
+    linkedEffect = &table->objs[effect->effectNodeMatrixIndex];
+
+    switch (opcode) {
+    case 0:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        node->effectNodeMatricesValue = (node->effectNodeMatricesValue & cursor[0].word) | cursor[1].word;
+        cursor += 2;
+        break;
+
+    case 1:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        if (options & 1) {
+            if (options & 2) {
+                node->nodeRotX += cursor[0].word;
+                node->nodeRotY += cursor[1].word;
+                node->nodeMatrixScaledValue += cursor[2].word;
+                cursor += 3;
+            }
+            if (options & 4) {
+                node->nodeMatrixScaledBufB = (node->nodeMatrixScaledBufB * cursor[0].sHalf[0]) / 4096;
+                node->nodeMatrixScaledValueB = (node->nodeMatrixScaledValueB * cursor[0].sHalf[1]) / 4096;
+                node->nodeMatrixScaledValueC = (node->nodeMatrixScaledValueC * cursor[1].sHalf[0]) / 4096;
+                cursor += 2;
+            }
+            if (options & 8) {
+                node->nodeMatrixScaledBufC += cursor[0].signedWord;
+                node->nodeMatrixScaledValueE += cursor[1].signedWord;
+                node->nodeMatrixScaledValueF += cursor[2].signedWord;
+                cursor += 3;
+            }
+            node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+            node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+            node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+            goto rebuildMatrix;
+        }
+        if (options & 2) {
+            node->nodeRotX = cursor[0].word;
+            node->nodeRotY = cursor[1].word;
+            node->nodeMatrixScaledValue = cursor[2].word;
+            cursor += 3;
+        }
+        if (options & 4) {
+            node->nodeMatrixScaledBufB = cursor[0].sHalf[0];
+            node->nodeMatrixScaledValueB = cursor[0].sHalf[1];
+            node->nodeMatrixScaledValueC = cursor[1].sHalf[0];
+            cursor += 2;
+        }
+        if (options & 8) {
+            s32 x = cursor[0].signedWord;
+            s32 y = cursor[1].signedWord;
+            s32 z = cursor[2].signedWord;
+
+            node->nodeMatrixScaledBufC = x;
+            node->nodeMatrixScaledValueE = y;
+            node->nodeMatrixScaledValueF = z;
+            if (mdlGetEffectFormat(effect) == 0) {
+                node->nodeMatrixScaledBufC = x / 128;
+                node->nodeMatrixScaledValueE = y / 128;
+                node->nodeMatrixScaledValueF = z / 128;
+            }
+            node->nodeMatrixScaledBufC += node->effectNodeMatricesBuf;
+            node->nodeMatrixScaledValueE += node->effectNodeMatricesValueB;
+            node->nodeMatrixScaledValueF += node->effectNodeMatricesValueC;
+            cursor += 3;
+        }
+        if (options & 0xE) {
+rebuildMatrix:
+            gteLoadRotMatrix(&node->nodeRotation, &node->scaledMatrix);
+            ScaleMatrix(&node->scaledMatrix, &node->nodeScale);
+            TransMatrix(&node->scaledMatrix, &node->nodeTranslation);
+            node->flags &= ~1;
+        }
+        break;
+
+    case 2: {
+        btlEffectMatrixWord_t texture;
+        btlEffectMatrixWord_t palette;
+        u16 tpage;
+        u16 clut;
+
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        tpage = effect->flags;
+        clut = effect->effectNodeMatricesValue;
+        texture.half[0] = (tpage & 0xF) << 6;
+        texture.half[1] = ((tpage >> 4) & 1) << 8;
+        palette.half[0] = (clut & 0x3F) << 4;
+        palette.half[1] = (clut >> 6) & 0x1FF;
+        switch (mdlGetEffectFormat(effect)) {
+        case 0:
+            node = mdlFindScaledNode(nodes, table->dataCount, p1, key);
+            node->sprObj = &mdlTable->objs[p1].effectNodeMatricesPtr->sprites[(s16)(cursor[0].signedWord - 1)];
+            cursor++;
+            break;
+        case 1:
+            switch (node->drawType) {
+            case 0:
+                node = mdlFindScaledNode(nodes, table->dataCount, p1, key);
+                node->sprObj = &mdlTable->objs[p1].effectNodeMatricesPtr->sprites[cursor[0].sHalf[0]];
+                break;
+            case 2: {
+                s16 index = sprObjCreate(&texture.signedWord, &palette.word, effect->effectNodeSpriteFrames, effect->effectNodeSpriteData);
+                sprObj_t *sprite;
+
+                node->spriteHandle = index;
+                sprObjSetAnim(index, cursor[0].signedWord, 0);
+                sprite = &fldCharaSprPool->obj[index];
+                sprite->x = -128;
+                sprite->y = -128;
+                break;
+            }
+            }
+            cursor++;
+            break;
+        }
+        break;
+    }
+
+    case 3:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        node->parent = mdlFindScaledNode(nodes, count, p1, cursor[0].sHalf[0]);
+        cursor++;
+        break;
+
+    case 6:
+        if (options & 2) {
+            cursor += 3;
+        }
+        if (options & 4) {
+            cursor++;
+        }
+        break;
+
+    case 8:
+        if (options != 0) {
+            goto removeNode;
+        }
+        mdlCalcNodeMatrixScaledUpdate(p1, key);
+        break;
+
+    case 9:
+    case 10:
+        cursor += 2;
+        break;
+
+    case 11: {
+        s32 scale = cursor[0].sHalf[0];
+        s32 clamped = 0;
+
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        if (scale >= 0) {
+            clamped = scale < 4096 ? scale : 4096;
+        }
+        node->scaleD = clamped;
+        cursor++;
+        break;
+    }
+
+    case 16:
+        mdlCalcNodeMatrixScaledUpdate(p1, key);
+        break;
+
+    case 17:
+removeNode:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        mdlCalcNodeMatrixArgInit(p1, key);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        break;
+
+    case 18:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        node->flags |= (u32)cursor[0].half[0] << 24;
+        cursor++;
+        switch (node->drawType) {
+        case 3: {
+            btlEffectNodeMatrix_t *dest = mdlFindScaledNode(nodes, count, p1, key);
+
+            if (mdlFindScaledNode(nodes, count, p1, key) != (btlEffectNodeMatrix_t *)-1) {
+                dest->effectNodeMatricesBufB = -2;
+                dest->index = cursor[0].half[0];
+                dest->effectNodeMatricesValueF = cursor[0].bytes[2];
+                dest->effectNodeMatricesValueG = cursor[1].half[0];
+            }
+            cursor += 2;
+            break;
+        }
+        case 6:
+            node->spriteHandle = 1;
+            break;
+        case 47:
+            node->parent = NULL;
+            effect->flagsB |= 0x8000;
+            break;
+        }
+        break;
+
+    case 22:
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        node->scaleX = cursor[0].half[0];
+        node->scaleY = cursor[0].half[1];
+        node->scaleZ = cursor[1].half[0];
+        cursor += 2;
+        break;
+
+    case 39:
+        if (cursor[0].sBytes[1] == -1) {
+            s16 index;
+            btlInitEffectTableWork_t *newEffect;
+
+            mdlUpdateNodesValueB = effect->effectNodeMatricesValueE + cursor[0].sBytes[0];
+            index = mdlCalcNodeMatrixArgBuild(effect->effectNodeMatricesPtr, effect->effectNodeMatricesPtrB,
+                                             effect->flags, effect->effectNodeMatricesValue, NULL, 0, 0, 0);
+            newEffect = &mdlTable->objs[index];
+            newEffect->effectNodeMatrixIndex = effect->effectNodeMatrixIndex;
+            newEffect->flagsB = (newEffect->flagsB & ~0x180) | (effect->flagsB & 0x180);
+            mdlCalcNodeMatrixScaled(p1, cursor[1].sHalf[0], cursor[1].sHalf[1], index);
+        }
+        cursor += 2;
+        break;
+
+    case 40:
+        if (cursor[0].sBytes[1] == -1) {
+            s16 next;
+
+            for (next = 0x1000; next < 0x1100; next++) {
+                if (mdlFindScaledNode(nodes, count, p1, next) == (btlEffectNodeMatrix_t *)-1) {
+                    break;
+                }
+            }
+            mdlCalcNodeMatrixScaledUpdate(p1, next);
+            table = mdlTable;
+            node = mdlFindScaledNode(table->nodeMatrices, table->dataCount, p1, next);
+            node->flags |= 0x07000000;
+            node->effectNodeMatricesBufB = cursor[0].bytes[3];
+            node->indexHi = cursor[0].bytes[3];
+            node->indexLo = cursor[0].bytes[0];
+            node->effectNodeMatricesValueG = cursor[1].half[0];
+            node->effectNodeMatricesValueH = cursor[1].half[1];
+        }
+        cursor += 2;
+        break;
+
+    case 43: {
+        u16 frame = cursor[0].half[0];
+        u16 *repeatCount = &cursor[0].half[1];
+        btlCalcEffectNodeMatricesWorkC_t *file;
+        btlEffectMatrixWord_t *scan;
+        s32 i;
+        s32 frameCount;
+
+        if (*repeatCount == 0) {
+            cursor++;
+            effect->effectNodeMatricesBuf = cursor;
+            break;
+        }
+        file = effect->effectNodeMatricesPtrB;
+        if (file->words[0].bytes[0] == 0x61) {
+            scan = mdlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands;
+        } else {
+            scan = file->words;
+        }
+        effect->effectNodeMatricesBuf = scan;
+        frameCount = effect->field47Value;
+        /* Frame records end in -1 followed by the frame number. */
+        scan += 3;
+        effect->effectNodeMatricesBuf = scan;
+        for (i = 0; i < frameCount; i++) {
+            while (scan->signedWord != -1) {
+                scan++;
+                effect->effectNodeMatricesBuf = scan;
+            }
+            if (scan[1].word == frame) {
+                break;
+            }
+            scan += 2;
+            effect->effectNodeMatricesBuf = scan;
+        }
+        effect->effectNodesBuf = i - 1;
+        if (i == frameCount) {
+            effect->effectNodesBuf = -1;
+            effect->effectNodeMatricesBuf = &mdlGetEffectBlock(file, effect->effectNodeMatricesValueE)->commands[3];
+        }
+        cursor = effect->effectNodeMatricesBuf;
+        if (*repeatCount != 0xFFFF) {
+            --*repeatCount;
+        }
+        break;
+    }
+
+    case 48:
+    case 51: {
+        s32 vram[2];
+        u16 color[3];
+        u16 rect[6];
+        u16 tpage;
+        u16 clut;
+        s32 size;
+        s32 initFlags;
+        u8 kind;
+
+        node = mdlFindScaledNode(nodes, count, p1, key);
+        mdlCalcNodeMatrixArgInit(p1, key);
+        node->value = -1;
+        node->bufIndex = -1;
+        effect->timer--;
+        mdlCalcNodeMatrixScaledUpdate(effect->effectNodeMatrixIndex, key);
+        table = mdlTable;
+        linkedEffect->flagsB |= 0x400;
+        node = mdlFindScaledNode(table->nodeMatrices, table->dataCount, effect->effectNodeMatrixIndex, key);
+        tpage = effect->flags;
+        clut = effect->effectNodeMatricesValue;
+        size = cursor[0].bytes[2];
+        vram[0] = table->valueB;
+        vram[1] = table->valueC;
+        rect[0] = 128 - (size + 4) + ((tpage & 0xF) << 6);
+        rect[1] = 248 - size * 2 + (((tpage >> 4) & 1) << 8);
+        rect[2] = size;
+        rect[3] = size;
+        rect[4] = (clut & 0x3F) << 4;
+        rect[5] = (clut >> 6) & 0x1FF;
+        color[0] = cursor[4].bytes[3];
+        color[1] = cursor[5].bytes[0];
+        color[2] = cursor[5].bytes[1];
+        node->flags |= 0x09000000;
+        node->drawParams = cursor;
+        kind = cursor[4].bytes[0];
+        initFlags = cursor[4].bytes[1] ? 0x130 : 0x120;
+        if (kind != 0) {
+            initFlags |= 0x400 | mdlCalcNodeMatrixScaledBuildBuf[kind - 1];
+        }
+        if (cursor[4].bytes[2] != 0) {
+            initFlags |= 0x80;
+        }
+        node->effectHandle = fclSummonEffectInitModelProc(vram, color, rect, &node->matrix, initFlags);
+        cursor += 6;
+        break;
+    }
+    }
+    return cursor->sHalf;
+}
+#else
 INCLUDE_ASM(mdlCalcNodeMatrixScaledBuild);
+#endif
+
 INCLUDE_ASM(mdlUpdateNodesProc);
 INCLUDE_ASM(mdlUpdateNodes);
 

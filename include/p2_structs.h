@@ -3279,21 +3279,39 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
             s32 effectNodeMatrixValueH;  /* 18 */
         };
     };
-    u8 pad_34[0x20];
     union {
-        s32 nodeMatrixScaledBuf;  /* 26 */
-        struct { u16 nodeRotX, nodeRotY; };
+        u8 pad_34[0x20];
+        MATRIX scaledMatrix;
     };
-    u16 nodeMatrixScaledValue;  /* 32 */
-    u8 pad_5a[0x2];
-    s32 nodeMatrixScaledBufB;  /* 38 */
-    s32 nodeMatrixScaledValueB;  /* 32 */
-    s32 nodeMatrixScaledValueC;  /* 32 */
-    s32 nodeMatrixScaledValueD;  /* 16 */
-    s32 nodeMatrixScaledBufC;  /* 58 */
-    s32 nodeMatrixScaledValueE;  /* 58 */
-    s32 nodeMatrixScaledValueF;  /* 58 */
-    s32 nodeMatrixScaledValueG;  /* 16 */
+    union {
+        SVECTOR nodeRotation;
+        struct {
+            union {
+                s32 nodeMatrixScaledBuf;  /* 26 */
+                struct { u16 nodeRotX, nodeRotY; };
+            };
+            u16 nodeMatrixScaledValue;  /* 32 */
+            u8 pad_5a[0x2];
+        };
+    };
+    union {
+        VECTOR nodeScale;
+        struct {
+            s32 nodeMatrixScaledBufB;  /* 38 */
+            s32 nodeMatrixScaledValueB;  /* 32 */
+            s32 nodeMatrixScaledValueC;  /* 32 */
+            s32 nodeMatrixScaledValueD;  /* 16 */
+        };
+    };
+    union {
+        VECTOR nodeTranslation;
+        struct {
+            s32 nodeMatrixScaledBufC;  /* 58 */
+            s32 nodeMatrixScaledValueE;  /* 58 */
+            s32 nodeMatrixScaledValueF;  /* 58 */
+            s32 nodeMatrixScaledValueG;  /* 16 */
+        };
+    };
     s32 effectNodeMatricesBuf;  /* 12 */
     s32 effectNodeMatricesValueB;  /* 12 */
     s32 effectNodeMatricesValueC;  /* 12 */
@@ -10604,14 +10622,19 @@ typedef struct efcField47Nodes_tag {
 } efcField47Nodes_t;  /* 0x5c */
 
 typedef struct mdlUpdateNodesWork_tag {
-    s32 value;  /* 6 */
-    u16 buf;  /* 38 */
-    s16 bufB;  /* 4 */
-    s32 bufC;  /* 14 */
-    u16 bufD;  /* 22 */
-    u8 pad_e[0x2];
-    u16 bufE;  /* 6 */
-    u8 bufEUnused[0x4a];
+    union {
+        btlEffectMatrixWord_t words[23];
+        struct {
+            s32 value;  /* 6 */
+            u16 buf;  /* 38 */
+            s16 bufB;  /* 4 */
+            s32 bufC;  /* 14 */
+            u16 bufD;  /* 22 */
+            u8 pad_e[0x2];
+            u16 bufE;  /* 6 */
+            u8 bufEUnused[0x4a];
+        };
+    };
 } mdlUpdateNodesWork_t;  /* 0x5c */
 
 typedef struct criFsCpkLoadGtocWork_tag {
