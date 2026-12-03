@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlOrder.h"
 #include "effect/efcBalzac.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillMafui);
 
@@ -21,7 +22,7 @@ s32 efcBalzacInitSprite(efcBalzacSprite_t *a1)
 INCLUDE_ASM(efcBalzacUpdateSprite);
 
 #ifdef NON_MATCHING
-/* 5 of 50 words differ: 5 words: globals form matches head; retail reloads SpriteSlotCur inside the if into v0 and joins at jal; a slot local for that moves slot to a1 (16 off). Tried local, frame local, store orders */
+/* 1 real diff: the non-initialization branch also reloads the sprite slot; retail jumps past that reload using the initial slot value */
 s32 efcSkillBalzac(efcSys_t *sys)
 {
     efcBalzacSysB = sys;

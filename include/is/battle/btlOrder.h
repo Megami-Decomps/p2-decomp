@@ -346,7 +346,7 @@ s32 sprObjFuncTableUpdateId12(sprObjFuncTableWork_t *a1);
 s32 sprObjFuncTableUpdateId13(sprObjFuncTableWorkB_t *a1);
 s32 sprObjFuncTableUpdateId14(sprObjFuncTableWorkG_t *a1);
 s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *a1);
-u16 *utlPoolInit(utlPool_t *, s16, s16, s32 (*init)(void *elem), s32 (*update)(void *elem));
+void utlPoolInit(utlPool_t *, s16, s16, s32 (*init)(void *elem), s32 (*update)(void *elem));
 s32 utlPoolAlloc(utlPool_t *);
 void utlPoolUpdate(utlPool_t *);
 s32 utlPoolCount(utlPool_t *);
