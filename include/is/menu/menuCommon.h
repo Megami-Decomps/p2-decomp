@@ -146,7 +146,7 @@ void menuHideSubPanel(void);
 void menuDialogSetMessageOnly(void);
 void menuDialogReset(void);
 s32 menuDialogRunMessage(u16 *text, s32 keep);
-drawCmd_t *menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9);
+void menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9);
 s32 menuUpdateSidePanels(void);
 void menuDrawNumberSmall(u32 value, u32 layer, s16 x, s16 y);
 void menuDrawNumber(u32 value, u32 layer, s16 x, s16 y);

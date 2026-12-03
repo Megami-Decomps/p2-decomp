@@ -95,7 +95,7 @@ INCLUDE_ASM(shopFeeInit);
 
 #ifdef NON_MATCHING
 /* register scheduling and branch layout, plus float literal relocations (803 words differ; 817 vs 829 words) */
-drawCmd_t *shopFeeDraw(void)
+void shopFeeDraw(void)
 {
     char *labels[2] = { shopFeeDrawPtrB[0], shopFeeDrawPtrB[1] };
     char **label;
@@ -315,9 +315,8 @@ draw_empty:
     }
     if ((u32)(shopFeeInputState - 2) < 2) {
         u32 overlay = (u32)shopFeeInputCount[0] << 24;
-        return menuDrawRect(28, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
+        menuDrawRect(28, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
     }
-    return NULL;
 }
 #else
 INCLUDE_ASM(shopFeeDraw);
@@ -329,7 +328,7 @@ INCLUDE_ASM(shopFeeListMesInit);
 
 #ifdef NON_MATCHING
 /* float literal pools, control flow and register allocation (861 words differ) */
-drawCmd_t *shopFeeRunDraw(void)
+void shopFeeRunDraw(void)
 {
     u32 overlay;
     s32 state = shopFeeState;
@@ -528,7 +527,7 @@ drawChoices:
         }
     }
     overlay = (u32)(u8)shopFeeInputValueD[1] << 24;
-    return menuDrawRect(0x1C, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
+    menuDrawRect(0x1C, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
 }
 #else
 INCLUDE_ASM(shopFeeRunDraw);

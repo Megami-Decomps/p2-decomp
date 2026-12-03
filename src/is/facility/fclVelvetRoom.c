@@ -3338,7 +3338,7 @@ INCLUDE_ASM(fclPersonaStockDeleteUpdate);
 
 #ifdef NON_MATCHING
 /* literal pools, split data symbols, register allocation and scheduling (1465 words differ; 17 words larger) */
-drawCmd_t *fclPersonaStockDraw(void)
+void fclPersonaStockDraw(void)
 {
     fclPersonaStockWork_t *work = &fclPersonaStockCarryTop;
 
@@ -3663,9 +3663,8 @@ drawCmd_t *fclPersonaStockDraw(void)
         menuDrawRect(0x13, x, y, 480, 112, 0x60FF8346, 0x00FF8346, 0x60FF8346, 0x00FF8346);
         menuDrawRect(0x13, x, y, 480, 112, 0x40FFFFFF, 0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF);
         menuDrawRect(0x13, x, y + 112, 480, 112, 0x00FF8346, 0x60FF8346, 0x00FF8346, 0x60FF8346);
-        return menuDrawRect(0x13, x, y + 112, 480, 112, 0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF, 0x40FFFFFF);
+        menuDrawRect(0x13, x, y + 112, 480, 112, 0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF, 0x40FFFFFF);
     }
-    return NULL;
 }
 #else
 INCLUDE_ASM(fclPersonaStockDraw);

@@ -145,7 +145,7 @@ s32 fclPersonaStockDeleteInit(void);
 void fclPersonaStockSwapInit(void);
 s32 fclPersonaStockListInit(void);
 s32 fclPersonaStockDeleteUpdate(void);
-drawCmd_t *fclPersonaStockDraw(void);
+void fclPersonaStockDraw(void);
 s32 fclCardPaintSetPanels(s32);
 s32 fclCardPaintMain(void);
 char *fclCardPaintStartInit(void);

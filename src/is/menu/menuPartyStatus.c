@@ -852,7 +852,7 @@ void cmpSetSkillWinShown(s32 a1)
 }
 
 #ifdef NON_MATCHING
-/* 39 of 223 words differ: float literals only: lit_F* symbols vs .rodata.cst4 (39 words, all lwc1/lui of the pool); code otherwise identical */
+/* 2 real diffs: swapped color argument moves at the second rectangle draw; also float-pool relocations */
 void cmpSkillDrawWin(void)
 {
     s32 x;

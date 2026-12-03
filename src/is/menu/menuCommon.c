@@ -1166,7 +1166,7 @@ INCLUDE_ASM(menuDialogRunMessage);
 
 #ifdef NON_MATCHING
 /* 12 of 30 words differ: 12 words: vertex store order and addu pair swapped; vertex array stores tried in asm order, scheduler reorders */
-drawCmd_t *menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9)
+void menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9)
 {
     GuVertexCV16 v[4];
 
@@ -1186,7 +1186,7 @@ drawCmd_t *menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, 
     v[2].x = a4 + a2;
     v[2].z = 0;
     v[3].z = 0;
-    return drawCmdCreatePolyG4(a1, v);
+    drawCmdCreatePolyG4(a1, v);
 }
 #else
 INCLUDE_ASM(menuDrawRect);
