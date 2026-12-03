@@ -15516,9 +15516,14 @@ typedef struct evtTkEffectNode_tag {  /* evtTkEffectPool_t node, evtPoolInit siz
 } evtTkEffectNode_t;  /* 0x18 */
 
 typedef struct evtTkEffectPool_tag {  /* evtWork+0x18E8 = sysMemZalloc(0xF3C), set up by evtTkEffectPoolInit */
-    u8 pad_0[0x14];
-    evtTkEffectNode_t *head;  /* 0x14 */
-    evtTkEffectNode_t *tail;  /* 0x18 starts as the pool itself, so tail->next is head */
+    union {
+        struct {
+            u8 pad_0[0x14];
+            evtTkEffectNode_t *head;  /* 0x14 */
+        };
+        evtTkEffectNode_t sentinel;  /* sentinel.next aliases head */
+    };
+    evtTkEffectNode_t *tail;  /* 0x18 starts at the sentinel */
     evtTkEffectNode_t *pool;  /* 0x1c free list from evtPoolInit */
     u8 pad_20[0x8];
     s16 valueD;  /* 0x28 */

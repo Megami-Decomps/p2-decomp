@@ -1,34 +1,37 @@
 #include "common.h"
 #include "battle/btlOrder.h"
-#include "dungeon/cmbMap.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtModelList.h"
 #include "event/evtTkEffect.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
-#ifdef NON_MATCHING
-/* 9 of 32 words differ: header ok now; only constant register choice/store scheduling differs (li -1 / 320 in v1/v0); tried J-first, D-first */
 void evtTkEffectPoolInit(evtTkEffectPool_t *a1)
 {
-    evtTkEffectPoolArg = (s32)a1;
+    evtTkEffectNode_t *freeNodes;
+
+    evtTkEffectPoolArg = a1;
     evtTkEffectPool = a1;
-    a1->pool = evtPoolInit(a1->nodes, 0x300, 24);
-    a1->valueD = 320;
+    freeNodes = evtPoolInit(a1->nodes, 0x300, 24);
     a1->valueJ = -1;
+    a1->pool = freeNodes;
+    a1->valueD = 320;
     a1->valueE = 256;
     a1->valueG = 490;
     a1->valueI = a1->bufI;
     a1->valueH = a1->bufH;
-    a1->head = NULL;
-    a1->tail = (evtTkEffectNode_t *)a1;
+    a1->tail = &a1->sentinel;
     a1->valueF = 0;
+    a1->head = NULL;
 }
-#else
-INCLUDE_ASM(evtTkEffectPoolInit);
-#endif
 
 #ifdef NON_MATCHING
 /* 99 of 122 words differ: nonmatch 37: uses evtTkEffectNode_t/evtTkEffectPool_t now in header; loop invariant regs (fldCharaSprPool s6 vs s7, &otz) allocated in a different order; if/else vs switch tried */

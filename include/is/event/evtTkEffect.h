@@ -20,6 +20,6 @@ extern s16 evtTkEffectLoadFlagB[4];
 extern evtTkEffectPool_t *evtTkEffectPool;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 evtTkEffectPoolArg;
+extern evtTkEffectPool_t *evtTkEffectPoolArg;
 
 #endif
