@@ -36,6 +36,23 @@
 #include "system/sysMain.h"
 
 typedef u16 fldMapFrameVertex_t[3];
+static inline void fldFloorResolve16(u16 **slot, fldMapLink_t link)
+{
+    if (FLD_MAP_LINK_IS_NONE(link)) {
+        *slot = (u16 *)link;
+    } else {
+        *slot = (u16 *)(link + FLD_MAP_LINK_FROM_PTR(sysModeFieldIndex.floorEntryTable));
+    }
+}
+static inline void fldFloorResolve8(u8 **slot, fldMapLink_t link)
+{
+    if (FLD_MAP_LINK_IS_NONE(link)) {
+        *slot = (u8 *)link;
+    } else {
+        *slot = (u8 *)(link + FLD_MAP_LINK_FROM_PTR(sysModeFieldIndex.floorEntryTable));
+    }
+}
+
 static inline __attribute__((always_inline)) s32 fldTransformLoadedPolys(fldMapObj_t *obj, fldDrawObjPrimsWork_t *prims)
 {
     u16 *poly = (void *)prims->polys;
@@ -3591,7 +3608,7 @@ s32 menuDrawAreaMapCalc(u16 a1)
 INCLUDE_DATA(fldGetFloorInfoBuf);
 
 #ifdef NON_MATCHING
-/* 115 real diffs: visited-floor scan layout and pointer register assignments */
+/* 64 words differ: link-resolution registers and wrapped floor scan order */
 void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
 {
     fldMapEvents_t *rec;
@@ -3614,37 +3631,13 @@ void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
     rec += f;
     link = rec->cellInfo;
     work->rec = rec;
-    if ((s32)link < 0) {
-        work->cellTiles = (u16 *)link;
-    } else {
-        work->cellTiles = (u16 *)(link + (u32)sysModeFieldIndex.floorEntryTable);
-    }
+    fldFloorResolve16(&work->cellTiles, link);
     rec = work->rec;
-    if (rec->index < 0) {
-        work->cellAttrs = (u16 *)rec->index;
-    } else {
-        work->cellAttrs = (u16 *)((u32)rec->index + (u32)sysModeFieldIndex.floorEntryTable);
-    }
-    if ((s32)rec->rooms < 0) {
-        work->floorValue = (u8 *)rec->rooms;
-    } else {
-        work->floorValue = (u8 *)(rec->rooms + (u32)sysModeFieldIndex.floorEntryTable);
-    }
-    if (rec->indexB < 0) {
-        work->value = (u8 *)rec->indexB;
-    } else {
-        work->value = (u8 *)((u32)rec->indexB + (u32)sysModeFieldIndex.floorEntryTable);
-    }
-    if ((s32)rec->hdr < 0) {
-        work->floorState = (u8 *)rec->hdr;
-    } else {
-        work->floorState = (u8 *)(rec->hdr + (u32)sysModeFieldIndex.floorEntryTable);
-    }
-    if ((s32)rec->cmbExit < 0) {
-        work->index = (u8 *)rec->cmbExit;
-    } else {
-        work->index = (u8 *)(rec->cmbExit + (u32)sysModeFieldIndex.floorEntryTable);
-    }
+    fldFloorResolve16(&work->cellAttrs, rec->index);
+    fldFloorResolve8(&work->floorValue, rec->rooms);
+    fldFloorResolve8(&work->value, rec->indexB);
+    fldFloorResolve8(&work->floorState, rec->hdr);
+    fldFloorResolve8(&work->index, rec->cmbExit);
     work->width = (u8)rec->w * 2;
     work->height = (u8)rec->h * 2;
 
@@ -3653,33 +3646,50 @@ void fldGetFloorInfo(fldGetFloorInfoWork_t *work, u8 floor)
             break;
         }
     }
-    if (i >= 0) {
-        delta = i - floor;
-    } else {
-        delta = 0;
-        for (i = sysModeFieldIndex.floorCount - 1; floor - 1 < i; i--) {
-            if (!fldFloorVisited[i]) {
-                delta = i - floor;
-                break;
-            }
-        }
+    if (i < 0) {
+        goto belowWrap;
     }
+    delta = i - floor;
+belowDone:
     work->unvisitedBelow = delta;
 
     count = sysModeFieldIndex.floorCount;
-    for (i = floor + 1; i < count; i++) {
-        if (!fldFloorVisited[i]) {
-            work->unvisitedAbove = i - floor;
-            return;
+    i = floor + 1;
+    {
+        s32 above;
+        for (above = i; above < count; ++above) {
+            if (!fldFloorVisited[above]) {
+                work->unvisitedAbove = above - floor;
+                return;
+            }
         }
     }
-    for (i = 0; i < floor + 1; i++) {
-        if (!fldFloorVisited[i]) {
-            work->unvisitedAbove = i - floor;
-            return;
+    {
+        s32 above;
+        delta = 0;
+        for (above = 0; above < i; ++above) {
+            if (!fldFloorVisited[above]) {
+                delta = above - floor;
+                break;
+            }
         }
+        work->unvisitedAbove = delta;
+        return;
     }
-    work->unvisitedAbove = 0;
+
+belowWrap:
+    {
+        s32 below;
+        delta = 0;
+        count = sysModeFieldIndex.floorCount;
+        for (below = count - 1; floor - 1 < below; below--) {
+            if (!fldFloorVisited[below]) {
+                delta = below - floor;
+                break;
+            }
+        }
+        goto belowDone;
+    }
 }
 #else
 INCLUDE_ASM(fldGetFloorInfo);
