@@ -860,7 +860,10 @@ typedef struct qstPlace_tag {
 
 /* Quest scene item, qstPhaseBackup_t.buf stream (qstGetScene); next item at size + 2. */
 typedef struct qstScene_tag {
-    u16 size;                   /* bytes after this field */
+    union {
+        u16 size;               /* bytes after this field */
+        u8 sizeBytes[2];        /* little-endian size in the scene stream */
+    };
     u16 kind;                   /* 0x1001 .. 0x1014 */
     union {
         s32 value;              /* kinds 0x100a, 0x100e, 0x1014 */

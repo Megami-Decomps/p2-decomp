@@ -106,7 +106,7 @@ s32 menuRunFlashSyncUpdate(stsDrawSkillHelpWork_t *a1, s32 *a2);
 drawCmd_t *menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4);
 void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
-drawCmd_t *menuDrawSpriteGlow(s32 a1, u32 a2, sysIntFloatPair_t a3, sysIntFloatPair_t a4, sysIntFloatPair_t a5);
+drawCmd_t *menuDrawSpriteGlow(s32 image, u32 layer, s32 u, s32 v, s32 w, s32 h, s32 x, s32 y);
 drawCmd_t *menuDrawSideArrow(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 s32 menuGetStrLen(u8 *str);
 s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2);

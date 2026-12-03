@@ -88,8 +88,12 @@ extern u16 qstEventMsgCopyScene;
 extern u16 qstTriggerYesNo;
 extern u16 qstTriggerMsgChangeType;
 extern u16 qstTriggerMsgChangeRoom;
-extern u32 qstSceneTypeTable[30];
-extern char qstSceneSeTable[3][8];
+typedef struct qstSceneTypeInfo_tag {
+    s32 type;
+    s32 size;
+} qstSceneTypeInfo_t;
+extern qstSceneTypeInfo_t qstSceneTypeTable[15];
+extern s8 qstSceneSeTable[3][8];
 extern u8 qstSceneBattleTable[40];
 extern u16 qstSceneMsgFormatYesNo;
 extern u16 qstSceneMsgFormatMes;

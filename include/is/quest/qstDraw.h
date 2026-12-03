@@ -16,7 +16,7 @@ s32 qstGetItemSceneAllowed(void);
 void qstDrawEventListFrame(u32 layer, s32 x, s32 y, s32 alpha);
 void qstDrawDecimal(s32 whole, u32 frac, u32 layer, s16 x, s16 y, u32 color);
 void qstDrawSceneHelp(s32 type, u32 layer, s16 x, s16 y, u32 color);
-drawCmd_t *qstDrawIcon(s32 a1, u32 a2, s64 a3, s32 a4);
+drawCmd_t *qstDrawIcon(s32 icon, u32 layer, s32 x, s32 y, s32 color);
 drawCmd_t *qstDrawSceneIcon(s32 a1, s32 a2, u32 a3, u32 a4, u32 a5, s32 a6);
 s32 qstCountSlots(void);
 s32 qstCountSlotValues(void);
