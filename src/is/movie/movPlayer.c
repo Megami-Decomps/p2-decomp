@@ -1112,8 +1112,6 @@ SceInt32 _nsMpegAudioDecode(SceMpeg *mpeg, movStreamPair_t *streams, movThreadAr
 INCLUDE_ASM(_nsMpegAudioDecode);
 #endif
 
-#ifdef NON_MATCHING
-/* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
 s32 movThreadSound(SceSize args, void *argp)
 {
     movThreadArgs_t **threadArg = argp;
@@ -1155,9 +1153,6 @@ next:
     sceKernelExitThread(0);
     return 0;
 }
-#else
-INCLUDE_ASM(movThreadSound);
-#endif
 
 INCLUDE_ASM(movSoundWriteQueued);
 
