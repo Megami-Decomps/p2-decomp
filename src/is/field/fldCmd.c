@@ -1,14 +1,20 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldCmd.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -446,8 +452,6 @@ void fldCmd_UNFREE(s32 a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_FREESTP);
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: retest */
 void fldCmd_FREESTA(s32 a1, u8 *a2)
 {
     fldCmdJumpIfTrueWork_t *current;
@@ -465,9 +469,6 @@ void fldCmd_FREESTA(s32 a1, u8 *a2)
         *a2 = 3;
     }
 }
-#else
-INCLUDE_ASM(fldCmd_FREESTA);
-#endif
 
 INCLUDE_ASM(fldCmd_FREE2CHRSET);
 INCLUDE_ASM(fldCmd_EVENTOFF);

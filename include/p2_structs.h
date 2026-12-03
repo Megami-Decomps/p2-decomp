@@ -3681,7 +3681,7 @@ typedef struct fldCmdJumpIfTrueWork_tag {  /* target of unkWork8E65DFC.field_28 
     s16 cmdTableCount;  /* 6 */
     s16 cmdTableValue;  /* 2 */
     void *cmdWALKONHITValue;  /* 5 */
-    u8 cmdFREESTAValue;  /* 4 */
+    s8 cmdFREESTAValue;  /* 4 */
     u8 pad_15[0x3];
 } fldCmdJumpIfTrueWork_t;  /* 0x18 */
 typedef struct unkWork8E65DFCP42C_tag {  /* target of unkWork8E65DFC.field_42c / target of unkWork8E65DFC.field_42c */
