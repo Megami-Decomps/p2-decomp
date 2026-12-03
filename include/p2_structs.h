@@ -28374,12 +28374,37 @@ typedef struct efcSkillStitiWork_tag {
 } efcSkillStitiWork_t;  /* 0x10 */
 #endif
 
-typedef struct efcDarkNovaKaiserSpriteParts_tag {
-    s32 darkNovaBuf;  /* 4 */
-    u8 darkNovaBufUnused[0x4];
-    void * darkNovaBufB;  /* 3 */
-    u8 darkNovaBufBUnused[0x4];
-} efcDarkNovaKaiserSpriteParts_t;  /* 0x10 */
+typedef struct efcDarkNovaKaiserVertex_tag {
+    s16 x;
+    s16 y;
+    u8 u;
+    u8 v;
+    u16 texture;
+} efcDarkNovaKaiserVertex_t;
+
+typedef union efcDarkNovaKaiserSpriteParts_tag {
+    POLY_FT4 quad;
+    struct {
+        s32 darkNovaBuf;
+        u8 darkNovaBufUnused[0x4];
+        void *darkNovaBufB;
+        u8 darkNovaBufBUnused[0x4];
+    };
+    struct {
+        u32 tag;
+        u32 color;
+        efcDarkNovaKaiserVertex_t vertex[4];
+    };
+} efcDarkNovaKaiserSpriteParts_t;  /* 0x28 */
+
+typedef struct efcDarkNovaKaiserRect_tag {
+    u16 x, y, w, h;
+} efcDarkNovaKaiserRect_t;
+
+typedef struct efcDarkNovaKaiserClip_tag {
+    efcDarkNovaKaiserRect_t area;
+    s16 offset[2];
+} efcDarkNovaKaiserClip_t;
 
 typedef struct efcDarkNovaKaiserDrawSpriteWorkC_tag {
     s32 darkNovaValue;  /* 14 */
@@ -28388,7 +28413,7 @@ typedef struct efcDarkNovaKaiserDrawSpriteWorkC_tag {
     u8 colorUnused[0xa];
     s16 scale;  /* 1 */
     u8 pad_18[0x4];
-    u16 prio;  /* 2 */
+    s16 prio;
     u8 pad_1e[0xa];
     u16 x;  /* 5 */
     u16 y;  /* 6 */
@@ -28397,47 +28422,63 @@ typedef struct efcDarkNovaKaiserDrawSpriteWorkC_tag {
     s16 partCount;  /* 5 */
     u16 pivotX;  /* 3 */
     u16 pivotY;  /* 4 */
-    u16 width;  /* 5 */
-    u16 height;  /* 5 */
+    s16 width;
+    s16 height;
     u8 heightUnused[0xa];
 } efcDarkNovaKaiserDrawSpriteWorkC_t;  /* 0x5c */
+
+typedef struct efcDarkNovaKaiserTilePacket_tag {
+    u32 tag;
+    s32 color;
+    s16 x, y;
+    u16 w, h;
+    u32 area[3];
+    u32 offset[3];
+    efcDarkNovaKaiserSpriteParts_t parts[0];
+} efcDarkNovaKaiserTilePacket_t;
 
 typedef struct efcDarkNovaKaiserDrawSpriteWorkD_tag {
     u8 pad_0[0x4];
     s32 color;  /* 2 */
-    u16 x0;  /* 1 */
-    u16 y0;  /* 1 */
+    s16 x0, y0;
     u8 u0;  /* 1 */
     u8 v0;  /* 1 */
     u8 pad_e[0x2];
-    u16 x1;  /* 1 */
-    u16 y1;  /* 1 */
+    s16 x1, y1;
     u8 u1;  /* 1 */
     u8 v1;  /* 1 */
     u16 tpage;  /* 1 */
-    u16 x2;  /* 1 */
-    u16 y2;  /* 1 */
+    s16 x2, y2;
     u8 u2;  /* 1 */
     u8 v2;  /* 1 */
     u8 pad_1e[0x2];
-    u16 x3;  /* 1 */
-    u16 y3;  /* 1 */
+    s16 x3, y3;
     u8 u3;  /* 1 */
     u8 v3;  /* 1 */
-    u8 pad_26[0x1e];
-    s32 tileColor;  /* 1 */
-    u16 tileX;  /* 1 */
-    u16 tileY;  /* 1 */
-    u16 tileW;  /* 1 */
-    u16 tileH;  /* 1 */
-    u8 pad_50[0xc];
-    s32 drawOffset;  /* 1 */
-    s32 valueX;  /* 1 */
-    s32 valueY;  /* 1 */
-    s32 bufB;  /* 2 */
-    s32 valueZ;  /* 1 */
-    u8 pad_70[0x6];
-    u16 valueBA;  /* 1 */
+    union {
+        u8 pad_26[0x1a];
+        struct __attribute__((packed)) {
+            u16 quadEnd;
+            u32 clipArea[3];
+            u32 clipOffset[3];
+        };
+    };
+    union {
+        efcDarkNovaKaiserTilePacket_t tile;
+        struct {
+            u32 tileTag;
+            s32 tileColor;
+            u16 tileX, tileY, tileW, tileH;
+            u8 pad_50[0xc];
+            s32 drawOffset;
+            s32 valueX;
+            s32 valueY;
+            s32 bufB;
+            s32 valueZ;
+            u8 pad_70[0x6];
+            u16 valueBA;
+        };
+    };
 } efcDarkNovaKaiserDrawSpriteWorkD_t;  /* 0x78 */
 
 typedef struct unkWork8AC8CB4P28P68_tag {
@@ -28465,13 +28506,13 @@ typedef struct efcDarkNovaKaiserDrawSpriteWorkF_tag {
 typedef struct efcDarkNovaKaiserSprite_tag {
     efcDarkNovaKaiserDrawSpriteWorkC_t * ptr;  /* 3 */
     u8 pad_4[0x4];
-    efcDarkNovaKaiserDrawSpriteWorkD_t * buf;  /* 6 */
-    s32 rect;  /* 1 */
+    void *buf;  /* cursor into the draw packet stream */
+    efcDarkNovaKaiserClip_t *rect;
     u8 pad_10[0x18];
-    efcNovaKaiserDrawSpriteValueBB_t * novaKaiserDrawSpriteValueBB;  /* 1 */
-    efcNovaKaiserDrawSpriteValueCB_t * novaKaiserDrawSpriteValueCB;  /* 1 */
-    efcDarkNovaKaiserDrawSpriteWorkE_t * ptrB;  /* 1 */
-    efcDarkNovaKaiserDrawSpriteWorkF_t * ptrC;  /* 1 */
+    btlDrawSprObjWorkC_t *novaKaiserDrawSpriteValueBB;
+    btlDrawSprObjWorkD_t *novaKaiserDrawSpriteValueCB;
+    efcDarkNovaKaiserDrawSpriteWorkE_t *ptrB;
+    struct btlDrawSprObjWorkE_tag *ptrC;
 } efcDarkNovaKaiserSprite_t;  /* 0x38 */
 
 typedef struct efcSummonGuardsDrawTargetWorkB_tag {
