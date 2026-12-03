@@ -386,7 +386,7 @@ void dbgBgmVoiceUpdate(void)
             D_08CE35C4 = 1;
             dbgMenuValue = 0;
         } else if (sysPadCheckTrigger(0x4000)) {
-            dbgMenuActive[0] = 0;
+            dbgMenuActive.active = 0;
             sndFadeEventSound(0x3167, 0, 180);
         } else if (sysPadCheckTriggerBits(0x10)) {
             if (--D_08CE35C0 < 0) {
