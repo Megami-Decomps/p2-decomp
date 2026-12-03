@@ -65,13 +65,22 @@ extern u32 bngReelOffsetTable[18];
 extern u8 bngCallRateInit[28];
 extern u32 bngGroupStopCurve[24];
 extern u32 bngCallStopCurve[23];
-extern u32 pkrTableLuck[9];
+extern s32 pkrTableLuck[10];
 extern u32 pkrPromptTable[8][2];
 extern s32 bngDigitTexture;
 typedef union pkrCardSlot_tag {
     pkrDrawCardWork_t draw;
     u16 values[12];
+    struct {
+        pkrDrawCardWork_t work;
+        s16 valueF;
+    };
 } pkrCardSlot_t;
+
+typedef struct pkrDeckEntry_tag {
+    s16 suit;
+    s16 rank;
+} pkrDeckEntry_t;
 
 /* pkrDrawBuf aliases the fifth 0x18-byte card slot. */
 extern pkrCardSlot_t pkrCards[5];
@@ -83,7 +92,7 @@ extern pkrOddsWindow_t *pkrOddsWindow;
 extern pkrIdleBanner_t *pkrIdleBanner;
 extern pkrLoseBanner_t *pkrLoseBanner;
 extern pkrWinBanner_t *pkrWinBanner;
-extern void *pkrMainValueF;
+extern s16 *pkrMainValueF;
 extern s16 *pkrCursor;
 extern u16 *pkrFlipIndex;
 extern pkrCardMove_t *pkrCardMove;
@@ -98,7 +107,7 @@ extern comUpdateLoadQueueWork_t *pkrHandCounts;
 extern pkrSortedHand_t *pkrSortedHand;
 extern pkrPrompts_t *pkrPrompts;
 extern pkrCoinWork_t *pkrCoinWork;
-extern void *pkrDeck;
+extern pkrDeckEntry_t *pkrDeck;
 extern void *pkrMainValueG;
 extern void *pkrMainValueH;
 extern s32 pkrCardTextures[4];
@@ -170,7 +179,7 @@ extern s8 pkrSkipArmed[2];
 extern u16 pkrIdleFrames;
 extern s32 pkrCrossErrorLatch;
 extern s32 pkrLuckLevel;
-extern s32 pkrDeckNext;
+extern pkrDeckEntry_t *pkrDeckNext;
 extern u8 pkrDrawBuf[24];
 extern s32 pkrState[1];
 extern s32 pkrFrameCount;

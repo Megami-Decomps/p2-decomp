@@ -11528,14 +11528,26 @@ typedef struct casSlotMainPtrN_tag {
 
 typedef struct pkrOddsWindow_tag {
     u8 flag;  /* 18 */
-    u8 pad_1[0x19];
-    s16 x;  /* 4 */
+    u8 pad_1[0x17];
+    union {
+        struct {
+            u16 xFraction;
+            s16 x;  /* 4 */
+        };
+        s32 xFixed;
+    };
     s32 y;  /* 12 */
     s32 targetX;  /* 2 */
     s32 targetY;  /* 8 */
     u8 panelOpen;  /* 22 */
-    u8 pad_29[0x19];
-    s16 panelX;  /* 4 */
+    u8 pad_29[0x17];
+    union {
+        struct {
+            u16 panelXFraction;
+            s16 panelX;  /* 4 */
+        };
+        s32 panelXFixed;
+    };
     s32 panelY;  /* 10 */
     s32 panelTargetX;  /* 2 */
     s32 panelTargetY;  /* 14 */
@@ -36867,11 +36879,22 @@ typedef struct pkrDrawCardWork_tag {
         };
         u32 valueAndRank;
     };
-    u8 pad_4[0x2];
-    s16 w;  /* 2 */
-    u8 pad_8[0x2];
-    s16 valueC;  /* 2 */
-    u8 pad_c[0x6];
+    union {
+        struct {
+            u8 pad_4[0x2];
+            s16 w;  /* 2 */
+        };
+        s32 xFixed;
+    };
+    union {
+        struct {
+            u8 pad_8[0x2];
+            s16 valueC;  /* 2 */
+        };
+        s32 yFixed;
+    };
+    u8 pad_c[0x4];
+    s16 valueE;
     s16 valueD;  /* 2 */
 } pkrDrawCardWork_t;  /* 0x14 */
 

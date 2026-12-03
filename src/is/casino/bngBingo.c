@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "camp/cmpEquip.h"
@@ -41,6 +42,16 @@ typedef struct bngCardCenter_tag {
     s16 x;
     s16 y;
 } bngCardCenter_t;
+static inline __attribute__((always_inline)) void pkrFreeTextureSlots(s32 *slot, s32 *end)
+{
+    for (; slot != end; slot++) {
+        if (*slot != 0) {
+            drawFreePicture(*slot);
+            *slot = 0;
+        }
+    }
+}
+
 static inline s32 bngMax(s32 a, s32 b)
 {
     return a > b ? a : b;
@@ -3794,7 +3805,264 @@ finish:
 INCLUDE_ASM(pkrMainLoop);
 #endif
 
+#ifdef NON_MATCHING
+/* register allocation, branch layout and scheduling (617 words differ) */
+void pkrMain(void)
+{
+    u32 *file;
+    u32 size;
+    s32 i;
+    s32 *texture;
+    s16 table;
+    s32 luck;
+    const u8 *weights;
+    u8 *rankTable;
+    pkrOddsWindow_t *odds;
+    pkrPrompts_t *prompts;
+    pkrIdleBanner_t *banner;
+    pkrHelpText_t *help;
+    pkrCoinWork_t *coins;
+    pkrDeckEntry_t *entry;
+    pkrCardSlot_t *card;
+    pkrJoker_t *joker;
+    const u8 *held;
+    s32 x;
+    s16 suit, rank;
+    u16 *rect;
+
+    sysFlushStart();
+    sysReopenPack();
+    casResetScreen();
+    casLoadTextures();
+    pkrFreeTextureSlots(pkrTextures, pkrTextures + 6);
+    fileLoadByIdWait(0x7D6, &file, &size, 0, 0x2BE10);
+    for (i = 0, texture = pkrTextures; i != 6; i++, texture++) {
+        s32 slot = drawFindFreePictureSlot();
+        *texture = slot;
+        drawLoadPictureFile(file, slot, i);
+    }
+    fileFreeBuf(file);
+    pkrFreeTextureSlots(pkrCardTextures, pkrCardTextures + 4);
+    fileLoadByIdWait(0x7D2, &file, &size, 0, 0x12B90);
+    for (i = 0, texture = pkrCardTextures; i != 4; i++, texture++) {
+        s32 slot = drawFindFreePictureSlot();
+        *texture = slot;
+        drawLoadPictureFile(file, slot, i);
+    }
+    fileFreeBuf(file);
+
+    pkrMainValueH = sysMemZalloc(0x1000);
+    pkrMainValueG = sysMemZalloc(0x1000);
+    pkrDeck = sysMemZalloc(53 * sizeof(*pkrDeck));
+    pkrCoinWork = sysMemZalloc(sizeof(*pkrCoinWork));
+    pkrPrompts = sysMemZalloc(sizeof(*pkrPrompts));
+    pkrSortedHand = sysMemZalloc(0x28);
+    pkrHandCounts = sysMemZalloc(0xC);
+    pkrHandRank = sysMemZalloc(2);
+    pkrHandCards = sysMemZalloc(6);
+    pkrPayouts = sysMemZalloc(0x28);
+    pkrHeld = sysMemZalloc(6);
+    pkrAnimFlags = sysMemZalloc(2);
+    pkrRankTable = sysMemZalloc(0x100);
+    pkrDealAnim = sysMemZalloc(8);
+    pkrCardMove = sysMemZalloc(0x2C);
+    pkrFlipIndex = sysMemZalloc(4);
+    pkrCursor = sysMemZalloc(2);
+    pkrMainValueF = sysMemZalloc(2);
+    pkrWinBanner = sysMemZalloc(0xC4);
+    pkrLoseBanner = sysMemZalloc(0x24);
+    pkrIdleBanner = sysMemZalloc(0x18);
+    pkrOddsWindow = sysMemZalloc(sizeof(*pkrOddsWindow));
+    pkrMainValueE = sysMemZalloc(4);
+    pkrJoker = sysMemZalloc(4);
+    pkrScreenRect = sysMemZalloc(0xC);
+    pkrHelpText = sysMemZalloc(8);
+    casHelpInit(0, 8);
+    sndLoadCasinoBank(0);
+    sysFlushPendingFrames();
+    sysCallbackRemove(pkrDraw);
+    sysCallbackAdd(pkrDraw, 0);
+    j_memset(pkrOddsWindow, 0, sizeof(*pkrOddsWindow));
+    odds = pkrOddsWindow;
+    odds->panelOpen = 0;
+    odds->flag = 0;
+    table = fldLocation.casTableNo;
+    odds->xFixed = 0x680000;
+    odds->y = 0x1100000;
+    odds->targetX = 0x680000;
+    odds->targetY = 0x1100000;
+    odds->panelXFixed = 0x6C0000;
+    odds->panelY = 0xB00000;
+    odds->panelTargetX = 0x6C0000;
+    odds->panelTargetY = 0xB00000;
+    if (table <= 0) {
+        table = 1;
+        fldLocation.casTableNo = 1;
+    } else if (table >= 11) {
+        fldLocation.casTableNo = 10;
+        table = fldLocation.casTableNo;
+    }
+    luck = pkrTableLuck[table - 1];
+    if (table == 5) {
+        if (sysGameWork.flags[0x1B] & 0x80000)
+            luck = 7;
+    }
+    luck += (datGetMemberLuck(1) - 1) / 20;
+    if (luck < 0)
+        pkrLuckLevel = 0;
+    else
+        pkrLuckLevel = bngMin(luck, 7);
+    weights = pkrRankWeights + pkrLuckLevel * 9;
+    rankTable = pkrRankTable;
+    for (i = 0; i != 9; weights++) {
+        j_memset(rankTable, ++i, *weights);
+        rankTable += *weights;
+    }
+
+    j_memset(pkrCoinWork, 0, sizeof(*pkrCoinWork));
+    coins = pkrCoinWork;
+    entry = pkrDeck;
+    coins->entries[1].remain = 0;
+    coins->entries[1].shown = 0;
+    coins->entries[2].remain = 0;
+    coins->entries[2].shown = 0;
+    coins->entries[1].value = 0;
+    coins->entries[2].value = 0;
+    coins->entries[0].remain = 0;
+    coins->entries[0].shown = sysGameWork.delta;
+    coins->entries[0].value = sysGameWork.delta;
+    coins->entries[3].remain = 0;
+    coins->entries[3].value = sysGameWork.jackpot;
+    coins->entries[3].shown = sysGameWork.jackpot;
+    for (suit = 1; suit != 5; suit++, entry += 13) {
+        pkrDeckEntry_t *next = entry;
+        for (rank = 1; rank != 14; rank++, next++) {
+            next->suit = suit;
+            next->rank = rank;
+        }
+    }
+    entry->rank = 9;
+    entry->suit = 0;
+    j_memset(pkrHeld, 0, 5);
+    pkrShuffleDeck(0);
+
+    prompts = pkrPrompts;
+    banner = pkrIdleBanner;
+    odds = pkrOddsWindow;
+    banner->x = -0x5A0000;
+    prompts->prompt = 0;
+    prompts->state = 3;
+    prompts->promptArg = 1;
+    prompts->nextPromptId = -1;
+    prompts->nextPromptArg = -1;
+    prompts->subPromptArg = 2;
+    prompts->subNextPromptArg = -1;
+    prompts->subNextPrompt = -1;
+    prompts->subSet = 0;
+    prompts->flag = 0;
+    banner->speed = 0xC0000;
+    banner->pulseFalling = 0;
+    banner->show = 1;
+    banner->requestedMode = 0;
+    banner->flag = 0;
+    banner->mode = 0;
+    banner->scroll = 0;
+    banner->pulse = 0;
+    if (odds->panelOpen == 0)
+        odds->panelOpen = 1;
+    help = pkrHelpText;
+    help->alphaStep = 10;
+    odds->panelTargetY = 0xB00000;
+    help->layer = 17;
+    help->targetAlpha = 60;
+    *pkrAnimFlags = 0;
+    *pkrCursor = 0;
+    *pkrMainValueF = 16;
+    pkrHandRank->index = -1;
+    j_memset(pkrHandCards, 0, 5);
+    j_memset(pkrPayouts, 0, 0x28);
+    *pkrAnimFlags = 0x30;
+    card = pkrCards;
+    joker = pkrJoker;
+    held = pkrHeld;
+    joker->state = 0;
+    entry = pkrDeckNext;
+    for (i = 5, x = 0x1E00000; i != 0; i--, x += 0x100000, card++, entry++, held++) {
+        if (*held == 0) {
+            u16 cardSuit = entry->suit;
+            card->draw.xFixed = x;
+            card->draw.value = cardSuit;
+            card->draw.yFixed = 0xA70000;
+            card->draw.valueE = 0;
+            card->draw.valueB = entry->rank;
+            card->draw.valueD = 0x800;
+            card->valueF = 0;
+            if (cardSuit == 0) {
+                joker->slot = i;
+                joker->state = 1;
+            }
+        }
+    }
+    rect = pkrScreenRect;
+    help = pkrHelpText;
+    entry = pkrDeck;
+    rect[0] = 0;
+    rect[1] = -1;
+    rect[2] = 320;
+    rect[3] = 240;
+    rect[4] = 320;
+    rect[5] = 240;
+    help->layer = 17;
+    help->alphaStep = 60;
+    help->alpha = 0;
+    help->targetAlpha = 60;
+    pkrFrameCount = 0;
+    pkrDeckNext = entry;
+    *pkrState = 0;
+    drawFadeInBlack(64);
+    drawFadeWait();
+    pkrMainLoop();
+    drawFadeOutBlack(64);
+    drawFadeWait();
+    casHelpFree();
+    sysCallbackRemove(pkrDraw);
+    for (i = 0x5000; i != 0x5010; i++)
+        sndStopCasinoSe(i);
+    sndFreeFieldBank();
+
+    sysMemFree(pkrMainValueH);
+    sysMemFree(pkrMainValueG);
+    sysMemFree(pkrDeck);
+    sysMemFree(pkrCoinWork);
+    sysMemFree(pkrPrompts);
+    sysMemFree(pkrSortedHand);
+    sysMemFree(pkrHandCounts);
+    sysMemFree(pkrHandRank);
+    sysMemFree(pkrHandCards);
+    sysMemFree(pkrPayouts);
+    sysMemFree(pkrHeld);
+    sysMemFree(pkrAnimFlags);
+    sysMemFree(pkrRankTable);
+    sysMemFree(pkrDealAnim);
+    sysMemFree(pkrCardMove);
+    sysMemFree(pkrFlipIndex);
+    sysMemFree(pkrCursor);
+    sysMemFree(pkrMainValueF);
+    sysMemFree(pkrWinBanner);
+    sysMemFree(pkrLoseBanner);
+    sysMemFree(pkrIdleBanner);
+    sysMemFree(pkrOddsWindow);
+    sysMemFree(pkrMainValueE);
+    sysMemFree(pkrJoker);
+    sysMemFree(pkrScreenRect);
+    sysMemFree(pkrHelpText);
+    casFreeTextures();
+    pkrFreeTextureSlots(pkrTextures, pkrTextures + 6);
+    pkrFreeTextureSlots(pkrCardTextures, pkrCardTextures + 4);
+}
+#else
 INCLUDE_ASM(pkrMain);
+#endif
 
 #ifdef NON_MATCHING
 /* Register allocation and merged render paths (1794 words differ; 1801/1892 words) */
