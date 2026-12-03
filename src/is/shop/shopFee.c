@@ -9,6 +9,8 @@
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "menu/menuCommon.h"
+#include "menu/menuWin.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopFee.h"
 #include "shop/shopMain.h"
@@ -90,7 +92,237 @@ INCLUDE_ASM(shopFeeWaitDecide);
 INCLUDE_ASM(shopFeeListInput);
 INCLUDE_ASM(shopFeeInitList);
 INCLUDE_ASM(shopFeeInit);
+
+#ifdef NON_MATCHING
+/* register scheduling and branch layout, plus float literal relocations (803 words differ; 817 vs 829 words) */
+drawCmd_t *shopFeeDraw(void)
+{
+    char *labels[2] = { shopFeeDrawPtrB[0], shopFeeDrawPtrB[1] };
+    char **label;
+    menuMove_t *tabMove;
+    s32 *enabled;
+    s32 i, visible;
+    s16 x, y;
+    s16 listY;
+    s32 listTop;
+    s32 opacity;
+    u32 panelAlpha, textAlpha;
+    u32 outline, fill, highlight, white, dim;
+    s16 count;
+    s32 picture;
+    const shopFeeInputFunc_t *rumor;
+
+    if (shopFeeInputState != 3)
+        drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+    tabMove = shopFeeListMoves;
+    enabled = shopFeeEnabled;
+    label = labels;
+    i = 0;
+    do {
+        s16 tabX = tabMove->x >> 16;
+        s16 tabY = tabMove->y >> 16;
+        u32 color, alpha;
+        s32 style;
+        if (shopFeeInitFlagB != 0)
+            opacity = 255 - (tabMove->alpha >> 16);
+        else
+            opacity = tabMove->alpha >> 16;
+        alpha = ((u32)(opacity * 255) / 100) << 24;
+        color = alpha | 0x27E072;
+        style = 2;
+        if (i != shopFeeCursor) {
+            color = alpha | 0x1010D8;
+            style = 3;
+        }
+        tabMove++;
+        if (*enabled++ != 0) {
+            color = alpha | 0xFFFFFF;
+            style = 1;
+            if (i != shopFeeCursor) {
+                color = alpha | 0x4B4B4B;
+                style = 4;
+            }
+        }
+        i++;
+        menuDrawFadeBox(32, tabX, tabY, 90, 16, opacity, shopFeeMenuScroll.anim, style);
+        fontDrawStr(*label, tabX + 4, tabY, 14, 14, 31, color, -1, 16);
+        label++;
+    } while (i != 2);
+
+    if (shopFeeMenuScrollPos == 0) {
+        if (shopFeeInputState == 0) {
+            s32 blink = shopFeeMenuScroll.anim;
+            shopFeeMenuScroll.anim = blink < 0 ? 0 : blink;
+            menuUpdateCursorBlink(&shopFeeMenuScroll.anim);
+        }
+    } else if (menuRunFlashSyncUpdate(&shopFeeMenuScroll, &shopFeeMenuScrollPos) == 0) {
+        shopFeeMenuScroll.anim = -1;
+        shopFeeMenuScrollPos = 0;
+    }
+
+    opacity = shopFeeMoves[0].alpha >> 16;
+    y = shopFeeMoves[0].y >> 16;
+    x = shopFeeMoves[0].x >> 16;
+    panelAlpha = ((u32)(opacity * 229) / 100) << 24;
+    textAlpha = ((u32)(opacity * 255) / 100) << 24;
+    outline = panelAlpha | 0x1E1AB9;
+    fill = panelAlpha | 0x3C38D7;
+    highlight = textAlpha | 0x27E072;
+    dim = textAlpha | 0x4B4B4B;
+    white = textAlpha | 0xFFFFFF;
+    menuDrawFrame(31, x, y, 369, 17, outline);
+    menuDrawRect(32, x, y, 369, 17, fill, fill, fill, fill);
+    listTop = y + 19;
+    listY = listTop;
+    picture = shopGetPictureSlotGet(8);
+    drawCmdCreateSprite(picture, 30, panelAlpha | 0xFFFFFF, 88.0f, 48.0f, 56.0f, 18.0f, x + 158, y + 1);
+    menuDrawFrame(31, x, listY, 369, 157, outline);
+    menuDrawRect(32, x, listY, 369, 157, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+    menuDrawLine(31, x + 366, listY + 1, x + 366, listY + 157, outline, outline);
+    if (shopFeeCursor == 0)
+        count = shopFeeInitSaveD;
+    else
+        count = shopFeeInitSaveC;
+    shopSetCountArrowsDraw(32, x + 367, y + 20, 2, 156, shopFeeScrollCount - 1, shopFeeScrollPos, count - 1, 9, 255);
+
+    visible = 0;
+    if (shopFeeCursor == 0) {
+        s32 index = 0;
+        s32 unlocked = 0;
+        do {
+            s16 *record;
+            s32 id;
+            if (visible >= (s16)shopFeeInitSaveD)
+                break;
+            record = &fldLocation.mmpAnalyzeRecBuf[index + 1];
+            id = *record;
+            if (id != -1 && shopFeeIsFlagSet(shopFeeInputFuncTable[id].boughtFlag)) {
+                unlocked++;
+                if (unlocked >= shopFeeScrollCount) {
+                    s32 rowY = listTop + visible * 17 + 2;
+                    u32 color = white;
+                    if (shopFeeScrollPos == visible && shopFeeInputState != 0 && shopFeeInputState != 4) {
+                        shopFeeRecIndex = index + 1;
+                        menuDrawPanelBg(30, x + 3, rowY, 361, 16, shopFeeFlash, 2);
+                        color = highlight;
+                    }
+                    fontDrawEventStr(evtMesGetEntry(&shopFeeMesTable_2, shopFeeInputFuncTable[*record].index),
+                                     x + 6, rowY, 14, 14, 29, color, 0x1103, 20);
+                    visible++;
+                }
+            }
+            index++;
+        } while (visible < 9);
+    } else {
+        s32 selected = shopFeeScrollPos;
+        s32 skipped = 0;
+        s32 rowsY = y + 21;
+        s32 highlightY = rowsY + selected * 17 + 1;
+        s32 textX = x + 6;
+        const shopFeeTable_t *entry = shopFeeTable;
+        opacity = shopFeeMoves[0].alpha >> 16;
+        textAlpha = ((u32)(opacity * 255) / 100) << 24;
+        highlight = textAlpha | 0x27E072;
+        white = textAlpha | 0xFFFFFF;
+        do {
+            if (entry->state < 0)
+                break;
+            if (shopFeeIsFlagSet(entry->flags[0]) && shopFeeIsFlagSet(entry->flags[1]) &&
+                shopFeeIsFlagSet(entry->flags[2])) {
+                if (skipped < shopFeeScrollCount - 1) {
+                    skipped++;
+                } else {
+                    u32 color = white;
+                    if (selected == visible && shopFeeInputState != 0) {
+                        menuDrawPanelBg(30, x + 3, highlightY, 361, 17, shopFeeFlash, 2);
+                        color = highlight;
+                    }
+                    fontDrawStr(datGetName(34, entry->state), textX, rowsY + visible * 17 + 1,
+                                14, 14, 29, color, -1, 32);
+                    visible++;
+                }
+            }
+            entry++;
+        } while (visible < 9);
+    }
+    if (shopFeeFlash >= 0)
+        menuUpdateCursorBlink(&shopFeeFlash);
+    if (visible == 0) {
+        char *message;
+        if (shopFeeCursor != 0)
+            message = shopFeeMesNoDemonRumors;
+        else
+            message = shopFeeMesNoRumors;
+        fontDrawStrCenter(message, x + 185, listY + 69, 14, 14, 29, dim, -1, 24);
+    }
+
+    opacity = shopFeeMoves[1].alpha >> 16;
+    rumor = &shopFeeInputFuncTable[fldLocation.mmpAnalyzeRecBuf[shopFeeRecIndex]];
+    y = shopFeeMoves[1].y >> 16;
+    x = shopFeeMoves[1].x >> 16;
+    panelAlpha = ((u32)(opacity * 229) / 100) << 24;
+    textAlpha = ((u32)(opacity * 255) / 100) << 24;
+    outline = panelAlpha | 0x1E1AB9;
+    fill = panelAlpha | 0x3C38D7;
+    dim = textAlpha | 0x4B4B4B;
+    white = textAlpha | 0xFFFFFF;
+    menuDrawFrame(31, x, y, 369, 17, outline);
+    menuDrawRect(32, x, y, 369, 17, fill, fill, fill, fill);
+    picture = shopGetPictureSlotGet(8);
+    drawCmdCreateSprite(picture, 30, panelAlpha | 0xFFFFFF, 176.0f, 48.0f, 56.0f, 18.0f, x + 157, y + 1);
+    listY = y + 19;
+    menuDrawFrame(31, x, listY, 369, 36, outline);
+    menuDrawRect(32, x, listY, 369, 36, panelAlpha, panelAlpha, panelAlpha, panelAlpha);
+    if (shopFeeCursor != 0) {
+        if (shopFeeInputState != 0 && shopFeeInputState != 4) {
+            const shopFeeTable_t *entry = shopFeeTable;
+            s32 skip = shopFeeScrollCount - 1;
+            s32 selected = shopFeeScrollPos;
+            s32 unlocked = 0;
+            s32 row = 0;
+            while (entry->state >= 0) {
+                if (shopFeeIsFlagSet(entry->flags[0]) && shopFeeIsFlagSet(entry->flags[1]) &&
+                    shopFeeIsFlagSet(entry->flags[2])) {
+                    if (unlocked < skip) {
+                        unlocked++;
+                    } else if (row == selected) {
+                        fontDrawStrCenter(datGetName(35, entry->state), x + 178, listY + 11,
+                                          14, 14, 29, white, -1, 32);
+                        break;
+                    } else {
+                        row++;
+                    }
+                }
+                entry++;
+            }
+        } else {
+            goto draw_empty;
+        }
+    } else if (shopFeeInputState != 0 && shopFeeInputState != 4) {
+        for (i = 0; i != rumor->count; i++) {
+            if (shopFeeIsFlagSet(rumor->showFlags[i]) &&
+                (!shopFeeIsFlagSet(rumor->boughtFlag) || shopFeeIsFlagSet(rumor->enableFlags[i]))) {
+                shopFeeDrawDraw(evtMesGetEntry(&shopFeeMesTable_1, rumor->titleMes[i]),
+                               x + 178, y + 30, 14, 14, 29, white, 0x1103, 25);
+                shopFeeDrawValueD = i;
+                break;
+            }
+        }
+    } else {
+draw_empty:
+        fontDrawStrCenter(drawCenterTable, x + 185, listY + 11, 14, 14, 29, dim, -1, 8);
+    }
+    if ((u32)(shopFeeInputState - 2) < 2) {
+        u32 overlay = (u32)shopFeeInputCount[0] << 24;
+        return menuDrawRect(28, 0, 0, 480, 272, overlay, overlay, overlay, overlay);
+    }
+    return NULL;
+}
+#else
 INCLUDE_ASM(shopFeeDraw);
+#endif
+
 INCLUDE_ASM(shopFeeRunInit);
 INCLUDE_ASM(shopFeeInputMesUpdate);
 INCLUDE_ASM(shopFeeListMesInit);

@@ -39064,8 +39064,11 @@ typedef struct shopFeeInputFunc_tag {
 #ifndef P2_EP
 #endif
 typedef struct shopFeeTable_tag {
-    u8 state;
-} shopFeeTable_t;  /* 0x1 */
+    s8 state;
+    u8 reserved;
+    u16 flags[3];
+    u16 extraFlag;
+} shopFeeTable_t;  /* 0xa */
 #ifndef P2_EP
 #endif
 typedef struct ttlTextListBuildWork_tag {

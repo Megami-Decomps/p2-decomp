@@ -49,10 +49,10 @@ extern utlState_t shopFeeStateTable[9];
 extern s64 shopFeeInputTextTable[3];
 extern s64 shopFeeRumorSpreadHelp[4];
 extern evtMesGetEntryWork_t shopMesTable;
-extern s16 shopFeeMoves[];
-extern u32 shopFeeBottomMove;
-extern u32 shopFeeListMoves[13];
-extern u32 shopFeeListMoves2[13];
+extern menuMove_t shopFeeMoves[2];
+extern menuMove_t shopFeeBottomMove;  /* shopFeeMoves[1] */
+extern menuMove_t shopFeeListMoves[2];
+extern menuMove_t shopFeeListMoves2;  /* shopFeeListMoves[1] */
 extern s32 shopFeeFlash;
 extern s32 shopFeeScrollPos;
 extern s32 shopFeeEnabled[];
@@ -70,17 +70,17 @@ extern s32 shopFeeListScrollPos;
 extern menuRunFlashSyncWork_t shopFeeInputValueC;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 shopFeeDrawPtrB[2];
-extern u8 shopFeeMesNoDemonRumors[28];
-extern u8 shopFeeMesNoRumors[24];
-extern s8 shopFeeTable[10];
+extern char *shopFeeDrawPtrB[2];
+extern char shopFeeMesNoDemonRumors[28];
+extern char shopFeeMesNoRumors[24];
+extern shopFeeTable_t shopFeeTable[73];
 extern u8 shopFeeMainBuf[722];
 extern u8 shopFeeInputCount[4];
 extern s16 shopFeeDrawValueC[25];
 extern s32 shopFeeDrawValueD;
 extern s32 shopFeeRecIndex;
-extern u8 shopFeeInitSaveC[4];
-extern u8 shopFeeInitSaveD[4];
+extern s32 shopFeeInitSaveC;
+extern s32 shopFeeInitSaveD;
 extern s32 shopFeeScrollCount;
 extern s32 shopFeeInitFlagB;
 extern s32 shopFeeCursor;
