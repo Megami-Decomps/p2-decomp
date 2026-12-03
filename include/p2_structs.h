@@ -20223,7 +20223,7 @@ typedef struct efcGrySprite_tag {
 
 typedef struct efcGryvaSprite_tag {
     utlPoolElem_t hdr;
-    void * slotCur;  /* 1 */
+    efcSlot_t *slotCur;  /* 1 */
     u16 scale;  /* 1 */
     u16 offsetX;  /* 1 */
     u16 offsetY;  /* 1 */
