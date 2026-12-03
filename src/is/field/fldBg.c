@@ -155,10 +155,10 @@ INCLUDE_DATA(lit_S20000520202247_08c16884);
 INCLUDE_DATA(lit_SVer2104_08c16898);
 
 #ifdef NON_MATCHING
-/* Literal/string relocations and input block layout (487 positional words differ; 563 vs 567 words) */
+/* 419 real positional diffs: draw argument scheduling and cold input/exit block layout */
 void dbgBattleMenu(void)
 {
-    s32 encounter, col, row, yOffset, state;
+    s32 encounter, col, row, xOffset, yOffset, state;
     s16 *stat;
     f32 x, markerY;
     const f32 labelX = 16.0f;
@@ -202,18 +202,26 @@ redraw:
     else
         dbgDrawStr("OFF", valueX, 106.0f);
 
+    col = 0;
     dbgDrawStr("STR", labelX, statY);
     dbgDrawStr("VIT", labelX, 160.0f);
     dbgDrawStr("TEC", labelX, 176.0f);
     dbgDrawStr("AGI", labelX, 192.0f);
     dbgDrawStr("LUC", labelX, 208.0f);
 
-    for (col = 0; col != 6; col++) {
+    xOffset = 0;
+    do {
+        x = (f32)xOffset + 120.0f;
         stat = dbgBattleBuf[col];
-        x = (f32)(col * 56) + 120.0f;
-        for (yOffset = 0; yOffset != 80; yOffset += 16)
-            dbgBattleMenuDraw(*stat++, x, (f32)yOffset + statY);
-    }
+        yOffset = 0;
+        do {
+            s32 value = *stat++;
+            f32 drawY = yOffset;
+            yOffset += 16;
+            dbgBattleMenuDraw(value, x, drawY + statY);
+        } while (yOffset != 80);
+        xOffset += 56;
+    } while (++col != 6);
 
     state = dbgBattleMenuState[0];
     if (state == 0)
@@ -245,30 +253,39 @@ input:
             dbgBattleAreaCursor = 1;
             dbgBattleCursor++;
             dbgBattleMenuCount = 0;
-        } else if (state == 1) {
+            goto redraw;
+        }
+        switch (state) {
+        case 1:
             if (++dbgBattleAreaCursor < 128) {
                 dbgBattleCursor = 0;
                 dbgBattleMenuCount = 0;
             } else {
                 dbgBattleAreaCursor = 127;
             }
-        } else if (state == 2) {
+            break;
+        case 2:
             if (++dbgBattleMenuCount < 160) {
                 dbgBattleAreaCursor = 1;
                 dbgBattleCursor = 0;
             } else {
                 dbgBattleMenuCount = 159;
             }
-        } else if (state == 3) {
+            break;
+        case 3:
             dbgBattleMenuToggle = (dbgBattleMenuToggle + 1) & 1;
-        } else if (dbgPadCheckHeld(0x8000)) {
-            for (col = 0; col != 6; col++) {
-                stat = dbgBattleBuf[col];
-                for (row = 0; row != 5; row++)
-                    stat[row]++;
+            break;
+        default:
+            if (dbgPadCheckHeld(0x8000)) {
+                for (col = 0; col != 6; col++) {
+                    stat = dbgBattleBuf[col];
+                    for (row = 0; row != 5; row++, stat++)
+                        ++*stat;
+                }
+            } else {
+                dbgBattleBuf[dbgBattleMenuCursor[0]][dbgBattleMenuState[0] - 4]++;
             }
-        } else {
-            dbgBattleBuf[dbgBattleMenuCursor[0]][dbgBattleMenuState[0] - 4]++;
+            break;
         }
         goto redraw;
     }
@@ -347,9 +364,9 @@ forceBattle:
 
         encForceSet = forceSet;
         encForceGroup = forceGroup;
-        fldLocation.encGroupUnits[1] = battleId;
         fldLocation.sysBattleArea = area;
         fldLocation.sysModePrev = -2;
+        fldLocation.encGroupUnits[1] = battleId;
     }
     while (!encCheckStep(0x7FFF)) {
     }
