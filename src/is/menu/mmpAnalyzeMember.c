@@ -6,7 +6,12 @@
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comUnitLists.h"
+#include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldQuest.h"
 #include "font/fontStrWidth.h"
@@ -18,11 +23,37 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline __attribute__((always_inline)) void mmpPartyMoveSetDirections(mmpOppositeDirection_t *pairs)
+{
+    u16 held = mmpSpotBuf;
+    u16 direction = held & 0xF0;
+    u16 blocked = 0;
+    mmpOppositeDirection_t *pair = pairs;
+
+    memcpy(pairs, lit_InitFuncIs08899a14_08bfb5a4, sizeof(lit_InitFuncIs08899a14_08bfb5a4));
+    D_08CEC7FA = direction;
+    D_08CEC7F8 = 0;
+    do {
+        if (direction & pair->held)
+            blocked |= pair->blocked;
+    } while (++pair != pairs + 4);
+    D_08CEC7F8 = blocked;
+    if (direction & 0x10) {
+        if (direction & 0x40)
+            D_08CEC7FA = held & 0xB0;
+    }
+    if (D_08CEC7FA & 0x20) {
+        if (D_08CEC7FA & 0x80)
+            D_08CEC7FA &= ~0x80;
+    }
+}
 
 static inline s32 mmpAnalyzeMoveArcanaCursor(s32 count, s32 previous, s32 direction)
 {
@@ -1809,7 +1840,273 @@ INCLUDE_ASM(mmpInitSpotScriptWork);
 INCLUDE_ASM(mmpLoadDistrictEntry);
 INCLUDE_ASM(mmpStartLoadDistrict);
 INCLUDE_ASM(mmpFreeLoadWork);
+
+#ifdef NON_MATCHING
+/* register allocation and shared cursor/return tails (644 positional words off; 650 words in both) */
+s32 mmpModePartyMove(void)
+{
+    u8 cursorFlags;
+    u16 cursorDirection;
+    u16 speeds[8] __attribute__((aligned(4)));
+    mmpOppositeDirection_t pairs[4] __attribute__((aligned(4)));
+    u16 nextDirections[8] __attribute__((aligned(4)));
+    mmpSpotBarsRec_t *bar;
+    s32 i, count;
+    s32 analogX, analogY;
+    s32 absX, absY, speed;
+    s32 result, location;
+    u16 direction;
+
+    if (evtGetPartyMoveState() == 0) {
+        evtMesFadeReset();
+        menuSetPartyMoveStatusMode(2);
+    }
+    if (mmpPartyMoveMode == 1) {
+        mmpPartyMoveMode = 0;
+        menuStartBarMoveIn();
+    }
+
+    cursorFlags = 0;
+    btlUpdatePadKeyState();
+    mmpSpotBuf = 0;
+    if (sysPadCheckHeld(0x10))
+        mmpSpotBuf |= 0x10;
+    if (sysPadCheckHeld(0x40))
+        mmpSpotBuf |= 0x40;
+    if (sysPadCheckHeld(0x80))
+        mmpSpotBuf |= 0x80;
+    if (sysPadCheckHeld(0x20))
+        mmpSpotBuf |= 0x20;
+
+    if (mmpInitSpotsValueK.currentSpot != 0xFF)
+        mmpUpdateSpotCursorSet(mmpInitSpotsValueK.currentSpot, &cursorFlags, &cursorDirection);
+    else if (mmpSpotDecided[0] != 0)
+        mmpSpotDecided[0] = 0;
+
+    if (!sysPadCheckHeld(0x100)) {
+        if (!sysPadCheckHeld(0x200)) {
+            if (!sysPadCheckHeld(0x8000))
+                goto checkConfirm;
+        }
+    }
+    if (D_08CEC7FA == 0) {
+        if (!(cursorFlags & 0x50)) {
+            count = mmpSpotCount;
+            bar = mmpSpotBars;
+            for (i = 0; i < count; i++, bar++)
+                bar->facilityBuf = 0xFF;
+            goto finishConfirm;
+        }
+    }
+checkConfirm:
+
+    if (!sysPadCheckTrigger(0x2000))
+        goto updateMovement;
+    result = mmpSpotResult[0];
+    switch (result) {
+    case 1:
+        sndPlaySe(0, 0);
+        fldLocation.field_115e = mmpInitSpotsValueK.y;
+        fldLocation.field_115c = mmpInitSpotsValueK.x;
+        mmpModeState = 10;
+        mmpPartyMoveMode = result;
+        mmpWaitPartyMove();
+        break;
+    case 3:
+        sndPlaySe(0, 0);
+        mmpModeState = 10;
+        fldLocation.field_115e = mmpInitSpotsValueK.y;
+        fldLocation.field_115c = mmpInitSpotsValueK.x;
+        mmpPartyMoveMode = 1;
+        mmpWaitPartyMove();
+        return menuUpdateBarMoves();
+    case 4:
+        sndPlaySe(0, 0);
+        drawFadeOutBlack(16);
+        mmpModeState = 2;
+        sndFadeEventBankSe(0x4004, 0, 90);
+        break;
+    }
+finishConfirm:
+    return menuUpdateBarMoves();
+
+updateMovement:
+    count = mmpSpotCount;
+    bar = mmpSpotBars;
+    for (i = 0; i < count; i++, bar++)
+        bar->facilityBuf = 0;
+    sysIncPowerTickDelay();
+
+    if ((u32)sysPadGetAnalogX() < 0x80) {
+        analogX = ((u32)sysPadGetAnalogX() >> 4) - 7;
+        if ((u32)sysPadGetAnalogY() >= 0x80)
+            goto positiveY;
+    } else {
+        analogX = ((u32)sysPadGetAnalogX() >> 4) - 8;
+        if ((u32)sysPadGetAnalogY() >= 0x80) {
+positiveY:
+            analogY = ((u32)sysPadGetAnalogY() >> 4) - 8;
+            if ((u32)(analogX + 1) < 3)
+                analogX = 0;
+            if ((u32)(analogY + 1) < 3)
+                analogY = 0;
+            if (sysPadCheckTrigger(0x1000))
+                goto openMenu;
+            goto checkSpeed;
+        }
+    }
+    analogY = ((u32)sysPadGetAnalogY() >> 4) - 7;
+    if ((u32)(analogX + 1) < 3)
+        analogX = 0;
+    if ((u32)(analogY + 1) < 3)
+        analogY = 0;
+    if (sysPadCheckTrigger(0x1000))
+        goto openMenu;
+checkSpeed:
+    if (sysPadCheckHeld(0x4000)) {
+        mmpInitSpotsValueK.moveStep = 0x4800;
+        D_08CEC864 = 0;
+    } else if ((analogX | analogY) == 0) {
+        mmpInitSpotsValueK.moveStep = 0x2000;
+        D_08CEC864 = 2;
+    } else {
+        absX = analogX > -analogX ? analogX : -analogX;
+        absY = analogY > -analogY ? analogY : -analogY;
+        speed = absY > absX ? absY : absX;
+        memcpy(speeds, lit_InitFuncIs08899a14_08bfb5b4, sizeof(speeds));
+        D_08CEC864 = speed >= 4 ? 0 : 2;
+        mmpInitSpotsValueK.moveStep = speeds[speed];
+    }
+    goto moveCursor;
+openMenu:
+    mmpModeState = 4;
+moveCursor:
+    mmpMoveCursorSpot(mmpSpotBuf & 0xF0);
+    if (mmpInitSpotsValueK.currentSpot == 0xFF)
+        goto clearDirections;
+    mmpUpdateSpotCursorSet(mmpInitSpotsValueK.currentSpot, &cursorFlags, &cursorDirection);
+
+    if (cursorFlags & 0x40) {
+        if (D_08CEC7FC[0] != mmpInitSpotsValueK.currentSpot) {
+            bar = &mmpSpotBars[mmpSpots[mmpInitSpotsValueK.currentSpot].spotBarsIndex];
+            bar->buf = ~bar->buf;
+            mmpPartyMoveSetDirections(pairs);
+        }
+        D_08CEC7FC[0] = mmpInitSpotsValueK.currentSpot;
+    } else if (cursorFlags & 0x10) {
+        mmpPartyMoveSetDirections(pairs);
+    }
+
+    if (D_08CEC7FA != 0) {
+        u16 *next = &nextDirections[7];
+retryDirection:
+        mmpUpdateSpotCursor((u8)D_08CEC7FA);
+        memcpy(nextDirections, mmpInitSpotsValueH, sizeof(nextDirections));
+        direction = *next;
+        if (!(direction & D_08CEC7F8))
+            D_08CEC7FA = direction;
+
+        location = fldLocation.dbgMmpValue;
+        if (location < 6) {
+            if (location != 0)
+                goto adjustByLocation;
+        }
+        if (mmpInitSpotsValueK.currentSpot == 26) {
+            direction = mmpSpotBuf & 0xF0;
+            if (direction == 0x40)
+                goto faceDown;
+            if (direction <= 0x40) {
+                if (direction == 0x20 || direction == 0x30 || direction == 0x10)
+                    goto faceUp;
+            } else if (direction == 0x80 || direction == 0x60 || direction == 0xC0) {
+faceDown:
+                D_08CEC7FA = 0x40;
+            } else if (direction == 0x90) {
+faceUp:
+                D_08CEC7FA = 0x10;
+            }
+        }
+        if (location >= 6)
+            goto nextDirection;
+adjustByLocation:
+        if (location == 1) {
+            if (mmpInitSpotsValueK.currentSpot == 27) {
+                direction = mmpSpotBuf & 0xF0;
+                if (direction == 0x40)
+                    goto faceDownAt27;
+                if (direction <= 0x40) {
+                    if (direction == 0x20 || direction == 0x30 || direction == 0x10)
+                        goto faceUpAt27;
+                } else if (direction == 0x80 || direction == 0x60 || direction == 0xC0) {
+faceDownAt27:
+                    D_08CEC7FA = 0x40;
+                } else if (direction == 0x90) {
+faceUpAt27:
+                    D_08CEC7FA = 0x10;
+                }
+            }
+        } else if (location == 4) {
+            if (mmpInitSpotsValueK.currentSpot == 33) {
+                direction = mmpSpotBuf & 0xF0;
+                if (direction == 0x40)
+                    goto faceRight;
+                if (direction <= 0x40) {
+                    if (direction == 0x20 || direction == 0x30)
+                        goto faceRight;
+                    if (direction == 0x10)
+                        goto faceLeft;
+                } else if (direction == 0x60) {
+faceRight:
+                    D_08CEC7FA = 0x20;
+                } else if (direction == 0x80 || direction == 0x90 || direction == 0xC0) {
+faceLeft:
+                    D_08CEC7FA = 0x80;
+                }
+            }
+        }
+nextDirection:
+        if (mmpInitSpotsValueK.currentSpot != 0xFF && next != &nextDirections[1]) {
+            next -= 2;
+            goto retryDirection;
+        }
+    } else {
+        location = fldLocation.dbgMmpValue;
+        if (location < 6 && location != 0) {
+            mmpUpdateSpotCursor(mmpSpotBuf & 0xF0);
+        } else {
+            direction = mmpSpotBuf & 0xF0;
+            switch (mmpInitSpotsValueK.currentSpot) {
+            case 7:
+                if (direction == 0x80)
+                    goto clearPad;
+                break;
+            case 8:
+            case 9:
+                if (direction == 0x20)
+                    goto clearPad;
+                break;
+            case 17:
+                if (direction == 0x40)
+                    goto clearPad;
+                mmpUpdateSpotCursor(mmpSpotBuf & 0xF0);
+                goto clearDirections;
+            }
+            goto updateSpot;
+clearPad:
+            mmpSpotBuf = 0;
+updateSpot:
+            mmpUpdateSpotCursor(mmpSpotBuf & 0xF0);
+        }
+    }
+clearDirections:
+    D_08CEC7FC[0] = 0xDE;
+    D_08CEC7FA = 0;
+    return menuUpdateBarMoves();
+}
+#else
 INCLUDE_ASM(mmpModePartyMove);
+#endif
+
 INCLUDE_ASM(mmpDistrictMenuInit);
 INCLUDE_ASM(mmpDistrictWinDecide);
 

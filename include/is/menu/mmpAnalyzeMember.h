@@ -194,7 +194,14 @@ extern s32 mmpMemberPortraitTable[41];
 extern s32 mmpLocationLabelTable[7];
 extern s32 mmpDistrictLabelTable[7];
 extern u8 mmpSpotDefs[144];
-extern s32 mmpInitSpotsValueH[4];
+typedef struct mmpOppositeDirection_tag {
+    u16 held;
+    u16 blocked;
+} mmpOppositeDirection_t;
+
+extern u16 mmpInitSpotsValueH[8] __attribute__((aligned(4)));
+extern const mmpOppositeDirection_t lit_InitFuncIs08899a14_08bfb5a4[4] __attribute__((aligned(4)));
+extern const u16 lit_InitFuncIs08899a14_08bfb5b4[8] __attribute__((aligned(4)));
 extern char *mmpDrawFacilitySelectValueD[6];
 extern s32 mmpSpotIconUvTable[5];
 extern f32 D_08C120B0;
@@ -236,7 +243,7 @@ extern u8 mmpInitWorkFlagC[4];
 extern s32 mmpSpecialPicOn;
 extern u8 D_08CEC7F4[4];
 extern u16 D_08CEC7F8;
-extern u8 D_08CEC7FA[2];
+extern u16 D_08CEC7FA;
 extern u8 D_08CEC7FC[4];
 extern mmpSpotDrawRec_t D_08CEC800[10];
 extern u8 D_08CEC804[96];

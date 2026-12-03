@@ -681,7 +681,7 @@ extern s32 encForceGroup;
 extern s32 dbgBattleFoundSetIdx;
 extern s32 dbgBattleMenuCursor[3];
 extern u8 comLoadQueueBuf[244];
-extern u8 mmpSpotBuf[5];
+extern u16 mmpSpotBuf;
 extern s32 btlLoadBgmUnread[2];
 extern u8 btlPadHeldKeys[10];
 extern s8 btlUpdatePadKeyStateValueB[12];
