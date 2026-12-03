@@ -39,7 +39,7 @@ extern u16 efcNovaKaiserRectX;
 extern s16 efcNovaKaiserRectY;
 extern s16 efcNovaKaiserRectW;
 extern s16 efcNovaKaiserRectH;
-extern efcNovaKaiserModelSlot_t *efcNovaKaiserSlot;
+extern efcSlot_t *efcNovaKaiserSlot;
 extern efcSys_t *efcNovaKaiserSys;
 extern struct efcSlot_tag *efcNovaKaiserSlotCur;
 extern struct efcSys_tag *efcNovaKaiserSysB;

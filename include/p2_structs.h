@@ -22134,7 +22134,7 @@ typedef struct efcHighPressureInitShardWork_tag {
 
 typedef struct efcNovaKaiserHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;
     u16 objIndex;  /* 2 */
     u16 scale;  /* 1 */
 } efcNovaKaiserHit_t;  /* 0x10 */

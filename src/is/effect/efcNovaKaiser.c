@@ -2,8 +2,10 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcNovaKaiser.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillHighPressure);
 INCLUDE_ASM(efcHighPressureInitModel);
@@ -42,34 +44,30 @@ s32 efcNovaKaiserUpdateModel(efcNovaKaiserModel_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* 32 of 49 words differ: 32 words; retail addresses v1[3] from slot base with addiu 24 and loads 12(slot); ours recomputes base via [1] (addiu 28); effect sys checkRunningNopCB */
-s32 efcNovaKaiserInitHit(efcNovaKaiserHit_t *a1)
+s32 efcNovaKaiserInitHit(efcNovaKaiserHit_t *hit)
 {
-    efcNovaKaiserModelSlot_t *v1 = efcNovaKaiserSlot;
-    void *v3 = *(void **)&efcNovaKaiserSlot[1].count;
-    s16 *pool = (s16 *)efcNovaKaiserSlot[1].pool;
-    s16 v5;
-    efcSys_t *v6;
-    s32 v7;
-    efcNovaKaiserModelSlot_t *v8;
+    efcSlot_t *slot = efcNovaKaiserSlot;
+    s16 objIndex;
+    s32 serial;
+    efcSys_t *sys;
 
-    a1->slot = (s32)efcNovaKaiserSlot;
-    v5 = sprObjCreate(&v1[3].pool, (u32 *)&v1[3].count, pool, v3);
-    a1->objIndex = v5;
-    sprObjSetAnim(v5, 0, 0);
-    v6 = efcNovaKaiserSys;
-    v7 = a1->hdr.serial & 1;
-    v8 = efcNovaKaiserSlot;
-    a1->scale = 4096;
-    if (v7)
-        fldCharaSprPool->obj[(s16)a1->objIndex].flags |= 8;
-    v6->checkRunningNopCB(v8->count, v8->targetCount);
+    hit->slot = slot;
+    objIndex = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    hit->objIndex = objIndex;
+    sprObjSetAnim(objIndex, 0, 0);
+    serial = hit->hdr.serial & 1;
+    hit->scale = 4096;
+    if (serial) {
+        s16 index = hit->objIndex;
+        sprObj_t *obj = fldCharaSprPool->obj;
+
+        obj[index].flags |= 8;
+    }
+    sys = efcNovaKaiserSys;
+    slot = efcNovaKaiserSlot;
+    sys->checkRunningNopCB(slot->group, slot->index);
     return 0;
 }
-#else
-INCLUDE_ASM(efcNovaKaiserInitHit);
-#endif
 
 s32 efcNovaKaiserInitFade(efcNovaKaiserFade_t *a1)
 {
