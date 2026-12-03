@@ -123,6 +123,52 @@ static inline __attribute__((always_inline)) void drawFadeDrawQuad(u32 layer, s3
 }
 #endif
 
+INCLUDE_DATA(sysPowerTickDelay);
+INCLUDE_DATA(lit_F1p5707855_08c135ec);
+INCLUDE_DATA(lit_F1p0804334em05_08c135f0);
+INCLUDE_DATA(lit_F1p0804273em05_08c135f4);
+INCLUDE_DATA(lit_F6p0771em11_08c135f8);
+INCLUDE_DATA(lit_F0p6366198_08c135fc);
+INCLUDE_DATA(lit_F0p5_08c13600);
+INCLUDE_DATA(lit_Fm1p5707855_08c13604);
+INCLUDE_DATA(lit_F6p0770944em11_08c13608);
+INCLUDE_DATA(lit_F6p123234em17_08c1360c);
+INCLUDE_DATA(lit_F256_08c13610);
+INCLUDE_DATA(lit_F1_08c13614);
+INCLUDE_DATA(lit_Fm1p1359648em11_08c13618);
+INCLUDE_DATA(lit_F2p0875723em09_08c1361c);
+INCLUDE_DATA(lit_F2p7557314em07_08c13620);
+INCLUDE_DATA(lit_F2p4801588em05_08c13624);
+INCLUDE_DATA(lit_F0p0013888889_08c13628);
+INCLUDE_DATA(lit_F0p041666668_08c1362c);
+INCLUDE_DATA(lit_F0p5_08c13630);
+INCLUDE_DATA(lit_F0p28125_08c13634);
+INCLUDE_DATA(lit_F0p71875_08c13638);
+INCLUDE_DATA(lit_F0p00390625_08c1363c);
+INCLUDE_DATA(lit_Fm256_08c13640);
+INCLUDE_DATA(lit_F0p125_08c13644);
+INCLUDE_DATA(lit_Fm8_08c13648);
+INCLUDE_DATA(lit_F0p5_08c1364c);
+INCLUDE_DATA(lit_F1_08c13650);
+INCLUDE_DATA(lit_F256_08c13654);
+INCLUDE_DATA(lit_F1p589691em10_08c13658);
+INCLUDE_DATA(lit_F2p505076em08_08c1365c);
+INCLUDE_DATA(lit_F2p7557314em06_08c13660);
+INCLUDE_DATA(lit_F0p0001984127_08c13664);
+INCLUDE_DATA(lit_F0p008333334_08c13668);
+INCLUDE_DATA(lit_F0p16666667_08c1366c);
+INCLUDE_DATA(lit_F0p5_08c13670);
+INCLUDE_DATA(lit_F1e30_08c13674);
+INCLUDE_DATA(lit_F33554432_08c13678);
+INCLUDE_DATA(lit_F1em30_08c1367c);
+INCLUDE_DATA(lit_F1e30_08c13680);
+INCLUDE_DATA(lit_F2p9802322em08_08c13684);
+INCLUDE_DATA(lit_F60_08c13688);
+INCLUDE_DATA(lit_F1000_08c1368c);
+INCLUDE_DATA(lit_F0p5_08c13690);
+INCLUDE_DATA(lit_F2147483600_08c13694);
+INCLUDE_DATA(lit_InitStrtodR_08c13698);
+
 INCLUDE_ASM(sysPowerTick);
 
 void sysIncPowerTickDelay(void)
@@ -151,6 +197,10 @@ void sysRunFrame(s32 a1)
 
 INCLUDE_ASM(sysGameDrawFrame);
 INCLUDE_ASM(sysGameBeginFrame);
+INCLUDE_DATA(lit_SMIG001PSP_08b971c8);
+INCLUDE_DATA(lit_SMIG001PSP_08b977c8);
+INCLUDE_DATA(module_sdk_version);
+
 INCLUDE_ASM(sysLoadMigPictures);
 
 s32 sysGetFlushPending(void)
@@ -205,11 +255,24 @@ void sysClearFlushPending(void)
     sysFlushPending = 0;
 }
 
+INCLUDE_DATA(lit_InitFuncIs088047f0_08b97bcc);
+INCLUDE_DATA(lit_F58_08c11418);
+INCLUDE_DATA(lit_F9_08c1141c);
+INCLUDE_DATA(lit_F399_08c11420);
+INCLUDE_DATA(lit_F236_08c11424);
+INCLUDE_DATA(lit_F14_08c11428);
+INCLUDE_DATA(sysFlushDrawValueC);
+
 INCLUDE_ASM(sysFlushDraw);
 INCLUDE_ASM(sysAllocBuffers);
 INCLUDE_ASM(sysGameTerm);
+INCLUDE_DATA(D_08C11430);
+INCLUDE_DATA(D_08C11438);
+
 INCLUDE_ASM(utlGetVecAngle);
 INCLUDE_ASM(sysExitCallback);
+INCLUDE_DATA(lit_SGameExit_08c1369c);
+
 INCLUDE_ASM(sysRegisterExitCallback);
 INCLUDE_ASM(sysDeleteExitCallback);
 
@@ -227,6 +290,8 @@ s32 sysPowerCallback(s32 a1, s32 flags)
     sysPowerState = 3;
     return 0;
 }
+
+INCLUDE_DATA(lit_SSleepCBack_08c136a8);
 
 INCLUDE_ASM(sysRegisterPowerCallback);
 
@@ -333,6 +398,8 @@ void sysFinishFrame(void)
     sysRand();
 }
 
+INCLUDE_DATA(lit_SPackDatapackBin_08c136b4);
+
 #ifdef NON_MATCHING
 /* 63 of 127 words differ: proto per proof row */
 void sysInit(void)
@@ -380,6 +447,28 @@ void sysInit(void)
 #else
 INCLUDE_ASM(sysInit);
 #endif
+
+INCLUDE_DATA(dbgCharViewMode);
+INCLUDE_DATA(mainValueB);
+INCLUDE_DATA(ttlStoreCheckActive);
+INCLUDE_DATA(saveUpdateStatus);
+INCLUDE_DATA(saveUpdateResult);
+INCLUDE_DATA(saveUtilityState);
+INCLUDE_DATA(sysExitCallbackFlag);
+INCLUDE_DATA(sysPowerState);
+INCLUDE_DATA(sysGameFrameDrawn);
+INCLUDE_DATA(sysFlushSampleIndex);
+INCLUDE_DATA(sysFlushSampleTimer);
+INCLUDE_DATA(sysFlushSamples);
+INCLUDE_DATA(D_08CBAFD0);
+INCLUDE_DATA(sysLoadMigPicturesCountB);
+INCLUDE_DATA(sysLoadMigPicturesFlagB);
+INCLUDE_DATA(sysFlushDrawValueD);
+INCLUDE_DATA(sysFlushStartFlagB);
+INCLUDE_DATA(sysFlushBufId);
+INCLUDE_DATA(sysFlushFramePos);
+INCLUDE_DATA(sysFlushFrameEnd);
+INCLUDE_DATA(sysFlushPending);
 
 INCLUDE_ASM(main);
 
@@ -747,6 +836,14 @@ char *sysConvertRgbToInit(u8 *a1, u32 a2, u32 a3, s32 a4)
 INCLUDE_ASM(sysConvertRgbToInit);
 #endif
 
+INCLUDE_DATA(sysGimTemplate_0);
+INCLUDE_DATA(lit_InitCreateGim_08b97c28);
+INCLUDE_DATA(sysGimTemplate_1);
+INCLUDE_DATA(lit_InitCreateGim_08b97c78);
+INCLUDE_DATA(lit_InitCreateGim_08b97c88);
+INCLUDE_DATA(lit_InitCreateGim_08b97c98);
+INCLUDE_DATA(lit_SMIG001PSP_08b97ca8);
+
 INCLUDE_ASM(sysCreateGim);
 INCLUDE_ASM(sysCallbackAddPreGroup);
 INCLUDE_ASM(sysCallbackAddPostCount);
@@ -932,6 +1029,8 @@ void sysClockReset(void)
     sceRtcGetTick(&sysClockDateTime, &sysClockStartTick);
 }
 
+INCLUDE_DATA(sysPlayTime);
+
 void sysAddPlayTime(s32 a1)
 {
     if (sysPlayTime != -1)
@@ -950,6 +1049,12 @@ sysSlotSize_t *sysGetGameBufEntryGet(s32 index)
 {
     return &sysLoadSlotRecs[index];
 }
+
+INCLUDE_DATA(sysGameLoadSlot);
+INCLUDE_DATA(sysGameLoadFileBase);
+INCLUDE_DATA(sysGameLoadCount);
+INCLUDE_DATA(sysLoadSlotRecs);
+INCLUDE_DATA(sysGameBuf);
 
 INCLUDE_ASM(sysGetGameBufEntryLoad);
 
@@ -1041,9 +1146,17 @@ s32 sysPadGetPressedBits(void)
     return ~sysPadHeldPrev & sysPadHeld;
 }
 
+INCLUDE_DATA(sysPadTable);
+
 INCLUDE_ASM(sysPadGetTriggerBits);
 INCLUDE_ASM(dbgPadCheckHeld);
 INCLUDE_ASM(sysPadCheckPressed);
+
+INCLUDE_DATA(sysPadRepeatTimers);
+INCLUDE_DATA(D_08CBB22D);
+INCLUDE_DATA(sysPadRepeatDelays);
+INCLUDE_DATA(sysPadState);
+INCLUDE_DATA(sysPadFlag);
 
 #ifdef NON_MATCHING
 /* 2 of 16 words differ: retest */
@@ -1067,6 +1180,12 @@ s32 sysPadGetAnalogX(void)
 {
     return sysPadAnalogX;
 }
+
+INCLUDE_DATA(sysPadAnalogY);
+INCLUDE_DATA(sysPadAnalogX);
+INCLUDE_DATA(sysPadHeldPrev);
+INCLUDE_DATA(sysPadHeld);
+INCLUDE_DATA(D_08CBB2AC);
 
 s32 sysPadGetAnalogY(void)
 {
@@ -1406,6 +1525,13 @@ void sysReadFrameVcountNop(s32 a1)
 {
 }
 
+INCLUDE_DATA(lit_InitGuSetView_08b97cb8);
+INCLUDE_DATA(lit_F3p1415927_08c1143c);
+INCLUDE_DATA(lit_F180_08c11440);
+INCLUDE_DATA(lit_F1p7647059_08c11444);
+INCLUDE_DATA(lit_F1_08c11448);
+INCLUDE_DATA(lit_F1000000_08c1144c);
+
 #ifdef NON_MATCHING
 /* 37 of 64 words differ: mapGetViewEye/Center return ScePspFVector3 by value (proto_fixes): retail copies 16-aligned return temps; float literals and up vector need lit_ names (sysMain not data unit) */
 void sysGuSetView(void)
@@ -1436,6 +1562,9 @@ void sysGuSetView(void)
 #else
 INCLUDE_ASM(sysGuSetView);
 #endif
+
+INCLUDE_DATA(lit_JtblGuBeginFrame_08b97cc4);
+INCLUDE_DATA(lit_F65536_08c11450);
 
 #ifdef NON_MATCHING
 /* 138 of 186 words differ: retest */
@@ -1497,8 +1626,6 @@ void sysGuBeginFrame(void)
 INCLUDE_ASM(sysGuBeginFrame);
 #endif
 
-#ifdef NON_MATCHING
-/* 12 of 147 words differ: only 12 words: float literal relocs lit_F* vs .rodata.cst4 (as other float rows); code matches */
 void sysGuInit(void)
 {
   ScePspFVector3 pos;
@@ -1548,9 +1675,10 @@ void sysGuInit(void)
   sysGuFlag = 0;
   sysGuState = 0;
 }
-#else
-INCLUDE_ASM(sysGuInit);
-#endif
+
+INCLUDE_DATA(sysGuSwapVblanks);
+INCLUDE_DATA(sysGuSwapLastVcount);
+INCLUDE_DATA(sysGuPatchDivide);
 
 #ifdef NON_MATCHING
 /* 34 of 110 words differ: 30 of 34 register-only (retail one more temp around the load pct block); n == 0 early return fixed the size; inner loop is sysUpdateVcount inlined */
@@ -1602,6 +1730,28 @@ void sysGuSwapBuffers(void)
 #else
 INCLUDE_ASM(sysGuSwapBuffers);
 #endif
+
+INCLUDE_DATA(dbgPerfMeter);
+INCLUDE_DATA(sysFrameCount);
+INCLUDE_DATA(sysFrameVblanks);
+INCLUDE_DATA(sysFrameVcount);
+INCLUDE_DATA(sysGpuLoadPct);
+INCLUDE_DATA(sysCpuLoadPct);
+INCLUDE_DATA(sysFrameStartTime);
+INCLUDE_DATA(sysGuState);
+INCLUDE_DATA(sysGuFlag);
+INCLUDE_DATA(sysGuBeginFrameValueB);
+INCLUDE_DATA(sysGuFovDeg);
+INCLUDE_DATA(sysFrameInterval);
+INCLUDE_DATA(sysGuMatrix);
+INCLUDE_DATA(D_08CBB320);
+INCLUDE_DATA(lit_SCPUD_08c136c8);
+INCLUDE_DATA(lit_SGPUD_08c136d4);
+INCLUDE_DATA(lit_SUSEMEMDREMAINMEMD_08c136e0);
+INCLUDE_DATA(lit_SFRAMEDDPRGDPCNTD_08c136fc);
+INCLUDE_DATA(lit_SGamePlayingTime03d02d02d_08c1371c);
+INCLUDE_DATA(lit_SIL02d_08c1373c);
+INCLUDE_DATA(lit_SCF02d_08c13744);
 
 #ifdef NON_MATCHING
 /* 60 of 205 words differ: 60 off: 14 are string literal relocs (lit_S* vs .rodata.str1.4, data unit); rest is a one word scheduling shift in the h:m:s divisions (retail mfhi before srl 11) that runs to the first sceGuGetMemory */
@@ -1719,6 +1869,70 @@ void sysMemFree_0(void *a1)
 #else
 INCLUDE_ASM(sysMemFree_0);
 #endif
+
+INCLUDE_DATA(lit_SAlcDAlc16DAllBytesDN_08c1374c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEPARAMSFO_08c1376c);
+INCLUDE_DATA(lit_SDisc0SceLbn0xdcc0Size0x2_08c13788);
+INCLUDE_DATA(lit_SDisc0PSPGAMEICON1PMF_08c137a8);
+INCLUDE_DATA(lit_SDisc0SceLbn0xdcd0Size0x6_08c137c4);
+INCLUDE_DATA(lit_SDisc0PSPGAMEPIC1PNG_08c137e8);
+INCLUDE_DATA(lit_SDisc0SceLbn0xddb0Size0x1_08c13804);
+INCLUDE_DATA(lit_SDisc0PSPGAMEICON0PNG_08c13828);
+INCLUDE_DATA(lit_SDisc0SceLbn0xdde0Size0x3_08c13844);
+INCLUDE_DATA(lit_SDisc0PSPGAMESYSDIRBOOTBI_08c13864);
+INCLUDE_DATA(lit_SDisc0SceLbn0xddf0Size0x6_08c13884);
+INCLUDE_DATA(lit_SDisc0PSPGAMEINSDIRICON0P_08c138a8);
+INCLUDE_DATA(lit_SDisc0SceLbn0xea80Size0x3_08c138cc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEINSDIRPIC1PN_08c138ec);
+INCLUDE_DATA(lit_SDisc0SceLbn0xea90Size0x1_08c1390c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEINSDIRI020DA_08c13930);
+INCLUDE_DATA(lit_SDisc0SceLbn0xeac0Size0xf_08c13950);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRSdataV_08c13974);
+INCLUDE_DATA(lit_SDisc0SceLbn0x2cec0Size0x_08c139a0);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRSdataB_08c139c4);
+INCLUDE_DATA(lit_SDisc0SceLbn0x2dea0Size0x_08c139ec);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackDa_08c13a10);
+INCLUDE_DATA(lit_SDisc0SceLbn0x43d90Size0x_08c13a3c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackP2_08c13a60);
+INCLUDE_DATA(lit_SDisc0SceLbn0x43dc0Size0x_08c13a8c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13ab0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x61a50Size0x_08c13adc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13b00);
+INCLUDE_DATA(lit_SDisc0SceLbn0x627a0Size0x_08c13b2c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13b50);
+INCLUDE_DATA(lit_SDisc0SceLbn0x63580Size0x_08c13b7c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13ba0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x63f30Size0x_08c13bcc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13bf0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x648e0Size0x_08c13c1c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13c40);
+INCLUDE_DATA(lit_SDisc0SceLbn0x667c0Size0x_08c13c6c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13c90);
+INCLUDE_DATA(lit_SDisc0SceLbn0x67a00Size0x_08c13cbc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13ce0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x6a5d0Size0x_08c13d0c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13d30);
+INCLUDE_DATA(lit_SDisc0SceLbn0x6af70Size0x_08c13d5c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13d80);
+INCLUDE_DATA(lit_SDisc0SceLbn0x6f9b0Size0x_08c13dac);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13dd0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x70c00Size0x_08c13dfc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13e20);
+INCLUDE_DATA(lit_SDisc0SceLbn0x72260Size0x_08c13e4c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13e70);
+INCLUDE_DATA(lit_SDisc0SceLbn0x75300Size0x_08c13e9c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13ec0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x76790Size0x_08c13eec);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13f10);
+INCLUDE_DATA(lit_SDisc0SceLbn0x76c60Size0x_08c13f3c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13f60);
+INCLUDE_DATA(lit_SDisc0SceLbn0x7c210Size0x_08c13f8c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c13fb0);
+INCLUDE_DATA(lit_SDisc0SceLbn0x826d0Size0x_08c13fdc);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c14000);
+INCLUDE_DATA(lit_SDisc0SceLbn0x83e70Size0x_08c1402c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackMo_08c14050);
+INCLUDE_DATA(lit_SDisc0SceLbn0x84e20Size0x_08c1407c);
 
 INCLUDE_ASM(sysMemPrintStats);
 
@@ -1898,6 +2112,8 @@ s32 fileOpenAsync(const char *path, s32 flags, SceMode mode)
 }
 
 INCLUDE_ASM(fileOpenWait);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRS_08c140a0);
+
 INCLUDE_ASM(fileGetStat);
 
 void fileClearPackErrorReqSet(void)
@@ -1968,6 +2184,8 @@ void fileCriErrCallback(const char *a1, void *a2, void *a3, char *a4)
 INCLUDE_ASM(fileCriErrCallback);
 #endif
 
+INCLUDE_DATA(fileDrmKey);
+
 INCLUDE_ASM(fileIoctlSetKey);
 
 char *sysMemZallocCallback(s32 a1, size_t a2)
@@ -2005,6 +2223,13 @@ s32 cpkOpenPackProc(void)
     }
     return 0;
 }
+
+INCLUDE_DATA(lit_SMs0PSPSAVEDATASSS_08c140bc);
+INCLUDE_DATA(lit_SNPJH50329_08c140d8);
+INCLUDE_DATA(lit_SINST_08c140e4);
+INCLUDE_DATA(lit_SI020DAT_08c140ec);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRPackS_08c140f8);
+INCLUDE_DATA(lit_SP2PTALLCpk_08c14118);
 
 #ifdef NON_MATCHING
 /* 184 of 186 words differ: a1 stored to stack and tested after bind, two identical wait loops in target (a1!=0 and a1==0); ours single loop, 184/186 off */
@@ -2050,6 +2275,8 @@ void cpkOpenPack(s32 a1)
 INCLUDE_ASM(cpkOpenPack);
 #endif
 
+INCLUDE_DATA(lit_SDAT_08c14128);
+
 #ifdef NON_MATCHING
 /* 24 of 37 words differ: nonmatch 24 words: stores reversed (Req then Shown) fixed the first 4; left: retail reloads filePowerCallbackId (lw after sw, lw a1 after blezl) where gcc keeps v0 (no volatile in project, cause unknown), lit_SDAT_08c14128 string symbol (2 words); criErr_SetCallback proto mismatch (proposal 54, not exported) */
 void fileInitCri(void)
@@ -2067,6 +2294,8 @@ void fileInitCri(void)
 #else
 INCLUDE_ASM(fileInitCri);
 #endif
+
+INCLUDE_DATA(lit_SDisc0_08c14130);
 
 #ifdef NON_MATCHING
 /* 11 of 47 words differ: header protos now fit; remaining: store scheduling of cfg[] vs fileBnpBusy and the string literal reloc (lit_SDisc0_08c14130 vs .rodata) */
@@ -2126,6 +2355,8 @@ INCLUDE_ASM(cpkReopenPack);
 #endif
 
 INCLUDE_ASM(cpkCheckReopenPack);
+INCLUDE_DATA(lit_SPSPCHECK_08c14138);
+
 INCLUDE_ASM(packCheckSignature);
 
 #ifdef NON_MATCHING
@@ -2148,9 +2379,18 @@ void fileWaitUmdReady(void)
 INCLUDE_ASM(fileWaitUmdReady);
 #endif
 
+INCLUDE_DATA(fileCurrentFd);
+INCLUDE_DATA(filePowerCallbackSlot);
+INCLUDE_DATA(filePowerCallbackId);
+INCLUDE_DATA(D_08C1A268);
+INCLUDE_DATA(fileCriErrCallbackBuf);
+INCLUDE_DATA(fileLbnTable);
+
 INCLUDE_ASM(fileLoad);
 INCLUDE_ASM(fileLoadRetry);
 INCLUDE_ASM(packLoad);
+
+INCLUDE_DATA(lit_JtblFuncIs08809e9c_08b97d08);
 
 #ifdef NON_MATCHING
 /* 172 of 195 words differ: correct C; frame/jump table placement differs, regalloc (s0/s2 swap); not tuned */
@@ -2244,6 +2484,27 @@ s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 
 INCLUDE_ASM(fileOpenUmd);
 #endif
 
+INCLUDE_DATA(sysCheckPspFileCountB);
+INCLUDE_DATA(fileUmdState);
+INCLUDE_DATA(fileBnpBusy);
+INCLUDE_DATA(D_08CBBEEC);
+INCLUDE_DATA(cpkOpenPackFlagC);
+INCLUDE_DATA(cpkOpenPackFlagD);
+INCLUDE_DATA(sysCheckPspFileValueB);
+INCLUDE_DATA(fileCriErrFlag);
+INCLUDE_DATA(filePackErrorShown);
+INCLUDE_DATA(filePackErrorReq);
+INCLUDE_DATA(cpkBinderStatus);
+INCLUDE_DATA(cpkBinderId);
+INCLUDE_DATA(cpkPackSize);
+INCLUDE_DATA(cpkMemWork);
+INCLUDE_DATA(cpkOpenPackValueB);
+INCLUDE_DATA(cpkMemBuf);
+INCLUDE_DATA(cpkBinderHn);
+INCLUDE_DATA(cpkPackPath);
+INCLUDE_DATA(cpkInstallPath);
+INCLUDE_DATA(fileStatBuf);
+
 #ifdef NON_MATCHING
 /* 102 of 103 words differ: header form s32(const char*,u32**,s32,s32); 102/103 differ, retail reads CountB first, shared epilogue; not tuned */
 s32 sysCheckPspFile(const char *a1, u32 **a2, s32 a3, s32 a4)
@@ -2305,6 +2566,8 @@ s32 sysCheckPspFile(const char *a1, u32 **a2, s32 a3, s32 a4)
 #else
 INCLUDE_ASM(sysCheckPspFile);
 #endif
+
+INCLUDE_DATA(lit_JtblUpdateLoadById_08b97d20);
 
 #ifdef NON_MATCHING
 /* 175 of 164 words differ: nonmatch: correct C with res var as pseudocode; register assignment off (retail s6=a1, 7 saved regs), proto a1 s32 per proto_fixes */
@@ -2390,6 +2653,8 @@ s32 fileUpdateLoadByIdAlloc(s32 a1, void **a2, u32 *a3, s32 a4, s32 a5)
 }
 
 INCLUDE_ASM(fileLoadByIdWait);
+INCLUDE_DATA(fileDrmKeyCur);
+
 INCLUDE_ASM(fileLoadDrmFile);
 INCLUDE_ASM(fileSetupDrmKey);
 
@@ -2403,6 +2668,9 @@ void drawSetCmdFlag(char a1)
     drawCmdFlag[0] = a1;
 }
 
+INCLUDE_DATA(drawScreenScalePctY);
+INCLUDE_DATA(drawScreenScalePctX);
+
 #ifdef NON_MATCHING
 /* 2 of 5 words differ: nonmatch: asm stores words (sw) to drawScreenScalePctX/Y; header declares u8[4] (sysMain.h:367-368). Needs s32 header type, a header fix, not a cast */
 void drawSetScreenScalePct(s32 a1, s32 a2)
@@ -2415,8 +2683,20 @@ INCLUDE_ASM(drawSetScreenScalePct);
 #endif
 
 INCLUDE_ASM(drawGetScreenScalePct);
+INCLUDE_DATA(drawScreenScale);
+INCLUDE_DATA(D_08C1A37C);
+
 INCLUDE_ASM(drawSetScreenScale);
+INCLUDE_DATA(lit_F240_08c1146c);
+INCLUDE_DATA(lit_F136_08c11470);
+
 INCLUDE_ASM(drawScaleScreenPos);
+
+INCLUDE_DATA(drawCmdClearLayersUnread);
+INCLUDE_DATA(drawCmdClearLayersUnreadB);
+INCLUDE_DATA(drawCmdClearLayersUnreadC);
+INCLUDE_DATA(drawCmdFlag);
+INCLUDE_DATA(drawCmdCount);
 
 #ifdef NON_MATCHING
 /* 2 of 21 words differ: loop end &drawCmdLayerTail[4096] is named drawCmdCursor in retail: same address, symbol only (idiom lui/addiu [next symbol]) */
@@ -2938,6 +3218,8 @@ void drawCmdInit(void)
 INCLUDE_ASM(drawCmdInit);
 #endif
 
+INCLUDE_DATA(lit_InitCmdDrawAll_08c11474);
+
 #ifdef NON_MATCHING
 /* 256 of 277 words differ: 256 off, size 278 vs 277: block layout differs (retail jumps into the loop with the flags&1 tcv draw block first; ours falls into the type test); retail compares the layer pointer against drawFadeScaleY (&head[-1]), ours an index; clut table address via rodata literal both */
 void drawCmdDrawAll(void)
@@ -3041,6 +3323,10 @@ void drawCmdDrawAll(void)
 INCLUDE_ASM(drawCmdDrawAll);
 #endif
 
+INCLUDE_DATA(lit_F2147483600_08c11478);
+INCLUDE_DATA(lit_F240_08c1147c);
+INCLUDE_DATA(lit_F136_08c11480);
+
 #ifdef NON_MATCHING
 /* 157 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
 drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32 w, f32 h, f32 x, f32 y)
@@ -3107,6 +3393,10 @@ drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32
 #else
 INCLUDE_ASM(drawCmdCreateSprite);
 #endif
+
+INCLUDE_DATA(lit_F2147483600_08c11484);
+INCLUDE_DATA(lit_F240_08c11488);
+INCLUDE_DATA(lit_F136_08c1148c);
 
 #ifdef NON_MATCHING
 /* 160 of 194 words differ: retest */
@@ -3212,6 +3502,12 @@ drawCmd_t *drawCmdCreateLineG2(u32 layer, GuVertexCV16 *v)
 INCLUDE_ASM(drawCmdCreateLineG2);
 #endif
 
+INCLUDE_DATA(lit_F2147483600_08c11490);
+INCLUDE_DATA(lit_F240_08c11494);
+INCLUDE_DATA(lit_Fm100_08c11498);
+INCLUDE_DATA(lit_F136_08c1149c);
+INCLUDE_DATA(lit_F100_08c114a0);
+
 #ifdef NON_MATCHING
 /* 248 of 273 words differ: retest */
 drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, float w, float h, float u, float v, float px, float py, float sx, float sy, float angle)
@@ -3299,7 +3595,14 @@ drawCmd_t *j_drawCmdCreateQuad(s32 a1, u32 a2, s32 a3, float a4, float a5, float
     return drawCmdCreateQuad(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
 }
 
+INCLUDE_DATA(lit_F0p5_08c114a4);
+
 INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
+
+INCLUDE_DATA(lit_F2147483600_08c114a8);
+INCLUDE_DATA(lit_F240_08c114ac);
+INCLUDE_DATA(lit_Fm100_08c114b0);
+INCLUDE_DATA(lit_F136_08c114b4);
 
 #ifdef NON_MATCHING
 /* 227 of 251 words differ: retest */
@@ -3377,6 +3680,13 @@ drawCmd_t *drawCmdCreateSpriteRotAt(s32 p0, u32 p1, s32 p2, float p3, float p4, 
 {
     return drawCmdCreateSpriteRot(p0, p1, p2, p7, p8, p5, p6, p3, p4, p9, p10, 0.0f);
 }
+
+INCLUDE_DATA(lit_F2147483600_08c114b8);
+INCLUDE_DATA(lit_F240_08c114bc);
+INCLUDE_DATA(lit_F136_08c114c0);
+INCLUDE_DATA(lit_F100_08c114c4);
+INCLUDE_DATA(lit_F0p5_08c114c8);
+INCLUDE_DATA(lit_Fm100_08c114cc);
 
 #ifdef NON_MATCHING
 /* 188 of 222 words differ: size 223 vs 222; register allocation differs throughout (s0/s1, f22/f23 swapped) plus pool+count*172 madd (see drawCmdAlloc); one check */
@@ -3469,6 +3779,19 @@ drawCmd_t *drawCmdCreateSpriteScaledProc(s32 p0, u32 p1, s32 p2, float p3, float
     cmd->blend_op = 0;
     return cmd;
 }
+
+INCLUDE_DATA(drawCmdCreateSpriteScaledValueB);
+INCLUDE_DATA(drawCmdPool);
+INCLUDE_DATA(drawPictureSizes);
+INCLUDE_DATA(drawPictureTintFlags);
+INCLUDE_DATA(drawInvertClutBuf);
+INCLUDE_DATA(drawPictureClutBuf);
+INCLUDE_DATA(drawPictureTable);
+INCLUDE_DATA(sndAtracWritableBytes);
+INCLUDE_DATA(lit_F2147483600_08c114d0);
+INCLUDE_DATA(lit_F240_08c114d4);
+INCLUDE_DATA(lit_Fm100_08c114d8);
+INCLUDE_DATA(lit_F136_08c114dc);
 
 #ifdef NON_MATCHING
 /* 304 of 333 words differ: 287 of 333, full C; header gap drawScreenScalePctY is s32 not float (cast then a no-op); prologue spill order differs; not tuned */
@@ -3572,6 +3895,13 @@ drawCmd_t *drawCmdCreateSpriteScaled(s32 p0, u32 p1, s32 p2, float *p3, float p4
 #else
 INCLUDE_ASM(drawCmdCreateSpriteScaled);
 #endif
+
+INCLUDE_DATA(drawFadeWork);
+INCLUDE_DATA(lit_F2147483600_08c114e0);
+INCLUDE_DATA(lit_F240_08c114e4);
+INCLUDE_DATA(lit_F136_08c114e8);
+INCLUDE_DATA(lit_F64_08c114ec);
+INCLUDE_DATA(lit_F272_08c114f0);
 
 #ifdef NON_MATCHING
 /* Float literal pools, branch layout and register allocation (977 words differ; 999 vs 998 words) */
@@ -3709,8 +4039,23 @@ drawFade:
 INCLUDE_ASM(drawFadeUpdate);
 #endif
 
+INCLUDE_DATA(lit_F2147483600_08c114f4);
+INCLUDE_DATA(lit_F240_08c114f8);
+INCLUDE_DATA(lit_F136_08c114fc);
+
 INCLUDE_ASM(drawCmdCreateSpriteScalePctInit);
+INCLUDE_DATA(lit_F2147483600_08c11500);
+INCLUDE_DATA(lit_F240_08c11504);
+INCLUDE_DATA(lit_Fm100_08c11508);
+INCLUDE_DATA(lit_F136_08c1150c);
+INCLUDE_DATA(lit_F100_08c11510);
+
 INCLUDE_ASM(drawCmdCreateSpriteScalePct);
+
+INCLUDE_DATA(lit_F2147483600_08c11514);
+INCLUDE_DATA(lit_F240_08c11518);
+INCLUDE_DATA(lit_Fm100_08c1151c);
+INCLUDE_DATA(lit_F136_08c11520);
 
 #ifdef NON_MATCHING
 /* 164 of 208 words differ: retest */
@@ -3892,6 +4237,10 @@ drawCmd_t *drawCmdCreateLineG2DstAlpha(u32 index, GuVertexCV16 *v)
 INCLUDE_ASM(drawCmdCreateLineG2DstAlpha);
 #endif
 
+INCLUDE_DATA(lit_F2147483600_08c11524);
+INCLUDE_DATA(lit_F240_08c11528);
+INCLUDE_DATA(lit_F136_08c1152c);
+
 #ifdef NON_MATCHING
 /* 162 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
 drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8)
@@ -3961,6 +4310,12 @@ drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p
 #else
 INCLUDE_ASM(drawCmdCreateSpriteDstAlpha);
 #endif
+
+INCLUDE_DATA(lit_F2147483600_08c11530);
+INCLUDE_DATA(lit_F240_08c11534);
+INCLUDE_DATA(lit_Fm100_08c11538);
+INCLUDE_DATA(lit_F136_08c1153c);
+INCLUDE_DATA(lit_F100_08c11540);
 
 INCLUDE_ASM(drawCmdCreateSpriteDstAlphaInit);
 INCLUDE_ASM(drawFreeAllPicturesProc);
@@ -4185,9 +4540,78 @@ s32 sndFadeOutSamplesSetEventBit1(sndOutSamplesSetEventBit1Work_t *a1)
 }
 
 INCLUDE_ASM(sndStreamClose);
+INCLUDE_DATA(sndAtracWritePtr);
+INCLUDE_DATA(movPrepareMode);
+INCLUDE_DATA(movPlayState);
+INCLUDE_DATA(movTermFlag);
+INCLUDE_DATA(movPlayActive);
+INCLUDE_DATA(movPreparePlayFlagC);
+INCLUDE_DATA(movPreparePlayFlagD);
+INCLUDE_DATA(movFromMemory);
+INCLUDE_DATA(movThreadSoundId);
+INCLUDE_DATA(movThreadReadId);
+INCLUDE_DATA(movThreadDisplayId);
+INCLUDE_DATA(movAtracEsBuf);
+INCLUDE_DATA(movMpegMem);
+INCLUDE_DATA(movRingbufferMem);
+INCLUDE_DATA(movAvcEsBuf);
+INCLUDE_DATA(movStreamWork);
+INCLUDE_DATA(movIDBuf);
+INCLUDE_DATA(movThreadArg);
+INCLUDE_DATA(movSoundWork);
+INCLUDE_DATA(movMemWork);
+INCLUDE_DATA(movPreparePlayPtrB);
+INCLUDE_DATA(movThreadSoundIndex);
+INCLUDE_DATA(saveMsgDialogCode);
+INCLUDE_DATA(saveMsgDialogActive);
+INCLUDE_DATA(saveMsgDialogDone);
+INCLUDE_DATA(saveConfirmText);
+INCLUDE_DATA(saveConfirmMsgId);
+INCLUDE_DATA(saveConfirmActive);
+INCLUDE_DATA(saveConfirmResult);
+INCLUDE_DATA(saveMsgDialogState);
+INCLUDE_DATA(saveConfirmState);
+INCLUDE_DATA(saveAutoLoadKeepTime);
+INCLUDE_DATA(saveKind);
+INCLUDE_DATA(saveWriteFlag);
+INCLUDE_DATA(savePic1File);
+INCLUDE_DATA(saveIcon1File);
+INCLUDE_DATA(saveIcon0File);
+INCLUDE_DATA(savePackData);
+INCLUDE_DATA(saveMainState);
+INCLUDE_DATA(saveInstallStarted);
+INCLUDE_DATA(saveInstallState);
+INCLUDE_DATA(saveAltTitle);
+INCLUDE_DATA(savePic1Size);
+INCLUDE_DATA(savePic1Buf);
+INCLUDE_DATA(saveIcon1Size);
+INCLUDE_DATA(saveIcon1Buf);
+INCLUDE_DATA(saveIcon0Size);
+INCLUDE_DATA(saveIcon0Buf);
+INCLUDE_DATA(saveWaitOkTimer);
+INCLUDE_DATA(saveWaitErrorTimer);
+INCLUDE_DATA(saveLoadValid);
+INCLUDE_DATA(saveLoadTimer);
+INCLUDE_DATA(saveGameDataPrev);
+INCLUDE_DATA(D_08CC0000);
+INCLUDE_DATA(D_08CC2F40);
+INCLUDE_DATA(saveLoadAlpha);
+INCLUDE_DATA(saveLoadFade);
+INCLUDE_DATA(saveAutoDeleteResult);
+INCLUDE_DATA(saveAutoDeleteTimer);
+INCLUDE_DATA(saveAutoDeleteAlpha);
+INCLUDE_DATA(saveAutoDeleteFade);
+INCLUDE_DATA(saveAutoLoadValid);
+INCLUDE_DATA(saveAutoLoadTimer);
+INCLUDE_DATA(saveAutoBuf);
+INCLUDE_DATA(D_08CC64E1);
+
 INCLUDE_ASM(sndSeekAtracStream);
 INCLUDE_ASM(sndAddAtracStreamData);
 INCLUDE_ASM(sndAddAtracStreamDataAsync);
+INCLUDE_DATA(sndAtracBuf);
+INCLUDE_DATA(lit_SDecodingPosition10d10dN_08c14144);
+
 INCLUDE_ASM(sndAtracPrintDecodePos);
 INCLUDE_ASM(sndResetBgmAtrac);
 INCLUDE_ASM(sndPollStreamFlags);
@@ -4270,7 +4694,17 @@ s32 sndStreamRequestWait(s32 track, s32 ch, s32 volume)
 INCLUDE_ASM(sndStreamRequestWait);
 #endif
 
+INCLUDE_DATA(lit_SStatusflag_08c14164);
+
 INCLUDE_ASM(sndStreamOpen);
+INCLUDE_DATA(sndStreamTable);
+INCLUDE_DATA(sndStreamFuncTable);
+INCLUDE_DATA(saveGzipData);
+INCLUDE_DATA(lit_SBGMALLBIN_08c14170);
+INCLUDE_DATA(lit_SVOICEALLBIN_08c1417c);
+INCLUDE_DATA(lit_SDisc0PSPGAMEUSRDIRSdataS_08c1418c);
+INCLUDE_DATA(lit_SThreadBGM_08c141ac);
+
 INCLUDE_ASM(sndStreamPlay);
 
 #ifdef NON_MATCHING
@@ -4539,6 +4973,8 @@ tail:
 #else
 INCLUDE_ASM(sndStreamUpdate);
 #endif
+
+INCLUDE_DATA(lit_F1_08c11548);
 
 #ifdef NON_MATCHING
 /* scratch/frame layout, scheduling and literal relocations (614 words differ; 639 vs 642 words) */

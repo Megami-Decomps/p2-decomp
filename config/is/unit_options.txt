@@ -22,3 +22,5 @@ field/fldGroup data
 effect/efcBloodyHoneymoon data
 menu/menuPartyStatus data
 camp/cmpSkill data
+
+system/sysMain data
