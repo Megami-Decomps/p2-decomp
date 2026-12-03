@@ -296,11 +296,6 @@ INCLUDE_DATA(menuTextColorTable);
 
 INCLUDE_ASM(menuGetTextColor);
 
-INCLUDE_DATA(lit_F80_08c11b48);
-INCLUDE_DATA(lit_F16_08c11b4c);
-
-#ifdef NON_MATCHING
-/* 14 real positional diffs: width literal load is scheduled after the UV conversions and shared by the special-icon path; 2 float relocation diffs */
 s32 menuDrawStatusIcon(u8 flags, u32 a2, s32 a3, s32 a4)
 {
     s32 color = 0;
@@ -331,9 +326,6 @@ s32 menuDrawStatusIcon(u8 flags, u32 a2, s32 a3, s32 a4)
     }
     return color;
 }
-#else
-INCLUDE_ASM(menuDrawStatusIcon);
-#endif
 
 INCLUDE_DATA(lit_F192_08c11b50);
 INCLUDE_DATA(lit_F40_08c11b54);
