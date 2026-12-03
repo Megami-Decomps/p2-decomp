@@ -699,183 +699,140 @@ LABEL_18:
 INCLUDE_ASM(ttlMessageCheckFieldFilled);
 #endif
 
-#ifdef NON_MATCHING
-/* 259 of 351 words differ: nonmatch 275 of 351 words (3 reg-only), size 312 vs 351: Hex-Rays gotos compile against exported ttlMessageWork_t. Retail relocs name separate symbols ttlStrWork, ttlStrWorkCopy, ttlCursorBuf, ttlCancelBuf, ttlConfirmBuf, ttlSlotBuf, ttlSlotWork, D_08D272D4 (move +0x188) where members give ttlMessageWork+off: ~16 words are that symbol difference (proposal 02/08, exported as members). Bit test (1<<idx)&0x2115 gives srav/xori where retail has sllv/andi (u16 local did not change it); control flow 39 words short */
-void ttlMessageInit(s32 a1, char *a2)
+void ttlMessageInit(s32 selection, char *text)
 {
-  menuStaffCreditWork_t *v4;
-  s32 v5;
-  s32 v6;
-  s32 v7;
-  s32 v8;
-  s32 v9;
-  s32 v10;
-  s32 FileSize;
-  s32 v12;
-  u8 *v13;
-  u32 v14[3];
-  u16 idx;
+    ttlMessageWork_t *work = &ttlMessageWork;
+    s32 fileSize;
+    u32 *textData;
+    u32 loadInfo[3];
+    u16 cursor;
+    u16 fileId;
+    s32 defaultMode;
 
-  ttlBufTimer = 0;
-  memset(&ttlMessageWork, 0, sizeof(ttlMessageWork));
-  ttlMessageResult = 0;
-  ttlMessageWork.savedPartyMoveState = evtGetPartyMoveState();
-  ttlMessageWork.savedBgOn = menuGetBgOn();
-  menuSetBgOn(1);
-  menuSetPartyMoveStatusMode(0);
-  ttlMessageWork.cursorIdx = a1;
-  ttlMessageWork.cursorSub = 0;
-  ttlMessageWork.field_54 = 0;
-  memset(ttlMessageWork.ttlStrWork, -1, sizeof(ttlMessageWork.ttlStrWork));
-  memset(ttlMessageWork.ttlStrWorkCopy, -1, sizeof(ttlMessageWork.ttlStrWorkCopy));
-  memset(ttlMessageWork.ttlCursorBuf, -1, 8u);
-  memset(ttlMessageWork.ttlCancelBuf, -1, 8u);
-  memset(ttlMessageWork.ttlConfirmBuf, -1, 0xCu);
-  memset(ttlMessageWork.ttlSlotBuf, -1, sizeof(ttlMessageWork.ttlSlotBuf));
-  memset(ttlMessageWork.ttlSlotWork, -1, sizeof(ttlMessageWork.ttlSlotWork));
-  if ( a2 )
-  {
-    ttlMessageWork.text = (u8 *)a2;
-  }
-  else
-  {
-    if ( a1 == 10 )
-    {
-      ttlMessageWork.text = qstGetTextBuf(ttlBufTimer);
-      goto LABEL_5;
+    ttlBufTimer = 0;
+    memset(work, 0, sizeof(*work));
+    ttlMessageResult = 0;
+    work->savedPartyMoveState = evtGetPartyMoveState();
+    work->savedBgOn = menuGetBgOn();
+    menuSetBgOn(1);
+    menuSetPartyMoveStatusMode(0);
+    work->cursorIdx = selection;
+    work->cursorSub = 0;
+    work->field_54 = 0;
+    memset(ttlMessageWork.ttlStrWork, -1, sizeof(ttlMessageWork.ttlStrWork));
+    memset(ttlMessageWork.ttlStrWorkCopy, -1, sizeof(ttlMessageWork.ttlStrWorkCopy));
+    memset(ttlMessageWork.ttlCursorBuf, -1, sizeof(ttlMessageWork.ttlCursorBuf));
+    memset(ttlMessageWork.ttlCancelBuf, -1, sizeof(ttlMessageWork.ttlCancelBuf));
+    memset(ttlMessageWork.ttlConfirmBuf, -1, sizeof(ttlMessageWork.ttlConfirmBuf));
+    memset(ttlMessageWork.ttlSlotBuf, -1, sizeof(ttlMessageWork.ttlSlotBuf));
+    memset(ttlMessageWork.ttlSlotWork, -1, sizeof(ttlMessageWork.ttlSlotWork));
+    if (text != NULL) {
+        ttlMessageWork.text = (u8 *)text;
+    } else {
+        if (selection == 10) {
+            ttlMessageWork.text = qstGetTextBuf(ttlBufTimer);
+            goto startBars;
+        }
+        if (selection == 9) {
+            ttlMessageWork.speaker = qstGetSpeakerBuf();
+            ttlMessageWork.text = qstGetTextBuf(ttlBufTimer);
+            goto startBars;
+        }
     }
-    if ( a1 == 9 )
-    {
-      ttlMessageWork.speaker = qstGetSpeakerBuf();
-      ttlMessageWork.text = qstGetTextBuf(ttlBufTimer);
-      goto LABEL_5;
+    if (selection == 11) {
+        ttlMessageWork.speaker = qstGetSpeakerBuf();
     }
-  }
-  if ( a1 == 11 )
-    ttlMessageWork.speaker = qstGetSpeakerBuf();
-LABEL_5:
-  menuClearBarMoves();
-  menuStartBarMoveIn();
-  menuMoveStart(&ttlMessageWork.move, -98, 26, 4, 26, 1, 0, 8);
-  ttlMessageCheckFieldFilled();
-  sysFlushStart();
-  sysReopenPack();
-  idx = ttlMessageWork.cursorIdx;
-  if ( idx >= 0xEu || ((1 << idx) & 0x2115) == 0 )
-  {
-    ttlMessageWork.field_20 = 0;
-    FileSize = cpkGetFileSize(0xFA1u);
-    fileLoadByIdWait(0xFA1u, (void **)&v13, v14, 0, FileSize);
-    ttlMessageWork.textData = v13;
-    ttlMessageWork.textSize = FileSize;
-    ttlMessageWork.textPos = 0;
+
+startBars:
+    menuClearBarMoves();
+    menuStartBarMoveIn();
+    menuMoveStart(&ttlMessageWork.move, -98, 26, 4, 26, 1, 0, 8);
+    ttlMessageCheckFieldFilled();
+    sysFlushStart();
+    sysReopenPack();
+    work = &ttlMessageWork;
+    cursor = work->cursorIdx;
+    switch (cursor) {
+    case 0:
+    case 2:
+    case 4:
+    case 8:
+    case 13:
+        work->field_20 = 1;
+        fileId = 0xFA0;
+        break;
+    default:
+        ttlMessageWork.field_20 = 0;
+        fileId = 0xFA1;
+        break;
+    }
+    fileSize = cpkGetFileSize(fileId);
+    fileLoadByIdWait(fileId, &textData, loadInfo, 0, fileSize);
+    work = &ttlMessageWork;
+    work->textData = (u8 *)textData;
+    work->textSize = fileSize;
+    work->textPos = 0;
     sysFlushPendingFrames();
-    ttlMessageWork.mode = 10;
-    if ( a1 )
-      goto LABEL_8;
-LABEL_20:
-    memset(ttlMessageWork.ttlCursorBuf, -1, 8u);
-    memset(ttlMessageWork.ttlCancelBuf, -1, 8u);
-    memset(ttlMessageWork.ttlConfirmBuf, -1, 0xCu);
-    ttlMessageWork.mode = 3;
-    ttlMessageWork.ttlCursorBuf[1] = 124;
-    ttlMessageWork.ttlCursorCodeFlag = -24;
-    ttlMessageWork.ttlCursorKeyFlag = 15;
-    ttlMessageWork.ttlCancelBuf[1] = -62;
-    ttlMessageWork.ttlCancelBuf[0] = 12;
-    ttlMessageWork.ttlCancelCodeFlag = -122;
-    ttlMessageWork.ttlCancelKeyFlag = 9;
-    ttlMessageWork.ttlConfirmCodeFlag = -94;
-    ttlMessageWork.ttlConfirmBuf[1] = -98;
-    ttlMessageWork.field_95 = 97;
-    ttlMessageWork.ttlCursorBuf[0] = 10;
-    ttlMessageWork.field_93 = 63;
-    ttlMessageWork.field_96 = 1;
-    ttlMessageWork.field_97 = 113;
-    ttlMessageWork.ttlConfirmBuf[0] = 1;
-    ttlMessageWork.ttlConfirmKeyFlag = 1;
-    ttlMessageWork.field_92 = 1;
-    ttlMessageWork.field_94 = 1;
+    defaultMode = 10;
+    work->mode = defaultMode;
+    if (selection == 0) {
+        memset(ttlMessageWork.ttlCursorBuf, -1, sizeof(ttlMessageWork.ttlCursorBuf));
+        memset(ttlMessageWork.ttlCancelBuf, -1, sizeof(ttlMessageWork.ttlCancelBuf));
+        memset(ttlMessageWork.ttlConfirmBuf, -1, sizeof(ttlMessageWork.ttlConfirmBuf));
+        work->ttlCursorKeyFlag = 15;
+        work->ttlCursorBuf[1] = 124;
+        work->ttlCursorBuf[0] = 10;
+        work->ttlCursorCodeFlag = -24;
+        work->ttlCancelBuf[0] = 12;
+        work->ttlCancelBuf[1] = -62;
+        work->ttlCancelKeyFlag = 9;
+        work->ttlCancelCodeFlag = -122;
+        work->ttlConfirmBuf[1] = -98;
+        work->ttlConfirmCodeFlag = -94;
+        work->field_93 = 63;
+        work->field_95 = 97;
+        work->ttlConfirmBuf[0] = 1;
+        work->ttlConfirmKeyFlag = 1;
+        work->field_92 = 1;
+        work->field_94 = 1;
+        work->field_96 = 1;
+        work->field_97 = 113;
+        work->mode = 3;
+    } else if (selection == 4) {
+        work->mode = defaultMode;
+    } else if (selection == 5) {
+        work->mode = 18;
+    } else if (selection == 6) {
+        work->mode = 40;
+        ttlMessageInitTextBufs();
+    } else if (selection == 7) {
+        work->mode = 40;
+        ttlMessageInitTextBufs();
+    } else if (selection == 8) {
+        work->mode = 20;
+    } else if (selection == 13) {
+        work->mode = 20;
+    } else if (selection == 10) {
+        work->mode = 104;
+        ttlMessageInitTextBufs();
+    } else if (selection == 9) {
+        work->mode = 78;
+        ttlMessageInitTextBufs();
+    } else if (selection == 12) {
+        work->mode = 104;
+        ttlMessageInitTextBufs();
+    } else if (selection == 11) {
+        ttlMessageWork.mode = 78;
+        ttlMessageInitTextBufs();
+    }
+
     menuSetCursorRepeat(1);
     ttlMessageWork.field_8 = 1;
     ttlMessageInitFlagB[0] = 0;
     ttlDoneFlag = 0;
     ttlStepCount[0] = 0;
     menuSetCursorRepeat(1);
-    return;
-  }
-  ttlMessageWork.field_20 = 1;
-  v12 = cpkGetFileSize(0xFA0u);
-  fileLoadByIdWait(0xFA0u, (void **)&v13, v14, 0, v12);
-  ttlMessageWork.textData = v13;
-  ttlMessageWork.textSize = v12;
-  ttlMessageWork.textPos = 0;
-  sysFlushPendingFrames();
-  ttlMessageWork.mode = 10;
-  if ( !a1 )
-    goto LABEL_20;
-LABEL_8:
-  switch ( a1 )
-  {
-    case 4:
-      ttlMessageWork.mode = 10;
-      goto LABEL_22;
-    case 5:
-      ttlMessageWork.mode = 18;
-      menuSetCursorRepeat(1);
-      ttlMessageWork.field_8 = 1;
-      ttlMessageInitFlagB[0] = 0;
-      ttlDoneFlag = 0;
-      ttlStepCount[0] = 0;
-      menuSetCursorRepeat(1);
-      break;
-    case 6:
-    case 7:
-      ttlMessageWork.mode = 40;
-      ttlMessageInitTextBufs();
-      goto LABEL_22;
-    case 8:
-    case 13:
-      ttlMessageWork.mode = 20;
-      menuSetCursorRepeat(1);
-      ttlMessageWork.field_8 = 1;
-      ttlMessageInitFlagB[0] = 0;
-      ttlDoneFlag = 0;
-      ttlStepCount[0] = 0;
-      menuSetCursorRepeat(1);
-      break;
-    default:
-      if ( a1 != 10 )
-      {
-        if ( a1 == 9 )
-          goto LABEL_18;
-        if ( a1 != 12 )
-        {
-          if ( a1 != 11 )
-          {
-LABEL_22:
-            menuSetCursorRepeat(1);
-            ttlMessageWork.field_8 = 1;
-            ttlMessageInitFlagB[0] = 0;
-            ttlDoneFlag = 0;
-            ttlStepCount[0] = 0;
-            menuSetCursorRepeat(1);
-            return;
-          }
-LABEL_18:
-          ttlMessageWork.mode = 78;
-          ttlMessageInitTextBufs();
-          goto LABEL_22;
-        }
-      }
-      ttlMessageWork.mode = 104;
-      ttlMessageInitTextBufs();
-      goto LABEL_22;
-  }
 }
-#else
-INCLUDE_ASM(ttlMessageInit);
-#endif
 
 s32 ttlGetMessageWork()
 {
