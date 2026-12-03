@@ -2,9 +2,10 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcWheelOfFortune.h"
+#include "facility/fclVelvetRoom.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcTripleChargeRotateVec);
 INCLUDE_ASM(efcTripleChargeInitModel);
@@ -113,23 +114,12 @@ INCLUDE_ASM(efcWheelOfTimeUpdateModel);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_368);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_368);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: lui of the global scheduled before addiu a0,44; address in a local and pool local tried, no change. obj[1].atomicBufulaBlast371 means the param type is wrong (bigger struct, member at 0x2C) */
-s32 efcDynamicAgilaoUpdateBlast_368(efcObj_t *obj)
+s32 efcDynamicAgilaoUpdateBlast_368(efcBlastCore_t *obj)
 {
-    u8 *blast = obj[1].atomicBufulaBlast371;
-    utlPool_t *pool = (utlPool_t *)&obj->index;
-
-    efcDynamicAgilaoBlast_368 = (s32)blast;
-    utlPoolUpdate(pool);
-    if (utlPoolCount(pool)) {
-        return 0;
-    }
-    return -1;
+    efcDynamicAgilaoBlast_368 = obj->rec;
+    utlPoolUpdate(&obj->core);
+    return utlPoolCount(&obj->core) ? 0 : -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_368);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_368);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_368);

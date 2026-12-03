@@ -348,7 +348,7 @@ s32 sprObjFuncTableUpdateId14(sprObjFuncTableWorkG_t *a1);
 s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *a1);
 u16 *utlPoolInit(utlPool_t *, s16, s16, s32 (*init)(void *elem), s32 (*update)(void *elem));
 s32 utlPoolAlloc(utlPool_t *);
-s32 utlPoolUpdate(utlPool_t *);
+void utlPoolUpdate(utlPool_t *);
 s32 utlPoolCount(utlPool_t *);
 void fldObjShadowsInit(fldObjShadowTable_t *table, s32 count, s32 buf0, s32 buf1);
 s32 fldObjShadowAdd(s32 a1, s32 a2);
