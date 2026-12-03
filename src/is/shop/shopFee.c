@@ -24,8 +24,6 @@ static inline s32 shopFeeIsFlagSet(u16 flag)
     return (sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) != 0;
 }
 
-#ifdef NON_MATCHING
-/* 6 of 51 words differ: 6 words: retail duplicates the update tail and the inner copy reuses the ==7 load (move v0,v1), ours reloads; Hex-Rays early-return form, local cur, cur set in both arms all worse (42-50) */
 s32 shopFeeRunState(void)
 {
     if (shopFeeCurState != shopFeeState) {
@@ -40,9 +38,6 @@ s32 shopFeeRunState(void)
     }
     return shopFeeStateTable[shopFeeCurState].update(0);
 }
-#else
-INCLUDE_ASM(shopFeeRunState);
-#endif
 
 void shopFeeStateInitNopId0(void)
 {
