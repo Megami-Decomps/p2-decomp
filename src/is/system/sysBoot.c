@@ -110,28 +110,29 @@ INCLUDE_ASM(fileBnpStartLoad);
 #endif
 
 #ifdef NON_MATCHING
-/* 51 of 65 words differ: retest */
-void fileBnpStartLoadAt(s32 a1, s16 *a2, fileBnpCallback_t a3, s32 a4)
+/* 14 real diffs: saved-register allocation and initialization-store scheduling */
+void fileBnpStartLoadAt(s32 fileId, s16 *entry, fileBnpCallback_t callback, s32 offset)
 {
-    s32 head = (u16)a2[1] + a4;
-    s32 index = a2[0];
-    s32 rest = a2[2];
+    fileBnpLoad_t *work = &fileBnpUnpackFunc;
+    u32 head = (u16)entry[1] + (u32)offset;
+    s32 rest = entry[2];
+    s16 index = entry[0];
 
-    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpStartLoadPackedValueC = entry[3];
     fileBnpCurList = NULL;
-    j_memset(&fileBnpUnpackFunc, 0, 0x48);
-    fileBnpStartLoadPackedValueD = 1;
-    fileBnpUnpackFunc.count = 1;
+    j_memset(work, 0, sizeof(*work));
+    work->count = 1;
+    fileBnpStartLoadPackedValueD = fileBnpLoading = 1;
     fileBnpUnpackIndex = index;
-    fileBnpLoading = 1;
-    fileBnpUnpackFunc.callback = a3;
-    fileBnpFileId = a1;
-    fileBnpUnpackFunc.field_1c = 0;
+    work->callback = callback;
+    fileBnpFileId = fileId;
+    work->field_1c = 0;
     fileBnpUnpackFlag = 0;
     fileBnpHeadSize = head << 11;
-    fileBnpRestSize = rest << 11;
+    fileBnpRestSize = (u32)rest << 11;
     fileBnpUnpackIdBuf = NULL;
-    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileUpdateLoadByIdAlloc(fileId, &fileBnpUnpackIdBuf, &fileBnpLoadBuf,
+                            fileBnpHeadSize, fileBnpRestSize);
     fileSetBnpBusy(1);
 }
 #else
