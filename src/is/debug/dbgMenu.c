@@ -36,6 +36,75 @@
 #include "system/sysMain.h"
 
 INCLUDE_DATA_CST4();
+static inline __attribute__((always_inline)) void dbgMmpDrawText(
+    const char *text, f32 x, f32 y, s32 rightArrow, drawCmdCreateSpriteRecWork_t *glyph)
+{
+    f32 u = 0.0f;
+    f32 v = 0.0f;
+    s8 c;
+
+    if (rightArrow) {
+        /* The fixed right-arrow label starts on this atlas tile. */
+        u = 104.0f;
+        v = 88.0f;
+        goto drawGlyph;
+    }
+    while ((c = *text) != '\0') {
+        s32 index;
+        f32 nextU = u;
+        f32 nextV = v;
+
+        if (c == ' ') {
+            nextU = 0.0f;
+            nextV = 0.0f;
+        } else if (c == '>') {
+            nextU = 104.0f;
+            nextV = 88.0f;
+        } else if (c == '<') {
+            nextU = 120.0f;
+            nextV = 88.0f;
+        } else if (c == '_') {
+            nextU = 8.0f;
+            nextV = 88.0f;
+        } else if (c == '-') {
+            nextU = 104.0f;
+            nextV = 80.0f;
+        } else if (c == '.') {
+            nextU = 0.0f;
+            nextV = 88.0f;
+        } else if ((u8)(index = c - '0') < 10) {
+            nextU = index * 8 + 8;
+            nextV = 0.0f;
+        } else if ((u8)(index = c - 'a') < 11) {
+            nextU = index * 8 + 40;
+            nextV = 16.0f;
+        } else if ((u8)(index = c - 'l') < 15) {
+            nextU = index * 8;
+            nextV = 24.0f;
+        } else if ((u8)(index = c - 'A') < 5) {
+            nextU = index * 8 + 88;
+            nextV = 0.0f;
+        } else if ((u8)(index = c - 'F') < 16) {
+            nextU = index * 8;
+            nextV = 8.0f;
+        } else if ((u8)(index = c - 'V') < 5) {
+            nextU = index * 8;
+            nextV = 16.0f;
+        }
+        u = nextU;
+        v = nextV;
+drawGlyph:
+        glyph->picture = 5;
+        glyph->clut = 1;
+        glyph->u = u;
+        glyph->v = v;
+        glyph->w = 8.0f;
+        glyph->h = 8.0f;
+        drawCmdCreateSpriteRec(glyph, -1, x, y);
+        text++;
+        x += 8.0f;
+    }
+}
 
 static inline void dbgDungeonGlyphUv(s32 c, f32 *u, f32 *v)
 {
@@ -1115,13 +1184,14 @@ INCLUDE_DATA(lit_F252_08c117fc);
 INCLUDE_DATA(lit_F228_08c11800);
 
 #ifdef NON_MATCHING
-/* Glyph-loop layout, register scheduling, and external float pool (677 positional words differ; 682 vs 675 words) */
+/* 572 real positional diffs: glyph register allocation and cold block order */
 void dbgMmpUpdate(void)
 {
     char text[4];
     drawCmdCreateSpriteRecWork_t glyph;
     dbgMenuActive_t *menu = &dbgMenuActive;
     u32 index;
+    s32 digit;
 
     if (sysPadCheckTrigger(0x2000)) {
         drawFadeOutBlack(16);
@@ -1135,59 +1205,56 @@ void dbgMmpUpdate(void)
         mmpEnterDebug();
         return;
     }
-    if (!sysPadCheckTrigger(0x4000)) {
-        goto checkLeft;
-    }
-    menu->active = 0;
-checkIndex:
-    if (menu->fileIndex < 0) {
-        goto wrapToLast;
-    }
-checkUpper:
-    if (menu->fileIndex >= 6) {
-        menu->fileIndex = 0;
-    }
-draw:
-    dbgDungeonText(lit_SSELECTNO_08c161cc, 204.0f, 116.0f, 0, &glyph);
-    dbgDrawValue(lit_SSym_08c16160, 220.0f, 132.0f, 0, &glyph);
-
-    index = menu->fileIndex;
-    text[0] = (index >> 8) & 15;
-    if (text[0] < 10) {
-        text[0] += '0';
-    } else {
-        text[0] += 'A' - 10;
-    }
-    text[1] = (index >> 4) & 15;
-    if (text[1] < 10) {
-        text[1] += '0';
-    } else {
-        text[1] += 'A' - 10;
-    }
-    text[2] = index & 15;
-    if (text[2] < 10) {
-        text[2] += '0';
-    } else {
-        text[2] += 'A' - 10;
-    }
-    text[3] = '\0';
-    dbgDrawValue(text, 228.0f, 132.0f, 1, &glyph);
-    dbgDungeonText(lit_SSym_08c16150, 252.0f, 132.0f, 0, &glyph);
-    return;
-
-checkLeft:
-    if (sysPadCheckTriggerBits(0x80)) {
-        if (--menu->fileIndex >= 0) {
-            goto checkUpper;
-        }
-wrapToLast:
-        menu->fileIndex = 5;
-        goto draw;
-    }
-    if (sysPadCheckTriggerBits(0x20)) {
+    if (sysPadCheckTrigger(0x4000)) {
+        menu->active = 0;
+    } else if (sysPadCheckTriggerBits(0x80)) {
+        menu->fileIndex--;
+    } else if (sysPadCheckTriggerBits(0x20)) {
         menu->fileIndex++;
     }
-    goto checkIndex;
+    if (menu->fileIndex < 0) {
+        menu->fileIndex = 5;
+    } else if (menu->fileIndex >= 6) {
+        menu->fileIndex = 0;
+    }
+
+    dbgMmpDrawText("SELECT NO", 204.0f, 116.0f, 0, &glyph);
+    dbgMmpDrawText("<", 220.0f, 132.0f, 0, &glyph);
+
+    index = menu->fileIndex;
+    digit = (index >> 8) & 15;
+    text[0] = digit;
+    if (digit < 10) {
+        text[0] = digit + '0';
+    } else {
+        text[0] = digit + 'A' - 10;
+    }
+    digit = (index >> 4) & 15;
+    text[1] = digit;
+    if (digit < 10) {
+        text[1] = digit + '0';
+    } else {
+        text[1] = digit + 'A' - 10;
+    }
+    digit = index & 15;
+    text[2] = digit;
+    if (digit < 10) {
+        text[2] = digit + '0';
+    } else {
+        text[2] = digit + 'A' - 10;
+    }
+    text[3] = '\0';
+    if (text[0] != '\0') {
+        goto drawDigits;
+    }
+
+drawArrow:
+    dbgMmpDrawText(lit_SSym_08c16150, 252.0f, 132.0f, 1, &glyph);
+    return;
+
+drawDigits:
+    dbgMmpDrawText(text, 228.0f, 132.0f, 0, &glyph);
+    goto drawArrow;
 }
 #else
 INCLUDE_ASM(dbgMmpUpdate);
