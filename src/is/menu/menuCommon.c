@@ -1239,7 +1239,7 @@ INCLUDE_DATA(lit_F162_08c11d34);
 INCLUDE_DATA(lit_F0p4333_08c11d38);
 
 #ifdef NON_MATCHING
-/* 319 of 363 words differ: full C; needs gap menuBgCells as menuSetBgOnWork_t[510] (header u8[4700]); vertex stores field-wise vs retail word stores, loops unrolled differently */
+/* 186 real diffs: recovered tile and cell loop structure; sprite and vertex scheduling still differ */
 void menuDrawBackground(void)
 {
     GuVertexCV16 vtx[4];
@@ -1249,14 +1249,26 @@ void menuDrawBackground(void)
     s32 i;
     s32 pos;
     s32 x;
-    s32 y;
-    s32 col;
-    s32 row;
+    s32 clipped;
+    s32 visible;
+    s32 clippedWidth;
+    f32 frac;
+    u16 rowY;
+    u16 topY;
+    s32 colX;
+    s16 leftX;
+    s16 rightX;
+    u32 cellColor;
+    menuSetBgOnWork_t *row;
     menuSetBgOnWork_t *cell;
 
     if (!menuBgWork.menuBgOn) {
         return;
     }
+    w = 0;
+    h = 0;
+    pos = 0;
+    i = 0;
     vtx[0].color = 0xFF080565;
     vtx[1].color = 0xFF000000;
     vtx[2].color = 0xFF080565;
@@ -1278,16 +1290,20 @@ void menuDrawBackground(void)
 
     drawGetPictureSize(&w, &h, 103);
     total = 5 * w;
-    pos = 0;
-    for (i = 0; i < 5; i++) {
-        x = pos - menuBgScrollA;
-        if (x >= 0 || (x = total + pos - menuBgScrollA, menuBgScrollA - pos >= w)) {
-            drawCmdCreateSprite(103, 0x94, -1711276033, 0.0f, 0.0f, (float)w, (float)h, (float)x, 195.0f);
-        } else {
-            drawCmdCreateSprite(103, 0x94, -1711276033, (float)(menuBgScrollA - pos), 0.0f,
-                                (float)(w - (menuBgScrollA - pos)), (float)h, 0.0f, 195.0f);
-        }
-        pos += w;
+tileLoopA:
+    x = pos - menuBgScrollA;
+    clipped = -x;
+    visible = clipped < w;
+    if (x < 0) {
+        goto wrapA;
+    }
+wholeA:
+    drawCmdCreateSprite(103, 0x94, 0x99FFFFFF, 0.0f, 0.0f, (f32)w, (f32)h, (f32)x, 195.0f);
+nextA:
+    ++i;
+    pos += w;
+    if (i != 5) {
+        goto tileLoopA;
     }
     vtx[0].color = vtx[1].color = vtx[2].color = vtx[3].color = 0x99000000;
     vtx[0].x = 0; vtx[0].y = 272; vtx[0].z = 0;
@@ -1296,49 +1312,69 @@ void menuDrawBackground(void)
     vtx[3].x = 480; vtx[3].y = 222; vtx[3].z = 0;
     drawCmdCreatePolyG4(0x94, vtx);
 
-    menuBgScrollAFrac += 0.1333f;
-    if (menuBgScrollAFrac >= 1.0f) {
-        menuBgScrollAFrac -= 1.0f;
-        if (++menuBgScrollA >= total) {
-            menuBgScrollA -= total;
+    frac = menuBgScrollAFrac + 0.1333f;
+    menuBgScrollAFrac = frac;
+    if (frac >= 1.0f) {
+        s32 next = menuBgScrollA + 1;
+        menuBgScrollAFrac = frac - 1.0f;
+        menuBgScrollA = next;
+        if (next >= total) {
+            menuBgScrollA = next - total;
         }
     }
 
-    cell = menuBgCells;
-    for (row = 0; row < 17; row++) {
-        y = 15 + row * 16;
-        for (col = 0; col < 30; col++) {
-            x = col * 16;
-            vtx[0].color = menuBgCellColors[cell->index] | (menuBgCellAlpha[cell->alphaIndex] << 24);
-            vtx[1].color = vtx[0].color;
-            vtx[2].color = vtx[0].color;
-            vtx[3].color = vtx[0].color;
-            vtx[0].x = x; vtx[0].y = y; vtx[0].z = 0;
-            vtx[1].x = x; vtx[1].y = y - 15; vtx[1].z = 0;
-            vtx[2].x = x + 15; vtx[2].y = y; vtx[2].z = 0;
-            vtx[3].x = x + 15; vtx[3].y = y - 15; vtx[3].z = 0;
+    row = menuBgCells;
+    rowY = 15;
+    do {
+        topY = rowY - 15;
+        colX = 0;
+        cell = row;
+        do {
+            leftX = colX;
+            cellColor = menuBgCellColors[cell->index] | (menuBgCellAlpha[cell->alphaIndex] << 24);
+            rightX = leftX + 15;
+            vtx[3].color = cellColor;
+            colX += 16;
+            vtx[1].x = leftX;
+            vtx[3].x = rightX;
+            vtx[0].color = cellColor;
+            vtx[1].color = cellColor;
+            vtx[2].color = cellColor;
+            vtx[0].x = leftX; vtx[0].y = rowY; vtx[0].z = 0;
+            vtx[1].y = topY; vtx[1].z = 0;
+            vtx[2].x = rightX; vtx[2].y = rowY; vtx[2].z = 0;
+            vtx[3].y = topY; vtx[3].z = 0;
             drawCmdCreatePolyG4(0x93, vtx);
-            cell->alphaTimer += cell->alphaSpeed;
-            if (cell->alphaTimer >= 10.0f) {
-                cell->alphaTimer -= 10.0f;
+            frac = cell->alphaTimer + cell->alphaSpeed;
+            cell->alphaTimer = frac;
+            if (frac >= 10.0f) {
+                cell->alphaTimer = frac - 10.0f;
                 cell->alphaIndex = (cell->alphaIndex + 1) & 7;
             }
-            cell++;
-        }
-    }
+            ++cell;
+        } while (colX != 480);
+        rowY += 16;
+        row += 30;
+    } while (rowY != 287);
 
     drawGetPictureSize(&w, &h, 102);
     total = 3 * w;
     pos = 0;
-    for (i = 0; i < 3; i++) {
-        x = pos - menuBgScrollB;
-        if (x >= 0 || (x = total + pos - menuBgScrollB, menuBgScrollB - pos >= w)) {
-            drawCmdCreateSprite(102, 0x92, -2130706433, 0.0f, 0.0f, (float)w, (float)h, (float)x, 162.0f);
-        } else {
-            drawCmdCreateSprite(102, 0x92, -2130706433, (float)(menuBgScrollB - pos), 0.0f,
-                                (float)(w - (menuBgScrollB - pos)), (float)h, 0.0f, 162.0f);
-        }
-        pos += w;
+    i = 3;
+tileLoopB:
+    x = pos - menuBgScrollB;
+    clipped = -x;
+    visible = clipped < w;
+    if (x < 0) {
+        goto wrapB;
+    }
+wholeB:
+    drawCmdCreateSprite(102, 0x92, 0x80FFFFFF, 0.0f, 0.0f, (f32)w, (f32)h, (f32)x, 162.0f);
+nextB:
+    --i;
+    pos += w;
+    if (i != 0) {
+        goto tileLoopB;
     }
     vtx[0].color = vtx[1].color = vtx[2].color = vtx[3].color = 0x80000000;
     vtx[0].x = 0; vtx[0].y = 272; vtx[0].z = 0;
@@ -1347,14 +1383,38 @@ void menuDrawBackground(void)
     vtx[3].x = 480; vtx[3].y = 242; vtx[3].z = 0;
     drawCmdCreatePolyG4(0x92, vtx);
 
-    menuBgScrollBFrac += 0.4333f;
-    if (menuBgScrollBFrac >= 1.0f) {
-        menuBgScrollBFrac -= 1.0f;
-        menuBgScrollB++;
-        if (menuBgScrollB >= total) {
-            menuBgScrollB -= total;
+    frac = menuBgScrollBFrac + 0.4333f;
+    menuBgScrollBFrac = frac;
+    if (frac >= 1.0f) {
+        s32 next = menuBgScrollB + 1;
+        menuBgScrollBFrac = frac - 1.0f;
+        menuBgScrollB = next;
+        if (next >= total) {
+            menuBgScrollB = next - total;
         }
     }
+
+    return;
+
+wrapA:
+    x = (total + pos) - menuBgScrollA;
+    clippedWidth = w - clipped;
+    if (!visible) {
+        goto wholeA;
+    }
+    drawCmdCreateSprite(103, 0x94, 0x99FFFFFF, (f32)clipped, 0.0f,
+                        (f32)clippedWidth, (f32)h, 0.0f, 195.0f);
+    goto nextA;
+
+wrapB:
+    x = (total + pos) - menuBgScrollB;
+    clippedWidth = w - clipped;
+    if (!visible) {
+        goto wholeB;
+    }
+    drawCmdCreateSprite(102, 0x92, 0x80FFFFFF, (f32)clipped, 0.0f,
+                        (f32)clippedWidth, (f32)h, 0.0f, 162.0f);
+    goto nextB;
 }
 #else
 INCLUDE_ASM(menuDrawBackground);
