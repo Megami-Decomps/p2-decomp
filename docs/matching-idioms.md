@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| two saved FPRs and duplicated status-bar calls | Keep the unmarked portrait and scrolling overlay in cold blocks, sharing a jump back to the status-icon draw. For movement work, keep the completed-entry path separate from the delay and step continuations. This kept only the converted X/Y live across draws and retained both HP/SP call pairs. | menuDrawPartyMoveStatus |
 | early `lui` for a clipped sprite's shared height | Put wrapped and clipped tiles in a cold block, with jumps back to the ordinary sprite and loop-advance blocks. The plain nested draw clauses rematerialized the same float address at both call sites; the cold-block version kept the address in a saved register across both paths. | menuDrawBackground |
 | saved registers in a draw-loop color split | Return the frame color from a small inline helper and pass the rectangle and text colors as output locals. Direct assignments in both arms allocated the text color ahead of the loop cursors; the helper put it after them and copied the active frame argument into the saved text register. | cmpConfigDrawOptions |
 | `bne` count rather than position on a label loop | Keep the stepped X position halfword-sized but the entry count word-sized, and compare the count in the `do` loop. A word-sized X let GCC replace the count test with an end-coordinate test. Passing the text-table base and starting index separately to the inline row loop also kept the pointer setup after the count initialization. | cmpConfigDrawOptions |
