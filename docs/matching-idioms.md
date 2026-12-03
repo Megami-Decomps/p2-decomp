@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| saved FPRs across a conditional sprite overlay | When a blinking sprite has a base draw and an optional opaque overlay, draw the base unconditionally and draw the overlay after testing the timer. Using mutually exclusive color arms both omitted the base on overlay frames and let GCC reload the coordinates instead of keeping them in two saved FPRs. | fclPersonaDeleteDraw |
 | separate `andi` in the delay slot of a map test | In a floor-record loop, check the signed room encoding first, snapshot the low-byte floor number, then issue separate map and floor guards. A compound reject test kept the loop-index increment in the map branch's delay slot and delayed the mask until after the floor load. | qstDrawMapObjects |
 | `lw` at fixed record offsets instead of spilled field addresses | In a loop that reads coordinates both before projection and after sprite setup, take the record as `&phase->records[i]`. Walking a record pointer or indexing a separately bound array base made GCC spill the coordinate member addresses across calls; indexing the embedded member directly retained the two loads from the stepped record base. | qstDrawMapObjects |
 | separate `jal` in two clipped-scrollbar paths | Keep the fixed end-position rectangle and the interpolated rectangle in separate arms. Joining at the Y coordinate combined their draw calls; separate draws retained the two retail call sites. | shopDrawBuy |
