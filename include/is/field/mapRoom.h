@@ -174,11 +174,23 @@ extern u8 casSlotPatternWeights[4];
 extern u8 casSlotSymbolWeights[40];
 extern u8 casSlotCountWeights[72];
 extern s16 casSlotDrawValueE[24];
-extern u8 casSlotRollSpinEndB[36];
+typedef struct casSlotReelPair_tag {
+    s16 first;
+    s16 second;
+} casSlotReelPair_t;
+
+extern const casSlotReelPair_t *casSlotRollSpinEndB[9];
 extern s32 casSlotRollSpinValueC;
-extern u8 casSlotRollSpinBuf[28];
-extern u8 casSlotRollSpinValueD[6];
-extern u8 casSlotRollSpinBufB[54];
+extern s32 casSlotRollSpinBuf[7];
+/* The six winning codes include the first row of casSlotRollSpinBufB. */
+extern const s16 casSlotRollSpinValueD[6];
+extern const s16 casSlotRollSpinBufB[9][3];
+typedef struct casSlotSpinSymbols_tag {
+    s16 symbols[7];
+} casSlotSpinSymbols_t;
+
+extern const casSlotSpinSymbols_t lit_InitFuncIs088c3e50_08bfdc70 __attribute__((aligned(4)));
+extern const s16 *lit_InitFuncIs088c3e50_08c1273c;
 extern s32 casSlotMainLoopBufD[23];
 extern s32 casSlotMainLoopBufE[19];
 extern char *casHelpTitleTable[4];

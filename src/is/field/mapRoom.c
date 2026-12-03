@@ -677,7 +677,343 @@ INCLUDE_ASM(casSlotDraw);
 #endif
 
 INCLUDE_ASM(casSlotDrawCallback);
+
+#ifdef NON_MATCHING
+/* Lottery and scoring block layout, induction and saved registers, and scheduling (550 vs 552 words) */
+void casSlotRollSpin(void)
+{
+    struct {
+        casSlotMainPtrM_t *cells[3];
+        casSlotSpinSymbols_t candidates;
+        s16 available[7];
+    } work;
+    casSlotMainPtrM_t *result;
+    casSlotMainPtrR_t *reel;
+    casSlotMainPtrK_t *spin;
+    const casSlotReelPair_t **pairs;
+    const s16 *line;
+    const s16 *lineTable;
+    const s16 *lineEnd;
+    const u8 *countLottery;
+    const u8 *symbolLottery;
+    s16 *prizes;
+    s16 *prize;
+    s16 *shuffleCursor;
+    s32 count;
+    s32 i;
+    s32 bestScore;
+    s32 bestCell;
+    s32 forced;
+    u8 *resultPanelFlag = bngResultPanelFlag;
+
+    casSlotMainPtrN->bannerState = 2;
+    if (*resultPanelFlag != 0) {
+        *resultPanelFlag = 0;
+    }
+
+    result = casSlotMainPtrM;
+    for (i = 9; i != 0; i--, result++) {
+        result->symbol = -1;
+    }
+    prizes = casSlotMainPtrQ;
+    countLottery = casSlotCountLottery;
+    symbolLottery = casSlotSymbolLottery;
+    j_memset(prizes, 0, 8 * sizeof(*prizes));
+    count = countLottery[sysRand() & 0xFF];
+    shuffleCursor = casSlotMainPtrQ;
+    if (__builtin_expect(count > 0, 0)) {
+        goto drawLottery;
+    }
+shuffle:
+    {
+        s16 *base = shuffleCursor;
+        s16 *end = shuffleCursor + 8;
+        do {
+            s16 *other = &base[sysRand() & 7];
+            s16 tmp = *shuffleCursor;
+            *shuffleCursor++ = *other;
+            *other = tmp;
+        } while (shuffleCursor != end);
+    }
+
+    line = lineTable = casSlotDrawValueE;
+    prize = casSlotMainPtrQ;
+    do {
+        if (*prize == 0) {
+            const u8 *pattern = casSlotPatternLottery;
+            casSlotMainPtrM_t *base = casSlotMainPtrM;
+            casSlotMainPtrM_t **cell = work.cells;
+            const s16 *index = line;
+            s32 choice;
+
+            do {
+                *cell++ = &base[*index++];
+            } while (cell != work.cells + 3);
+            choice = pattern[sysRand() & 0xFF];
+            switch (choice) {
+            case 1:
+                work.cells[0]->symbol = -1;
+                work.cells[1]->symbol = -1;
+                work.cells[2]->symbol = -1;
+                work.cells[sysRand() % 3]->symbol = 0;
+                break;
+            case 0:
+                work.cells[0]->symbol = -1;
+                work.cells[1]->symbol = -1;
+                work.cells[2]->symbol = -1;
+                break;
+            case 2:
+                work.cells[0]->symbol = 0;
+                work.cells[1]->symbol = 0;
+                work.cells[2]->symbol = 0;
+                work.cells[sysRand() % 3]->symbol = -1;
+                break;
+            case 3:
+                work.cells[0]->symbol = 0;
+                work.cells[1]->symbol = 0;
+                work.cells[2]->symbol = 0;
+                break;
+            }
+        }
+        line += 3;
+        prize++;
+    } while (line != lineTable + 24);
+
+    prize = casSlotMainPtrQ;
+    result = casSlotMainPtrM;
+    lineEnd = line;
+    for (line = lineTable; line != lineEnd; line += 3, prize++) {
+        s32 code = *prize;
+        if (code > 0) {
+            const s16 *symbols = casSlotRollSpinBufB[code];
+            const s16 *cell = line;
+            s32 remaining = 3;
+            do {
+                s16 symbol = *symbols++;
+                if (symbol != 0) {
+                    result[*cell].symbol = symbol;
+                }
+                cell++;
+            } while (--remaining != 0);
+        }
+    }
+
+    prize = casSlotMainPtrQ;
+    result = casSlotMainPtrM;
+    for (line = lineTable; line != lineTable + 24; line += 3, prize++) {
+        s32 middle = result[line[1]].symbol & 15;
+        s32 first = result[line[0]].symbol & 15;
+        s32 last = result[line[2]].symbol & 15;
+        u16 code = first | (middle << 4) | (last << 8);
+        s16 value;
+        for (i = 0; i != 6; i++) {
+            if (code == casSlotRollSpinValueD[i]) {
+                value = i + 1;
+                goto storePrize;
+            }
+        }
+        if ((code & 0xFF) == 0x11) {
+            value = 7;
+        } else if ((code & 15) == 1) {
+            value = 8;
+        } else {
+            value = 0;
+        }
+storePrize:
+        *prize = value;
+    }
+
+    result = casSlotMainPtrM;
+    pairs = casSlotRollSpinEndB;
+    for (i = 0; i != 9; i++, result++, pairs++) {
+        if (__builtin_expect(result->symbol == -1, 1)) {
+            s32 bet = casCoinWork->bet;
+            const casSlotReelPair_t *pair = *pairs;
+            casSlotMainPtrM_t *base;
+            s16 *from;
+            s16 *to;
+            s32 n = 0;
+            s16 symbol;
+
+            work.candidates = lit_InitFuncIs088c3e50_08bfdc70;
+            base = casSlotMainPtrM;
+            if (bet > 0) {
+                const s32 *cell = casSlotRollSpinBuf;
+                s32 checked = 0;
+                if (i == casSlotRollSpinValueC) {
+                    goto rejectCherry;
+                }
+                while (++checked != bet) {
+                    if (*cell++ == i) {
+                        goto rejectCherry;
+                    }
+                }
+            }
+            goto nextPair;
+rejectCherry:
+            work.candidates.symbols[1] = -1;
+nextPair:
+            if (pair->first >= 0) {
+                do {
+                    s32 first = base[pair->first].symbol;
+                    s32 second = base[pair->second].symbol;
+                    pair++;
+                    if (first == second && first > 0) {
+                        work.candidates.symbols[first] = -1;
+                    }
+                    if (first == 1) {
+                        goto rejectCherry;
+                    }
+                } while (pair->first >= 0);
+            }
+            to = work.available;
+            for (from = work.candidates.symbols; from != work.candidates.symbols + 7; from++) {
+                if (*from != -1) {
+                    *to++ = *from;
+                    n++;
+                }
+            }
+            symbol = work.available[sysRand() % n];
+            result->stopOffset = 0;
+            result->symbol = symbol;
+        } else {
+            result->stopOffset = 0;
+        }
+    }
+
+    bestScore = 0;
+    bestCell = 0;
+    result = casSlotMainPtrM;
+    pairs = casSlotRollSpinEndB;
+    {
+        casSlotMainPtrM_t *cell = result;
+        for (i = 0; i != 9; i++, pairs++, cell++) {
+            const casSlotReelPair_t *pair = *pairs;
+            s32 symbol = cell->symbol;
+            s32 score = 0;
+            s32 index = pair->first;
+
+            if (index >= 0) {
+                if (__builtin_expect(symbol == 6, 0)) {
+                    goto scoreSix;
+                }
+                do {
+                    s32 second = result[pair->second].symbol;
+                    s32 first = result[index].symbol;
+                    if (first == second && second >= 5) {
+                        score += second;
+                        if (symbol == second) {
+                            score += symbol;
+                        }
+                    }
+                    pair++;
+                } while ((index = pair->first) >= 0);
+            }
+recordScore:
+            if (score > bestScore) {
+                bestScore = score;
+                bestCell = i;
+            }
+            continue;
+
+scoreSix:
+            do {
+                s32 second = result[pair->second].symbol;
+                s32 first = result[index].symbol;
+                if (first == second && second >= 5) {
+                    score += second;
+                    if (symbol == second) {
+                        score += 18;
+                    }
+                }
+                pair++;
+            } while ((index = pair->first) >= 0);
+            goto recordScore;
+        }
+    }
+    if (bestScore != 0) {
+        s32 bet = casCoinWork->bet;
+        for (line = casSlotDrawValueE, i = 0; i < bet; line += 3, i++) {
+            if (bestCell == line[0] || bestCell == line[1] || bestCell == line[2]) {
+                result[bestCell].stopOffset = bestScore < 7 ? 16 : 24;
+                break;
+            }
+        }
+    }
+
+    reel = casSlotMainPtrR;
+    result = casSlotMainPtrM;
+    spin = casSlotMainPtrK;
+    forced = 0;
+    for (i = 9; i != 0; i--, result++, reel++) {
+        s32 pos = reel->pos >> 21;
+        s32 offset = result->stopOffset;
+        if (offset == 0) {
+            goto freeSpin;
+        }
+        {
+            s32 distance = offset + 1;
+            s32 index = pos + distance;
+            s32 symbol = result->symbol;
+            if (casSlotDrawBufC[index & 31] != symbol) {
+                do {
+                    distance++;
+                    index++;
+                } while (casSlotDrawBufC[index & 31] != symbol);
+            }
+            reel->spinTimer = 100;
+            forced = 1;
+            reel->stopDistance = distance * 16 - 5;
+        }
+startReel:
+        reel->state = 1;
+        continue;
+
+freeSpin:
+        {
+            s32 index = sysRand() & 31;
+            s32 symbol = result->symbol;
+            if (casSlotDrawBufC[index] != symbol) {
+                const s16 *strip = lit_InitFuncIs088c3e50_08c1273c;
+                do {
+                    index = (index + 1) & 31;
+                } while (strip[index] != symbol);
+            }
+            reel->spinTimer = 100 + 2 * (index + (sysRand() & 1) * 32 - pos);
+            reel->stopDistance = 0;
+        }
+        goto startReel;
+    }
+    spin->loopTimer = 9;
+    spin->timer = 9;
+    spin->forced = forced;
+    sndPlayCasinoSe(0x5202);
+    {
+        casSlotMainPtrO_t *lights = casSlotMainPtrO;
+        s32 state = lights->state;
+        if (state < 9) {
+            if (state >= 0) {
+                lights->lamps[state].frames = 30;
+            }
+            lights->lamps[state + 1].frames = 100;
+            lights->state = state + 1;
+        }
+    }
+    casSlotState = 2;
+    casSlotRollSpinCountB[0] = 0;
+    return;
+
+drawLottery:
+    i = 0;
+    do {
+        *prizes++ = symbolLottery[sysRand() & 0xFF];
+    } while (++i != count);
+    shuffleCursor = casSlotMainPtrQ;
+    goto shuffle;
+}
+#else
 INCLUDE_ASM(casSlotRollSpin);
+#endif
 
 #ifdef NON_MATCHING
 /* Switch tables in non-data unit, stack spill and scheduling (1345 words differ) */
