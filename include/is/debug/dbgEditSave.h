@@ -11,8 +11,8 @@ void sysScreenShotInitParam(void);
 s32 sysScreenShotStart(void);
 s32 menuStaffCreditSpawnParticle(s32, s32, s32, s32, s32, menuStaffCreditWork_t *, s32, s32);
 s32 menuStaffCreditDrawEntry(u8 *, s32, s32, s32, s32);
-drawCmd_t *menuStaffCreditDraw(void);
-u32 menuStaffCreditDrawCallback(void);
+void menuStaffCreditDraw(void);
+void menuStaffCreditDrawCallback(void);
 void menuStaffCreditMain(void);
 void menuStaffCreditUpdateParticles(void);
 void dbgEditorFree(void);
@@ -30,7 +30,14 @@ s32 *dbgEditorLoadEvent(u16);
 extern u8 menuStaffCreditDrawEntryInit[1332];
 extern u8 menuStaffCreditUpdateParticlesInitB[88];
 extern u8 D_08C17324[28];
-extern u8 menuStaffCreditTable[1456];
+typedef struct menuStaffCreditPage_tag {
+    u32 entries[14];  /* text addresses or picture IDs */
+    u32 terminator;
+} menuStaffCreditPage_t;
+
+extern const menuStaffCreditPage_t menuStaffCreditTable[62];
+extern const f32 lit_F547_08c13524;
+extern const f32 lit_F57_08c13528;
 extern s32 D_08D36DF0;
 extern u8 D_08D36DF4;
 extern u8 D_08D36DF5[3];

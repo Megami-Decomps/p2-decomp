@@ -3748,20 +3748,24 @@ typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
 } scrWork_t;  /* IS 0x454, EP 0x448 */
 
 typedef struct menuStaffCreditWork_tag {  /* IS ptr 8e9fba4, alloc [6112] */
-    u8 pad_0[0x18];
-    s32 value;  /* 1 */
-    s32 valueB;  /* 1 */
-    s32 valueC;  /* 1 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 1 */
-    u8 pad_2c[0x10];
-    s32 valueF;  /* 1 */
-    s32 valueG;  /* 1 */
-    s32 valueH;  /* 1 */
-    s32 state;  /* 11 */
-    u8 alphas;  /* 7 */
-    u8 pad_4d[0x37];
-    drawCmd_t *drawCmd;  /* 1 */
+    union {
+        s32 pictures[18];
+        struct {
+            u8 pad_0[0x18];
+            s32 value;
+            s32 valueB;
+            s32 valueC;
+            s32 valueD;
+            s32 valueE;
+            u8 pad_2c[0x10];
+            s32 valueF;
+            s32 valueG;
+            s32 valueH;
+        };
+    };
+    s32 state;
+    s32 alphas[14];
+    s32 drawCmd;  /* one-based credit page index, zero for no page */
     s32 wait;  /* 6 */
     float spriteX;  /* 5 */
     float spriteY;  /* 4 */

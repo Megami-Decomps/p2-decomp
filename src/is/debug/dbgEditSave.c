@@ -1,7 +1,11 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlOrder.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgEditSave.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
@@ -14,9 +18,82 @@
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuCallback.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "section/sceStub_text.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline void menuStaffCreditClearAlphas(menuStaffCreditWork_t *work)
+{
+    s32 *alpha = work->alphas;
+    s32 i = 0;
+
+    do {
+        *alpha++ = 0;
+    } while (++i != 14);
+}
+static inline void menuStaffCreditStartPictures(menuStaffCreditWork_t *work)
+{
+    work->image = 1;
+    work->imageState = 0;
+    work->prevImage = 0;
+    sysCallbackRemove(menuStaffCreditDrawCallback);
+    sysCallbackAdd(menuStaffCreditDrawCallback, 0);
+}
+static inline __attribute__((always_inline)) s32 menuStaffCreditFadeIn(menuStaffCreditWork_t *work, s32 page, s32 step)
+{
+    const u32 *entry = (menuStaffCreditTable + page - 1)->entries;
+    s32 i = 0;
+    s32 busy = 0;
+
+    do {
+        s32 alpha;
+
+        if (*entry == 0) {
+            break;
+        }
+        alpha = work->alphas[i];
+        if (alpha < 255) {
+            if (i == 0 || work->alphas[i - 1] >= 65) {
+                work->alphas[i] = alpha + step;
+                if (alpha + step >= 256) {
+                    work->alphas[i] = 255;
+                }
+            }
+            busy = 1;
+        } else if (alpha >= 256) {
+            work->alphas[i] = 255;
+        }
+        entry++;
+    } while (++i != 14);
+    return busy;
+}
+static inline __attribute__((always_inline)) s32 menuStaffCreditFadeOut(menuStaffCreditWork_t *work, s32 page, s32 step)
+{
+    const u32 *entry = (menuStaffCreditTable + page - 1)->entries;
+    s32 i = 0;
+    s32 busy = 0;
+
+    do {
+        s32 alpha;
+
+        if (*entry == 0) {
+            break;
+        }
+        alpha = work->alphas[i];
+        if (alpha > 0) {
+            work->alphas[i] = alpha - step;
+            busy = 1;
+            if (alpha - step < 0) {
+                work->alphas[i] = 0;
+            }
+        }
+        entry++;
+    } while (++i != 14);
+    return busy;
+}
 
 static inline __attribute__((always_inline)) void dbgModelMenuPrepareDraw(void)
 {
@@ -44,7 +121,242 @@ INCLUDE_ASM(menuStaffCreditSpawnParticle);
 INCLUDE_ASM(menuStaffCreditDrawEntry);
 INCLUDE_ASM(menuStaffCreditDraw);
 INCLUDE_ASM(menuStaffCreditDrawCallback);
+
+#ifdef NON_MATCHING
+/* Particle and alpha loop layout, scheduling and registers differ; generated state jump table needs a data unit (479 positional words differ; 538 vs 549 words). */
+void menuStaffCreditMain(void)
+{
+    void *file;
+    u32 fileSize;
+    s32 i;
+    menuStaffCreditWork_t *work;
+    s32 page;
+
+    scePowerSetClockFrequency350(266, 266, 133);
+    drawFreeScenePictures();
+    work = (menuStaffCreditWork_t *)sysMemZalloc(sizeof(*work));
+    menuStaffCreditWork = work;
+    work->state = 0;
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(3000, &file, &fileSize, 0, 0x81240) != 1);
+
+    i = 0;
+    do {
+        menuStaffCreditWork->pictures[i] = drawFindFreePictureSlot();
+        drawLoadPictureFile(file, menuStaffCreditWork->pictures[i], i);
+    } while (++i != 18);
+    fileFreeBuf(file);
+    sysWaitFrame(18);
+    sndStopStream(0);
+    while (btlStreamCheckActive(0)) {
+    }
+    sndPlayBgmDefault(7, 0);
+
+    work = menuStaffCreditWork;
+    work->flags = 255;
+    work->spriteAlpha = 0.0f;
+    work = menuStaffCreditWork;
+    work->spriteX = lit_F547_08c13524;
+    work->animTimer = 0;
+    work->spriteY = lit_F57_08c13528;
+    work->pathDone = 0;
+    i = 0;
+    do {
+        work->particles[i].scaleStep = 100;
+        work->particles[i].percent = 0.0f;
+        work->particles[i].scale = 1;
+    } while (++i != 164);
+    {
+        menuStaffCreditWork_t *current = menuStaffCreditWork;
+        work->flag = 0;
+        work->pathIndex = 0;
+        work->valueO = 0;
+        work = current;
+    }
+    menuStaffCreditClearAlphas(work);
+    work->prevAlpha = 0;
+    work->drawCmd = 0;
+    work->wait = 0;
+    work->fadeAlpha = 0;
+    work->prevImage = 0;
+    work->image = 0;
+    work->imageAlpha = 0;
+    sysCallbackRemove(menuStaffCreditDraw);
+    sysCallbackAdd(menuStaffCreditDraw, 0);
+    sysCallbackRemove(menuStaffCreditUpdateParticles);
+    sysCallbackAdd(menuStaffCreditUpdateParticles, 0);
+
+    for (;;) {
+        sysWaitFrame(0);
+        work = menuStaffCreditWork;
+        switch (work->state) {
+        case 0:
+            menuSetBgOn(1);
+            drawFadeInBlack(8);
+            drawFadeWait();
+            menuStripInit(1);
+            menuStripBaseX = 432;
+            menuStaffCreditWork->state = 1;
+            break;
+
+        case 1:
+            if (work->pathDone) {
+                work->state = 2;
+                work = menuStaffCreditWork;
+                work->drawCmd++;
+                menuStaffCreditClearAlphas(work);
+                if (work->drawCmd >= 61) {
+                    work->drawCmd = 0;
+                } else if (work->drawCmd == 2) {
+                    menuStaffCreditStartPictures(work);
+                }
+            }
+            break;
+
+        case 2:
+            page = work->drawCmd;
+            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 64)) {
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->wait = 90;
+            work->state = 3;
+            if (sysPadCheckTrigger(8)) {
+                menuStaffCreditWork->state = 13;
+            }
+            break;
+
+        case 4:
+            page = work->drawCmd;
+            if (page && menuStaffCreditFadeOut(menuStaffCreditWork, page, 32)) {
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->state = 5;
+            work->wait = 30;
+            goto checkSkip;
+
+        case 5:
+            if (work->wait != 0) {
+                work->wait--;
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->drawCmd++;
+            menuStaffCreditClearAlphas(work);
+            if (work->drawCmd >= 61) {
+                work->state = 6;
+                work->drawCmd = 0;
+            } else {
+                if (work->drawCmd == 2) {
+                    menuStaffCreditStartPictures(work);
+                    work = menuStaffCreditWork;
+                }
+                work->state = 2;
+            }
+            goto checkSkip;
+
+        case 6:
+            if (work->fadeAlpha < 255) {
+                work->fadeAlpha += 2;
+                if (work->fadeAlpha >= 256) {
+                    work->fadeAlpha = 255;
+                }
+            } else {
+                menuSetBgOn(0);
+                work = menuStaffCreditWork;
+                work->state = 7;
+                work->drawCmd = 61;
+                work->alphas[0] = 0;
+            }
+            goto checkSkip;
+
+        case 7:
+            page = work->drawCmd;
+            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 2)) {
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->state = 8;
+            work->wait = 90;
+            goto checkSkip;
+
+        case 3:
+            if (work->wait == 0) {
+                work->state = 4;
+            } else {
+                work->wait--;
+            }
+            goto checkSkip;
+
+        case 10:
+            page = work->drawCmd;
+            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 2)) {
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->state = 11;
+            work->wait = 150;
+            goto checkSkip;
+
+        case 11:
+            if (work->wait == 0) {
+                work->state = 13;
+            } else {
+                work->wait--;
+            }
+            if (sysPadCheckTrigger(0x2000) || sysPadCheckTrigger(0x4000)) {
+                menuStaffCreditWork->state = 13;
+            }
+            break;
+
+        case 13:
+            drawFadeOutBlack(2);
+            drawFadeWait();
+            menuStaffCreditWork->state = 14;
+            break;
+
+        case 8:
+            if (work->wait == 0) {
+                work->state = 9;
+            } else {
+                work->wait--;
+            }
+            goto checkSkip;
+
+        case 9:
+            page = work->drawCmd;
+            if (page && menuStaffCreditFadeOut(menuStaffCreditWork, page, 2)) {
+                goto checkSkip;
+            }
+            work = menuStaffCreditWork;
+            work->state = 10;
+            work->drawCmd = 62;
+            goto checkSkip;
+
+        case 14:
+            goto done;
+        }
+        continue;
+
+checkSkip:
+        if (sysPadCheckTrigger(8)) {
+            menuStaffCreditWork->state = 13;
+        }
+    }
+
+done:
+    sysCallbackRemove(menuStaffCreditDrawCallback);
+    sysCallbackRemove(menuStaffCreditUpdateParticles);
+    sysCallbackRemove(menuStaffCreditDraw);
+    sysMemFree(menuStaffCreditWork);
+    drawFreeScenePictures();
+}
+#else
 INCLUDE_ASM(menuStaffCreditMain);
+#endif
+
 INCLUDE_ASM(menuStaffCreditUpdateParticles);
 INCLUDE_ASM(dbgEditorFree);
 INCLUDE_ASM(dbgEditorInit);
