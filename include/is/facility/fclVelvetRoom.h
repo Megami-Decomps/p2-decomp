@@ -325,6 +325,7 @@ extern sysGameRec_t *fclPersonaStockListSrcs[2];
 extern s32 fclPersonaSwapListSrcs[10];
 extern u8 casPrizeSets[24];
 extern fclSummonCostsRec_t fclSummonCosts[150];
+extern fclSummonPanelsWork_t *const lit_InitSummonDrawLists_08c12e74;
 extern char fclSummonCardCountUnit[4];
 extern s32 mdlScale;
 extern u8 fclAllocEffectWorkNopProcPtr[4];

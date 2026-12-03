@@ -7,6 +7,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "camp/cmpEquip.h"
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -18,6 +19,7 @@
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
@@ -1148,7 +1150,219 @@ INCLUDE_ASM(casExchangeInput);
 
 INCLUDE_ASM(fclSummonBuildItemList);
 INCLUDE_ASM(fclSummonBuildStatItemList);
+
+#ifdef NON_MATCHING
+/* Float pool relocations, scheduling, and spills (667 words differ; 723 vs 713 words) */
+void fclSummonDrawLists(s32 arg)
+{
+    fclSummonPanelsWork_t *panels = &fclSummonSetPanelsFlagB;
+    const u32 outline = 0xCA1E1AB9;
+    const u32 fill = 0xCA3C38D7;
+    const u32 bg = 0xCA000000;
+    const u32 divider = 0xFF1E2DEB;
+    s32 leftX;
+    s32 topY;
+    s16 frameY;
+    s16 lineY;
+    s16 lineEndY;
+    s16 leftDividerX;
+    s16 rightX;
+    s16 rightDividerX;
+    s16 arcanaTextX;
+    u16 arcanaTextY;
+    s32 arcanaAmountX;
+    s32 listY;
+    s32 iconY;
+    s32 firstRowY;
+    s32 rowY;
+    s32 baseX;
+    s32 watermarkPic;
+    s32 arcanaPic;
+    s32 countPic;
+    s32 levelPic;
+    s32 personaPic;
+    s32 arcanaLabelPic;
+    s32 costPic;
+    s32 i;
+    f32 watermarkY;
+    f32 headingY;
+    f32 arcanaIconX;
+
+    if (!(fclSummonPanelFlags & 0x10)) {
+        return;
+    }
+
+    leftX = panels->titleMove.x >> 16;
+    topY = panels->titleMove.y >> 16;
+    watermarkPic = shopGetPictureSlot(9);
+    arcanaPic = shopGetPictureSlot(6);
+    countPic = shopGetPictureSlot(6);
+    levelPic = shopGetPictureSlot(6);
+    personaPic = shopGetPictureSlot(6);
+    arcanaLabelPic = shopGetPictureSlot(6);
+    costPic = shopGetPictureSlot(6);
+
+    menuDrawFilledFrame(0x3B, leftX, topY, 127, 17, outline, fill);
+    frameY = topY + 19;
+    menuDrawFrame(0x3A, leftX, frameY, 127, 172, outline);
+    menuDrawRect(0x3B, leftX, frameY, 127, 172, bg, bg, bg, bg);
+    leftDividerX = leftX + 124;
+    lineY = topY + 20;
+    lineEndY = topY + 191;
+    arcanaTextX = leftX + 39;
+    menuDrawLine(0x3A, leftDividerX, lineY, leftDividerX, lineEndY, outline, outline);
+    iconY = topY + 22;
+    watermarkY = iconY;
+    shopSetCountArrowsDraw(0x39, leftX + 125, topY + 20, 2, 171,
+                           panels->arcanaTop - 1, panels->arcanaCursor, panels->arcanaCount - 1, 10, 255);
+    drawCmdCreateSprite(watermarkPic, 0x3A, 0x24FFFFFF, 0.0f, 0.0f, 44.0f, 167.0f, leftX + 76, watermarkY);
+    headingY = topY + 1;
+    drawCmdCreateSprite(arcanaPic, 0x3A, -1, 0.0f, 0.0f, 48.0f, 16.0f, leftX + 17, headingY);
+    drawCmdCreateSprite(countPic, 0x3A, -1, 48.0f, 0.0f, 48.0f, 16.0f, leftX + 73, headingY);
+
+    firstRowY = topY + 21;
+    arcanaTextY = firstRowY;
+    rowY = firstRowY;
+    arcanaAmountX = leftX + 118;
+    arcanaIconX = leftX + 82;
+    i = 0;
+    do {
+        s32 style = 1;
+        u32 color = 0xFFFFFFFF;
+        s32 amount = sysGetItemCount(i + panels->arcanaTop + 0x2000);
+        const fclSummonPanelsWork_t *rowPanels;
+        s32 amountY;
+
+        if (amount != 0) {
+            style = 2;
+            if (panels->arcanaCursor == i) {
+                color = 0xFF27E072;
+            }
+        } else {
+            color = 0xFF4B4B4B;
+        }
+        rowPanels = lit_InitSummonDrawLists_08c12e74;
+        amountY = rowY + 2;
+        fontDrawStrCenter(datGetName(0x13, rowPanels->arcanaTop + i), arcanaTextX, arcanaTextY,
+                          14, 14, 0x31, color, -1, 5);
+        drawCmdCreateSprite(45, 0x31, color, 120.0f, 0.0f, 8.0f, 12.0f, arcanaIconX, amountY);
+        menuDrawAmount(amount, 0x31, arcanaAmountX, amountY, color);
+        if (rowPanels->arcanaCursor == i) {
+            menuDrawPanelBg(0x39, leftX + 3, rowY, 119, 16, rowPanels->arcanaBlink.anim, style);
+        }
+        rowY += 17;
+        arcanaTextY += 17;
+    } while (++i != 10);
+
+    baseX = panels->titleMove.x >> 16;
+    rightX = baseX + 130;
+    menuDrawFilledFrame(0x3B, rightX, topY, 258, 17, outline, fill);
+    menuDrawRect(0x3B, rightX, frameY, 258, 172, bg, bg, bg, bg);
+    menuDrawFrame(0x3A, rightX, frameY, 258, 172, outline);
+    rightDividerX = rightX + 255;
+    menuDrawLine(0x3A, rightDividerX, lineY, rightDividerX, lineEndY, outline, outline);
+    menuDrawRect(0x3B, rightX + 256, lineY, 2, 171, divider, divider, divider, divider);
+    drawCmdCreateSprite(watermarkPic, 0x3A, 0x24FFFFFF, 0.0f, 0.0f, 44.0f, 167.0f, baseX + 337, watermarkY);
+    drawCmdCreateSprite(levelPic, 0x3A, -1, 96.0f, 0.0f, 24.0f, 16.0f, baseX + 132, headingY);
+    drawCmdCreateSprite(personaPic, 0x3A, -1, 120.0f, 0.0f, 32.0f, 16.0f, baseX + 213, headingY);
+    drawCmdCreateSprite(arcanaLabelPic, 0x3A, -1, 152.0f, 0.0f, 32.0f, 16.0f, baseX + 298, headingY);
+    drawCmdCreateSprite(costPic, 0x3A, -1, 184.0f, 0.0f, 48.0f, 16.0f, baseX + 335, headingY);
+
+    if (panels->personaCount > 0) {
+        s16 nameX = rightX + 29;
+        s16 arcanaX = rightX + 178;
+        u16 textY = firstRowY;
+        s32 levelX = baseX + 155;
+        s32 costX = baseX + 379;
+        f32 costIconX = baseX + 343;
+
+        i = 0;
+        listY = iconY;
+        do {
+            s16 persona = fclSummonPersonaList[i + 1];
+            const fclSummonCostsRec_t *cost = &fclSummonCosts[persona];
+            const datChar_t *data;
+            s32 nameIndex;
+            s32 amountY = listY + 1;
+            s32 style;
+            u32 color;
+            s32 state;
+
+            if ((u32)fclSummonLevelCap < (u8)datCharTable[persona & 0xFFF].level) {
+                goto unavailable;
+            }
+            if (itemFindPersona(persona, 0) != NULL || itemFindPersona(persona, 1) != NULL) {
+                goto unavailable;
+            }
+            if (itemFindFreePersona(1, 0, 0) == NULL) {
+                goto unavailable;
+            }
+            if (sysGetItemCount(datGetArcana(persona, 1) + 0x2000) < (u16)cost->cost) {
+                goto unavailable;
+            }
+            if ((cost->flags & 2) && sysGetItemCount(cost->kind) == 0) {
+                goto unavailable;
+            }
+            color = 0xFFFFFFFF;
+            style = 2;
+            goto highlight;
+
+unavailable:
+            color = 0xFF4B4B4B;
+            style = 1;
+
+highlight:
+            state = fclSummonNextState;
+            if (state == 2 || state == 5 || state == 3) {
+                if (color != 0xFFFFFFFF) {
+                    if (i == panels->personaCursor) {
+                        menuDrawPanelBg(0x39, baseX + 133, listY - 1, 250, 16, panels->personaBlink.anim, style);
+                    }
+                } else if (i == panels->personaCursor) {
+                    color = 0xFF27E072;
+                    menuDrawPanelBg(0x39, baseX + 133, listY - 1, 250, 16, panels->personaBlink.anim, style);
+                }
+            }
+            data = &datCharTable[persona & 0xFFF];
+            nameIndex = persona & 0xFF;
+            menuDrawAmount((u8)data->level, 0x31, levelX, amountY, color);
+            fontDrawMesStr(datGetName(2, nameIndex), nameX, textY, 14, 14, 0x31, color, -1, 10);
+            fontDrawMesStr(datGetName(0x15, (u8)data->sysHalfBytes.b[0] >> 4), arcanaX, textY,
+                           14, 14, 0x31, color, -1, 1);
+            drawCmdCreateSprite(45, 0x31, color, 120.0f, 0.0f, 8.0f, 12.0f, costIconX, amountY);
+            menuDrawAmount((u16)cost->cost, 0x31, costX, amountY, color);
+            if (cost->flags & 2) {
+                s32 width = fontGetStrWidth(datGetName(2, nameIndex), -1, 10);
+                s32 requirementPic = shopGetPictureSlot(4);
+                drawCmdCreateSprite(requirementPic, 0x31, color, 0.0f, 0.0f, 14.0f, 14.0f,
+                                    rightX + width + 29, listY);
+            }
+            i++;
+            listY += 17;
+            textY += 17;
+        } while (i < panels->personaCount);
+    }
+
+    if (fclSummonNextState == 1) {
+        if (panels->arcanaBlink.anim >= 0) {
+            menuUpdateCursorBlink(&fclSummonArcanaBlink.anim);
+        } else {
+            panels->arcanaBlink.anim = 0;
+            menuUpdateCursorBlink(&fclSummonArcanaBlink.anim);
+        }
+    } else if (panels->arcanaBlinkOn && !menuRunFlashSyncUpdate(&fclSummonArcanaBlink, &fclSummonArcanaBlinkOn)) {
+        panels->arcanaBlink.anim = -1;
+        panels->arcanaBlinkOn = 0;
+    }
+    if (fclSummonNextState == 2) {
+        menuUpdateCursorBlink(&fclSummonPersonaBlink.anim);
+    }
+    shopDrawPicture();
+}
+#else
 INCLUDE_ASM(fclSummonDrawLists);
+#endif
+
 INCLUDE_ASM(fclSummonResetWork);
 INCLUDE_ASM(fclSummonInit);
 
@@ -1446,7 +1660,7 @@ void fclSummonDraw(void)
     }
     fclSummonDrawLists(0x14);
     menuDrawFacilityPartyStatus();
-    if (fclSummonSetPanelsFlagB[0] != 0) {
+    if (fclSummonSetPanelsFlagB.active != 0) {
         u32 colors[] = { 0xFFAC47FF, 0xFF00FFFF, 0xFF27E072, 0xFFE0BD00, 0xFF757575 };
         u16 labels[5][3] __attribute__((aligned(4))) = {
             { 0x8509, 0x4209, 0xFFFF },

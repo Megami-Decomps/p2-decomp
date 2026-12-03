@@ -36,7 +36,8 @@ s32 itemGetPersonaMax(s32 a1);
 sysGameRec_t *itemFindPersona(s32 a1, s32 is_088ea6fc);
 s32 itemRemovePersona(s32 a1, sysGameRec_t *sysGameRec);
 u32 itemFindPersonaIndex(s32 a1, sysGameRec_t *a2);
-sysGameRec_t *itemFindFreePersona(sysGameRec_t *sysGameRec, s32 a2, u32 is_088ea6fc);
+/* The first word is either a stock selector (0 carried, 1 stored) or a table address. */
+sysGameRec_t *itemFindFreePersona(u32 tableOrMode, s32 unused, u32 count);
 void itemAddPersona(s16 flags, s16 a2, u32 a3);
 s32 MulMatrix(MATRIX *m0, MATRIX *m1);
 void ApplyMatrix(s16 *a1, s16 *a2, s32 *a3);

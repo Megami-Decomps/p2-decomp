@@ -22466,6 +22466,31 @@ typedef struct stsDrawSkillHelpWork_tag {
     s32 anim;  /* 8 */
 } stsDrawSkillHelpWork_t;  /* 0x4 */
 
+/* Summon list panel work, addressed from fclSummonSetPanelsFlagB in IS. */
+typedef struct fclSummonPanelsWork_tag {
+    s32 active;
+    s32 arcanaCount;
+    s32 arcanaTop;
+    s32 arcanaCursor;
+    stsDrawSkillHelpWork_t arcanaBlink;
+    s32 arcanaBlinkOn;
+    s32 value18;
+    s32 personaCount;
+    s32 personaTop;
+    s32 personaCursor;
+    menuRunFlashSyncWork_t personaBlink;
+    s32 itemsBuilt;
+    s32 itemCount;
+    s32 itemTop;
+    s32 itemCursor;
+    s32 statItemsBuilt;
+    s32 statItemCount;
+    s32 statItemTop;
+    s32 statItemCursor;
+    menuRunFlashSyncWork_t itemBlink;
+    menuMove_t titleMove;
+} fclSummonPanelsWork_t;
+
 /* Equipment menu work of the cmp menu (IS 8cebd10); the code reaches every member from one base. */
 typedef struct cmpEquipWork_tag {
     menuMove_t move;

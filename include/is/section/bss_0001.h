@@ -809,7 +809,7 @@ extern s32 casMenuShown;
 extern s32 casMenuLowShown;
 extern s32 casPrizeShown;
 extern s32 casCoinShown;
-extern s32 fclSummonSetPanelsFlagB[1];
+extern fclSummonPanelsWork_t fclSummonSetPanelsFlagB;
 extern s32 fclSummonItemsBuilt;
 extern s32 fclSummonItemCount;
 extern s32 fclSummonItemTop;
