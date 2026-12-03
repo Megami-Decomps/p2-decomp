@@ -38,19 +38,17 @@ static inline __attribute__((always_inline)) s32 saveInitSlotNames(void)
     s32 i = 0;
 
     do {
-        const char *format;
         if (saveKind == 3) {
-            format = lit_SQM02d_08c142d8;
+            sprintf(*slot, lit_SQM02d_08c142d8, i);
         } else if (saveKind == 4) {
-            format = lit_SQF02d_08c142e0;
+            sprintf(*slot, lit_SQF02d_08c142e0, i);
         } else if (saveKind == 5) {
-            format = lit_SFD02d_08c142e8;
+            sprintf(*slot, lit_SFD02d_08c142e8, i);
         } else {
-            format = lit_S04d_08c142f0;
+            sprintf(*slot, lit_S04d_08c142f0, i);
         }
-        sprintf(*slot, format, i);
         ++slot;
-    } while (++i != count);
+    } while (count != ++i);
     return count;
 }
 
@@ -2215,7 +2213,7 @@ INCLUDE_DATA(lit_SFD02d_08c142e8);
 INCLUDE_DATA(lit_S04d_08c142f0);
 
 #ifdef NON_MATCHING
-/* split work-block addresses, branch layout and UTF-8 loop scheduling (673 words differ) */
+/* 558 real diffs: work-block addressing, UTF-8 loop scheduling and branch layout */
 void saveInitParam(PspUtilitySavedataMode mode, void *buf, SceSize size)
 {
     SceUtilitySavedataParam *params = &saveUtilitySavedataWork.params;
