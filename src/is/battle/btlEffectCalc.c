@@ -847,8 +847,6 @@ void btlGetEffectRecSetB(s16 index, s16 a2)
 
 INCLUDE_ASM(efcDeathsRouletteUpdateWheelCalc);
 
-#ifdef NON_MATCHING
-/* 7 of 14 words differ: 7 reg-only: retail lui btlEffectTable in v1 and index math in v0, ours swapped (same swap as comCmd_TALKEND). Tried void (worse), result local, table local */
 void btlCheckEffectSlotUsedSet(s16 a1)
 {
     fclSummonEffectMdlTable_t *table = btlEffectTable;
@@ -856,9 +854,6 @@ void btlCheckEffectSlotUsedSet(s16 a1)
 
     obj->flagsB |= 6;
 }
-#else
-INCLUDE_ASM(btlCheckEffectSlotUsedSet);
-#endif
 
 s32 btlCheckEffectSlotUsedCalc(void)
 {
