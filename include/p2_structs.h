@@ -4186,17 +4186,35 @@ typedef struct bngBallReel_tag {
     bngIdleReelBalls_t *idleReelBalls[82];
 } bngBallReel_t;  /* 0x164 */
 
+typedef struct bjPromptState_tag {
+    s32 changed;
+    s16 mode;
+    s16 arg;
+    s16 queuedMode;
+    s16 queuedArg;
+} bjPromptState_t;
+
 typedef struct bjPrompts_tag {  /* IS ptr 8cecc9c, alloc [72] / 8d7c858, alloc [72] */
-    s32 drawFlag;  /* 34 */
-    s16 prompt;  /* 14 */
-    s16 promptArg;  /* 14 */
-    s32 queued;  /* 8 */
+    union {
+        bjPromptState_t first;
+        struct {
+            s32 drawFlag;  /* 34 */
+            s16 prompt;  /* 14 */
+            s16 promptArg;  /* 14 */
+            s32 queued;  /* 8 */
+        };
+    };
     u8 pad_c[0x18];
-    s32 secondChanged;  /* 12 */
-    s16 drawState;  /* 4 */
-    s16 subPromptArg;  /* 6 */
-    s16 secondQueued;  /* 2 */
-    s16 secondQueuedNext;  /* 2 */
+    union {
+        bjPromptState_t second;
+        struct {
+            s32 secondChanged;  /* 12 */
+            s16 drawState;  /* 4 */
+            s16 subPromptArg;  /* 6 */
+            s16 secondQueued;  /* 2 */
+            s16 secondQueuedNext;  /* 2 */
+        };
+    };
     u8 pad_30[0x18];
 } bjPrompts_t;  /* 0x48 */
 
@@ -12003,7 +12021,7 @@ typedef struct bjTurnEndWork_tag {
 
 typedef struct bjBetPanelAnim_tag {
     u16 id;  /* 8 */
-    u16 state;  /* 12 */
+    s16 state;  /* 12 */
     s32 slide;  /* 14 */
     s32 speed;  /* 12 */
     s32 data;  /* 10 */

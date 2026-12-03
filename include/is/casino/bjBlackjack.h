@@ -164,7 +164,7 @@ extern u8 bjNextHandBuf[28];
 extern s32 bjState;
 extern s32 bjStepSize;
 extern s32 bjPlayerCount;
-extern s32 bjMemberCount;
+extern volatile s32 bjMemberCount;
 extern s32 bjFrameCount;
 extern s32 bjPortraitTextures[21];
 extern s32 bjBetPanelX[1];
