@@ -120,7 +120,7 @@ extern s32 bngDrawInitB[8];
 extern const s32 bngMainLoopInitB[10];
 extern const s16 bngLoopTable[25];
 extern const s16 lit_S66_08bfd3c4[25];
-extern u8 bngMainLayout[264];
+extern const bngPanel_t bngMainLayout[6];
 extern s32 pkrPayoutTable[10];
 extern u8 pkrCheckHandInitB[120];
 
@@ -131,7 +131,7 @@ typedef struct pkrGlyphCell_tag {
 
 extern pkrGlyphCell_t pkrMainLoopInitB[31];
 extern s32 lit_InitMainLoop_08bfd65c[8];
-extern u8 bngBingoTextY[14];
+extern const s16 bngBingoTextY[7];
 extern u8 bngLineTable[120];
 extern u8 bngRoundTable[12];
 extern u8 bngCallReelNumbers[24];
@@ -162,7 +162,7 @@ extern s32 bngGroupReelActive;
 extern s32 bngQuickMode;
 extern s32 bngCallCount;
 extern s32 bngState;
-extern s32 bngMainUnread;
+extern u8 *bngMainUnread;
 extern u8 bngMainBuf[240];
 extern s32 bngMainUnreadB;
 extern s32 bngFrameCount;

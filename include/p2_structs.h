@@ -255,9 +255,11 @@ typedef struct btlResultStopTimerProcPtr_tag {
 #ifndef P2_EP
 #endif
 typedef struct bngScreenRectP_tag {
-    u8 pad_0[0x2];
+    s16 unk0;
     s16 loopValue;
-    u8 pad_4[0x6];
+    s16 unk4;
+    s16 unk6;
+    s16 unk8;
     s16 value;
 } bngScreenRectP_t;  /* 0xc */
 #ifndef P2_EP
@@ -6012,7 +6014,7 @@ typedef struct bngLetter_tag {
     s32 y2;
     s32 vy2;
     s16 delay;
-    u8 pad_16[0x2];
+    s16 unk16;
 } bngLetter_t;  /* 0x18 */
 
 typedef struct bngBingoAnim_tag {   /* bngDrawBingoText */
@@ -6051,14 +6053,23 @@ typedef struct bngGroups_tag {  /* bngGroups, alloc 44 */
     s32 start;
 } bngGroups_t;  /* 0x2c */
 
+typedef struct bngBoardPos_tag {
+    s16 x;
+    s16 y;
+} bngBoardPos_t;
+
 typedef struct bngBoardEntry_tag {  /* bngNumberBoard[30] */
     u8 shown;
     u8 moving;
     s16 number;
-    s16 x;
-    s16 y;
-    s16 tx;
-    s16 ty;
+    union {
+        bngBoardPos_t pos;
+        struct { s16 x, y; };
+    };
+    union {
+        bngBoardPos_t target;
+        struct { s16 tx, ty; };
+    };
     u8 pad_c[0x4];
 } bngBoardEntry_t;  /* 0x10 */
 
@@ -12102,11 +12113,15 @@ typedef struct bngCardPool_tag {
     u8 pad_2[0x2];
     s32 angle;  /* 12 */
     s32 angleSpeed;  /* 10 */
-    s16 numbers;  /* 8 */
-    u8 pad_e[0x16];
-    s16 buf;  /* 4 */
-    u8 pad_26[0x2];
-} bngCardPool_t;  /* 0x28 */
+    union {
+        struct {
+            s16 numbers;  /* 8 */
+            u8 pad_e[0x16];
+            s16 buf;  /* 4 */
+        };
+        s16 numberList[32];
+    };
+} bngCardPool_t;  /* 0x4c */
 
 typedef struct unkWork8CECC7CP8Rec_tag {  /* element of bjDealerHand_t.pad_8 */
     u8 unused[0x28];

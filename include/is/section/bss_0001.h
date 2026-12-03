@@ -128,7 +128,7 @@ extern mmpSpotRecs_t *mmpSpotRecs;
 extern mmpCurSpotRow_t *mmpCurSpotRows;
 extern s32 casTextures[4];
 extern s32 casWipeValue;
-extern void *bngMainValueG;
+extern s32 *bngMainValueG;
 extern bngIdleReelBalls_t *bngIdleReelBalls;
 extern bngIdleReelBalls_t *bngLeftReelBalls;
 extern bngIdleReelBalls_t *bngCallReelBalls;

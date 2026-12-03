@@ -3,16 +3,21 @@
 #include "battle/btlPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -25,6 +30,11 @@ typedef struct pkrCardSprite_tag {
     s32 width;
     s32 height;
 } pkrCardSprite_t;
+static inline void *bngAlloc(size_t size)
+{
+    return sysMemZalloc(size);
+}
+
 static inline void pkrDrawCardRows(u32 layer, s16 x, u16 y, s32 odd, s32 even)
 {
     s32 row;
@@ -1751,7 +1761,355 @@ invalidBet:
 INCLUDE_ASM(bngMainLoop);
 #endif
 
+#ifdef NON_MATCHING
+/* register allocation and scheduling; callback constant and split texture end relocs (927 words differ) */
+void bngMain(void)
+{
+    u32 *file;
+    u32 fileSize;
+    u8 allNumbers[31];
+    bngPanel_t panels[6];
+    bngCalledBalls_t *called;
+    bngGroups_t *groups;
+    bngBallReel_t *reel;
+    u16 count;
+    s32 i;
+    s32 j;
+
+    bngMainValueI = bngAlloc(0);
+    bngMainValueH = bngAlloc(0x1000);
+    bngMainValueJ = bngAlloc(0x1000);
+    casCoinWork = bngAlloc(0x70);
+    bngCallOrder = bngAlloc(0x78);
+    bngCards = bngAlloc(0x300);
+    bngCardPool = bngAlloc(0x4C);
+    bngCardSpin = bngAlloc(0x4B0);
+    bngBallReel = bngAlloc(0x164);
+    bngBallList = bngAlloc(0x174);
+    bngCallReelBalls = bngAlloc(0x108);
+    bngIdleReelBalls = bngAlloc(0x30C);
+    bngSpareReelBalls = bngAlloc(0x354);
+    bngLeftReelBalls = bngAlloc(0x108);
+    bngRoundPhase = bngAlloc(4);
+    bngNumberBoard = bngAlloc(0x1E0);
+    bngRoundEnd = bngAlloc(4);
+    bngReelStop = bngAlloc(0xC);
+    bngCallWork = bngAlloc(8);
+    bngRollingBall = bngAlloc(0x18);
+    bngCalledBalls = bngAlloc(0x16C);
+    bngBingoAnims = bngAlloc(0x1F0);
+    bngResultPanelFlag = bngAlloc(0x18);
+    bngGroups = bngAlloc(0x2C);
+    bngButtons = bngAlloc(0xA8);
+    bngEndWork = bngAlloc(0xC);
+    bngEndTiles = bngAlloc(0x48);
+    bngDropBall = bngAlloc(0x1C);
+    bngPrompts = bngAlloc(0x48);
+    bngHitFlash = bngAlloc(4);
+    bngZallocWork = bngAlloc(0xC);
+    bngMainValueG = bngAlloc(4);
+    bngDeadNumbers = bngAlloc(0xC);
+    bngScreenRect = bngAlloc(0xC);
+    bngCursorBlink = bngAlloc(8);
+    bngDimFade = bngAlloc(8);
+    bngMenuWindow = bngAlloc(0x2C);
+    bngPanels = bngAlloc(0x108);
+    bngBetWindow = bngAlloc(0x2C);
+    bngGroupPanel = bngAlloc(0x1A);
+    bngInfoWindow = bngAlloc(0xC);
+
+    sysFlushStart();
+    sysReopenPack();
+    casResetScreen();
+    casLoadTextures();
+    casHelpInit(3, 10);
+    sndLoadCasinoBank(3);
+    sysFlushPendingFrames();
+    sysCallbackRemove((void (*)())bngDraw);
+    sysCallbackAdd((void (*)())bngDraw, 0);
+    j_memset(casCoinWork, 0, sizeof(*casCoinWork));
+    casCoinWork->entries[2].remain = 0;
+    casCoinWork->entries[2].shown = 0;
+    casCoinWork->entries[1].remain = 0;
+    casCoinWork->entries[1].shown = 0;
+    casCoinWork->entries[2].value = 0;
+    casCoinWork->entries[1].value = 0;
+    casCoinWork->entries[0].remain = 0;
+    casCoinWork->entries[0].shown = sysGameWork.delta;
+    casCoinWork->entries[0].value = sysGameWork.delta;
+    casCoinWork->entries[3].remain = 0;
+    casCoinWork->entries[3].value = sysGameWork.jackpot;
+    casCoinWork->entries[3].shown = sysGameWork.jackpot;
+    {
+        s32 *order = bngCallOrder;
+        for (i = 1; i <= 30; i++) {
+            *order++ = i;
+        }
+    }
+    j_memset(bngCards, 0, sizeof(*bngCards) * 4);
+    j_memset(bngCardSpin, 0, 0x4B0);
+    j_memset(bngBallReel, 0, sizeof(*bngBallReel));
+    {
+        s16 *number = bngCardPool->numberList;
+        j_memset(bngCardPool, 0, sizeof(*bngCardPool));
+        for (i = 0; i < 31; i++) {
+            *number++ = i;
+        }
+    }
+    bngRoundPhase[1] = 0xC1;
+    bngRoundPhase[0] = 0;
+    {
+        bngBoardEntry_t *entry = bngNumberBoard;
+        for (i = 1; i <= 30; i++, entry++) {
+            entry->number = i;
+            entry->shown = 0;
+            entry->moving = 0;
+            entry->x = 15;
+            entry->y = 280;
+            entry->tx = 15;
+            entry->ty = 280;
+        }
+    }
+    j_memset(bngRoundEnd, 0, sizeof(*bngRoundEnd));
+    j_memset(bngReelStop, 0, sizeof(*bngReelStop));
+    bngCallWork->drawValue = 0;
+    called = bngCalledBalls;
+    bngCallWork->number = 0xFFFF;
+    bngCallWork->timer = 0;
+    bngCallWork->owner = 0;
+    j_memset(called, 0, sizeof(*called));
+    j_memcpy(called->rateInit, bngCallRateInit, sizeof(called->rateInit));
+    j_memset(bngEndWork, 0, sizeof(*bngEndWork));
+    j_memset(bngDropBall, 0, sizeof(*bngDropBall));
+    {
+        bngPanel_t *dst = bngPanels;
+        const bngPanel_t *src = panels;
+        memcpy(panels, bngMainLayout, sizeof(panels));
+        for (i = 6; i != 0; i--, src++, dst++) {
+            s32 x = src->x;
+            s32 y = src->y;
+            s32 targetX = src->targetX;
+            s32 targetY = src->targetY;
+            s32 w = src->w;
+            s32 h = src->h;
+            s32 tw = src->tw;
+            s32 th = src->th;
+            s32 speed = src->speed;
+            s32 alpha = src->alpha;
+            s32 targetAlpha = src->targetAlpha;
+            dst->y = y;
+            dst->x = x;
+            dst->targetX = targetX;
+            dst->targetY = targetY;
+            dst->w = w;
+            dst->h = h;
+            dst->tw = tw;
+            dst->th = th;
+            dst->speed = speed;
+            dst->alpha = alpha;
+            dst->targetAlpha = targetAlpha;
+        }
+    }
+    groups = bngGroups;
+    j_memset(groups, 0, sizeof(*groups));
+    groups->moving = 1;
+    groups->count[2] = 10;
+    groups->count[0] = 10;
+    groups->count[1] = 10;
+    {
+        bngGroupPanel_t *group = bngGroupPanel;
+        s16 x;
+        s16 y;
+        group->state = 0;
+        for (i = 0; i < 3; i++) {
+            group->panelY[i] = 280;
+            group->panelX[i] = 20;
+        }
+        x = i * 20 + 500;
+        y = i * 21 + 56;
+        for (; i < 6; i++, x += 20, y += 21) {
+            group->panelX[i] = x;
+            group->panelY[i] = y;
+        }
+    }
+    j_memset(bngRollingBall, 0, sizeof(*bngRollingBall));
+    j_memset(bngHitFlash, 0, 4);
+    bngZallocWork->valueD = 0xA0000;
+    bngZallocWork->flag = 1;
+    bngZallocWork->valueC = -0x250000;
+    bngZallocWork->value = 0;
+    bngZallocWork->valueB = 0;
+    for (i = 0; i < 4; i++) {
+        bngBingoAnim_t *anim = &bngBingoAnims[i];
+        bngLetter_t *letter = anim->letters;
+        s32 y;
+        s16 delay;
+        j_memset(anim, 0, sizeof(*anim));
+        y = (bngBingoTextY[i * 2] - 8) * 0x10000;
+        for (j = 0, delay = 1; j < 5; j++, delay += 8, letter++) {
+            letter->delay = delay;
+            letter->y = y;
+            letter->y2 = y - 0x200000;
+            letter->unk16 = 0;
+        }
+    }
+    bngSetReelBallList(bngIdleReelBalls, bngIdleReelNumbers);
+    bngSetReelBallList(bngSpareReelBalls, bngSpareReelNumbers);
+    for (i = 0; i < 30; i++) {
+        allNumbers[i] = i + 1;
+    }
+    allNumbers[30] = 0xFF;
+    bngSetReelBallList(bngBallList, allNumbers);
+    bngSetReelBallList(bngCallReelBalls, bngCallReelNumbers);
+    reel = bngBallReel;
+    count = bngFillReel(reel, bngIdleReelBalls->next);
+    reel->callValue = count << 20;
+    reel->ballCount = count;
+    bngBallReel->groupSelectFlags |= 1;
+    reel->speed = 0x10000;
+    reel->callFlags = 0x2A00000;
+    bngBallReel->pauseFrames = 0x78;
+    bngBallReel->pausePos = 0x3300000;
+    bngFrameCount = 0;
+    bngMainUnreadB = 0;
+    bngMainUnread = bngMainBuf;
+    *bngMainValueG = 0;
+    bngQuickMode = 0;
+    bngCallCount = 0;
+    bngState = 0;
+    bngInitCards();
+    {
+        bngBoardEntry_t *entry = bngNumberBoard;
+        for (i = 0; i < 30; i++, entry++) {
+            entry->pos = entry->target;
+        }
+    }
+    bngScreenRect->value = 240;
+    bngScreenRect->loopValue = -1;
+    bngScreenRect->unk8 = 320;
+    bngScreenRect->unk0 = 0;
+    bngScreenRect->unk4 = 320;
+    bngScreenRect->unk6 = 240;
+    {
+        s32 *texture;
+        for (texture = bngTextures; texture != bngTextures + 21; texture++) {
+            if (*texture != 0) {
+                drawFreePicture(*texture);
+                *texture = 0;
+            }
+        }
+    }
+    fileLoadByIdWait(0x7D0, &file, &fileSize, 0, 0x46770);
+    for (i = 0; i < 21; i++) {
+        s32 slot = drawFindFreePictureSlot();
+        bngTextures[i] = slot;
+        drawLoadPictureFile(file, slot, i);
+    }
+    fileFreeBuf(file);
+    bngDimFade->alphaStep = 4;
+    bngMenuWindow->x = 105;
+    bngMenuWindow->targetX = 103;
+    bngDimFade->targetAlpha = 153;
+    bngDimFade->layer = 153;
+    bngDimFade->alpha = 0;
+    bngMenuWindow->targetAlpha = 255;
+    bngMenuWindow->alpha = 255;
+    bngMenuWindow->y = 280;
+    bngMenuWindow->targetY = 175;
+    bngMenuWindow->valueD = 0;
+    bngMenuWindow->valueE = 0;
+    bngMenuWindow->valueF = 0;
+    bngMenuWindow->valueG = 0;
+    bngMenuWindow->speed = 6;
+    bngInfoWindow->state = 0;
+    bngInfoWindow->x = 484;
+    bngInfoWindow->y = 239;
+    bngBetWindow->y = 128;
+    bngInfoWindow->count = 534;
+    bngInfoWindow->alternateAlpha = 0;
+    bngInfoWindow->alpha = 255;
+    bngCursorBlink->step = 8;
+    bngBetWindow->targetX = 168;
+    bngCursorBlink->minAlpha = 102;
+    bngCursorBlink->alpha = 255;
+    bngCursorBlink->maxAlpha = 255;
+    bngBetWindow->x = 168;
+    bngBetWindow->targetY = 114;
+    bngBetWindow->targetAlpha = 255;
+    bngBetWindow->speed = 6;
+    bngBetWindow->valueE = 0;
+    bngBetWindow->valueF = 0;
+    bngBetWindow->valueG = 0;
+    bngBetWindow->valueH = 0;
+    bngBetWindow->alpha = 0;
+    menuMoveStart(&bngBannerMove, 240, -80, 240, 70, 1, 0, 32);
+    drawFadeInBlack(0x40);
+    drawFadeWait();
+    bngMainLoop();
+    drawFadeOutBlack(0x40);
+    drawFadeWait();
+    for (i = 0x5300; i < 0x531A; i++) {
+        sndStopCasinoSe(i);
+    }
+    sndFreeFieldBank();
+    casHelpFree();
+    casFreeTextures();
+    sysMemFree(bngMainValueI);
+    sysMemFree(bngMainValueH);
+    sysMemFree(bngMainValueJ);
+    sysMemFree(casCoinWork);
+    sysMemFree(bngCallOrder);
+    sysMemFree(bngCards);
+    sysMemFree(bngCardPool);
+    sysMemFree(bngCardSpin);
+    sysMemFree(bngBallReel);
+    sysMemFree(bngBallList);
+    sysMemFree(bngCallReelBalls);
+    sysMemFree(bngIdleReelBalls);
+    sysMemFree(bngSpareReelBalls);
+    sysMemFree(bngLeftReelBalls);
+    sysMemFree(bngRoundPhase);
+    sysMemFree(bngNumberBoard);
+    sysMemFree(bngRoundEnd);
+    sysMemFree(bngReelStop);
+    sysMemFree(bngCallWork);
+    sysMemFree(bngRollingBall);
+    sysMemFree(bngCalledBalls);
+    sysMemFree(bngBingoAnims);
+    sysMemFree(bngResultPanelFlag);
+    sysMemFree(bngGroups);
+    sysMemFree(bngButtons);
+    sysMemFree(bngEndWork);
+    sysMemFree(bngEndTiles);
+    sysMemFree(bngDropBall);
+    sysMemFree(bngPrompts);
+    sysMemFree(bngHitFlash);
+    sysMemFree(bngZallocWork);
+    sysMemFree(bngMainValueG);
+    sysMemFree(bngDeadNumbers);
+    sysMemFree(bngScreenRect);
+    sysMemFree(bngCursorBlink);
+    sysMemFree(bngDimFade);
+    sysMemFree(bngMenuWindow);
+    sysMemFree(bngPanels);
+    sysMemFree(bngBetWindow);
+    sysMemFree(bngGroupPanel);
+    sysMemFree(bngInfoWindow);
+    {
+        s32 *texture;
+        for (texture = bngTextures; texture != bngTextures + 21; texture++) {
+            if (*texture != 0) {
+                drawFreePicture(*texture);
+                *texture = 0;
+            }
+        }
+    }
+    sysCallbackRemove((void (*)())bngDraw);
+}
+#else
 INCLUDE_ASM(bngMain);
+#endif
+
 INCLUDE_ASM(pkrStepDiscard);
 INCLUDE_ASM(pkrInitDiscard);
 INCLUDE_ASM(pkrStepCardFlip);
