@@ -1863,7 +1863,7 @@ INCLUDE_ASM(qstDrawPictureOnMap);
 INCLUDE_ASM(qstDrawChosenImage);
 
 #ifdef NON_MATCHING
-/* register scheduling, branch layout and sprite pointer literal (553 words differ; 650 vs 646) */
+/* 460 real diffs: saved-register allocation, spill slots and cold-block scheduling; literal relocations */
 void qstDrawMapObjects(void)
 {
     s32 x, z, otz;
@@ -1871,8 +1871,8 @@ void qstDrawMapObjects(void)
         SVECTOR pos;
         s16 screen[2];
     } projection;
-    qstPhaseBackup_t *phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
-    s32 mode = fldGetTriggerWork();
+    qstPhaseBackup_t *phase;
+    s32 mode;
     s32 depth;
     s32 room;
     s32 dir;
@@ -1881,6 +1881,8 @@ void qstDrawMapObjects(void)
     qstPlace_t *place;
     const qstDirSprite_t *sprite;
 
+    phase = &work1411E8Ptr->rec[work1411E8Ptr->cur_rec];
+    mode = fldGetTriggerWork();
     if (qstMapPickMode == 0x12)
         phase = &work1411E8Ptr->editRec;
 
@@ -1890,16 +1892,22 @@ void qstDrawMapObjects(void)
     if (room & 0x8000) {
         s32 floor = room & 0xFF;
         if (((room >> 8) & 0x7F) == fldLocation.map) {
-            if (floor == fldLocation.floor) {
-                projection.pos.vx = phase->buf[0].x * 256 - 128;
-                projection.pos.vz = 128 - phase->buf[0].z * 256;
-                gte_ldv0(&projection.pos);
-                gteRtpsGum();
-                gte_stszotz(&otz);
-                depth = (otz - 56) / 4 + 256;
-                if (gteFlag == 0)
-                    goto drawMarker;
-            }
+            s32 markerX, markerZ;
+            if (floor != fldLocation.floor)
+                goto drawTriggerStart;
+            markerX = phase->buf[0].x;
+            markerZ = phase->buf[0].z;
+            markerX *= 256;
+            markerZ *= 256;
+            projection.pos.vx = markerX - 128;
+            projection.pos.vz = 128 - markerZ;
+            gte_ldv0(&projection.pos);
+            gteRtpsGum();
+            gte_stszotz(&otz);
+            depth = (otz - 56) / 4 + 256;
+            if (gteFlag != 0)
+                goto drawTriggerStart;
+            goto drawMarker;
         }
     } else if (fldGetMapId() == phase->buf[0].roomId) {
         gteRtpsMapClip((f32)phase->buf[0].x, 0.0f, (f32)phase->buf[0].z);
@@ -1910,22 +1918,29 @@ void qstDrawMapObjects(void)
         cmbCreateMapEffect(projection.screen[0], projection.screen[1], phase->buf[1].dir, depth - 1);
     }
 
+drawTriggerStart:
     if ((u32)(phase->buf[2].dir - 2) < 3) {
         room = phase->buf[2].roomId;
         dir = phase->buf[3].dir;
         if (mode == 1) {
-            if ((room & 0x8000) && ((room >> 8) & 0x7F) == fldLocation.map) {
-                if ((room & 0xFF) == fldLocation.floor) {
-                    projection.pos.vz = phase->buf[3].x;
-                    projection.pos.vx = phase->buf[3].triggerX;
-                    projection.pos.vy = 0;
-                    gte_ldv0(&projection.pos);
-                    gteRtpsGum();
-                    dir = (dir - fldLocation.dir) & 7;
-                    gte_stszotz(&otz);
-                    depth = (otz - 56) / 4 + 256;
-                    if (gteFlag == 0)
-                        goto drawTrigger;
+            const fldLocation_t *location = &fldLocation;
+            if (room & 0x8000) {
+                s32 floor = room & 0xFF;
+                if (((room >> 8) & 0x7F) == location->map) {
+                    if (floor == location->floor) {
+                        s32 triggerZ = phase->buf[3].x;
+                        s32 triggerX = phase->buf[3].triggerX;
+                        projection.pos.vz = triggerZ;
+                        projection.pos.vx = triggerX;
+                        projection.pos.vy = 0;
+                        gte_ldv0(&projection.pos);
+                        gteRtpsGum();
+                        dir = (dir - location->dir) & 7;
+                        gte_stszotz(&otz);
+                        depth = (otz - 56) / 4 + 256;
+                        if (gteFlag == 0)
+                            goto drawTrigger;
+                    }
                 }
             }
         } else if (mode == 2) {
@@ -1958,14 +1973,15 @@ void qstDrawMapObjects(void)
             s32 *tex = &qstMapImageTex[8];
             s32 *data = &qstMapImageData[8];
             s32 *buf = &qstMapImageBuf[8];
-            qstPictureStartSelect_t *area = phase->bufB;
             s32 count = 0;
             s32 picked = 0;
             s32 selected;
             s32 i;
-            for (i = 0; i != 16; i++, area++, picId++, tex++, data++, buf++) {
+            i = 0;
+            do {
+                qstPictureStartSelect_t *area = &phase->bufB[i];
                 if (area->used == 0)
-                    continue;
+                    goto nextArea;
                 x = area->x;
                 z = area->z;
                 dir = (u16)area->dir;
@@ -1996,7 +2012,12 @@ void qstDrawMapObjects(void)
                     qstPictureSprite.y = projection.screen[1];
                     qstDrawPictureOnMap(*picId, area->x, area->z, &qstPictureSprite, depth, qstDirSprites[dir].flip);
                 }
-            }
+            nextArea:
+                picId++;
+                tex++;
+                data++;
+                buf++;
+            } while (++i != 16);
             if (qstMapPickMode == 0x12)
                 qstDrawInfoPanel(count);
         }
@@ -2011,17 +2032,23 @@ void qstDrawMapObjects(void)
     tex = &qstMapImageTex[24];
     data = &qstMapImageData[24];
     buf = &qstMapImageBuf[24];
-    place = phase->place;
     picked = 0;
-    for (i = 0; i != 32; i++, place++, picId++, tex++, data++, buf++) {
+    for (i = 0; i != 32; i++, picId++, tex++, data++, buf++) {
+        place = &phase->place[i];
         if (place->used == 0)
             continue;
         x = place->x;
         z = place->z;
         dir = place->dir;
         if (mode == 1) {
+            s32 floor;
             room = (u16)place->room;
-            if ((s16)room >= 0 || ((room >> 8) & 0x7F) != fldLocation.map || (room & 0xFF) != fldLocation.floor)
+            if ((s16)room >= 0)
+                continue;
+            floor = room & 0xFF;
+            if (((room >> 8) & 0x7F) != fldLocation.map)
+                continue;
+            if (floor != fldLocation.floor)
                 continue;
             if (qstMapPickMode == 0x13 && qstGetPlacePicked() != -1 && qstGetPlacePicked() == i) {
                 qstGetDebugWarpPos(&x, &z);
