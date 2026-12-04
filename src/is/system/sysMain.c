@@ -3422,7 +3422,7 @@ INCLUDE_ASM(drawCmdCreateSpriteRec);
 #endif
 
 #ifdef NON_MATCHING
-/* 14 of 102 words differ: retest */
+/* 10 aligned diffs: saved loop registers and layer address setup schedule */
 drawCmd_t *drawCmdCreateLineG2(u32 layer, GuVertexCV16 *v)
 {
     drawCmd_t *cmd = &drawCmdDummy;
@@ -3432,10 +3432,11 @@ drawCmd_t *drawCmdCreateLineG2(u32 layer, GuVertexCV16 *v)
         cmd = &drawCmdPool[drawCmdCount];
         memset(cmd, 0, sizeof(drawCmd_t));
         drawCmdCount++;
-        if (drawCmdLayerHead[layer] == NULL)
-            drawCmdLayerHead[layer] = cmd;
-        else
+        if (drawCmdLayerHead[layer] != NULL) {
             drawCmdLayerTail[layer]->next = cmd;
+        } else {
+            drawCmdLayerHead[layer] = cmd;
+        }
         drawCmdLayerTail[layer] = cmd;
         cmd->vertex_count = 4;
         cmd->blend_src = 2;
