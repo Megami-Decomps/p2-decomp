@@ -25,10 +25,18 @@ extern efcSlot_t *efcThunderBaptismSlotCur;
 extern struct efcSys_tag *efcThunderBaptismLightSys;
 extern struct efcSlot_tag *efcThunderBaptismMainSlotCur;
 extern struct efcSys_tag *efcThunderBaptismSys;
-extern s32 efcAsteroidBombPool;
+typedef struct efcAsteroidBombPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x18];
+    utlPool_t hit;
+    u8 hitElems[0x18];
+    utlPool_t shards;
+    u8 shardElems[0xF8];
+} efcAsteroidBombPools_t;
+extern efcAsteroidBombPools_t *efcAsteroidBombPool;
 extern efcSlot_t *efcAsteroidBombSlot;
 extern efcSys_t *efcAsteroidBombHitSys;
-extern s32 efcAsteroidBombSlotCur;
+extern efcSlot_t *efcAsteroidBombSlotCur;
 extern efcSys_t *efcAsteroidBombSys;
 
 /* no IDA type: inferred from the load and store widths in the asm */
