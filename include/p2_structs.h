@@ -417,8 +417,9 @@ typedef struct efcDarkThunderInferno_tag {
     s32 flag;
     s16 count;
     s16 targetCount;
-    s32 hitFunc;
-} efcDarkThunderInferno_t;  /* 0xc */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcDarkThunderInferno_t;  /* 0x4c */
 typedef struct efcRWork_163P_tag {
     s32 flag;
     s16 count;
