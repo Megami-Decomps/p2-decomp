@@ -1,11 +1,16 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "effect/efcEclipseMirror.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "facility/fclPersona.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 
@@ -35,7 +40,77 @@ INCLUDE_ASM(efcOmniDimensionInitSprite);
 INCLUDE_ASM(efcOmniDimensionUpdateSprite);
 INCLUDE_ASM(efcOmniDimensionInitTarget);
 INCLUDE_ASM(efcOmniDimensionUpdateTarget);
+
+#ifdef NON_MATCHING
+/* 54 aligned diffs: rematerialized pool base, frame checks and camera setup register scheduling */
+s32 efcSkillOmniDimension(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+    efcOmniDimensionPools_t *pools;
+
+    efcOmniDimensionSysCopy = sys;
+    efcOmniDimensionSlotCopy = sys->slotCur;
+    efcOmniDimensionSys = sys;
+    efcOmniDimensionSlot = sys->slotCur;
+    slot = efcOmniDimensionSlot;
+    if (slot->frame == 0)
+        goto init;
+
+    efcOmniDimensionPools = slot->pool;
+    if (slot->frame == efcOmniDimensionTargetFrame)
+        goto allocTarget;
+update:
+    utlPoolUpdate(&efcOmniDimensionPools->sprite);
+    utlPoolUpdate(&efcOmniDimensionPools->target);
+    return utlPoolCount(&efcOmniDimensionPools->sprite) ||
+           utlPoolCount(&efcOmniDimensionPools->target);
+
+init:
+    {
+        u32 position[3];
+        efcRec44_t (*records)[16];
+        efcRec44_t *target;
+        s32 group, index, offset;
+        s32 x;
+        s16 xOffset, yOffset, zOffset;
+
+        sys->alloc(sizeof(*pools));
+        pools = efcOmniDimensionSlot->pool;
+        efcOmniDimensionPools = pools;
+        utlPoolInit(&pools->sprite, 1, 28,
+                    (s32 (*)(void *))efcOmniDimensionInitSprite, (s32 (*)(void *))efcOmniDimensionUpdateSprite);
+        utlPoolAlloc(&efcOmniDimensionPools->sprite);
+        utlPoolInit(&efcOmniDimensionPools->target, 1, 28,
+                    (s32 (*)(void *))efcOmniDimensionInitTarget, (s32 (*)(void *))efcOmniDimensionUpdateTarget);
+        efcOmniDimensionSys->playSe(NULL);
+        slot = efcOmniDimensionSlot;
+        records = efcOmniDimensionSys->rec;
+        group = slot->group;
+        index = slot->index;
+        offset = index * (s32)sizeof(**records) + group * (s32)sizeof(*records);
+        target = (efcRec44_t *)((u8 *)records + offset);
+        x = target->obj;
+        xOffset = efcOmniDimensionCameraOfs[0];
+        yOffset = efcOmniDimensionCameraOfs[1];
+        zOffset = efcOmniDimensionCameraOfs[2];
+        position[0] = (u32)x + xOffset;
+        position[1] = (u32)target->countB + yOffset;
+        position[2] = (u32)target->serialB + zOffset;
+        btlCameraMoveTo(position, 512);
+    }
+
+    slot = efcOmniDimensionSlot;
+    efcOmniDimensionPools = slot->pool;
+    if (slot->frame != efcOmniDimensionTargetFrame)
+        goto update;
+allocTarget:
+    utlPoolAlloc(&efcOmniDimensionPools->target);
+    goto update;
+}
+#else
 INCLUDE_ASM(efcSkillOmniDimension);
+#endif
+
 INCLUDE_ASM(efcEclipseMirrorInitModel);
 
 s32 efcEclipseMirrorUpdateModel(efcObj_t *a1)
