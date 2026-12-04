@@ -4,16 +4,19 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
-#include "casino/bngBingo.h"
+#include "battle/frmForm.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcKamikaze.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -25,11 +28,9 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "quest/qstDraw.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -167,7 +168,7 @@ INCLUDE_ASM(fldDrawObjsProcI);
 INCLUDE_ASM(fldDrawObjsProcJ);
 
 #ifdef NON_MATCHING
-/* 24 of 123 words differ: body right up to the shadow loop (otz + 255 in a local fixed the s1 save); left: lit_F24 literal (header gap) and the flag-clear loop: retail keeps i and a byte offset apart with slt and lh flags (s16), rec[i]/pointer forms give one IV with bne */
+/* 12 aligned diffs: shadow loop still advances a record pointer instead of a byte offset */
 void fldDrawObjs(s32 a1)
 {
     dbgEditorMoveCharaWork_t *chara;
@@ -196,17 +197,25 @@ void fldDrawObjs(s32 a1)
             y = obj->y - 80;
             prio = otz + 255;
             alpha = 255 - (sysTaskFrameCount & 0x3F) * 4;
-            drawCmdCreateSprite(0xC3, prio, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
-            drawCmdCreateSprite(0xC4, prio, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+            drawCmdCreateSprite(0xC3, prio, -1, 0.0f, 0.0f, lit_F24_08c12c74, lit_F24_08c12c74, x, y);
+            drawCmdCreateSprite(0xC4, prio, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, lit_F24_08c12c74, lit_F24_08c12c74, x, y);
         }
     }
     PopMatrix();
-    count = fldObjShadows->count;
-    for (i = 0; i < count; i++) {
-        rec = &fldObjShadows->rec[i];
-        if (rec->flags & 1) {
-            rec->flags &= ~2;
-        }
+    fldObjShadowTable_t *table = fldObjShadows;
+    count = table->count;
+    if (count > 0) {
+        fldObjShadow_t *base = table->rec;
+        i = 0;
+        do {
+            s32 flags;
+
+            rec = &base[i++];
+            flags = (s16)rec->flags;
+            if (flags & 1) {
+                rec->flags = flags & ~2;
+            }
+        } while (i < table->count);
     }
 }
 #else
