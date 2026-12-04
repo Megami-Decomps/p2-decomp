@@ -5,6 +5,7 @@
 #include "battle/btlPersona.h"
 #include "battle/frmForm.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
 #include "effect/efcGnome.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
@@ -225,8 +226,6 @@ INCLUDE_ASM(efcGnomeInitHit);
 INCLUDE_ASM(efcGnomeInitRock);
 INCLUDE_ASM(efcGnomeUpdateRock);
 
-#ifdef NON_MATCHING
-/* 3 aligned diffs: extra slot reload before the rock frame range and a different slot register */
 s32 efcGnomeHitMain(efcSys_t *sys)
 {
     enum { ELEM_SIZE = 24 };
@@ -252,14 +251,15 @@ s32 efcGnomeHitMain(efcSys_t *sys)
                     (s32 (*)(void *))efcGnomeInitRock, (s32 (*)(void *))efcGnomeUpdateRock);
         se = 1;
         efcGnomeSys->playSe(&se);
-        slot = efcGnomeSlot;
     }
+    slot = efcGnomeSlot;
     pools = slot->pool;
     efcGnomeHitPools = pools;
     frames = efcGnomeHitFrames;
     if (slot->frame == frames[1])
         utlPoolAlloc(&pools->hit);
-    frame = efcGnomeSlot->frame;
+    slot = efcGnomeSlot;
+    frame = slot->frame;
     if (frame >= frames[0] && frame < frames[2]) {
         s32 remaining = 3;
 
@@ -274,9 +274,6 @@ s32 efcGnomeHitMain(efcSys_t *sys)
     utlPoolUpdate(&efcGnomeHitPools->rock);
     return utlPoolCount(&efcGnomeHitPools->hit) || utlPoolCount(&efcGnomeHitPools->rock);
 }
-#else
-INCLUDE_ASM(efcGnomeHitMain);
-#endif
 
 INCLUDE_ASM(efcGnomeUpdateHit);
 INCLUDE_ASM(efcKingFrostRotateVec);
