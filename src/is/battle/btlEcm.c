@@ -8,14 +8,14 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "contact/emtEmotion.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldQuest.h"
-#include "quest/qstDraw.h"
+#include "field/fldAutoMap.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -228,7 +228,50 @@ s32 btlEcmCheckCameraBusy(void *args)
     return btlCameraCheckBusy() == 1;
 }
 
+#ifdef NON_MATCHING
+/* occurrence-scan register allocation and cursor increment scheduling (11 words differ) */
+void btlEcmCmdCharatoumei(s32 charId, s32 mode)
+{
+    union {
+        u16 ids[2];
+        s16 criteria[2];
+    } resolved;
+    frmUnit_t *unit = frmUnitWork->unit;
+    frmUnitWork_t *work;
+    s8 index;
+
+    btlEcmResolveCharId(charId, resolved.ids);
+    work = frmUnitWork;
+    index = btlEcmFindOccurrence(unit, work, resolved.criteria);
+    unit = &work->unit[(u8)index];
+
+    if (mode == 0) {
+        s16 primary = unit->sprObj[0].sprObj->index;
+        frmSprObj_t *secondary = unit->sprObj[0].subSprObj;
+        sprObj_t *sprites = fldCharaSprPool->obj;
+        sprites[primary].flags &= ~0x80;
+        if (secondary != (frmSprObj_t *)-1) {
+            sprites[secondary->index].flags &= ~0x80;
+        }
+    } else {
+        s16 primary = unit->sprObj[0].sprObj->index;
+        sprObj_t *sprites = fldCharaSprPool->obj;
+        sprObj_t *sprite = &sprites[primary];
+        s32 flags = sprite->flags | 0x80;
+        u32 blend = ((u32)mode - 1) << 8;
+        frmSprObj_t *secondary = unit->sprObj[0].subSprObj;
+        sprite->flags = (u32)(flags & ~0x300) | blend;
+        if (secondary != (frmSprObj_t *)-1) {
+            sprite = &sprites[secondary->index];
+            flags = sprite->flags | 0x80;
+            sprite->flags = blend | (flags & ~0x300);
+        }
+    }
+}
+#else
 INCLUDE_ASM(btlEcmCmdCharatoumei);
+#endif
+
 INCLUDE_ASM(btlEcmClearVars);
 INCLUDE_ASM(btlEcmCmdBukiparg);
 INCLUDE_ASM(btlEcmCmdBankload);
