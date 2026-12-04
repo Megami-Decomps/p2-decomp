@@ -343,7 +343,7 @@ s32 sprObjSetAnim(s16 index, s32 a2, s32 a3);
 void sprPoolUpdateObjs(void);
 s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1);
 s32 sprObjFuncTableProcId3(sprObjFuncTableWorkE_t *a1);
-s32 sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *a1);
+void sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *a1);
 s32 sprPoolInitProc(void);
 void sprPoolInit(sprPool_t *sprPool, s32 a2, void *a3, s32 a4);
 s32 btlDrawSprObjs(void);

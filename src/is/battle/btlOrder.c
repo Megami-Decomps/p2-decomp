@@ -19,11 +19,13 @@
 #include "contact/comCmd.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -3599,7 +3601,7 @@ s32 sprObjSetAnim(s16 index, s32 a2, s32 a3)
     pool = fldCharaSprPool;
     base = &pool->obj[obj->id];
     obj->sprObjCreateState = 1;
-    obj->pad_1b[0] = 0;
+    obj->timer = 0;
     obj->fade = 4096;
     obj->bright = 4096;
     anim = *(s16 *)&entry[off + 2];
@@ -3729,25 +3731,19 @@ s32 sprObjFuncTableProcId3(sprObjFuncTableWorkE_t *a1)
 INCLUDE_ASM(sprObjFuncTableProcId3);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 16 words differ: retest */
-s32 sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *a1)
+void sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *work)
 {
-    sprObj_t *obj = a1->obj;
-    s16 fade;
+    sprObj_t *obj = work->obj;
+    s32 fade = (u16)obj->fade - 0x400;
 
-    fade = obj->fade - 0x400;
     obj->fade = fade;
-    if (fade < 0) {
+    if (((s32)((u32)fade << 16) >> 16) < 0) {
         obj->sprObjCreateState = 3;
         obj->flags = (obj->flags & ~2) | 4;
     } else {
         obj->sprObjCreateState = 1;
     }
 }
-#else
-INCLUDE_ASM(sprObjFuncTableProcId8);
-#endif
 
 INCLUDE_ASM(sprPoolInitProc);
 INCLUDE_ASM(sprPoolInit);
