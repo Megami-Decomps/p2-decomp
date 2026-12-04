@@ -1,9 +1,12 @@
 #include "common.h"
 #include "battle/btlAct.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
 #include "effect/efcStagnantAir.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
@@ -273,7 +276,63 @@ void emtOpenHelpWindow(void)
 }
 
 INCLUDE_ASM(func_0897D8E0);
+
+#ifdef NON_MATCHING
+/* Independent offset multiplies are scheduled before the two divides; quotient temporaries differ (13 words). */
+void emtFindFreePos(emtPosition_t *pos, s16 dist, s16 size)
+{
+    enum { GRID_SIZE = 5, GRID_X, GRID_Z };
+    s16 candidate[16]; /* Grid-test work area; the callee writes its result in the first pair. */
+    s32 x, z;
+    s32 angle, length, radius;
+    s32 i;
+    s16 scaledZ, scaledX;
+
+    candidate[GRID_SIZE] = size / 8;
+    x = (s16)(pos->x - emtStage.centerX);
+    z = (s16)(pos->z - emtStage.centerZ);
+    if (x != 0) {
+        goto compute;
+    }
+    if (z == 0) {
+        goto useDirection;
+    }
+
+compute:
+    angle = ratan2(z, x);
+    length = csqrt(((u32)(x * x) + (u32)(z * z)) << 12) >> 12;
+    scaledZ = z * dist / length;
+    scaledX = x * dist / length;
+    radius = csqrt(((u32)(scaledX * scaledX) + (u32)(scaledZ * scaledZ)) << 12) >> 12;
+    i = 0;
+    do {
+        s32 sign = (i & 1) ? 1 : -1;
+        s32 step = sign * (i / 2);
+        s32 sample = angle + step * 113;
+        s32 sampleZ;
+
+        i++;
+        candidate[GRID_X] = ((radius * rcos(sample)) >> 12) + emtStage.centerX;
+        sampleZ = ((radius * rsin(sample)) >> 12) + (u16)emtStage.centerZ;
+        candidate[GRID_X] += 70;
+        candidate[GRID_Z] = sampleZ + 70;
+    } while (emtFindFreePosProc(candidate) != 1 && i != 36);
+
+    pos->x = candidate[GRID_X] - 70;
+    pos->z = candidate[GRID_Z] - 70;
+    return;
+
+useDirection: {
+        const emtPosition_t *dir = &emtDirVecTable[(emtStage.direction + 2) & 3];
+        z = dir->z;
+        x = dir->x;
+        goto compute;
+    }
+}
+#else
 INCLUDE_ASM(emtFindFreePos);
+#endif
+
 INCLUDE_ASM(emtGetCirclePos);
 INCLUDE_ASM(emtGetStageOffset);
 INCLUDE_ASM(emtAddDirOffset);

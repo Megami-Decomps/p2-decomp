@@ -41,7 +41,10 @@ void emtInitStage(void);
 s32 emtUpdateSpot(void);
 void emtSetSpotSpeed(s32 speed);
 void emtOpenHelpWindow(void);
-void emtFindFreePos(s16 *pos, s16 dist, s32 size);
+typedef struct emtPosition_tag {
+    s16 x, z;
+} emtPosition_t;
+void emtFindFreePos(emtPosition_t *pos, s16 dist, s16 size);
 void emtGetCirclePos(s16 *pos, s8 slot, s16 radius);
 void emtGetStageOffset(s16 *pos);
 void emtAddDirOffset(s16 *pos, s16 x, s16 z);
@@ -91,7 +94,7 @@ extern emtStage_t emtStage;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 emtDefaultThresholdTable[264];
-extern u8 emtDirVecTable[16];
+extern emtPosition_t emtDirVecTable[4];
 extern u8 emtSpotColorTable[24];
 extern u8 emtFindPartyCaseTable[240];
 extern s32 emtTaskSpeed[1];
