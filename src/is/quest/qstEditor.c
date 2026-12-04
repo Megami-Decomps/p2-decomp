@@ -947,7 +947,7 @@ INCLUDE_ASM(qstPhaseEditRunWidgets);
 INCLUDE_ASM(qstPhaseEditSelectInit);
 
 #ifdef NON_MATCHING
-/* Confirmation and reset blocks are laid out differently; idle return restores RA separately (24 aligned words). */
+/* 15 aligned differences: order of confirm-error tail and idle RA restore */
 void qstPhaseEditSelectUpdate(void)
 {
     qstDeletePhaseWork_t *work = work1411E8Ptr;
@@ -969,20 +969,18 @@ void qstPhaseEditSelectUpdate(void)
         return;
     }
     if (sysPadCheckTrigger(0x2000) != 0) {
-        s32 blocked = disabled[qstButtonCursor];
-        if (blocked == 0) {
-            sndPlaySe(0, 0);
-            qstFlashHelpBar();
-            cursor = qstButtonCursor;
-            if ((u32)cursor == 3) {
-                qstSceneSelIndex[0] = 0;
-                qstPhaseEditNextSub = cursor;
-                return;
-            }
-            qstPhaseEditNextSub = cursor;
-        } else {
+        if (disabled[qstButtonCursor]) {
             sndPlaySe(0, 4);
+            return;
         }
+        sndPlaySe(0, 0);
+        qstFlashHelpBar();
+        cursor = qstButtonCursor;
+        if ((u32)cursor == 3) {
+            goto reset;
+        }
+confirm:
+        qstPhaseEditNextSub = cursor;
         return;
     }
     if (sysPadCheckRepeat(0x10) != 0) {
@@ -1010,6 +1008,10 @@ updateHelp:
     }
     qstJumpButtonCursor(jump);
     goto updateHelp;
+
+reset:
+    qstSceneSelIndex[0] = 0;
+    goto confirm;
 
 moveDown:
     qstMoveButtonCursor(1);
