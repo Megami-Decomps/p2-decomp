@@ -26,7 +26,6 @@
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "font/fontIconChar.h"
@@ -651,7 +650,7 @@ INCLUDE_ASM(btlCmdMenuOpenNextProc);
 INCLUDE_ASM(btlOrderMenuDrawListWait);
 
 #ifdef NON_MATCHING
-/* scan setup instruction order and register allocation (28 words differ) */
+/* 7 aligned differences: scan-bound reload and duplicated exhausted-scan continuation */
 void btlCmdMenuOpenNext(menuWin_t *menuWin)
 {
     frmCmdArgs_t args;
@@ -659,18 +658,18 @@ void btlCmdMenuOpenNext(menuWin_t *menuWin)
     s32 pos = menu->orderPos;
     s32 first, count, limit, next;
 
-    if (pos < 5)
+    if (pos < 5) {
         btlWork->memberState[menu->order[pos]] = 6;
+    }
     first = pos - 1;
     next = first;
     if (first >= 0) {
-        s8 *bytes = (s8 *)menu;
-        s8 *cursor = bytes + (&menu->order[next] - bytes);
-        limit = pos;
-        count = 0;
-        do {
-            s8 index = *cursor--;
-            u16 flags = frmUnitWork->unit[(u8)index].unitsFlags;
+        s8 *cursor = (s8 *)menu + pos + __builtin_offsetof(btlCmdMenuWork_t, order) - 1;
+        limit = menu->orderPos;
+        for (count = 0; ; --next) {
+            s32 index = *cursor--;
+            u32 unit = index & 255;
+            u16 flags = frmUnitWork->unit[unit].unitsFlags;
             ++count;
             if ((flags & 0x1F) == 3) {
                 if (!(flags & 0x20)) {
@@ -681,8 +680,11 @@ void btlCmdMenuOpenNext(menuWin_t *menuWin)
                         break;
                 }
             }
-            --next;
-        } while (limit != count);
+            if (limit == count) {
+                --next;
+                break;
+            }
+        }
     }
     btlCmdMenuWork.orderPos = next;
     if (next >= 0) {
