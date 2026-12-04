@@ -13,6 +13,7 @@
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
@@ -40,7 +41,6 @@
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
@@ -51,6 +51,34 @@
 
 INCLUDE_DATA(evtQuakeWork);
 INCLUDE_DATA(evtQuakeMove);
+static inline s32 evtPicAbsDelta(s32 delta)
+{
+    return delta > -delta ? delta : -delta;
+}
+static inline void evtPicStartSlide(evtPicCreateWork_t *pic, u16 x, u16 y)
+{
+    s32 oldX = (s16)pic->x;
+    s32 dx = oldX - (s16)x;
+    s32 dy = (s16)pic->y - (s16)y;
+    s16 stepY;
+    s32 remainX, remainY;
+
+    pic->x = x;
+    pic->y = y;
+    if (dy > 0) {
+        stepY = 64;
+    } else {
+        stepY = dy < 0 ? -64 : 0;
+    }
+    remainX = evtPicAbsDelta(dx);
+    remainY = evtPicAbsDelta(dy);
+    pic->dstY = y;
+    pic->remainY = remainY;
+    pic->stepX = (s16)remainX / 8;
+    pic->stepY = stepY;
+    pic->count = oldX;
+    pic->remainX = remainX;
+}
 
 static inline evtMesLink_t evtMesRecycleListHead(evtMesLink_t *head, evtMesPoolInitWork_t *pool)
 {
@@ -712,7 +740,73 @@ void evtPicUpdateLoad(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* RGB fade register allocation and slide narrowing/scheduling (105 words differ; 132 vs 130 words) */
+void func_088D541C(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status)
+{
+    u8 red = pic->colorR;
+    u8 green = pic->colorG;
+    u8 blue = pic->colorB;
+    u8 r = rgb;
+    u8 g = rgb >> 8;
+    u8 b = rgb >> 16;
+    s32 dr = (u32)(r - red) << 12;
+    s32 dg = (u32)(g - green) << 12;
+    s32 db = (u32)(b - blue) << 12;
+
+    pic->fadeStatus = status;
+    if (!fade || !(db | (dr | dg))) {
+        *status = 3;
+        return;
+    }
+    *status = 2;
+    pic->flags |= 4;
+    if (rgb == 0) {
+        if (pic->valueY != 0) {
+            pic->stepG = dg / 8;
+            pic->stepR = dr / 8;
+            pic->stepB = db / 8;
+            fldLocation.evtMesFadeOut = 0;
+        } else {
+            pic->stepR = dr;
+            pic->stepG = dg;
+            pic->stepB = db;
+        }
+        pic->remainR = evtPicAbsDelta(dr);
+        pic->remainG = evtPicAbsDelta(dg);
+        pic->remainB = evtPicAbsDelta(db);
+        pic->dstR = r;
+        pic->dstG = g;
+        pic->dstB = b;
+        if (pic->flag == 1) {
+            goto slide;
+        }
+        return;
+    } else {
+        s32 remainR, remainB, remainG;
+        pic->stepB = db / 8;
+        remainR = evtPicAbsDelta(dr);
+        pic->stepR = dr / 8;
+        remainB = evtPicAbsDelta(db);
+        pic->stepG = dg / 8;
+        remainG = evtPicAbsDelta(dg);
+        pic->remainR = remainR;
+        pic->remainG = remainG;
+        pic->remainB = remainB;
+        pic->dstR = r;
+        pic->dstG = g;
+        pic->dstB = b;
+        if (pic->flag != 1) {
+            return;
+        }
+    }
+slide:
+    evtPicStartSlide(pic, (s32)pic->x - 64, pic->y);
+}
+#else
 INCLUDE_ASM(func_088D541C);
+#endif
+
 INCLUDE_DATA(evtPicCreateTable);
 
 INCLUDE_ASM(evtPicCreate);

@@ -59,6 +59,7 @@ void eflwRestoreEventId(void);
 s32 evtPicInit(evtPicWork_t *, void *buf, u8 *mem, s32, s16, s16, s16, s16, s16, s16);
 void *evtPicRequestLoad(s16 id, u8 *status);
 void evtPicUpdateLoad(void);
+void func_088D541C(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status);
 s32 evtPicCreate(evtPicCreateWorkB_t *, u16, u16, s32, u16, u8, u8);
 void evtPicDraw(s32 a1);
 u16 *evtGetQuestRankName(u16 count);
