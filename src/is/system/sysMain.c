@@ -1943,29 +1943,23 @@ done:
 INCLUDE_ASM(sysMemFree);
 #endif
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: register-only: bne operand order, *p++ != a1 and a1 != *p++ both give s0,v0 */
-void sysMemFree_1(void *a1)
+void sysMemFree_1(void *ptr)
 {
-    void **p;
-    s32 i;
+    void **entry;
+    s32 i = 0;
 
-    if (a1) {
-        p = sysMemAllocPtrs;
-        i = 0;
-        while (a1 != *p++) {
-            if (++i == 2048) {
-                goto done;
+    if (ptr != NULL) {
+        entry = sysMemAllocPtrs;
+        do {
+            void *candidate = *entry++;
+            if (((u32)candidate ^ (u32)ptr) == 0) {
+                memset(ptr, 221, sysMemAllocSizes[i]);
+                break;
             }
-        }
-        memset(a1, 221, sysMemAllocSizes[i]);
-done:
-        free(a1);
+        } while (++i != 2048);
+        free(ptr);
     }
 }
-#else
-INCLUDE_ASM(sysMemFree_1);
-#endif
 
 #ifdef NON_MATCHING
 /* 1 of 33 words differ: bne operand order only; tried while/for/goto, *p++ != a1, cur==a1 */
