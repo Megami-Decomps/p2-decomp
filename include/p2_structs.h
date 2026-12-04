@@ -12938,7 +12938,7 @@ typedef struct btlLoadWork_tag {
     u8 pad_0[0x8c];
     s32 convertModelClutValue;  /* 14 */
     u8 pad_90[0x3fc];
-    struct evtAtexStopByIdWork_tag * bnpEntryPtr;  /* 12 */
+    s32 bnpEntryPtr;  /* draw texture bank base index */
     u8 bnpEntryPtrUnused[0x400];
 } btlLoadWork_t;  /* 0x890 */
 

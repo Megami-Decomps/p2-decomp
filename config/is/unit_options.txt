@@ -27,3 +27,5 @@ system/sysMain data
 
 # Inline item-count glyph and icon dimensions.
 menu/menuItem data
+
+battle/btlText data

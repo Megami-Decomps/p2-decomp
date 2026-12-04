@@ -257,12 +257,16 @@ extern btlCameraWork_t *btlCameraWork;
 extern u32 btlDebugBuf[34];
 extern btlTextWork_t *btlTextWork;
 extern sysModeBattleProcCPtr_t *sysModeBattleProcCPtr;
+typedef struct btlQueueUpdateSplitAddress_tag {
+    u16 low;
+    s16 high;
+} btlQueueUpdateSplitAddress_t;
 extern void *btlQueueUpdatePtrE;
-extern s32 btlQueueUpdateValueI;
+extern btlQueueUpdateSplitAddress_t btlQueueUpdateValueI;
 extern void *btlQueueUpdatePtrF;
 extern void *btlQueueUpdatePtrG;
 extern btlQueue_t *btlQueue;
-extern s32 btlQueueUpdateValueJ;
+extern btlQueueUpdateSplitAddress_t btlQueueUpdateValueJ;
 extern void *btlQueueUpdatePtrH;
 extern frmUnit_t *btlActCandList[11];
 extern s32 btlActPos;
