@@ -4298,54 +4298,55 @@ void mapInitPolyFT3(mapPrimCtx_t *ctx)
     }
 }
 
-#ifdef NON_MATCHING
-/* 96 of 130 words differ: ctx kept in saved reg (move s2,a0) and scheduling of li s5,3 differ; tcv1/tcv2 hoisted above null check as retail; 7 reg-only */
 void mapInitPolyGT3(mapPrimCtx_t *ctx)
 {
-    mapPrimCtxPrim_t *prim;
+    POLY_GT3 *prim;
     drawCmd_t *cmd;
+    GuVertexTCV16 *tcv0;
     GuVertexTCV16 *tcv1;
     GuVertexTCV16 *tcv2;
     s32 blend;
     s32 id[4];
 
-    prim = ctx->prim;
-    if ((prim->gt3.poly[0].pad2 & 0x8000) == 0) {
+    prim = &ctx->prim->gt3.poly[0];
+    if ((prim->pad2 & 0x8000) == 0) {
         cmd = mapAllocPrim(id);
-        tcv1 = &cmd->vtx.tcv[1];
-        tcv2 = &cmd->vtx.tcv[2];
         if (cmd) {
+            tcv1 = &cmd->vtx.tcv[1];
+            tcv2 = &cmd->vtx.tcv[2];
+            tcv0 = &cmd->vtx.tcv[0];
             cmd->vertex_count = 3;
             cmd->flags = 1;
-            cmd->vtx.tcv[0].u = prim->g4.poly[0].r1;
-            cmd->vtx.tcv[0].v = prim->g4.poly[0].g1;
-            cmd->vtx.tcv[1].u = prim->gt3.poly[0].u1;
-            cmd->vtx.tcv[1].v = prim->gt3.poly[0].v1;
-            cmd->vtx.tcv[2].u = prim->ft3.poly[1].r0;
-            cmd->vtx.tcv[2].v = prim->ft3.poly[1].g0;
-            cmd->type = fldApplyTexPageGT3(&cmd->vtx.tcv[0].u, prim->g4.poly[0].y2 & 0x1F);
+            cmd->vtx.tcv[0].u = prim->u0;
+            cmd->vtx.tcv[0].v = prim->v0;
+            cmd->vtx.tcv[1].u = prim->u1;
+            tcv1->v = prim->v1;
+            cmd->vtx.tcv[2].u = prim->u2;
+            tcv2->v = prim->v2;
+            cmd->type = fldApplyTexPageGT3(&tcv0->u, prim->tpage & 0x1F);
             blend = ctx->flags & 4;
             if (blend) {
-                cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
-                tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;
-                tcv2->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16) | 0xFF000000;
-                gteSetPrimBlend((prim->gt3.poly[0].tpage >> 5) & 3, cmd, 3);
+                u32 color;
+                u16 tpage;
+                cmd->vtx.tcv[0].color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16) | 0xFF000000;
+                tcv1->color = prim->r1 | (prim->g1 << 8) | (prim->b1 << 16) | 0xFF000000;
+                color = prim->r2 | (prim->g2 << 8) | (prim->b2 << 16);
+                tpage = prim->tpage;
+                tcv2->color = color | 0xFF000000;
+                gteSetPrimBlend((tpage >> 5) & 3, cmd, 3);
             } else {
-                cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
-                tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;
-                tcv2->color = prim->g4.poly[0].r3 | (prim->g4.poly[0].g3 << 8) | (prim->g4.poly[0].b3 << 16) | 0xFF000000;
+                cmd->vtx.tcv[0].color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16) | 0xFF000000;
+                tcv1->color = prim->r1 | (prim->g1 << 8) | (prim->b1 << 16) | 0xFF000000;
+                tcv2->color = prim->r2 | (prim->g2 << 8) | (prim->b2 << 16) | 0xFF000000;
                 cmd->blend_src = 6;
                 cmd->blend_dst = 3;
             }
-            prim->gt3.poly[0].pad2 = id[0];
+            prim->pad2 = id[0];
         } else {
-            prim->gt3.poly[0].pad2 = 0;
+            prim->pad2 = 0;
         }
     }
 }
-#else
-INCLUDE_ASM(mapInitPolyGT3);
-#endif
 
 void mapInitPolyFT4(mapPrimCtx_t *ctx)
 {
