@@ -2150,11 +2150,10 @@ INCLUDE_ASM(ttlQuestNetInit);
 #endif
 
 #ifdef NON_MATCHING
-/* One extra word; transfer-state constants, work pointer allocation and cleanup scheduling (85 words differ) */
+/* 22 aligned differences: work pointer and receive-state register allocation, cancellation tail */
 void ttlQuestNetWaitSearch(void)
 {
     qstSceneItemWork_t *work;
-    qstSceneItemWork_t *foundWork;
     u32 cancelled = 13;
     u32 pending = 2;
     u32 finishing = 3;
@@ -2172,45 +2171,42 @@ void ttlQuestNetWaitSearch(void)
         adhocUpdateTransfer();
         if (adhocGetTransferState() == 0) {
             work = btlMoveWork;
-            if (!work->questNetFlag) {
-                if (work->receiveState == pending)
-                    work->receiveState = finishing;
-                work = ttlQuestNetWaitCountdown(work);
+            if (work->questNetFlag) {
                 work->questNetState = cancelled;
-                goto clearReceive;
+                return;
             }
+            if (work->receiveState == pending)
+                work->receiveState = finishing;
+            work = ttlQuestNetWaitCountdown(work);
             work->questNetState = cancelled;
-            return;
+            goto clearReceive;
         }
         {
             s32 state = adhocGetTransferState();
-            foundWork = btlMoveWork;
+            work = btlMoveWork;
             if (state == 10)
                 goto found;
         }
         if (adhocGetTransferState() == 6) {
-            foundWork = btlMoveWork;
+            work = btlMoveWork;
             goto found;
         }
         sysWaitFrame(0);
     }
 
 found:
-    if (!foundWork->questNetFlag) {
-        if (foundWork->receiveState == pending)
-            foundWork->receiveState = finishing;
-        while ((s32)--foundWork->count >= 0) {
-            sysWaitFrame(0);
-            foundWork = btlMoveWork;
-        }
-        foundWork->count = 0;
-        foundWork->receiveState = 0;
-        foundWork->message = NULL;
-        foundWork->questNetTextCancel = NULL;
-        foundWork->questNetReceiveFlag = 0;
-        foundWork = btlMoveWork;
+    if (!work->questNetFlag) {
+        if (work->receiveState == pending)
+            work->receiveState = finishing;
+        work = ttlQuestNetWaitCountdown(work);
+        work->count = 0;
+        work->receiveState = 0;
+        work->message = NULL;
+        work->questNetTextCancel = NULL;
+        work->questNetReceiveFlag = 0;
+        work = btlMoveWork;
     }
-    foundWork->questNetState = 5;
+    work->questNetState = 5;
     return;
 
 clearReceive:
