@@ -1,11 +1,29 @@
 #include "common.h"
+#include "battle/btlMain.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcSealsRaid.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysBoot.h"
+
+static inline sysGameRec_t *sysFindSetupMember(s16 id, sysGameRec_t *end)
+{
+    sysGameRec_t *member = sysGameWork.member;
+    do {
+        if (member->id == id)
+            break;
+        ++member;
+    } while (member != end);
+    return member;
+}
 
 INCLUDE_ASM(fldObjShadowSetPosDraw);
 INCLUDE_ASM(btlClearEncounterProc);
@@ -19,7 +37,78 @@ void j_btlClearEncounter(void)
     btlClearEncounter();
 }
 
+#ifdef NON_MATCHING
+/* 56 aligned diffs: mode dispatch, persona scan scheduling and saved registers */
+void sysSetupPartyStats(s32 mode)
+{
+    /* The cursor starts at the third pair's persona halfword; the first
+       setup pass reads the unit IDs in the two preceding pairs. */
+    enum {
+        SETUP_PARTY_COUNT = 6,
+        STOCK_COUNT = 10,
+        INITIAL_UNIT = ((s32)__builtin_offsetof(sysGameResetUnitsData_t, statSetup[0].unit) -
+                        (s32)__builtin_offsetof(sysGameResetUnitsData_t, statSetup[2].persona)) / (s32)sizeof(s16),
+        ADDITIONAL_UNIT = -(s32)__builtin_offsetof(sysPartySetupEntry_t, persona) / (s32)sizeof(s16)
+    };
+    s32 flag = 1u << ((u32)mode & 31);
+    s32 setupFlags = sysGameWork.setupPartyStatsFlags;
+    const s16 *entry;
+    sysGameRec_t *membersEnd;
+    sysGameRec_t stats;
+
+    if ((setupFlags & flag) != 0)
+        return;
+    membersEnd = &sysGameWork.member[SETUP_PARTY_COUNT];
+    entry = sysSetupPartyStatsBuf;
+    do {
+        if (__builtin_expect(mode == 0, 0)) {
+            s16 id = *(const s16 *)((u32)entry + INITIAL_UNIT * sizeof(s16));
+            sysGameRec_t *member = sysFindSetupMember(id, membersEnd);
+            member->flags |= 0x11;
+        } else if (__builtin_expect(mode == 1, 0)) {
+            sysGameRec_t *end = D_08C12A7C;
+            sysGameRec_t *persona = sysGameWork.table;
+            const s16 *check = sysSetupPartyStatsBuf;
+            sysGameRec_t *fallbackEnd;
+            s32 index;
+
+            do {
+                if (!(persona->flags & 1)) {
+                    ++persona;
+                } else {
+                    if (((u16)persona->id & 0x1FF) == *check)
+                        goto advance;
+                    ++persona;
+                }
+                check += 2;
+            } while (persona != end);
+
+            fallbackEnd = lit_InitFuncIs088ff350_08c12a80;
+            persona = sysGameWork.table;
+            index = 0;
+            do {
+                if (!(persona->flags & 1)) {
+                    sysGameRec_t *member;
+                    datSetupPersona(*entry, persona, 0);
+                    member = sysFindSetupMember(*(const s16 *)((u32)entry + ADDITIONAL_UNIT * sizeof(s16)),
+                                                fallbackEnd);
+                    member->flags |= 0x11;
+                    member->persona = index;
+                    datSetupUnitStats(member->id, &stats, 0);
+                    goto advance;
+                }
+                ++persona;
+            } while (++index != STOCK_COUNT);
+        }
+advance:
+        entry += 2;
+    } while (entry != sysGameResetUnitsValueBEnd);
+    sysGameWork.setupPartyStatsFlags = (u32)flag | sysGameWork.setupPartyStatsFlags;
+}
+#else
 INCLUDE_ASM(sysSetupPartyStats);
+#endif
+
 INCLUDE_ASM(btlClearEffectSeen);
 INCLUDE_ASM(btlCheckEffectSeen);
 INCLUDE_ASM(sysGameResetUnits);

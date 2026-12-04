@@ -434,7 +434,7 @@ extern f32 D_08C12938;
 extern f32 D_08C1293C;
 extern f32 D_08C12940;
 extern btlFusionWork_t *const btlOrderHelpDrawFusionCondValueB;
-extern u8 D_08C12A7C[4];
+extern sysGameRec_t *D_08C12A7C;
 extern u8 D_08C57E34[2];
 extern u8 frmModelIdTable[54];
 extern u8 btlUnitVoiceIdTable[192];
