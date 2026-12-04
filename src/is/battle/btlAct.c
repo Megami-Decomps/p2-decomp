@@ -46,6 +46,18 @@
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
 
+static inline void btlShouchikubaiRestoreHp(s8 target, s8 attacker, u8 *skill)
+{
+    btlPartyRec_t *unit = btlGetUnitRec(frmUnitWork->unit[(u8)target].index);
+    s16 missing = unit->gameRec.hpMax - unit->gameRec.hp;
+    s16 amount = -1;
+
+    if (unit->gameRec.cmdMaskTableIndex != 1) {
+        amount = missing > 0 ? missing : 0;
+    }
+    btlAddActResult(2, skill, attacker, target, 7, amount);
+}
+
 static inline void btlSetTargetMarkPosition(setDrawTPageWork_t *sprite, s32 baseX, s32 x, s32 y, const btlTargetMarkPair_t *offset)
 {
     sprite->btlMenuDrawTargetMarkValueD = (x + baseX) + (u16)offset->x;
@@ -4307,9 +4319,31 @@ s32 btlActStart_SwiftStrike(u8 *a1, char a2, char a3)
 }
 
 INCLUDE_ASM(btlActStart_VrilBlitz);
-INCLUDE_DATA(lit_InitActStartShouchikubai_08c004fc);
 
-INCLUDE_ASM(btlActStart_Shouchikubai);
+s32 btlActStart_Shouchikubai(u8 *skill, u8 index, u8 index2)
+{
+    s8 target = index2;
+    s8 attacker = index;
+    s32 roll = sysRand() % 4;
+    s32 ranks[4] = { 1, 2, 2, 3 };
+
+    switch (roll) {
+    case 0:
+        btlActCalcSkillAilment(btlShouchikubaiData_0, attacker, target);
+        break;
+    case 1:
+    case 2:
+        btlActCalcSkillAilment(btlShouchikubaiData_1, attacker, target);
+        break;
+    case 3:
+        btlShouchikubaiRestoreHp(target, attacker, skill);
+        btlAddActResult(2, skill, attacker, target, 11, -5);
+        break;
+    }
+    btlAddActResult(2, skill, attacker, target, 5, ranks[roll]);
+    return 1;
+}
+
 INCLUDE_DATA(btlCrossFortuneAilmentBits);
 
 INCLUDE_ASM(btlActStart_CrossFortune);

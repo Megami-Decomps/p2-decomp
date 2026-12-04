@@ -508,7 +508,7 @@ s32 btlActStart_Suristi(u8 *a1, u8 a2, s32 a3);
 s32 btlActStart_Recarmdra(u8 *a1, u8 a2, s32 a3);
 s32 btlActStart_HellishWar(btlGetActDamageKindWork_t *itemWork8960180, s8 a2, u8 a3);
 s32 btlActHitFiveRandomTargets(btlGetActDamageKindWork_t *itemWork8960180, s8 index);
-s32 btlActCalcSkillAilment(u8 *a1, u8 index, u8 index2);
+s32 btlActCalcSkillAilment(u8 *a1, s8 index, s8 index2);
 s32 btlActStart_BloodyHoneymoon(u8 *a1, u8 index, u8 a3);
 s32 btlActStart_BinalStrike(u8 *a1, s8 a2);
 void btlActRandomAilment(s32 a1, u8 *a2, char index, s32 a4, s32 a5);
