@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlBg.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
@@ -18,7 +19,8 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcField01.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
@@ -27,6 +29,7 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -4005,7 +4008,40 @@ s32 fclPersonaStockStateInitId7(void)
 INCLUDE_ASM(fclPersonaStockListUpdate);
 INCLUDE_ASM(fclPersonaStockPickInit);
 INCLUDE_ASM(fclPersonaStockPickUpdate);
+
+#ifdef NON_MATCHING
+/* Fallback input path reuses the window base instead of rematerializing it (2 aligned diffs). */
+void fclPersonaStockMesUpdate(void)
+{
+    fclPersonaStockWork_t *work = &fclPersonaStockCarryTop;
+
+    if (evtMesWinCheckFlag(fclPersonaStockMesWin, 4)) {
+        fclPersonaStockPersona = DAT_PERSONA_NULL;
+        evtMesClearChars();
+        evtMesWinClose(fclPersonaStockMesWin);
+        menuMesBandClose(0);
+        work->listUpdateFlags[2] = 1;
+        menuMoveStart(&fclPersonaStockMove, 0, 292, 0, -224, 1, 0, 30);
+        while (menuMoveUpdate(5, &fclPersonaStockMove))
+            sysWaitFrame(0);
+        work->listUpdateFlags[2] = 0;
+        fclPersonaStockState = 9;
+        menuMoveStart(&fclPersonaStockStatusMove, -352, 26, 4, 26, 1, 0, 4);
+        menuMoveStart(&fclPersonaStockLeftListMove, -259, 125, 4, 125, 1, 0, 4);
+        menuMoveStart(&fclPersonaStockRightListMove, 657, 125, 299, 125, 1, 0, 4);
+        menuMoveStart(&fclPersonaStockPartyMove, 558, 32, 376, 32, 1, 0, 4);
+        work->listUpdateFlags[0] = 0;
+    } else if (evtMesWinCheckFlag(fclPersonaStockMesWin, 6)) {
+        if (sysPadCheckTrigger(0x2000))
+            evtMesWinSetFlags(fclPersonaStockMesWin, 0x10);
+    } else if (sysPadCheckTrigger(0x2000)) {
+        evtMesWinSetFlags(fclPersonaStockMesWin, 0x20);
+    }
+}
+#else
 INCLUDE_ASM(fclPersonaStockMesUpdate);
+#endif
+
 INCLUDE_ASM(fclPersonaStockStatusUpdate);
 INCLUDE_ASM(fclPersonaStockBuildList);
 INCLUDE_ASM(fclPersonaStockSwapUpdate);

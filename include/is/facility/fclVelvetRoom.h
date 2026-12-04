@@ -134,7 +134,7 @@ s32 fclPersonaStockStateInitId7(void);
 s32 fclPersonaStockListUpdate(void);
 s32 fclPersonaStockPickInit(void);
 s32 fclPersonaStockPickUpdate(void);
-s32 fclPersonaStockMesUpdate(void);
+void fclPersonaStockMesUpdate(void);
 u32 fclPersonaStockStatusUpdate(void);
 void fclPersonaStockBuildList(void);
 s32 fclPersonaStockSwapUpdate(void);
@@ -298,6 +298,8 @@ typedef struct fclPersonaStockWork_tag {
     s32 unk48;
     s32 listPhase;
     u32 listIds[65];
+    u32 unk154;
+    s32 listUpdateFlags[3];
 } fclPersonaStockWork_t;
 
 extern fclPersonaStockWork_t fclPersonaStockCarryTop;
