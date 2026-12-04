@@ -19256,7 +19256,7 @@ typedef struct efcMyriadArrowsHit_tag {
 
 typedef struct efcHeavenlyDanceHit_tag {
     u8 unused[0x8];
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;  /* 2 */
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
     u16 offsetX;  /* 2 */

@@ -1,14 +1,17 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "casino/bngBingo.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHeavenlyDance.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
-#include "shop/shopSell.h"
 
 static inline void efcHeavenlyDancePrepare(void)
 {
@@ -87,12 +90,10 @@ s32 efcSkillHeavenlyDance(efcSys_t *sys)
     return efcHeavenlyDanceCheck(efcHeavenlyDanceSlot->pool, efcHeavenlyDanceSlot->frame);
 }
 
-#ifdef NON_MATCHING
-/* 1 of 27 words differ: x/attr closed; 3 off, only the two protos (s16 sprObjCreate, s32 sprObjSetAnim), proto_fixes; offsets stored X,Y,Z in source */
 s32 efcHeavenlyDanceInitHit(efcHeavenlyDanceHit_t *a1)
 {
     efcSlot_t *slot;
-    s32 sprObj;
+    s16 sprObj;
 
     slot = efcHeavenlyDanceSlot;
     a1->slot = slot;
@@ -105,9 +106,6 @@ s32 efcHeavenlyDanceInitHit(efcHeavenlyDanceHit_t *a1)
     a1->offsetZ = 0;
     return 0;
 }
-#else
-INCLUDE_ASM(efcHeavenlyDanceInitHit);
-#endif
 
 INCLUDE_ASM(efcHeavenlyDanceHitMain);
 INCLUDE_ASM(efcHeavenlyDanceUpdateHit);
