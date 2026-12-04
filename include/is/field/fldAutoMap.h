@@ -21,7 +21,7 @@ s32 fldGetDebugWarpFlag(void);
 void fldBuildVisitGrid(void);
 void fldEnterMap(u8 map, u8 floor, s32 x, u8 y, u8 dir, s32 load);
 s32 fldStartAutoMapDraw(s32);
-s32 *fldSetNpcPlaceModeSet(s32 a1, s32 (*a2)(), s32 (*a3)());
+s32 *fldSetNpcPlaceModeSet(s32 a1, s32 (*a2)(void), s32 (*a3)(void));
 void qstTriggerMapInitSet(void);
 void fldSetNpcPlaceMode(s32 a1);
 void qstNpcPlaceTargetInitSet(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);

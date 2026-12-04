@@ -193,7 +193,7 @@ fclSummonEffectMdlTable_t *btlGetEffectTable(s32 a1)
 
 INCLUDE_ASM(btlUpdateEffectsSetB);
 
-void drawSetCmdWork(s32 (*a1)())
+void drawSetCmdWork(drawCmdWork_t *a1)
 {
     drawCmdWork = a1;
 }

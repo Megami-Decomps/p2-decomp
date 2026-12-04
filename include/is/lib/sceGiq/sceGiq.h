@@ -4,11 +4,11 @@
 
 #include "common.h"
 
-void InitManager(s32 index, void *(*a2)(size_t), void (*a3)(), s16 a4, u8 a5);
+void InitManager(s32 index, void *(*a2)(size_t), void (*a3)(void *), s16 a4, u8 a5);
 sceGiqMemManagersRec_t *sceGiqSetMemManagers(s32, s32);
-void sceGiqPictureSetMemoryManager(void *a1, void *a2, s16 a3, char a4);
-void sceGiqPictureSetMemoryManager2(void *a1, void *a2, s16 a3, char a4);
-void sceGiqPictureSetMemoryManager3(void *(*a1)(size_t), void (*a2)(), s16 a3, u8 a4);
+void sceGiqPictureSetMemoryManager(void *(*a1)(size_t), void (*a2)(void *), s16 a3, char a4);
+void sceGiqPictureSetMemoryManager2(void *(*a1)(size_t), void (*a2)(void *), s16 a3, char a4);
+void sceGiqPictureSetMemoryManager3(void *(*a1)(size_t), void (*a2)(void *), s16 a3, u8 a4);
 s32 sceGiq_PictureSetMemoryManagerSet(s32);
 sceGiqMemManagersRec_t *CleanManager(s32 index, s32 a2, s32 a3);
 sceGiqMemManagersRec_t *sceGiqPictureCleanMemory(s32 a1);

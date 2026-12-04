@@ -462,7 +462,7 @@ INCLUDE_ASM(sysCallbackRemoveSet);
 
 #ifdef NON_MATCHING
 /* 3 of 18 words differ: splicer fixed; 3 off: retail beq+nop where gcc fills a beql delay slot with the func load, and a nop vs move v0,zero at the end */
-void (*sysCallbackRemove(void (*a1)()))()
+void (*sysCallbackRemove(void (*a1)(void)))(void)
 {
     s32 i;
 
@@ -664,7 +664,7 @@ INCLUDE_ASM(sysCallbackAddPostCount);
 
 #ifdef NON_MATCHING
 /* 31 of 29 words differ: nonmatch: pseudocode loop shape (scan/p lag) tried; compiler hoists table and the p==NULL test; earlier plain for-loop 27 off */
-crtCallback_t *sysCallbackAdd(void (*a1)(), u8 a2)
+crtCallback_t *sysCallbackAdd(void (*a1)(void), u8 a2)
 {
     crtCallback_t *scan = sysCallbackTable;
     crtCallback_t *p;

@@ -115,7 +115,7 @@ extern char ttlExtraMesUnknown[12];
 extern char ttlMesQuestToolTerms[20];
 extern u16 ttlMesYesNo;
 extern u16 ttlMesQuestToolAgree;
-extern void (*ttlQuestNetStateTable[34])();
+extern void (*ttlQuestNetStateTable[34])(void);
 extern u16 menuDialogNoTable;
 extern u16 adhocMesError;
 extern u16 ttlQuestNetYesNoText;

@@ -36,7 +36,7 @@ s32 cmpSkillUpdateList(void);
 s32 cmpSkillUpdateCast(void);
 s32 *cmpSkillUpdateTarget(void);
 void cmpConsumableClearBuf(void);
-extern s32 (*cmpSkillFuncTable[4])();
+extern s32 (*cmpSkillFuncTable[4])(void);
 extern u32 menuTextColorTable[14];
 extern s32 drawSkillIconUvTable[44];
 extern u8 drawSkillIconIndexTable[400];

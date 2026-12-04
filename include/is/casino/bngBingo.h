@@ -56,7 +56,7 @@ void pkrMainLoop(void);
 void pkrMain(void);
 s32 pkrDrawCard(pkrDrawCardWork_t *p0, u32 p1, u8 p2, u8 p3, s32 p4);
 void pkrDraw(void);
-extern s32 (*pkrLoopFuncTable[6])();
+extern s32 (*pkrLoopFuncTable[6])(void);
 extern char casMesBackToTown[16];
 extern char casMesQuestPlay[20];
 extern char casMesTheater[26];

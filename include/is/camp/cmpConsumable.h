@@ -15,7 +15,7 @@ s16 *cmpGetConsumableBuf(void);
 s32 cmpGetConsumableBufGet(u16 index);
 s32 cmpCheckConsumableUsable(u16 index);
 s32 cmpGetConsumableMode(void);
-void cmpConsumableSelect(u16);
+void cmpConsumableSelect(s16);
 s32 cmpGetConsumableUsed(void);
 s32 cmpGetConsumableModeRet1(void);
 void cmpConsumableBuildList(void);
@@ -23,7 +23,7 @@ s32 cmpItemListInitOnce(void);
 void cmpItemListInit(char a1);
 void cmpConsumableUse(u32 a1);
 s32 cmpConsumableUpdateTarget(void);
-extern s32 (*cmpConsumableFuncTable[3])();
+extern s32 (*cmpConsumableFuncTable[3])(void);
 extern s16 cmpConsumableBuf[];
 extern cmpConsumableWork_t cmpConsumableWork;
 
