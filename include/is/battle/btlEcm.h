@@ -21,7 +21,7 @@ u8 *btlEcmFindTriggers(void);
 void btlEcmEnablePartyTrigger(void);
 s32 btlEcmRequestEndEvent(void);
 s32 btlEcmCheckPartyMask(u8 *trigger);
-s32 btlEcmSetUnitPositions(u16 *formation, s32 side);
+void btlEcmSetUnitPositions(const void *formation, s32 side);
 s32 btlEcmLoadEntry(btlEntry_t *entry, btlEcmLoadEntryWork_t *header);
 void btlEcmSetLoadBuffer(s32 a1, btlEcmWorkScrBuf_t *btlWork8E921B4PC);
 s32 btlEcmRequestLoad(s32 flags, s16 index);

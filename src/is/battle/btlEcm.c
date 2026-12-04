@@ -1,20 +1,37 @@
 #include "common.h"
 #include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlFusionUnit.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
-#include "casino/bngBingo.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s16 btlEcmDecodeFormationAxis(s32 axis)
+{
+    s16 part = axis;
+    s32 extended = part | ((part & 0x20) ? -0x40 : 0);
+    s16 result = -48;
+    if (axis != -31) {
+        result = axis == 31 ? 48 : extended;
+    }
+    return result;
+}
 
 static inline s8 btlEcmFindOccurrence(frmUnit_t *unit, frmUnitWork_t *work, s16 *resolved)
 {
@@ -67,7 +84,70 @@ INCLUDE_ASM(btlEcmFindTriggers);
 INCLUDE_ASM(btlEcmEnablePartyTrigger);
 INCLUDE_ASM(btlEcmRequestEndEvent);
 INCLUDE_ASM(btlEcmCheckPartyMask);
-INCLUDE_ASM(btlEcmSetUnitPositions);
+
+void btlEcmSetUnitPositions(const void *formation, s32 side)
+{
+    const u16 *party = formation;
+    s32 count = 0;
+    s32 formSide = side;
+    const u32 *enemy = formation;
+    s32 remaining = 10;
+    frmUnit_t *unit = frmUnitWork->unit;
+
+    do {
+        s32 flags = (s16)unit->unitsFlags;
+        u16 flagBits = flags;
+        frmSprObj_t *sprite;
+        u32 kind;
+        s16 x;
+        s16 z;
+        u8 direction;
+
+        if (!(flagBits & 1) || (flagBits & 0x1E) != (u32)formSide)
+            continue;
+        if (formSide == 2) {
+            kind = *party >> 14;
+        } else {
+            kind = (*enemy >> 14) & 7;
+        }
+        if (formSide == 4 && kind == 0) {
+            ++count;
+            ++party;
+            ++enemy;
+            continue;
+        }
+
+        sprite = unit->sprObj[0].sprObj;
+        if (sprite != (frmSprObj_t *)-1) {
+            if (fldLocation.encGroupUnits[1] != 0x31) {
+                unit->unitsFlags = flags & ~0x20;
+                sprite->flags &= ~0x80;
+            } else if (frmGetUnitEnemyKind(unit->unit) == 0) {
+                unit->unitsFlags &= ~0x20;
+            }
+        }
+        if (formSide == 2) {
+            u16 packed = *party;
+            x = (packed >> 6) & 0x3F;
+            direction = (packed >> 12) & 3;
+            z = packed & 0x3F;
+        } else {
+            u32 packed = *enemy;
+            x = (packed >> 6) & 0x3F;
+            direction = (packed >> 12) & 3;
+            z = packed & 0x3F;
+        }
+        unit->homePosition.vx = btlEcmDecodeFormationAxis(x) * 8;
+        unit->drawFlags = direction;
+        unit->homePosition.vy = 0;
+        unit->homePosition.vz = btlEcmDecodeFormationAxis(z) * 8;
+        ++count;
+        ++party;
+        ++enemy;
+        unit->drawPosition = unit->homePosition;
+    } while (++unit, --remaining != 0 && count < 5);
+}
+
 INCLUDE_ASM(btlEcmLoadEntry);
 INCLUDE_ASM(btlEcmSetLoadBuffer);
 INCLUDE_ASM(btlEcmRequestLoad);
