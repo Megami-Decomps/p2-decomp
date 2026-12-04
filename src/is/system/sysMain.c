@@ -1808,33 +1808,23 @@ char *sysMemZalloc2(size_t a1, s32 a2)
   return v3;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: nonmatch 1 word (bne operand order v0,s0 vs s0,v0); tried goto/while, for index, do-while, local for load, swapped compare operands; same word every time */
-void sysMemFree_0(void *a1)
+void sysMemFree_0(void *ptr)
 {
-  void **p;
-  void *cur;
-  s32 i;
+    void **entry;
+    s32 i = 0;
 
-  if (a1)
-  {
-    p = sysMemAllocPtrs;
-    i = 0;
-    do
-    {
-      cur = *p++;
-      if (cur == a1)
-      {
-        memset(a1, 221, sysMemAllocSizes[i]);
-        break;
-      }
-    } while (++i != 2048);
-    free(a1);
-  }
+    if (ptr != NULL) {
+        entry = sysMemAllocPtrs;
+        do {
+            void *candidate = *entry++;
+            if (((u32)candidate ^ (u32)ptr) == 0) {
+                memset(ptr, 221, sysMemAllocSizes[i]);
+                break;
+            }
+        } while (++i != 2048);
+        free(ptr);
+    }
 }
-#else
-INCLUDE_ASM(sysMemFree_0);
-#endif
 
 INCLUDE_DATA(lit_SAlcDAlc16DAllBytesDN_08c1374c);
 INCLUDE_DATA(lit_SDisc0PSPGAMEPARAMSFO_08c1376c);
