@@ -134,7 +134,7 @@ extern u8 efcPralayaHitTable[8];
 extern s32 efcTripleDownSpriteOffset[2];
 extern u8 efcSharpshootUpdateCameraBufB[20];
 extern s32 efcSharpshootSpriteOffset[2];
-extern u8 efcBreikonzertShotTable[32];
+extern efcDirectedModelVectorInit_t efcBreikonzertShotTable[4];
 extern s32 efcPralayaPools;
 extern s32 efcMyriadArrowsPools;
 

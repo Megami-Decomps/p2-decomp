@@ -11187,13 +11187,18 @@ typedef struct criFsCpkInitWork_tag {
 
 typedef struct efcBreikonzertShot_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;
     u16 sprObj;  /* 1 */
     u16 scale;  /* 1 */
-    u16 vx;  /* 4 */
-    u16 vy;  /* 5 */
-    u16 vz;  /* 5 */
-    u8 pad_16[0x2];
+    union {
+        SVECTOR velocity;
+        struct {
+            u16 vx;  /* 4 */
+            u16 vy;  /* 5 */
+            u16 vz;  /* 5 */
+            u8 pad_16[0x2];
+        };
+    };
 } efcBreikonzertShot_t;  /* 0x18 */
 
 typedef struct efcSummonGuardsInitTargetWork_tag {

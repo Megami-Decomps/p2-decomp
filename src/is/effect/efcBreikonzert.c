@@ -3,13 +3,18 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcBreikonzert.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "effect/efcUnderDrill.h"
 #include "field/fldMain.h"
+#include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "title/ttlScreen.h"
@@ -240,6 +245,60 @@ INCLUDE_ASM(efcBreikonzertInitHit);
 INCLUDE_ASM(efcBreikonzertInitHitShard);
 INCLUDE_ASM(efcBreikonzertUpdateHitShard);
 INCLUDE_ASM(efcBreikonzertHitMain);
-INCLUDE_ASM(efcBreikonzertInitShot);
+
+s32 efcBreikonzertInitShot(efcBreikonzertShot_t *shot)
+{
+    union {
+        MATRIX matrix;
+        u32 words[8];
+    } rotation;
+    efcDirectedModelVectorInit_t offset;
+    efcSlot_t *slot = efcBreikonzertSlot;
+    s16 sprite;
+    s16 angle;
+    s32 one = 4096;
+
+    shot->slot = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    shot->sprObj = sprite;
+    sprObjSetAnim(sprite, 1, 0);
+    shot->scale = 4096;
+    shot->vx = 0;
+    shot->vy = 0;
+    shot->vz = -24;
+    angle = shot->hdr.serial << 10;
+    rotation.words[0] = one;
+    rotation.words[1] = 0;
+    rotation.words[2] = one;
+    rotation.words[3] = 0;
+    rotation.words[4] = one;
+    rotation.words[5] = 0;
+    rotation.words[6] = 0;
+    rotation.words[7] = 0;
+    SetRotMatrixY((angle + sysRand() % 1024 - 512) & 4095, &rotation.matrix);
+    PushMatrix();
+    ApplyMatrixSV(&rotation.matrix, &shot->velocity, &shot->velocity);
+    PopMatrix();
+
+    offset = efcBreikonzertShotTable[frmUnitWork->unit[(u8)efcBreikonzertSys->rec[0][0].unit].drawFlags];
+    rotation.words[0] = one;
+    rotation.words[1] = 0;
+    rotation.words[2] = one;
+    rotation.words[3] = 0;
+    rotation.words[4] = one;
+    rotation.words[5] = 0;
+    rotation.words[6] = 0;
+    rotation.words[7] = 0;
+    PushMatrix();
+    ApplyMatrixSV(&rotation.matrix, &offset.vector, &offset.vector);
+    PopMatrix();
+    shot->velocity.vx += offset.vector.vx;
+    shot->velocity.vy += offset.vector.vy;
+    shot->velocity.vz += offset.vector.vz;
+    if ((shot->hdr.serial ^ 1) & 1)
+        efcBreikonzertSys->playSe(NULL);
+    return 0;
+}
+
 INCLUDE_ASM(efcBreikonzertInitShard);
 INCLUDE_ASM(efcBreikonzertUpdateHit);
