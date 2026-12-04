@@ -179,7 +179,7 @@ s32 frmFindModelSlotByOwner(char a1);
 s32 frmFindFreeModelSlot(void);
 s32 frmCountModelSlotsByOwner(u8);
 s32 frmFindModelSlotByState(u8 a1);
-s8 frmFindModelSlotByStateCalc(s32 modelId);
+s32 frmFindModelSlotByStateCalc(s32 modelId);
 s32 frmFindModelSlotById(s16 a1);
 void sysModeBattleProcB(void);
 s32 btlLoadPartyModelsProc(u8, u8);

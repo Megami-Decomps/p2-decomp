@@ -178,7 +178,7 @@ void frmCreateUnitShadowArg1(frmUnit_t *unkWork8E8AF80P4)
 }
 
 #ifdef NON_MATCHING
-/* Table scan and cleanup block scheduling (65 words differ) */
+/* 48 aligned diffs: table scan block layout and creation/cleanup scheduling */
 void frmCreateUnitSpr(frmUnit_t *unit)
 {
     s16 id = btlGetUnitRec((s8)unit->index)->gameRec.id;
@@ -192,21 +192,24 @@ void frmCreateUnitSpr(frmUnit_t *unit)
     }
     {
         const frmUnitSprValueB_t *entry = frmCreateUnitSprValueB;
+        u16 rawId = entry->id;
+        s32 entryId = (s16)rawId;
         s32 key;
-        if ((s16)entry->id != -1) {
+
+        if (entryId != -1) {
             key = id & 0x1FF;
-            if ((s16)entry->id != key) {
+            if (entryId != key) {
                 do {
-                    ++entry;
-                    if ((s16)entry->id == -1) {
+                    rawId = (++entry)->id;
+                    entryId = (s16)rawId;
+                    if (entryId == -1)
                         break;
-                    }
-                } while ((s16)entry->id != key);
+                } while (entryId != key);
             }
         }
         texModel = entry->textureModel;
         model = entry->model;
-        found = (s16)entry->id;
+        found = (s16)rawId;
     }
 create:
     if (found != -1) {
