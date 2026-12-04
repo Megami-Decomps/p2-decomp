@@ -11527,7 +11527,7 @@ typedef struct emtTask_tag {
     struct emtTask_tag *prev;
     struct emtTask_tag *next;
     u8 done;  /* 2 = message closed */
-    u8 type;  /* low 6 bits */
+    s8 type;  /* low 6 bits */
     s16 timer;
     u8 *script;
 } emtTask_t;  /* 0x10, merged 2 */

@@ -4,13 +4,72 @@
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
+#include "effect/efcStagnantAir.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
-#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
+
+/* Unroll the recursive list check before calling the public entry point again. */
+#define EMT_CHECK_TASKS_ACTIVE_BODY(nextCheck)                                 \
+    s32 active = 0;                                                           \
+    if (task != NULL) {                                                       \
+        s32 type = task->type;                                                \
+        if (type == 0) {                                                      \
+            active = 0;                                                       \
+        } else {                                                              \
+            active = 1;                                                       \
+            if (type == 5) {                                                  \
+                active = 0;                                                   \
+            }                                                                 \
+        }                                                                     \
+        task = task->next;                                                    \
+        if (task != NULL) {                                                   \
+            active |= nextCheck(task);                                        \
+        }                                                                     \
+    }                                                                         \
+    return active;
+static inline __attribute__((always_inline)) s32 emtCheckRemainingTasks(emtTask_t *task)
+{
+    if (task != NULL) {
+        return emtCheckTasksActive(task);
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask8(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckRemainingTasks)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask7(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask8)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask6(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask7)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask5(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask6)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask4(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask5)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask3(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask4)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask2(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask3)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask1(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask2)
+}
 
 static inline void emtPlaceESpot(s32 x, s32 z, emtSpot_t *spot)
 {
@@ -90,7 +149,14 @@ void emtClearTaskPool(void)
 }
 
 INCLUDE_ASM(emtFreeTasks);
-INCLUDE_ASM(emtCheckTasksActive);
+
+s32 emtCheckTasksActive(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask1)
+}
+
+#undef EMT_CHECK_TASKS_ACTIVE_BODY
+
 INCLUDE_ASM(emtClearEmotions);
 INCLUDE_ASM(emtAddEmotion);
 INCLUDE_ASM(emtGetEmotion);
