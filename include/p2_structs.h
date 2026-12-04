@@ -14404,10 +14404,13 @@ typedef struct efcSkillSuperMegido391Work_tag {  /* element of efcSuperMegidoWor
 typedef struct efcSuperMegidoWork391_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillSuperMegido391Work_t skillSuperMegido391Table[1];  /* 3 */
-} efcSuperMegidoWork391_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcSkillSuperMegido391Work_t skillSuperMegido391Table[16];
+        efcTargetRec_t rec[16];
+    };
+} efcSuperMegidoWork391_t;  /* 0x4c */
 #endif
 
 typedef struct efcR404Work_tag {  /* element of efcRWork404_t.pad_c */
