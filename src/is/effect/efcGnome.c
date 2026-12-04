@@ -1,8 +1,17 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/frmForm.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcGnome.h"
-#include "system/sysBoot.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "field/fldMain.h"
+#include "menu/menuCommon.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcArmageddonInitModel);
@@ -148,7 +157,52 @@ s32 efcSylphInitHit(efcSylphHit_t *a1)
 INCLUDE_ASM(efcSylphUpdateHit);
 INCLUDE_ASM(efcSylphInitBlade);
 INCLUDE_ASM(efcSylphUpdateBlade);
-INCLUDE_ASM(efcSylphHitMain);
+
+s32 efcSylphHitMain(efcSys_t *sys)
+{
+    efcSylphHitPools_t *pools;
+    s32 frame;
+    s32 *frames;
+
+    efcSylphSysCopy = sys;
+    efcSylphSlotCopy = sys->slotCur;
+    efcSylphSys = sys;
+    efcSylphSlot = sys->slotCur;
+    if (efcSylphSlot->frame == 0) {
+        s32 se;
+
+        sys->alloc(sizeof(*pools));
+        pools = efcSylphSlot->pool;
+        efcSylphHitPools = pools;
+        utlPoolInit(&pools->hit, 1, 24,
+                    (s32 (*)(void *))efcSylphInitHit, (s32 (*)(void *))efcSylphUpdateHit);
+        utlPoolInit(&efcSylphHitPools->blade, 16, sizeof(efcSylphBlade_t),
+                    (s32 (*)(void *))efcSylphInitBlade, (s32 (*)(void *))efcSylphUpdateBlade);
+        efcSylphSys->checkRunningNopCB(efcSylphSlot->group, efcSylphSlot->index);
+        se = 1;
+        efcSylphSys->playSe(&se);
+    }
+    pools = efcSylphSlot->pool;
+    efcSylphHitPools = pools;
+    if (efcSylphSlot->frame == efcSylphHitFrames[0])
+        utlPoolAlloc(&pools->hit);
+    frames = efcSylphHitFrames;
+    frame = efcSylphSlot->frame;
+    if (frame >= frames[1] && frame < frames[2]) {
+        s32 remaining = 3;
+
+        if ((frame ^ 1) & 1) {
+            do {
+                --remaining;
+                utlPoolAlloc(&efcSylphHitPools->blade);
+            } while (remaining != 0);
+        }
+    }
+    utlPoolUpdate(&efcSylphHitPools->hit);
+    utlPoolUpdate(&efcSylphHitPools->blade);
+    return utlPoolCount(&efcSylphHitPools->hit) || utlPoolCount(&efcSylphHitPools->blade);
+}
+
 INCLUDE_ASM(efcGnomeRotateVec);
 INCLUDE_ASM(efcGnomeInitModel);
 
