@@ -1,17 +1,22 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
-#include "casino/bngBingo.h"
+#include "battle/frmForm.h"
+#include "contact/comCmd.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
@@ -20,12 +25,11 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -1356,40 +1360,29 @@ INCLUDE_ASM(sysRequestClearProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 62 of 92 words differ: retest */
+/* 4 aligned instructions differ: order of the two height comparisons and their temporaries */
 evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 {
     evtInitFadeWorkF_t *node;
     evtInitFadeWork_t *p;
-    evtFadePair_t *scr;
-    evtFadeWork_t *work;
-    s32 count;
     s32 dz;
     s32 dx;
     s32 dist;
 
     for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
         p = node->p0;
-        if (p->pos.vy < a1->vy || a1->vy < p->pos.vy - 170)
+        if (a1->vy < p->pos.vy - 170 || p->pos.vy < a1->vy)
             continue;
-        dz = a1->vz - p->pos.vz;
         dx = a1->vx - p->pos.vx;
-        dist = SquareRoot0(dz * dz + dx * dx);
+        dz = a1->vz - p->pos.vz;
+        dist = SquareRoot0(dx * dx + dz * dz);
         if (node->radius >= dist)
             break;
     }
     if (node == NULL)
         return NULL;
     node->d8.w[1].b[2] = a4;
-    scr = &node->d8;
-    work = evtFadeWork;
-    count = work->buf[work->workBufIndex];
-    if (scr != NULL && ((scr->w[0].b[1] >> a2) & 1) && scr->w[0].b[2] && scr->w[0].b[0] != 255
-        && scr->w[0].b[0] < scrSetProcFlagGet() && count != 3) {
-        work->buf[work->workBufIndex] = count + 1;
-        work->scriptsPtr[work->workBufIndex][count] = (evtStartScriptsWork_t *)scr;
-        work->scriptsBuf[work->workBufIndex][count] = (s32)node;
-    }
+    fldQueueHitScript(&node->d8, node, a2);
     return node;
 }
 #else
