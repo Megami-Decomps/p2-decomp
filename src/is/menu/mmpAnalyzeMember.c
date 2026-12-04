@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
@@ -2893,7 +2894,7 @@ INCLUDE_ASM(mmpInitSpots);
 INCLUDE_ASM(mmpInitSpotScriptWork);
 
 #ifdef NON_MATCHING
-/* Special-picture flag branch and shared return layout (18 words differ). */
+/* 2 aligned diffs: final flag test duplicates the special-picture store instead of sharing the earlier tail and RA reload */
 s32 mmpLoadDistrictEntry(mmpLoadDistrictEntryWorkB_t *file, mmpLoadDistrictEntryWork_t *request)
 {
     s32 persona = request->persona;
@@ -2963,11 +2964,9 @@ candidateOne:
             goto noSpecialChange;
         }
 checkSpecial:
-        if (!(sysGameWork.flags[12] & 0x100)) {
-            goto noSpecialChange;
+        if (__builtin_expect((sysGameWork.flags[12] & 0x100) != 0, 0)) {
+            goto setSpecial;
         }
-setSpecial:
-        mmpSpecialPicOn = persona;
 noSpecialChange:
         return 0;
 
@@ -2982,6 +2981,10 @@ firstMap:
             goto checkScript;
         }
         goto checkSpecial;
+
+setSpecial:
+        mmpSpecialPicOn = persona;
+        goto noSpecialChange;
     }
 }
 #else
