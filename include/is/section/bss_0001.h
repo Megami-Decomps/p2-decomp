@@ -439,7 +439,7 @@ extern menuMove_t qstPhaseListCopyFrame;
 extern menuMove_t qstPhaseListCopyCursorPanel;
 extern menuMove_t qstPhaseListCopyInfoPanel;
 extern menuMove_t qstPhaseListPanels[2];
-extern s32 qstCursorFlash;
+extern menuRunFlashSyncWork_t qstCursorFlash;
 extern menuRunFlashSyncWork_t qstMapListFlash;
 extern u32 movTestMove_0;
 extern menuMove_t movTestMove_1;

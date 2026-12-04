@@ -36,7 +36,7 @@ s32 qstPhaseCreateUpdate(void);
 s32 qstPhaseCreateRunWidgets(void);
 void qstPhaseCreateStartUpdate(void);
 s32 qstPhaseCreateMapUpdate(void);
-s32 qstPhaseCreateFloorUpdate(void);
+void qstPhaseCreateFloorUpdate(void);
 void qstPhaseCreateSubInitNopId3(void);
 void qstPhaseCreateSubUpdateNopId3(void);
 s32 qstPhaseCreatePosUpdate(void);

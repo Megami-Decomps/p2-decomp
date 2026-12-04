@@ -807,7 +807,77 @@ void qstPhaseCreateStartUpdate(void)
 }
 
 INCLUDE_ASM(qstPhaseCreateMapUpdate);
+
+#ifdef NON_MATCHING
+/* 10 register-only words differ: cursor and count base address registers are exchanged on down and right repeats */
+void qstPhaseCreateFloorUpdate(void)
+{
+    if (sysPadCheckTrigger(0x2000)) {
+        sndPlaySe(0, 0);
+        menuRunFlashSync(&qstCursorFlash);
+        menuStripStart(0);
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        qstPhaseCreateNextSub = 4;
+        return;
+    }
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        qstPhaseCreateNextSub = 1;
+        return;
+    }
+    if (sysPadCheckRepeat(0x10)) {
+        if (--qstFloorCursor >= 0) {
+        playMove:
+            sndPlaySe(0, 2);
+            goto repeat;
+        }
+        if (menuGetCursorRepeat()) {
+            qstFloorCursor = 0;
+        } else {
+            goto wrapUp;
+        }
+        goto repeat;
+    }
+    if (sysPadCheckRepeat(0x40)) {
+        if (qstPhaseCreateFloorCount > ++qstFloorCursor) {
+            goto playMove;
+        }
+        if (__builtin_expect(!menuGetCursorRepeat(), 0)) {
+            goto firstFloor;
+        }
+        qstFloorCursor = qstPhaseCreateFloorCount - 1;
+        goto repeat;
+    }
+    if (__builtin_expect(sysPadCheckRepeat(0x80), 1)) {
+        if (qstFloorCursor != 0 && !menuGetCursorRepeat()) {
+firstFloor:
+            qstFloorCursor = 0;
+            sndPlaySe(0, 2);
+        }
+        goto repeat;
+    }
+    goto checkLeft;
+wrapUp:
+    qstFloorCursor = qstPhaseCreateFloorCount - 1;
+    sndPlaySe(0, 2);
+    goto repeat;
+checkLeft:
+    if (sysPadCheckRepeat(0x20)) {
+        if (qstPhaseCreateFloorCount - 1 != qstFloorCursor && !menuGetCursorRepeat()) {
+            qstFloorCursor = qstPhaseCreateFloorCount - 1;
+            sndPlaySe(0, 2);
+        }
+        goto repeat;
+    }
+    menuUpdateCursorRepeat();
+    return;
+repeat:
+    menuSetCursorRepeat(1);
+}
+#else
 INCLUDE_ASM(qstPhaseCreateFloorUpdate);
+#endif
 
 void qstPhaseCreateSubInitNopId3(void)
 {
