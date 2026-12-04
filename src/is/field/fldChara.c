@@ -11,6 +11,7 @@
 #include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
@@ -1012,10 +1013,12 @@ INCLUDE_ASM(fldCmdBANKPARGProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 449 of 464 words differ: retest */
+/* 42 aligned differences: rotation and record-init scheduling; fallback bank address temporaries */
 fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, s16 a6, s16 a7)
 {
     fldWork_t *w = unkWork7;
+    fldDrawObjsWork_t **last = &w->self;
+    fldDrawObjsWork_t *tail;
     fldWork_t *slots;
     fldDrawObjsWork_t *obj;
     fldObjSprites_t *parent;
@@ -1028,6 +1031,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     void *data;
     s16 rot;
     s16 pictureId;
+    const u8 *bankId;
     s16 dx;
     s16 dz;
     s8 idleAnime;
@@ -1037,7 +1041,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     s32 sprIndex;
     s32 shadowIndex;
     s32 attr;
-    s32 floorY;
+    u16 floorY;
     s32 dirBase;
     s32 dir;
 
@@ -1051,11 +1055,11 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         obj->shownDir = -1;
         obj->pos.vx = a3;
         obj->pos.vy = a4;
-        obj->cmdCHARADELFlags |= a7 * 4;
         obj->pos.vz = a5;
         dir = (dirBase + (rot + 128) / 512 % 8) % 8;
         obj->dir = dir;
-        obj->floorY = sysRequestClearProc(&obj->pos.vx, dir, 1);
+        obj->cmdCHARADELFlags |= a7 * 4;
+        obj->floorY = sysRequestClearProc(&obj->pos.vx, obj->dir, 1);
         if (!(obj->cmdCHARADELFlags & 4))
             obj->pos.vy += obj->floorY;
         parent = obj->parent;
@@ -1067,58 +1071,64 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         c = rcos(parent->flags);
         dz = obj->pos.vz - parent->valueC;
         dx = obj->pos.vx - parent->value;
+        obj->localPos.vx = (c * dx >> 12) - (s * dz >> 12);
         obj->localPos.vz = (c * dz >> 12) + (s * dx >> 12);
         obj->localPos.vy = obj->pos.vy - parent->valueB;
-        obj->localPos.vx = (c * dx >> 12) - (s * dz >> 12);
         return obj;
     }
 
-    w->self->next = evtPoolAlloc(1, &w->pool, sizeof(fldDrawObjsWork_t));
-    w->self = w->self->next;
-    w->self->next = NULL;
-    obj = w->self;
+    tail = *last;
+    tail->next = evtPoolAlloc(1, &w->pool, sizeof(fldDrawObjsWork_t));
+    *last = (*last)->next;
+    (*last)->next = NULL;
+    obj = *last;
     obj->id = a1;
     obj->hidden = 0;
     obj->pictureId = index;
     obj->anime = 0;
     obj->animEntryIndex = 0;
-    obj->idleTimer = -3600;
     dirBase = a6 * 2 + 1;
-    obj->dir = obj->baseDir = (dirBase + (dbgCameraMode.fldCameraRotY + 128) / 512 % 8) % 8;
+    dir = (dirBase + (dbgCameraMode.fldCameraRotY + 128) / 512 % 8) % 8;
+    obj->idleTimer = -3600;
+    obj->dir = dir;
     obj->idleState = 3;
+    obj->baseDir = dir;
     obj->shownDir = -1;
     obj->animeDirLock = -1;
     obj->animeSet = -1;
-    obj->hitRadius = 32;
     obj->depthBias = 0;
+    obj->hitRadius = 32;
     obj->bank = NULL;
     obj->subSpr = NULL;
     obj->pictureAttr = 0;
-    obj->tintB = 0x80;
-    obj->walkSe = w->walkSe;
-    obj->shadowSize = 44;
+    {
+        u8 walkSe = w->walkSe;
+        obj->tintB = 0x80;
+        obj->walkSe = walkSe;
+    }
     obj->fixedDir = -1;
-    obj->tintR = 0x80;
+    obj->shadowSize = 44;
     obj->tintG = 0x80;
+    obj->tintR = 0x80;
     obj->blend = 0;
     obj->parent = NULL;
     fldCreateCharaObjSet(&obj->charaSet);
     obj->charaSet.valueT = 6;
     obj->cmdCHARADELFlags = a7 * 4 | 2;
-    obj->pos.vz = a5;
     obj->pos.vx = a3;
     obj->pos.vy = a4;
+    obj->pos.vz = a5;
     obj->charaSet.valueU = 0;
     floorY = sysRequestClearProc(&obj->pos.vx, obj->dir, 1);
+    obj->floorY = floorY;
     if (!(obj->cmdCHARADELFlags & 4))
         obj->pos.vy += floorY;
-    obj->floorY = floorY;
     slots = unkWork7Copy;
     obj->localPos = obj->pos;
     obj->parent = NULL;
 
-    for (i = 0, tex = slots->vram; i < 32; i++, tex++)
-        if (tex->id == index)
+    for (i = 0, tex = slots->vram; i != 32; ++i, ++tex)
+        if (index == tex->id)
             break;
     if (i == 32)
         tex = NULL;
@@ -1148,13 +1158,13 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         bank = NULL;
     obj->bankSlot = bank;
 
-    if (bank != NULL) {
-        bank->used = 1;
-        if (!bank->common) {
-            data = bank->entries;
-            obj->bank = NULL;
-            goto loaded;
-        }
+    if (bank == NULL)
+        goto missingBank;
+    bank->used = 1;
+    if (!bank->common) {
+        data = bank->entries;
+        obj->bank = NULL;
+        goto loaded;
     }
     pictureId = obj->pictureId;
     for (i = 0; i < 24; i++) {
@@ -1164,8 +1174,8 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
             goto loaded;
         }
     }
-    data = fldCharaBank_1;
-    obj->bank = fldCharaBank_1;
+otherBank:
+    data = obj->bank = fldCharaBank_1;
 loaded:
     obj->move = NULL;
     obj->jump = NULL;
@@ -1203,6 +1213,18 @@ loaded:
     shadow->flags |= 8;
     shadow->shade = ((obj->tintR + obj->tintG + obj->tintB) / 3 * (128 - obj->floorY) * 32 >> 12) * 3510 >> 12;
     return obj;
+
+missingBank:
+    pictureId = obj->pictureId;
+    bankId = fldCharaBankIdList;
+    for (;;) {
+        if (pictureId == *bankId) {
+            data = obj->bank = fldCharaBank_0;
+            goto loaded;
+        }
+        if (++bankId == fldCharaBankIdList + 24)
+            goto otherBank;
+    }
 }
 #else
 INCLUDE_ASM(fldCreateCharaObj);
