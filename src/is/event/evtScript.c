@@ -563,29 +563,30 @@ s32 dbgEventSelect(void)
 }
 
 #ifdef NON_MATCHING
-/* 144 of 152 words differ: retest */
+/* 14 aligned diffs: map argument loads and encoded glyph byte scheduling */
 void evtDraw(void)
 {
     ScreenChar *c;
     s32 n;
     s32 i;
     u16 code;
-    char str[4] = { 0x01, 0x20, 0xFF, 0xFF };
+    sysWordBytes_t str;
 
     if (menuGetBgOn()) {
         return;
     }
     evtAtexStopByIdUpdate();
-    if (dbgCameraMode.mode) {
-        fldCameraCalcRotY();
-    } else {
+    if (!dbgCameraMode.mode) {
         fldCameraUpdate();
+    } else {
+        fldCameraCalcRotY();
     }
     evtSetCameraYawDeg(45 * (dbgCameraMode.fldCameraRotY / 512) + 90);
     mapMakeRotMatrixPreNop();
     mapDrawModel(evtWork->arc_file[2].data, evtWork->arc_file[3].data);
     evtAtexUpdate();
     fldDrawSpotlight();
+    str.w = evtDrawReturnLabelValueB;
     for (n = 0, i = 0; n != 255; n++, i++) {
         c = &evtWork->chars[i];
         code = c->code;
@@ -599,14 +600,14 @@ void evtDraw(void)
             menuAddMesBandCount(100);
             code = c->code;
         }
-        if (fldLocation.evtMesArg) {
-            str[1] = code >> 8;
-            str[0] = c->code;
+        if (!fldLocation.evtMesArg) {
+            str.b[0] = code >> 8;
+            str.b[1] = c->code;
         } else {
-            str[0] = code >> 8;
-            str[1] = c->code;
+            str.b[1] = code >> 8;
+            str.b[0] = c->code;
         }
-        fontDrawStr(str, c->x, c->y, 14, 14, 25, c->r | (c->g << 8) | (c->b << 16) | 0xFF000000, -1, 255);
+        fontDrawStr(str.b, c->x, c->y, 14, 14, 25, c->r | (c->g << 8) | (c->b << 16) | 0xFF000000, -1, 255);
     }
     evtPicDraw(0);
     evtDrawProc();
