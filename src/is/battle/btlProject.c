@@ -75,6 +75,52 @@ static inline void btlEffectPoolClearGroup(efcRec44_t *rec)
     } while (count != 0);
 }
 
+static inline void btlEffectPoolInitSlots(efcSys_t *pool, u8 *heap, s32 slotCount, u8 *buf, s32 bufShift)
+{
+    efcSlot_t *slot;
+    efcSlot_t *cursor;
+    efcRec44_t (*recs)[16];
+
+    pool->ptrE = (const u8 *)btlEffectLoadNextBufD;
+    pool->ptrF = (const u8 *)btlEffectLoadNextBufC;
+    pool->alloc = efcResetEmittersPreNopSet;
+    pool->initPoolsProcB = btlSetEffectBufs;
+    pool->checkRunningNopCB = efcInitWorkPoolNopD;
+    pool->playSe = efcInitWorkPoolNopB;
+    slot = pool->slot;
+    cursor = slot;
+    pool->heapTop = heap;
+    pool->checkRunningNopD = efcResetEmittersPreNop;
+    pool->checkRunningNopBB = efcInitWorkPoolNopC;
+    pool->ret0 = efcInitWorkPoolRet0;
+    pool->slotList = slot;
+    pool->heapCur = heap;
+    pool->checkRunningNopC = efcResetEmittersPreNop;
+    pool->checkRunningNop = efcResetEmittersPreNop;
+    pool->checkRunningNopB = efcResetEmittersPreNop;
+    if (slotCount > 0) {
+        s16 count = slotCount;
+        do {
+            s16 *flags = &cursor->flags;
+            --count;
+            ++cursor;
+            *flags = 0;
+        } while ((u32)count != 0);
+    }
+    recs = pool->rec;
+    btlEffectPoolClearGroup(recs[0]);
+    pool->recEnd[0].unit = -1;
+    btlEffectPoolClearGroup(recs[1]);
+    pool->recEnd[1].unit = -1;
+    btlEffectPoolClearGroup(recs[2]);
+    pool->recEnd[2].unit = -1;
+    pool->ptrG[1] = buf + (4u << (bufShift & 31));
+    pool->valueC = bufShift;
+    pool->valueE = 0;
+    pool->ptrG[0] = buf;
+    pool->valueD = 0;
+}
+
 static inline __attribute__((always_inline)) void btlProjectStripColor(efcUpdateSlotsWorkB_t *work)
 {
     s16 scale = work->ptr->scale;
@@ -647,14 +693,10 @@ INCLUDE_ASM(efcClearRecsTimed);
 INCLUDE_ASM(btlStartActEffect);
 
 #ifdef NON_MATCHING
-/* callback store ordering, slot cursor register allocation, and tail stores (36 words differ) */
+/* 32 aligned diffs: pool base, slot cursor and callback store schedule */
 void btlEffectPoolInit(efcSys_t *sys, u8 *heap, s16 slotCount, u8 *buf, s32 shift)
 {
     efcSys_t *pool;
-    efcSlot_t *slot;
-    efcSlot_t *cursor;
-    efcRec44_t (*recs)[16];
-    s32 bufShift = shift;
 
     sys->pool = 1;
     sys->slotCount = slotCount;
@@ -668,44 +710,7 @@ void btlEffectPoolInit(efcSys_t *sys, u8 *heap, s16 slotCount, u8 *buf, s32 shif
     pool = btlEffectPool;
     pool->ptrD = (u8 *)btlGetWorkMem() + 0x13A000;
     pool = btlEffectPool;
-    pool->ptrE = (const u8 *)btlEffectLoadNextBufD;
-    pool->ptrF = (const u8 *)btlEffectLoadNextBufC;
-    pool->alloc = efcResetEmittersPreNopSet;
-    pool->initPoolsProcB = btlSetEffectBufs;
-    pool->checkRunningNopCB = efcInitWorkPoolNopD;
-    pool->playSe = efcInitWorkPoolNopB;
-    slot = pool->slot;
-    cursor = slot;
-    pool->checkRunningNopC = efcResetEmittersPreNop;
-    pool->heapCur = heap;
-    pool->heapTop = heap;
-    pool->checkRunningNopD = efcResetEmittersPreNop;
-    pool->checkRunningNopBB = efcInitWorkPoolNopC;
-    pool->ret0 = efcInitWorkPoolRet0;
-    pool->slotList = slot;
-    pool->checkRunningNop = efcResetEmittersPreNop;
-    pool->checkRunningNopB = efcResetEmittersPreNop;
-    if (slotCount > 0) {
-        s16 count = slotCount;
-        do {
-            s16 *flags = &cursor->flags;
-            --count;
-            ++cursor;
-            *flags = 0;
-        } while ((u32)count != 0);
-    }
-    recs = pool->rec;
-    btlEffectPoolClearGroup(recs[0]);
-    pool->recEnd[0].unit = -1;
-    btlEffectPoolClearGroup(recs[1]);
-    pool->recEnd[1].unit = -1;
-    btlEffectPoolClearGroup(recs[2]);
-    pool->recEnd[2].unit = -1;
-    pool->ptrG[1] = (4u << (bufShift & 31)) + buf;
-    pool->ptrG[0] = buf;
-    pool->valueC = bufShift;
-    pool->valueD = 0;
-    pool->valueE = 0;
+    btlEffectPoolInitSlots(pool, heap, slotCount, buf, shift);
 }
 #else
 INCLUDE_ASM(btlEffectPoolInit);
