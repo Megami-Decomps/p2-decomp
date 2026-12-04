@@ -1300,7 +1300,92 @@ void menuWinUpdateAll(void)
 INCLUDE_ASM(menuHideSubPanel);
 INCLUDE_ASM(menuDialogSetMessageOnly);
 INCLUDE_ASM(menuDialogReset);
+
+#ifdef NON_MATCHING
+/* 42 aligned diffs: frame-wait argument scheduling, saved registers, and duplicated reset stores */
+s32 menuDialogRunMessage(u16 *text, s32 keep)
+{
+    s32 result, timer;
+
+    menuDialogState = 1;
+    menuDialogText = text;
+    timer = menuDialogTimer + 1;
+    menuDialogTimer = timer;
+    if (timer < 20) {
+        do {
+            sysWaitFrame(0);
+            timer = menuDialogTimer + 1;
+            menuDialogTimer = timer;
+        } while (timer < 20);
+    }
+    menuDialogTimer = 20;
+    menuDialogState = 2;
+
+poll:
+    switch (sysPadCheckTrigger(0x4000)) {
+    case 0:
+        goto checkConfirm;
+    default:
+        sndPlaySe(0, 1);
+        result = 3;
+        break;
+    }
+close:
+    menuDialogState = 3;
+    timer = menuDialogTimer - 4;
+    menuDialogTimer = timer;
+    if (timer >= 0) {
+        do {
+            sysWaitFrame(0);
+            timer = menuDialogTimer - 4;
+            menuDialogTimer = timer;
+        } while (timer >= 0);
+    }
+    menuDialogTimer = 0;
+    switch (keep) {
+    case 0:
+        goto keepSelection;
+    default:
+        menuDialogTimer = 0;
+        menuDialogState = 0;
+        menuDialogText = NULL;
+        menuDialogText2 = NULL;
+        menuDialogPressAnim = 0;
+        menuDialogPressCount = 0;
+        menuDialogMessageOnly = 0;
+        menuDialogSelect = 0;
+        menuDialogDimFull = 0;
+        menuDialogCloseRequest = 0;
+        return result;
+    }
+
+checkConfirm:
+    if (__builtin_expect(sysPadCheckTrigger(0x2000) != 0, 0))
+        goto confirm;
+    sysWaitFrame(0);
+    goto poll;
+
+keepSelection:
+    menuDialogSelect = 1;
+    menuDialogTimer = 0;
+    menuDialogState = 0;
+    menuDialogText = NULL;
+    menuDialogText2 = NULL;
+    menuDialogPressAnim = 0;
+    menuDialogPressCount = 0;
+    menuDialogMessageOnly = 0;
+    menuDialogDimFull = 0;
+    menuDialogCloseRequest = 0;
+    return result;
+
+confirm:
+    sndPlaySe(0, 0);
+    result = 1;
+    goto close;
+}
+#else
 INCLUDE_ASM(menuDialogRunMessage);
+#endif
 
 void menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8, s32 a9)
 {
