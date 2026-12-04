@@ -2273,7 +2273,7 @@ INCLUDE_DATA(btlActPostCmdUpdate);
 INCLUDE_DATA(btlSeqCmd_FusionCutInValue);
 
 #ifdef NON_MATCHING
-/* 728 words differ (818 vs 817 total): register allocation and block layout; GCC duplicates the fusion cut-in and kind dispatch */
+/* 271 aligned diffs: fusion join, approach/persona block layout, and register allocation */
 s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
 {
     SVECTOR originalPosition __attribute__((aligned(4)));
@@ -2288,7 +2288,10 @@ s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
         btlSeqAddSetUnitState(4);
         return 1;
     }
-    if (state == 4 || state == 1) {
+    if (state == 4)
+        goto resume;
+    if (state == 1) {
+resume:
         btlSeqAddSetUnit(cmd->index);
         cmd->valueD = 4;
         btlSeqAddSetUnitState(4);
@@ -2325,10 +2328,10 @@ s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
     }
     btlSeqAddFusionCutIn(0, btlActSkillId);
 
-    switch (btlGetSkillKind(btlActSkillId)) {
-    case 0:
-    case 1:
-    case 3:
+    state = btlGetSkillKind(btlActSkillId);
+    if (state == 2)
+        goto approachSkill;
+    if (state >= 0 && state <= 3) {
         if ((cmd->cmdBossIndexFlags & 0x1E) == 2 ||
             (btlActCmdSkillProc(cmd->index) == 1 &&
              btlEcmGetBossIndex(btlGetUnitRec((s8)cmd->cmdBossIndexValue)->id) != -1)) {
@@ -2394,9 +2397,11 @@ s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
             btlSeqAddSetUnit(cmd->index);
             btlSeqAddResetUnitAnim();
         }
-        break;
+    }
+    goto finish;
 
-    case 2:
+approachSkill:
+    {
         if ((cmd->cmdBossIndexFlags & 0x1E) == 2 ||
             (btlActCmdSkillProc(cmd->index) == 1 &&
              btlEcmGetBossIndex(btlGetUnitRec((s8)cmd->cmdBossIndexValue)->id) != -1)) {
@@ -2534,9 +2539,9 @@ s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
             btlSeqAddWait(1);
             btlSeqAddResetUnitAnim();
         }
-        break;
     }
 
+finish:
     if (cmd->valueD == 3) {
         btlFusionFinishQueue(btlFusionGetQueue(cmd->fusion));
         if (!btlFusionCheckKnown(btlActSkillId)) {
