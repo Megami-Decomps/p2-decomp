@@ -13,7 +13,7 @@
 #include "menu/menuCommon.h"
 
 #ifdef NON_MATCHING
-/* 22 aligned diffs: saved registers, sentinel loop and coordinate/return load scheduling (122 words) */
+/* 14 aligned diffs: global address setup plus scan and epilogue scheduling */
 s32 efcSkillOneOnOne(efcSys_t *sys)
 {
     efcSlot_t *slot;
@@ -33,27 +33,18 @@ s32 efcSkillOneOnOne(efcSys_t *sys)
     slot = efcOneOnOneSlot;
     state = slot->pool;
     efcOneOnOneBuf = state;
-    if (*state != 0) {
+    if (__builtin_expect(*state != 0, 1)) {
         efcSys_t *current = efcOneOnOneSys;
         efcRec44_t *firstGroup = current->rec[0];
         s32 index = 0;
-        s32 offset = 0;
         efcRec44_t *first;
         efcRec44_t *second;
         u32 position[3];
         s32 midY;
 
-        if (firstGroup[1].unit != -1) {
-            const s8 *scan = (const s8 *)current + __builtin_offsetof(efcSys_t, rec[0][2].unit);
-            s32 unit;
-            do {
-                unit = *scan;
-                ++index;
-                scan += sizeof(*firstGroup);
-            } while (unit != -1);
-            offset = index * (s32)sizeof(*firstGroup);
-        }
-        first = (efcRec44_t *)((u8 *)firstGroup + offset);
+        while (firstGroup[index + 1].unit != -1)
+            ++index;
+        first = &firstGroup[index];
         if (first->unit != -1) {
             s32 hit = current->initPoolsProcB(0, efcOneOnOneHitMain);
             efcSlot_t *hitSlot = &efcOneOnOneSys->slotList[hit];
