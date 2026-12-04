@@ -28,6 +28,7 @@
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "font/fontIconChar.h"
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
@@ -1786,7 +1787,85 @@ void comPartyChoiceWinInit(menuWin_t *win)
 INCLUDE_ASM(comPartyChoiceWinInit);
 #endif
 
+#ifdef NON_MATCHING
+/* Loop layout, scheduling and register allocation differ (59 aligned words). */
+void btlPartySelWinInit(menuWin_t *win)
+{
+    btlGetPartyBufWork_t *party = btlGetPartyBuf();
+    s32 count;
+
+    win->cursor = (s8)party->cursor;
+    count = (s8)party->state - 1;
+    win->state = count;
+    if (__builtin_expect(count > 0, 0)) {
+        s32 targetX = 4 * 65536;
+        s32 startX = -98 * 65536;
+        s32 slideState = 1;
+        s32 duration = 8 * 65536;
+        s32 distance = 102;
+        s32 y = 33;
+        s32 i = 0;
+        do {
+            s32 posY = y << 16;
+            s32 stepY, stepX;
+            s32 dy, dx;
+            s32 currentY, targetY, currentX, endX;
+            s32 row = i;
+            s32 frames, interval;
+
+            win->itemTargetX[i] = targetX;
+            win->itemTargetY[i] = posY;
+            win->itemCurrentY[i] = posY;
+            win->itemSlideDelay[i] = i * 2;
+            win->itemCurrentX[i] = startX;
+            win->itemSlideState[i] = slideState;
+            win->itemSlideDuration[i] = duration;
+            if (sysGetFrameInterval() != 0) {
+                win->itemSlideDelay[i] /= 2;
+            }
+            win->itemFrames[i] = 8;
+            win->itemSlideDistanceX[i] = distance;
+            interval = sysGetFrameInterval();
+            frames = win->itemFrames[i];
+            if (__builtin_expect(interval != 0, 0)) {
+                frames /= 2;
+                win->itemFrames[i] = frames;
+            }
+            currentY = win->itemCurrentY[i];
+            targetY = win->itemTargetY[i];
+            endX = win->itemTargetX[i];
+            currentX = win->itemCurrentX[i];
+            dy = targetY - currentY;
+            dx = endX - currentX;
+            stepY = dy / frames;
+            stepX = dx / frames;
+            if (party->entries[i].flags & 8) {
+                win->itemDisabled[i] = slideState;
+            } else {
+                win->itemDisabled[i] = 0;
+            }
+            ++i;
+            y += 19;
+            win->itemStepY[row] = stepY;
+            win->itemStepX[row] = stepX;
+        } while (i < win->state);
+    }
+    btlWork->panelAlpha = 255;
+    btlWork->partyPanelFadeFlag = 1;
+    btlWork->menuWin = win;
+    if (menuBarMoves[0].y != 0 || menuBarMoves[0].toY != 0) {
+        menuStartBarMoveIn();
+    }
+    btlWork->selMove.dstY = 25 << 16;
+    btlWork->selMove.dstX = 277 << 16;
+    btlWork->selMove.state = 1;
+    btlWork->selMove.delay = 0;
+    btlWork->selWinState = 0;
+}
+#else
 INCLUDE_ASM(btlPartySelWinInit);
+#endif
+
 INCLUDE_ASM(btlCmdMenuOpenTop);
 INCLUDE_ASM(btlFusionListOpenWin);
 INCLUDE_ASM(menuStartBarMoveInIfHidden);

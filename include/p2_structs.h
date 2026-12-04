@@ -40067,7 +40067,8 @@ typedef struct btlGetPartyBufWork_tag {
     u8 pad_9[0x5];
     u8 partyPanelFadeFlag;
     u8 state;
-} btlGetPartyBufWork_t;  /* 0x10 */
+    comPselWinWork_t entries[6];  /* Same storage as comPselWinWork. */
+} btlGetPartyBufWork_t;  /* 0x40 */
 #ifndef P2_EP
 #endif
 typedef struct btlCmdMenuSkillTarget_tag {
