@@ -1386,8 +1386,6 @@ u32 sysPadCheckRepeat(u32 mask)
 INCLUDE_ASM(sysPadCheckRepeat);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 17 words differ: nonmatch 2: symbol issue, not a header gap: loop end &sysPadTrigger[12] is the address of the next global sysPadUpdateTriggerCountB (same address, byte-equal after link; idiom lui/addiu [next symbol], as emtClearTaskPool) */
 s32 sysPadCheckTriggerBits(s32 a1)
 {
     u8 *trigger;
@@ -1404,9 +1402,6 @@ s32 sysPadCheckTriggerBits(s32 a1)
     } while (trigger != &sysPadTrigger[12]);
     return (bits & a1) != 0;
 }
-#else
-INCLUDE_ASM(sysPadCheckTriggerBits);
-#endif
 
 INCLUDE_ASM(sysPadCheckRepeatDir);
 
