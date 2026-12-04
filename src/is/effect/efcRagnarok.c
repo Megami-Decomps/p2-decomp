@@ -1,19 +1,22 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "contact/comCmd.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "title/ttlScreen.h"
 
 static inline efcRec44_t *efcBlackHoleGetRec(efcRec44_t (*rec)[16], efcSlot_t *slot)
 {
@@ -289,7 +292,76 @@ INCLUDE_ASM(efcDeathSpiritHitMain);
 INCLUDE_ASM(efcDeathSpiritInitSprite);
 INCLUDE_ASM(efcEmitParticle);
 INCLUDE_ASM(efcDeathSpiritUpdateHit);
+
+#ifdef NON_MATCHING
+/* 15 words differ (8 register-only): optional emitter setup load/store order and register allocation */
+s32 efcDeathSpiritUpdateModel(void *elem)
+{
+    efcObj_t *obj = elem;
+    s32 result = -1;
+    if (btlCheckEffectSlotUsed(obj->sprObjB)) {
+        s32 frame = obj->hdr.frame;
+        obj->index = 4096 - frame * 4096 / 20;
+        if (frame < 16) {
+            struct {
+                efcDeathSpiritColor_t color;
+                SVECTOR offset;
+                SVECTOR size;
+                union {
+                    void *ptr[2];
+                    s32 words[2];
+                } textures;
+                u16 rect[6];
+            } params;
+            s32 i = 0;
+
+            params.offset = lit_InitDeathSpiritUpdateModel_08c0fcf4;
+            params.size = lit_InitDeathSpiritUpdateModel_08c0fcec;
+            if (efcDeathSpiritEmitter == -1) {
+                efcSlot_t *slot = obj->slot;
+                efcSys_t *sys = efcDeathSpiritSys;
+                u16 tx = slot->tpageX;
+                s32 ty = slot->tpageY;
+                s32 clutY = slot->clutY;
+                s32 clutX = slot->clutX;
+                void *textureA = sys->ptrG[0];
+                u16 colorLast = lit_InitDeathSpiritUpdateModel_08c0fce4.words.last;
+                void *textureB = sys->ptrG[1];
+                u32 colorFirst = lit_InitDeathSpiritUpdateModel_08c0fce4.words.firstTwo;
+                params.textures.ptr[0] = textureA;
+                params.textures.ptr[1] = textureB;
+                params.rect[1] = ty + 216;
+                params.rect[0] = tx + 108;
+                params.rect[4] = clutX;
+                params.rect[5] = clutY;
+                params.color.words.firstTwo = colorFirst;
+                params.color.words.last = colorLast;
+                params.rect[3] = params.rect[2] = 16;
+                efcDeathSpiritEmitter = btlEffectInitProc(params.textures.words, params.color.channels, params.rect, NULL, 0xDB0);
+            }
+            do {
+                s32 random = sysRand();
+                s32 scale = obj->index;
+                s32 size = (s32)((u32)(random % 8 + 8) * scale) >> 12;
+                s16 spread = scale >> 4;
+                s16 angle = ((u32)obj->hdr.frame + i) << 10;
+                const void *position = &efcDeathSpiritSys->recEnd[2].efcRec44P4;
+                params.size.vy = size;
+                params.size.vx = size;
+                params.size.vz = 0;
+                ++i;
+                efcEmitParticle(efcDeathSpiritEmitter, 0, 0, angle, 1024, spread, spread, -768, 0,
+                                &params.offset, position, &params.size);
+            } while (i != 4);
+        }
+        result = 0;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(efcDeathSpiritUpdateModel);
+#endif
+
 INCLUDE_ASM(efcRagnarokInitModel);
 
 s32 efcRagnarokUpdateModel(efcObj_t *obj)

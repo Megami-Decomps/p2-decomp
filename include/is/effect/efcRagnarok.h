@@ -45,7 +45,7 @@ s32 efcDeathSpiritInitHitSpirit(efcDeathSpiritHitSpirit_t *a1);
 s32 efcDeathSpiritUpdateHitSpirit(efcObj_t *obj);
 s32 efcDeathSpiritHitMain(efcSys_t *);
 s32 efcDeathSpiritInitSprite(void *elem);
-void efcEmitParticle(s16 emitter, s16 rotX, s16 rotXRand, s16 rotY, s16 rotYRand, s16 dist, s16 height, s16 speed, s16 accel, SVECTOR *ofs, efcRec44_t *rec, SVECTOR *size);
+void efcEmitParticle(s16 emitter, s16 rotX, s16 rotXRand, s16 rotY, s16 rotYRand, s16 dist, s16 height, s16 speed, s16 accel, SVECTOR *ofs, const void *position, SVECTOR *size);
 s32 efcDeathSpiritUpdateHit(efcObj_t *);
 s32 efcDeathSpiritUpdateModel(void *elem);
 s32 efcRagnarokInitModel(efcObj_t *obj);
@@ -118,6 +118,18 @@ extern s32 efcDevilsReelsOfs[6];
 extern u8 efcDevilsReelsReelOfs[12];
 extern s32 efcTrimurtiFrames[3];
 extern s32 efcDeathSpiritFrames[4];
+
+typedef union efcDeathSpiritColor_tag {
+    struct __attribute__((packed)) {
+        u32 firstTwo;
+        u16 last;
+    } words;
+    u16 channels[3];
+} efcDeathSpiritColor_t;
+
+extern const efcDeathSpiritColor_t lit_InitDeathSpiritUpdateModel_08c0fce4 __attribute__((aligned(4)));
+extern const SVECTOR lit_InitDeathSpiritUpdateModel_08c0fcec __attribute__((aligned(4)));
+extern const SVECTOR lit_InitDeathSpiritUpdateModel_08c0fcf4 __attribute__((aligned(4)));
 extern s32 efcRagnarokFrames[4];
 extern u16 efcRagnarokOfs[8];
 extern union {
