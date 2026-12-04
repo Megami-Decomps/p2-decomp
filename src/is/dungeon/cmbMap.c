@@ -3480,7 +3480,7 @@ INCLUDE_DATA(lit_JtblUpdateSprites_08c00c5c);
 INCLUDE_DATA(lit_JtblUpdateSprites_08c00c84);
 
 #ifdef NON_MATCHING
-/* Jump-table data relocations, scheduling and register allocation (1280 words differ) */
+/* 507 aligned diffs: character projection, animation and tint scheduling */
 void cmbUpdateSprites(s32 arg)
 {
     ScePspFMatrix4 savedProjection __attribute__((aligned(16))) = sysGuProjMatrix;
@@ -3591,11 +3591,13 @@ void cmbUpdateSprites(s32 arg)
         }
         if (cmbPoisonSprAnim.active) {
             fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].scale = cmbPoisonSprAnim.base + cmbPoisonSprAnim.offset;
-            if (cmbEffectKind == 8 || cmbPlayerSprPos.field_54 || (cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000))
-                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = 512;
-            else
+            if (cmbEffectKind != 8 && !cmbPlayerSprPos.field_54 && !(cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000)) {
                 fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
-            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            } else {
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = 512;
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            }
             fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
         }
     }
@@ -3612,11 +3614,13 @@ void cmbUpdateSprites(s32 arg)
         fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintR = cmbAilmentSprAnim.offset;
         fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintG = 128;
         fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintB = cmbAilmentSprAnim.offset;
-        if (cmbEffectKind == 8 || cmbPlayerSprPos.field_54 || (cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000))
-            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = 512;
-        else
+        if (cmbEffectKind != 8 && !cmbPlayerSprPos.field_54 && !(cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000)) {
             fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
-        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+        } else {
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = 512;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+        }
         fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
     }
 
@@ -3624,7 +3628,8 @@ void cmbUpdateSprites(s32 arg)
     chara = cmbCharas;
     for (i = 0; i < 32; i++, chara++) {
         SVECTOR raised;
-        s16 screen[2], priority;
+        s16 screen[2];
+        s32 priority;
         s32 viewDir, spriteDir, prevViewDir;
         u8 blue;
         u32 tintFactor;
@@ -3710,7 +3715,7 @@ void cmbUpdateSprites(s32 arg)
             if (prevViewDir != viewDir)
                 chara->animFlags = flags | 0xC0000000;
         }
-        if (chara->animFlags < 0) {
+        if (__builtin_expect(chara->animFlags < 0, 0)) {
             const u8 *direction = &cmbCharaDirAnims[chara->flags & ~1];
             s16 oldIndex = chara->sprite;
             s32 index;
