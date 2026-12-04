@@ -10,7 +10,14 @@ s32 efcDarkDimensionUpdateSprite(efcObj_t *);
 s32 efcDarkDimensionInitTarget(efcDarkDimensionTarget_t *);
 s32 efcDarkDimensionUpdateTarget(efcDarkDimensionTarget_t *);
 s32 efcSkillDarkDimension(efcSys_t *);
-extern utlPool_t *efcDarkDimensionPools;
+typedef struct efcDarkDimensionPools_tag {
+    utlPool_t sprite;
+    u8 spriteElemData[20]; /* sizeof(efcArmageddonInitGlowWork_t) - sizeof(utlPoolElem_t) */
+    utlPool_t target;
+    u8 targetElemData[20]; /* sizeof(efcDarkDimensionTarget_t) - sizeof(utlPoolElem_t) */
+} efcDarkDimensionPools_t;
+
+extern efcDarkDimensionPools_t *efcDarkDimensionPools;
 extern efcSlot_t *efcDarkDimensionSlot;
 extern efcSys_t *efcDarkDimensionSys;
 extern efcSlot_t *efcDarkDimensionSlotCopy;
