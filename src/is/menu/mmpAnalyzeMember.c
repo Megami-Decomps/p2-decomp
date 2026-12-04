@@ -2201,13 +2201,12 @@ INCLUDE_ASM(mmpMemberWaitMoves);
 INCLUDE_ASM(mmpMemberBattleMain);
 
 #ifdef NON_MATCHING
-/* Branch layout, shared cursor/animation tails and register allocation differ (525 positional words differ; 526 vs 552 words). */
+/* 207 aligned diffs: cursor and picture branch layout, animation tails and register allocation */
 s32 mmpMemberMain(void)
 {
     mmpMemberWork_t *work = &mmpMemberProfileMove;
     s32 pictureState;
     s32 result;
-    s32 moved;
     s32 loadPicture;
 
     switch (work->mode) {
@@ -2270,13 +2269,18 @@ listUpdate:
         }
 
         if (sysPadGetRepeatBits(0x100) && work->win->state >= 2) {
-            moved = mmpMemberRepeatLeft(work);
-            goto personaRepeat;
-        }
-        if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
-            moved = mmpMemberRepeatRight(work);
-personaRepeat:
-            if (moved) {
+            if (mmpMemberRepeatLeft(work)) {
+                menuMoveStart(&mmpMemberPictureMove, 480, 34, 376, 34, 1, 0, 4);
+                cmpSetStatusPersona(work->win->cursor);
+                work->unk1A0 = 0;
+                mmpMemberPictureMoving = 1;
+                mmpMemberPictureState = 0;
+                stsResetSkillCursor();
+                menuGaugeAnimReset();
+            }
+            menuSetCursorRepeat(1);
+        } else if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
+            if (mmpMemberRepeatRight(work)) {
                 menuMoveStart(&mmpMemberPictureMove, 480, 34, 376, 34, 1, 0, 4);
                 cmpSetStatusPersona(work->win->cursor);
                 work->unk1A0 = 0;
@@ -2302,7 +2306,11 @@ personaRepeat:
             mmpMemberLoadPicture(work);
             return 0;
         }
-        goto updatePicture;
+        if (pictureState == 1) {
+            mmpMemberPictureMoving = menuMoveUpdate(5, &mmpMemberPictureMove);
+            menuGaugeAnimStep();
+        }
+        return 0;
 
     case 3:
         if (menuCheckCancel(NULL, 0, 0) || sysPadCheckTrigger(0x1000)) {
@@ -2317,7 +2325,6 @@ personaRepeat:
             mmpMemberLoadPicture(work);
             return 0;
         }
-updatePicture:
         if (pictureState == 1) {
             mmpMemberPictureMoving = menuMoveUpdate(5, &mmpMemberPictureMove);
             menuGaugeAnimStep();
@@ -2337,13 +2344,15 @@ updatePicture:
             return 0;
         }
         if (sysPadGetRepeatBits(0x100) && work->win->state >= 2) {
-            moved = mmpMemberRepeatLeft(work);
-            goto summaryRepeat;
-        }
-        if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
-            moved = mmpMemberRepeatRight(work);
-summaryRepeat:
-            if (moved) {
+            if (mmpMemberRepeatLeft(work)) {
+                menuMoveStart(&mmpMemberPortraitMove, 480, 16, 352, 16, 1, 0, 8);
+                cmpSetStatusMember(work->win->cursor);
+                stsResetSkillCursor();
+                menuGaugeAnimReset();
+            }
+            menuSetCursorRepeat(1);
+        } else if (sysPadGetRepeatBits(0x200) && work->win->state >= 2) {
+            if (mmpMemberRepeatRight(work)) {
                 menuMoveStart(&mmpMemberPortraitMove, 480, 16, 352, 16, 1, 0, 8);
                 cmpSetStatusMember(work->win->cursor);
                 stsResetSkillCursor();
