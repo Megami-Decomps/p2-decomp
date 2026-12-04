@@ -44382,8 +44382,21 @@ typedef struct efcExplosiveGetawayHit_tag {
 } efcExplosiveGetawayHit_t;
 #ifndef P2_EP
 #endif
+typedef struct fldFloorRoom_tag {
+    u32 room;
+    u32 data[5];
+} fldFloorRoom_t;
+
+typedef struct fldFloorRooms_tag {
+    u32 count;
+    fldFloorRoom_t rooms[32];
+} fldFloorRooms_t;
+
 typedef struct fldFloorData_tag {
-    u32 layer[16][193];
+    union {
+        u32 layer[16][193];
+        fldFloorRooms_t roomLayer[16];
+    };
     u16 cell[16][9216];
 } fldFloorData_t;
 #ifndef P2_EP

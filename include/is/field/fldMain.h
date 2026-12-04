@@ -10,7 +10,7 @@ fldMapHdr_t *fldGetMapHdr(void);
 fldMapWork_t *fldGetMapWork(void);
 s32 fldSetupTempMapBuf(s32 clear);
 s32 fldGetCellRoom(s32 floor, s32 x, s32 y);
-u32 *fldGetFloorRooms(s32 floor);
+fldFloorRooms_t *fldGetFloorRooms(s32 floor);
 void fldClearTexPages(void);
 void fldSaveTexPages(void);
 void fldRestoreTexPages(void);

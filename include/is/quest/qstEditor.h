@@ -468,7 +468,7 @@ extern qstWidgetFn qstMsgTypeWidgets[3];
 extern menuMove_t qstEventListPanel;
 extern menuMove_t qstEventMenuPanel;
 extern qstWidgetFn qstEventWidgets[1];
-extern u32 qstRoomRecs[384];
+extern fldFloorRoom_t qstRoomRecs[64];
 extern s32 qstTriggerDir;
 extern s32 qstTriggerCursorColor;
 extern menuMove_t qstTriggerRoomPanel;

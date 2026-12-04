@@ -22,6 +22,7 @@
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
+#include "event/eflwBranchFunc.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
@@ -45,6 +46,13 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline u32 qstRoomAdvance(u32 *index)
+{
+    u32 next = *index + 1;
+    *index = next;
+    return next;
+}
 
 static inline void qstNpcPlacePosHelp(void)
 {
@@ -3538,7 +3546,70 @@ s32 qstTriggerUpdateRoomPanel()
     return result;
 }
 
+#ifdef NON_MATCHING
+/* 30 aligned differences: saved registers and scan preheader scheduling */
+const char *qstGetRoomName(s32 map, s32 floor, s32 index, s32 *count, u16 *roomId, u16 *arg5)
+{
+    fldFloorRooms_t *floorRooms = fldGetFloorRooms(floor);
+    const char *name;
+    s32 n;
+    s32 room;
+    s32 nameRoom;
+
+    if (floorRooms == NULL) {
+        return NULL;
+    }
+    if (floorRooms->count != 0) {
+        u32 i;
+        u32 entry;
+        fldFloorRoom_t *rooms;
+        fldFloorRoom_t *dst;
+
+        i = 0;
+        entry = i;
+        rooms = floorRooms->rooms;
+        dst = qstRoomRecs;
+
+        n = 0;
+        do {
+            fldFloorRoom_t *src = &rooms[entry];
+            s32 roomIndex = src->room;
+            u16 id;
+
+            roomIndex += mapGetBgGridSizeGet(map, floor);
+            id = roomIndex - 1;
+            if (mapGetBgGridSizeCalc(id) == 0 && qstGetRoomNameGet(id) == 0) {
+                *dst++ = *src;
+                n++;
+            }
+            entry = qstRoomAdvance(&i);
+        } while (entry < floorRooms->count);
+    } else {
+        n = 0;
+    }
+    room = qstRoomRecs[index].room;
+    if (n == 0) {
+        *roomId = 0;
+        name = NULL;
+        nameRoom = 0;
+        *arg5 = 0;
+    } else {
+        nameRoom = room + mapGetBgGridSizeGet(map, floor) - 1;
+        name = datGetName(26, mapGetRoomInfo(nameRoom)[12]);
+    }
+    *count = n;
+    if (roomId != NULL) {
+        *roomId = nameRoom;
+    }
+    if (arg5 != NULL) {
+        *arg5 = room;
+    }
+    return name;
+}
+#else
 INCLUDE_ASM(qstGetRoomName);
+#endif
+
 INCLUDE_ASM(qstTriggerRoomUpdate);
 INCLUDE_ASM(qstTriggerDraw);
 INCLUDE_ASM(qstTriggerRoomInit);
