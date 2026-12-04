@@ -1,4 +1,6 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlOrder.h"
@@ -11,7 +13,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
@@ -950,7 +952,63 @@ INCLUDE_ASM(evtMesCtrl_Result);
 INCLUDE_ASM(evtMesCtrl_SetAttr);
 INCLUDE_ASM(evtMesCtrl_LineSpace);
 INCLUDE_ASM(evtMesCtrl_Color);
+
+#ifdef NON_MATCHING
+/* Cursor and tail stores exchanged (2 aligned diffs) */
+void evtMesCtrl_Icon(evtMesWin_t *win, void *buf, s32 *flush)
+{
+    s32 code = win->code->value;
+    s32 index;
+    evtMesIconTable_t table;
+    u16 *name;
+    s32 draw;
+    s16 x;
+    cmbTextWork_t *text;
+
+    if (code >= 0x60) {
+        code -= 36;
+    } else if (code >= 0x50) {
+        code -= 30;
+    } else if (code >= 0x40) {
+        code -= 24;
+    } else if (code >= 0x30) {
+        code -= 18;
+    } else if (code >= 0x20) {
+        code -= 12;
+    } else if (code >= 0x10) {
+        code -= 6;
+    }
+    index = code - 1;
+    table = evtMesIconTable;
+    if (index == 0x41) {
+        fldLocation.evtMesFlag = 1;
+        draw = 0;
+    } else if (index == 0x42) {
+        fldLocation.evtMesFlag = 0;
+        draw = 0;
+    } else if (index < 0x23) {
+        name = table.glyphs[index];
+        draw = 1;
+    } else {
+        name = (u16 *)evtMesSetSkillIconText(table.glyphs[index][0]);
+        draw = 1;
+    }
+    *flush = 1;
+    if (!draw) {
+        return;
+    }
+    x = win->x;
+    if (fldLocation.evtMesArg == 0) {
+        text = evtMesTextCreateSwap(name, x, win->y, win->color, win->attr);
+    } else {
+        text = evtMesTextCreate(name, x, win->y, win->color, win->attr);
+    }
+    evtMesAppendRankName(win, text, name);
+}
+#else
 INCLUDE_ASM(evtMesCtrl_Icon);
+#endif
+
 INCLUDE_ASM(evtMesCtrl_ColorCode);
 INCLUDE_ASM(evtMesCtrl_Speed);
 

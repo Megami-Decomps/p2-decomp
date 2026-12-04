@@ -70,7 +70,7 @@ void evtMesCtrl_Result(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_SetAttr(evtMesWin_t *win);
 void evtMesCtrl_LineSpace(evtMesWin_t *win);
 void evtMesCtrl_Color(evtMesWin_t *win);
-s32 evtMesCtrl_Icon(evtMesWin_t *win, s32 a2, u32 *a3);
+void evtMesCtrl_Icon(evtMesWin_t *win, void *buf, s32 *flush);
 s32 evtMesCtrl_ColorCode(evtMesWin_t *win);
 s32 evtMesCtrl_Speed(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_Space(evtMesWin_t *win);

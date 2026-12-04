@@ -34,7 +34,13 @@ extern evtModelList_t *evtModelList;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtReturnLabelFrames[160];
 extern s32 evtDrawReturnLabelValueB;
-extern u8 evtMesIconTable[268];
+
+typedef union evtMesIconTable_tag {
+    u32 words[67];
+    u16 glyphs[67][2];
+} evtMesIconTable_t;
+
+extern const evtMesIconTable_t evtMesIconTable;
 extern s32 evtMesColorCodeTable[4];
 extern const u8 evtMesSpaceWidths[3] __attribute__((aligned(2)));
 extern const s16 lit_InitFuncIs088dc1d8_08bfe458[2] __attribute__((aligned(4)));
