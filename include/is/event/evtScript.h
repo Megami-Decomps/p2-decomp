@@ -295,7 +295,21 @@ void fldCmd_NopId162(s32 *a1, u8 *a2);
 void fldCmd_TAIKIONALL(s32 a1, u8 *a2);
 extern u32 evtPicCreateTable[294];
 extern evtMesCtrlFunc_t evtMesCtrlTable[65];
-extern u16 evtQuestRankTable[][6];
+typedef struct {
+    u16 *name;
+    u32 minClears;
+    s16 rank;
+} evtQuestRankEntry_t;
+
+typedef struct {
+    u32 minClears;
+    s16 rank;
+    u16 *nextName;
+} evtQuestRankScanEntry_t;
+
+extern evtQuestRankEntry_t evtQuestRankTable[32];
+/* Scan view starting at the first entry's minClears. */
+extern evtQuestRankScanEntry_t evtQuestRankFuncTable[];
 extern u16 *evtQuestRankDefault;
 extern s16 evtPicPosTable[14];
 extern fldCmdEntry_t fldCmdTable[267];
@@ -319,7 +333,6 @@ extern evtSelectPool_t *evtSelectWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtAtexEmptyTable[16];
-extern u8 evtQuestRankFuncTable[368];
 extern u8 fldCmdPicPosTable[28];
 extern s32 evtAtexFrame;
 extern s32 dbgEventSelectMax;

@@ -50,6 +50,45 @@
 
 INCLUDE_DATA(evtQuakeWork);
 INCLUDE_DATA(evtQuakeMove);
+static inline u16 *evtMesRankName(u16 clears)
+{
+    u16 *name = evtQuestRankTable[31].name;
+    if (clears != 0) {
+        evtQuestRankScanEntry_t *entry;
+        s32 i = 0;
+        if (sysGameWork.questClearCount >= 10000U) {
+            sysGameWork.questClearCount = 9999;
+        }
+        entry = evtQuestRankFuncTable;
+        do {
+            if (clears >= entry++->minClears) {
+                name = evtQuestRankTable[i].name;
+                break;
+            }
+        } while (++i != 32);
+    }
+    return name;
+}
+static inline void evtMesAppendRankName(evtMesWin_t *win, cmbTextWork_t *text, u16 *name)
+{
+    evtMesBlock_t *tail;
+    u32 x;
+    s32 width;
+    evtMesLink_t next;
+
+    evtMesTextSetSpeed(text, win->speed);
+    x = win->x;
+    width = fontGetStrWidth2(name);
+    x += width;
+    tail = win->tail;
+    win->tail = (evtMesBlock_t *)text;
+    next = tail->next;
+    win->x = x;
+    text->next = next;
+    text->kind = 0;
+    tail->next = EVTMES_LINK_FROM_BLOCK(text);
+}
+
 static inline s32 evtPicAbsDelta(s32 delta)
 {
     return delta > -delta ? delta : -delta;
@@ -993,7 +1032,39 @@ INCLUDE_ASM(evtMesCtrl_PartyName);
 INCLUDE_ASM(evtMesCtrl_DemonName);
 INCLUDE_ASM(evtMesCtrl_Money);
 INCLUDE_ASM(evtMesCtrl_ArgStr);
+
+#ifdef NON_MATCHING
+/* 4 aligned diffs: tail pointer and X stores exchanged in both text append paths */
+void evtMesCtrl_Rank(evtMesWin_t *win, s32 a2, u32 *a3)
+{
+    u32 color = (win->code->value + 0x10) & 0xff;
+    win->color = color;
+    if (color != 0x33) {
+        if (color == 0x32) {
+            win->x -= 8;
+        }
+        evtMesSetColor(win->color);
+    } else {
+        u16 clears = sysGameWork.questClearCount;
+        u16 *name;
+        s16 y;
+        cmbTextWork_t *text;
+
+        *a3 = 1;
+        name = evtMesRankName(clears);
+        y = win->y;
+        if (fldLocation.evtMesArg == 0) {
+            text = evtMesTextCreateSwap(name, win->x, y, win->color, win->attr);
+        } else {
+            text = evtMesTextCreate(name, win->x, y, win->color, win->attr);
+        }
+        evtMesAppendRankName(win, text, name);
+    }
+}
+#else
 INCLUDE_ASM(evtMesCtrl_Rank);
+#endif
+
 INCLUDE_ASM(evtMesCtrl_Glyph);
 INCLUDE_ASM(evtDbufInit);
 INCLUDE_ASM(evtDbufSwap);

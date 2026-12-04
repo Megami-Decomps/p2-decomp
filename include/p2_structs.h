@@ -1255,7 +1255,9 @@ typedef struct sysGameWork_tag {
     u8 menuState; /* 0x4f59 */
     u8 subCursor; /* 0x4f5a */
     u8 installed; /* 0x4f5b dbgMenuInit sets 1 */
-    u8 bufD[0x108]; /* 0x4f5c len to next placeholder global */
+    u8 bufD[0x100]; /* 0x4f5c */
+    u16 questClearCount; /* 0x505c */
+    u8 pad_505e[6];
     u8 cardSeen[0x18]; /* 0x5064 len to next placeholder global */
     u8 commitSelectionFlag; /* 0x507c */
     u8 ownedMask; /* 0x507d */
