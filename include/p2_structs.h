@@ -3178,9 +3178,18 @@ typedef struct comCmdScriptWork_tag {  /* IS ptr 8cfbdfc / 8d8b8ac */
     u8 pad_4[0x4];
     s16 value;  /* 2 */
     u8 pad_a[0x2];
-    u16 cardLabel;  /* 148 */
+    union {
+        u16 cardLabel;  /* 148 */
+        s16 targetId;
+    };
     u16 x;  /* 72 */
-    s32 frames;  /* 30 */
+    union {
+        s32 frames;  /* 30 */
+        struct {
+            s16 spotGreen;
+            s16 spotBlue;
+        };
+    };
     s16 r;  /* 24 */
     s16 framesB;  /* 8 */
     s16 b;  /* 2 */

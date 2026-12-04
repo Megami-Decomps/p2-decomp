@@ -26,6 +26,13 @@
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 
+static inline void comCmdNeutralizeSpot(comCmdScriptWork_t *script)
+{
+    script->spotGreen = 128;
+    script->spotBlue = 128;
+    script->r = 128;
+}
+
 INCLUDE_ASM(comInitLoadQueue);
 INCLUDE_ASM(comAddLoadQueue);
 INCLUDE_ASM(comClearLoadQueue);
@@ -766,7 +773,95 @@ INCLUDE_ASM(comCmd_ABITON);
 INCLUDE_ASM(comCmd_BGMVOL);
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_UNTBRGHT);
+
+#ifdef NON_MATCHING
+/* 59 aligned diffs: color dispatch layout, neutralization tails and saved registers */
+void comCmd_USPOTON(void)
+{
+    u8 count;
+    u8 ids[15];
+    comCmdScriptWork_t *script;
+    s32 color, messageColor;
+    s32 i;
+    s32 message;
+
+    comGetTargetUnits(comCmdScriptWork->targetId, &count, ids);
+    script = comCmdScriptWork;
+    if (script->targetId != 0)
+        goto testTargets;
+    color = script->frames;
+    switch (color) {
+    case 0x000080:
+    case 0x800000:
+        if (script->r == 0)
+            goto neutralize;
+        break;
+    }
+    switch (color) {
+    case 0:
+        if (script->r == 128)
+            goto neutralize;
+        break;
+    case 0x800080:
+        if (script->r == 0)
+            goto neutralize;
+        break;
+    }
+
+testTargets:
+    i = 0;
+    if (__builtin_expect((s8)count > 0, 0))
+        goto applyLoop;
+    return;
+
+neutralize:
+    message = evtMesGetFlag();
+    script = comCmdScriptWork;
+    if (!message)
+        goto setNeutral;
+    messageColor = comCmdScriptWork->frames;
+    if (messageColor == 0x000080)
+        goto angerSpot;
+    if (__builtin_expect(messageColor != 0x800000, 0))
+        goto fearSpot;
+    if (comCmdScriptWork->r == 0)
+        emtAddEmotion(1, 2);
+    script = comCmdScriptWork;
+setNeutral:
+    comCmdNeutralizeSpot(script);
+neutralTargets:
+    if ((s8)count <= 0)
+        return;
+    i = 0;
+applyLoop:
+    do {
+        s8 id = ids[i++];
+        script = comCmdScriptWork;
+        comCmdUSPOTONProc(id, script->x, script->spotGreen, script->spotBlue,
+                        script->r, script->framesB, NULL);
+    } while (i < (s8)count);
+    return;
+
+fearSpot:
+    if (messageColor != 0)
+        goto setNeutral;
+    if (comCmdScriptWork->r != 128)
+        goto setNeutral;
+    emtAddEmotion(3, 2);
+    comCmdNeutralizeSpot(comCmdScriptWork);
+    goto neutralTargets;
+
+angerSpot:
+    if (comCmdScriptWork->r != 0)
+        goto setNeutral;
+    emtAddEmotion(2, 2);
+    comCmdNeutralizeSpot(comCmdScriptWork);
+    goto neutralTargets;
+}
+#else
 INCLUDE_ASM(comCmd_USPOTON);
+#endif
+
 INCLUDE_ASM(comCmd_USPOTOFF);
 INCLUDE_ASM(comCmd_FSPOTON);
 INCLUDE_ASM(comCmd_FSPOTOFF);
