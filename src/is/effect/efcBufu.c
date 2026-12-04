@@ -82,8 +82,6 @@ s32 efcBufuUpdateShard(efcObj_t *a1)
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 1 aligned diff: extra hit-pool pointer reload after frame parity guard */
 s32 efcSkillBufu(efcSys_t *sys)
 {
     enum { SHARD_COUNT = 20 };
@@ -119,13 +117,14 @@ s32 efcSkillBufu(efcSys_t *sys)
         utlPoolAlloc(efcBufuPool.hit);
     frame = efcBufuSlotCur->frame;
     if ((u16)(frame - 1) < 13) {
-        if (frame >= 4 || (frame & 1))
+        if (frame < 4) {
+            if (frame & 1)
+                utlPoolAlloc(efcBufuPool.shards);
+        } else {
             utlPoolAlloc(efcBufuPool.shards);
+        }
     }
     utlPoolUpdate(efcBufuPool.hit);
     utlPoolUpdate(efcBufuPool.shards);
     return utlPoolCount(efcBufuPool.hit) || utlPoolCount(efcBufuPool.shards);
 }
-#else
-INCLUDE_ASM(efcSkillBufu);
-#endif
