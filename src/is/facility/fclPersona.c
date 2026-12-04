@@ -1,13 +1,20 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -22,7 +29,6 @@
 #include "movie/movPlayer.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "shop/shopFee.h"
@@ -1388,7 +1394,54 @@ INCLUDE_DATA(D_08D1863C);
 INCLUDE_ASM(fclPersonaSwapListUpdate);
 INCLUDE_ASM(fclPersonaSwapStatusUpdate);
 INCLUDE_ASM(stsSetupPersona_1);
-INCLUDE_ASM(fclPersonaDeleteClearWork);
+
+void fclPersonaDeleteClearWork(void)
+{
+    s32 *flag;
+    s32 *end;
+
+    fclPersonaDeleteClearWorkUnreadG = 0;
+    fclPersonaDeleteHeldList = NULL;
+    fclPersonaDeleteStockList = NULL;
+    fclPersonaDeleteClearWorkUnreadF = 0;
+    fclPersonaDeleteClearWorkUnreadE = 0;
+    fclPersonaDeletePrevPressed = 0;
+    fclPersonaDeleteNextPressed = 0;
+    fclPersonaDeleteStatusReady = 0;
+    memset(fldLocation.summonMemberWork, 0, sizeof(fldLocation.summonMemberWork));
+
+    flag = fclPersonaDeleteClearWorkFlagU;
+    do {
+        *flag = 0;
+    } while (++flag != fclPersonaDeleteClearWorkFlagU + 2);
+
+    fclPersonaDeleteClearWorkUnreadD = 0;
+    flag = fclPersonaDeleteClearWorkFlagQ;
+    end = fclPersonaDeleteClearWorkFlagQ + 2;
+    fclPersonaDeleteClearWorkUnreadC = 0;
+    fclPersonaDeleteClearWorkFlagR[0] = 0;
+    do {
+        *flag = 0;
+    } while (++flag != end);
+
+    fclPersonaDeleteClearWorkFlagP[0] = 0;
+    flag = fclPersonaDeleteClearWorkFlagO;
+    do {
+        *flag = 0;
+    } while (++flag != fclPersonaDeleteClearWorkFlagO + 2);
+
+    fclPersonaDeleteClearWorkUnreadB = 0;
+    fclPersonaDeleteClearWorkUnread = 0;
+    menuMoveStart(&fclPersonaDeleteTitleMove, -352, 26, 4, 26, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteCardMove, -352, 124, 4, 124, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteHelpMove, 4, 272, 4, 213, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteSkillMove, 480, 168, 306, 168, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteLeftMove, -259, 125, 4, 125, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteRightMove, 657, 125, 299, 125, 1, 0, 4);
+    menuMoveStart(&fclPersonaDeleteCornerMove, 558, 32, 376, 32, 1, 0, 4);
+    shopSetPicture(1, 1, 0);
+}
+
 INCLUDE_ASM(fclPersonaDeleteInit);
 INCLUDE_DATA(fclPersonaDeleteStateTable);
 
