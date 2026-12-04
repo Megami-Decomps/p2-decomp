@@ -3,16 +3,18 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
-#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
@@ -23,7 +25,48 @@ INCLUDE_ASM(efcBloodyDivorceUpdateSprite);
 INCLUDE_ASM(efcBloodyDivorceInitHit2);
 INCLUDE_ASM(efcBloodyDivorceUpdateHit2);
 INCLUDE_ASM(efcBloodyDivorceInitHit);
-INCLUDE_ASM(efcBloodyDivorceHitMain);
+
+s32 efcBloodyDivorceHitMain(efcSys_t *sys)
+{
+    enum { ELEM_SIZE = 24 };
+    efcBloodyDivorcePools_t *pools;
+    s32 *frames;
+
+    efcBloodyDivorceSysCopy = sys;
+    efcBloodyDivorceSlotCopy = sys->slotCur;
+    efcBloodyDivorceSlot = sys->slotCur;
+    efcBloodyDivorceSys = sys;
+    if (efcBloodyDivorceSlot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcBloodyDivorceSlot->pool;
+        efcBloodyDivorceHitPool = pools;
+        utlPoolInit(&pools->sprite, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcBloodyDivorceInitSprite, (s32 (*)(void *))efcBloodyDivorceUpdateSprite);
+        utlPoolAlloc(&efcBloodyDivorceHitPool->sprite);
+        utlPoolInit(&efcBloodyDivorceHitPool->hit2, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcBloodyDivorceInitHit2, (s32 (*)(void *))efcBloodyDivorceUpdateHit2);
+        utlPoolInit(&efcBloodyDivorceHitPool->hit, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcBloodyDivorceInitHit, (s32 (*)(void *))efcBloodyDivorceUpdateHit);
+        efcBloodyDivorceSys->playSe(NULL);
+    }
+
+    pools = efcBloodyDivorceSlot->pool;
+    efcBloodyDivorceHitPool = pools;
+    frames = efcBloodyDivorceHitTable;
+    if (efcBloodyDivorceSlot->frame == frames[1]) {
+        utlPoolAlloc(&pools->hit2);
+        if (efcBloodyDivorceSlot->frame == frames[1]) {
+            utlPoolAlloc(&efcBloodyDivorceHitPool->hit);
+        }
+    }
+    utlPoolUpdate(&efcBloodyDivorceHitPool->sprite);
+    utlPoolUpdate(&efcBloodyDivorceHitPool->hit2);
+    utlPoolUpdate(&efcBloodyDivorceHitPool->hit);
+    return utlPoolCount(&efcBloodyDivorceHitPool->sprite) ||
+           utlPoolCount(&efcBloodyDivorceHitPool->hit2) ||
+           utlPoolCount(&efcBloodyDivorceHitPool->hit);
+}
+
 INCLUDE_ASM(efcBloodyDivorceUpdateHit);
 INCLUDE_ASM(efcYellInitHit);
 INCLUDE_ASM(efcSkillYell);

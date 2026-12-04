@@ -41,7 +41,17 @@ s32 efcSkillHolyGrail(efcSys_t *);
 extern efcVrilBlitz_t *efcVrilBlitzWork;
 extern u16 efcVrilBlitzTable[16];
 extern efcHolyArkWork_t *efcHolyArkWork;
-extern utlPool_t *efcBloodyDivorceHitPool;
+/* Each of the three pools holds one 24-byte effect element. */
+typedef struct efcBloodyDivorcePools_tag {
+    utlPool_t sprite;
+    u8 spriteElemTail[16];
+    utlPool_t hit2;
+    u8 hit2ElemTail[16];
+    utlPool_t hit;
+    u8 hitElemTail[16];
+} efcBloodyDivorcePools_t;
+
+extern efcBloodyDivorcePools_t *efcBloodyDivorceHitPool;
 extern u32 *efcBloodyDivorceBuf;
 extern efcSlot_t *efcBloodyDivorceSlot;
 extern efcSys_t *efcBloodyDivorceSys;
@@ -72,7 +82,7 @@ extern efcSys_t *efcHolyGrailSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcBloodyDivorceTable[4];
 extern s32 efcYellUpdateHitTable[6];
-extern u8 efcBloodyDivorceHitTable[12];
+extern s32 efcBloodyDivorceHitTable[3];
 extern s16 efcYellTable[4];
 extern u8 efcSkillVrilBlitzTable[8];
 extern u8 efcVrilBlitzHitTable[12];
