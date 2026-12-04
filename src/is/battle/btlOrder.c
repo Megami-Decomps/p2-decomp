@@ -1227,7 +1227,60 @@ INCLUDE_ASM(btlResultFree);
 INCLUDE_ASM(btlResultExpWinUpdateWait);
 INCLUDE_ASM(btlResultExpWinUpdateClose);
 INCLUDE_ASM(btlResultCalcExpBar);
+
+#ifdef NON_MATCHING
+/* loop scheduling, saved registers and constant materialization (97 words differ) */
+void btlResultSetupExpBars(void)
+{
+    btlResultWork_t *work = btlResultWork;
+    s32 i = 0;
+
+    if (__builtin_expect(work->rowCount > 0, 0)) {
+        s32 width = 399;
+        do {
+            btlPartyRec_t *member = work->members[i];
+            btlResultRow_t *row = &work->row[i];
+            sysGameRec_t *record = fldLocation.btlMemberRecTable;
+            s32 slot = btlFindMemberSlot(member->id);
+            s32 sum, gain, step, level;
+
+            row->level = (s8)member->range;
+            record += slot;
+            work = btlResultWork;
+            row->expLeft = record->expNext << 8;
+            row->shown = record->exp << 8;
+            if (frmUnitWork->unit[(u8)work->memberBattleIndex[i]].unitsFlags & 0x20) {
+                row->state = -1;
+            } else {
+                row->state = 0;
+            }
+            sum = record->exp + work->totalExp;
+            row->scale = 0;
+            row->next = sum < 99999999 ? sum : 99999999;
+            gain = (u32)work->totalExp << 8;
+            step = 256;
+            if (gain >= 60 * 256) {
+                step = gain / 60;
+            }
+            level = row->level;
+            row->step = step;
+            if (level < 99) {
+                const u32 *table = btlLevelExpTable + level;
+                s32 span = table[1] - table[0];
+                s32 left = row->expLeft;
+                if (left > 0) {
+                    s32 filled = (s32)((u32)(left >> 8) * width) / span;
+                    row->barWidth = (u32)width - filled;
+                    continue;
+                }
+            }
+            row->barWidth = width;
+        } while (++i < work->rowCount);
+    }
+}
+#else
 INCLUDE_ASM(btlResultSetupExpBars);
+#endif
 
 #ifdef NON_MATCHING
 /* Loop rotation and branch layout differ (119 positional words) */
