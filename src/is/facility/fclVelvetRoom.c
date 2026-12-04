@@ -20,6 +20,8 @@
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcField01.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
@@ -29,6 +31,7 @@
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "font/fontStrWidth.h"
@@ -40,7 +43,6 @@
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -1475,7 +1477,51 @@ void fclSummonStateInitNopId9(void)
 {
 }
 
-INCLUDE_ASM(fclSummonItemStepUpdate);
+void fclSummonItemStepUpdate(void)
+{
+    s32 leftMoving, rightMoving;
+
+    shopUpdatePictureMove();
+    leftMoving = menuMoveUpdate(5, &fclSummonLeftMove);
+    rightMoving = menuMoveUpdate(5, &fclSummonRightMove);
+    if (leftMoving + rightMoving == 0) {
+        s32 step = fclSummonItemStep;
+        if (step >= 0) {
+            switch (step) {
+            case 0:
+            case 1:
+                fclSummonNextState = 4;
+                break;
+            case 2:
+                menuMoveStart(&fclSummonStatusMove, -352, 26, 4, 26, 1, 0, 4);
+                menuMoveStart(&fclSummonParamMove, -352, 124, 4, 124, 1, 0, 4);
+                menuMoveStart(&fclSummonHelpMove, 4, 272, 4, 213, 1, 0, 4);
+                menuMoveStart(&fclSummonSkillMove, 480, 168, 306, 168, 1, 0, 4);
+                fclSummonPreviewRank[0] = 15;
+                menuGaugeAnimReset();
+                fclSummonNextState = 6;
+                fclSummonItemStepUpdateUnread[0] = 0;
+                fclSummonSkillHelpOpen = 0;
+                stsResetSkillCursor();
+                shopPictureMoveStart(1);
+                fclSummonModelWait = 0;
+                break;
+            }
+        } else {
+            fclSummonPanelsWork_t *panels;
+            if (fclSummonArcana.item != 0)
+                fclSummonArcana.item = 0;
+            panels = &fclSummonSetPanelsFlagB;
+            panels->personaBlink.anim = 0;
+            fclSummonNextState = 2;
+            fclSummonItemStep = 0;
+            menuMoveStart(&fclSummonTitleMove, -391, 26, 4, 26, 1, 0, 4);
+            menuSetFacilityPartyStatusMode(1);
+            fclSummonItemStepUpdateUnread[0] = 0;
+            shopUpdatePicture(fclSummonPersonaList[panels->personaTop + panels->personaCursor], 0, 0);
+        }
+    }
+}
 
 void fclSummonItemPickInit(void)
 {
