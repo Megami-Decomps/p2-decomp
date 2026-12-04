@@ -2819,7 +2819,7 @@ void drawGetPicturePixelsNop(void)
 }
 
 #ifdef NON_MATCHING
-/* 14 of 66 words differ: retail pool + count*172 is mtlo/madd, our gcc synthesizes shifts (same as mapMakeRotMatrix *-360); rest of shape matches */
+/* 12 real aligned diffs: layer-head and tail address scheduling */
 drawCmd_t *drawCmdAlloc(u32 layer)
 {
     drawCmd_t *cmd;
@@ -2831,10 +2831,10 @@ drawCmd_t *drawCmdAlloc(u32 layer)
     cmd = &drawCmdPool[drawCmdCount];
     memset(cmd, 0, sizeof(drawCmd_t));
     drawCmdCount++;
-    if (drawCmdLayerHead[layer] == NULL)
-        drawCmdLayerHead[layer] = cmd;
-    else
+    if (drawCmdLayerHead[layer] != NULL)
         drawCmdLayerTail[layer]->next = cmd;
+    else
+        drawCmdLayerHead[layer] = cmd;
     drawCmdLayerTail[layer] = cmd;
     cmd->vertex_count = 4;
     cmd->blend_src = 2;
