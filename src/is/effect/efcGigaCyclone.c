@@ -3,13 +3,23 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcGigaCyclone.h"
 #include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
+#include "field/fldQuest.h"
+#include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
+#include "section/bss_0001.h"
+#include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcThunderCrushInitModel);
@@ -265,7 +275,59 @@ s32 efcHellishDesertInitHit(efcHellishDesertHit_t *a1)
   return 0;
 }
 
+#ifdef NON_MATCHING
+/* 23 aligned diffs: record-index shift scheduling and coordinate projection register allocation */
+s32 efcHellishDesertInitTarget(efcHellishDesertTarget_t *target)
+{
+    efcSlot_t *slot = efcHellishDesertSlot;
+    efcRec44_t (*records)[3][16] = &efcHellishDesertSys->rec;
+    s32 offset = slot->index * sizeof((*records)[0][0]) + slot->group * sizeof((*records)[0]);
+    const efcRec44_t *rec = (const efcRec44_t *)((const u8 *)records + offset);
+    s32 mode;
+    s32 result = -1;
+
+    target->slot = slot;
+    if (rec->unit != -1) {
+        mode = rec->mode;
+        if (mode != 0 && mode != 127) {
+            const MATRIX *center = &efcHellishDesertWork;
+            s32 dz = rec->serialB - center->t[2];
+            s32 dx = rec->obj - center->t[0];
+            s32 dy = rec->countB - center->t[1];
+            frmUnit_t *unit;
+            frmSprObj_t *main;
+            frmSprObj_t *sub;
+            sprObj_t *sprites;
+            s16 index;
+
+            target->dx = 0;
+            target->dy = 64;
+            target->dz = SquareRoot0((dx * dx + dz * dz) + dy * dy);
+            target->posX = 0;
+            target->posY = ratan2(dx, dz);
+            target->posZ = 0;
+            result = 0;
+            slot = target->slot;
+            offset = slot->index * sizeof((*records)[0][0]) + slot->group * sizeof((*records)[0]);
+            rec = (const efcRec44_t *)((const u8 *)efcHellishDesertSys + offset + __builtin_offsetof(efcSys_t, rec));
+            unit = &frmUnitWork->unit[(u8)rec->unit];
+            main = unit->sprObj[0].sprObj;
+            sub = unit->sprObj[0].subSprObj;
+            sprites = fldCharaSprPool->obj;
+            index = main->index;
+            sprites[index].flags = (sprites[index].flags & ~0x300) | 0x180;
+            if (sub != (frmSprObj_t *)-1) {
+                index = sub->index;
+                sprites[index].flags = (sprites[index].flags & ~0x300) | 0x180;
+            }
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(efcHellishDesertInitTarget);
+#endif
+
 INCLUDE_ASM(efcHellishDesertUpdateTarget);
 INCLUDE_ASM(efcHellishDesertHitMain);
 INCLUDE_ASM(efcHellishDesertUpdateHit);

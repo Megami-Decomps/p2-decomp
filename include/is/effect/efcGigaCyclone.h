@@ -90,7 +90,7 @@ extern efcSys_t *efcGigaCycloneSys;
 extern efcSlot_t *efcGigaCycloneSlotCopy;
 extern efcSys_t *efcGigaCycloneSysCopy;
 extern utlPool_t *efcHellishDesertHitPool;
-extern s32 efcHellishDesertWork;
+extern MATRIX efcHellishDesertWork;
 extern utlPool_t *efcHellishDesertPools;
 extern efcSlot_t *efcHellishDesertSlot;
 extern efcSys_t *efcHellishDesertSys;
