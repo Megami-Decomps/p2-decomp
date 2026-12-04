@@ -314,7 +314,15 @@ extern s16 btlActSkillId;
 extern u8 btlInfoBarBuf[48];
 extern btlBgWork_t *btlBgWork;
 extern fclSummonEffectMdlTable_t btlBgEffectTable;
-extern s8 *btlStartActionPtrC;
+typedef struct btlStartActionLists_tag {
+    s8 *members;
+    union {
+        s8 *targets;
+        btlCmd_t *cmd;
+    };
+} btlStartActionLists_t;
+
+extern btlStartActionLists_t btlStartActionPtrC;
 extern btlCmd_t *btlCmd;
 extern btlStartActionPtrD_t *btlStartActionPtrD;
 extern s32 (*btlActSkillFunc)(u32, u32, u32);

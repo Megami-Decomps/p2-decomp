@@ -36957,10 +36957,16 @@ typedef struct btlBgLoadEntryWorkB_tag {
 } btlBgLoadEntryWorkB_t;  /* 0x10 */
 
 typedef struct btlGetActDamageKindWork_tag {
-    u8 pad_0[0x1];
+    union {
+        u8 pad_0[0x1];
+        u8 id;
+    };
     u8 value;  /* 3 */
-    u8 pad_2[0x2];
-} btlGetActDamageKindWork_t;  /* 0x4, merged 2 */
+    union {
+        u8 pad_2[0x1];
+        u8 param;
+    };
+} btlGetActDamageKindWork_t;  /* 0x3 */
 
 typedef struct efcSwiftStrikeModel_tag {
     utlPoolElem_t hdr;

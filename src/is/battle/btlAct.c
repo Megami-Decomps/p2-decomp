@@ -31,10 +31,11 @@
 #include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
-#include "quest/qstDraw.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
@@ -3785,7 +3786,7 @@ s32 btlActCalcSkillDamage(s32 scale, u8 *skill, s8 attacker, s8 target)
     s32 totalEn = 0;
     s32 count = 0;
     s32 resist = btlGetResistLevel(2, attacker, target, skill[0]);
-    s8 *members = btlStartActionPtrC;
+    s8 *members = btlStartActionPtrC.members;
     s32 member = *members & 0xFF;
     s8 *scan = members;
     s16 type;
@@ -3925,5 +3926,80 @@ INCLUDE_ASM(btlActStart_ExplosiveGetaway);
 INCLUDE_ASM(btlActStart_HolyLance);
 INCLUDE_ASM(btlActStart_SealsRaid);
 INCLUDE_ASM(btlActHitRandomTargets);
+
+#ifdef NON_MATCHING
+/* Saved-register assignment (12 of 129 words differ) */
+s32 btlActStart_DeathSpirit(u8 *skill, u8 index)
+{
+    btlGetActDamageKindWork_t effects[4];
+    frmCmdArgs_t args;
+    u8 units[32];
+    s32 attacker = (s8)index;
+    u8 param = skill[2];
+    u8 *unit = units;
+    s32 count;
+    s8 *targets;
+    s8 *scan;
+
+    effects[0].id = 6;
+    effects[0].value = 1;
+    effects[0].param = param;
+    effects[1].id = 7;
+    effects[1].value = 1;
+    effects[1].param = param;
+    effects[2].id = 8;
+    effects[2].value = 1;
+    effects[2].param = param;
+    effects[3].id = 9;
+    effects[3].value = 1;
+    effects[3].param = param;
+    args.unit = *btlStartActionPtrC.members;
+    args.flag = 2;
+    args.skillTargetSide = -1;
+    args.list = unit;
+    count = frmGetLivingUnitList(&args);
+    if (count > 0) {
+        u8 *end = unit + count;
+        do {
+            frmUnit_t *pool = frmUnitWork->unit;
+            frmUnit_t *candidate = &pool[*unit];
+            frmUnit_t *member = &pool[(u8)*btlStartActionPtrC.members];
+            s8 target;
+
+            if ((candidate->unitsFlags & 0x1E) != (member->unitsFlags & 0x1E)) {
+                continue;
+            }
+            if (btlGetUnitStatus(candidate->index)->modeD != 1) {
+                continue;
+            }
+            target = *unit;
+            btlAddActResult(2, skill, target, target, 0x8E, 0x802);
+        } while (end != ++unit);
+    }
+
+    targets = btlStartActionPtrC.targets;
+    scan = targets;
+    if (*scan != -1) {
+        s32 n = 0;
+        do {
+            n++;
+        } while (*++scan != -1);
+        if (n > 0) {
+            s32 i = 0;
+            do {
+                btlGetActDamageKindWork_t *effect = &effects[sysRand() & 3];
+                s8 target = *targets;
+                s32 kind = btlGetActDamageKind(effect);
+
+                btlCalcSkillAttack(kind, (u8 *)effect, attacker, target);
+                targets++;
+            } while (n != ++i);
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(btlActStart_DeathSpirit);
+#endif
+
 INCLUDE_ASM(btlActStart_Ragnarok);
