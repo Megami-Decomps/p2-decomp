@@ -25,7 +25,7 @@ extern efcSys_t *efcRSysCopy_405;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcRTable_405[4];
-extern s32 efcRPools_404;
+extern void *efcRPools_404;
 extern u8 efcRTargetState_405[4];
 extern u16 efcRTargetPos_405[4];
 
