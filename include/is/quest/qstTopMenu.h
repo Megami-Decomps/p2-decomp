@@ -19,7 +19,7 @@ s32 qstTopMenuMoveUpdate(void);
 void qstTopMenuStateTableProcId3(void);
 s32 qstSaveQuestFile(void);
 s32 qstTopMenuScreenInit(void);
-s32 qstTopMenuUpdate(void);
+void qstTopMenuUpdate(void);
 s32 qstTopMenuDraw(void);
 s32 qstTopMenuSubInit(void);
 utlState_t *qstTopMenuRunSubState(void);
