@@ -560,7 +560,79 @@ s32 fontDrawEventStr(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u1
 INCLUDE_ASM(fontDrawEventStr);
 #endif
 
+#ifdef NON_MATCHING
+static inline s32 shopFeeMeasure(const u16 *text, u32 stop, s32 count)
+{
+    s32 width = 0;
+    s32 i = 0;
+    u16 glyph;
+
+    if (count > 0) {
+        glyph = *text;
+        if (glyph != stop) {
+            do {
+                if (glyph & 0x1000)
+                    goto advance;
+                width += 14;
+            advance:
+                if (++i == count)
+                    break;
+                glyph = *++text;
+            } while (stop != glyph);
+        }
+    }
+    return width;
+}
+
+/* Loop layout, register allocation and sprite argument scheduling (124 positional words; 120 vs 126 words) */
+s32 shopFeeDrawDraw(u16 *text, s32 center, s32 y, s32 unused, s32 lineHeight, s32 clut, u32 color, u16 stop, s32 count)
+{
+    drawCmdCreateSpriteRecWork_t work;
+    s32 width = shopFeeMeasure(text, stop, count);
+    s32 left = center - width / 2;
+    s32 x = left;
+    s32 i = 0;
+    u16 glyph, code;
+    u32 end = (u16)stop;
+    s16 signedCode;
+
+    if (count <= 0)
+        return width;
+    glyph = *text;
+    if (glyph == end)
+        return width;
+    do {
+        if (glyph & 0x1000) {
+            if (glyph == 0x1101) {
+                x = left;
+                y += lineHeight;
+            }
+        } else {
+            code = saveCodeMapTable[glyph];
+            if (code != 0x8140) {
+                signedCode = code;
+                if (glyph != 0) {
+                    work.picture = signedCode / 256 + 13;
+                    work.clut = clut;
+                    work.u = (f32)((code & 0xF) * 16 + 1);
+                    work.v = (f32)(code & 0xF0);
+                    work.w = lit_F14_08c115b8;
+                    work.h = lit_F16_08c115bc;
+                    drawCmdCreateSpriteRec(&work, color, (f32)x, (f32)y);
+                }
+            }
+            x += 14;
+        }
+        if (++i == count)
+            break;
+        glyph = *++text;
+    } while (end != glyph);
+    return width;
+}
+#else
 INCLUDE_ASM(shopFeeDrawDraw);
+#endif
+
 INCLUDE_ASM(fontDrawIconStr);
 INCLUDE_ASM(fontDrawIconStrCenter);
 INCLUDE_ASM(fontDrawStrSpaced);

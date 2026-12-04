@@ -12,7 +12,7 @@ void fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7,
 s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9);
 s32 fontDrawEventStr(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u16 a8, s32 a9);
-void shopFeeDrawDraw(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u16 a8, s32 a9);
+s32 shopFeeDrawDraw(u16 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, u16 a8, s32 a9);
 s32 fontDrawIconStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, s32 a7, s16 a8, s32 a9, s16 a10, s16 a11);
 void fontDrawIconStrCenter(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, s32 a7, s16 a8, s32 a9, s16 a10, s16 a11);
 void fontDrawStrSpaced(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9, s32 a10, s16 a11, s16 a12);
@@ -281,6 +281,8 @@ extern btlCmdMenuFormationLabels_t btlCmdMenuFormationTexts;
 extern btlCmdMenuFormationLabels_t btlCmdMenuFormationDrawValueB;
 extern s32 btlMesFadeTable[3];
 extern s32 btlInfoBarDrawValueB[3];
+extern f32 lit_F14_08c115b8;
+extern f32 lit_F16_08c115bc;
 extern f32 D_08C115E0;
 extern u8 btlInfoBarMesPersonaSealed[28];
 extern u8 btlPartySelWinConfirmHelp[40];
