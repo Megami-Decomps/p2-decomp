@@ -1334,15 +1334,10 @@ s32 sysPadCheckHeld(s32 a1)
 INCLUDE_ASM(sysPadCheckHeld);
 #endif
 
-#ifdef NON_MATCHING
-/* 1 of 15 words differ: 1 reg-only: first and is v1,v1,a0 vs retail v1,a0,v1 (second and matches); operand swap, s32 mask, result-variable if form (9 off) tried */
 s32 sysPadCheckTrigger(u32 mask)
 {
-    return (mask & sysPadHeld) != 0 && (mask & sysPadHeldPrev) == 0;
+    return ((s32)mask & sysPadHeld) != 0 && (mask & sysPadHeldPrev) == 0;
 }
-#else
-INCLUDE_ASM(sysPadCheckTrigger);
-#endif
 
 #ifdef NON_MATCHING
 /* 21 of 17 words differ: 21 of 17 words: our loop addresses sysPadUpdateTriggerCountB with no lo part; asm loop compares addresses in registers */
