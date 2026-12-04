@@ -5,6 +5,7 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
@@ -33,6 +34,30 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline s32 saveUtf8CharSize(u8 lead)
+{
+    s32 size;
+
+    if (lead == 0) {
+        size = 0;
+    } else if ((s8)lead >= 0) {
+        size = 1;
+    } else {
+        s32 prefix = lead & 0xf0;
+        if (prefix == 0xc0)
+            size = 2;
+        else if (prefix != 0xd0)
+            size = 3;
+        else
+            size = 2;
+    }
+    return size;
+}
+static inline s32 savePackedUtf8(const u8 *row)
+{
+    return (row[0] << 16) | (row[1] << 8) | row[2];
+}
 
 static inline __attribute__((always_inline)) s32 saveInitSlotNames(void)
 {
@@ -2045,7 +2070,116 @@ INCLUDE_ASM(saveProcListSaveFail);
 INCLUDE_ASM(saveProcAutoSaveError);
 INCLUDE_ASM(saveProcExecAll);
 INCLUDE_ASM(saveInit);
+
+#ifdef NON_MATCHING
+/* register allocation, lookup loop scheduling and cold block layout (133 positional words differ) */
+s32 saveConvUtf8ToStr(saveConvUtf8ToStrWork_t *src, u16 *dst, s32 max)
+{
+    const u8 *text = (const u8 *)src;
+    s32 n = 0;
+    u8 lead;
+    s32 size;
+    s16 glyph;
+    s32 code;
+    s32 found;
+    s16 index;
+    const u8 *row;
+
+    if (max <= 0)
+        return max;
+nextChar:
+    lead = *text;
+    if (lead == 0) {
+        size = 0;
+    } else if ((s8)lead >= 0) {
+        size = 1;
+    } else {
+        goto multibyteSize;
+    }
+chooseSize:
+    if (__builtin_expect(size == 1, 0))
+        goto ascii;
+    glyph = -1;
+    if (__builtin_expect(size == 0, 0))
+        goto writeGlyph;
+
+    code = (lead << 16) | (text[1] << 8);
+    if (size == 3)
+        goto threeBytes;
+
+    row = (const u8 *)saveUtf8Table;
+    index = 0;
+    for (;;) {
+        if (code == savePackedUtf8(row))
+            goto foundGlyph;
+        if (++index == 0x1f20)
+            goto missingGlyph;
+        row += 3;
+    }
+foundGlyph:
+    found = 1;
+finishLookup:
+    if (code == 0xc2a5)
+        glyph = 0x6600;
+    else if (code == 0xe280be)
+        glyph = 0x6600;
+    else if (__builtin_expect(found, 0))
+        glyph = ((u16)index >> 8) | ((u8)index << 8);
+    else
+        glyph = 0x6600;
+writeGlyph:
+    {
+        u32 output = (u16)glyph;
+        *dst = output;
+        if (output == 0xffff)
+            return n;
+    }
+advance:
+    n++;
+    text += saveUtf8CharSize(*text);
+    dst++;
+    if (max != n)
+        goto nextChar;
+    return max;
+ascii:
+    {
+        s16 asciiGlyph = saveAsciiTable[lead - ' '];
+        *dst = asciiGlyph;
+        if (asciiGlyph != -1)
+            goto advance;
+        return n;
+    }
+multibyteSize:
+    if ((lead & 0xf0) == 0xc0)
+        size = 2;
+    else if ((lead & 0xf0) != 0xd0)
+        size = 3;
+    else
+        size = 2;
+    goto chooseSize;
+threeBytes:
+    {
+        s32 last = text[2];
+        s32 fullCode;
+        index = 0;
+        row = (const u8 *)saveUtf8Table;
+        do {
+            fullCode = code | (u8)last;
+            if (savePackedUtf8(row) == fullCode) {
+                code = fullCode;
+                goto foundGlyph;
+            }
+            row += 3;
+        } while (++index != 0x1f20);
+        code = fullCode;
+    }
+missingGlyph:
+    found = 0;
+    goto finishLookup;
+}
+#else
 INCLUDE_ASM(saveConvUtf8ToStr);
+#endif
 
 #ifdef NON_MATCHING
 /* 87 of 84 words differ: nonmatch 87: correct C against saveProc_t slots; retail uses a separate lui/addiu per saveUtilitySavedataWork+0x9xx access (no shared base), so the header struct is a header gap (split globals); index and pointer loops both give a shared base */
