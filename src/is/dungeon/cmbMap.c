@@ -3184,8 +3184,6 @@ INCLUDE_ASM(cmbSetCharaEventScript);
 INCLUDE_DATA(cmbBankTex);
 INCLUDE_DATA(cmbEventStatus);
 
-#ifdef NON_MATCHING
-/* 17 of 121 words differ: retest */
 s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
@@ -3194,6 +3192,8 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     s32 slot;
     s32 page;
     s32 tex;
+    fldMapWork_t *work;
+    s32 offset;
 
     switch (index) {
     case 1:
@@ -3202,7 +3202,9 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         drawSetPictureClut(tex, sysConvertRgb555To8888(entry, 16, 16), 16, 16);
         break;
     case 2:
-        dst = fldGetMapWork()->bankEx[fldLocation.cmbBankLoadIndex[0]];
+        work = fldGetMapWork();
+        offset = fldLocation.cmbBankLoadIndex[0] * sizeof(work->bankEx[0]);
+        dst = (u8 *)work + offset + __builtin_offsetof(fldMapWork_t, bankEx);
         entry = fileBnpGetEntry(2);
         memcpy(dst, entry, fileBnpGetEntrySize(2));
         break;
@@ -3215,7 +3217,9 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         cmbBankTex = slot;
         break;
     case 3:
-        dst = fldGetMapWork()->banks[fldLocation.cmbBankLoadIndex[0]];
+        work = fldGetMapWork();
+        offset = fldLocation.cmbBankLoadIndex[0] * sizeof(work->banks[0]);
+        dst = (u8 *)work + offset + __builtin_offsetof(fldMapWork_t, banks);
         entry = fileBnpGetEntry(3);
         memcpy(dst, entry, fileBnpGetEntrySize(3));
         break;
@@ -3223,9 +3227,6 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadBankCb);
-#endif
 
 INCLUDE_DATA(lit_JtblLoadBankExCb_08c00c48);
 
