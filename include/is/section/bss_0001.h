@@ -734,7 +734,8 @@ extern u8 efcField47DrawValueF[8];
 extern s32 btlProjMode;
 extern s32 btlMemberListBuf[2];
 extern s32 btlCmdMenuFusionUpdateFlagB;
-extern u8 btlPersonaListWorkBuf[44];
+/* The layout-buffer symbol is an interior view beginning at +0x2c. */
+extern btlPersonaListWork_t btlPersonaListWorkBuf;
 extern s32 btlOptionWorkBuf[1];
 extern u8 btlFusionComboCount[4];
 extern u8 btlFusionCombos[120][6];

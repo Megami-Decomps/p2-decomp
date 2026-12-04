@@ -10,6 +10,6 @@ s32 btlSetupPersonaListSet(s32 a1);
 s32 btlSetupPersonaListProcB(void);
 void btlSetupPersonaList(char a1);
 s32 btlPersonaListOpen(void);
-extern s32 btlPersonaListInitLayoutValueB;
+extern char *btlPersonaListInitLayoutValueB;
 
 #endif

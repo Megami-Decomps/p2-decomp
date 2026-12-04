@@ -12333,21 +12333,46 @@ typedef struct btlFusionCondInitLayoutWorkC_tag {
     u8 pad_4c[0x8];
 } btlFusionCondInitLayoutWorkC_t;  /* 0x54, merged 4 */
 
+typedef struct btlInitCmdWindowWork_tag {
+    s32 value;  /* 2 */
+    u16 valueB;  /* 2 */
+    u16 valueC;  /* 2 */
+} btlInitCmdWindowWork_t;  /* 0x8 */
+
+typedef struct btlTextWorkUpdateWorkF_tag {
+    s32 flags;  /* 2 */
+    u8 updateFlags;  /* 30 */
+    u8 pad_5[0x1];
+    s8 index;  /* 4 */
+    u8 pad_7[0x1];
+    s32 value;  /* 4 */
+    s16 valueB;  /* 4 */
+    s16 valueC;  /* 4 */
+    u8 valueD;  /* 4 */
+    u8 pad_11[0x3];
+    u16 valueE;  /* 4 */
+    u8 pad_16[0x2];
+    cmbTextWork_t * ptr;  /* 26 */
+} btlTextWorkUpdateWorkF_t;  /* 0x1c */
+
 typedef struct btlPersonaListWork_tag {
     u8 pad_0[0x30];
     u8 unused[0xc];
-    s32 buf;  /* 2 */
-    u8 bufUnused[0x8];
+    btlInitCmdWindowWork_t buf;
+    u8 bufUnused[0x4];
     u8 flags;  /* 2 */
     u8 pad_49[0x5];
     u16 value;  /* 2 */
     u8 pad_50[0x4];
-    btlFusionCondInitLayoutWorkC_t valueB[10];
+    union {
+        btlFusionCondInitLayoutWorkC_t valueB[10];
+        btlTextWorkUpdateWorkF_t textCommands[30];
+    };
     btlPersonaListLayout_t valueC[5];
     u8 pad_400[0x8];
-    s32 bufB;  /* 2 */
-    u8 bufBUnused[0xa4];
-    s32 bufC;  /* 2 */
+    btlInitCmdWindowWork_t bufB;
+    u8 bufBUnused[0xa0];
+    u32 bufC;
 } btlPersonaListWork_t;  /* 0x4b4 */
 
 #ifdef P2_EP
@@ -24528,12 +24553,6 @@ typedef struct btlCloseTextWork_tag {
     btlCloseTextWorkH_t *ptr;  /* 6 */
 } btlCloseTextWork_t;  /* 0x4 */
 
-typedef struct btlInitCmdWindowWork_tag {
-    s32 value;  /* 2 */
-    u16 valueB;  /* 2 */
-    u16 valueC;  /* 2 */
-} btlInitCmdWindowWork_t;  /* 0x8 */
-
 typedef struct btlActCmdSkipFlashWork_tag {
     u8 pad_0[0x4];
     u8 value;  /* 4 */
@@ -28213,22 +28232,6 @@ typedef struct efcDarkDimensionSprite_tag {
     efcDarkDimensionDrawSpriteWorkC_t * ptrD;  /* 1 */
     struct btlDrawSprObjWorkE_tag * ptrE;  /* 1 */
 } efcDarkDimensionSprite_t;  /* 0x38 */
-
-typedef struct btlTextWorkUpdateWorkF_tag {
-    s32 flags;  /* 2 */
-    u8 updateFlags;  /* 30 */
-    u8 pad_5[0x1];
-    s8 index;  /* 4 */
-    u8 pad_7[0x1];
-    s32 value;  /* 4 */
-    s16 valueB;  /* 4 */
-    s16 valueC;  /* 4 */
-    u8 valueD;  /* 4 */
-    u8 pad_11[0x3];
-    u16 valueE;  /* 4 */
-    u8 pad_16[0x2];
-    cmbTextWork_t * ptr;  /* 26 */
-} btlTextWorkUpdateWorkF_t;  /* 0x1c */
 
 typedef struct btlTextWorkUpdateWork_tag {
     btlTextWorkUpdateWorkF_t * ptr;  /* 6 */
