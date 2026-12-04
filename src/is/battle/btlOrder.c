@@ -34,7 +34,27 @@
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline s32 btlResultUpdateExpBar(btlResultRow_t *row)
+{
+    s32 level = row->level;
+    if (level < 99) {
+        const u32 *threshold = &btlLevelExpTable[level];
+        s32 before = threshold[0];
+        s32 after = threshold[1];
+        s32 span = after - before;
+        s32 left = row->expLeft;
+        if (left > 0) {
+            row->barWidth = 399 - ((left >> 8) * 399) / span;
+            return 0;
+        }
+        return 1;
+    }
+    row->barWidth = 399;
+    return 0;
+}
 
 static inline sprAnimFrame_t *sprGetAnimFrames(sprObj_t *obj)
 {
@@ -1023,7 +1043,77 @@ INCLUDE_ASM(btlResultExpWinUpdateWait);
 INCLUDE_ASM(btlResultExpWinUpdateClose);
 INCLUDE_ASM(btlResultCalcExpBar);
 INCLUDE_ASM(btlResultSetupExpBars);
+
+#ifdef NON_MATCHING
+/* Loop rotation and branch layout differ (119 positional words) */
+s32 btlResultCountExp(void)
+{
+    s32 active = 0;
+    s32 played = 0;
+    s32 i = 0;
+    btlResultWork_t *work = btlResultWork;
+
+    if (work->rowCount <= 0)
+        return 0;
+    do {
+        btlResultRow_t *row = &work->row[i];
+        s32 shown, next;
+
+        if (row->state == -1)
+            continue;
+        active = 1;
+        if (row->state != 0)
+            continue;
+
+        shown = row->shown;
+        next = row->next;
+        if ((shown >> 8) < next) {
+            s32 left;
+            next <<= 8;
+            if (shown + row->step > next)
+                row->step = next - shown;
+            left = row->expLeft;
+            shown += row->step;
+            row->shown = shown;
+            left -= row->step;
+            row->expLeft = left;
+            if (left < 0) {
+                row->shown = left + shown;
+                row->expLeft = 0;
+            }
+        }
+        if (!sysPadCheckTrigger(0x2000) && !played) {
+            sndPlaySe(2, 14);
+            played = 1;
+        }
+        if (btlResultUpdateExpBar(row)) {
+            row->value = 120;
+            row->timer = 0;
+            row->barWidth = 399;
+            row->color = 0xFFFFFF;
+            row->state = 1;
+            continue;
+        }
+        if (__builtin_expect(row->level >= 99, 0)) {
+            row->state = -1;
+            row->expLeft = 0;
+            continue;
+        }
+        if ((row->shown >> 8) < row->next)
+            continue;
+        {
+            s32 target = row->next << 8;
+            row->shown = target;
+            row->expLeft = (btlLevelExpTable[row->level + 1] << 8) - target;
+            row->state = -1;
+        }
+    } while (work = btlResultWork, ++i < work->rowCount);
+    return active;
+}
+#else
 INCLUDE_ASM(btlResultCountExp);
+#endif
+
 INCLUDE_ASM(btlResultUpdateLevelUp);
 INCLUDE_ASM(btlResultExpWinUpdateCount);
 INCLUDE_ASM(btlResultExpWinUpdateOpen);
