@@ -2,14 +2,21 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
@@ -17,7 +24,6 @@
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -36,10 +42,8 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
@@ -471,14 +475,64 @@ INCLUDE_DATA(evtPartyPanelDelay);
 INCLUDE_DATA(evtScriptProc);
 INCLUDE_DATA(dbgEventSelectRun);
 INCLUDE_DATA(dbgEventSelectInitUnread);
-INCLUDE_DATA(lit_F16_08c12894);
-INCLUDE_DATA(lit_F126_08c12898);
-INCLUDE_DATA(lit_F136_08c1289c);
-INCLUDE_DATA(lit_F146_08c128a0);
-INCLUDE_DATA(lit_SEVENTSELECTPUSHUPDOWNKEY_08c16748);
-INCLUDE_DATA(lit_SEVENTEXEPUSHOKEY_08c1676c);
 
-INCLUDE_ASM(dbgEventSelect);
+s32 dbgEventSelect(void)
+{
+    char text[256];
+    s32 result;
+    f32 x;
+
+    if (dbgEventSelectRun == 0) {
+        dbgEventSelectMax = 399;
+        j_memset(text, 0, 255);
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgEventSelectRun = 1;
+            result = 1;
+        } else if (sysPadCheckTrigger(1)) {
+            fldLocation.sysModeRequest = -1;
+            result = 0;
+        } else if (dbgCheckPadTrigger(0x10)) {
+            s16 id = --fldLocation.eflwEventId;
+            if (id < 0) {
+                fldLocation.eflwEventId = dbgEventSelectMax - 1;
+            }
+            result = 1;
+        } else if (dbgCheckPadTrigger(0x40)) {
+            s16 id = ++fldLocation.eflwEventId;
+            if (id >= dbgEventSelectMax) {
+                fldLocation.eflwEventId = 0;
+            }
+            result = 1;
+        } else if (dbgCheckPadTrigger(0x80)) {
+            s16 id = (fldLocation.eflwEventId -= 10);
+            if (id < 0) {
+                fldLocation.eflwEventId = dbgEventSelectMax - 1;
+            }
+            result = 1;
+        } else if (dbgCheckPadTrigger(0x20)) {
+            s16 id = (fldLocation.eflwEventId += 10);
+            if (id >= dbgEventSelectMax) {
+                fldLocation.eflwEventId = 0;
+            }
+            result = 1;
+        } else {
+            result = 1;
+        }
+        x = 16.0f;
+        dbgDrawStr(text, x, 126.0f);
+        dbgDrawStr(" EVENT SELECT : PUSH UP/DOWN KEY", x, 136.0f);
+        dbgDrawStr(" EVENT EXE    : PUSH O KEY", x, 146.0f);
+        return result;
+    }
+
+    evtWorkInit();
+    do {
+    } while (evtMain());
+    fldLocation.cmpSystemWin = 0;
+    evtWorkFree();
+    dbgEventSelectRun = 0;
+    return !~fldLocation.sysModeRequest;
+}
 
 #ifdef NON_MATCHING
 /* 144 of 152 words differ: retest */
@@ -1361,6 +1415,7 @@ INCLUDE_DATA(evtMesWinBuf);
 INCLUDE_DATA(D_08CEDEAE);
 INCLUDE_DATA(evtMesWinTable);
 INCLUDE_DATA(evtMesWinIdList);
+ALIGN_DATA_STR4();
 INCLUDE_DATA(lit_SErrorFont0xXN_08c16788);
 
 #ifdef NON_MATCHING
