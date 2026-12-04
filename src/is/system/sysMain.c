@@ -2357,8 +2357,6 @@ INCLUDE_DATA(lit_SPSPCHECK_08c14138);
 
 INCLUDE_ASM(packCheckSignature);
 
-#ifdef NON_MATCHING
-/* 2 of 37 words differ: only diff: string literal disc0: in .rodata.str1.4 vs retail lit_SDisc0_08c14130 (data unit); func_08809A50 is an internal label */
 void fileWaitUmdReady(void)
 {
     if (sceUmdCheckMedium() != 1 || (sceUmdGetDriveStat() & 0x20) == 0) {
@@ -2367,15 +2365,12 @@ void fileWaitUmdReady(void)
             if (!sceUmdWaitDriveStatCB(32, 200000)) {
                 break;
             }
-            while (sceUmdActivate(1, "disc0:") < 0) {
+            while (sceUmdActivate(1, lit_SDisc0_08c14130) < 0) {
                 sceKernelDelayThreadCB(200000);
             }
         }
     }
 }
-#else
-INCLUDE_ASM(fileWaitUmdReady);
-#endif
 
 INCLUDE_DATA(fileCurrentFd);
 INCLUDE_DATA(filePowerCallbackSlot);

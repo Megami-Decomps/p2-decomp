@@ -292,6 +292,7 @@ s32 sndStreamStop(s32 ch);
 s32 sndStreamRequest(s32 track, s32 ch, s32 volume);
 s32 sndStreamRequestWait(s32 track, s32 ch, s32 volume);
 s32 sndStreamOpen(const char *path, SceOff offset, void *data, SceSize dataSize, u8 *secondBuffer, SceSize secondBufferSize, s32 streamNo, sndAtrac_t *work);
+extern const char lit_SDisc0_08c14130[];
 extern const char lit_SStatusflag_08c14164[];
 void sndStreamPlay(s32 index, s32 channel);
 void sndStreamUpdate(void);
