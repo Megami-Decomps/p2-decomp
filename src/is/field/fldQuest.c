@@ -900,6 +900,80 @@ INCLUDE_ASM(fldSetupQuestPack);
 
 INCLUDE_ASM(sysReturnToField);
 INCLUDE_ASM(fldSetReturnLocation);
+
+#ifdef NON_MATCHING
+static inline void fldQuestPlacePlayer(fldQuestDataBuf_t *work, s32 mapFloor)
+{
+    s32 dir = work->returnChunk;
+    s32 x = work->returnX;
+    s32 y = work->unk3C;
+
+    fldLocation.map = (u16)mapFloor >> 8;
+    fldLocation.floor = mapFloor;
+    fldLocation.x = x;
+    fldLocation.y = y;
+    fldLocation.dir = dir;
+    fldLocation.sysModeRequest = 0;
+}
+
+/* Work-base allocation and return-location branches schedule differently (51 aligned diffs). */
+void fldStartQuest(s32 index)
+{
+    u8 *dest = fldDataBuf.unk18;
+    fldQuestFileIndex_t *file;
+    s32 mapFloor;
+    u16 chunk;
+    s32 x;
+    s32 y;
+
+    fldDataBuf.scriptQuestIndex = index;
+    file = fldDataBuf.questFileIndex;
+    if (index < 64) {
+        s32 offset = file->offsets[index];
+        if (offset != 0 && offset != 0x33333333) {
+            const u8 *source = (const u8 *)file + offset;
+            u8 byte = source[0];
+            u32 size = (u32)byte | ((u32)source[1] << 8) |
+                       ((u32)source[2] << 16) | ((u32)source[3] << 24);
+            s32 count = (s32)(size + 4);
+            s32 i;
+
+            for (i = 0; i < count; i++)
+                *dest++ = *source++;
+        }
+    }
+
+    fldParseQuestChunks();
+    mapFloor = fldDataBuf.parsedMapFloor;
+    chunk = fldDataBuf.parsedReturnChunk;
+    x = fldDataBuf.parsedReturnX;
+    y = fldDataBuf.parsedReturnY;
+    fldDataBuf.returnChunk = chunk;
+    fldDataBuf.mapFloor = mapFloor;
+    fldDataBuf.unk3C = y;
+    fldDataBuf.returnX = x;
+    if ((u16)mapFloor == 0) {
+        if (x != 0 || y != 0)
+            goto startScript;
+    } else if ((s16)mapFloor > 0) {
+        goto startScript;
+    }
+
+    fldLocation.fldQuestLoaded = 1;
+    fldSetupQuestPack();
+    if (fldDataBuf.mapFloor != 0)
+        fldDataBuf.mapFloor -= (s16)0x8000;
+    fldQuestPlacePlayer(&fldDataBuf, fldDataBuf.mapFloor);
+    return;
+
+startScript:
+    fldSetupQuestPack();
+    fldLocation.evtMesArg = 1;
+    fldLocation.sysModeRequest = 1;
+}
+#else
 INCLUDE_ASM(fldStartQuest);
+#endif
+
 INCLUDE_ASM(fldInitQuest);
 INCLUDE_ASM(fldReloadQuest);

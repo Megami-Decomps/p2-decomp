@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void fldParseQuestChunks(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+void fldParseQuestChunks(void);
 s32 fldRestoreReturnLocation(void);
 void mapRequestReload();
 s32 fldSetupQuestPackUpdate(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
@@ -27,7 +27,7 @@ void fldLoadQuest(s32);
 void fldSetupQuestPack(void);
 void sysReturnToField(void);
 void fldSetReturnLocation(s16 id, s16 arg);
-s16 *fldStartQuest(s32 a1);
+void fldStartQuest(s32 index);
 void fldInitQuest(void);
 void fldReloadQuest(s32 a1, s32 a2);
 extern btlEcmWorkScrBuf_t *utlZallocWork;
@@ -98,7 +98,7 @@ typedef struct fldQuestDataBuf_tag {
     fldQuestFileCmd_t *commands;
     u8 *data;
     s16 *text;
-    s32 unk18;
+    u8 *unk18;  /* Encoded quest chunk buffer. */
     s32 packLoaded;
     u8 pad_20[8];
     s32 firstCommand;
@@ -108,7 +108,12 @@ typedef struct fldQuestDataBuf_tag {
     u16 returnChunk;
     s32 returnX;
     s32 unk3C;
-    u8 pad_40[0x238];
+    u8 pad_40[0x208];
+    s32 parsedReturnX;
+    s32 parsedReturnY;
+    u16 parsedMapFloor;
+    u16 parsedReturnChunk;
+    u8 pad_254[0x24];
     s32 objectCount;
     fldQuestObjRec_t objects[32];
     s32 chunkCount;
