@@ -3116,6 +3116,17 @@ typedef struct btlWork_tag {  /* EP ptr 8edf550, alloc [536] */
 #endif
 
 #ifndef P2_EP
+typedef struct btlFusionHelpMove_tag {
+    s32 x;
+    s32 y;
+    s32 state;
+    s32 dstX;
+    s32 dstY;
+    s32 delay;
+    s32 stepX;
+    s32 stepY;
+} btlFusionHelpMove_t;
+
 typedef struct btlFusionCondWork_tag {  /* IS ptr 8e66c94, alloc [208] */
     s32 fusionCondSpellsIndex;  /* 24 */
     s32 scrollX;  /* 6 */
@@ -3154,16 +3165,21 @@ typedef struct btlFusionCondWork_tag {  /* IS ptr 8e66c94, alloc [208] */
     s32 condDelay;  /* 2 */
     s32 cmdMenuFusionValueC;  /* 1 */
     s32 cmdMenuFusionValueD;  /* 2 */
-    u8 pad_7c[0x2];
-    s16 helpX;  /* 7 */
-    u8 pad_80[0x2];
-    s16 helpY;  /* 6 */
-    s32 helpState;  /* 2 */
-    s32 helpDstX;  /* 2 */
-    s32 helpDstY;  /* 1 */
-    s32 helpDelay;  /* 2 */
-    s32 helpStepX;  /* 1 */
-    s32 helpStepY;  /* 3 */
+    union {
+        btlFusionHelpMove_t helpMove;
+        struct {
+            u8 pad_7c[0x2];
+            s16 helpX;  /* 7 */
+            u8 pad_80[0x2];
+            s16 helpY;  /* 6 */
+            s32 helpState;  /* 2 */
+            s32 helpDstX;  /* 2 */
+            s32 helpDstY;  /* 1 */
+            s32 helpDelay;  /* 2 */
+            s32 helpStepX;  /* 1 */
+            s32 helpStepY;  /* 3 */
+        };
+    };
     s32 count;  /* 7 */
     u8 countUnused[0x18];
     s32 valueBH;  /* 3 */

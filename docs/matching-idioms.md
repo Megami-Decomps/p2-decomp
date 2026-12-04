@@ -624,3 +624,5 @@ the shape, and a function that shows it.
 | Unaligned vector reads and aligned word stores in a constant-size copy | Copy into the named word view of the aligned destination union rather than the vector or byte-color view. The latter emitted halfword or unaligned stores even though these views shared a word-aligned record address. | btlAddRayEffect |
 
 | Retained exhausted cursor as a second scan bound | End the first do-while with a separate element count, and keep its advanced pointer for the next scan’s bound. GCC reduced the first count to a pointer equality, but a source pointer equality substituted the constant end address into the second scan and kept an extra copy. | btlCmdMenuOpenTop |
+
+| Retained first zero store and owner reload after an inline clear | For a 32-byte movement record, pass the owner’s byte pointer plus the named member offset to memset, then reread the owner for the new position. The byte displacement kept the full clear; direct member addressing folded away the first zero and reload, and the word-address cast lost alignment and called memset. | btlFusionOrderStart |

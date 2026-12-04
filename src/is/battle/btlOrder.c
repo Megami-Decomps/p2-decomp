@@ -47,6 +47,88 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+#ifdef NON_MATCHING
+static inline s32 btlFusionOrderFindGroup(btlFusionWork_t *fusion, s32 unitId)
+{
+    s32 groupBase = (s32)fusion;
+    s32 group = 0;
+
+    do {
+        s32 count = *(s16 *)(groupBase + (s32)__builtin_offsetof(btlFusionWork_t, group) +
+                (s32)__builtin_offsetof(btlFusionGroup_t, count));
+        if (count > 0) {
+            if (*(u8 *)(groupBase + (s32)__builtin_offsetof(btlFusionWork_t, group) +
+                    (s32)__builtin_offsetof(btlFusionGroup_t, member)) == unitId) {
+                return group;
+            }
+            {
+                s32 groupOffset = group * sizeof(fusion->group[0]);
+                btlFusionGroup_t *selected = (btlFusionGroup_t *)((s32)fusion + groupOffset +
+                        (s32)__builtin_offsetof(btlFusionWork_t, group));
+                u8 *member = &selected->member[1];
+                s32 i = 0;
+                while (++i != count) {
+                    if (*member++ == unitId) {
+                        return group;
+                    }
+                }
+            }
+        }
+        groupBase += sizeof(fusion->group[0]);
+    } while (++group != 2);
+    return -1;
+}
+
+static inline void btlFusionOrderBuildGroups(btlFusionWork_t *fusion)
+{
+    frmUnitWork_t *work;
+    s32 orderCount = 1;
+    s32 count;
+
+    memset((void *)((s32)fusion + __builtin_offsetof(btlFusionWork_t, order)), 0,
+           sizeof(fusion->order));
+    work = frmUnitWork;
+    count = work->count;
+    if (count > 0) {
+        u32 orderAddress = (u32)btlCmdMenuWork.order;
+        s32 prev = -1;
+        s32 i = 0;
+        s32 orderIndex = 0;
+        s32 offset = 0;
+
+        do {
+            frmUnit_t *unit = (frmUnit_t *)((u8 *)work->unit + offset);
+            if ((unit->unitsFlags & 0x1F) == 3) {
+                u8 unitId = *(const u8 *)orderAddress;
+                s32 group = btlFusionOrderFindGroup(fusion, (u8)unitId);
+                s32 row;
+                btlOrderGroup_t *order;
+                s32 size;
+
+                if (group < 0 || group != prev) {
+                    orderIndex += i != 0;
+                }
+                row = (s32)fusion + (s32)(orderIndex * sizeof(fusion->order[0]));
+                order = (btlOrderGroup_t *)(row + (s32)__builtin_offsetof(btlFusionWork_t, order));
+                size = (u16)order->count;
+                prev = group;
+                order->unit[(s32)((u32)size << 16) >> 16] = unitId;
+                ++i;
+                offset += sizeof(frmUnit_t);
+                count = work->count;
+                order->count = size + 1;
+            } else {
+                ++i;
+                offset += sizeof(frmUnit_t);
+            }
+            ++orderAddress;
+        } while (i < count);
+        orderCount = orderIndex + 1;
+    }
+    fusion->orderCount = orderCount;
+}
+#endif
+
 static inline void btlOrderMenuInitMove(btlOrderMenuCurMove_t *move, s32 *state)
 {
     s32 x = -(432 << 16);
@@ -3452,7 +3534,34 @@ INCLUDE_ASM(btlOrderHelpDrawFusionCond);
 
 INCLUDE_ASM(btlFusionBuildOrder);
 INCLUDE_ASM(btlFusionBuildOrderProc);
+
+#ifdef NON_MATCHING
+/* Fusion table base materialization, group scan strength reduction, and register scheduling (46 aligned words differ) */
+void btlFusionOrderStart(void)
+{
+    btlFusionCondWork_t *work;
+    s32 helpY = 46 * 65536;
+    s32 helpTargetX = 5 * 65536;
+
+    memset((u8 *)btlFusionCondWork + __builtin_offsetof(btlFusionCondWork_t, helpMove),
+           0, sizeof(btlFusionCondWork->helpMove));
+    work = btlFusionCondWork;
+    work->helpMove.x = -435 * 65536;
+    work->helpDstX = helpTargetX;
+    work->helpMove.y = helpY;
+    work->helpDstY = helpY;
+    work->helpState = 1;
+    work->helpDelay = 0;
+    btlOrderMenuSaveOrder();
+    btlOrderMenuInit();
+    btlOrderMenuSetCursor(0);
+    btlFusionOrderBuildGroups(&sysGameWork.fusion);
+    btlRestoreActOrder();
+    btlOrderMenuBuildListArg1(0);
+}
+#else
 INCLUDE_ASM(btlFusionOrderStart);
+#endif
 
 void btlFusionOrderStartNop(void)
 {
