@@ -1,7 +1,13 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "contact/comCmd.h"
 #include "effect/efcItemSoma.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillR_427);
 INCLUDE_ASM(efcRInitModel_427);
@@ -20,7 +26,60 @@ s32 efcRUpdateModel_427(efcHamaModel_t *a1)
 
 INCLUDE_ASM(efcRUpdateModelProcF);
 INCLUDE_ASM(efcRHitMainProcB);
-INCLUDE_ASM(efcRHitMain_427);
+
+s32 efcRHitMain_427(efcSys_t *sys)
+{
+    efcRHitPools427_t *pools;
+    efcSlot_t *slot;
+    s32 *frames;
+    s32 frame;
+    s32 start;
+    enum { R427_ELEM_SIZE = 0x20 };
+
+    efcRSysCopy_427 = sys;
+    efcRSlotCopy_427 = sys->slotCur;
+    efcRSys_427 = sys;
+    efcRSlot_427 = sys->slotCur;
+    if (efcRSlot_427->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcRSlot_427->pool;
+        efcRHitPool_427 = pools;
+        utlPoolInit(&pools->model, 1, R427_ELEM_SIZE,
+                    (s32 (*)(void *))efcRInitModel_427, (s32 (*)(void *))efcRUpdateModel_427);
+        utlPoolInit(&efcRHitPool_427->shard, 4, R427_ELEM_SIZE,
+                    (s32 (*)(void *))efcRInitShard_427, (s32 (*)(void *))efcRUpdateShard_427);
+        utlPoolInit(&efcRHitPool_427->hit, 1, R427_ELEM_SIZE,
+                    (s32 (*)(void *))efcRUpdateModelProcF, (s32 (*)(void *))efcRHitMainProcB);
+        efcRSys_427->playSe(NULL);
+    }
+
+    slot = efcRSlot_427;
+    pools = slot->pool;
+    efcRHitPool_427 = pools;
+    frames = efcRHitTable_427;
+    if (slot->frame == frames[0]) {
+        utlPoolAlloc(&pools->model);
+    }
+    if (efcRSlot_427->frame == frames[1]) {
+        utlPoolAlloc(&efcRHitPool_427->hit);
+    }
+    frame = efcRSlot_427->frame;
+    start = frames[0];
+    if (frame >= start) {
+        if (frame < frames[2]) {
+            if (!(frame & 7)) {
+                utlPoolAlloc(&efcRHitPool_427->shard);
+            }
+        }
+    }
+    utlPoolUpdate(&efcRHitPool_427->model);
+    utlPoolUpdate(&efcRHitPool_427->shard);
+    utlPoolUpdate(&efcRHitPool_427->hit);
+    return utlPoolCount(&efcRHitPool_427->model) ||
+           utlPoolCount(&efcRHitPool_427->shard) ||
+           utlPoolCount(&efcRHitPool_427->hit);
+}
+
 INCLUDE_ASM(efcRInitShard_427);
 INCLUDE_ASM(efcREmitParticle_427);
 INCLUDE_ASM(efcRUpdateShard_427);
