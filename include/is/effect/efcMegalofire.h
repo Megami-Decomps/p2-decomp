@@ -54,7 +54,7 @@ extern efcSys_t *efcMegalofireSys;
 extern efcSlot_t *efcMegalofireSlotCopy;
 extern efcSys_t *efcMegalofireSysCopy;
 extern utlPool_t *efcMaelstromHitPool;
-extern s32 efcMaelstromWork;
+extern MATRIX efcMaelstromWork;
 extern utlPool_t *efcMaelstromPools;
 extern efcSlot_t *efcMaelstromSlot;
 extern efcSys_t *efcMaelstromSys;
