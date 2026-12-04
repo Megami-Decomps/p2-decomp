@@ -39,6 +39,7 @@
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 static inline void fldResetGroupImages(fldGroupWork_t *data, s16 y, s16 x)
@@ -1534,7 +1535,73 @@ INCLUDE_ASM(sysRequestMovie);
 INCLUDE_ASM(sysRequestMovieReturnEvent);
 INCLUDE_ASM(sysRequestTitle);
 INCLUDE_ASM(sysRequestEvent);
+
+#ifdef NON_MATCHING
+/* District and field-quest blocks reordered (12 aligned diffs) */
+void sysRequestPrepare(void)
+{
+    s32 sound;
+
+    switch (fldLocation.sysModeRequest) {
+    default:
+        break;
+    case 1:
+        if (__builtin_expect(fldLocation.sndEventSoundOn == fldLocation.sysModeRequest, 0)) {
+            goto eventQuest;
+        }
+        if (fldLocation.eflwEventId == -1) {
+            eflwRunBranchEvent();
+        }
+        break;
+    case 2:
+        btlAllocWork(0x200000);
+        sysUpdatePartyList();
+        goto checkLoad;
+    case 0:
+        sound = fldLocation.sndEventSoundOn;
+        if (__builtin_expect(sound == 1, 0) && fldLocation.field_2484 == sound) {
+            fldStartQuest(fldLocation.field_247c);
+            fldLocation.field_2484 = 0;
+            fldAllocMapWorkLarge();
+            cmbLoadMapFiles();
+            goto checkLoad;
+        }
+        fldAllocMapWorkLarge();
+        cmbLoadMapFiles();
+        goto checkLoad;
+    case 0x1002:
+        sysGameResetUnitsNop();
+        break;
+    case 3:
+        mmpStartLoadDistrict();
+checkLoad:
+        sysWaitFrame(0);
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy() == 0) {
+            goto clear;
+        }
+        break;
+eventQuest:
+        if (fldLocation.field_2484 != fldLocation.sndEventSoundOn) {
+            fldReloadQuest(fldGetQuestId(), 0);
+        } else {
+            fldStartQuest(fldLocation.field_247c);
+            fldLocation.field_2484 = 0;
+        }
+        break;
+    }
+
+    do {
+        sysWaitFrame(0);
+        fileBnpUpdateLoad();
+    } while (fileGetBnpBusy() != 0);
+clear:
+    fldLocation.field_1171 = 0;
+}
+#else
 INCLUDE_ASM(sysRequestPrepare);
+#endif
+
 INCLUDE_ASM(fldRequestSave);
 
 INCLUDE_DATA(shopEventFileFlag2c);
