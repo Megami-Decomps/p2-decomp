@@ -6,7 +6,7 @@
 
 s32 btlFreeBnpEntrySet(drawCmd_t *, s32);
 s32 btlFreeBnpEntryCalcB(s32 a1);
-s32 btlFreeBnpEntryGet(s32 a1);
+void *btlFreeBnpEntryGet(s32 a1);
 void btlFreeBnpEntry(s32 a1);
 s32 btlFreeBnpEntryProc(s32 index);
 void fileBnpCopyEntry(unkWorkEp89A7EC4A1_t *a1, s32 a2);

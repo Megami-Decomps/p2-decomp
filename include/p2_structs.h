@@ -16200,8 +16200,11 @@ typedef struct btlFusionCondLayout_tag {
 
 typedef struct btlLoadBgEntryWork_tag {
     u8 pad_0[0x2];
-    u16 value;  /* 2 */
-    s32 valueB;  /* 16 */
+    s16 value;  /* 2 */
+    union {
+        s32 valueB;  /* 16 */
+        void *workMem;
+    };
 } btlLoadBgEntryWork_t;  /* 0x8 */
 
 typedef struct unkWork89B8610P8P8_tag {

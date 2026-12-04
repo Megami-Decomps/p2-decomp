@@ -6,16 +6,21 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -91,18 +96,46 @@ INCLUDE_ASM(btlCheckPersonaNotOwned);
 INCLUDE_ASM(btlRollItemDrop);
 INCLUDE_ASM(btlAddTotalExpRecord);
 INCLUDE_ASM(btlCalcLevelUp);
+INCLUDE_DATA(btlResultCalcLevelUpGainsValueB);
+
 INCLUDE_ASM(btlResultCalcLevelUpGains);
 INCLUDE_ASM(btlSkipWinLearnSkillProc);
 INCLUDE_ASM(func_08958514);
 INCLUDE_ASM(btlSkipWin_LearnSkill);
+INCLUDE_DATA(D_08C0056C);
+
 INCLUDE_ASM(btlSkipWin_RankUp);
+INCLUDE_DATA(D_08C00570);
+
 INCLUDE_ASM(btlSkipWin_StatUp);
 INCLUDE_ASM(btlSetResult);
 INCLUDE_ASM(btlResultStartExp);
+INCLUDE_DATA(btlSkipWinMutateValueB);
+
 INCLUDE_ASM(btlSkipWin_Mutate);
+INCLUDE_DATA(btlResultRunBannerCountB);
+INCLUDE_DATA(btlResultBannerCount);
+INCLUDE_DATA(btlResultActive);
+INCLUDE_DATA(btlResultDrawScale);
+
 INCLUDE_ASM(btlResultRunBanner);
+INCLUDE_DATA(lit_JtblFuncIs08959224_08c00578);
+
 INCLUDE_ASM(btlResultWinQuote);
 INCLUDE_ASM(btlGiveExp);
+
+INCLUDE_DATA(btlGiveExpWork);
+INCLUDE_DATA(btlResultGiveExpBuf);
+INCLUDE_DATA(btlDigitsWork);
+INCLUDE_DATA(btlResultScale);
+INCLUDE_DATA(btlSkipWinFuncTable);
+INCLUDE_DATA(btlResultGiveExpValueB);
+INCLUDE_DATA(btlGiveExpBuf);
+INCLUDE_DATA(btlMesBuf);
+INCLUDE_DATA(btlResultQuoteShown);
+INCLUDE_DATA(btlSkipWinPersona);
+INCLUDE_DATA(sysGameRec);
+INCLUDE_DATA(btlResultBannerTimer);
 
 #ifdef NON_MATCHING
 /* stack placement, scan and input-loop scheduling (766 words differ; 778 vs 792 words) */
@@ -378,7 +411,66 @@ s32 btlLoadBgEntryGet(s32 a1)
     return btlBgFileAddrs[a1];
 }
 
-INCLUDE_ASM(btlLoadBgEntry);
+s32 btlLoadBgEntry(btlLoadBgEntryWorkC_t *load, btlLoadBgEntryWork_t *entry)
+{
+    s32 index = load->state - 1;
+    s32 result = 0;
+    size_t size;
+
+    btlBgFileAddrs[index] = btlStoreBnpEntry(index);
+    switch (index) {
+    case 1:
+        {
+            s32 texEntry = btlBgFileAddrs[1];
+            entry->valueB = 0x01000100;
+            u8 *tex = btlFreeBnpEntryGet(texEntry);
+            u16 *clut = btlFreeBnpEntryGet(btlBgFileAddrs[0]);
+            char *gim = sysCreateGimAlloc(tex, 128, 128, clut, 256, 1, &size);
+            drawLoadPicture(0x106, gim, size);
+            sysMemFree(gim);
+            btlFreeBnpEntry(btlBgFileAddrs[0]);
+            btlFreeBnpEntry(btlBgFileAddrs[1]);
+        }
+        break;
+    case 2:
+        entry->workMem = (u8 *)btlGetWorkMem() + 0x185800;
+        break;
+    case 3:
+        if (entry->value == 0) {
+            result = 1;
+        } else {
+            entry->workMem = (u8 *)btlGetWorkMem() + 0x186000;
+        }
+        break;
+    case 4:
+        entry->valueB = 0x00F60100;
+        break;
+    case 5:
+        {
+            s32 texEntry = btlBgFileAddrs[5];
+            entry->valueB = 0x01000380;
+            u8 *tex = btlFreeBnpEntryGet(texEntry);
+            u16 *clut = btlFreeBnpEntryGet(btlBgFileAddrs[4]);
+            char *gim = sysCreateGimAlloc(tex, 128, 256, clut, 256, 1, &size);
+            drawLoadPicture(0x110, gim, size);
+            sysMemFree(gim);
+            btlFreeBnpEntry(btlBgFileAddrs[4]);
+            btlFreeBnpEntry(btlBgFileAddrs[5]);
+        }
+        break;
+    case 6:
+        entry->valueB = 0x00F80100;
+        break;
+    case 0:
+        entry->valueB = 0x01F80000;
+        break;
+    case 7:
+        entry->valueB = 0x01800100;
+        break;
+    }
+    return result;
+}
+
 INCLUDE_ASM(btlBgFreeEffectGet);
 INCLUDE_ASM(btlBgFreeEffectInit);
 INCLUDE_ASM(btlBgFreeEffectProc);
@@ -402,10 +494,18 @@ INCLUDE_ASM(btlBgInitNopIdSet);
 INCLUDE_ASM(btlBgInitNopIdSetB);
 INCLUDE_ASM(btlBgInitNopIdGetB);
 INCLUDE_ASM(btlBgDrawWaveWait);
+INCLUDE_DATA(btlBgDrawWaveValueB);
+
 INCLUDE_ASM(btlBgDrawWave);
 INCLUDE_ASM(drawCmdDrawClutTex);
 INCLUDE_ASM(drawCmdDrawClutTexBlend);
 INCLUDE_ASM(btlBgLoadEntry);
+INCLUDE_DATA(btlLoadBgValueE);
+INCLUDE_DATA(btlBgFileAddrs);
+INCLUDE_DATA(D_08CF6A84);
+INCLUDE_DATA(btlBgLoaded);
+INCLUDE_DATA(btlBgEffectRec);
+
 INCLUDE_ASM(btlBgLoadEntrySet);
 INCLUDE_ASM(btlBgLoadEntryUpdate);
 INCLUDE_ASM(btlBgInitDefaultProc);
@@ -413,6 +513,14 @@ INCLUDE_ASM(btlBgInitDefault);
 INCLUDE_ASM(btlBgInitEffect);
 INCLUDE_ASM(btlDrawBgProc);
 INCLUDE_ASM(btlDrawBg);
+INCLUDE_DATA(btlBgBnpEntries);
+INCLUDE_DATA(btlBgPackedEntries);
+INCLUDE_DATA(drawCmdTable);
+INCLUDE_DATA(btlLoadBgValueD);
+INCLUDE_DATA(btlBgTable);
+INCLUDE_DATA(btlBgEffectHandle);
+INCLUDE_DATA(btlBgIndexTable);
+
 INCLUDE_ASM(btlLoadBg);
 
 void btlBgDrawNopId0(void)
