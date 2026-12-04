@@ -5,14 +5,13 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "contact/comCmd.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
@@ -154,7 +153,7 @@ INCLUDE_ASM(efcDeathSpiritInitSpirit);
 INCLUDE_ASM(efcDeathSpiritUpdateSpirit);
 
 #ifdef NON_MATCHING
-/* Target-loop control flow, register allocation and delay-slot scheduling (239 words differ; 244 vs. 250 words). */
+/* 31 aligned diffs: effect publication schedule and initialization registers */
 s32 efcSkillDeathSpirit(efcSys_t *sys)
 {
     s32 split;
@@ -174,14 +173,22 @@ s32 efcSkillDeathSpirit(efcSys_t *sys)
     }
 
 begin:
+    efcDeathSpiritPools = efcDeathSpiritSlot->pool;
     split = efcDeathSpiritFrames[1];
     frame = efcDeathSpiritSlot->frame;
-    efcDeathSpiritPools = efcDeathSpiritSlot->pool;
     if (frame >= split) {
         goto spiritPhase;
     }
     if ((frame ^ 1) & 1) {
-        goto spritePhase;
+        i = 4;
+        do {
+            --i;
+            utlPoolAlloc(&efcDeathSpiritPools->sprite);
+        } while (i != 0);
+        split = efcDeathSpiritFrames[1];
+        frame = efcDeathSpiritSlot->frame;
+        if (frame >= split)
+            goto spiritPhase;
     }
 
 update:
@@ -196,7 +203,7 @@ update:
             s16 hitFrame = rec++->frame;
             if (hitFrame == frame) {
                 efcRec44_t *target = efcDeathSpiritSys->rec[2] + i;
-                if (target->unit != -1 && (list->mode == 0 || target->mode != 0)) {
+                if (target->unit != -1 && (list->mode == 0 || __builtin_expect(target->mode != 0, 0))) {
                     s32 index = efcDeathSpiritSys->initPoolsProcB(0, list->sub);
                     if (index != -1) {
                         efcDeathSpiritSys->slotList[index].index = i;
@@ -223,17 +230,6 @@ update:
     }
     return 0;
 
-spritePhase:
-    i = 4;
-    do {
-        --i;
-        utlPoolAlloc(&efcDeathSpiritPools->sprite);
-    } while (i != 0);
-    split = efcDeathSpiritFrames[1];
-    frame = efcDeathSpiritSlot->frame;
-    if (frame < split) {
-        goto update;
-    }
 spiritPhase:
     if (frame < split + 16 && ((frame ^ 1) & 1)) {
         i = 4;
@@ -255,7 +251,7 @@ initialize:
     utlPoolInit(&efcDeathSpiritPools->spirit, 32, 32, efcDeathSpiritInitSpirit, efcDeathSpiritUpdateSpirit);
     {
         u16 hitFrame = efcDeathSpiritFrames[1] + 4;
-        efcRec44_t *target;
+        const s8 *units;
         s32 filled = 0;
         list = efcDeathSpiritTargetList;
         list->sub = efcDeathSpiritHitMain;
@@ -268,9 +264,9 @@ initialize:
             rec++->frame = -1;
         } while (++i != 16);
         rec = list->rec;
-        target = efcDeathSpiritSys->rec[2];
+        units = (const s8 *)efcDeathSpiritSys + __builtin_offsetof(efcSys_t, rec[2][0].unit);
         do {
-            if (target++->unit == -1) {
+            if (units[filled * sizeof(efcRec44_t)] == -1) {
                 break;
             }
             ++filled;
