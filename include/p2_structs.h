@@ -29671,6 +29671,11 @@ typedef struct fldHitRangeEntryWork_tag {  /* evtStartScriptsNode_t.field_10 */
 
 /* fourteenth pass: IS bss block 08d34db8 split around the effect-context globals at 08d38224..08d3833c */
 #ifndef P2_EP
+typedef union storePsnCartEntry_tag {
+    s32 active;
+    u8 bytes[0x1F8];
+} storePsnCartEntry_t;
+
 typedef struct storePsnWork_tag {  /* IS 08d34db8, was mapInitModelWork_t[0, 0x346c) */
     u8 cartCountValue;  /* 6 */
     u8 cartCountValueUnused[0x27];
@@ -29678,8 +29683,13 @@ typedef struct storePsnWork_tag {  /* IS 08d34db8, was mapInitModelWork_t[0, 0x3
     s32 psnFieldc;
     s32 cartCursor;  /* 2 */
     u8 pad_a4[0x8];
-    s32 cart;  /* 3 */
-    u8 bufUnused[0x1f84];
+    union {
+        struct {
+            s32 cart;  /* 3 */
+            u8 bufUnused[0x1f84];
+        };
+        storePsnCartEntry_t cartEntries[16];
+    };
     s32 psnField2034Value;  /* 1 */
     u8 pad_2038[0x3ac];
     s32 modelMenuFlag;  /* 4 */
