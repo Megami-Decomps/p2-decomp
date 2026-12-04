@@ -11,10 +11,12 @@
 #include "casino/bngBingo.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "event/evtModel.h"
 #include "facility/fclPersona.h"
@@ -3114,8 +3116,6 @@ drawCmd_t *drawGetCmdDummy_3(void)
 INCLUDE_ASM(drawGetCmdDummySetB);
 INCLUDE_ASM(drawCreateInvertClutSet);
 
-#ifdef NON_MATCHING
-/* 1 aligned diff: missing RA reload in the 32-bit empty-palette branch delay slot */
 void drawCreateInvertClut(s32 pic)
 {
     void **slot = &drawInvertClutBuf[pic];
@@ -3138,7 +3138,7 @@ void drawCreateInvertClut(s32 pic)
     {
         u16 *out;
         height = width * height;
-        out = sysMemZalloc(height * sizeof(*out));
+        out = (u16 *)sysMemZalloc(height * sizeof(*out));
         *slot = out;
         if (format == 2)
             goto clut16;
@@ -3153,17 +3153,17 @@ clut16:
 clut32:
     {
         s32 count = width * height;
-        u32 *out = sysMemZalloc(count * sizeof(*out));
+        u32 *out = (u32 *)sysMemZalloc(count * sizeof(*out));
         const u32 *pixels;
         *slot = out;
         pixels = sceGiqPictureGetPalettePixels(picture, 0, 0);
-        if (count <= 0)
+        if (__builtin_expect(count <= 0, 1))
             return;
         {
             u32 i = 0;
             u32 last = count - 1;
             do {
-                u32 color = *pixels++;
+                u32 color = pixels[i];
                 out[i] = color;
                 if (color != 0)
                     out[i] = color ^ 0xFFFFFF;
@@ -3171,9 +3171,6 @@ clut32:
         }
     }
 }
-#else
-INCLUDE_ASM(drawCreateInvertClut);
-#endif
 
 void drawInvertPicturePalette(s32 index)
 {
