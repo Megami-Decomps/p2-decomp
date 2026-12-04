@@ -1,11 +1,20 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "effect/efcBloodyHoneymoon.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldQuest.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillBloodyHoneymoon);
 INCLUDE_ASM(efcBloodyHoneymoonInitSprite);
@@ -70,7 +79,48 @@ INCLUDE_DATA(efcBloodyHoneymoonSys);
 INCLUDE_DATA(efcBloodyHoneymoonMainSlotCur);
 INCLUDE_DATA(efcBloodyHoneymoonMainSys);
 
-INCLUDE_ASM(efcBloodyHoneymoonHitMain);
+s32 efcBloodyHoneymoonHitMain(efcSys_t *sys)
+{
+    efcBloodyHoneymoonPools_t *pools;
+    efcSlot_t *slot = sys->slotCur;
+    s32 *frames;
+
+    efcBloodyHoneymoonMainSys = sys;
+    efcBloodyHoneymoonMainSlotCur = slot;
+    efcBloodyHoneymoonSys = sys;
+    efcBloodyHoneymoonSlotCur = slot;
+    if (slot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcBloodyHoneymoonSlotCur->pool;
+        efcBloodyHoneymoonPool = pools;
+        utlPoolInit(&pools->sprite, 1, 24,
+                    (s32 (*)(void *))efcBloodyHoneymoonInitSprite, (s32 (*)(void *))efcBloodyHoneymoonUpdateSprite);
+        utlPoolAlloc(&efcBloodyHoneymoonPool->sprite);
+        utlPoolInit(&efcBloodyHoneymoonPool->hit2, 1, 24,
+                    (s32 (*)(void *))efcBloodyHoneymoonInitHit2, (s32 (*)(void *))efcBloodyHoneymoonUpdateHit2);
+        utlPoolInit(&efcBloodyHoneymoonPool->hit, 1, 24,
+                    (s32 (*)(void *))efcBloodyHoneymoonInitHit, (s32 (*)(void *))efcBloodyHoneymoonUpdateHit);
+        efcBloodyHoneymoonSys->playSe(NULL);
+    }
+
+    slot = efcBloodyHoneymoonSlotCur;
+    pools = slot->pool;
+    efcBloodyHoneymoonPool = pools;
+    frames = efcBloodyHoneymoonHitTable;
+    if (slot->frame == frames[1]) {
+        utlPoolAlloc(&pools->hit2);
+        if (efcBloodyHoneymoonSlotCur->frame == frames[1]) {
+            utlPoolAlloc(&efcBloodyHoneymoonPool->hit);
+        }
+    }
+    utlPoolUpdate(&efcBloodyHoneymoonPool->sprite);
+    utlPoolUpdate(&efcBloodyHoneymoonPool->hit2);
+    utlPoolUpdate(&efcBloodyHoneymoonPool->hit);
+    return utlPoolCount(&efcBloodyHoneymoonPool->sprite) ||
+           utlPoolCount(&efcBloodyHoneymoonPool->hit2) ||
+           utlPoolCount(&efcBloodyHoneymoonPool->hit);
+}
+
 INCLUDE_DATA(efcBloodyHoneymoonTable);
 
 INCLUDE_ASM(efcBloodyHoneymoonUpdateHit);
