@@ -30,6 +30,14 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 sndStopEventBankNote(s32 note)
+{
+    sndNoteKey = (33 << 8) + note;
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    sceSsNoteOff(0, 0x40, sndNoteKey);
+    return sceKernelSignalSema(sndSema, 1);
+}
+
 static inline s16 sndVoiceBankSlot(s16 bank, s32 pos)
 {
     return bank + pos * 2 - 2;
@@ -955,7 +963,42 @@ INCLUDE_ASM(sndFadeOutTimeaSe);
 INCLUDE_ASM(sndStopCasinoSe);
 INCLUDE_ASM(sndStopVelvetSe);
 INCLUDE_ASM(sndStopAllEventSe);
-INCLUDE_ASM(sndStopFirstEventSe);
+
+s32 sndStopFirstEventSe(void)
+{
+    u32 **banks = sndBankBuf;
+    s32 result;
+
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(0);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(1);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(2);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(3);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(4);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(5);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    return sndStopEventBankNote(6);
+}
+
 INCLUDE_ASM(sndStopVoice);
 
 void sndBindSeBank(s32 index, u32 *a2)

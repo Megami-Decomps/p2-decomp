@@ -51,7 +51,7 @@ void sndFadeOutTimeaSe(s32 note);
 void sndStopCasinoSe(u32 note);
 void sndStopVelvetSe(s32 note);
 void sndStopAllEventSe(void);
-void sndStopFirstEventSe(void);
+s32 sndStopFirstEventSe(void);
 void sndStopVoice(s16 pos, s32 kind);
 void sndBindSeBank(s32 index, u32 *a2);
 void sndLoadExtraVoiceBank(s16 pos, s32 kind);
