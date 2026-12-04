@@ -157,7 +157,7 @@ static inline void sndFadeStopNote(s32 slot, s32 note)
 
 #ifdef NON_MATCHING
 /* 53 of 54 words differ: retest */
-s32 sndThreadSndp(void)
+s32 sndThreadSndp(SceSize args, void *argp)
 {
     SceUID sema;
     s32 half;
@@ -181,41 +181,44 @@ s32 sndThreadSndp(void)
 INCLUDE_ASM(sndThreadSndp);
 #endif
 
-#ifdef NON_MATCHING
-/* 71 of 81 words differ: retest */
-void sndInit(void)
+s32 sndInit(void)
 {
     SceUID sema;
     u32 i;
     s32 thread;
 
-    sema = sceKernelCreateSema("PSN1_SND_SEMA", 0, 1, 1, NULL);
-    if (sema >= 0) {
-        sndSema = sema;
-        sndThreadRun[0] = 1;
-        sndInitUnreadB = -1;
-        sndLastBgmId = -1;
-        sndInitUnread = 0;
-        if (!sceWaveInit()) {
-            for (i = 0; i < 8; i++) {
-                sceWaveSetVolume(i, 0x7F, 0x7F);
-            }
-            sceWaveAudioSetVolume(0, 0x7FFF, 0x7FFF);
-            sceWaveAudioSetVolume(1, 0x7FFF, 0x7FFF);
-            sceWaveAudioSetVolume(2, 0x7FFF, 0x7FFF);
-            if (!sceSsInit(32)) {
-                thread = sceKernelCreateThread("sndp thread", sndThreadSndp, 16, 4096, 0, NULL);
-                sndThreadId = thread;
-                if (thread >= 0 && !sceKernelStartThread(thread, 0, NULL)) {
-                    sceWaveStart(18);
-                }
-            }
-        }
+    sema = sceKernelCreateSema(lit_SPSN1SNDSEMA_08c16524, 0, 1, 1, NULL);
+    if (sema < 0) {
+        return -1;
     }
+    sndSema = sema;
+    sndThreadRun[0] = 1;
+    sndLastBgmId = -1;
+    sndInitUnreadB = -1;
+    sndInitUnread = 0;
+    if (sceWaveInit() != 0) {
+        return -1;
+    }
+    for (i = 0; i < 8; i++) {
+        sceWaveSetVolume(i, 0x7F, 0x7F);
+    }
+    sceWaveAudioSetVolume(0, 0x7FFF, 0x7FFF);
+    sceWaveAudioSetVolume(1, 0x7FFF, 0x7FFF);
+    sceWaveAudioSetVolume(2, 0x7FFF, 0x7FFF);
+    if (sceSsInit(32) != 0) {
+        return -1;
+    }
+    thread = sceKernelCreateThread(lit_SSndpThread_08c16534, sndThreadSndp, 16, 0x1000, 0, NULL);
+    sndThreadId = thread;
+    if (thread < 0) {
+        return -1;
+    }
+    if (sceKernelStartThread(thread, 0, NULL) != 0) {
+        return -1;
+    }
+    sceWaveStart(18);
+    return 0;
 }
-#else
-INCLUDE_ASM(sndInit);
-#endif
 
 s32 sndInitRet0(void)
 {

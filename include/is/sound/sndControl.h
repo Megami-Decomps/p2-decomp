@@ -4,9 +4,11 @@
 
 #include "common.h"
 
-s32 sndThreadSndp(void);
-void sndInit(void);
+s32 sndThreadSndp(SceSize args, void *argp);
+s32 sndInit(void);
 s32 sndInitRet0(void);
+extern const char lit_SPSN1SNDSEMA_08c16524[];
+extern const char lit_SSndpThread_08c16534[];
 s32 sndResetSeVolumePreRet0(void);
 void sndResetSeVolume(void);
 void sndSetSeVolume(s32 vol);
