@@ -2877,12 +2877,12 @@ s32 cmbLoadMapFilesRet0(void)
 
 INCLUDE_ASM(cmbLoadFloorFiles);
 
-INCLUDE_DATA(lit_JtblLoadMapDataCb_08c00b7c);
-
-#ifdef NON_MATCHING
-/* 41 of 100 words differ: nonmatch 41 words (4 reg-only, 2 jump table hi/lo): retail lays the case blocks out in the order 4/7, 5/8, 2, 1, 0, 6 with the null check and memcpy tail after the first block; gcc sorts them 0,1,2,4.. whatever the source order. kind switch with case 2 and 3 free+return, u8 slot local reproduce the head. No header gap */
 s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
+    static void *const sectionTable[9] = {
+        &&section0, &&section1, &&section2, &&release, &&section4,
+        &&section5, &&section6, &&section4, &&section5,
+    };
     s32 index = req->index - 1;
     s16 id;
     u8 slot;
@@ -2914,41 +2914,39 @@ s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         return 1;
     }
     fldLocation.field_28[slot] = (id >> 8) & 0xFF;
-    switch (slot) {
-    case 4:
-    case 7:
-        dst = fldGetMapHdr()->data107A78;
-        break;
-    case 5:
-    case 8:
-        dst = fldGetMapHdr()->data108A78;
-        break;
-    case 2:
-        dst = fldGetMapHdr()->texPageOffsets;
-        break;
-    case 1:
-        dst = fldGetMapHdr()->objData;
-        break;
-    case 0:
-        dst = fldGetMapHdr();
-        break;
-    case 6:
-        dst = fldGetMapHdr()->dataE3658;
-        break;
-    default:
+    if (slot >= 9) {
         fileBnpFreeEntry(index);
         return 0;
     }
+    goto *sectionTable[slot];
+
+section4:
+    dst = fldGetMapHdr()->data107A78;
+copy:
     if (dst != NULL) {
         entry = fileBnpGetEntry(index);
         memcpy(dst, entry, fileBnpGetEntrySize(index));
     }
+release:
     fileBnpFreeEntry(index);
     return 0;
+
+section5:
+    dst = fldGetMapHdr()->data108A78;
+    goto copy;
+section2:
+    dst = fldGetMapHdr()->texPageOffsets;
+    goto copy;
+section1:
+    dst = fldGetMapHdr()->objData;
+    goto copy;
+section0:
+    dst = fldGetMapHdr();
+    goto copy;
+section6:
+    dst = fldGetMapHdr()->dataE3658;
+    goto copy;
 }
-#else
-INCLUDE_ASM(cmbLoadMapDataCb);
-#endif
 
 INCLUDE_DATA(cmbEffectTex);
 INCLUDE_DATA(cmbMapFileFlag);
