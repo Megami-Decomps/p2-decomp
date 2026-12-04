@@ -2345,10 +2345,11 @@ INCLUDE_ASM(packLoad);
 INCLUDE_DATA(lit_JtblFuncIs08809e9c_08b97d08);
 
 #ifdef NON_MATCHING
-/* 172 of 195 words differ: correct C; frame/jump table placement differs, regalloc (s0/s2 swap); not tuned */
+/* 44 aligned diffs: shared state-update return, I/O snapshots, and switch table */
 s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8)
 {
     s32 ret = 0;
+    s32 nextState;
     char path[256];
     char **p;
     s32 fd;
@@ -2358,26 +2359,22 @@ s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 
     case 0:
         *a2 = NULL;
         fileLoadSize = 0;
-        if (sceUmdCheckMedium() == 1 && (sceUmdGetDriveStat() & 0x20) != 0) {
-            fileUmdState = 2;
-            return 0;
-        }
-        if (!sceUmdWaitDriveStatCB(32, 200000)) {
-            fileUmdState = 2;
-            return 0;
-        }
-        ret = 0;
-        fileUmdState = 1;
-        return ret;
+        if (sceUmdCheckMedium() == 1)
+            goto checkDrive;
+waitDrive:
+        if (__builtin_expect(sceUmdWaitDriveStatCB(32, 200000) != 0, 0))
+            goto needActivation;
+        nextState = 2;
+        break;
     case 1:
-        if (sceUmdActivate(1, "disc0:") >= 0) {
-            fileUmdState = 2;
+        nextState = 2;
+        if (__builtin_expect(sceUmdActivate(1, lit_SDisc0_08c14130) < 0, 1)) {
+            sceKernelDelayThreadCB(200000);
             return 0;
         }
-        sceKernelDelayThreadCB(200000);
-        return 0;
+        break;
     case 2:
-        sprintf(path, "disc0:/PSP_GAME/USRDIR/%s", a1);
+        sprintf(path, lit_SDisc0PSPGAMEUSRDIRS_08c140a0, a1);
         for (p = fileLbnTable; strcmp(*p, path); p += 2) {
         }
         fd = sceIoOpen(p[1], 1, 511);
@@ -2395,11 +2392,11 @@ s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 
         return ret;
     case 3:
         fileLoadSize = sceIoLseek(fileCurrentFd, 0, 2);
-        if ((s32)fileLoadSize > 0 && ((sceIoLseek(fileCurrentFd, 0, 0) >> 32) & 0x80000000) == 0 &&
+        if ((s32)fileLoadSize > 0 && sceIoLseek(fileCurrentFd, 0, 0) >= 0 &&
             (buf = sysMemZalloc2(fileLoadSize, 1), *a2 = buf, buf != NULL)) {
             fileUmdState = 4;
             ret = 0;
-            fileOpenUmdValueB = (s32)buf;
+            fileOpenUmdValueB = buf;
             fileReadChunkCount = 0;
             fileReadChunkBuf = buf;
         } else {
@@ -2425,12 +2422,24 @@ s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 
         sceKernelDcacheWritebackAll();
         ret = 1;
         fileUmdState = 0;
-        *a2 = (char *)fileOpenUmdValueB;
+        *a2 = fileOpenUmdValueB;
         *a3 = fileLoadSize;
         return ret;
     default:
         return ret;
     }
+    fileUmdState = nextState;
+    return ret;
+
+needActivation:
+    fileUmdState = 1;
+    return 0;
+
+checkDrive:
+    if (!(sceUmdGetDriveStat() & 0x20))
+        goto waitDrive;
+    fileUmdState = 2;
+    return 0;
 }
 #else
 INCLUDE_ASM(fileOpenUmd);

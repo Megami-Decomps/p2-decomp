@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `bltz` on the high word of a file seek result | Compare the signed 64-bit result with zero. Extracting its high word with a shift and mask produced extra word operations before the branch; GCC lowers the signed comparison directly to a sign test on the high result register. | fileOpenUmd |
 | Alternate range guard around a jump-table dispatch | Outline the alternate range test behind the default release, and hint the early skip and the alternate jump back to dispatch as unlikely. This retained the default release before the skip release, while the label table kept the five handler blocks in retail order. | cmbLoadMapTexCb |
 | `and` operand order in paired mask tests | Convert the mask to the signed word type of the first held-state read, but keep the second mask test unsigned. This swapped the inputs of only the first `and`; reversing its operands in C left the instruction unchanged. | sysPadCheckTrigger |
 | Base-pointer copy in an alignment branch delay slot | Compute the aligned header size separately, then assign the entry offset after publishing the requested entry size. Reusing one offset from the start placed it in the incoming pointer register, forcing an early base copy and putting the index shift in the branch delay slot. | packGetEntry |

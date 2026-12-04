@@ -501,7 +501,7 @@ extern s32 sysMemInitTablesUnread;
 extern u8 sysMemInitBuf[2048];
 extern s32 sysMemAlloc16Count;
 extern s32 sysMemUsedBytes;
-extern s32 fileOpenUmdValueB;
+extern char *fileOpenUmdValueB;
 extern s32 fileLoadHandle[1];
 extern s32 fileReadChunkCount;
 extern s32 drawFadeBusy;

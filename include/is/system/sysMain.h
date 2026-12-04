@@ -296,6 +296,7 @@ s32 sndStreamOpen(const char *path, SceOff offset, void *data, SceSize dataSize,
 extern const char lit_SMIG001PSP_08b971c8[];
 extern const char lit_SMIG001PSP_08b977c8[];
 extern const char lit_SPackDatapackBin_08c136b4[];
+extern const char lit_SDisc0PSPGAMEUSRDIRS_08c140a0[];
 extern const char lit_SDisc0_08c14130[];
 extern const char lit_SStatusflag_08c14164[];
 void sndStreamPlay(s32 index, s32 channel);
