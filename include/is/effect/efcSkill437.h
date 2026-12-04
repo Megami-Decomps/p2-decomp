@@ -35,6 +35,6 @@ extern efcSys_t *efcRSysCopy_437;
 extern s32 efcRBuf_437[3];
 extern s32 efcRHitTable_437[3];
 extern u8 efcRModelColor_437[12];
-extern s32 efcRPools_437;
+extern void *efcRPools_437;
 
 #endif

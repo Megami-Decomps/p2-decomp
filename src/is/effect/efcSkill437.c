@@ -1,14 +1,94 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "contact/comCmd.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSkill437.h"
+#include "field/fldAutoMap.h"
+#include "quest/qstEditor.h"
 #include "shop/shopSell.h"
 
-INCLUDE_ASM(efcSkillR_437);
+static inline void efcRPrepare_437(void)
+{
+    void *buf = efcRSlot_437->pool;
+    efcRWork437_t *work;
+    efcR437Work_t *entry;
+    const s8 *units;
+    s32 i;
+
+    efcRPools_437 = buf;
+    work = efcRWork_437;
+    entry = work->valueC;
+    work->hitFunc = efcRHitMain_437;
+    work->flag = 0;
+    work->count = 0;
+    work->countB = 0;
+    for (i = 0; i < 16; i++) {
+        entry[i].cancelIndex = -1;
+    }
+    units = (const s8 *)efcRSys_437 + __builtin_offsetof(efcSys_t, rec[2][0].unit);
+    i = 0;
+    do {
+        if (units[i * sizeof(efcRec44_t)] == -1) {
+            break;
+        }
+        (entry++)->cancelIndex = 2 * i;
+    } while (++i != 16);
+    work->countB = i;
+}
+static inline s32 efcRFrameIsDue_437(const efcR437Work_t *entry, const s16 *current)
+{
+    return entry->cancelIndex == *current;
+}
+static inline s32 efcRCheck_437(void *buf, s16 frame)
+{
+    efcRWork437_t *work;
+    efcR437Work_t *entry;
+    s32 i = 0;
+
+    efcRPools_437 = buf;
+    work = efcRWork_437;
+    entry = work->valueC;
+    while (i < work->countB) {
+        s32 due = efcRFrameIsDue_437(entry, &frame);
+        ++entry;
+        if (due) {
+            efcSys_t *sys = efcRSys_437;
+            efcRec44_t *target = sys->rec[2] + i;
+            if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
+                s32 hitSlot = sys->initPoolsProcB(0, work->hitFunc);
+                if (hitSlot != -1) {
+                    efcRSys_437->slotList[hitSlot].index = i;
+                }
+            }
+            efcRWork_437->count++;
+        }
+        work = efcRWork_437;
+        ++i;
+    }
+    return work->count < work->countB;
+}
+
+s32 efcSkillR_437(efcSys_t *sys)
+{
+    efcRSysCopy_437 = sys;
+    efcRSlotCopy_437 = sys->slotCur;
+    efcRSys_437 = sys;
+    efcRSlot_437 = sys->slotCur;
+    if (!efcRSlot_437->frame) {
+        sys->alloc(0);
+        efcRPrepare_437();
+    }
+    return efcRCheck_437(efcRSlot_437->pool, efcRSlot_437->frame);
+}
+
 INCLUDE_ASM(efcRInitModel_437);
 
 s32 efcRUpdateModel_437(efcHamaModel_t *a1)
