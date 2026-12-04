@@ -978,12 +978,10 @@ char *sysCreateGimFromTex(sysTim_t *tim, size_t *size, s32 a3)
 INCLUDE_ASM(sysCreateGimFromTex);
 #endif
 
-#ifdef NON_MATCHING
-/* 13 of 78 words differ: retest */
 char *sysCreateGimAlloc(u8 *a1, u32 a2, u32 a3, u16 *a4, s32 a5, s32 a6, size_t *a7)
 {
     s32 n;
-    char *clut;
+    u32 *clut;
     u32 *dst;
     u16 *src;
     s32 i;
@@ -994,7 +992,7 @@ char *sysCreateGimAlloc(u8 *a1, u32 a2, u32 a3, u16 *a4, s32 a5, s32 a6, size_t 
 
     n = a5 * a6;
     clut = sysMemZalloc(4 * n);
-    dst = (u32 *)clut;
+    dst = clut;
     src = a4;
     for (i = 0; i != n; i++) {
         c = *src;
@@ -1022,9 +1020,6 @@ char *sysCreateGimAlloc(u8 *a1, u32 a2, u32 a3, u16 *a4, s32 a5, s32 a6, size_t 
     }
     return sysCreateGim(sysConvertRgbToInit(a1, a2, a3, 8), a2, a3, clut, a5, a6, a7);
 }
-#else
-INCLUDE_ASM(sysCreateGimAlloc);
-#endif
 
 INCLUDE_ASM(sysCreateGimAllocInit);
 
