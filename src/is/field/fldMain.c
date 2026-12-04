@@ -1,14 +1,19 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -36,6 +41,23 @@
 #include "system/sysMain.h"
 
 typedef u16 fldMapFrameVertex_t[3];
+static inline __attribute__((always_inline)) void fldPlayWarpSound(void)
+{
+    fldLocation_t *location = &fldLocation;
+    s32 x = location->x / 2;
+    s32 y = location->y / 2;
+    u8 width = location->field_5;
+    s32 cell = x + y * width;
+    s32 tile = fldMapWork->setupFloorTiles[cell];
+    u8 sound = fldUpdateSceneValueB[0];
+    s32 selected = (tile >> 8) & 3;
+    if (selected != sound) {
+        fldUpdateSceneValueB[0] = selected;
+        sound = selected;
+    }
+    sndPlaySe(0, fldMapSeTable[location->map][sound] + 266);
+}
+
 static inline void fldFloorResolve16(u16 **slot, fldMapLink_t link)
 {
     if (FLD_MAP_LINK_IS_NONE(link)) {
@@ -1729,43 +1751,39 @@ INCLUDE_DATA(fldWarpCount);
 INCLUDE_DATA(fldUpdateSceneValueB);
 
 #ifdef NON_MATCHING
-/* 142 of 144 words differ: early-exit layout; the retail tail call sets unused arguments to cmbSetRoomName. */
+/* Sound-index narrowing and helper register scheduling (90 positional words differ; 142 of 144 words) */
 void fldUpdateScene(void)
 {
-    s32 cell;
-    s32 sel;
+    s32 index;
+    u32 flags;
+    s8 count;
 
-    if (!menuGetBgOn() && menuGetWinMode() != 2) {
-        cmbUpdateMes();
-        cmbUpdateScript(fldWarpFadeIndex);
-        if (!fldSetupFloorFlagB) {
-            cmbUpdateSprites(fldWarpFadeIndex);
-            if (!fldLoadMapValueE) {
-                if (cmbPlayerSprPos.cmbPlayerSprFlags & 0x100) {
-                    if (fldWarpCount[0] >= 8) {
-                        cell = fldLocation.x / 2 + fldLocation.y / 2 * fldLocation.field_5;
-                        sel = (fldMapWork->sceneCount[44 + cell] >> 8) & 3;
-                        if (sel != fldUpdateSceneValueB[0])
-                            fldUpdateSceneValueB[0] = sel;
-                        sndPlaySe(0, fldMapSeTable[4 * fldLocation.map + fldUpdateSceneValueB[0]] + 266);
-                        fldWarpCount[0] = 1;
-                    } else if (fldWarpCount[0] == 0 && (cmbPlayerSprPos.cmbPlayerSprFlags & 0x200)) {
-                        cell = fldLocation.x / 2 + fldLocation.y / 2 * fldLocation.field_5;
-                        sel = (fldMapWork->sceneCount[44 + cell] >> 8) & 3;
-                        if (sel != fldUpdateSceneValueB[0])
-                            fldUpdateSceneValueB[0] = sel;
-                        sndPlaySe(0, fldMapSeTable[4 * fldLocation.map + fldUpdateSceneValueB[0]] + 266);
-                        fldWarpCount[0]++;
-                    } else {
-                        fldWarpCount[0]++;
-                    }
-                } else {
-                    fldWarpCount[0] = 0;
-                }
+    if (menuGetBgOn())
+        return;
+    if (menuGetWinMode() == 2)
+        return;
+    cmbUpdateMes(0);
+    cmbUpdateScript(fldWarpFadeIndex);
+    if (fldSetupFloorFlagB)
+        return;
+    cmbUpdateSprites(fldWarpFadeIndex);
+    if (!fldLoadMapValueE) {
+        flags = cmbPlayerSprPos.cmbPlayerSprFlags;
+        if (flags & 0x100) {
+            count = fldWarpCount[0];
+            if (count >= 8) {
+                fldPlayWarpSound();
+                fldWarpCount[0] = 0;
+            } else if (count == 0 && (flags & 0x200)) {
+                fldPlayWarpSound();
             }
-            cmbSetRoomName();
+            fldWarpCount[0]++;
+        } else {
+            fldWarpCount[0] = 0;
         }
     }
+    index = fldWarpFadeIndex;
+    cmbSetRoomName(&fldMapNameBuf[index], index);
 }
 #else
 INCLUDE_ASM(fldUpdateScene);

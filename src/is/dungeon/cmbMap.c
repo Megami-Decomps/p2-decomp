@@ -964,7 +964,7 @@ s32 cmbWaitFade(void)
 
 INCLUDE_ASM(cmbWaitScript);
 
-void cmbUpdateMes(void)
+void cmbUpdateMes(s32 arg)
 {
     evtMesUpdateTexts();
     evtMesWinUpdate(0);
