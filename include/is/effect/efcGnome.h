@@ -98,7 +98,14 @@ extern efcSlot_t *efcSylphSlot;
 extern efcSys_t *efcSylphSys;
 extern efcSlot_t *efcSylphSlotCopy;
 extern efcSys_t *efcSylphSysCopy;
-extern utlPool_t *efcGnomeHitPools;
+typedef struct efcGnomeHitPools_tag {
+    utlPool_t hit;
+    u8 hitElems[0x10];  /* first 8 bytes of the element overlap the pool header */
+    utlPool_t rock;
+    u8 rockElems[0x178];  /* first 8 bytes of the array overlap the pool header */
+} efcGnomeHitPools_t;
+
+extern efcGnomeHitPools_t *efcGnomeHitPools;
 extern utlPool_t *efcGnomePools;
 extern efcTargetList_t efcGnomeTargets;
 extern efcSlot_t *efcGnomeSlot;

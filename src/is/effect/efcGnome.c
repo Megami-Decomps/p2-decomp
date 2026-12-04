@@ -224,7 +224,60 @@ INCLUDE_ASM(efcSkillGnome);
 INCLUDE_ASM(efcGnomeInitHit);
 INCLUDE_ASM(efcGnomeInitRock);
 INCLUDE_ASM(efcGnomeUpdateRock);
+
+#ifdef NON_MATCHING
+/* 3 aligned diffs: extra slot reload before the rock frame range and a different slot register */
+s32 efcGnomeHitMain(efcSys_t *sys)
+{
+    enum { ELEM_SIZE = 24 };
+    efcGnomeHitPools_t *pools;
+    efcSlot_t *slot;
+    s32 *frames;
+    s32 frame;
+
+    efcGnomeSysCopy = sys;
+    efcGnomeSlotCopy = sys->slotCur;
+    slot = sys->slotCur;
+    efcGnomeSys = sys;
+    efcGnomeSlot = sys->slotCur;
+    if (slot->frame == 0) {
+        s32 se;
+
+        sys->alloc(sizeof(*pools));
+        pools = efcGnomeSlot->pool;
+        efcGnomeHitPools = pools;
+        utlPoolInit(&pools->hit, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcGnomeInitHit, (s32 (*)(void *))efcGnomeUpdateHit);
+        utlPoolInit(&efcGnomeHitPools->rock, 16, sizeof(efcGnomeRock_t),
+                    (s32 (*)(void *))efcGnomeInitRock, (s32 (*)(void *))efcGnomeUpdateRock);
+        se = 1;
+        efcGnomeSys->playSe(&se);
+        slot = efcGnomeSlot;
+    }
+    pools = slot->pool;
+    efcGnomeHitPools = pools;
+    frames = efcGnomeHitFrames;
+    if (slot->frame == frames[1])
+        utlPoolAlloc(&pools->hit);
+    frame = efcGnomeSlot->frame;
+    if (frame >= frames[0] && frame < frames[2]) {
+        s32 remaining = 3;
+
+        if ((frame ^ 1) & 1) {
+            do {
+                --remaining;
+                utlPoolAlloc(&efcGnomeHitPools->rock);
+            } while (remaining != 0);
+        }
+    }
+    utlPoolUpdate(&efcGnomeHitPools->hit);
+    utlPoolUpdate(&efcGnomeHitPools->rock);
+    return utlPoolCount(&efcGnomeHitPools->hit) || utlPoolCount(&efcGnomeHitPools->rock);
+}
+#else
 INCLUDE_ASM(efcGnomeHitMain);
+#endif
+
 INCLUDE_ASM(efcGnomeUpdateHit);
 INCLUDE_ASM(efcKingFrostRotateVec);
 INCLUDE_ASM(efcKingFrostInitModel);
