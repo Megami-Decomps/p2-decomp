@@ -35,7 +35,6 @@
 #include "encount/encRoll.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
@@ -661,7 +660,7 @@ INCLUDE_ASM(btlRotateFormationPos);
 INCLUDE_ASM(btlCompareId);
 
 #ifdef NON_MATCHING
-/* Branch layout, packed coordinate extensions, and regalloc (113 words differ; 143 vs 145) */
+/* 41 aligned diffs: packed coordinate branches and saved argument assignments */
 void btlPlaceFormationUnits(void *pos, s32 first, s32 count, s32 flip, s32 turn, s32 wide, s32 move)
 {
     union {
@@ -678,7 +677,7 @@ void btlPlaceFormationUnits(void *pos, s32 first, s32 count, s32 flip, s32 turn,
         s32 i = 0;
         const u16 *shortPos = pos;
         do {
-            s32 chr = i + first;
+            s32 chr = first + i;
             if (party->gameRec.flags & 1) {
                 s16 z, x, dir;
                 if (wide) {
@@ -697,7 +696,7 @@ void btlPlaceFormationUnits(void *pos, s32 first, s32 count, s32 flip, s32 turn,
                                       &args.add.x, &args.add.z, &args.add.dir);
                 if (!move) {
                     s32 unit;
-                    args.add.modelSlotByStateCalc = frmFindModelSlotByStateCalc(party->gameRec.personaChangeOldId);
+                    args.add.modelSlotByStateCalc = frmFindModelSlotByStateCalc((s16)party->gameRec.personaChangeOldId);
                     unit = frmAddUnitArg0Arg0(&args.add);
                     if (!mmpCondInitFlagB[0]) {
                         btlPlaceFormationStatus(unit, &status);
