@@ -24809,7 +24809,7 @@ typedef struct efcMaragiParticle_tag {
 
 typedef struct efcMagnaHit_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;
     u16 scale;  /* 2 */
     u16 sprObj;  /* 2 */
 } efcMagnaHit_t;  /* 0x10 */
