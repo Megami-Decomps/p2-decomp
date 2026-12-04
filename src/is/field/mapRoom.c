@@ -259,8 +259,395 @@ static inline void casSlotReelStopSound(const casSlotMainPtrM_t *result)
     }
 }
 
+INCLUDE_DATA(lit_F16_08c12694);
+INCLUDE_DATA(lit_F160_08c12698);
+INCLUDE_DATA(D_08C155E4);
+INCLUDE_DATA(lit_SBGM009A_08c155ec);
+INCLUDE_DATA(lit_SBGM010A_08c155f8);
+INCLUDE_DATA(lit_SBGM011A_08c15604);
+INCLUDE_DATA(lit_SBGM012A_08c15610);
+INCLUDE_DATA(lit_SBGM013A_08c1561c);
+INCLUDE_DATA(lit_SBGM014A_08c15628);
+INCLUDE_DATA(lit_SBGM015A_08c15634);
+INCLUDE_DATA(lit_SBGM020A_08c15640);
+INCLUDE_DATA(lit_SBGM021A_08c1564c);
+INCLUDE_DATA(lit_SBGM022A_08c15658);
+INCLUDE_DATA(lit_SBGM023A_08c15664);
+INCLUDE_DATA(lit_SBGM024A_08c15670);
+INCLUDE_DATA(lit_SBGM025A_08c1567c);
+INCLUDE_DATA(lit_SBGM026A_08c15688);
+INCLUDE_DATA(lit_SBGM027A_08c15694);
+INCLUDE_DATA(lit_SBGM028A_08c156a0);
+INCLUDE_DATA(lit_SBGM029A_08c156ac);
+INCLUDE_DATA(lit_SBGM030A_08c156b8);
+INCLUDE_DATA(lit_SBGM031A_08c156c4);
+INCLUDE_DATA(lit_SBGM032A_08c156d0);
+INCLUDE_DATA(lit_SBGM033A_08c156dc);
+INCLUDE_DATA(lit_SBGM034A_08c156e8);
+INCLUDE_DATA(lit_SBGM035A_08c156f4);
+INCLUDE_DATA(lit_SBGM036A_08c15700);
+INCLUDE_DATA(lit_SBGM037A_08c1570c);
+INCLUDE_DATA(lit_SBGM038A_08c15718);
+INCLUDE_DATA(lit_SBGM039A_08c15724);
+INCLUDE_DATA(lit_SBGM040A_08c15730);
+INCLUDE_DATA(lit_SBGM041A_08c1573c);
+INCLUDE_DATA(lit_SBGM042A_08c15748);
+INCLUDE_DATA(lit_SBGM043A_08c15754);
+INCLUDE_DATA(lit_SBGM044A_08c15760);
+INCLUDE_DATA(lit_SBGM045A_08c1576c);
+INCLUDE_DATA(lit_SBGM050A_08c15778);
+INCLUDE_DATA(lit_SBGM051A_08c15784);
+INCLUDE_DATA(lit_SBGM052A_08c15790);
+INCLUDE_DATA(lit_SBGM053A_08c1579c);
+INCLUDE_DATA(lit_SBGM054A_08c157a8);
+INCLUDE_DATA(lit_SBGM055A_08c157b4);
+INCLUDE_DATA(lit_SBGM056A_08c157c0);
+INCLUDE_DATA(lit_SBGM057A_08c157cc);
+INCLUDE_DATA(lit_SBGM058A_08c157d8);
+INCLUDE_DATA(lit_SBGM059A_08c157e4);
+INCLUDE_DATA(lit_SBGM060A_08c157f0);
+INCLUDE_DATA(lit_SBGM061A_08c157fc);
+INCLUDE_DATA(lit_SBGM062A_08c15808);
+INCLUDE_DATA(lit_SBGM063A_08c15814);
+INCLUDE_DATA(lit_SBGM064A_08c15820);
+INCLUDE_DATA(lit_SBGM065A_08c1582c);
+INCLUDE_DATA(lit_SBGM066A_08c15838);
+INCLUDE_DATA(lit_SBGM067A_08c15844);
+INCLUDE_DATA(lit_SBGM068A_08c15850);
+INCLUDE_DATA(lit_SBGM069A_08c1585c);
+INCLUDE_DATA(lit_SBGM070A_08c15868);
+INCLUDE_DATA(lit_SBGM071A_08c15874);
+INCLUDE_DATA(lit_SBGM072A_08c15880);
+INCLUDE_DATA(lit_SBGM073A_08c1588c);
+INCLUDE_DATA(lit_SBGM074A_08c15898);
+INCLUDE_DATA(lit_SBGM075A_08c158a4);
+INCLUDE_DATA(lit_SBGM076A_08c158b0);
+INCLUDE_DATA(lit_SBGM077A_08c158bc);
+INCLUDE_DATA(lit_SBGM078A_08c158c8);
+INCLUDE_DATA(lit_SBGM079A_08c158d4);
+INCLUDE_DATA(lit_SBGM080A_08c158e0);
+INCLUDE_DATA(lit_SBGM081A_08c158ec);
+INCLUDE_DATA(lit_SBGM082A_08c158f8);
+INCLUDE_DATA(lit_SBGM083A_08c15904);
+INCLUDE_DATA(lit_SBGM085A_08c15910);
+INCLUDE_DATA(lit_SBGM086A_08c1591c);
+INCLUDE_DATA(lit_SBGM087A_08c15928);
+INCLUDE_DATA(lit_SBGM088A_08c15934);
+INCLUDE_DATA(lit_SBGM089A_08c15940);
+INCLUDE_DATA(lit_SBGM090A_08c1594c);
+INCLUDE_DATA(lit_SBGM091A_08c15958);
+INCLUDE_DATA(lit_SBGM092A_08c15964);
+INCLUDE_DATA(lit_SBGM093A_08c15970);
+INCLUDE_DATA(lit_SBGM094A_08c1597c);
+INCLUDE_DATA(lit_SBGM095A_08c15988);
+INCLUDE_DATA(lit_SBGM096A_08c15994);
+INCLUDE_DATA(lit_SBGM097A_08c159a0);
+INCLUDE_DATA(lit_SBGM098A_08c159ac);
+INCLUDE_DATA(lit_SBGM099A_08c159b8);
+INCLUDE_DATA(lit_SBGM100A_08c159c4);
+INCLUDE_DATA(lit_SBGM101A_08c159d0);
+INCLUDE_DATA(lit_SBGM102A_08c159dc);
+INCLUDE_DATA(lit_SBGM103A_08c159e8);
+INCLUDE_DATA(lit_SBGM104A_08c159f4);
+INCLUDE_DATA(lit_SBGM105A_08c15a00);
+INCLUDE_DATA(lit_SBGM106A_08c15a0c);
+INCLUDE_DATA(lit_SBGM107A_08c15a18);
+INCLUDE_DATA(lit_SBGM108A_08c15a24);
+INCLUDE_DATA(lit_SBGM109A_08c15a30);
+INCLUDE_DATA(lit_SBGM110A_08c15a3c);
+INCLUDE_DATA(lit_SBGM111A_08c15a48);
+INCLUDE_DATA(lit_SBGM112A_08c15a54);
+INCLUDE_DATA(lit_SBGM113A_08c15a60);
+INCLUDE_DATA(lit_SBGM114A_08c15a6c);
+INCLUDE_DATA(lit_SBGM115A_08c15a78);
+INCLUDE_DATA(lit_SBGM116A_08c15a84);
+INCLUDE_DATA(lit_SBGM117A_08c15a90);
+INCLUDE_DATA(lit_SBGM118A_08c15a9c);
+INCLUDE_DATA(lit_SBGM119A_08c15aa8);
+INCLUDE_DATA(lit_SBGM120A_08c15ab4);
+INCLUDE_DATA(lit_SBGM121A_08c15ac0);
+INCLUDE_DATA(lit_SBGM122A_08c15acc);
+INCLUDE_DATA(lit_SBGM123A_08c15ad8);
+INCLUDE_DATA(lit_SBGM124A_08c15ae4);
+INCLUDE_DATA(lit_SBGM125A_08c15af0);
+INCLUDE_DATA(lit_SBGM127A_08c15afc);
+INCLUDE_DATA(lit_SBGM128A_08c15b08);
+INCLUDE_DATA(lit_SBGM129A_08c15b14);
+INCLUDE_DATA(lit_SBGM130A_08c15b20);
+INCLUDE_DATA(lit_SBGM131A_08c15b2c);
+INCLUDE_DATA(lit_SBGM132A_08c15b38);
+INCLUDE_DATA(lit_SBGM133A_08c15b44);
+INCLUDE_DATA(lit_SBGM134A_08c15b50);
+INCLUDE_DATA(lit_SBGM135A_08c15b5c);
+INCLUDE_DATA(lit_SBGM136A_08c15b68);
+INCLUDE_DATA(lit_SBGM137A_08c15b74);
+INCLUDE_DATA(lit_SBGM138A_08c15b80);
+INCLUDE_DATA(lit_SBGM139A_08c15b8c);
+INCLUDE_DATA(lit_SBGM140A_08c15b98);
+INCLUDE_DATA(lit_SBGM141A_08c15ba4);
+INCLUDE_DATA(lit_SBGM142A_08c15bb0);
+INCLUDE_DATA(lit_SBGM143A_08c15bbc);
+INCLUDE_DATA(lit_SBGM144A_08c15bc8);
+INCLUDE_DATA(lit_SBGM145A_08c15bd4);
+INCLUDE_DATA(lit_SBGM146A_08c15be0);
+INCLUDE_DATA(lit_SBGM147A_08c15bec);
+INCLUDE_DATA(lit_SBGM148A_08c15bf8);
+INCLUDE_DATA(lit_SBGM150A_08c15c04);
+INCLUDE_DATA(lit_SBGM151A_08c15c10);
+INCLUDE_DATA(lit_SBGM152A_08c15c1c);
+INCLUDE_DATA(lit_SBGM153A_08c15c28);
+INCLUDE_DATA(lit_SBGM154A_08c15c34);
+INCLUDE_DATA(lit_SBGM155A_08c15c40);
+INCLUDE_DATA(lit_SBGM001_08c15c4c);
+INCLUDE_DATA(lit_SBGM002_08c15c54);
+INCLUDE_DATA(lit_SBGM003_08c15c5c);
+INCLUDE_DATA(lit_SBGM004_08c15c64);
+INCLUDE_DATA(lit_SBGM005_08c15c6c);
+INCLUDE_DATA(lit_SBGM006_08c15c74);
+INCLUDE_DATA(lit_SBGM067NLOOP_08c15c7c);
+INCLUDE_DATA(lit_SBGM009_08c15c8c);
+INCLUDE_DATA(lit_SBGM010_08c15c94);
+INCLUDE_DATA(lit_SBGM011_08c15c9c);
+INCLUDE_DATA(lit_SBGM012_08c15ca4);
+INCLUDE_DATA(lit_SBGM013_08c15cac);
+INCLUDE_DATA(lit_SBGM014_08c15cb4);
+INCLUDE_DATA(lit_SBGM015_08c15cbc);
+INCLUDE_DATA(lit_SBGM020_08c15cc4);
+INCLUDE_DATA(lit_SBGM021_08c15ccc);
+INCLUDE_DATA(lit_SBGM022_08c15cd4);
+INCLUDE_DATA(lit_SBGM023_08c15cdc);
+INCLUDE_DATA(lit_SBGM024_08c15ce4);
+INCLUDE_DATA(lit_SBGM025_08c15cec);
+INCLUDE_DATA(lit_SBGM026_08c15cf4);
+INCLUDE_DATA(lit_SBGM027_08c15cfc);
+INCLUDE_DATA(lit_SBGM028_08c15d04);
+INCLUDE_DATA(lit_SBGM029_08c15d0c);
+INCLUDE_DATA(lit_SBGM030_08c15d14);
+INCLUDE_DATA(lit_SBGM031_08c15d1c);
+INCLUDE_DATA(lit_SBGM032_08c15d24);
+INCLUDE_DATA(lit_SBGM033_08c15d2c);
+INCLUDE_DATA(lit_SBGM034_08c15d34);
+INCLUDE_DATA(lit_SBGM035_08c15d3c);
+INCLUDE_DATA(lit_SBGM036_08c15d44);
+INCLUDE_DATA(lit_SBGM037_08c15d4c);
+INCLUDE_DATA(lit_SBGM038_08c15d54);
+INCLUDE_DATA(lit_SBGM039_08c15d5c);
+INCLUDE_DATA(lit_SBGM040_08c15d64);
+INCLUDE_DATA(lit_SBGM041_08c15d6c);
+INCLUDE_DATA(lit_SBGM042_08c15d74);
+INCLUDE_DATA(lit_SBGM043_08c15d7c);
+INCLUDE_DATA(lit_SBGM044_08c15d84);
+INCLUDE_DATA(lit_SBGM045_08c15d8c);
+INCLUDE_DATA(lit_SBGM050_08c15d94);
+INCLUDE_DATA(lit_SBGM051_08c15d9c);
+INCLUDE_DATA(lit_SBGM052_08c15da4);
+INCLUDE_DATA(lit_SBGM053_08c15dac);
+INCLUDE_DATA(lit_SBGM054_08c15db4);
+INCLUDE_DATA(lit_SBGM055_08c15dbc);
+INCLUDE_DATA(lit_SBGM056_08c15dc4);
+INCLUDE_DATA(lit_SBGM057_08c15dcc);
+INCLUDE_DATA(lit_SBGM058_08c15dd4);
+INCLUDE_DATA(lit_SBGM059_08c15ddc);
+INCLUDE_DATA(lit_SBGM060_08c15de4);
+INCLUDE_DATA(lit_SBGM061_08c15dec);
+INCLUDE_DATA(lit_SBGM062_08c15df4);
+INCLUDE_DATA(lit_SBGM063_08c15dfc);
+INCLUDE_DATA(lit_SBGM064_08c15e04);
+INCLUDE_DATA(lit_SBGM065_08c15e0c);
+INCLUDE_DATA(lit_SBGM066_08c15e14);
+INCLUDE_DATA(lit_SBGM067_08c15e1c);
+INCLUDE_DATA(lit_SBGM068_08c15e24);
+INCLUDE_DATA(lit_SBGM069_08c15e2c);
+INCLUDE_DATA(lit_SBGM070_08c15e34);
+INCLUDE_DATA(lit_SBGM071_08c15e3c);
+INCLUDE_DATA(lit_SBGM072_08c15e44);
+INCLUDE_DATA(lit_SBGM073_08c15e4c);
+INCLUDE_DATA(lit_SBGM074_08c15e54);
+INCLUDE_DATA(lit_SBGM075_08c15e5c);
+INCLUDE_DATA(lit_SBGM076_08c15e64);
+INCLUDE_DATA(lit_SBGM077_08c15e6c);
+INCLUDE_DATA(lit_SBGM078_08c15e74);
+INCLUDE_DATA(lit_SBGM079_08c15e7c);
+INCLUDE_DATA(lit_SBGM080_08c15e84);
+INCLUDE_DATA(lit_SBGM081_08c15e8c);
+INCLUDE_DATA(lit_SBGM082_08c15e94);
+INCLUDE_DATA(lit_SBGM083_08c15e9c);
+INCLUDE_DATA(lit_SBGM085_08c15ea4);
+INCLUDE_DATA(lit_SBGM086_08c15eac);
+INCLUDE_DATA(lit_SBGM087_08c15eb4);
+INCLUDE_DATA(lit_SBGM088_08c15ebc);
+INCLUDE_DATA(lit_SBGM089_08c15ec4);
+INCLUDE_DATA(lit_SBGM090_08c15ecc);
+INCLUDE_DATA(lit_SBGM091_08c15ed4);
+INCLUDE_DATA(lit_SBGM092_08c15edc);
+INCLUDE_DATA(lit_SBGM093_08c15ee4);
+INCLUDE_DATA(lit_SBGM094_08c15eec);
+INCLUDE_DATA(lit_SBGM095_08c15ef4);
+INCLUDE_DATA(lit_SBGM096_08c15efc);
+INCLUDE_DATA(lit_SBGM097_08c15f04);
+INCLUDE_DATA(lit_SBGM098_08c15f0c);
+INCLUDE_DATA(lit_SBGM099_08c15f14);
+INCLUDE_DATA(lit_SBGM100_08c15f1c);
+INCLUDE_DATA(lit_SBGM101_08c15f24);
+INCLUDE_DATA(lit_SBGM102_08c15f2c);
+INCLUDE_DATA(lit_SBGM103_08c15f34);
+INCLUDE_DATA(lit_SBGM104_08c15f3c);
+INCLUDE_DATA(lit_SBGM105_08c15f44);
+INCLUDE_DATA(lit_SBGM106_08c15f4c);
+INCLUDE_DATA(lit_SBGM107_08c15f54);
+INCLUDE_DATA(lit_SBGM108_08c15f5c);
+INCLUDE_DATA(lit_SBGM109_08c15f64);
+INCLUDE_DATA(lit_SBGM110_08c15f6c);
+INCLUDE_DATA(lit_SBGM111_08c15f74);
+INCLUDE_DATA(lit_SBGM112_08c15f7c);
+INCLUDE_DATA(lit_SBGM113_08c15f84);
+INCLUDE_DATA(lit_SBGM114_08c15f8c);
+INCLUDE_DATA(lit_SBGM115_08c15f94);
+INCLUDE_DATA(lit_SBGM116_08c15f9c);
+INCLUDE_DATA(lit_SBGM117_08c15fa4);
+INCLUDE_DATA(lit_SBGM118_08c15fac);
+INCLUDE_DATA(lit_SBGM119_08c15fb4);
+INCLUDE_DATA(lit_SBGM120_08c15fbc);
+INCLUDE_DATA(lit_SBGM121_08c15fc4);
+INCLUDE_DATA(lit_SBGM122_08c15fcc);
+INCLUDE_DATA(lit_SBGM123_08c15fd4);
+INCLUDE_DATA(lit_SBGM124_08c15fdc);
+INCLUDE_DATA(lit_SBGM125_08c15fe4);
+INCLUDE_DATA(lit_SBGM127_08c15fec);
+INCLUDE_DATA(lit_SBGM128_08c15ff4);
+INCLUDE_DATA(lit_SBGM129_08c15ffc);
+INCLUDE_DATA(lit_SBGM130_08c16004);
+INCLUDE_DATA(lit_SBGM131_08c1600c);
+INCLUDE_DATA(lit_SBGM132_08c16014);
+INCLUDE_DATA(lit_SBGM133_08c1601c);
+INCLUDE_DATA(lit_SBGM134_08c16024);
+INCLUDE_DATA(lit_SBGM135_08c1602c);
+INCLUDE_DATA(lit_SBGM136_08c16034);
+INCLUDE_DATA(lit_SBGM137_08c1603c);
+INCLUDE_DATA(lit_SBGM138_08c16044);
+INCLUDE_DATA(lit_SBGM139_08c1604c);
+INCLUDE_DATA(lit_SBGM140_08c16054);
+INCLUDE_DATA(lit_SBGM141_08c1605c);
+INCLUDE_DATA(lit_SBGM142_08c16064);
+INCLUDE_DATA(lit_SBGM143_08c1606c);
+INCLUDE_DATA(lit_SBGM144_08c16074);
+INCLUDE_DATA(lit_SBGM145_08c1607c);
+INCLUDE_DATA(lit_SBGM146_08c16084);
+INCLUDE_DATA(lit_SBGM147_08c1608c);
+INCLUDE_DATA(lit_SBGM148_08c16094);
+INCLUDE_DATA(lit_SBGM150_08c1609c);
+INCLUDE_DATA(lit_SBGM151_08c160a4);
+INCLUDE_DATA(lit_SBGM152_08c160ac);
+INCLUDE_DATA(lit_SBGM153_08c160b4);
+INCLUDE_DATA(lit_SBGM154_08c160bc);
+INCLUDE_DATA(lit_SBGM155_08c160c4);
+INCLUDE_DATA(lit_SEditorMAP_08c160cc);
+INCLUDE_DATA(lit_SEditorEVT_08c160d8);
+INCLUDE_DATA(lit_SSym_08c160e4);
+INCLUDE_DATA(lit_SMAPD_08c160e8);
+INCLUDE_DATA(lit_SSNDD_08c160f4);
+INCLUDE_DATA(lit_S10Up10Down_08c16100);
+INCLUDE_DATA(lit_S1Left1Right_08c16114);
+INCLUDE_DATA(lit_SBGMORG_08c1612c);
+INCLUDE_DATA(lit_SBGMARG_08c16138);
+INCLUDE_DATA(lit_SVOICE_08c16144);
+INCLUDE_DATA(lit_SSym_08c16150);
+INCLUDE_DATA(lit_SNO_08c16154);
+INCLUDE_DATA(lit_SSym_08c16160);
+INCLUDE_DATA(lit_SDNGSPR_08c16164);
+INCLUDE_DATA(lit_SEVTSPR_08c16170);
+INCLUDE_DATA(lit_SDVLSPR_08c1617c);
+INCLUDE_DATA(lit_SDNGNO_08c16188);
+INCLUDE_DATA(lit_SNO_08c16194);
+INCLUDE_DATA(lit_SFL_08c16198);
+INCLUDE_DATA(lit_SX_08c1619c);
+INCLUDE_DATA(lit_SY_08c161a0);
+INCLUDE_DATA(lit_SZ_08c161a4);
+INCLUDE_DATA(lit_SPSPNEW_08c161a8);
+INCLUDE_DATA(lit_SPSORG_08c161b4);
+INCLUDE_DATA(lit_SEBGNO_08c161c0);
+INCLUDE_DATA(lit_SSELECTNO_08c161cc);
+INCLUDE_DATA(lit_SMODESELECT_08c161d8);
+INCLUDE_DATA(lit_SGAMESTART_08c161e4);
+INCLUDE_DATA(lit_SMOVIETEST_08c161f8);
+INCLUDE_DATA(lit_SSOUNDNODISP_08c1620c);
+INCLUDE_DATA(lit_SSym_08c16220);
+INCLUDE_DATA(lit_STIMTEST_08c16234);
+INCLUDE_DATA(lit_SDNGTEST_08c16248);
+INCLUDE_DATA(lit_SBATTLE_08c1625c);
+INCLUDE_DATA(lit_SEVENT_08c16270);
+INCLUDE_DATA(lit_SMMPTEST_08c16284);
+INCLUDE_DATA(lit_SADHOCTEST_08c16298);
+INCLUDE_DATA(lit_SEVENTBGVIEW_08c162ac);
+INCLUDE_DATA(lit_SDUNGEONVIEW_08c162c0);
+INCLUDE_DATA(lit_SPSSTORE_08c162d4);
+INCLUDE_DATA(lit_STRANSTEST_08c162e8);
+INCLUDE_DATA(lit_SCHARVIEW_08c162fc);
+INCLUDE_DATA(lit_SBGMVOICEPLAY_08c16310);
+INCLUDE_DATA(lit_SAMAPVIEW_08c16324);
+INCLUDE_DATA(lit_SEDITOR_08c16338);
+INCLUDE_DATA(lit_SMCTEST_08c1634c);
+INCLUDE_DATA(lit_SLOGON_08c16360);
+INCLUDE_DATA(lit_SLOGOFF_08c16368);
+INCLUDE_DATA(lit_SChu01Tim_08c16370);
+INCLUDE_DATA(lit_SChu02Tim_08c1637c);
+INCLUDE_DATA(lit_SCHUSHIELANM_08c16388);
+INCLUDE_DATA(lit_SCHUF00TSQ_08c16398);
+INCLUDE_DATA(lit_SCHUF01TSQ_08c163a8);
+INCLUDE_DATA(lit_SCHUF02TSQ_08c163b8);
+INCLUDE_DATA(lit_SCHUF03TSQ_08c163c8);
+INCLUDE_DATA(lit_SCHUF04TSQ_08c163d8);
+INCLUDE_DATA(lit_SCHUB00TSQ_08c163e8);
+INCLUDE_DATA(lit_SCHUB01TSQ_08c163f8);
+INCLUDE_DATA(lit_SCHUB02TSQ_08c16408);
+INCLUDE_DATA(lit_SCHUB03TSQ_08c16418);
+INCLUDE_DATA(lit_SCHUB04TSQ_08c16428);
+INCLUDE_DATA(lit_SPERSEP16TIM_08c16438);
+INCLUDE_DATA(lit_SPERSEPANM_08c16448);
+INCLUDE_DATA(lit_SPERF00TSQ_08c16454);
+INCLUDE_DATA(lit_SPERF01TSQ_08c16464);
+INCLUDE_DATA(lit_SPERF02TSQ_08c16474);
+INCLUDE_DATA(lit_SPERF03TSQ_08c16484);
+INCLUDE_DATA(lit_SPERF04TSQ_08c16494);
+INCLUDE_DATA(lit_SPERF05TSQ_08c164a4);
+INCLUDE_DATA(lit_SPERB00TSQ_08c164b4);
+INCLUDE_DATA(lit_SPERB01TSQ_08c164c4);
+INCLUDE_DATA(lit_SPERB02TSQ_08c164d4);
+INCLUDE_DATA(lit_SPERB03TSQ_08c164e4);
+INCLUDE_DATA(lit_SPERB05TSQ_08c164f4);
+INCLUDE_DATA(lit_SPackTim_08c16504);
+INCLUDE_DATA(lit_SSS_08c16510);
+INCLUDE_DATA(lit_STIMVIEWER_08c16518);
+INCLUDE_DATA(lit_SPSN1SNDSEMA_08c16524);
+INCLUDE_DATA(lit_SSndpThread_08c16534);
+INCLUDE_DATA(lit_SPackMovieF0142Pmf_08c16540);
+INCLUDE_DATA(lit_SPackMovieF0143Pmf_08c16558);
+INCLUDE_DATA(lit_SPackMovieF0144Pmf_08c16570);
+INCLUDE_DATA(lit_SPackMovieF0145Pmf_08c16588);
+INCLUDE_DATA(lit_SPackMovieF0146Pmf_08c165a0);
+INCLUDE_DATA(lit_SPackMovieF0147Pmf_08c165b8);
+INCLUDE_DATA(lit_SPackMovieF0148Pmf_08c165d0);
+INCLUDE_DATA(lit_SPackMovieF0149Pmf_08c165e8);
+INCLUDE_DATA(lit_SPackMovieF0150Pmf_08c16600);
+INCLUDE_DATA(lit_SPackMovieF0151Pmf_08c16618);
+INCLUDE_DATA(lit_SPackMovieF0152Pmf_08c16630);
+INCLUDE_DATA(lit_SPackMovieF0153Pmf_08c16648);
+INCLUDE_DATA(lit_SPackMovieF0154Pmf_08c16660);
+INCLUDE_DATA(lit_SPackMovieF0155Pmf_08c16678);
+INCLUDE_DATA(lit_SPackMovieF0156Pmf_08c16690);
+INCLUDE_DATA(lit_SPackMovieF0157Pmf_08c166a8);
+INCLUDE_DATA(lit_SPackMovieF0158Pmf_08c166c0);
+INCLUDE_DATA(lit_SPackMovieF0159Pmf_08c166d8);
+INCLUDE_DATA(lit_SPackMovieF0140Pmf_08c166f0);
+INCLUDE_DATA(lit_SPackMovieF0141Pmf_08c16708);
+
 INCLUDE_ASM(casSlotDrawNumber);
+INCLUDE_DATA(casSlotMainLoopFlagE);
+
 INCLUDE_ASM(casDrawCoinPanels);
+INCLUDE_DATA(lit_F4_08c1269c);
+INCLUDE_DATA(lit_F8_08c126a0);
+
 INCLUDE_ASM(casSlotDrawPayoutTable);
 
 typedef struct {
@@ -280,6 +667,45 @@ static inline s32 casSlotLampColor(const casSlotRollSpinWork_t *lamp)
 {
     return ((u32)(lamp->frame * 255 / 100) << 24) | 0xFFFFFF;
 }
+
+INCLUDE_DATA(lit_F173_08c126a4);
+INCLUDE_DATA(lit_F12_08c126a8);
+INCLUDE_DATA(lit_F36_08c126ac);
+INCLUDE_DATA(lit_F27_08c126b0);
+INCLUDE_DATA(lit_F143_08c126b4);
+INCLUDE_DATA(lit_F6_08c126b8);
+INCLUDE_DATA(lit_F4_08c126bc);
+INCLUDE_DATA(lit_F144_08c126c0);
+INCLUDE_DATA(lit_F29_08c126c4);
+INCLUDE_DATA(lit_F18_08c126c8);
+INCLUDE_DATA(lit_F148_08c126cc);
+INCLUDE_DATA(lit_F53_08c126d0);
+INCLUDE_DATA(lit_F52_08c126d4);
+INCLUDE_DATA(lit_F328_08c126d8);
+INCLUDE_DATA(lit_F384_08c126dc);
+INCLUDE_DATA(lit_F383_08c126e0);
+INCLUDE_DATA(lit_F170_08c126e4);
+INCLUDE_DATA(lit_F106_08c126e8);
+INCLUDE_DATA(lit_F392_08c126ec);
+INCLUDE_DATA(lit_F48_08c126f0);
+INCLUDE_DATA(lit_F56_08c126f4);
+INCLUDE_DATA(lit_F24_08c126f8);
+INCLUDE_DATA(lit_F168_08c126fc);
+INCLUDE_DATA(lit_F32_08c12700);
+INCLUDE_DATA(lit_F224_08c12704);
+INCLUDE_DATA(lit_F128_08c12708);
+INCLUDE_DATA(lit_F64_08c1270c);
+INCLUDE_DATA(lit_F207_08c12710);
+INCLUDE_DATA(lit_F142_08c12714);
+INCLUDE_DATA(lit_F104_08c12718);
+INCLUDE_DATA(lit_F129_08c1271c);
+INCLUDE_DATA(lit_F158_08c12720);
+INCLUDE_DATA(lit_F214_08c12724);
+INCLUDE_DATA(lit_F236_08c12728);
+INCLUDE_DATA(lit_F480_08c1272c);
+INCLUDE_DATA(lit_F272_08c12730);
+INCLUDE_DATA(lit_F136_08c12734);
+INCLUDE_DATA(lit_InitFuncIs088c1c10_08c12738);
 
 #ifdef NON_MATCHING
 /* Stack frame, draw-loop scheduling and literal relocations (2122 words differ) */
@@ -702,6 +1128,10 @@ INCLUDE_ASM(casSlotDraw);
 
 INCLUDE_ASM(casSlotDrawCallback);
 
+INCLUDE_DATA(casSlotRollSpinCountB);
+INCLUDE_DATA(casSlotMainLoopFlagF);
+INCLUDE_DATA(lit_InitFuncIs088c3e50_08c1273c);
+
 #ifdef NON_MATCHING
 /* Lottery and scoring block layout, induction and saved registers, and scheduling (550 vs 552 words) */
 void casSlotRollSpin(void)
@@ -1038,6 +1468,13 @@ drawLottery:
 #else
 INCLUDE_ASM(casSlotRollSpin);
 #endif
+
+INCLUDE_DATA(casSlotPayoutRates);
+INCLUDE_DATA(casSlotMainLoopFlagG);
+INCLUDE_DATA(casSlotMainLoopFlagH);
+INCLUDE_DATA(casSlotState);
+INCLUDE_DATA(casSlotBuf);
+INCLUDE_DATA(casSlotDrawValueF);
 
 #ifdef NON_MATCHING
 /* Switch tables in non-data unit, stack spill and scheduling (1345 words differ) */
@@ -1725,6 +2162,104 @@ updateReels:
 INCLUDE_ASM(casSlotMainLoop);
 #endif
 
+INCLUDE_DATA(casSlotPatternWeights);
+INCLUDE_DATA(casSlotSymbolWeights);
+INCLUDE_DATA(casSlotCountWeights);
+INCLUDE_DATA(casSlotDrawValueE);
+INCLUDE_DATA(casSlotRollSpinEndB);
+INCLUDE_DATA(casSlotRollSpinEndBUnused);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedB);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedC);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedD);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedE);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedF);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedG);
+INCLUDE_DATA(casSlotRollSpinEndBUnusedH);
+INCLUDE_DATA(casSlotRollSpinBufC);
+INCLUDE_DATA(casSlotDrawBufC);
+INCLUDE_DATA(casSlotMainLoopBufC);
+INCLUDE_DATA(casSlotRollSpinValueC);
+INCLUDE_DATA(casSlotRollSpinBuf);
+INCLUDE_DATA(casSlotRollSpinValueD);
+INCLUDE_DATA(casSlotRollSpinBufB);
+INCLUDE_DATA(casSlotMainLoopBufD);
+INCLUDE_DATA(casSlotMainLoopBufE);
+INCLUDE_DATA(casSlotMainLoopBufF);
+INCLUDE_DATA(casSlotTableSettings);
+INCLUDE_DATA(D_08C4CF58);
+INCLUDE_DATA(casBingoHelpJackpot_FourthBall);
+INCLUDE_DATA(casBingoHelpTitle_Jackpot);
+INCLUDE_DATA(casBingoHelpDoubleUp_Payout);
+INCLUDE_DATA(casBingoHelpDoubleUp_Buttons);
+INCLUDE_DATA(casBingoHelpDoubleUp_Intro);
+INCLUDE_DATA(casBingoHelpTitle_DoubleUp);
+INCLUDE_DATA(casBingoHelpRule_DoubleUp);
+INCLUDE_DATA(casBingoHelpRule_Draw);
+INCLUDE_DATA(casBingoHelpRule_Cards);
+INCLUDE_DATA(casBingoHelpRule_Bet);
+INCLUDE_DATA(casBingoHelpRule_Intro);
+INCLUDE_DATA(casHelpPageTable_3Data);
+INCLUDE_DATA(casSlotHelpHand_100000Coins);
+INCLUDE_DATA(casSlotHelpHand_TakeTwoSteps);
+INCLUDE_DATA(casSlotHelpHand_FrameDefault);
+INCLUDE_DATA(casSlotHelpHand_Wipe);
+INCLUDE_DATA(casSlotHelpHand_500Coins);
+INCLUDE_DATA(casSlotHelpHand_Intro);
+INCLUDE_DATA(casSlotHelpTitle_StarHands);
+INCLUDE_DATA(casSlotHelpRule_GaugeFrame);
+INCLUDE_DATA(casSlotHelpRule_Spin);
+INCLUDE_DATA(casSlotHelpRule_Coins);
+INCLUDE_DATA(casSlotHelpRule_Intro);
+INCLUDE_DATA(casHelpPageTable_2Data);
+INCLUDE_DATA(casBlackjackHelpHand_OneToSix);
+INCLUDE_DATA(casBlackjackHelpHand_AceJackTheta);
+INCLUDE_DATA(casBlackjackHelpHand_TripleSeven);
+INCLUDE_DATA(casBlackjackHelpHand_AceJackSuited);
+INCLUDE_DATA(casBlackjackHelpHand_SevenCards);
+INCLUDE_DATA(casBlackjackHelpHand_SixCards);
+INCLUDE_DATA(casBlackjackHelpHand_BlackJack);
+INCLUDE_DATA(casBlackjackHelpHand_Win);
+INCLUDE_DATA(casBlackjackHelpHand_Intro);
+INCLUDE_DATA(casBlackjackHelpTitle_Hands);
+INCLUDE_DATA(casBlackjackHelpStand_Auto);
+INCLUDE_DATA(casBlackjackHelpStand_Intro);
+INCLUDE_DATA(casBlackjackHelpTitle_Stand);
+INCLUDE_DATA(casBlackjackHelpSplit_NoBlackJack);
+INCLUDE_DATA(casBlackjackHelpSplit_CoinLimit);
+INCLUDE_DATA(casBlackjackHelpSplit_Intro);
+INCLUDE_DATA(casBlackjackHelpTitle_Split);
+INCLUDE_DATA(casBlackjackHelpDoubleDown_Payout);
+INCLUDE_DATA(casBlackjackHelpDoubleDown_Intro);
+INCLUDE_DATA(casBlackjackHelpTitle_DoubleDown);
+INCLUDE_DATA(casBlackjackHelpRule_Tie);
+INCLUDE_DATA(casBlackjackHelpRule_DealerTurn);
+INCLUDE_DATA(casBlackjackHelpRule_AutoStand);
+INCLUDE_DATA(casBlackjackHelpRule_CardValues);
+INCLUDE_DATA(casBlackjackHelpRule_HitStand);
+INCLUDE_DATA(casBlackjackHelpRule_Deal);
+INCLUDE_DATA(casBlackjackHelpRule_ManualAuto);
+INCLUDE_DATA(casBlackjackHelpRule_Bet);
+INCLUDE_DATA(casBlackjackHelpRule_Intro);
+INCLUDE_DATA(casHelpPageTable_1Data);
+INCLUDE_DATA(casPokerHelpJackpot_RoyalFlush);
+INCLUDE_DATA(casPokerHelpTitle_Jackpot);
+INCLUDE_DATA(casPokerHelpHand_WildRoyalFlush);
+INCLUDE_DATA(casPokerHelpHand_StraightFlush);
+INCLUDE_DATA(casPokerHelpHand_FullHouse);
+INCLUDE_DATA(casPokerHelpHand_Straight);
+INCLUDE_DATA(casPokerHelpHand_TwoPair);
+INCLUDE_DATA(casPokerHelpHand_Intro);
+INCLUDE_DATA(casPokerHelpTitle_Hands);
+INCLUDE_DATA(casPokerHelpRule_Payout);
+INCLUDE_DATA(casPokerHelpRule_HoldCards);
+INCLUDE_DATA(casPokerHelpRule_Intro);
+INCLUDE_DATA(casHelpPageTable_0Data);
+INCLUDE_DATA(casHelpTitle_Bingogeemu);
+INCLUDE_DATA(casHelpTitle_Surottomashin);
+INCLUDE_DATA(casHelpTitle_Burakkujakku);
+INCLUDE_DATA(casHelpTitle_Pookaa);
+INCLUDE_DATA(casHelpWork);
+
 #ifdef NON_MATCHING
 /* 50 aligned diffs: picture-loop layout, callback/global registers, and coin/meter store scheduling */
 void casSlotMain(s32 a1)
@@ -2000,6 +2535,14 @@ INCLUDE_ASM(casSlotMain);
 
 INCLUDE_ASM(casHelpFree);
 
+INCLUDE_DATA(lit_F51_08c12740);
+INCLUDE_DATA(lit_Fm255_08c12744);
+INCLUDE_DATA(lit_F40_08c12748);
+INCLUDE_DATA(lit_F15_08c1274c);
+INCLUDE_DATA(lit_F25_08c12750);
+INCLUDE_DATA(lit_F480_08c12754);
+INCLUDE_DATA(lit_F83_08c12758);
+
 #ifdef NON_MATCHING
 /* two initial stores exchange order; a2/a3 register swap (25 words differ) */
 void casHelpInit(s32 index, s32 layer)
@@ -2075,8 +2618,26 @@ void casHelpInit(s32 index, s32 layer)
 INCLUDE_ASM(casHelpInit);
 #endif
 
-#ifdef NON_MATCHING
-/* 22 aligned diffs: slide index strength reduction and coordinate register allocation; float literal relocations also differ */
+INCLUDE_DATA(casHelpTitleTable);
+INCLUDE_DATA(casHelpPageTable);
+INCLUDE_DATA(casHelpPageTable_3);
+INCLUDE_DATA(casBingoHelpLines_Jackpot);
+INCLUDE_DATA(casBingoHelpLines_DoubleUp);
+INCLUDE_DATA(casBingoHelpLines_Rules);
+INCLUDE_DATA(casHelpPageTable_2);
+INCLUDE_DATA(casSlotHelpLines_StarHands);
+INCLUDE_DATA(casSlotHelpLines_Rules);
+INCLUDE_DATA(casHelpPageTable_1);
+INCLUDE_DATA(casBlackjackHelpLines_Hands);
+INCLUDE_DATA(casBlackjackHelpLines_Stand);
+INCLUDE_DATA(casBlackjackHelpLines_Split);
+INCLUDE_DATA(casBlackjackHelpLines_DoubleDown);
+INCLUDE_DATA(casBlackjackHelpLines_Rules);
+INCLUDE_DATA(casHelpPageTable_0);
+INCLUDE_DATA(casPokerHelpLines_Jackpot);
+INCLUDE_DATA(casPokerHelpLines_Hands);
+INCLUDE_DATA(casPokerHelpLines_Rules);
+
 drawCmd_t *casHelpDraw(void)
 {
     casHelpWork_t *help = casHelpWork;
@@ -2147,10 +2708,9 @@ drawCmd_t *casHelpDraw(void)
         } else {
             u32 slideLayer = casHelpWork->layer;
             for (i = 0; i != 2; i++) {
-                casHelpSlide_t *slide;
                 help = casHelpWork;
-                slide = &help->slide[i];
-                fontDrawStrSpaced(help->initTable[slide->index].text, (s16)(s32)slide->x, (s16)(s32)slide->y,
+                fontDrawStrSpaced(help->initTable[help->slide[i].index].text,
+                                  (s16)(s32)help->slide[i].x, (s16)(s32)help->slide[i].y,
                                   14, 14, slideLayer, 0xFFA0A0A0, -1, 20, 1, 40, 295);
             }
         }
@@ -2162,8 +2722,8 @@ drawCmd_t *casHelpDraw(void)
     if (help->cursor != 0) {
         goto leftActive;
     }
-        drawCmdCreateSpriteDstAlpha(help->valueG, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
-                                    0.0f, 0.0f, 16.0f, 16.0f, (f32)arrowX, 50.0f);
+    drawCmdCreateSpriteDstAlpha(help->valueG, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                0.0f, 0.0f, 16.0f, 16.0f, (f32)arrowX, 50.0f);
 rightSetup:
     help = casHelpWork;
     arrowTimer = help->arrowTimer[1];
@@ -2188,9 +2748,9 @@ rightSetup:
         menuDrawLineDstAlpha(layer, 0, y, 480, y, color, color);
     }
     help = casHelpWork;
+    panelLayer = help->layer;
     panelX = help->panelX;
     panelY = help->panelY;
-    panelLayer = help->layer;
     menuDrawRect(panelLayer, (s16)(s32)panelX, (s16)(s32)panelY, 480, 137,
                  0x995B5B5B, 0x99FFFFFF, 0x995B5B5B, 0x99FFFFFF);
     right = (s16)(s32)(panelX + 480.0f);
@@ -2205,7 +2765,7 @@ rightSetup:
     if (help->cursor != -1 && help->panelX == 0.0f) {
         char *text = help->init[help->cursor].count[help->page];
         help->pageText = text;
-        fontDrawStrDrawB(text, (s16)(s32)(panelX + D_08C127AC), (s16)(s32)(panelY + 12.0f),
+        fontDrawStrDrawB(text, (s16)(s32)(panelX + 54.0f), (s16)(s32)(panelY + 12.0f),
                          14, 19, panelLayer, -1, -1, 156);
         menuDrawWaitIcon(panelLayer, 428, 196, -1, 0xFF939393);
     }
@@ -2230,9 +2790,20 @@ leftActive:
     }
     goto rightSetup;
 }
-#else
-INCLUDE_ASM(casHelpDraw);
-#endif
+
+INCLUDE_DATA(lit_F40_08c127c0);
+INCLUDE_DATA(lit_F15_08c127c4);
+INCLUDE_DATA(lit_Fm255_08c127c8);
+INCLUDE_DATA(lit_F51_08c127cc);
+INCLUDE_DATA(lit_F8_08c127d0);
+INCLUDE_DATA(lit_F480_08c127d4);
+INCLUDE_DATA(lit_F83_08c127d8);
+INCLUDE_DATA(lit_F32_08c127dc);
+INCLUDE_DATA(lit_F67_08c127e0);
+INCLUDE_DATA(lit_F54_08c127e4);
+INCLUDE_DATA(lit_F295_08c127e8);
+INCLUDE_DATA(lit_Fm170_08c127ec);
+INCLUDE_DATA(casHelpUpdateValueB);
 
 #ifdef NON_MATCHING
 /* Switch table and float pools in non-data unit; block layout and scheduling (1149 words differ) */
@@ -2502,6 +3073,9 @@ void mapLoadTexPagesPreNop(void)
 {
 }
 
+INCLUDE_DATA(mapViewEyeX);
+INCLUDE_DATA(D_08CECCF4);
+
 #ifdef NON_MATCHING
 /* 11 of 11 words differ: error/nonmatch: view center and eye are float[3] vectors in retail (one base, +4/+8); header has separate floats and lacks D_08CECCF0 (header_gaps.tsv) */
 float *mapSetViewEye(float a1, float a2, float a3)
@@ -2527,6 +3101,10 @@ void mapSetViewCenter(float f1, float f2, float f3)
     }
 }
 
+INCLUDE_DATA(mapInitViewValueB);
+INCLUDE_DATA(mapViewCenter);
+INCLUDE_DATA(D_08C4F56C);
+
 INCLUDE_ASM(mapGetViewEyeSet);
 
 #ifdef NON_MATCHING
@@ -2546,6 +3124,8 @@ INCLUDE_ASM(mapGetViewEye);
 
 INCLUDE_ASM(mapGetViewCenter);
 
+INCLUDE_DATA(D_08C127F4);
+
 void mapMoveViewEye(float f1, float f2, float f3)
 {
     float z = mapViewEyeX[2];
@@ -2558,6 +3138,8 @@ void mapMoveViewEye(float f1, float f2, float f3)
         mapViewEyeX[2] = z + f3 * D_08C127F4;
     }
 }
+
+INCLUDE_DATA(D_08C127F8);
 
 void mapMoveViewCenter(float f1, float f2, float f3)
 {
@@ -2787,6 +3369,11 @@ void mapInitModelWorkNop(void)
 void mapMakeRotMatrixPreNop(void)
 {
 }
+
+INCLUDE_DATA(lit_F0p00024414062_08c127fc);
+INCLUDE_DATA(lit_F3p1415927_08c12800);
+INCLUDE_DATA(lit_F180_08c12804);
+INCLUDE_DATA(lit_F1_08c12808);
 
 #ifdef NON_MATCHING
 /* 38 of 92 words differ: retail multiplies a3 and rot by -360 with li/mult, ours synthesizes shifts (tried a*-360, -(a*360)); also 5 float literal relocs (lit_F*_08c127fc..08, header_gaps) */
@@ -3064,6 +3651,9 @@ void *mapGetAreaData(void)
     return mapAreaData;
 }
 
+INCLUDE_DATA(mapBgFileTable);
+INCLUDE_DATA(mapRoomTable);
+
 INCLUDE_ASM(mapLoadRoom);
 
 s32 mapGetRoomId(void)
@@ -3109,6 +3699,12 @@ void mapGetFileSizes(s32 *tex, s32 *model, s32 *ofs, s32 *atr, s32 *effect, s32 
 INCLUDE_ASM(mapLoadBgPack);
 INCLUDE_ASM(mapFreeBgPack);
 INCLUDE_ASM(mapCheckInArea);
+
+INCLUDE_DATA(mapBgmKeepTable);
+INCLUDE_DATA(mapRequestExitTable);
+INCLUDE_DATA(mapBgSizeTable);
+INCLUDE_DATA(mapBgGridSizeTable);
+INCLUDE_DATA(mapGetBgGridSizeGetBuf);
 
 #ifdef NON_MATCHING
 /* Special-room dispatch and return layout, including redundant retail exit stores; 110 positional diffs (2 equivalent table relocations) */
@@ -3217,12 +3813,60 @@ void mapSetCursorState(s32 state)
 
 INCLUDE_ASM(mapSetMarker);
 INCLUDE_ASM(mapGetCursorPos);
+INCLUDE_DATA(lit_F100_08c1280c);
+INCLUDE_DATA(lit_Fm100_08c12810);
+INCLUDE_DATA(lit_F50_08c12814);
+INCLUDE_DATA(lit_F1_08c12818);
+
 INCLUDE_ASM(mapDrawCursor);
 INCLUDE_ASM(mapDrawCursors);
+INCLUDE_DATA(D_08CECD10);
+INCLUDE_DATA(mapModelBuf);
+INCLUDE_DATA(mapEffectWork);
+INCLUDE_DATA(mapAtrData);
+INCLUDE_DATA(mapOfsData);
+INCLUDE_DATA(mapTexData);
+INCLUDE_DATA(mapEffectData);
+INCLUDE_DATA(mapModelData);
+INCLUDE_DATA(mapAreaData);
+INCLUDE_DATA(mapPackBuf);
+INCLUDE_DATA(mapEffectSize);
+INCLUDE_DATA(mapAtrSize);
+INCLUDE_DATA(mapOfsSize);
+INCLUDE_DATA(mapModelSize);
+INCLUDE_DATA(mapTexSize);
+INCLUDE_DATA(mapEmkSize);
+INCLUDE_DATA(mapEmkData);
+INCLUDE_DATA(lit_F15_08c1281c);
+
 INCLUDE_ASM(mapInitDraw);
 INCLUDE_ASM(mapStartDraw);
 INCLUDE_ASM(mapStopDraw);
+INCLUDE_DATA(mapAreaSize);
+INCLUDE_DATA(mapMarkerPos);
+INCLUDE_DATA(mapMarkerState);
+INCLUDE_DATA(mapCursorState);
+INCLUDE_DATA(mapCursorBlink);
+INCLUDE_DATA(mapCursorPos);
+INCLUDE_DATA(mapCursorNextPos);
+INCLUDE_DATA(mapCursorVisible);
+INCLUDE_DATA(mapBgId);
+INCLUDE_DATA(mapRoomId);
+
 INCLUDE_ASM(mapSetBnpEntry);
+
+INCLUDE_DATA(mapPrimCtx);
+INCLUDE_DATA(mapPrimPoolReady);
+INCLUDE_DATA(mapPrimPoolSize);
+INCLUDE_DATA(mapPrimPoolNext);
+INCLUDE_DATA(mapPrimTotal);
+INCLUDE_DATA(mapViewQuadrant);
+INCLUDE_DATA(mapModelWorkPtr);
+INCLUDE_DATA(lit_F0p00024414062_08c12820);
+INCLUDE_DATA(lit_InitDrawModel_08c19460);
+INCLUDE_DATA(mapDrawModelValueC);
+INCLUDE_DATA(D_08C19468);
+INCLUDE_DATA(D_08C1946C);
 
 #ifdef NON_MATCHING
 /* 973 words differ (1029 vs 1008 total): scheduling/register allocation and block layout; jump tables and float pools are split data */
@@ -3501,6 +4145,12 @@ u32 mapMakeRgba_0(u8 r, u8 g, u8 b, s32 a)
     return r | (g << 8) | (b << 16) | (a << 24);
 }
 
+INCLUDE_DATA(lit_F1_08c12824);
+INCLUDE_DATA(lit_F100_08c12828);
+INCLUDE_DATA(lit_F0p25_08c1282c);
+INCLUDE_DATA(lit_F0p01_08c12830);
+INCLUDE_DATA(lit_F25_08c12834);
+
 #ifdef NON_MATCHING
 /* 24 of 29 words differ: mostly literal pool relocs (.rodata.cst4 vs lit_ symbols, order); store order tried 2 ways */
 void mapResetDrawParams(void)
@@ -3517,6 +4167,11 @@ void mapResetDrawParams(void)
 #else
 INCLUDE_ASM(mapResetDrawParams);
 #endif
+
+INCLUDE_DATA(lit_F240_08c12838);
+INCLUDE_DATA(lit_F2048_08c1283c);
+INCLUDE_DATA(lit_F1808_08c12840);
+INCLUDE_DATA(lit_F1912_08c12848);
 
 #ifdef NON_MATCHING
 /* 149 words, 78 off (56 register-only); FPR allocation, scheduling, and float literal pool relocations */
@@ -3784,6 +4439,14 @@ void mapInitPolyGT4(mapPrimCtx_t *ctx)
 #else
 INCLUDE_ASM(mapInitPolyGT4);
 #endif
+
+INCLUDE_DATA(lit_F1_08c1284c);
+INCLUDE_DATA(lit_F100_08c12850);
+INCLUDE_DATA(lit_F0p25_08c12854);
+INCLUDE_DATA(lit_F0p01_08c12858);
+INCLUDE_DATA(lit_F25_08c1285c);
+INCLUDE_DATA(lit_F0p5_08c12860);
+INCLUDE_DATA(lit_F50_08c12864);
 
 #ifdef NON_MATCHING
 /* 33 of 56 words differ: nonmatch 33: most words are relocs (float literals named lit_F* in retail, eflwEventId own symbol, header_gaps). Swapping the two 1.0f stores (mapVertexScale first in source) puts Unread and VertexScale where retail has them; mapPolyAlpha still 6 words early (moving it first or last in source is worse) */

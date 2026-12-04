@@ -19,6 +19,7 @@ casino/pkrPoker data
 field/fldAutoMap data
 debug/dbgMenu data
 field/fldGroup data
+field/mapRoom data
 effect/efcBloodyHoneymoon data
 menu/menuPartyStatus data
 camp/cmpSkill data
