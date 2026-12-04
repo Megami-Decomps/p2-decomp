@@ -1191,70 +1191,77 @@ void cmbUpdateMes(s32 arg)
     evtMesWinUpdate(0);
 }
 
-#ifdef NON_MATCHING
-/* 141 of 154 words differ: no gap now (cmbScriptBuf, evtMesArg are fldLocation members; fldFadeActive struct ok); 147 vs 154 words, state dispatch layout differs, not tuned */
 void cmbUpdateScript(s32 a1)
 {
-    if (cmbScriptState) {
-        if (cmbScriptState == 2) {
-            fileBnpUpdateLoad();
-            if (!fileGetBnpBusy())
-                cmbScriptState = 0;
-        } else if (cmbScriptState >= 3) {
-            if (cmbScriptState == 3) {
-                if (!fldPlayerTurnReq[0]) {
-                    cmbMoveActive.active = 0;
-                    cmbBankLoadActive[0] = 0;
-                    fldFadeActive.outside.active = 0;
-                    fldFadeActive.inside.active = 0;
-                    cmbTurnActive.active = 0;
-                    cmbUpdateScriptUnread = 0;
-                    fldFadeActive.active = 0;
-                    cmbFreeAilmentSpr();
-                    cmbStartScript(fldLocation.cmbScriptBuf, cmbScriptMode);
-                }
-            } else if (cmbScriptState == 4) {
-                if (cmbBankLoadActive[0])
-                    cmbUpdateBankLoad();
-                scrRunThreads();
-                evtPicUpdateLoad();
-                evtPicDraw(a1);
-                evtSelectUpdate();
-                if (cmbScriptSpecial) {
-                    sysRunRequest();
-                    fldRequestShopProc();
-                }
-                if (cmbScriptProcStatus[0] == 3) {
-                    cmbScriptSpecial = 0;
-                    cmbScriptState = 0;
-                    cmbFreePlayerChara();
-                    fldPlayerTurnStep = 85;
-                    if (cmbMesArgSaved) {
-                        cmbMesArgSaved = 0;
-                        fldLocation.evtMesArg = cmbMesArgSave;
-                    }
-                    if (cmbScriptMode == 1) {
-                        fldSetupFloorFlagB = 1;
-                    } else if (cmbScriptMode == 2) {
-                        cmbRunObjChain(&cmbSavedObj);
-                        fldSetupFloorFlagB = 1;
-                    }
-                    if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
-                        cmbSlideResume[0] = 1;
-                        cmbSlideDirSaved = scrWork->bank.vars[0];
-                    }
-                }
-            }
-        } else if (cmbScriptState == 1) {
-            fileBnpUpdateLoad();
-            if (!fileGetBnpBusy())
-                cmbScriptState = 3;
+    if (!cmbScriptState)
+        return;
+
+    switch (cmbScriptState) {
+    case 4:
+        if (cmbBankLoadActive[0])
+            cmbUpdateBankLoad();
+        scrRunThreads();
+        evtPicUpdateLoad();
+        evtPicDraw(a1);
+        evtSelectUpdate();
+        if (cmbScriptSpecial) {
+            sysRunRequest();
+            fldRequestShopProc();
         }
+        if (cmbScriptProcStatus[0] != 3)
+            return;
+        cmbScriptSpecial = 0;
+        cmbScriptState = 0;
+        cmbFreePlayerChara();
+        fldPlayerTurnStep = 85;
+        if (cmbMesArgSaved) {
+            cmbMesArgSaved = 0;
+            fldLocation.evtMesArg = cmbMesArgSave;
+        }
+        switch (cmbScriptMode) {
+        case 2:
+            cmbRunObjChain(&cmbSavedObj);
+            fldSetupFloorFlagB = 1;
+            break;
+        case 1:
+            fldSetupFloorFlagB = 1;
+            break;
+        }
+        if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
+            cmbSlideResume[0] = 1;
+            cmbSlideDirSaved = scrWork->bank.vars[0];
+        }
+        return;
+
+    case 2:
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy())
+            return;
+        cmbScriptState = 0;
+        return;
+
+    case 1:
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy())
+            return;
+        cmbScriptState = 3;
+        return;
+
+    case 3:
+        if (fldPlayerTurnReq[0])
+            return;
+        cmbMoveActive.active = 0;
+        cmbTurnActive.active = 0;
+        cmbBankLoadActive[0] = 0;
+        fldFadeActive.inside.active = 0;
+        fldFadeActive.outside.active = 0;
+        cmbUpdateScriptUnread = 0;
+        fldFadeActive.active = 0;
+        cmbFreeAilmentSpr();
+        cmbStartScript(fldLocation.cmbScriptBuf, cmbScriptMode);
+        return;
     }
 }
-#else
-INCLUDE_ASM(cmbUpdateScript);
-#endif
 
 INCLUDE_ASM(cmbStartScriptProc);
 

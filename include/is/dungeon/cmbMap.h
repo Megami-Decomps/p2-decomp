@@ -94,7 +94,7 @@ void cmbSetExitReturn(s32 value);
 s32 cmbGetExitEvent(void);
 void cmbClearExitEvent(void);
 s32 cmbGetExitTarget(void);
-s32 cmbRunObjChain(fldMapObj_t *obj);
+void cmbRunObjChain(fldMapObj_t *obj);
 s32 cmbStopObjChain(fldMapObj_t *obj);
 s32 cmbPlayAmbientSe(u32 id, s32 a2, s32 a3);
 s32 cmbCheckMapHit(cmbCheckMapHitWork_t *, fldPlayerMove_t *, s32);
