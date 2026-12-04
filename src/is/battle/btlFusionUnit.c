@@ -2,11 +2,14 @@
 #include "battle/btlAttack.h"
 #include "battle/btlFusionUnit.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
-#include "casino/bngBingo.h"
-#include "effect/efcSealsRaid.h"
-#include "facility/fclVelvetRoom.h"
+#include "contact/comCmd.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSummonGuards.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "section/bss_0001.h"
@@ -42,7 +45,7 @@ void btlSeqCmdKillUnitProcB(btlVoiceLoadFuncsWork_t *a1)
 }
 
 #ifdef NON_MATCHING
-/* block layout and delay-slot scheduling (110 words differ) */
+/* 16 aligned diffs: mode load delay slot and duplicated enable tail */
 void btlUpdateUnitDefeat(btlResClearFieldCDrawWork_t *work)
 {
     u8 index = work->index;
@@ -63,14 +66,13 @@ check:
     goto finish;
 
 update:
-    if (__builtin_expect(work->count == 0, 1)) {
-        if (__builtin_expect(work->unitDefeatValue != 2, 0)) {
-            args.unit = index;
-            goto start;
-        }
-    } else {
+    if (__builtin_expect(work->count != 0, 0)) {
         animMode = work->unitDefeatValue;
         goto advance;
+    }
+    if (__builtin_expect(work->unitDefeatValue != 2, 0)) {
+        args.unit = index;
+        goto start;
     }
 complete:
     work->count = 4096;
@@ -81,12 +83,9 @@ finish:
     mode = work->unitDefeatValue;
     if (__builtin_expect(mode == 1, 0))
         goto mark;
-    if (__builtin_expect(mode == 0, 0))
+    if (mode == 0 || mode == 2)
         goto defeat;
-    if (__builtin_expect(mode == 2, 0))
-        goto defeat;
-    frmEnableListRun(work);
-    return;
+    goto enable;
 
 start:
     if ((unit->unitsFlags & 0x1E) == 2)
@@ -108,8 +107,8 @@ advance:
         goto check;
     {
         frmSprObj_t *primary = unit->sprObj[0].sprObj;
-        frmSprObj_t *secondary = unit->sprObj[0].subSprObj;
         sprObj_t *sprites = fldCharaSprPool->obj;
+        frmSprObj_t *secondary = unit->sprObj[0].subSprObj;
         sprObj_t *sprite;
         unit->fusionCount = unit->fusionCount * (4096 - count) >> 12;
         sprite = &sprites[(s16)primary->index];
@@ -134,6 +133,7 @@ mark:
     }
 defeat:
     frmSetUnitDefeated(&args);
+enable:
     frmEnableListRun(work);
     return;
 
