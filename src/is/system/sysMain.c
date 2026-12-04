@@ -4294,7 +4294,39 @@ void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x
 INCLUDE_ASM(drawCmdCreateRectScalePct);
 #endif
 
+#ifdef NON_MATCHING
+/* command-link and vertex-store scheduling and register allocation (33 aligned differences) */
+drawCmd_t *drawCmdCreatePolyG3(u32 layer, GuVertexCV16 *v)
+{
+    drawCmd_t *cmd = &drawCmdDummy;
+    GuVertexCV16 *dst;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] != NULL)
+            drawCmdLayerTail[layer]->next = cmd;
+        else
+            drawCmdLayerHead[layer] = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    }
+    cmd->type = -128;
+    cmd->layer = layer;
+    dst = cmd->vtx.cv;
+    dst[0] = v[0];
+    dst[1] = v[1];
+    dst[2] = v[2];
+    cmd->vertex_count = 3;
+    return cmd;
+}
+#else
 INCLUDE_ASM(drawCmdCreatePolyG3);
+#endif
 
 drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v)
 {

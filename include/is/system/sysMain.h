@@ -249,7 +249,7 @@ void drawFadeUpdate(void);
 drawCmd_t *drawCmdCreateSpriteScalePctInit(s32 p0, u32 p1, s32 p2, float *p3, u32 *p4, float p5, float p6, float p7, float p8);
 s32 drawCmdCreateSpriteScalePct(u32 p0, u32 p1, float p2, float p3, float p4, float p5, float p6, float p7);
 void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x1, float y1, float u, float v, float w, float h);
-drawCmd_t *drawCmdCreatePolyG3(u32, u32 *);
+drawCmd_t *drawCmdCreatePolyG3(u32 layer, GuVertexCV16 *v);
 drawCmd_t *drawCmdCreatePolyG4(u32 layer, GuVertexCV16 *v);
 void drawCmdAllocLayer(u32 index, GuVertexCV16 *v);
 u32 drawCmdCreateQuadVerts(u32 index, u32 *a2, s32 a3);
