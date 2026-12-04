@@ -17134,7 +17134,7 @@ typedef struct mapModelStartMoveWork_tag {
     u8 pad_2[0x2];
     s32 flags;
     s32 prims;
-    mapModelStartMoveWorkB_t * node;  /* 4 */
+    struct mapModelNode_tag *node;  /* 4 */
     u8 pad_10[0x20];
     mapModelAnimSlot_t * moveSlot;  /* 10 */
 } mapModelStartMoveWork_t;  /* 0x34 */

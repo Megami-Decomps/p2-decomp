@@ -9,17 +9,18 @@
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
-#include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/evtModel.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -2832,7 +2833,75 @@ void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, s32 a5)
 INCLUDE_ASM(mapMakeRotMatrix);
 #endif
 
+#ifdef NON_MATCHING
+/* Saved matrix, slot and count registers plus divide/store scheduling differ (50 words) */
+void mapModelStartMove(mapModelStartMoveWork_t *model, s32 dx, s32 dy, s32 dz,
+                       s32 frames, u8 *status)
+{
+    MATRIX *matrix;
+    mapModelAnimSlot_t *slot;
+    s32 distance, speedX, speedY, speedZ, step;
+
+    if (model->moveSlot == NULL)
+        goto allocate;
+    *model->moveSlot->status = 3;
+
+setup:
+    slot = model->moveSlot;
+    if (((dx | dy) | dz) != 0) {
+        matrix = &model->node->m;
+        goto prepare;
+    }
+    if (frames > 0) {
+        matrix = &model->node->m;
+prepare:
+        distance = evtInitObjPoolCalcB(mapRotationMagnitude(dx), mapRotationMagnitude(dy),
+                                      mapRotationMagnitude(dz));
+        speedX = (s32)((u32)dx << 12) / frames;
+        slot->remain = (u32)distance << 12;
+        slot->status = status;
+        step = slot->remain / frames;
+        speedY = (s32)((u32)dy << 12) / frames;
+        speedZ = (s32)((u32)dz << 12) / frames;
+        slot->speedX = (u32)speedX << 1;
+        slot->step = (u32)step << 1;
+        slot->speedY = (u32)speedY << 1;
+        slot->speedZ = (u32)speedZ << 1;
+        slot->x = (u32)matrix->t[0] << 12;
+        slot->y = (u32)matrix->t[1] << 12;
+        slot->z = (u32)matrix->t[2] << 12;
+        slot->drawModelValueD6 = dx + matrix->t[0];
+        slot->drawModelValueD7 = dy + matrix->t[1];
+        slot->drawModelValueD8 = dz + matrix->t[2];
+        *status = 2;
+        return;
+    }
+    slot->flag = 0;
+    model->moveSlot = NULL;
+    *status = 3;
+    return;
+
+allocate:
+    {
+        mapModelAnimSlot_t *next = mapModelWorkPtr->moves;
+        s32 remaining = 16;
+        do {
+            if (!next->flag)
+                goto assign;
+            ++next;
+        } while (--remaining);
+        next = NULL;
+        goto attach;
+    assign:
+        next->flag = 1;
+    attach:
+        model->moveSlot = next;
+        goto setup;
+    }
+}
+#else
 INCLUDE_ASM(mapModelStartMove);
+#endif
 
 void fldMdlStopMove(fldMdlStopRotWork_t *a1)
 {
