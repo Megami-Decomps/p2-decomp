@@ -4590,13 +4590,13 @@ s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* 38 of 66 words differ: 38 words: reg alloc of constants (1024/2/0x20000) differs; draft casts pad_8 (header_gaps: word member at 0x8) */
-void sndInitStreams(void)
+s32 sndInitStreams(void)
 {
     sndStream_t *s;
     s32 i;
     s32 dataSize;
+    const s32 altSize = 0x20000;
+    const s32 primarySize = 0x40000;
 
     s = sndStreamWork;
     i = 0;
@@ -4613,22 +4613,20 @@ void sndInitStreams(void)
         s->volume = 0x8000;
         s->readState = 0;
         s->stateByte = NULL;
-        if (i) {
-            dataSize = 0x20000;
-            s->dataSize = 0x20000;
+        if (i == 0) {
+            sndStreamWork[0].dataSize = primarySize;
         } else {
-            sndStreamWork[0].dataSize = 0x40000;
-            dataSize = s->dataSize;
+            s->dataSize = altSize;
         }
-        s->data = sysMemZalloc(dataSize + 4);
-        i++;
+        dataSize = s->dataSize;
+        dataSize += sizeof(u32);
+        s->data = sysMemZalloc(dataSize);
         s->buf2 = sysMemZalloc(0x8004);
-        s++;
+        ++i;
+        ++s;
     } while (i != 2);
+    return 1;
 }
-#else
-INCLUDE_ASM(sndInitStreams);
-#endif
 
 INCLUDE_ASM(sndStreamDeleteThreads);
 INCLUDE_ASM(sndStreamSetStateByte);

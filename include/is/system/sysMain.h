@@ -264,7 +264,7 @@ void drawFreeAllPictures(void);
 void drawFreeScenePictures(void);
 s32 drawLoadPicture(s32 index, const char *name, u32 size);
 s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3);
-void sndInitStreams(void);
+s32 sndInitStreams(void);
 void sndStreamDeleteThreads(void);
 void sndStreamSetStateByte(s32 index, s32 a2);
 s32 sndStreamGetStateByte(s32 index);
