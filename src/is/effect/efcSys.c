@@ -40,6 +40,22 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline void efcFieldInitTransform(s32 *basis, s32 *offDiagonal, s32 *translation)
+{
+    basis[0] = 4096;
+    basis[1] = 0;
+    basis[2] = 4096;
+    *offDiagonal = 0;
+    basis[4] = 4096;
+    translation[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+}
+static inline btlEffectNodeMatrix_t *efcFieldNodeAtOffset(s32 offset, fclSummonEffectMdlTable_t *field)
+{
+    return (btlEffectNodeMatrix_t *)(offset + (s32)field->nodeMatrices);
+}
+
 static inline s32 efcField39ScaleTrailCoord(s32 coord)
 {
     return (s32)((u32)coord * 0x2e00) >> 12;
@@ -445,11 +461,11 @@ INCLUDE_ASM(fldCmdYKEFCSTPSet);
 INCLUDE_ASM(efcCheckRunningRetProc);
 INCLUDE_ASM(efcProjectToScreen);
 
-void efcProjectToScreenNop(void)
+void efcProjectToScreenNop(s32 group, s32 index)
 {
 }
 
-void efcFieldStartLoadPreNop(void)
+void efcFieldStartLoadPreNop()
 {
 }
 
@@ -555,7 +571,7 @@ INCLUDE_ASM(efcInitFieldSysProc);
 
 #ifdef NON_MATCHING
 /* 91 of 116 words differ: nonmatch 91: register assignment (target s2=v7 via seh, s1=a1; ours swapped) and store order differ; proto a5 s32 (no seh); draft is the Hex-Rays body against the header with no casts */
-s32 efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
+void efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
 {
     s32 v7;
     s32 *p_attr;
@@ -639,7 +655,6 @@ s32 efcInitFieldSys(efcSys_t *a1, u8 *a2, s16 a3, s32 a4, s32 a5)
     a1->valueE = 0;
     a1->ptrG[0] = (void *)a4;
     a1->valueD = 0;
-    return result;
 }
 #else
 INCLUDE_ASM(efcInitFieldSys);
@@ -762,7 +777,64 @@ exhausted:
 INCLUDE_ASM(efcStartFieldEffect);
 #endif
 
-INCLUDE_ASM(efcFieldPoolInit);
+void efcFieldPoolInit(efcFieldBlock_t *block, s32 a2, s32 a3)
+{
+    efcFieldList_t *list = &block->list;
+    efcSys_t *sys;
+    fclSummonEffectMdlTable_t *field;
+    efcFieldNode_t *freeList;
+    u8 *heap;
+    s32 i;
+    s32 offset;
+
+    efcFieldPool = list;
+    freeList = evtPoolInit(block->nodes, sizeof(block->nodes), 16);
+    sys = &block->sys;
+    list->free = freeList;
+    heap = ((efcFieldBlock_t *)((u8 *)efcFieldPool - __builtin_offsetof(efcFieldBlock_t, list)))->sysBuf;
+    list->head = NULL;
+    list->tail = (efcFieldNode_t *)list;
+    efcInitFieldSys(sys, heap, 16, a2, a3);
+
+    field = (fclSummonEffectMdlTable_t *)((u32)sys + (__builtin_offsetof(efcFieldBlock_t, field47) - __builtin_offsetof(efcFieldBlock_t, sys)));
+    sys->valueD = 0;
+    sys->valueE = 0;
+    sys->checkRunningNop = efcProjectToScreen;
+    sys->checkRunningNopB = efcProjectToScreen;
+    sys->checkRunningNopC = efcProjectToScreen;
+    sys->playSe = efcFieldStartLoadPreNop;
+    sys->checkRunningNopD = efcProjectToScreen;
+    field->objCount = 16;
+    sys->checkRunningNopBB = efcFieldStartLoadPreNop;
+    field->dataCount = 16;
+    efcField47Work = field;
+    field->nodeMatrices = (btlEffectNodeMatrix_t *)((u32)sys + (__builtin_offsetof(efcFieldBlock_t, field47Recs) - __builtin_offsetof(efcFieldBlock_t, sys)));
+    sys->checkRunningNopCB = efcProjectToScreenNop;
+
+    for (i = 0; i < 16; i++) {
+        field->objs[i].flagsB = 0;
+    }
+
+    offset = 0;
+    do {
+        btlEffectNodeMatrix_t *node = efcFieldNodeAtOffset(offset, field);
+        s32 *flags = &node->flags;
+        *flags = 0;
+        node->bufIndex = -1;
+        node->value = -1;
+    } while ((offset += (s32)sizeof(btlEffectNodeMatrix_t)) != (s32)sizeof(block->field47Recs));
+
+    field->value = 0;
+    efcFieldInitTransform(field->effectTransform.basis, &field->valueE, field->effectTransform.translation);
+    field->flags = 4096;
+    efcFieldInitTransform(field->baseTransform.basis, &field->valueI, field->baseTransform.translation);
+    efcField47FuncTable = 4096;
+    eflwPlayTimeaBranchEventClearValueSet();
+    efcInitRecPool(&block->recPool, 8, 256, efcFieldStartLoadPreNopSet);
+    efcInitWorkPool(&block->workPool, 64, 256, efcFieldStartLoadPreNopSet);
+    efcFieldSys->pool |= 2;
+}
+
 INCLUDE_ASM(efcFieldPoolInitUpdate);
 INCLUDE_ASM(efcFieldUpdateNodesProc);
 

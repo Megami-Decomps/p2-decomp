@@ -44491,8 +44491,9 @@ typedef struct efcFieldBlock_tag {
     u8 sysBuf[0x10000];  /* efcInitFieldSys a1, 16 entries */
     efcSys_t sys;  /* 0x1c72c */
     u8 pad_1d550[0x258];
-    u8 field47[17][0x54];  /* 0x1d7a8 */
-    u8 field47Recs[16][0xa8];
+    fclSummonEffectMdlTable_t field47;  /* 0x1d7a8: header and first object */
+    btlInitEffectTableWork_t field47ObjsTail[15];
+    btlEffectNodeMatrix_t field47Recs[16];
     u8 pad_1e7bc[0x54];
     efcRecPool_t recPool;  /* 0x1e810 */
     u8 recPoolData[8 * 0x7c + 0x100 * 0x50];

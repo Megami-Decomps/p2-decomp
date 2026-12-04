@@ -213,7 +213,7 @@ s32 eflwPlayTimeaBranchEventGetValue(void)
 
 #ifdef NON_MATCHING
 /* 44 of 45 words differ: nonmatch: same shape as efcInitWorkPool: target keeps &a1[1] in a0 and iterates a copy; casts needed for rec/item element sizes */
-void efcInitRecPool(efcRecPool_t *a1, s32 index, s32 a3, s32 (*a4)(u8 **a1, s32 index))
+void efcInitRecPool(efcRecPool_t *a1, s32 index, s32 a3, void (*a4)(void *out, s32 size))
 {
     efcRecPool_t *v5;
     s32 v6;
