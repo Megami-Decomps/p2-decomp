@@ -14029,10 +14029,13 @@ typedef struct efcSkillNirvanaWork_tag {  /* element of efcNirvanaWork_t.pad_c *
 typedef struct efcNirvanaWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillNirvanaWork_t valueC[1];  /* 3 */
-} efcNirvanaWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcSkillNirvanaWork_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcNirvanaWork_t;  /* 0x4c */
 #endif
 
 #ifdef P2_EP
