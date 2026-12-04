@@ -296,7 +296,7 @@ const char *qstGetRoomName(s32 map, s32 floor, s32 index, s32 *count, u16 *roomI
 s32 qstTriggerRoomUpdate(void);
 s32 qstTriggerDraw(void);
 void qstTriggerRoomInit(void);
-s32 qstSceneInit(void);
+void qstSceneInit(void);
 s32 qstSceneUpdate(void);
 s32 qstSceneRunWidgets(void);
 void qstSceneSetIndex(s32 index);
@@ -497,7 +497,7 @@ extern s32 qstSceneRightArrowShift;
 extern s32 qstSceneFlash;
 extern menuMove_t qstScenePanelMove;
 extern menuMove_t qstSceneTypePanel;
-extern qstWidgetFn qstSceneWidgets[1];
+extern qstWidgetFn qstSceneWidgets[3];
 extern s32 qstSceneItemIdIndex;
 extern s32 sndDimTimer;
 extern menuMove_t qstPictureDirMove;
@@ -517,7 +517,7 @@ extern u8 qstTriggerTypeHelp[16];
 extern u16 qstSceneBgmTable[15];
 extern u16 D_08C0695A[32];
 extern u8 qstSceneSeIds[68];
-extern u8 qstSceneTypeList[34];
+extern const u16 qstSceneTypeList[17];
 extern const s32 qstSceneDrawItemListInitB[20];
 extern const s32 *const lit_InitSceneDrawItemList_08c133cc;
 typedef struct qstSceneDrawPosTable_tag {
@@ -636,7 +636,7 @@ extern s32 qstSceneBgmInitUnread;
 extern s32 qstSceneItemFlag;
 extern s32 qstSceneItemCount;
 extern menuMove_t qstSceneItemMoveBuf[4];
-extern qstWidgetFn qstSceneItemMoveFunc[2];
+extern qstWidgetFn qstSceneItemMoveFunc[2]; /* qstSceneWidgets[1] */
 extern s32 qstSceneWork[4];
 extern s32 qstPictureEditCursor;
 extern s32 qstPictureUpdateStartSelectUnread;

@@ -3880,7 +3880,91 @@ found:
     goto setup;
 }
 
+#ifdef NON_MATCHING
+/* 9 aligned differences: first-entry peeling and back-edge scheduling in the scene type scan */
+void qstSceneInit(void)
+{
+    qstWidgetFn *widget = qstSceneWidgets;
+    s32 previousLabel, label;
+    s32 phase;
+    s32 mode;
+    s32 row;
+    s16 cursor;
+
+    qstSceneNextSub = qstSceneCurSub = 18;
+    do {
+        *widget = NULL;
+    } while (++widget != &qstSceneWidgets[3]);
+
+    qstInitButtonMoves();
+    qstSceneInitCountB = 0;
+    qstSceneInitUnread = 0;
+    phase = qstCountItemScenes();
+    mode = qstSceneMode;
+    qstScenePhase = phase;
+    qstSceneBuf = NULL;
+
+    if (mode == 0) {
+        qstSceneTypeCursor = 0;
+        qstSceneTypeTop = 0;
+    } else {
+        s32 type = qstSceneType;
+        const u16 *entry;
+        u16 candidate;
+        s32 restoreType = 0;
+        qstSceneTypeCursor = 0;
+        qstSceneTypeTop = 0;
+        if (type == 0x1014) {
+            qstSceneType = 0x100E;
+            restoreType = 1;
+        }
+        type = qstSceneType;
+        row = 0;
+        if (type == 0x1001) {
+            cursor = row;
+            goto set_cursor;
+        }
+        entry = qstSceneTypeList;
+        for (;;) {
+            candidate = *entry;
+            ++row;
+            if (candidate == type)
+                goto found;
+            if (candidate == 0xFFFF)
+                goto restore;
+            ++entry;
+        }
+    small_row:
+        cursor = row;
+    set_cursor:
+        qstSceneTypeCursor = cursor;
+        qstSceneTypeTop = 0;
+    restore:
+        if (restoreType)
+            qstSceneType = 0x1014;
+    }
+
+    menuSetCursorRepeat(1);
+    previousLabel = qstHelpBarLabel;
+    label = 28;
+    qstHelpTextId = 0x44;
+    qstHelpBarLabelPrev = previousLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    return;
+
+found:
+    if (row < 4)
+        goto small_row;
+    qstSceneTypeCursor = 3;
+    qstSceneTypeTop = row - 3;
+    goto restore;
+}
+#else
 INCLUDE_ASM(qstSceneInit);
+#endif
+
 INCLUDE_ASM(qstSceneUpdate);
 INCLUDE_ASM(qstSceneRunWidgets);
 INCLUDE_ASM(qstSceneSetIndex);
