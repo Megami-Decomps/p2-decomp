@@ -1,7 +1,8 @@
 #include "common.h"
 #include "battle/btlOrder.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
 #include "effect/efcBufudyne.h"
+#include "effect/efcBufula.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -16,7 +17,7 @@ INCLUDE_ASM(efcBufudyneInitShard);
 INCLUDE_ASM(efcBufudyneUpdateShard);
 
 #ifdef NON_MATCHING
-/* 9 aligned diffs: literal snapshot scheduling and a duplicated hit-pool load */
+/* 1 aligned diff: extra hit-pool pointer reload after frame parity guard */
 s32 efcSkillBufudyne(efcSys_t *sys)
 {
     enum { ELEM_SIZE = 24, SHARD_COUNT = 20 };
@@ -31,8 +32,8 @@ s32 efcSkillBufudyne(efcSys_t *sys)
     s16 frame;
 
     frame = slot->frame;
-    efcBufudyneSys = sys;
     frames = lit_InitSkillBufudyne_08c0e77c;
+    efcBufudyneSys = sys;
     efcBufudyneHitSys = sys;
     efcBufudyneSlotCur = slot;
     efcBufudyneShardSlotCur = slot;
