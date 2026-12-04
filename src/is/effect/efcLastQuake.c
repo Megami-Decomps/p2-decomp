@@ -5,7 +5,9 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "contact/emtEmotion.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcBufula.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGnome.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
@@ -258,7 +260,56 @@ INCLUDE_ASM(efcSkillCraggyFang);
 INCLUDE_ASM(efcCraggyFangInitHitRock);
 INCLUDE_ASM(efcCraggyFangInitHitShard);
 INCLUDE_ASM(efcCraggyFangUpdateHitShard);
-INCLUDE_ASM(efcCraggyFangHitMain);
+
+s32 efcCraggyFangHitMain(efcSys_t *sys)
+{
+    efcCraggyFangHitPools_t *pools;
+    efcSlot_t *slot;
+    s32 *frames;
+    s32 frame;
+    s32 first;
+
+    efcCraggyFangSysCopy = sys;
+    efcCraggyFangSlotCopy = sys->slotCur;
+    slot = sys->slotCur;
+    efcCraggyFangSys = sys;
+    efcCraggyFangSlot = sys->slotCur;
+    if (slot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcCraggyFangSlot->pool;
+        efcCraggyFangHitPools = pools;
+        utlPoolInit(&pools->rock, 1, sizeof(efcObj_t),
+                    (s32 (*)(void *))efcCraggyFangInitHitRock,
+                    (s32 (*)(void *))efcCraggyFangUpdateHitRock);
+        utlPoolInit(&efcCraggyFangHitPools->shards, 16, sizeof(efcCraggyFangInitHitShardWork_t),
+                    (s32 (*)(void *))efcCraggyFangInitHitShard,
+                    (s32 (*)(void *))efcCraggyFangUpdateHitShard);
+    }
+    slot = efcCraggyFangSlot;
+    pools = slot->pool;
+    efcCraggyFangHitPools = pools;
+    frames = efcCraggyFangHitFrames;
+    if (slot->frame == frames[1])
+        utlPoolAlloc(&pools->rock);
+    slot = efcCraggyFangSlot;
+    frame = slot->frame;
+    first = frames[0];
+    if (frame >= first) {
+        if (frame < frames[2]) {
+            s32 remaining = 3;
+            if (((frame - first) ^ 1) & 1) {
+                do {
+                    --remaining;
+                    utlPoolAlloc(&efcCraggyFangHitPools->shards);
+                } while (remaining != 0);
+            }
+        }
+    }
+    utlPoolUpdate(&efcCraggyFangHitPools->rock);
+    utlPoolUpdate(&efcCraggyFangHitPools->shards);
+    return utlPoolCount(&efcCraggyFangHitPools->rock) || utlPoolCount(&efcCraggyFangHitPools->shards);
+}
+
 INCLUDE_ASM(efcCraggyFangInitShard);
 INCLUDE_ASM(efcCraggyFangInitFang);
 INCLUDE_ASM(efcCraggyFangEmitBurst);

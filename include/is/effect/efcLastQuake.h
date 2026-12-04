@@ -98,7 +98,15 @@ extern efcSlot_t *efcBoulderSmashSlot;
 extern efcSys_t *efcBoulderSmashSys;
 extern efcSlot_t *efcBoulderSmashSlotCopy;
 extern efcSys_t *efcBoulderSmashSysCopy;
-extern utlPool_t *efcCraggyFangHitPools;
+
+typedef struct efcCraggyFangHitPools_tag {
+    utlPool_t rock;
+    u8 rockElemData[16];  /* One 24-byte element minus the first utlPoolElem_t. */
+    utlPool_t shards;
+    u8 shardElemData[376];  /* Sixteen 24-byte elements minus the first utlPoolElem_t. */
+} efcCraggyFangHitPools_t;
+
+extern efcCraggyFangHitPools_t *efcCraggyFangHitPools;
 extern efcCraggyFangBurst_t *efcCraggyFangRec;
 extern utlPool_t *efcCraggyFangPools;
 extern efcTargetList_t efcCraggyFangTargets;
