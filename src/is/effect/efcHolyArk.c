@@ -1,8 +1,20 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlProject.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(efcSkillBloodyDivorce);
@@ -53,7 +65,86 @@ s32 efcHolyArkUpdateCaster(efcHolyArkUpdateCasterWork_t *a1)
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* Transform scheduling and branch delay slots (87 positional word diffs; one instruction short) */
+s32 efcHolyArkUpdateShard(efcHolyArkShard_t *shard)
+{
+    s32 color;
+    union {
+        SVECTOR vec;
+        efcCalcDirAnglesWork_t angles;
+    } offset;
+    SVECTOR rotation;
+    union {
+        MATRIX matrix;
+        struct {
+            u32 m[5];
+            s32 t[3];
+        } words;
+    } transform;
+    SVECTOR *offsetVec = &offset.vec;
+    MATRIX *matrix = &transform.matrix;
+    s32 spriteIndex = shard->sprObj;
+    s32 frame = shard->hdr.frame;
+    sprObj_t *sprites = fldCharaSprPool->obj;
+    sprObj_t *sprite = sprites + spriteIndex;
+    u8 state;
+    s16 angle;
+    s16 height;
+    s32 heightProduct;
+    s32 heightAngle;
+    s32 frameAngle;
+    s16 rotY;
+
+    if (frame >= 17 || (state = sprite->sprObjCreateState) == 0 || state == 3) {
+        sprObjFree(spriteIndex);
+        return -1;
+    }
+
+    heightAngle = frame * 64 + 1024;
+    offsetVec->vx = shard->flags;
+    height = shard->height;
+    heightProduct = height * rsin(heightAngle);
+    frameAngle = shard->hdr.frame * 256;
+    offset.vec.vz = ((s32)((u32)frameAngle * shard->speed) >> 12) + 32;
+    offset.vec.vy = heightProduct >> 12;
+    rotation.vx = shard->rotX;
+    rotation.vz = shard->rotZ;
+    rotY = shard->rotY;
+    rotation.vy = rotY;
+    angle = frameAngle;
+    if (shard->hdr.serial & 1)
+        angle = -angle;
+    rotation.vy = angle + rotY;
+
+    transform.words.m[0] = 4096;
+    transform.words.m[1] = 0;
+    transform.words.m[2] = 4096;
+    transform.words.m[3] = 0;
+    transform.words.t[0] = 0;
+    transform.words.t[1] = 0;
+    transform.words.t[2] = 0;
+    transform.words.m[4] = 4096;
+    gteLoadRotMatrix(&rotation, matrix);
+    PushMatrix();
+    ApplyMatrixSV(matrix, offsetVec, offsetVec);
+    PopMatrix();
+
+    sprite->fade = rsin(shard->hdr.frame * 64);
+    efcHolyArkSys->checkRunningNop(sprite, &efcHolyArkSys->rec[0][0].efcRec44P4, offsetVec);
+    color = lit_SSym_08c0f310;
+    efcInitWorkPoolNopSet(shard->index, sprite->fade);
+    efcCalcDirAngles(shard->index, &offset.angles, NULL, &color);
+    if (shard->hdr.frame == 16) {
+        __builtin_memcpy(efcHolyArkUpdateShardValueB, &offset, sizeof(offset));
+        utlPoolAlloc(&D_08D39A14->sprites);
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(efcHolyArkUpdateShard);
+#endif
+
 INCLUDE_ASM(efcHolyArkInitSprite);
 INCLUDE_ASM(efcSkillHolyArk);
 INCLUDE_ASM(efcHolyArkInitHit);

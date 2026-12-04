@@ -79,6 +79,19 @@ extern u8 efcVrilBlitzHitTable[12];
 extern s32 efcHolyArkTable[4];
 extern s32 efcHolyArkFlag;
 extern u8 efcHolyArkUpdateShardValueB[8];
-extern s32 D_08D39A14;
+extern const s32 lit_SSym_08c0f310;
+
+typedef struct efcHolyArkPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x1C];
+    utlPool_t caster;
+    u8 casterElems[0x1C];
+    utlPool_t shards;
+    u8 shardElems[0x238];
+    utlPool_t sprites;
+    u8 spriteElems[0x238];
+} efcHolyArkPools_t;
+
+extern efcHolyArkPools_t *D_08D39A14;
 
 #endif
