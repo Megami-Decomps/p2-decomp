@@ -23,6 +23,6 @@ extern efcSys_t *efcSkill28MansionsSys;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efc28MansionsTable[6];
 extern u8 efcMasukundaSprParams[12];
-extern s32 efcMasukundaPools;
+extern void *efcMasukundaPools;
 
 #endif

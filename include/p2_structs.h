@@ -14319,12 +14319,15 @@ typedef struct efcSkillMasukundaWork_tag {  /* element of efcMasukundaWork_t.pad
 } efcSkillMasukundaWork_t;  /* 0x4 */
 
 typedef struct efcMasukundaWork_tag {
-    s32 flag;  /* 2 */
-    s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillMasukundaWork_t valueC[1];  /* 3 */
-} efcMasukundaWork_t;  /* 0x10 */
+    s32 flag;
+    s16 count;
+    s16 countB;
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcSkillMasukundaWork_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcMasukundaWork_t;  /* 0x4c */
 
 typedef struct efcSkillDiamaiWork_tag {  /* element of efcDiamaiWork_t.valueC */
     u8 pad_0[0x2];
