@@ -1,11 +1,50 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "casino/bjBlackjack.h"
+#include "contact/emtEmotion.h"
+#include "debug/dbgModelMenu.h"
+#include "effect/efcField01.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtModel.h"
+#include "event/evtModelList.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline evtModelNode_t *evtFindPoolNode(evtModelNode_t *node, s16 id)
+{
+    for (; node != NULL; node = node->next) {
+        if (node->id == id) {
+            return node;
+        }
+    }
+    return NULL;
+}
+static inline void evtInitPoolMatrix(evtModelNode_t *node, s32 *basis, s32 *translation)
+{
+    basis[0] = 4096;
+    basis[1] = 0;
+    basis[2] = 4096;
+    node->scale[3] = 0;
+    basis[4] = 4096;
+    translation[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+}
 
 #ifdef NON_MATCHING
 static inline s32 evtDrawModelMin(s32 a, s32 b)
@@ -518,5 +557,64 @@ INCLUDE_ASM(evtDrawModel);
 INCLUDE_ASM(evtDrawModelObj);
 INCLUDE_ASM(evtModelPoolInit);
 INCLUDE_ASM(evtModelPoolInitProc);
-INCLUDE_ASM(evtModelPoolInitInit);
+
+void evtModelPoolInitInit(s16 id, s16 x, s16 y, s16 z)
+{
+    evtModelPool_t *pool = evtModelPool;
+    evtModelNode_t **tail = &pool->tail;
+    evtModelNode_t *node;
+    evtModelWork_t *work;
+    evtDrawModelWork_t *rec;
+    MATRIX *matrix;
+    s32 i, count;
+    u32 index;
+
+    if (evtFindPoolNode(pool->head, id) != NULL) {
+        return;
+    }
+    (*tail)->next = evtPoolAlloc(1, &pool->free, sizeof(evtModelNode_t));
+    node = (*tail)->next;
+    work = evtModelWork;
+    rec = work->poolRecs;
+    *tail = node;
+    node->next = NULL;
+    node = *tail;
+    matrix = &node->matrix;
+    evtInitPoolMatrix(node, node->scale, matrix->t);
+    node->x = x;
+    node->y = y;
+    node->z = z;
+    node->id = id;
+    count = work->count;
+    if (count > 0) {
+        for (index = 0; (s32)index < count; index++, rec++) {
+            if (!(rec->flags & 1)) {
+                break;
+            }
+        }
+    } else {
+        index = 0;
+    }
+    rec->flags |= 1;
+    rec->scale = 4096;
+    rec->count = 0;
+    rec->flag = 0;
+    rec->nodeMatrix = matrix;
+    rec->matrix = *matrix;
+    i = 0;
+    do {
+        rec->buf[i].value = -1;
+    } while (++i != 16);
+    i = 0;
+    do {
+        rec->bufB[i].state = -1;
+    } while (++i != 2);
+    i = 0;
+    do {
+        rec->rings[i].age = -1;
+    } while (++i != 2);
+    node->recIndex = index;
+    node->flags = 1;
+}
+
 INCLUDE_ASM(evtDrawModels);

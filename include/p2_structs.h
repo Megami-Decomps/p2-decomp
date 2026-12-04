@@ -9195,14 +9195,19 @@ typedef struct evtDrawModelWork_tag {
     s32 count;  /* 4 */
     s16 flag;  /* 2 */
     s16 scale;  /* 20 */
-    u8 pad_c[0x4];
-    u16 value;  /* 2 */
-    u8 pad_12[0x2];
-    s16 valueB;  /* 20 */
-    u8 pad_16[0xe];
-    s32 posX;  /* 3 */
-    s32 posY;  /* 2 */
-    s32 posZ;  /* 0x2c */
+    MATRIX *nodeMatrix;
+    union {
+        MATRIX matrix;
+        struct {
+            u16 value;  /* 2 */
+            u8 pad_12[0x2];
+            s16 valueB;  /* 20 */
+            u8 pad_16[0xe];
+            s32 posX;  /* 3 */
+            s32 posY;  /* 2 */
+            s32 posZ;  /* 0x2c */
+        };
+    };
     evtDrawModelWorkD_t buf[16];  /* 0x30 */
     evtDrawModelWorkE_t bufB[2];  /* 0xf0 */
     evtDrawModelRing_t rings[2];  /* 0x120 */
@@ -44033,10 +44038,15 @@ typedef struct evtModelNode_tag {
     u8 flags;  /* 0x2 sb 1 */
     u8 pad_3;
     s32 recIndex;  /* 0x4 sw: evtModelWork record index */
-    s32 scale[5];  /* 0x8 sw 0x1000, 0, 0x1000, 0, 0x1000 */
-    s32 x;  /* 0x1c */
-    s32 y;  /* 0x20 */
-    s32 z;  /* 0x24 */
+    union {
+        MATRIX matrix;
+        struct {
+            s32 scale[5];  /* 0x8 sw 0x1000, 0, 0x1000, 0, 0x1000 */
+            s32 x;  /* 0x1c */
+            s32 y;  /* 0x20 */
+            s32 z;  /* 0x24 */
+        };
+    };
     struct evtModelNode_tag *next;  /* 0x28 */
 } evtModelNode_t;
 

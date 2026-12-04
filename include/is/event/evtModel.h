@@ -18,7 +18,7 @@ s32 evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
 s32 evtModelPoolInit(evtModelPool_t *pool);
 s32 evtModelPoolInitProc(s32 *);
-s32 evtModelPoolInitInit(s16, s16, s16, s16);
+void evtModelPoolInitInit(s16, s16, s16, s16);
 void evtDrawModels(void);
 extern evtModelWork_t *evtModelWork;
 extern fldSpotlight_t fldSpotlightRecs[16];
