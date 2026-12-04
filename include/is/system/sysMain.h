@@ -257,7 +257,7 @@ u32 drawCmdCreateQuadVertsArg1(u32 index, u32 *a2);
 u32 drawCmdCreateQuadVertsArg0(u32 index, u32 *a2);
 drawCmd_t *drawCmdCreateLineG2DstAlpha(u32 index, GuVertexCV16 *v);
 drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8);
-void drawCmdCreateSpriteDstAlphaInit(s32 type, u32 layer, u32 color, u8 flip, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v);
+void drawCmdCreateSpriteDstAlphaInit(s32 type, u32 layer, u32 color, s32 flip, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v);
 s32 drawFreeAllPicturesProc(drawFreeAllPicturesWork_t *, u32, char, float, float);
 void drawFreeAllPicturesProcB(s32 p0, u32 p1, u32 p2, s32 p3, float p4, float p5, float p6, float p7, float p8, float p9);
 void drawFreeAllPictures(void);

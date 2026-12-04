@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Repeated UV and scale blocks across sprite flips | Keep separate flip arms, bind each vertex base across the scale guard, and explicitly narrow bottom V as a word before its two stores. Scale the origin before the extents and initialize the command to the dummy ahead of the allocation guard. This recovered all four UV/scale shapes and their shared saved GPR/FPR assignments. | drawCmdCreateSpriteDstAlphaInit |
 | `bltz` on the high word of a file seek result | Compare the signed 64-bit result with zero. Extracting its high word with a shift and mask produced extra word operations before the branch; GCC lowers the signed comparison directly to a sign test on the high result register. | fileOpenUmd |
 | Alternate range guard around a jump-table dispatch | Outline the alternate range test behind the default release, and hint the early skip and the alternate jump back to dispatch as unlikely. This retained the default release before the skip release, while the label table kept the five handler blocks in retail order. | cmbLoadMapTexCb |
 | `and` operand order in paired mask tests | Convert the mask to the signed word type of the first held-state read, but keep the second mask test unsigned. This swapped the inputs of only the first `and`; reversing its operands in C left the instruction unchanged. | sysPadCheckTrigger |
