@@ -2686,8 +2686,6 @@ INCLUDE_DATA(drawCmdClearLayersUnreadC);
 INCLUDE_DATA(drawCmdFlag);
 INCLUDE_DATA(drawCmdCount);
 
-#ifdef NON_MATCHING
-/* 2 of 21 words differ: loop end &drawCmdLayerTail[4096] is named drawCmdCursor in retail: same address, symbol only (idiom lui/addiu [next symbol]) */
 void drawCmdClearLayers(void)
 {
     drawCmd_t **tail = drawCmdLayerTail;
@@ -2702,9 +2700,6 @@ void drawCmdClearLayers(void)
         *head++ = NULL;
     } while (tail != &drawCmdLayerTail[4096]);
 }
-#else
-INCLUDE_ASM(drawCmdClearLayers);
-#endif
 
 void drawFreePicture(s32 slot)
 {
