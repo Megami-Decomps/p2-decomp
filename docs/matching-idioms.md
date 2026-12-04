@@ -496,3 +496,5 @@ the shape, and a function that shows it.
 | repeated scene-count loads before shared menu exits | Keep a count check after disabling the trigger-only button and a separate check on the ordinary path. Joining before the check collapsed the repeated phase lookup; joining only at the empty and nonempty exits retained both lookups. | qstEventSelectInit |
 
 | Interleaved texture-page load in a packed RGB operation | Name the textured polygon through its own typed pointer rather than a union of polygon views, and snapshot the texture page before writing the color. This kept the halfword load between the blue shift and opacity setup. Snapshotting the allocation ID between the two default blend stores also restored their schedule. | mapInitPolyFT3 |
+
+| Help-label load scheduled across a byte store | Index the named argument array by the sum of the row and cursor instead of stepping a local byte pointer by both offsets. This let GCC move the independent help-label load ahead of the byte store while preserving both address adds. | qstSceneBattleInit |

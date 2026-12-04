@@ -95,9 +95,7 @@ static inline void qstSceneBattleSelect(void)
     row = qstSceneBattleTop.word;
     selected = qstSceneBattleCursor.word;
     value = qstSceneBattleArg;
-    args += row;
-    args += selected;
-    *args = value;
+    qstSceneBattleArgs[row + selected] = value;
 }
 
 static inline __attribute__((always_inline)) s32 qstNpcPlaceFindMapCell(s32 map, s32 floor, s32 x, s32 y,
@@ -3444,7 +3442,7 @@ INCLUDE_ASM(qstSceneWaitUpdate);
 INCLUDE_ASM(qstSceneDrawValuePanel);
 
 #ifdef NON_MATCHING
-/* Saved-register allocation and label/store scheduling (26 words differ) */
+/* 17 aligned edits: saved-register allocation in battle preset lookup */
 void qstSceneBattleInit(void)
 {
     s32 mode;
