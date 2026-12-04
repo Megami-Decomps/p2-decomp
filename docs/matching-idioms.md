@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `mult` in two branch delay slots before a sum of squares | Test the nonzero duration and each component separately, jumping to one move setup. Put the X square before the Y square in the sum: GCC emits and duplicates the Y `mult` in the earlier delay slots, then accumulates X and Z with `madd`. A combined all-zero test instead ORed the components. | fldCmdMOVEXYZProc |
 | duplicated prompt calls and panel epilogue after a mode switch | Put the default's prompts, nonempty check, and empty-panel return directly in its switch case. Let the other cases break into the second prompt pair and join at the row loop. An equivalent chain of goto dispatch tests merged both prompt pairs and both panel exits. | cmpSkillDraw |
 | one `li` feeding three scattered initialization stores | Chain the identical assignments before the independent offset and stream-number stores. Separate assignments rematerialized the sentinel twice; the chain retained one immediate across the stack-argument load and allowed the first store to precede the offset. | sndStreamOpen |
 | `lwl`/`lwr` on both sides of a large `memcpy` alignment test | Pass the named byte-array view of an encoded text record to `memcpy`. Passing the same address as a pointer to its word-aligned record omitted the unaligned accesses on that side, even with a cast to `u8 *`. | qstTopMenuSubEditId2 |

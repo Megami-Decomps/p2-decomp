@@ -1,9 +1,15 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "camp/cmpEquip.h"
+#include "battle/btlProject.h"
+#include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -732,7 +738,83 @@ void *fldGetCharaBank(s32 a1)
 INCLUDE_ASM(fldGetCharaBank);
 #endif
 
+#ifdef NON_MATCHING
+/* 13 words differ: quotient stores are scheduled before the following signed divides instead of after them */
+void fldCmdMOVEXYZProc(fldDrawObjsWork_t *obj, s16 x, s16 y, s16 z, s16 frames, s16 kind, u8 *status)
+{
+    fldObjStartMoveWork_t *move;
+    SVECTOR *pos;
+    s32 dx, dy, dz;
+    s32 remain;
+    s32 dstX = x;
+    s32 dstY = y;
+    s32 dstZ = z;
+    s32 duration = frames;
+
+    if (!obj) {
+        return;
+    }
+    pos = &obj->pos;
+    if (obj->move) {
+        *obj->move->status = 3;
+        move = obj->move;
+    } else {
+        fldObjStartMoveWork_t *slot = unkWork7Copy->movePool;
+        s32 i = 0;
+        do {
+            if (!slot->used) {
+                slot->used = 1;
+                goto gotSlot;
+            }
+            ++slot;
+        } while (++i != 32);
+        slot = NULL;
+    gotSlot:
+        move = slot;
+        obj->move = slot;
+    }
+    dx = dstX - pos->vx;
+    dy = dstY - pos->vy;
+    dz = dstZ - pos->vz;
+    if (duration != 0) {
+        if (dx != 0) {
+            goto startMove;
+        }
+        if (dy != 0) {
+            goto startMove;
+        }
+        if (dz != 0) {
+            goto startMove;
+        }
+    }
+    move->used = 0;
+    obj->move = NULL;
+    *status = 3;
+    return;
+
+startMove:
+    move->bankLoaded = 0;
+    move->mode = 1;
+    move->frames = duration;
+    move->kind = kind;
+    remain = (u32)SquareRoot0((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) << 12;
+    move->remain = remain;
+    move->w = dstX;
+    move->count = dstY;
+    move->dstZ = dstZ;
+    move->curX = (u32)pos->vx << 12;
+    move->curY = (u32)pos->vy << 12;
+    move->curZ = (u32)pos->vz << 12;
+    move->speed = remain / duration;
+    move->stepX = (s32)((u32)dx << 12) / duration;
+    move->stepY = (s32)((u32)dy << 12) / duration;
+    move->stepZ = (s32)((u32)dz << 12) / duration;
+    *status = 2;
+    move->status = status;
+}
+#else
 INCLUDE_ASM(fldCmdMOVEXYZProc);
+#endif
 
 #ifdef NON_MATCHING
 /* 45 of 84 words differ: first draft 45/84 off; condition order and loop vs pointer compare differ; target loop bound is fldObjMoveAnimeIds pointer */

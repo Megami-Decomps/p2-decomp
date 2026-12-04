@@ -66,7 +66,7 @@ void fldObjSetShadowSize(s32 a1, char a2);
 s32 fldObjLoadBank(s32 a1, u8 *a2);
 void fldCmdTAIKIOFFALLProc(s32 a1);
 void *fldGetCharaBank(s32 a1);
-void fldCmdMOVEXYZProc(fldCmdMOVEXYZWorkB_t *, s16, s16, s16, s16, u8, u8 *);
+void fldCmdMOVEXYZProc(fldDrawObjsWork_t *obj, s16 x, s16 y, s16 z, s16 frames, s16 kind, u8 *status);
 s32 dbgEditorInitWorkProc(s32, s32);
 void dbgEditorInitWork(void);
 void fldCmdPEFECTProc(s32 a1, s32 a2);
