@@ -13,11 +13,13 @@
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
 #include "effect/efcCursedName.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
@@ -3360,7 +3362,88 @@ INCLUDE_ASM(mapAllocPrim);
 #endif
 
 INCLUDE_ASM(mapInitModelWorkGet);
+
+#ifdef NON_MATCHING
+/* Register allocation and scheduling around the work-header setup and model-record loop (47 aligned differences). */
+void mapInitModelWork(mapModelWork_t *work, mapModelData_t *data)
+{
+    mapDrawModelWorkB_t *models = work->models;
+    mapModelNodeSlot_t *nodes = work->nodes;
+    s32 *offset = data->modelOffsets;
+    mapModelDef_t *def;
+    mapModelWork_t *current;
+    mapModelAnimSlot_t *move;
+    mapModelStartRotWorkB_t *rotation;
+    s32 remaining;
+    s32 i;
+    s32 count;
+    u32 sizeAndCount;
+
+    mapModelWork = &work->header;
+    mapModelWorkPtr = work;
+    work->header.modelValue = models;
+    work->header.flags = 1;
+    work->header.primTotal = 0;
+    strncpy(work->header.fileName, data->fileName, sizeof(work->header.fileName));
+    sizeAndCount = data->sizeAndCount;
+    count = (s16)sizeAndCount;
+    work->header.size = (sizeAndCount & 0xFFFF0000u) >> 14;
+    work->header.modelCount = count;
+    work->header.vertices = (struct mapPrimCtxVerticesRec_tag *)((u8 *)data + data->verticesOffset);
+    def = (mapModelDef_t *)((u8 *)data + data->modelDefsOffset);
+    work->header.modelDefs = def;
+    mapInitModelWorkProc(def, nodes, count);
+    for (i = 0; i < count; i++, offset++, def++) {
+        mapDrawModelWorkB_t *model = &work->header.modelValue[i];
+        mapModelPrimGroup_t *group = (mapModelPrimGroup_t *)((u8 *)data + *offset);
+        s16 primCount;
+        s32 rx, ry, rz;
+        s32 z, parent;
+
+        model->flags = 1;
+        model->prims = group->primitives;
+        primCount = group->primCount;
+        model->x = def->transform.t[0];
+        rx = def->rotation[0];
+        model->primCount = primCount;
+        work->header.primTotal += primCount;
+        model->index = i;
+        ry = def->rotation[1];
+        model->y = def->transform.t[1];
+        rz = def->rotation[2];
+        z = def->transform.t[2];
+        parent = def->parent;
+        model->node = &nodes[group->nodeIndex].node;
+        model->rotX = rx;
+        model->rotY = ry;
+        model->rotZ = rz;
+        model->z = z;
+        model->parent = parent;
+        model->rotSlot = NULL;
+        model->scaleX = 4096;
+        model->scaleY = 4096;
+        model->scaleZ = 4096;
+        model->moveSlot = NULL;
+    }
+
+    current = mapModelWorkPtr;
+    move = current->moves;
+    remaining = 16;
+    do {
+        move->flag = 0;
+        move++;
+    } while (--remaining != 0);
+    rotation = current->rotations;
+    remaining = 16;
+    do {
+        rotation->inUse = 0;
+        rotation++;
+    } while (--remaining != 0);
+    mapPrimPoolReady = 0;
+}
+#else
 INCLUDE_ASM(mapInitModelWork);
+#endif
 
 void mapInitModelWorkNop(void)
 {

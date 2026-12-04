@@ -520,7 +520,7 @@ typedef struct mapModel_tag {
 #else
     char fileName[16];
     s16 modelCount;
-    u8 pad_12[0x2];
+    s16 primTotal;
 #endif
     u8 flags;
 #ifdef P2_EP
@@ -534,10 +534,11 @@ typedef struct mapModel_tag {
 #else
     struct mapPrimCtxVerticesRec_tag *vertices;
 #endif
-    u8 pad_20[0x4];
 #ifdef P2_EP
+    u8 pad_20[0x4];
     s32 modelValue;
 #else
+    struct mapModelDef_tag *modelDefs;
     struct mapDrawModelWorkB_tag *modelValue;
 #endif
 } mapModel_t;  /* 0x28 */
@@ -24679,11 +24680,29 @@ typedef struct btlCmdMenuAnalyzeWaitOpenWork_tag {
 } btlCmdMenuAnalyzeWaitOpenWork_t;  /* 0x8 */
 
 typedef struct mapModelData_tag {
+#ifdef P2_EP
     u8 buf;  /* 4 */
     u8 bufUnused[0x3];
     s32 unused;  /* 2 */
     u8 pad_8[0x14];
     s32 modelOffsets;  /* 2 */
+#else
+    union {
+        struct {
+            u8 buf;  /* 4 */
+            u8 bufUnused[0x3];
+            s32 unused;  /* 2 */
+            u8 pad_8[0x14];
+        };
+        struct {
+            char fileName[16];
+            u32 sizeAndCount;  /* upper half: size in words; lower half: model count */
+            s32 verticesOffset;
+            s32 modelDefsOffset;
+        };
+    };
+    s32 modelOffsets[1];  /* file-relative offset for each model */
+#endif
 } mapModelData_t;  /* 0x20 */
 
 #ifdef P2_EP
@@ -42253,10 +42272,33 @@ typedef struct mapDrawModelWorkB_tag {
 } mapDrawModelWorkB_t;  /* 0x3c */
 
 #ifndef P2_EP
+typedef struct mapModelDef_tag {
+    MATRIX transform;
+    s32 rotation[3];
+    s32 reserved;
+    s32 parent;
+} mapModelDef_t;  /* 0x34 */
+
+typedef struct mapModelPrimGroup_tag {
+    s16 primCount;
+    u16 reserved;
+    u16 nodeIndex;
+    u16 reservedB;
+    u32 primitives[1];
+} mapModelPrimGroup_t;
+
+typedef union mapModelNodeSlot_tag {
+    mapModelNode_t node;
+    u32 words[20];
+} mapModelNodeSlot_t;  /* 0x50 */
+
 typedef struct mapModelWork_tag {
     mapModel_t header;
     mapDrawModelWorkB_t models[256];  /* 0x28 */
-    u32 primitiveCommands[256][20];  /* 0x3c28 */
+    union {
+        u32 primitiveCommands[256][20];
+        mapModelNodeSlot_t nodes[256];
+    };  /* 0x3c28 */
     mapModelAnimSlot_t moves[16];  /* 0x8c28 */
     mapModelStartRotWorkB_t rotations[16];  /* 0x8f68 */
 } mapModelWork_t;  /* 0x92a8 */
