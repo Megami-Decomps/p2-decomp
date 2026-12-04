@@ -44719,11 +44719,17 @@ typedef struct btlFusionCutInChars_tag {
     s32 value;
 } btlFusionCutInChars_t;
 #endif
+typedef union mmpDistrictSlot_tag {
+    s32 picture;
+    void *buffer;
+} mmpDistrictSlot_t;
+
 typedef struct mmpLoadWork_tag {
     u32 mapPictures;
     union {
         s32 count[9][8];
         void *buffers[9][8];
+        mmpDistrictSlot_t slots[9][8];
     };
     s32 entryKinds[9][8];
     s32 mapPictureSlots[2];        /* 0x244: mmpMapPictures */

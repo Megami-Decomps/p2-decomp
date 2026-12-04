@@ -4,8 +4,8 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "camp/cmpEquip.h"
 #include "camp/cmpStatus.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
@@ -14,6 +14,8 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -2852,7 +2854,103 @@ INCLUDE_ASM(mmpInitSpots);
 #endif
 
 INCLUDE_ASM(mmpInitSpotScriptWork);
+
+#ifdef NON_MATCHING
+/* Special-picture flag branch and shared return layout (18 words differ). */
+s32 mmpLoadDistrictEntry(mmpLoadDistrictEntryWorkB_t *file, mmpLoadDistrictEntryWork_t *request)
+{
+    s32 persona = request->persona;
+    s32 group = persona >> 8;
+    s32 item = (u8)persona;
+    s32 archiveIndex = file->entryId - 1;
+    mmpDistrictSlot_t *slot = &mmpLoadWork.slots[group][item];
+    s32 currentGroup;
+
+    if ((u32)group < 7) {
+        const void *data;
+        u32 size;
+
+        slot->picture = drawFindFreePictureSlot();
+        data = fileBnpGetEntry(archiveIndex);
+        size = fileBnpGetEntrySize(archiveIndex);
+        drawLoadPicture(slot->picture, data, size);
+        mmpLoadWork.entryKinds[group][item] = 1;
+    } else {
+        const void *data = fileBnpGetEntry(archiveIndex);
+        u32 size = fileBnpGetEntrySize(archiveIndex);
+        slot->buffer = sysMemZalloc(size);
+        memcpy(slot->buffer, data, size);
+        mmpLoadWork.entryKinds[group][item] = 2;
+    }
+    fileBnpFreeEntry(archiveIndex);
+    persona = request->persona;
+    currentGroup = persona >> 8;
+    if (currentGroup == 7) {
+        goto checkSpecialPic;
+    }
+checkScript:
+    if (__builtin_expect(currentGroup == 8, 1)) {
+        mmpScriptPack = mmpLoadWork.buffers[group][0];
+    }
+    return 0;
+
+checkSpecialPic:
+    {
+        s32 map = fldLocation.dbgMmpValue;
+        if (map < 6) {
+            if (map == 2) {
+                goto candidateOne;
+            }
+            if ((u32)map >= 3) {
+                goto laterMaps;
+            }
+            if (map == 1) {
+                persona = (u8)persona;
+                goto firstMap;
+            }
+        }
+clearSpecial:
+        mmpSpecialPicOn = 0;
+        return 0;
+
+laterMaps:
+        if (map == 3) {
+            goto candidateOne;
+        }
+        if (map != 4) {
+            goto clearSpecial;
+        }
+candidateOne:
+        persona = (u8)persona;
+        if (persona != 1) {
+            goto noSpecialChange;
+        }
+checkSpecial:
+        if (!(sysGameWork.flags[12] & 0x100)) {
+            goto noSpecialChange;
+        }
+setSpecial:
+        mmpSpecialPicOn = persona;
+noSpecialChange:
+        return 0;
+
+firstMap:
+        if (persona == map) {
+            if (!(sysGameWork.flags[24] & 0x400)) {
+                goto noSpecialChange;
+            }
+            goto setSpecial;
+        }
+        if (persona != 2) {
+            goto checkScript;
+        }
+        goto checkSpecial;
+    }
+}
+#else
 INCLUDE_ASM(mmpLoadDistrictEntry);
+#endif
+
 INCLUDE_ASM(mmpStartLoadDistrict);
 INCLUDE_ASM(mmpFreeLoadWork);
 
