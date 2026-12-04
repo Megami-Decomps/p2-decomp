@@ -1,5 +1,13 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "casino/bngBingo.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
@@ -59,7 +67,7 @@ INCLUDE_ASM(shopEndInit);
 INCLUDE_ASM(shopHit2Update);
 INCLUDE_ASM(shopRefreshPartyStats);
 
-void shopHit2UpdateNop(s32 a1, s32 a2)
+void shopHit2UpdateNop(u8 *a1, u8 *a2)
 {
 }
 
@@ -213,4 +221,77 @@ INCLUDE_ASM(shopBuyOneInputInit);
 INCLUDE_ASM(shopBuyOneInput);
 INCLUDE_ASM(shopBuyOneEatInit);
 INCLUDE_ASM(shopBuyOneEatUpdate);
+
+#ifdef NON_MATCHING
+/* Visible empty shopHit2UpdateNop is optimized out (131 positional word diffs; opaque diagnostic: 32) */
+crtCallback_t *shopBuyOneInit(void)
+{
+    shopBuyOneStatusFlags_t flags;
+    shopOneTimeParty_t *party;
+    sysGameRec_t *member;
+    s32 i;
+    s32 *buf;
+    s32 *bufB;
+
+    shopHit2UpdateNop(shopBuyOneInputWork[0].data, shopBuyOneInputWork[1].data);
+    shopBuyOneCurState = 9;
+    shopOneTimeListId = shopOneTimeListParam;
+    member = sysGameWork.member;
+    shopBuyOneState = 0;
+    shopBuyOneInitUnread = 0;
+    flags = lit_InitBuyOneInit_08c01a14;
+    party = &shopDrawOneTimeListBufB;
+    party->count = 0;
+    i = 0;
+    do {
+        if (member->flags & 0x10) {
+            s16 id = member->id;
+            u32 flag = flags.flag[id];
+            s32 row = party->count;
+            party->partyIndex[row] = i;
+            party->unitId[row] = id;
+            if ((s32)sysGameWork.flags[flag >> 5] & (s32)(1U << (flag & 31))) {
+                s32 status = member->statusUnitBuf[0];
+                party->statusHi[row] = (status >> 4) & 15;
+                party->statusLo[row] = status & 15;
+            } else {
+                party->statusHi[row] = 0;
+                party->statusLo[row] = 0;
+            }
+            party->count++;
+        }
+        member++;
+    } while (++i != 6);
+
+    shopBuyOneInputFlag = 0;
+    bufB = shopBuyOneExitUpdateBufB;
+    buf = shopBuyOneExitUpdateBuf;
+    shopBuyOneExitUpdateFlagE[0] = 1;
+    shopBuyOneExitUpdateUnreadB = 0;
+    shopBuyOneExitUpdateUnread = 0;
+    do {
+        *bufB++ = 0;
+        *buf++ = 0;
+    } while (bufB != shopBuyOneExitUpdateBufB + 6);
+
+    shopBuyOneMember = 0;
+    if (shopDrawOneTimeListBufB.count != 0) {
+        i = 0;
+        if (shopDrawOneTimeListBufB.statusHi[0] != 0) {
+            s32 count = shopDrawOneTimeListBufB.count;
+            s32 *status = &shopDrawOneTimeListBufB.statusHi[1];
+            do {
+                if (count == ++i)
+                    goto draw;
+            } while (*status++ != 0);
+        }
+        shopBuyOneMember = i;
+        shopBuyOneExitUpdateFlagE[0] = 0;
+    }
+draw:
+    sysCallbackRemove(shopDrawOneTimeList);
+    return sysCallbackAdd(shopDrawOneTimeList, 0);
+}
+#else
 INCLUDE_ASM(shopBuyOneInit);
+#endif
