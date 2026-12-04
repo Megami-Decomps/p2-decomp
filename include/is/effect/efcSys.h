@@ -49,7 +49,7 @@ s32 efcFieldCheckActive(void);
 s32 efcFieldDrawPrimsGet(s16 a1);
 s32 efcFieldDrawFuncsGetId0(s32 a1, s32 a2);
 void efcField47DrawPrims(void);
-u32 *efcModelSetMatrix_0(btlEffectNodeMatrix_t *node);
+MATRIX *efcModelSetMatrix_0(btlEffectNodeMatrix_t *node);
 char *efcInitPoolsProc(s16 index);
 s32 efcInitPools(void (*a1)(void *, s32));
 s32 efcInitPoolsSet(void);

@@ -3645,6 +3645,18 @@ typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of
     s16 scale;  /* 13 */
     s16 effectNodeMatricesValueE;  /* 70 */
 } btlInitEffectTableWork_t;  /* 0x54 */
+
+typedef struct btlEffectNodeTransform_tag {
+    union {
+        SVECTOR rotation;
+        s32 rotationWords[2];
+    };
+    struct {
+        VECTOR scale;
+        VECTOR translation;
+    } vectors;
+} btlEffectNodeTransform_t;  /* 0x28 */
+
 typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_t.field_50 */
     s16 bufIndex;  /* 586 */
     s16 value;  /* 240 */
@@ -3677,32 +3689,37 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
         MATRIX scaledMatrix;
     };
     union {
-        SVECTOR nodeRotation;
+        btlEffectNodeTransform_t transform;
         struct {
             union {
-                s32 nodeMatrixScaledBuf;  /* 26 */
-                struct { u16 nodeRotX, nodeRotY; };
+                SVECTOR nodeRotation;
+                struct {
+                    union {
+                        s32 nodeMatrixScaledBuf;  /* 26 */
+                        struct { u16 nodeRotX, nodeRotY; };
+                    };
+                    u16 nodeMatrixScaledValue;  /* 32 */
+                    u8 pad_5a[0x2];
+                };
             };
-            u16 nodeMatrixScaledValue;  /* 32 */
-            u8 pad_5a[0x2];
-        };
-    };
-    union {
-        VECTOR nodeScale;
-        struct {
-            s32 nodeMatrixScaledBufB;  /* 38 */
-            s32 nodeMatrixScaledValueB;  /* 32 */
-            s32 nodeMatrixScaledValueC;  /* 32 */
-            s32 nodeMatrixScaledValueD;  /* 16 */
-        };
-    };
-    union {
-        VECTOR nodeTranslation;
-        struct {
-            s32 nodeMatrixScaledBufC;  /* 58 */
-            s32 nodeMatrixScaledValueE;  /* 58 */
-            s32 nodeMatrixScaledValueF;  /* 58 */
-            s32 nodeMatrixScaledValueG;  /* 16 */
+            union {
+                VECTOR nodeScale;
+                struct {
+                    s32 nodeMatrixScaledBufB;  /* 38 */
+                    s32 nodeMatrixScaledValueB;  /* 32 */
+                    s32 nodeMatrixScaledValueC;  /* 32 */
+                    s32 nodeMatrixScaledValueD;  /* 16 */
+                };
+            };
+            union {
+                VECTOR nodeTranslation;
+                struct {
+                    s32 nodeMatrixScaledBufC;  /* 58 */
+                    s32 nodeMatrixScaledValueE;  /* 58 */
+                    s32 nodeMatrixScaledValueF;  /* 58 */
+                    s32 nodeMatrixScaledValueG;  /* 16 */
+                };
+            };
         };
     };
     s32 effectNodeMatricesBuf;  /* 12 */

@@ -12,28 +12,31 @@
 #include "casino/bngBingo.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcField03.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
+#include "event/evtModel.h"
 #include "event/evtModelList.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -251,7 +254,115 @@ s32 efcFieldDrawFuncsGetId0(s32 a1, s32 a2)
 }
 
 INCLUDE_ASM(efcField47DrawPrims);
+
+#ifdef NON_MATCHING
+/* rotation Z-word load uses the saved copy of the input node base (1 word differs) */
+MATRIX *efcModelSetMatrix_0(btlEffectNodeMatrix_t *node)
+{
+    btlEffectNodeTransform_t args;
+    s32 projection = btlProjMode;
+    MATRIX *matrix;
+    MATRIX *result;
+    s32 cameraFlags;
+    s32 scaleY;
+    s32 drift;
+
+    {
+        s32 rotZ = node->transform.rotationWords[1];
+        s32 rotXY = node->transform.rotationWords[0];
+        s32 sx = node->nodeScale.vx;
+        s32 sy = node->nodeScale.vy;
+        s32 sz = node->nodeScale.vz;
+        s32 scalePad = node->nodeScale.pad;
+        s32 tx = node->nodeTranslation.vx;
+        s32 ty = node->nodeTranslation.vy;
+        s32 tz = node->nodeTranslation.vz;
+        s32 transPad = node->nodeTranslation.pad;
+        args.rotationWords[1] = rotZ;
+        args.rotationWords[0] = rotXY;
+        args.vectors.scale.vx = sx;
+        args.vectors.scale.vy = sy;
+        args.vectors.scale.vz = sz;
+        args.vectors.scale.pad = scalePad;
+        args.vectors.translation.vx = tx;
+        args.vectors.translation.vy = ty;
+        args.vectors.translation.vz = tz;
+        args.vectors.translation.pad = transPad;
+    }
+    if (projection == 1)
+        goto project;
+    matrix = &node->scaledMatrix;
+rotate:
+    gteLoadRotMatrix(&args.rotation, matrix);
+finish:
+    ScaleMatrix(matrix, &args.vectors.scale);
+    result = TransMatrix(matrix, &args.vectors.translation);
+    node->flags &= ~1;
+    return result;
+
+project:
+    cameraFlags = btlGetActCameraFlagCalc();
+    if (efcGetActCameraId() == 220)
+        goto swapAxes;
+checkScale:
+    if (efcGetActCameraId() == 175)
+        goto adjustScale;
+    if (efcGetActCameraId() == 282)
+        goto adjustScale;
+checkDrift:
+    if (__builtin_expect(efcGetActCameraId() == 313, 0))
+        goto translate;
+checkRotation:
+    if (efcGetActCameraId() != 347 || (u16)(node->value - 2) >= 7) {
+        matrix = &node->scaledMatrix;
+        goto rotate;
+    }
+    matrix = &node->scaledMatrix;
+    args.rotation.vy = 0xC00;
+    args.rotation.vz = 0x200;
+    args.rotation.vx = 0;
+    gteLoadRotMatrixZYX(&args.rotation, matrix);
+    goto finish;
+
+adjustScale:
+    {
+        u32 scaleZ = args.vectors.scale.vz;
+        s32 angleY = args.rotation.vy;
+        u32 scaleX = args.vectors.scale.vx;
+        args.rotation.vz = angleY;
+        scaleX = scaleX * 0x1400;
+        scaleZ = scaleZ * 0x1400;
+        scaleY = args.vectors.scale.vy;
+        args.vectors.scale.vx = (s32)scaleX >> 12;
+        args.vectors.scale.vy = (s32)scaleZ >> 12;
+        args.vectors.scale.vz = scaleY;
+        args.rotation.vy = 0;
+        goto checkDrift;
+    }
+
+translate:
+    drift = node->effectNodeMatricesBuf + 2;
+    args.vectors.translation.vx += drift;
+    node->effectNodeMatricesBuf = drift;
+    goto checkRotation;
+
+swapAxes:
+    if (cameraFlags == projection || cameraFlags == 3) {
+        s32 angleX = args.rotation.vx;
+        s32 angleZ = args.rotation.vz;
+        s32 scaleX;
+        args.rotation.vx = angleZ;
+        args.rotation.vz = angleX;
+        scaleX = args.vectors.scale.vx;
+        args.vectors.scale.vx = args.vectors.scale.vz;
+        args.vectors.scale.vz = scaleX;
+    }
+    goto checkScale;
+}
+#else
 INCLUDE_ASM(efcModelSetMatrix_0);
+#endif
+
 INCLUDE_ASM(efcInitPoolsProc);
 INCLUDE_ASM(efcInitPools);
 INCLUDE_ASM(efcInitPoolsSet);
