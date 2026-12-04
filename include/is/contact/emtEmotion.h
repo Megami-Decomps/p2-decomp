@@ -65,13 +65,25 @@ s32 emtGetItemParamRet0(void);
 void emtFindPartyCasePreNop(void);
 s32 emtFindPartyCase(s8 party, u8 *out1, u8 *out2);
 extern emtSpotFreeFn emtSpotFreeTable[5];
+extern emtSpotFunc emtSpotInitTable[5];
 extern u16 emtDirAngleTable[4];
 extern emtSpotUpdateFn emtSpotUpdateTable[5];
 extern emtPartyCaseTableP_t *emtPartyCaseTable;
 extern emtTask_t emtTaskPool[8];
 extern char emtEmotionEnabled[];
 extern u8 emtEmotions;
-extern char emtStage[];
+typedef struct emtStage_tag {
+    u8 direction;
+    union {
+        struct {
+            s16 centerX;
+            s16 centerZ;
+        };
+        s32 center[20];
+    };
+} emtStage_t;
+
+extern emtStage_t emtStage;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 emtDefaultThresholdTable[264];
@@ -81,9 +93,12 @@ extern u8 emtFindPartyCaseTable[240];
 extern s32 emtTaskSpeed[1];
 extern s8 emtEmotionMax[3];
 extern s32 emtThresholdTable[1];
-extern s32 emtSpot[3];
-extern s32 D_08CFCABC[3];
-extern s32 D_08CFCAC8[50];
+extern emtSpot_t emtSpot;
+extern union emtSpotMatrixView_tag {
+    s32 words[8];
+    MATRIX matrix;
+} D_08CFCABC;  /* emtSpot.matrix, split at its first word */
+extern s32 D_08CFCAC8[50];  /* starts at emtSpot.mat[3] */
 extern s32 emtStageCenter[20];
 extern s32 emtCameraSpeed;
 

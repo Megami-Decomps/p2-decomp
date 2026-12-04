@@ -1,9 +1,46 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
+#include "field/fldQuest.h"
+#include "gte/gteMatrix.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "status/stsStatus.h"
+
+static inline void emtPlaceESpot(s32 x, s32 z, emtSpot_t *spot)
+{
+    emtStage_t *stage = &emtStage;
+    s16 centerZ = stage->centerZ;
+    s16 centerX = stage->centerX;
+
+    switch (stage->direction) {
+    case 1:
+        centerZ -= x;
+        centerX -= z;
+        break;
+    case 0:
+        centerZ += z;
+        centerX += x;
+        break;
+    case 2:
+        centerX -= x;
+        centerZ -= z;
+        break;
+    case 3:
+        centerX += z;
+        centerZ += x;
+        break;
+    }
+    spot->matrix.t[0] = centerX * 8;
+    spot->matrix.t[2] = -centerZ * 8;
+    spot->matrix.t[1] = 0;
+    emtSpotInitTable[spot->kind](spot);
+}
 
 INCLUDE_ASM(emtInitTaskPool);
 
@@ -133,7 +170,36 @@ INCLUDE_ASM(emtGetStagePos);
 INCLUDE_ASM(emtFreeSpots);
 INCLUDE_ASM(emtSetStageMatrix);
 INCLUDE_ASM(emtSetFSpot);
+
+#ifdef NON_MATCHING
+/* 41 words differ: entry and dispatch register allocation, matrix and parameter store schedule */
+void emtSetESpot(s16 kind, s16 x, s16 z, s16 p6, s16 p8, s16 frames)
+{
+    emtSpot_t *spot = &emtSpot;
+    union emtSpotMatrixView_tag *matrix = &D_08CFCABC;
+
+    if (spot->flags & 1) {
+        return;
+    }
+    spot->flags |= 1;
+    spot->kind = kind;
+    spot->p6 = p6;
+    spot->p8 = p8;
+    spot->frames = frames;
+    D_08CFCABC.words[0] = 4096;
+    matrix->words[1] = 0;
+    matrix->words[2] = 4096;
+    D_08CFCAC8[0] = 0;
+    matrix->words[4] = 4096;
+    spot->matrix.t[0] = 0;
+    spot->matrix.t[1] = 0;
+    spot->matrix.t[2] = 0;
+    SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, &matrix->matrix);
+    emtPlaceESpot(x, z, spot);
+}
+#else
 INCLUDE_ASM(emtSetESpot);
+#endif
 
 void emtResetCameraSpeed(void)
 {

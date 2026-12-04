@@ -11436,7 +11436,10 @@ typedef struct emtSpot_tag {
     s16 p6;
     s16 p8;
     s16 frames;
-    s32 mat[8];  /* rotation part, translation at +0x20..+0x28 */
+    union {
+        s32 mat[8];  /* rotation part, translation at +0x20..+0x28 */
+        MATRIX matrix;
+    };
     emtSpotObj_t obj[3];
 } emtSpot_t;  /* 0xe0 */
 
