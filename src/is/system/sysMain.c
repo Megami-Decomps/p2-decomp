@@ -2032,39 +2032,31 @@ void fileSetBnpBusy(s32 a1)
 
 INCLUDE_ASM(fileCheckUmdReadable);
 
-#ifdef NON_MATCHING
-/* 13 of 30 words differ: 13 words off: prologue order (move t2,a0 after the align branch); Hex-Rays do-while shape */
 void packGetEntry(u32 *pack, s32 index, void **data, u32 *size)
 {
-    u32 off;
-    u32 *p;
+    u32 headerSize;
+    u32 entryOffset;
+    const u32 *p;
     u32 len;
     s32 i;
 
-    off = *pack * 4 + 4;
-    if ((off & 0xF) != 0) {
-        off = (off & ~0xF) + 16;
-    }
+    headerSize = *pack * 4 + 4;
+    if ((headerSize & 0xF) != 0)
+        headerSize = (headerSize & ~0xF) + 16;
+
     len = pack[index + 1];
     p = pack + 1;
     *size = len;
-    if (index > 0) {
-        i = 0;
-        do {
-            len = *p;
-            i++;
-            p++;
-            if ((len & 0xF) != 0) {
-                len = (len & ~0xF) + 16;
-            }
-            off += len;
-        } while (index != i);
+    entryOffset = headerSize;
+
+    for (i = 0; i < index; i++) {
+        len = *p++;
+        if (len & 0xF)
+            len = (len & ~0xF) + 16;
+        entryOffset += len;
     }
-    *data = (char *)pack + off;
+    *data = (char *)pack + entryOffset;
 }
-#else
-INCLUDE_ASM(packGetEntry);
-#endif
 
 void fileFreeBuf(void *a1)
 {
