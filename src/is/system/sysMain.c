@@ -1687,7 +1687,7 @@ INCLUDE_DATA(sysGuSwapLastVcount);
 INCLUDE_DATA(sysGuPatchDivide);
 
 #ifdef NON_MATCHING
-/* 34 of 110 words differ: 30 of 34 register-only (retail one more temp around the load pct block); n == 0 early return fixed the size; inner loop is sysUpdateVcount inlined */
+/* 33 aligned diffs: load-percent division register allocation and store scheduling */
 void sysGuSwapBuffers(void)
 {
     s32 cpuEnd;
@@ -1708,9 +1708,12 @@ void sysGuSwapBuffers(void)
     now = sceKernelGetSystemTimeLow();
     vcount = sceDisplayGetVcount();
     if (sysGuSwapLastVcount >= 0) {
-        sysGuSwapVblanks = vcount - sysGuSwapLastVcount;
-        sysCpuLoadPct = 100 * (cpuEnd - sysFrameStartTime) / 16667;
-        sysGpuLoadPct = 100 * (gpuEnd - sysFrameStartTime) / 16667;
+        s32 gpu = 100 * (gpuEnd - sysFrameStartTime) / 16667;
+        s32 vblanks = vcount - sysGuSwapLastVcount;
+        s32 cpu = 100 * (cpuEnd - sysFrameStartTime) / 16667;
+        sysCpuLoadPct = cpu;
+        sysGuSwapVblanks = vblanks;
+        sysGpuLoadPct = gpu;
     }
     sysFrameStartTime = now;
     sysGuSwapLastVcount = vcount;
