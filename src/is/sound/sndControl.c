@@ -601,8 +601,6 @@ INCLUDE_ASM(sndPlaySe);
 INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
 
-#ifdef NON_MATCHING
-/* 2 of 53 words differ: 2 words reloc-only (hi sndEventSeSlots/sndBankLoadedId addend form), code identical */
 void sndPlayEventSe(s32 id)
 {
     s32 i;
@@ -624,9 +622,6 @@ void sndPlayEventSe(s32 id)
     }
     sndSeVolume = 3200;
 }
-#else
-INCLUDE_ASM(sndPlayEventSe);
-#endif
 
 s32 sndPlayTimeaSe(s32 note)
 {
