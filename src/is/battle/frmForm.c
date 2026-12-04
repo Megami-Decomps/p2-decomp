@@ -14,6 +14,7 @@
 #include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
+#include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -21,10 +22,12 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
@@ -64,7 +67,94 @@ INCLUDE_ASM(frmInitUnitWorkProcB);
 INCLUDE_ASM(frmInitUnitWorkProcC);
 INCLUDE_ASM(frmCreateUnitShadowProc);
 INCLUDE_ASM(frmCreateUnitShadowUpdate);
+
+#ifdef NON_MATCHING
+/* Loop dispatch, register allocation and scheduling (118 words differ; 135 vs 132 words) */
+frmDrawUnitsWorkB_t *frmCreateUnitShadow(frmUnit_t *unit, s32 mode)
+{
+    union { sprVramPos_t pos; s32 signedWord; u32 word; } texture, palette, vramPos;
+    frmDrawUnitsWorkB_t **base = &unit->primary;
+    frmDrawUnitsWorkB_t **cursor;
+    s16 modelSlot = unit->modelSlot;
+    s8 slotIndex = modelSlot;
+    s32 count = frmCreateUnitShadowGet(modelSlot);
+    s32 i;
+    frmDrawUnitsWorkB_t *selected;
+    frmDrawUnitsWorkB_t *empty = (frmDrawUnitsWorkB_t *)-1;
+
+    vramPos.pos = frmGetModelSlotTexPos(slotIndex);
+    texture = vramPos;
+    vramPos.pos = frmGetModelSlotClutPos(slotIndex);
+    palette = vramPos;
+    if ((u32)count < 2) {
+        goto single;
+    }
+    base = frmShadowObjs;
+    if (*base == empty) {
+        goto create;
+    }
+readFinish:
+    selected = *base;
+finish:
+    unit->primary = selected;
+    return selected;
+
+create:
+    if (count >= 4) {
+        goto multiple;
+    }
+single:
+    count = 1;
+update:
+    cursor = base;
+    i = 0;
+    if (__builtin_expect(mode != 0, 0)) {
+        goto remove;
+    }
+    do {
+        sprPool_t *pool = fldCharaSprPool;
+        u16 *animation = frmGetModelSlotTexGet(modelSlot, i);
+        btlLoadPartyModelsWorkB_t *data = frmGetModelSlotTex(slotIndex);
+        sprObj_t *sprite = &pool->obj[sprObjCreate(&texture.signedWord, &palette.word, animation, data)];
+        s16 id = sprite->id;
+        /* The shadow table exposes the draw-unit view of the sprite record. */
+        *cursor = (frmDrawUnitsWorkB_t *)sprite;
+        sprObjSetAnim(id, 0, 1);
+        (*cursor)->flags |= 0x18000;
+        cursor++;
+    } while (count != ++i);
+    selected = *base;
+    goto finish;
+
+remove:
+    if (mode != 1) {
+        goto readFinish;
+    }
+    do {
+        sprObjFree((*cursor)->spriteIndex);
+        *cursor = empty;
+        cursor++;
+        if (count == ++i) {
+            goto readFinish;
+        }
+        sprObjFree((*cursor)->spriteIndex);
+        *cursor = empty;
+        cursor++;
+    } while (count != ++i);
+    selected = *base;
+    goto finish;
+
+multiple:
+    count >>= 2;
+    if (count > 0) {
+        goto update;
+    }
+    selected = *base;
+    goto finish;
+}
+#else
 INCLUDE_ASM(frmCreateUnitShadow);
+#endif
 
 void frmCreateUnitShadowArg0(frmUnit_t *unkWork8E8AF80P4, s32 a2)
 {
@@ -488,7 +578,7 @@ void frmDrawUnits(void)
             for (index = shadows; (s16)*index != -1; index++) {
                 frmDrawUnitsWorkB_t **slot = &frmShadowObjs[(s16)*index];
                 frmDrawUnitsWorkB_t *sprite = *slot;
-                s32 tex = frmGetModelSlotTexGet(work->modelSlot,
+                u16 *tex = frmGetModelSlotTexGet(work->modelSlot,
                                               (s16)*index + group * frmUnitOrderTable[work->playerAnimsBufIndex]);
                 (*slot)->sprObj = main->sprObj;
                 (*slot)->valueB = main->valueB;
@@ -743,16 +833,16 @@ s32 frmGetModelSlotData(char index)
 
 INCLUDE_ASM(frmAllocModelSlotData);
 
-s32 frmCreateUnitShadowGet(char index)
+s32 frmCreateUnitShadowGet(s16 index)
 {
-  return frmModelSlotWork->slots[index].count;
+  return frmModelSlotWork->slots[(s8)index].count;
 }
 
 INCLUDE_ASM(frmGetModelSlotTexGet);
 
-s32 frmGetModelSlotTex(char index)
+btlLoadPartyModelsWorkB_t *frmGetModelSlotTex(char index)
 {
-  return (s32)frmModelSlotWork->slots[index].modelSlotTex;
+  return frmModelSlotWork->slots[index].modelSlotTex;
 }
 
 INCLUDE_ASM(frmGetModelSlotTexPos);

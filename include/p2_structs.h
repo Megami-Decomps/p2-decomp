@@ -18770,7 +18770,7 @@ typedef struct frmDrawUnitsWorkB_tag {  /* btlScratchBufD_t.field_84 */
     };
     u8 pad_2c[0x3];
     u8 valueL;  /* 3 */
-    s32 texture;
+    u16 *texture;  /* Sprite animation data. */
     u8 pad_34[0x1e];
     u16 valueM;  /* 1 */
     u16 valueN;  /* 1 */
