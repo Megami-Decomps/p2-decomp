@@ -2,13 +2,15 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcOhm.h"
+#include "effect/efcStagnantAir.h"
 #include "event/evtScript.h"
-#include "facility/fclVelvetRoom.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
@@ -311,8 +313,6 @@ previewsDone:
 INCLUDE_ASM(shopDrawBuy);
 #endif
 
-#ifdef NON_MATCHING
-/* 1 of 61 words differ: 1 word: the RunState shape (inner update tail reuses the ==6 load, move v0,v1); duplicated returns in source give 51. utlState_t.update arg is a pointer (proto_fixes) */
 s32 shopBuyRunState(void)
 {
     if (shopBuyCurState != shopBuyState) {
@@ -327,9 +327,6 @@ s32 shopBuyRunState(void)
     }
     return shopBuyStateTable[shopBuyCurState].update(&shopBuyStateBuf[1024 * shopBuyStateBufIndex[0]]);
 }
-#else
-INCLUDE_ASM(shopBuyRunState);
-#endif
 
 void shopBuyStartInit(void)
 {
