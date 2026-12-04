@@ -10,8 +10,21 @@ s32 efcBufulaInitShard(efcBufulaShard_t *);
 s32 efcBufulaUpdateShard(efcObj_t *);
 s32 efcSkillBufula(efcSys_t *);
 extern u16 efcBufulaHitScales[6];
-extern s32 efcBufulaPool;
-extern s32 efcBufulaElem;
+typedef struct efcBufulaPoolRefs_tag {
+    utlPool_t *hit;
+    utlPool_t *shards;
+} efcBufulaPoolRefs_t;
+extern efcBufulaPoolRefs_t efcBufulaPool;
+extern utlPool_t *efcBufulaElem; /* Alias of efcBufulaPool.shards. */
+
+typedef union efcBufulaFrames_tag {
+    struct {
+        s32 hitFrame;
+        s32 otherFrames[4];
+    };
+    s32 words[5];
+} efcBufulaFrames_t;
+extern const efcBufulaFrames_t lit_InitSkillBufula_08c0e768;
 extern efcSlot_t *efcBufulaSlotCur;
 extern efcSys_t *efcBufulaHitSys;
 extern efcSlot_t *efcBufulaShardSlotCur;
