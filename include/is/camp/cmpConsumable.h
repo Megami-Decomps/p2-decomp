@@ -15,7 +15,7 @@ s16 *cmpGetConsumableBuf(void);
 s32 cmpGetConsumableBufGet(u16 index);
 s32 cmpCheckConsumableUsable(u16 index);
 s32 cmpGetConsumableMode(void);
-void cmpConsumableSelect(s16);
+void cmpConsumableSelect(u16);
 s32 cmpGetConsumableUsed(void);
 s32 cmpGetConsumableModeRet1(void);
 void cmpConsumableBuildList(void);

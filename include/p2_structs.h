@@ -14135,8 +14135,9 @@ typedef struct mapWork88C910CP3B74P20_tag {  /* efcSlot_t.field_20 */
 typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t.field_0 */
     struct criFsBinderAllocHandleWork_tag *prev;  /* 1 */
     struct criFsBinderAllocHandleWork_tag *next;  /* 27 */
-    void *firstChild;
-    u8 pad_c[0x8];
+    struct criFsBinderAllocHandleWork_tag *firstChild;
+    void (*freeFunc)(struct criFsBinderAllocHandleWork_tag *);  /* 0xc */
+    u8 pad_10[0x4];
     s32 value;  /* 1 */
     s32 bindType;
     u8 pad_1c[0x4];
@@ -43298,5 +43299,7 @@ typedef struct btlEffectList_tag {
     u8 pad_164e[0x2];
     MATRIX viewMatrix;  /* 0x1650 */
 } btlEffectList_t;  /* 0x1670 */
+
+typedef s32 (*criFsIoSelectFunc_t)(char *path, s32 *device, criFsIoInterface_t **io);
 
 #endif /* P2_STRUCTS_H */
