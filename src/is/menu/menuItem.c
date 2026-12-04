@@ -151,7 +151,34 @@ ordinaryIcon:
 
 INCLUDE_DATA(lit_F16_08c11b34);
 
-INCLUDE_ASM(menuDrawItemTypeIcon);
+s32 menuDrawItemTypeIcon(s32 itemId, u32 layer, s32 x, s32 y, u32 color)
+{
+    s32 icon;
+    f32 size, left, top;
+
+    if (__builtin_expect(itemId == 74, 0)) {
+        goto ordinaryIcon;
+    }
+    if (__builtin_expect(itemId < 49, 0)) {
+        goto ordinaryIcon;
+    }
+    icon = menuItemSpecialIconIndex(itemId);
+
+drawIcon:
+    size = lit_F16_08c11b34;
+    left = x;
+    top = y;
+    btlPoint = &menuIconPointTable[icon];
+    drawCmdCreateSprite(10, layer, color, 0.0f, 0.0f, size, size, left, top);
+    drawCmdCreateSprite(9, layer - 1, color, (f32)btlPoint->x, (f32)btlPoint->y,
+                        size, size, left, top);
+    return menuDrawItemName(itemId, layer, x + 20, y, color) + 20;
+
+ordinaryIcon:
+    icon = 0;
+    goto drawIcon;
+}
+
 INCLUDE_DATA(lit_F16_08c11b38);
 
 INCLUDE_ASM(menuDrawItemIconNameRight);
