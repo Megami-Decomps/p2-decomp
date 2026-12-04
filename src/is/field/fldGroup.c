@@ -13,6 +13,7 @@
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
@@ -818,45 +819,7 @@ void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1)
     a1->flagB = 0;
 }
 
-#ifdef NON_MATCHING
-/* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
-evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
-{
-    evtInitFadeWorkB_t *next;
-    evtFadeWork_t *fade;
-    s32 n;
-    s32 idx;
-    s32 pri;
-
-    for (next = evtFadeWork->head1[a3].next; next != NULL; next = next->next) {
-        if (next->flag == 0 && evtGetFadeWorkProcB(next, (SVECTOR *)a1)) {
-            break;
-        }
-    }
-    if (next == NULL) {
-        return 0;
-    }
-    fade = evtFadeWork;
-    if (a2 != 255) {
-        n = fade->buf[fade->workBufIndex];
-        if ((&next->d8 != NULL) && ((next->d8.w[0].b[1] >> a2) & 1) && next->d8.w[0].b[2]) {
-            pri = next->d8.w[0].b[0];
-            if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
-                idx = fade->workBufIndex;
-                fade->buf[idx] = n + 1;
-                fade->scriptsPtr[idx][n] = (evtStartScriptsWork_t *)&next->d8;
-                fade->scriptsBuf[idx][n] = (s32)next;
-            }
-        }
-    }
-    next->flag = 1;
-    return next;
-}
-#else
-INCLUDE_ASM(fldObjCheckHitInRangeProcC);
-#endif
-
-static inline __attribute__((always_inline)) void fldQueueHitScript(evtFadePair_t *script, void *hit, u8 kind)
+static inline __attribute__((always_inline)) void fldQueueHitScriptIndex(evtFadePair_t *script, void *hit, s32 kind)
 {
     evtFadeWork_t *work = evtFadeWork;
     s32 count = work->buf[work->workBufIndex];
@@ -879,6 +842,40 @@ static inline __attribute__((always_inline)) void fldQueueHitScript(evtFadePair_
     work->scriptsPtr[work->workBufIndex][count] = script;
     work->scriptsBuf[work->workBufIndex][count] = hit;
 }
+
+static inline __attribute__((always_inline)) void fldQueueHitScript(evtFadePair_t *script, void *hit, u8 kind)
+{
+    fldQueueHitScriptIndex(script, hit, kind);
+}
+
+#ifdef NON_MATCHING
+/* 14 aligned diffs: prologue scheduling and saved-register swap */
+evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(SVECTOR *pos, u8 direction, s32 listIndex)
+{
+    evtInitFadeWorkB_t *next;
+    s32 kind = direction;
+    s32 queueKind = (u8)kind;
+
+    next = evtFadeWork->head1[listIndex].next;
+    if (next == NULL)
+        return NULL;
+    do {
+        if (next->flag == 0 && evtGetFadeWorkProcB(next, pos))
+            goto hit;
+        next = next->next;
+    } while (next != NULL);
+    return next;
+
+hit:
+    if (kind != 255) {
+        fldQueueHitScriptIndex(&next->d8, next, queueKind);
+    }
+    next->flag = 1;
+    return next;
+}
+#else
+INCLUDE_ASM(fldObjCheckHitInRangeProcC);
+#endif
 
 #ifdef NON_MATCHING
 /* 5 register/scheduling diffs: Z register at final X/Z gate and two reversed independent height loads */

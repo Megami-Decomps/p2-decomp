@@ -1381,8 +1381,8 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
                 probe.vx += dbgEditorMoveCharaValueB[0] * 10;
                 probe.vz += dbgEditorMoveCharaValueB[2] * 10;
                 if (!dbgEditorCheckPictureHit(&pos->vx, &probe.vx, hit, dir, 0) &&
-                    fldObjCheckHitInRangeProcC(&probe.vx, dir, 1) == NULL &&
-                    fldObjCheckHitInRangeProcC(&probe.vx, dir, 0) == NULL &&
+                    fldObjCheckHitInRangeProcC(&probe, dir, 1) == NULL &&
+                    fldObjCheckHitInRangeProcC(&probe, dir, 0) == NULL &&
                     !dbgEditorMoveCharaProc(&probe, dir, 1) &&
                     !dbgEditorMoveCharaProc(&probe, dir, 0) &&
                     fldObjCheckHitInRangeUpdate(&probe, dir, 1) == NULL) {

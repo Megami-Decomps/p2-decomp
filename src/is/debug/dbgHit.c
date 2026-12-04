@@ -431,7 +431,7 @@ void dbgHitEditMenu(void)
                 break;
             }
             case 0:
-                edit->selectedLine = fldObjCheckHitInRangeProcC(&edit->cursor.pos.vx, 0, dbgModelMenuState.hitListIndex);
+                edit->selectedLine = fldObjCheckHitInRangeProcC(&edit->cursor.pos, 0, dbgModelMenuState.hitListIndex);
                 if (sysPadCheckTrigger(0x2000)) {
                     evtFadeWork_t *fade;
                     evtInitFadeWork_t **pointTail;
