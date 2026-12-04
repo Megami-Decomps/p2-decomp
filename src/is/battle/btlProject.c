@@ -341,15 +341,14 @@ void efcAllocItemSet(s32 index, s16 a2)
 INCLUDE_ASM(efcAllocItemSetB);
 
 #ifdef NON_MATCHING
-/* 98 words differ: free-slot scan and packed word-copy scheduling; compiled size matches */
+/* 20 aligned diffs: free-slot scan and first packed-copy store scheduling */
 s32 efcAllocItem(s32 index, const void *motion, const void *angular, const void *color)
 {
     const efcItemColorData_t *rgb = color;
     const efcItemEmissionData_t *rotation = angular;
     const efcItemEmissionData_t *linear = motion;
     efcRecPoolItem_t *item = efcRecPool->item;
-    btlCalcEffectNodeMatricesWorkB_t *record =
-        (btlCalcEffectNodeMatricesWorkB_t *)((u32)efcRecPool->rec + (u32)index * sizeof(*record));
+    btlCalcEffectNodeMatricesWorkB_t *record = &efcRecPool->rec[index];
     s32 count;
     s32 i;
     s32 result;
@@ -367,10 +366,9 @@ s32 efcAllocItem(s32 index, const void *motion, const void *angular, const void 
         i = 1;
         do {
             ++item;
-            result = i;
-            if (i == count)
+            result = i++;
+            if (result == count)
                 goto full;
-            ++i;
         } while (((u32)item->flags >> 1) & 1);
         itemIndex = result;
     } else {
@@ -384,23 +382,32 @@ s32 efcAllocItem(s32 index, const void *motion, const void *angular, const void 
     memset(item, 0, sizeof(*item));
     item->index = itemIndex;
     item->counter = 0;
-    item->flags = 2;
     item->geometry = linear->geometry;
-    position = linear->vectors[0];
-    item->motion[0] = position;
-    velocity = linear->vectors[1];
-    item->motion[1] = velocity;
-    acceleration = linear->vectors[2];
-    item->motion[2] = acceleration;
+    item->flags = 2;
+    position.words[0] = linear->vectors[0].words[0];
+    position.words[1] = linear->vectors[0].words[1];
+    item->motion[0].words[0] = position.words[0];
+    item->motion[0].words[1] = position.words[1];
+    velocity.words[0] = linear->vectors[1].words[0];
+    velocity.words[1] = linear->vectors[1].words[1];
+    item->motion[1].words[0] = velocity.words[0];
+    item->motion[1].words[1] = velocity.words[1];
+    acceleration.words[0] = linear->vectors[2].words[0];
+    acceleration.words[1] = linear->vectors[2].words[1];
+    item->motion[2].words[0] = acceleration.words[0];
+    item->motion[2].words[1] = acceleration.words[1];
     item->geometryExtra = rotation->geometry;
     item->angular[0] = rotation->vectors[0];
     item->angular[1] = rotation->vectors[1];
     item->angular[2] = rotation->vectors[2];
     item->color = rgb->rgba;
     if (record->allocItemFlags & 0x2000) {
-        item->angular[0] = position;
-        item->angular[1] = velocity;
-        item->angular[2] = acceleration;
+        item->angular[0].words[0] = position.words[0];
+        item->angular[0].words[1] = position.words[1];
+        item->angular[1].words[0] = velocity.words[0];
+        item->angular[1].words[1] = velocity.words[1];
+        item->angular[2].words[0] = acceleration.words[0];
+        item->angular[2].words[1] = acceleration.words[1];
     }
     ret = result;
     item->head = record->head;
