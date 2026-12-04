@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Saved coordinate registers and `lh`/`seh` interleaving after a rotation call | Pass X then Z to the inline translation helper, snapshot the Z center before X, and update X before Z within each compass case. This assigned the narrow argument and center pairs to their retail registers across all copies of the translation. | emtSetStageMatrix |
 | Shared position divisions after frame-rate adjustment | Snapshot the duration once after the interval call, halve the local on the adjusted path and write it back there. Dividing by a member reread after the join made GCC duplicate both position divisions. | btlPartySelWinInit |
 | `bnezl` separating two repeat-delay scales | Put the zero-interval scale in the first arm. This kept its arithmetic in fallthrough, put the nonzero arm's delay load in the likely slot, and hoisted the zero-interval clamp constant into a saved register. | sysPadRead |
 | `lw ra` in a dispatch guard's delay slot | Use a switch with a terminal return for the clear-all case and grouped cases for the two filtered clears. The switch retained the default-path RA reload; the same tests in an if/else chain used the delay slot for the table address instead. | sysClearClockRecs |

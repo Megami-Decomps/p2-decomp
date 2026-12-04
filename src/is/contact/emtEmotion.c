@@ -36,29 +36,29 @@
     }                                                                         \
     return active;
 
-static inline void emtStageTranslateMatrix(MATRIX *mat, s16 z, s16 x)
+static inline void emtStageTranslateMatrix(MATRIX *mat, s16 x, s16 z)
 {
     emtStage_t *stage = &emtStage;
     s32 direction = stage->direction;
-    u32 centerX = (s32)stage->centerX;
     u32 centerZ = (s32)stage->centerZ;
+    u32 centerX = (s32)stage->centerX;
 
     switch (direction) {
     case 0:
-        centerZ = (s16)(centerZ + z);
         centerX = (s16)(centerX + x);
+        centerZ = (s16)(centerZ + z);
         break;
     case 1:
-        centerZ = (s16)(centerZ - x);
         centerX = (s16)(centerX - z);
+        centerZ = (s16)(centerZ - x);
         break;
     case 2:
-        centerZ = (s16)(centerZ - z);
         centerX = (s16)(centerX - x);
+        centerZ = (s16)(centerZ - z);
         break;
     case 3:
-        centerZ = (s16)(centerZ + x);
         centerX = (s16)(centerX + z);
+        centerZ = (s16)(centerZ + x);
         break;
     }
     mat->t[2] = -((s32)centerZ * 8);
@@ -85,7 +85,7 @@ static inline void emtSetStageMatrixImpl(s16 x, s16 z, emtStageMatrix_t *mat, s8
         }
     }
     SetRotMatrixY(((direction + dir + 2) % 4) * 1024, &mat->matrix);
-    emtStageTranslateMatrix(&mat->matrix, z, x);
+    emtStageTranslateMatrix(&mat->matrix, x, z);
 }
 
 static inline __attribute__((always_inline)) s32 emtCheckRemainingTasks(emtTask_t *task)
@@ -348,15 +348,10 @@ INCLUDE_ASM(emtFreeSpotModels);
 INCLUDE_ASM(emtGetStagePos);
 INCLUDE_ASM(emtFreeSpots);
 
-#ifdef NON_MATCHING
-/* Coordinate register allocation and load order differ (21 words); control flow and size match. */
 void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z)
 {
     emtSetStageMatrixImpl(x, z, mat, dir);
 }
-#else
-INCLUDE_ASM(emtSetStageMatrix);
-#endif
 
 #ifdef NON_MATCHING
 /* Different intermediate matrix base and coordinate register allocation (14 aligned words). */
