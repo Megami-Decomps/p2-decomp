@@ -5,13 +5,14 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
-#include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcKamikaze.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -26,14 +27,12 @@
 #include "movie/movPlayer.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
-#include "title/ttlScreen.h"
 
 static inline __attribute__((always_inline)) s32 saveInitSlotNames(void)
 {
@@ -2356,7 +2355,52 @@ INCLUDE_ASM(saveProcListSave);
 
 INCLUDE_ASM(saveProcAutoSave);
 INCLUDE_ASM(saveProcSizes);
-INCLUDE_ASM(saveApplyLoadData);
+
+void saveApplyLoadData(void)
+{
+    if ((u32)(saveKind - SAVE_KIND_QM) < 3) {
+        const u8 *data = (const u8 *)saveGetDataWork(saveKind);
+        s32 i;
+        s16 index;
+
+        for (i = 0; (index = i) < saveGetBlockSize(saveKind); i++) {
+            if (data[index] != 0)
+                break;
+        }
+
+        if ((u32)(saveKind - SAVE_KIND_QM) >= 3)
+            saveLoadRestoreGame();
+        return;
+    }
+    if (saveKind == SAVE_KIND_SYSI) {
+        const u8 *data = (const u8 *)&saveSysData;
+        if (*data == 0) {
+            s16 i = 0;
+            s32 offset = 0;
+
+            do {
+                if (++i == sizeof(saveSysData))
+                    break;
+                offset++;
+            } while (data[offset] == 0);
+        }
+        sysFlags = saveSysData;
+    } else {
+        const u8 *data = (const u8 *)&saveGameData;
+        if (*data == 0) {
+            s16 i = 0;
+            s32 offset = 0;
+
+            do {
+                if (++i == sizeof(saveGameData))
+                    break;
+                offset++;
+            } while (data[offset] == 0);
+        }
+        saveLoadRestoreGame();
+    }
+}
+
 INCLUDE_ASM(saveProcDeleteListSave);
 INCLUDE_ASM(saveProcAutoDelete);
 INCLUDE_ASM(saveProcListDelete);

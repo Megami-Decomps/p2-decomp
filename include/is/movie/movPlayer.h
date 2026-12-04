@@ -174,7 +174,7 @@ s32 saveProcListLoad(void);
 s32 saveProcListSave(void);
 s32 saveProcAutoSave(void);
 s32 saveProcSizes(void);
-s32 saveApplyLoadData(void);
+void saveApplyLoadData(void);
 s32 saveProcDeleteListSave(void);
 s32 saveProcAutoDelete(void);
 s32 saveProcListDelete(void);

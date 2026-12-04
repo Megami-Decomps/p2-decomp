@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `beql` exhaustion and `lbu 1(cursor)` in a byte scan | Keep the halfword byte count separate from a word-sized array index. GCC strength-reduced the index to a pointer, but left its advance in the back-edge delay slot; walking a source pointer directly moved its advance into the exhaustion branch's delay slot and loaded at offset zero. | saveApplyLoadData |
 | `ins zero` after loading an effect byte | Keep the loaded effect in a signed word and clear its high bit in a separate statement (`effect &= ~0x80`) before computing the halfword result. A byte or halfword temporary gave `andi 0x7f` instead. | btlCalcSkillAttack |
 | `seh` and common coordinate scale after sentinel checks | Keep the raw axis word for sentinel comparisons, narrow a separate copy for six-bit sign extension, and return the decoded coordinate as a halfword before scaling. A word result let GCC distribute the scale into the sentinel branches. | btlEcmSetUnitPositions |
 | shared float multiply and signed divide before a draw | Compute the complete opacity in each ramp arm. GCC merged the arithmetic suffix but kept it before the first draw, with its result in a saved GPR. Joining the float factors first caused GCC to hold them in saved FPRs and defer the calculation until the second draw. | menuDrawSpriteGlow |
