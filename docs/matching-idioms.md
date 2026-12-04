@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `bnezl` separating two repeat-delay scales | Put the zero-interval scale in the first arm. This kept its arithmetic in fallthrough, put the nonzero arm's delay load in the likely slot, and hoisted the zero-interval clamp constant into a saved register. | sysPadRead |
 | Four-word bulk palette copies with a pointer back edge | Use constant-size `memcpy` on the aligned palette table, not an explicit loop over its 16-byte records. GCC emits the negative-offset stores and puts the last store in the back-edge delay slot. | btlBgUpdatePalette |
 | `seb` then `andi` for a signed unit ID used as an unsigned index | Make the signed-width snapshot with a word shift pair, then mask it for the array while using the signed snapshot for the command byte. Taking the unsigned cast directly removed `seb` and pooled the index and argument registers. | btlActMoveUnitToFreePos |
 | `or` followed by a shared busy branch | Give the one-panel and two-panel paths the same positive return label and let the idle result fall through. Returning `(primary \| secondary) != 0` directly let GCC fold the test into the OR and omit the branch; sharing the return retained the OR and the conditional result setup. | menuUpdateSidePanels |

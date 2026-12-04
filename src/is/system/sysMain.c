@@ -1222,8 +1222,6 @@ void sysPadUpdateTrigger(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* 55 of 190 words differ: retest */
 void sysPadRead(void)
 {
     SceCtrlData pad;
@@ -1234,9 +1232,9 @@ void sysPadRead(void)
 
     sysPadHeldPrev = sysPadHeld;
     sceCtrlReadBufferPositive(&pad, 1);
-    sysPadAnalogY = 128;
-    sysPadAnalogX = 128;
     sysPadHeld = pad.Buttons;
+    sysPadAnalogX = 128;
+    sysPadAnalogY = 128;
     if (!(pad.Buttons & 0x20000) && !(pad.Buttons & 0x10000)) {
         if (sysPadFlag == 0) {
             if (!(pad.Buttons & 0xA0)) {
@@ -1257,24 +1255,24 @@ void sysPadRead(void)
         sysPadAnalogX = pad.Lx;
         sysPadAnalogY = pad.Ly;
     }
-    delay = sysPadRepeatDelays;
-    count = sysPadState;
     timer = sysPadRepeatTimers;
     mask = sysPadTable;
+    delay = sysPadRepeatDelays;
+    count = sysPadState;
     for (; timer != &sysPadRepeatTimers[12]; timer++, mask++, delay++, count++) {
         *timer = 0;
         if (*mask & sysPadHeld) {
             if (++*count > *delay / 10) {
                 *count = 0;
-                if (sysGetFrameInterval()) {
-                    *delay = *delay * 40 / 100;
-                    if (*delay < 12) {
-                        *delay = 12;
-                    }
-                } else {
+                if (!sysGetFrameInterval()) {
                     *delay = *delay * 85 / 100;
                     if (*delay < 15) {
                         *delay = 15;
+                    }
+                } else {
+                    *delay = *delay * 40 / 100;
+                    if (*delay < 12) {
+                        *delay = 12;
                     }
                 }
                 *timer = 1;
@@ -1286,9 +1284,6 @@ void sysPadRead(void)
     }
     sysPadUpdateTrigger();
 }
-#else
-INCLUDE_ASM(sysPadRead);
-#endif
 
 #ifdef NON_MATCHING
 /* 3 of 5 words differ: 3 reg-only: retail lui v0, lw v1, and v0,a0,v1; ours lui v1, lw v0 (global value lands in v0); operand swap, local, if/return, != 0 tried */
