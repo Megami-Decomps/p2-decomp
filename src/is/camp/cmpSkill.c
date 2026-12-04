@@ -4,22 +4,23 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpConsumable.h"
 #include "camp/cmpSkill.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -4856,7 +4857,60 @@ INCLUDE_DATA(lit_F155_08c11ba0);
 INCLUDE_DATA(lit_F8p5_08c11ba4);
 INCLUDE_DATA(lit_F255_08c11ba8);
 
+#ifdef NON_MATCHING
+/* Two sub.s instructions are swapped; literal pool relocation/order not verified (9 words differ, 2 real) */
+void cmpPlayFlashWipe(s32 adjustMoney)
+{
+    s32 frame = 0;
+    s32 fadeFrame = 0;
+
+    cmpSkillWipeWork[2] = 0.0f;
+    cmpSkillWipeWork[5] = 0.0f;
+    cmpSkillWipeWork[8] = 0.0f;
+    cmpSkillWipeWork[11] = 0.0f;
+    cmpSkillWipeWork[3] = 480.0f;
+    cmpSkillWipeWork[6] = 0.0f;
+    cmpSkillWipeWork[10] = 136.0f;
+    cmpSkillWipeWork[7] = 136.0f;
+    cmpSkillWipeWork[4] = 136.0f;
+    cmpSkillWipeWork[9] = 480.0f;
+    cmpSkillWipeWork[1] = 136.0f;
+    cmpSkillWipeWork[0] = 0.0f;
+    sndPlaySe(0, 0x102);
+    do {
+        f32 step = 38.75f;
+        f32 topLeft = cmpSkillWipeWork[1] - step;
+        f32 topRight = cmpSkillWipeWork[4];
+        f32 alpha = (f32)frame * 25.5f;
+        f32 bottomLeft = cmpSkillWipeWork[7];
+        f32 bottomRight = cmpSkillWipeWork[10];
+        u32 color;
+        cmpSkillWipeWork[1] = topLeft;
+        cmpSkillWipeWork[4] = topRight - step;
+        cmpSkillWipeWork[7] = bottomLeft + step;
+        cmpSkillWipeWork[10] = bottomRight + step;
+        color = ((u32)(s32)alpha << 24) | 0xffffff;
+        drawGetCmdDummySetB(drawCmdCreateSpriteScaled(106, 2, color, cmpSkillWipeWork,
+                                                     480.0f, 155.0f, 0.0f, 0.0f));
+        sysWaitFrame(0);
+    } while (++frame != 10);
+    if (adjustMoney != 0) {
+        menuApplyMoneyDelta(1);
+    }
+    do {
+        f32 opacity = (f32)fadeFrame * 8.5f;
+        u32 color;
+        opacity = 255.0f - opacity;
+        color = ((u32)(s32)opacity << 24) | 0xffffff;
+        drawGetCmdDummySetB(drawCmdCreateSpriteScaled(106, 2, color, cmpSkillWipeWork,
+                                                     480.0f, 155.0f, 0.0f, 0.0f));
+        sysWaitFrame(0);
+    } while (++fadeFrame != 30);
+}
+#else
 INCLUDE_ASM(cmpPlayFlashWipe);
+#endif
+
 INCLUDE_DATA(cmpSkillSetupPartyFlagC);
 INCLUDE_DATA(cmpSkillDrawListValueB);
 INCLUDE_DATA(cmpSkillUpdateCastFlagD);
