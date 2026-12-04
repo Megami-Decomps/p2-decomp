@@ -40352,9 +40352,14 @@ typedef struct sysGetGameBufEntryWork_tag {
 } sysGetGameBufEntryWork_t;  /* 0x10 */
 #endif
 typedef struct sysClockRecs_tag {
-    u8 pad_0[0x1];
-    u8 group;
-} sysClockRecs_t;  /* 0x2 */
+    union {
+        struct {
+            u8 pad_0[0x1];
+            u8 group;
+        };
+        u8 bytes[24];
+    };
+} sysClockRecs_t;  /* 0x18 */
 #ifndef P2_EP
 #endif
 typedef struct sysCreateGimWorkB_tag {

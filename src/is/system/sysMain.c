@@ -518,27 +518,26 @@ INCLUDE_ASM(sysWaitFrame);
 INCLUDE_ASM(sysCopyWords);
 INCLUDE_ASM(sysCopyBlockRows);
 
-#ifdef NON_MATCHING
-/* 36 of 43 words differ: 36 words: retail loop is nested for/while with early return at sysClockNowTick; tried do-while pointer walk; sysClockRecs is u8[384], real type is a 24 byte record array (group at +1) */
 void sysClearClockRecs(u8 a1)
 {
-    u8 *p;
+    sysClockRecs_t *p;
 
-    if (a1 == 0) {
-        memset(sysClockRecs, 0, 0x180);
-    } else if (a1 < 3) {
+    switch (a1) {
+    case 0:
+        memset(sysClockRecs, 0, sizeof(sysClockRecs));
+        return;
+    case 1:
+    case 2:
         p = sysClockRecs;
         do {
-            if (p[1] == a1) {
-                memset(p, 0, 24);
+            if (p->group == a1) {
+                memset(p, 0, sizeof(*p));
             }
-            p += 24;
-        } while (p != &sysClockRecs[384]);
+            ++p;
+        } while (p != &sysClockRecs[16]);
+        break;
     }
 }
-#else
-INCLUDE_ASM(sysClearClockRecs);
-#endif
 
 #ifdef NON_MATCHING
 /* 41 of 43 words differ: pseudocode shape ok; gcc inlines memset(p,0,24) as 6 stores, retail calls memset (alignment-1 dest?); void* cast no help */

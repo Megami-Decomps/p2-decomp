@@ -489,7 +489,7 @@ extern s32 sysCallbackRunPostUnreadC;
 extern s32 sysCallbackArg;
 extern s32 sysTaskRunning;
 extern s32 sysCallbackRunPostUnreadD;
-extern u8 sysClockRecs[384];
+extern sysClockRecs_t sysClockRecs[16];
 extern s32 sysClockNowTick[1];
 extern s32 sysClockNowTickHi;
 extern s32 sysTaskFrameCount;
