@@ -1,18 +1,23 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
-#include "menu/mmpAnalyzeMember.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcSkillHolySword);
@@ -100,5 +105,49 @@ invalid:
 }
 
 INCLUDE_ASM(efcMaster18UpdateShard);
-INCLUDE_ASM(efcSkillMaster18);
+
+s32 efcSkillMaster18(efcSys_t *sys)
+{
+    efcMaster18Pools_t *pools;
+    s32 frame;
+
+    efcMaster18SysCopy = sys;
+    efcMaster18SlotCopy = sys->slotCur;
+    efcMaster18Sys = sys;
+    efcMaster18Slot = sys->slotCur;
+    if (efcMaster18Slot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcMaster18Slot->pool;
+        efcMaster18Pool = pools;
+        utlPoolInit(&pools->sprite, 1, sizeof(efcMaster18Sprite_t),
+                    (s32 (*)(void *))efcMaster18InitSprite, (s32 (*)(void *))efcMaster18UpdateSprite);
+        utlPoolAlloc(&efcMaster18Pool->sprite);
+        utlPoolInit(&efcMaster18Pool->hit, 18, sizeof(efcMaster18Hit_t),
+                    (s32 (*)(void *))efcMaster18InitHit, (s32 (*)(void *))efcMaster18UpdateHit);
+        utlPoolInit(&efcMaster18Pool->shard, 18, sizeof(efcMaster18Shard_t),
+                    (s32 (*)(void *))efcMaster18InitShard, (s32 (*)(void *))efcMaster18UpdateShard);
+    }
+    efcMaster18Pool = efcMaster18Slot->pool;
+    if (efcMaster18Slot->frame == 16) {
+        u32 position[3];
+        efcRec44_t *target = efcMaster18Sys->rec[2];
+
+        position[0] = target->obj;
+        position[1] = target->countB;
+        position[2] = target->serialB;
+        btlCameraMoveTo(position, 512);
+    }
+    frame = efcMaster18Slot->frame;
+    if (frame >= efcMaster18ShardFrame && frame < efcMaster18ShardFrame + 72) {
+        if (!(frame & 3))
+            utlPoolAlloc(&efcMaster18Pool->shard);
+    }
+    utlPoolUpdate(&efcMaster18Pool->sprite);
+    utlPoolUpdate(&efcMaster18Pool->hit);
+    utlPoolUpdate(&efcMaster18Pool->shard);
+    return utlPoolCount(&efcMaster18Pool->sprite) ||
+           utlPoolCount(&efcMaster18Pool->hit) ||
+           utlPoolCount(&efcMaster18Pool->shard);
+}
+
 INCLUDE_ASM(efcMaster18UpdateHit);

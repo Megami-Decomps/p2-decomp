@@ -53,7 +53,16 @@ extern efcSlot_t *efcHolyLanceSlot;
 extern efcSys_t *efcHolyLanceSys;
 extern efcSlot_t *efcHolyLanceSlotCopy;
 extern efcSys_t *efcHolyLanceSysCopy;
-extern utlPool_t *efcMaster18Pool;
+typedef struct efcMaster18Pools_tag {
+    utlPool_t sprite;
+    u8 spriteElems[0x10];  /* one 0x18-byte element, first 8 bytes in pool header */
+    utlPool_t hit;
+    u8 hitElems[0x1A8];    /* eighteen 0x18-byte elements, first 8 bytes in pool header */
+    utlPool_t shard;
+    u8 shardElems[0x1A8];
+} efcMaster18Pools_t;
+
+extern efcMaster18Pools_t *efcMaster18Pool;
 extern efcSlot_t *efcMaster18Slot;
 extern efcSys_t *efcMaster18Sys;
 extern efcSlot_t *efcMaster18SlotCopy;
