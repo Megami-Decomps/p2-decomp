@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
@@ -8,12 +9,15 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
@@ -25,12 +29,20 @@
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "store/storeNet.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline qstSceneItemWork_t *ttlQuestNetWaitCountdown(qstSceneItemWork_t *work)
+{
+    while ((s32)--work->count >= 0) {
+        sysWaitFrame(0);
+        work = btlMoveWork;
+    }
+    return work;
+}
 
 static inline s32 ttlAnalogX(void)
 {
@@ -2139,7 +2151,81 @@ void ttlQuestNetInit(s32 receive)
 INCLUDE_ASM(ttlQuestNetInit);
 #endif
 
+#ifdef NON_MATCHING
+/* One extra word; transfer-state constants, work pointer allocation and cleanup scheduling (85 words differ) */
+void ttlQuestNetWaitSearch(void)
+{
+    qstSceneItemWork_t *work;
+    qstSceneItemWork_t *foundWork;
+    u32 cancelled = 13;
+    u32 pending = 2;
+    u32 finishing = 3;
+
+    for (;;) {
+        if (sysPadCheckTrigger(0x4000) && !btlMoveWork->questNetFlag && adhocGetTransferState() == finishing) {
+            sndPlaySe(0, 1);
+            work = btlMoveWork;
+            if (work->receiveState == pending)
+                work->receiveState = finishing;
+            work = ttlQuestNetWaitCountdown(work);
+            work->questNetState = cancelled;
+            goto clearReceive;
+        }
+        adhocUpdateTransfer();
+        if (adhocGetTransferState() == 0) {
+            work = btlMoveWork;
+            if (!work->questNetFlag) {
+                if (work->receiveState == pending)
+                    work->receiveState = finishing;
+                work = ttlQuestNetWaitCountdown(work);
+                work->questNetState = cancelled;
+                goto clearReceive;
+            }
+            work->questNetState = cancelled;
+            return;
+        }
+        {
+            s32 state = adhocGetTransferState();
+            foundWork = btlMoveWork;
+            if (state == 10)
+                goto found;
+        }
+        if (adhocGetTransferState() == 6) {
+            foundWork = btlMoveWork;
+            goto found;
+        }
+        sysWaitFrame(0);
+    }
+
+found:
+    if (!foundWork->questNetFlag) {
+        if (foundWork->receiveState == pending)
+            foundWork->receiveState = finishing;
+        while ((s32)--foundWork->count >= 0) {
+            sysWaitFrame(0);
+            foundWork = btlMoveWork;
+        }
+        foundWork->count = 0;
+        foundWork->receiveState = 0;
+        foundWork->message = NULL;
+        foundWork->questNetTextCancel = NULL;
+        foundWork->questNetReceiveFlag = 0;
+        foundWork = btlMoveWork;
+    }
+    foundWork->questNetState = 5;
+    return;
+
+clearReceive:
+    work->receiveState = 0;
+    work->message = NULL;
+    work->questNetTextCancel = NULL;
+    work->questNetReceiveFlag = 0;
+    work->count = 0;
+}
+#else
 INCLUDE_ASM(ttlQuestNetWaitSearch);
+#endif
+
 INCLUDE_DATA(ttlQuestNetText_RequestFrom);
 INCLUDE_DATA(ttlQuestNetPlayerFoundBufB);
 INCLUDE_DATA(ttlQuestNetText_PlayerFound);
