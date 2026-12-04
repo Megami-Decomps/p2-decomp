@@ -42,10 +42,67 @@
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
+
+static inline __attribute__((always_inline)) s32 btlCalcAilmentHitCore(s8 index, s8 index2, u8 *skill, s32 kind)
+{
+    frmUnit_t *units = frmUnitWork->unit;
+    s8 attacker = units[index & 0xFF].index;
+    s8 target = units[index2 & 0xFF].index;
+    s32 result;
+
+    switch (kind) {
+    case 1: {
+        s16 *id;
+        s32 value;
+        u8 attackerLuck;
+        u8 targetLuck;
+        u8 rate;
+        u8 resistRate;
+        btlStartActionCommands_t *commands;
+        btlCmd_t *command;
+
+        for (id = btlAilmentSkillIds; (value = *id) != -1; id++) {
+            if (value == btlActSkillId) {
+                break;
+            }
+        }
+        if (__builtin_expect(*id != -1, 1)) {
+            result = 1;
+            break;
+        }
+        attackerLuck = btlGetUnitLu(attacker);
+        targetLuck = btlGetUnitLu(target);
+        rate = skill[2];
+        resistRate = btlGetResistDamageRate(btlGetResistLevel(0, index, index2, skill[0]));
+        result = btlRollAilment(attackerLuck, targetLuck, rate, resistRate);
+        if (__builtin_expect(result != 0, 1)) {
+            return result;
+        }
+        if (btlGetResistLevel(0, index, index2, skill[0]) != 6) {
+            return 0;
+        }
+        commands = &btlStartActionPtrD;
+        commands->cmd->unit = index2;
+        commands->cmd->type = 2;
+        command = commands->cmd++;
+        command->amount = 0;
+        return result;
+    }
+    case 0:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        result = 1;
+        break;
+    default:
+        return 0;
+    }
+    return result;
+}
 
 static inline void btlShouchikubaiRestoreHp(s8 target, s8 attacker, u8 *skill)
 {
@@ -3878,7 +3935,16 @@ void btlAilmentTurn_NopId20(s32 a1)
 
 INCLUDE_DATA(btlAilmentSkillIds);
 
+#ifdef NON_MATCHING
+/* 8 aligned diffs: luck and rate register allocation and scheduling */
+s32 btlCalcAilmentHit(s32 kind, u8 *skill, s8 index, s8 index2)
+{
+    return btlCalcAilmentHitCore(index, index2, skill, kind);
+}
+#else
 INCLUDE_ASM(btlCalcAilmentHit);
+#endif
+
 INCLUDE_DATA(lit_JtblAddActResult_08c0042c);
 
 INCLUDE_ASM(btlAddActResult);

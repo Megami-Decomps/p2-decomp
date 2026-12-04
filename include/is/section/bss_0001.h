@@ -331,7 +331,13 @@ typedef struct btlStartActionLists_tag {
 
 extern btlStartActionLists_t btlStartActionPtrC;
 extern btlCmd_t *btlCmd;
-extern btlStartActionPtrD_t *btlStartActionPtrD;
+
+typedef struct btlStartActionCommands_tag {
+    btlStartActionPtrD_t *header;
+    btlCmd_t *cmd;
+} btlStartActionCommands_t;
+
+extern btlStartActionCommands_t btlStartActionPtrD;
 extern s32 (*btlActSkillFunc)(u32, u32, u32);
 extern btlGetActDamageKindWork_t *btlLevelWork;
 extern btlDrawOrder_t *btlDrawOrder;

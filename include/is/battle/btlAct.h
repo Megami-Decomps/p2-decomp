@@ -417,7 +417,7 @@ void btlAilmentTurn_NopId17(s32 a1);
 void btlAilmentTurn_NopId18(s32 a1);
 void btlAilmentTurn_HolyLance(s32 a1);
 void btlAilmentTurn_NopId20(s32 a1);
-s32 btlCalcAilmentHit(s32 kind, u8 *skill, u8 index, u8 index2);
+s32 btlCalcAilmentHit(s32 kind, u8 *skill, s8 index, s8 index2);
 s32 btlAddActResult(s32 kind, u8 *skill, s8 index, s8 index2, s16 type, s16 value);
 s32 btlActItem_Ohnusa(u8 *a1, s8 a2, s8 a3);
 s32 btlActItem_EnergyDrink(u8 *a1, u8 a2, u8 a3);
