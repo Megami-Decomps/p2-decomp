@@ -3065,7 +3065,86 @@ INCLUDE_ASM(qstMsgInputUpdate);
 
 INCLUDE_ASM(qstEventUpdate);
 INCLUDE_ASM(qstEventRunWidgets);
+
+#ifdef NON_MATCHING
+/* Branch layout and register allocation across duplicated phase and scene checks differ (82 aligned words). */
+void qstEventSelectInit(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    u8 *phaseBase = (u8 *)work + work->cur_rec * (s32)sizeof(qstPhaseBackup_t);
+    qstPhaseBackup_t *phase = (qstPhaseBackup_t *)(phaseBase + __builtin_offsetof(qstDeletePhaseWork_t, rec));
+    s32 type;
+
+    if (__builtin_expect(phase->buf[2].dir == 0, 1)) {
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 1;
+        qstButtonDisabled[3] = 1;
+        qstButtonDisabled[4] = 1;
+        qstButtonDisabled[5] = 1;
+        qstButtonDisabled[7] = 1;
+        qstButtonCursor = 0;
+        qstButtonDisabled[0] = 0;
+        menuSetCursorRepeat(1);
+        menuDialogReset();
+        return;
+    }
+    if ((((u32)phase->buf[0].dir >> 8) & 0x7F) == 0) {
+        qstButtonDisabled[0] = 1;
+        type = work->rec[work->cur_rec].buf[2].dir;
+        if (type == 4) {
+            goto checkTrigger;
+        }
+    } else {
+        qstButtonDisabled[0] = 0;
+        type = work->rec[work->cur_rec].buf[2].dir;
+        if (type == 4) {
+            goto checkTrigger;
+        }
+    }
+    if (type != 1) {
+        qstButtonDisabled[1] = 1;
+        goto checkScenes;
+    }
+checkTrigger:
+    qstButtonDisabled[1] = 0;
+    if (type == 1 && (work->rec[work->cur_rec].buf[0].roomId & 0x8000)) {
+        qstButtonDisabled[1] = type;
+        goto checkScenes;
+    }
+    if (!(((u32)work->rec[work->cur_rec].buf[0].dir >> 8) & 0x7F)) {
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 0;
+        if (work->rec[work->cur_rec].buf_count == 0) {
+            goto empty;
+        }
+        qstButtonDisabled[5] = 0;
+        goto nonempty;
+    }
+checkScenes:
+    qstButtonDisabled[2] = 0;
+    if (work->rec[work->cur_rec].buf_count != 0) {
+        qstButtonDisabled[5] = 0;
+        goto nonempty;
+    }
+empty:
+    qstButtonCursor = 2;
+    qstButtonDisabled[3] = 1;
+    qstButtonDisabled[4] = 1;
+    qstButtonDisabled[5] = 1;
+    menuSetCursorRepeat(1);
+    menuDialogReset();
+    return;
+
+nonempty:
+    qstButtonDisabled[3] = 0;
+    qstButtonDisabled[4] = 0;
+    menuSetCursorRepeat(1);
+    menuDialogReset();
+}
+#else
 INCLUDE_ASM(qstEventSelectInit);
+#endif
+
 INCLUDE_ASM(qstEventSelectUpdate);
 
 void j_qstResetMovesD()

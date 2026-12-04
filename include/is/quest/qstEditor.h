@@ -249,7 +249,7 @@ void qstMsgInputInit(void);
 void qstMsgInputUpdate(void);
 s32 qstEventUpdate(void);
 s32 qstEventRunWidgets(void);
-s32 qstEventSelectInit(void);
+void qstEventSelectInit(void);
 s32 qstEventSelectUpdate(void);
 void j_qstResetMovesD();
 void qstEventTriggerUpdate(void);
