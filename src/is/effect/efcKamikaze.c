@@ -1,8 +1,13 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcKamikaze.h"
-#include "system/sysBoot.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "facility/fclVelvetRoom.h"
+#include "shop/shopSell.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcKamikazeInitModel);
 
@@ -90,4 +95,64 @@ s32 efcMegatonInitHit(efcMegatonHit_t *a1)
 INCLUDE_ASM(efcMegatonUpdateHit);
 INCLUDE_ASM(efcMegatonInitFade);
 INCLUDE_ASM(efcMegatonUpdateFade);
+
+#ifdef NON_MATCHING
+/* Frame-load CSE, pool-base allocation and scheduling (123 positional words differ) */
+s32 efcSkillMegaton(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+    efcMegatonPools_t *pools;
+    s32 startFrame;
+
+    efcMegatonSysCopy = sys;
+    efcMegatonSlotCopy = sys->slotCur;
+    efcMegatonSys = sys;
+    efcMegatonSlot = sys->slotCur;
+    slot = efcMegatonSlot;
+    if (slot->frame == 0)
+        goto init;
+    pools = slot->pool;
+    startFrame = efcMegatonFrames[0];
+    efcMegatonPools = pools;
+    if (slot->frame == startFrame)
+        goto spawnSprite;
+checkHit:
+    if (slot->frame == efcMegatonFrames[1])
+        goto spawnHit;
+update:
+    utlPoolUpdate(&efcMegatonPools->model.pool);
+    utlPoolUpdate(&efcMegatonPools->sprite.pool);
+    utlPoolUpdate(&efcMegatonPools->hit.pool);
+    utlPoolUpdate(&efcMegatonPools->fade.pool);
+    return utlPoolCount(&efcMegatonPools->model.pool) || utlPoolCount(&efcMegatonPools->sprite.pool) ||
+           utlPoolCount(&efcMegatonPools->hit.pool) || utlPoolCount(&efcMegatonPools->fade.pool);
+
+init:
+    sys->alloc(sizeof(*efcMegatonPools));
+    pools = efcMegatonSlot->pool;
+    efcMegatonPools = pools;
+    utlPoolInit(&pools->model.pool, 1, 24, efcMegatonInitModel, efcMegatonUpdateModel);
+    utlPoolInit(&efcMegatonPools->sprite.pool, 1, 24, efcMegatonInitSprite, efcMegatonUpdateSprite);
+    utlPoolInit(&efcMegatonPools->hit.pool, 1, 24, efcMegatonInitHit, efcMegatonUpdateHit);
+    utlPoolInit(&efcMegatonPools->fade.pool, 1, 24, efcMegatonInitFade, efcMegatonUpdateFade);
+    utlPoolAlloc(&efcMegatonPools->fade.pool);
+    efcMegatonSys->playSe(NULL);
+    slot = efcMegatonSlot;
+    startFrame = efcMegatonFrames[0];
+    pools = slot->pool;
+    efcMegatonPools = pools;
+    if (slot->frame != startFrame)
+        goto checkHit;
+spawnSprite:
+    utlPoolAlloc(&pools->sprite.pool);
+    slot = efcMegatonSlot;
+    if (slot->frame != efcMegatonFrames[1])
+        goto update;
+spawnHit:
+    utlPoolAlloc(&efcMegatonPools->model.pool);
+    utlPoolAlloc(&efcMegatonPools->hit.pool);
+    goto update;
+}
+#else
 INCLUDE_ASM(efcSkillMegaton);
+#endif

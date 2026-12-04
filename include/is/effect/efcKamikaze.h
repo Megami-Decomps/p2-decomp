@@ -43,7 +43,19 @@ extern efcSlot_t *efcLifeDrainSlot;
 extern efcSys_t *efcLifeDrainSys;
 extern efcSlot_t *efcLifeDrainSlotCopy;
 extern efcSys_t *efcLifeDrainSysCopy;
-extern utlPool_t *efcMegatonPools;
+typedef struct efcMegatonPoolStorage_tag {
+    utlPool_t pool;
+    u8 elemData[16]; /* 24-byte element minus the 8 bytes in utlPool_t. */
+} efcMegatonPoolStorage_t;
+
+typedef struct efcMegatonPools_tag {
+    efcMegatonPoolStorage_t model;
+    efcMegatonPoolStorage_t sprite;
+    efcMegatonPoolStorage_t hit;
+    efcMegatonPoolStorage_t fade;
+} efcMegatonPools_t;
+
+extern efcMegatonPools_t *efcMegatonPools;
 extern efcSlot_t *efcMegatonSlot;
 extern efcSys_t *efcMegatonSys;
 extern efcSlot_t *efcMegatonSlotCopy;
