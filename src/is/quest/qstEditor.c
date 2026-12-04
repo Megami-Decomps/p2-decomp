@@ -420,7 +420,7 @@ INCLUDE_ASM(qstPhaseListSaveUpdate);
 INCLUDE_ASM(qstPhaseListSelectInit);
 
 #ifdef NON_MATCHING
-/* 666 words differ (756 vs 760 total): cursor movement and sound tails merge; block layout and register allocation differ, and the slot-end reloc uses the following panel symbol */
+/* 261 aligned diffs: phase-copy loop scheduling, cursor movement, and merged sound tails */
 void qstPhaseListCopyUpdate(void)
 {
     menuMove_t *slot;
@@ -455,11 +455,19 @@ void qstPhaseListCopyUpdate(void)
                 qstDeletePhaseWork_t *work = work1411E8Ptr;
                 s32 source = work->cur_rec;
                 s32 insert = qstPhaseListCopyTop + qstPhaseListCopyCursor + 1;
-                s32 i;
+                s32 i, movedCount = 0;
 
                 work->editRec = work->rec[source];
-                for (i = 63; i > insert; i--)
-                    work->rec[i] = work->rec[i - 1];
+                if (insert < 63) {
+                    qstDeletePhaseWork_t *records = work1411E8Ptr;
+                    s32 moveCount = 63 - insert;
+                    i = 63;
+                    do {
+                        records->rec[i] = work1411E8Ptr->rec[i - 1];
+                        --i;
+                    } while (++movedCount != moveCount);
+                }
+                work = work1411E8Ptr;
                 work->rec[insert] = work->editRec;
                 if (source >= insert) {
                     s32 moved = ++work->cur_rec;
@@ -503,21 +511,30 @@ void qstPhaseListCopyUpdate(void)
         goto resetRepeat;
     }
     if (sysPadCheckRepeat(0x20)) {
-        s32 count = work1411E8Ptr->recCount;
-        if (qstPhaseListCopyCursor < 7) {
-            if (selection < count - 1) {
-                qstPhaseListCopyCursor++;
-                sndPlaySe(0, 2);
-                qstPhaseListCopyMoveCursor(qstPhaseListCopyCursor);
-            } else if (count >= 2) {
-                goto wrapFirst;
-            }
-        } else if (selection < count - 1) {
-            sndPlaySe(0, 2);
-            qstPhaseListCopyScroll(-1);
-        } else if (count >= 2) {
+        s32 cursor = qstPhaseListCopyCursor;
+        s32 count;
+        if (cursor >= 7)
+            goto scrollAfterLast;
+        count = work1411E8Ptr->recCount;
+        if (selection < count - 1)
+            goto advanceCursor;
+        if (count < 2)
+            goto resetRepeat;
+        goto wrapFirst;
+scrollAfterLast:
+        count = work1411E8Ptr->recCount;
+        if (selection >= count - 1) {
+            if (count < 2)
+                goto resetRepeat;
             goto wrapFirst;
         }
+        sndPlaySe(0, 2);
+        qstPhaseListCopyScroll(-1);
+        goto resetRepeat;
+advanceCursor:
+        qstPhaseListCopyCursor = cursor + 1;
+        sndPlaySe(0, 2);
+        qstPhaseListCopyMoveCursor(qstPhaseListCopyCursor);
         goto resetRepeat;
     }
     if (sysPadGetRepeatBits(0x200)) {
