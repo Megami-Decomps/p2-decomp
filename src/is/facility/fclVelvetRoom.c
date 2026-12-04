@@ -31,7 +31,6 @@
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -603,7 +602,78 @@ INCLUDE_ASM(casDrawDigits);
 INCLUDE_ASM(casBuyDecideUpdate);
 INCLUDE_ASM(casTradeDecideUpdate);
 INCLUDE_ASM(casBuyDecideInit);
+
+#ifdef NON_MATCHING
+/* 52 aligned diffs: icon dispatch, loop scheduling, and saved registers (120 vs 122 words) */
+void casPrizeSetupUpdate(void)
+{
+    s32 icon = 6;
+    s32 kind = scrGetWorkReg(5) % 10 - 1;
+    s32 prizeSet = casPrizeSet;
+    casPrizeSet_t *set = casPrizeSets + prizeSet;
+    u16 *items;
+    s32 count;
+    s32 selected = 0;
+
+    casMenuMove.prizeKind = kind;
+    count = set->count;
+    items = set->items;
+    if (kind != 2) {
+        icon = 3;
+        if (kind != 3) {
+            icon = 0;
+            if (kind != 0) {
+                icon = -1;
+            }
+        }
+    }
+    if (__builtin_expect(count > 0, 0)) {
+        if (icon >= 0) {
+            u16 *item = items;
+            s32 i = 0;
+            s16 *clear = fldLocation.itemSelectWork;
+            s16 *out = clear;
+            s16 empty = -1;
+
+            do {
+                *clear = empty;
+                if (icon != menuGetItemIconId(item[1])) {
+                    continue;
+                }
+                ++selected;
+                *out++ = item[1];
+            } while (++i, ++clear, i != count && (++item, 1));
+        } else {
+            s16 *clear = fldLocation.itemSelectWork;
+            u16 *item = items;
+            s32 i = 0;
+            s16 *out = clear;
+
+            do {
+                u32 id;
+
+                *clear++ = -1;
+                ++i;
+                id = items[i];
+                if ((u16)(id - 0xD2) < 0xF2E) {
+                    *out++ = id;
+                    ++selected;
+                }
+            } while (count != i);
+        }
+    }
+    casMenuMove.prizeCount = selected;
+    menuMoneyWinSetText(casTradeHelp);
+    casNextState = 4;
+    casPanelFlags &= ~16;
+    casMenuMove.prizeCursor = 0;
+    casMenuMove.prizeTop = 0;
+    casMenuMove.menuLowShown = 0;
+}
+#else
 INCLUDE_ASM(casPrizeSetupUpdate);
+#endif
+
 INCLUDE_ASM(casMenuUpdate);
 INCLUDE_ASM(casSetPanels);
 
