@@ -1,10 +1,82 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "effect/efcFadeEntry.h"
 #include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillMeteorCrushRun);
+
+#ifdef NON_MATCHING
+/* Final stop branch reloads the pool pointer before its running flag store instead of forwarding it afterward (2 words differ). */
+s32 efcSkillMeteorCrush(efcSys_t *sys)
+{
+    efcMeteorCrushPool_t *pool;
+
+    efcMeteorCrushSysCopy = sys;
+    efcMeteorCrushSlotCopy = sys->slotCur;
+    efcMeteorCrushSys = sys;
+    efcMeteorCrushSlot = sys->slotCur;
+    if (efcMeteorCrushSlot->frame == 0) {
+        u32 position[3];
+        efcRec44_t *source;
+
+        sys->alloc(sizeof(efcMeteorCrushPool_t));
+        pool = efcMeteorCrushSlot->pool;
+        pool->work.running = pool->work.spawning = 1;
+        efcMeteorCrushPools = pool;
+        utlPoolInit(&pool->pool, 32, sizeof(efcMeteorCrushShard_t),
+                    (s32 (*)(void *))efcMeteorCrushInitShard, (s32 (*)(void *))efcSkillMeteorCrushRun);
+        efcMeteorCrushSys->playSe(NULL);
+        source = &efcMeteorCrushSys->recEnd[2];
+        position[0] = source->obj + efcMeteorCrushTable[0];
+        position[1] = source->countB + efcMeteorCrushTable[1];
+        position[2] = source->serialB + efcMeteorCrushTable[2];
+        btlCameraMoveTo(position, 512);
+    }
+
+    if (efcMeteorCrushPools->work.spawning)
+        utlPoolAlloc(&efcMeteorCrushPools->pool);
+    utlPoolUpdate(&efcMeteorCrushPools->pool);
+    pool = efcMeteorCrushPools;
+    if (pool->work.spawning) {
+        s32 frame = efcMeteorCrushSlot->frame;
+        s32 elapsed, index;
+        if (__builtin_expect(frame < efcMeteorCrushStartFrame, 0))
+            goto done;
+        elapsed = frame - efcMeteorCrushStartFrame;
+        if (__builtin_expect((elapsed & 7) != 0, 0))
+            goto done;
+        index = elapsed / 8;
+        if (__builtin_expect(efcMeteorCrushSys->rec[2][index].unit != -1, 1)) {
+            s32 slot = efcMeteorCrushSys->initPoolsProcB(0, efcMeteorCrushHitMain);
+            efcMeteorCrushSys->slotList[slot].index = index;
+        } else {
+            pool->work.spawning = 0;
+        }
+        pool = efcMeteorCrushPools;
+        if (pool->work.spawning)
+            goto done;
+    }
+    if (utlPoolCount(&pool->pool) == 0)
+        goto stop;
+done:
+    return efcMeteorCrushPools->work.running;
+
+stop:
+    efcMeteorCrushSys->checkRunningNopBB(0);
+    pool = efcMeteorCrushPools;
+    pool->work.running = 0;
+    goto done;
+}
+#else
 INCLUDE_ASM(efcSkillMeteorCrush);
+#endif
+
 INCLUDE_ASM(efcMeteorCrushInitModel);
 
 s32 efcMeteorCrushUpdateModel(efcHamaModel_t *a1)

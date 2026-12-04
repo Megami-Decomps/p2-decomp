@@ -43,7 +43,20 @@ s32 efcOhmUpdateHit(efcOhmHit_t *a1);
 extern efcGrandCrossWorkP_t *efcGrandCrossWork;
 extern efcGrandCrossSprite_t efcGrandCrossSpriteTable[];
 extern utlPool_t *efcMeteorCrushHitPool;
-extern utlPool_t *efcMeteorCrushPools;
+typedef union efcMeteorCrushPool_tag {
+    utlPool_t pool;
+    struct {
+        s16 count;
+        s16 size;
+        s32 serial;
+        s32 (*init)(void *elem);
+        s32 (*update)(void *elem);
+        efcMeteorCrushShard_t shards[32];
+        s32 spawning;
+        s32 running;
+    } work;
+} efcMeteorCrushPool_t;
+extern efcMeteorCrushPool_t *efcMeteorCrushPools;
 extern efcSlot_t *efcMeteorCrushSlot;
 extern efcSys_t *efcMeteorCrushSys;
 extern efcSlot_t *efcMeteorCrushSlotCopy;
