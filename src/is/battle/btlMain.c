@@ -1039,7 +1039,7 @@ void sysModeBattle(void)
     btlUnitWork_t *units;
     btlActRecoverHpSpWork_t *actRecover;
     btlDrawWork_t *draw;
-    s32 stage;
+    u8 *stage;
     s32 frames;
     s32 flag;
     s32 questChunk;
@@ -1134,13 +1134,13 @@ init_battle:
     }
     if (mmpCondInitFlagB[0] == 0) {
         arena = btlBattleArenaAt(BTL_ARENA_MAIN);
-        stage = (s32)btlGetWorkMem() + BTL_ARENA_ECM_IO;
-        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesSize, 2);
+        stage = (u8 *)btlGetWorkMem() + BTL_ARENA_ECM_IO;
+        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesWorkBuf, 2);
         btlEcmClearVars();
     } else {
         arena = btlBattleArenaAt(BTL_ARENA_ALT);
-        stage = (s32)btlGetWorkMem() + BTL_ARENA_ECM_IO;
-        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesSize, 2);
+        stage = (u8 *)btlGetWorkMem() + BTL_ARENA_ECM_IO;
+        btlEcmInit(&arena->ecm, stage, btlDrawWork->mesWorkBuf, 2);
         btlEcmClearVars();
     }
     bg = &BTL_ARENA()->bg;

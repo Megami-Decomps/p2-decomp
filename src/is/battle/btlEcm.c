@@ -15,9 +15,10 @@
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
-#include "field/fldAutoMap.h"
+#include "event/evtScript.h"
+#include "field/fldGroup.h"
+#include "field/fldQuest.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
@@ -64,7 +65,57 @@ static inline s8 btlEcmFindOccurrence(frmUnit_t *unit, frmUnitWork_t *work, s16 
 }
 
 INCLUDE_ASM(btlEcmInit);
+
+#ifdef NON_MATCHING
+/* 16 aligned diffs: event guard and signed party-index address scheduling */
+s32 btlEcmStart(void)
+{
+    frmUnitWork_t *units = frmUnitWork;
+    frmUnit_t *unit = units->unit;
+    btlEcmWork_t *ecm;
+    s32 result;
+    s32 i;
+    u8 index;
+
+    if (!(btlEcmWork->flags & 1)) {
+        for (i = 0; i < units->count; ++i, ++unit) {
+            if (unit->unitsFlags & 1) {
+                s32 side = unit->unitsFlags & 0x1E;
+                if (side == 2) {
+                    s16 event = btlEcmWork->eventIndex;
+                    s16 charId;
+                    index = unit->index;
+                    if (event != 9)
+                        goto clearSlot;
+                    charId = btlPartyRec[(s8)index].gameRec.id;
+                    if (charId != side && charId != 6)
+                        goto clearSlot;
+                }
+            }
+nextUnit:
+            units = frmUnitWork;
+        }
+    }
+    ecm = btlEcmWork;
+    evtInitScriptWork(ecm->initBuf, ecm->initSize, 1U << ecm->initShift, ecm->buf,
+                      1, 1, 0, 0x100, 0, 0xF0, 2, 1);
+    scrWork->cmdTableCount = 1;
+    result = scrStartProcByName(lit_SSTART_08c16ab4, &btlEcmWork->procArg);
+    btlEcmWork->running = 1;
+    return result;
+
+clearSlot:
+    {
+        s8 persona = btlPartyRec[(s8)index].gameRec.persona;
+        s16 modelId = fldLocation.btlGameRecs[persona].personaChangeOldId;
+        frmGetModelSlot(frmFindModelSlotByStateCalc(modelId | 0xC000))->modelSlotsFlags = 0;
+    }
+    goto nextUnit;
+}
+#else
 INCLUDE_ASM(btlEcmStart);
+#endif
+
 INCLUDE_ASM(btlEcmStop);
 INCLUDE_ASM(btlEcmGetStageId);
 INCLUDE_ASM(btlEcmCheckBattleList);

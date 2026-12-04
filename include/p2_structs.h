@@ -3552,7 +3552,10 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     s32 sprObj;  /* 31 */
     s32 swapCount;  /* 1 */
     btlDrawClearOtsWork_t otsBuf[2];  /* 8 */
-    s32 mesSize;  /* 14 */
+    union {
+        s32 mesSize;  /* 14 */
+        u8 *mesWorkBuf;
+    };
     s32 mesBufferValue;  /* 9 */
     u8 pad_1cc[0x10];
     union {
@@ -7441,8 +7444,8 @@ typedef struct btlEcmWork_tag {
     s32 loadFlags;      /* 1 type 0, 2 type 1, 4 type 5 entries */
     s32 loadDest;
     btlEcmWorkScrBuf_t *buf;
-    s32 initBuf;        /* btlEcmInit args 2..4 */
-    s32 initSize;
+    void *initBuf;      /* btlEcmInit args 2..4 */
+    u8 *initSize;
     s32 initShift;      /* 1 << initShift is a size */
     s16 indexB;
     u8 pad_1e[0x2];

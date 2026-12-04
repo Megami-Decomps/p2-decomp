@@ -4,7 +4,8 @@
 
 #include "common.h"
 
-void btlEcmInit(btlEcmWork_t *work, s32 scrBuf, s32 scrSize, s32 scrShift);
+void btlEcmInit(btlEcmWork_t *work, void *scrBuf, u8 *scrMem, s32 scrShift);
+extern const char lit_SSTART_08c16ab4[];
 s32 btlEcmStart(void);
 void btlEcmStop(void);
 s32 btlEcmGetStageId(void);
