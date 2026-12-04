@@ -224,16 +224,16 @@ void btlSetCmdEnabled(s32 a1)
 
 s32 btlTextWorkLinkIndex(s32 a1)
 {
-    s32 *base = btlTextWorkBase;
+    btlDrawActOrderIconWorkC_t *base = btlTextWorkBase;
 
-    return btlLinkTextWork((u32 *)&base[164 * a1]);
+    return btlLinkTextWork((u32 *)&base[a1]);
 }
 
 s32 btlTextWorkCloseIndex(s32 a1)
 {
-    s32 *base = btlTextWorkBase;
+    btlDrawActOrderIconWorkC_t *base = btlTextWorkBase;
 
-    return btlCloseTextWork((btlTargetNameList_t *)&base[164 * a1]);
+    return btlCloseTextWork((btlTargetNameList_t *)&base[a1]);
 }
 
 INCLUDE_DATA(btlDrawActOrderBufC);
@@ -303,34 +303,27 @@ INCLUDE_DATA(btlMemberTextWorkTable);
 INCLUDE_DATA(btlActOrderStartShakeValueB);
 INCLUDE_DATA(D_08C77E28);
 
-#ifdef NON_MATCHING
-/* 39 of 50 words differ: 39 words; retail loop uses bnezl on --v1 with the stride-84 load in the delay; loop rotation differs (try while (v1) form) */
 void btlLinkMemberTextWorks(void)
 {
-    s32 v0 = 0;
-    s32 v1 = 6;
-    sysGameRec_t *v2 = fldLocation.btlMemberRecTable;
-    u32 i;
-    u32 *v4;
-    s32 j;
+    s32 count = 0;
+    s32 remaining = 6;
+    sysGameRec_t *member = fldLocation.btlMemberRecTable;
+    s32 i;
 
-    for (i = fldLocation.btlMemberRecTable->flags;; i = v2->flags) {
-        --v1;
-        ++v2;
-        if (i & 1)
-            v0 += (i >> 4) & 1;
-        if (!v1)
-            break;
-    }
-    if (v0 > 0) {
-        v4 = &btlMemberTextWorkTable;
-        for (j = 0; j != v0; ++j)
-            btlLinkTextWork(&btlTextWorkBase[164 * *v4++]);
+    do {
+        u32 flags = member->flags;
+        --remaining;
+        ++member;
+        if (flags & 1)
+            count += (flags >> 4) & 1;
+    } while (remaining != 0);
+
+    for (i = 0; i < count; ++i) {
+        u32 index = btlMemberTextWorkTable[i];
+        btlDrawActOrderIconWorkC_t *base = btlTextWorkBase;
+        btlLinkTextWork((u32 *)&base[index]);
     }
 }
-#else
-INCLUDE_ASM(btlLinkMemberTextWorks);
-#endif
 
 INCLUDE_ASM(btlCloseMemberTextWorks);
 INCLUDE_DATA(btlDrawActOrderUnitBuf);

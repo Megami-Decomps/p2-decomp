@@ -303,7 +303,7 @@ extern char btlFusionMembers[6]; /* up to five members and a terminator */
 extern btlFusionSlotCands_t btlFusionSlotCands[6];
 extern u16 btlPersonaChangeOldId;
 extern s16 btlPersonaChangeNewId;
-extern s32 *btlTextWorkBase;
+extern btlDrawActOrderIconWorkC_t *btlTextWorkBase;
 extern btlTextWorkTable_t *btlTextWorkTable;
 extern btlMenuToggleWork_t *btlMenuToggleWork;
 extern btlTargetNameList_t *btlMenuToggleSubWork;
