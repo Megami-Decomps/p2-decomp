@@ -60,24 +60,6 @@ static inline void gteRotMatrixStoreRow(f32 *dst, f32 x, f32 y, f32 z)
     }
 }
 
-static inline void btlSpriteClearSharedAnimFlag(sprObj_t *dst, u16 *anim)
-{
-    sprPool_t *pool = fldCharaSprPool;
-    s32 count = pool->count;
-    sprObj_t *scan = pool->obj;
-    s32 i;
-
-    for (i = 0; i < count; ++i, ++scan) {
-        if (scan == dst || !(scan->flags & 1)) {
-            continue;
-        }
-        if (scan->anim == dst->anim) {
-            *anim &= 0x7fff;
-            return;
-        }
-    }
-}
-
 static inline s32 btlResultUpdateExpBar(btlResultRow_t *row)
 {
     s32 level = row->level;
@@ -3583,7 +3565,7 @@ INCLUDE_ASM(sprPoolInit);
 INCLUDE_ASM(btlDrawSprObjs);
 
 #ifdef NON_MATCHING
-/* Pool reloads and aggregate copy scheduling (80 words differ; 127 vs 129 words) */
+/* 34 aligned diffs: pool reloads, saved temporaries and aggregate-copy scheduling */
 s32 btlDrawSprObjsProc(s16 index)
 {
     s32 srcOffset = index * (s32)sizeof(sprObj_t);
@@ -3605,14 +3587,13 @@ s32 btlDrawSprObjsProc(s16 index)
             break;
         }
     }
+    dst->scale = dst->baseScale = 4096;
     dst->tintB = 128;
     dst->colorB = 128;
     dst->tintG = 128;
     dst->colorG = 128;
     dst->tintR = 128;
-    dst->scale = 4096;
     dst->colorR = 128;
-    dst->baseScale = 4096;
     dst->speed = -1;
     dst->id = i;
     dst->funcIndex = 0;
@@ -3638,9 +3619,23 @@ s32 btlDrawSprObjsProc(s16 index)
     dst->timer = 0;
     dst->pictureAttr = 0;
 
-    btlSpriteClearSharedAnimFlag(dst, anim);
+    pool = fldCharaSprPool;
+    count = pool->count;
+    if (count > 0) {
+        sprObj_t *scan = pool->obj;
+        u32 scanned = 0;
+        do {
+            ++scanned;
+            if (scan != dst && (scan->flags & 1) && scan->anim == dst->anim) {
+                goto clearSharedFlag;
+            }
+            ++scan;
+        } while (scanned != (u32)count);
+        pool = fldCharaSprPool;
+    }
+copySprite:
     id = dst->id;
-    base = fldCharaSprPool->obj;
+    base = pool->obj;
     src = (sprObj_t *)((u8 *)base + srcOffset);
     dstOffset = id * (s32)sizeof(sprObj_t);
     dst->sprObjCreateValueH = 0;
@@ -3648,6 +3643,11 @@ s32 btlDrawSprObjsProc(s16 index)
     *(sprObj_t *)((u8 *)base + dstOffset) = *src;
     ((sprObj_t *)((u8 *)fldCharaSprPool->obj + dstOffset))->id = id;
     return id;
+
+clearSharedFlag:
+    *anim &= 0x7fff;
+    pool = fldCharaSprPool;
+    goto copySprite;
 }
 #else
 INCLUDE_ASM(btlDrawSprObjsProc);
