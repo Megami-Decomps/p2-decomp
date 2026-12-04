@@ -89,7 +89,18 @@ void qstTopMenuSubStateInitNopId0(void)
 {
 }
 
-INCLUDE_ASM(qstTopMenuSubEditId0);
+void qstTopMenuSubEditId0(void)
+{
+    memset(qstTopMenuRunWidgetsEndB, -1, sizeof(qstTopMenuRunWidgetsEndB));
+    memcpy(qstTopMenuRunWidgetsEndB, work1411E8Ptr->sub[0].text, sizeof(qstTopMenuRunWidgetsEndB));
+    qstClearHelpBarShown();
+    if (ttlMessageRun(4, work1411E8Ptr->sub[0].text, 0, 0, 0)) {
+        memcpy(work1411E8Ptr->sub[0].text, qstTopMenuRunWidgetsEndB, sizeof(qstTopMenuRunWidgetsEndB));
+    }
+    menuStartBarMoveIn();
+    qstGetSaveQuestFilePtrSet();
+    qstTopMenuIndex = 4;
+}
 
 void qstTopMenuSubStateInitNopId1(void)
 {

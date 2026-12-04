@@ -26,7 +26,7 @@ utlState_t *qstTopMenuRunSubState(void);
 s32 qstTopMenuSubRunWidgets(void);
 s32 qstTopMenuSubStateTableProcId4(void);
 void qstTopMenuSubStateInitNopId0(void);
-s32 qstTopMenuSubEditId0(void);
+void qstTopMenuSubEditId0(void);
 void qstTopMenuSubStateInitNopId1(void);
 void qstTopMenuSubEditId1(void);
 void qstTopMenuSubStateInitNopId2(void);
