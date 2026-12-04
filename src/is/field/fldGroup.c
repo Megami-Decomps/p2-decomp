@@ -1109,18 +1109,19 @@ INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 
 #ifdef NON_MATCHING
-/* 203 of 216 words differ: retest */
+/* 48 aligned diffs: loop cursor and script queue register selection */
 s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkD_t *rect;
     evtFadeWork_t *work;
     s16 pts[8][4];
     s16 (*e)[4];
+    s16 (*edges)[4];
     s16 x0;
     s16 x1;
-    s32 y;
-    s32 z0;
-    s32 z1;
+    s16 y;
+    s16 z0;
+    s16 z1;
     s32 minX;
     s32 maxX;
     s32 minZ;
@@ -1130,7 +1131,10 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
     s32 id;
     evtFadePair_t *script;
 
-    for (rect = evtFadeWork->head3[a5].next; rect != NULL; rect = rect->next) {
+    rect = evtFadeWork->head3[a5].next;
+    if (rect == NULL)
+        return 0;
+    do {
         if (rect->flag) {
             continue;
         }
@@ -1170,25 +1174,31 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         pts[5][0] = x0; pts[5][1] = y; pts[5][2] = z1;
         pts[6][0] = x0; pts[6][1] = y; pts[6][2] = z1;
         pts[7][0] = x0; pts[7][1] = y; pts[7][2] = z0;
-        for (e = pts; e != &pts[8]; e += 2) {
-            if (!fldObjCheckHitInRangeProc(a1, a2, e[0], e[1], a3, 1)) {
-                continue;
+        edges = pts;
+        e = edges;
+        do {
+            s32 hit = fldObjCheckHitInRangeProc(a1, a2, e[0], e[1], a3, 1);
+            e += 2;
+            if (hit)
+                goto registerHit;
+        } while (e != edges + 8);
+        continue;
+
+    registerHit:
+        work = evtFadeWork;
+        n = work->buf[work->workBufIndex];
+        script = &rect->d8;
+        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
+            id = script->w[0].b[0];
+            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
+                work->buf[work->workBufIndex] = n + 1;
+                work->scriptsPtr[work->workBufIndex][n] = script;
+                work->scriptsBuf[work->workBufIndex][n] = rect;
             }
-            work = evtFadeWork;
-            n = work->buf[work->workBufIndex];
-            script = &rect->d8;
-            if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
-                id = script->w[0].b[0];
-                if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
-                    work->buf[work->workBufIndex] = n + 1;
-                    work->scriptsPtr[work->workBufIndex][n] = script;
-                    work->scriptsBuf[work->workBufIndex][n] = rect;
-                }
-            }
-            rect->flag = 1;
-            return 1;
         }
-    }
+        rect->flag = 1;
+        return 1;
+    } while ((rect = rect->next) != NULL);
     return 0;
 }
 #else
