@@ -150,7 +150,7 @@ _Bigint *_lshift(struct _reent *ptr, _Bigint *b, s32 k);
 s32 __mcmp(_Bigint *a, _Bigint *b);
 _Bigint *__mdiff(struct _reent *ptr, _Bigint *a, _Bigint *b);
 double _ulp(double x);
-void _b2d(s32 *a1, u32 *a2);
+double _b2d(_Bigint *a, s32 *e);
 _Bigint *_d2b(struct _reent *a1, s32 a2, __ULong a3, s32 flags, u32 *a5, u32 *a6);
 double _ratio(_Bigint *a, _Bigint *b);
 double _mprec_log10(s32 dig);

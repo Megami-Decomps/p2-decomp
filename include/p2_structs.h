@@ -3137,9 +3137,10 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     s32 modeBattleValueG;  /* 2 */
 } btlDrawWork_t;  /* 0x22c */
 
-typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 / target of tmWork8E8AF90.field_10 */
-    struct frmInitEnableMapWork_tag * unitTaskNop;  /* 122 */
-    struct frmInitEnableMapWork_tag *next;  /* 439 */
+typedef struct frmInitEnableMapWork_tag frmInitEnableMapWork_t;
+struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 / target of tmWork8E8AF90.field_10 */
+    frmInitEnableMapWork_t *unitTaskNop;  /* 122 */
+    frmInitEnableMapWork_t *next;  /* 439 */
     void *data;  /* 101 */
     u8 findUnitTaskBufUnused[0x4];
     s16 time;  /* 4 */
@@ -3147,7 +3148,7 @@ typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 /
     u8 pad_14[0x18];
     s32 (*taskListFunc)(void *data);
     u8 taskListFuncUnused[0x4];
-} frmInitEnableMapWork_t;  /* 0x34, merged 5 */
+};  /* 0x34, merged 5 */
 typedef struct tmWork8E8AF90PCRec_tag {  /* element of frmTaskList_t.pad_c */
     u8 unused[0x34];
 } tmWork8E8AF90PCRec_t;  /* 0x34 */
@@ -14151,9 +14152,9 @@ typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t
 typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t.field_0 */
     struct criFsBinderAllocHandleWork_tag *prev;  /* 1 */
     struct criFsBinderAllocHandleWork_tag *next;  /* 27 */
-    void *firstChild;
-    s32 bind;  /* 1 */
-    u8 bindUnused[0x4];
+    struct criFsBinderAllocHandleWork_tag *firstChild;
+    void (*freeFunc)(struct criFsBinderAllocHandleWork_tag *);  /* 0xc */
+    u8 pad_10[0x4];
     s32 value;  /* 1 */
     s32 bindType;  /* 1 */
     s32 valueC;  /* 2 */
@@ -22753,6 +22754,24 @@ typedef struct efcSharpshootHit_tag {
     u16 sprObj;  /* 1 */
 } efcSharpshootHit_t;  /* 0x10 */
 #endif
+
+typedef struct criFsDecoderDevice_tag {
+    s32 (*run)(void *arg);
+    void *arg;
+} criFsDecoderDevice_t;  /* 0x8 */
+
+typedef struct criFsListNode_tag {
+    u8 pad_0[0x8];
+    criFsDecoderDevice_t *device;
+} criFsListNode_t;  /* 0xc */
+
+typedef s32 (*criFsIoExtFunc_t)();
+
+typedef struct criServerProcTable_tag {
+    void (*procs[8])(void);
+    s32 pending;
+    void (*queued[8])(void);
+} criServerProcTable_t;  /* 0x44 */
 
 typedef struct criUserHeapAllocWork_tag {
     void *(*mallocFunc)(void *obj, u32 size);
@@ -32139,7 +32158,7 @@ struct criFsGroupLoaderCheckLoadsWork_tag {  /* cri param, 3 pairs, inferred fro
     s32 fileSize;  /* 4 */
     s32 valueE;  /* 5 */
     u8 pad_254[0x4];
-    void * loadStartFunc;  /* 2 */
+    s32 (*loadStartFunc)(s32 obj, void *info);  /* 2 */
     s32 loadStartObj;  /* 1 */
     criFsGroupLoaderCheckLoadsWorkC_t *items;
     s32 priority;  /* 1 */
@@ -32647,7 +32666,7 @@ struct criGetContentsFileInfoWorkD_tag {  /* cri param, 1 pairs, inferred from c
 #endif
 
 struct criFsCpkSetVersionStringWorkE_tag {  /* cri param, 1 pairs, inferred from code */
-    void * filePathRun;  /* 1 */
+    s32 (*filePathRun)(s32 a1, s32 a2, struct criBinderGetContentsFileInfoWork_tag *a3, s32 a4, s32 a5);  /* 1 */
     s32 filePath;  /* 1 */
 };  /* 0x8 */
 
@@ -32804,10 +32823,15 @@ struct criServerDestroyThreadWork_tag {  /* cri param, 1 pairs, inferred from co
 #ifndef P2_EP
 
 struct criServerDestroyThreadWork_tag {  /* cri param, 1 pairs, inferred from code */
-    u8 unused[0x8];
-    u8 pad_8[0x18];
-    s32 unusedB;  /* 1 */
-};  /* 0x24 */
+    u8 pad_0[0x10];
+    void (*func)(s32 arg);  /* 0x10 */
+    s32 arg;  /* 0x14 */
+    u8 pad_18[0x14];
+    void *thread;  /* 0x2c */
+    u8 pad_30[0x4c];
+    s32 running;  /* 0x7c */
+    s32 stopFlag;  /* 0x80 */
+};  /* 0x84 */
 
 #endif
 
@@ -40881,7 +40905,8 @@ typedef struct criFsGroupLoaderDestroyWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct criThreadEntryWork_tag {
-    u8 pad_0[0x8];
+    u8 pad_0[0x4];
+    void (*func)(s32 arg);
     s32 value;
     u8 pad_c[0x10];
     s32 flag;
@@ -43285,10 +43310,18 @@ typedef struct fldTriggerWork_tag {
 
 typedef struct comReqFuncs_tag {
     s32 size;  /* 0x0 */
-    s32 (*funcA)();  /* 0x4 */
-    s32 (*funcB)();  /* 0x8 */
-    s32 (*runFunc)();  /* 0xc */
+    s32 (*funcs[3])();  /* 0x4 */
 } comReqFuncs_t;  /* 0x10 */
+
+typedef struct comReqWork_tag {
+    u8 funcIndex;  /* 0x0 */
+    u8 drawFlag;  /* 0x1 */
+    u8 pad_2[2];
+    u32 slots[50];  /* 0x4 */
+    comReqFuncs_t funcs[15];  /* 0xcc */
+    s16 rect[4];  /* 0x1bc */
+    comReqCurWork_t *curWork;  /* 0x1c4 */
+} comReqWork_t;  /* 0x1c8 */
 
 typedef struct btlEffectList_tag {
     btlEffectWork_t recs[64];  /* 0x0 */

@@ -2486,11 +2486,11 @@ rom:0x16AB78 reloc:MIPS_LO16 symbol:comLoadQueueBuf addend:0x0
 rom:0x16AC18 reloc:MIPS_LO16 symbol:comLoadQueueBuf addend:0x0
 rom:0x16AD4C reloc:MIPS_LO16 symbol:comLoadQueueBuf addend:0x0
 rom:0x16ADE0 reloc:MIPS_LO16 symbol:comLoadQueueBuf addend:0x0
-rom:0x16D83C reloc:MIPS_HI16 symbol:comInitRequestFuncsValueD addend:0x0
-rom:0x16DA28 reloc:MIPS_LO16 symbol:comInitRequestFuncsValueD addend:0x0
-rom:0x16DC08 reloc:MIPS_LO16 symbol:comInitRequestFuncsValueD addend:0x0
-rom:0x16DCA0 reloc:MIPS_LO16 symbol:comInitRequestFuncsValueD addend:0x0
-rom:0x16DD74 reloc:MIPS_LO16 symbol:comInitRequestFuncsValueD addend:0x0
+rom:0x16D83C reloc:MIPS_HI16 symbol:comReqWork addend:0x0
+rom:0x16DA28 reloc:MIPS_LO16 symbol:comReqWork addend:0x0
+rom:0x16DC08 reloc:MIPS_LO16 symbol:comReqWork addend:0x0
+rom:0x16DCA0 reloc:MIPS_LO16 symbol:comReqWork addend:0x0
+rom:0x16DD74 reloc:MIPS_LO16 symbol:comReqWork addend:0x0
 rom:0x16F524 reloc:MIPS_LO16 symbol:comCmdScriptWork addend:0x0
 rom:0x16F538 reloc:MIPS_LO16 symbol:comCmdScriptWork addend:0x0
 rom:0x16F550 reloc:MIPS_LO16 symbol:comCmdScriptWork addend:0x0

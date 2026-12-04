@@ -5665,7 +5665,7 @@ func	08970fc0	comAddRequestRetProcC	neighbour	neighbour=comAddRequestRet0;role=p
 func	0897107c	comInitRequestFuncsDraw	neighbour	neighbour=comInitRequestFuncs;role=draw
 func	089710a8	comInitRequestFuncs	reader	refs=comInitForBattle,comAddRequestRet1,scrSetRegPreRet1
 func	0897130c	comReqAddToList	reader	refs=comInitRequestFuncs
-func	08971378	comReqSetCurWork	reader	refs=comInitRequestFuncs,comReqCurWork
+func	08971378	comReqSetCurWork	reader	refs=comInitRequestFuncs
 func	089713ac	comReqSetCurWorkProc	neighbour	neighbour=comReqSetCurWork;role=proc
 func	08971450	comReqSetCurWorkProcB	neighbour	neighbour=comReqSetCurWork;role=proc
 func	08971570	comUpdateWinFuncsDraw	neighbour	neighbour=comUpdateWinFuncs;role=draw
@@ -27955,10 +27955,7 @@ data	08cfbaec	comSpriteLoadEntryBuf	accessor	accessor=comSpriteLoadEntry;role=bu
 data	08cfbaf0	comResetRequestQueueBuf	accessor	accessor=comResetRequestQueue;role=buf
 data	08cfbaf2	comResetRequestQueueBufEnd	accessor	accessor=comResetRequestQueue;role=end
 data	08cfbaf4	comRequestQueue	reader	refs=comAddRequest
-data	08cfbb14	comInitRequestFuncsValueD	accessor	accessor=comInitRequestFuncs;role=value
-data	08cfbb18	comReqSlots	reader	refs=comReqTextUpdate,comReqObjectMoveUpdate
-data	08cfbbe0	comReqFuncs	unrecorded	
-data	08cfbcd8	comReqCurWork	type	type=btlWork8CFBCD8_t
+data	08cfbb14	comReqWork	unrecorded	
 data	08cfbcdc	comInitRequestFuncsValueE	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbcfc	comInitRequestFuncsValueF	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbd24	comInitForBattleValueB	accessor	accessor=comInitForBattle;role=value
@@ -33299,6 +33296,7 @@ type	comReqRemoveFromListWorkC_t	comReqRemoveFromListWorkC_t	accessor	accessor=c
 type	comReqRemoveFromListWork_t	comReqRemoveFromListWork_t	accessor	accessor=comReqRemoveFromList
 type	comReqSetCurWork_t	comReqSetCurWork_t	accessor	accessor=comReqSetCurWork
 type	comReqText_t	comReqText_t	accessor	accessor=comReqTextUpdate
+type	comReqWork_t	comReqWork_t	layout	
 type	comRequestQueue_t	comRequestQueue_t	global	global=comRequestQueue
 type	comResetSceneWork_t	comResetSceneWork_t	accessor	accessor=comResetSceneRun
 type	comResetSpriteAnimsWork_t	comResetSpriteAnimsWork_t	accessor	accessor=comResetSpriteAnims
@@ -33422,6 +33420,7 @@ type	criFsCpkStartTocCrcCheckWorkC_tag	criFsCpkStartTocCrcCheckWorkC_tag	sdk
 type	criFsCpkStartTocCrcCheckWorkD_tag	criFsCpkStartTocCrcCheckWorkD_tag	sdk	
 type	criFsCpkStartTocCrcCheckWork_tag	criFsCpkStartTocCrcCheckWork_tag	sdk	
 type	criFsDecoderCreateDeviceWork_tag	criFsDecoderCreateDeviceWork_tag	sdk	
+type	criFsDecoderDevice_t	criFsDecoderDevice_t	sdk	
 type	criFsDecoderExecuteDeviceValue_t	criFsDecoderExecuteDeviceValue_t	parent	member=criWork8A6F15C_t.criFsDecoderExecuteDeviceValue
 type	criFsDecoderExecuteDeviceWorkB_tag	criFsDecoderExecuteDeviceWorkB_tag	sdk	
 type	criFsDecoderExecuteDeviceWorkC_t	criFsDecoderExecuteDeviceWorkC_t	accessor	accessor=criFsDecoder_ExecuteDeviceRun
@@ -33457,6 +33456,7 @@ type	criFsIoIsWriteCompleteWork_tag	criFsIoIsWriteCompleteWork_tag	sdk
 type	criFsIoOpenWork_tag	criFsIoOpenWork_tag	sdk	
 type	criFsIoReadWork_tag	criFsIoReadWork_tag	sdk	
 type	criFsIoRenameWork_tag	criFsIoRenameWork_tag	sdk	
+type	criFsListNode_t	criFsListNode_t	sdk	
 type	criFsListPopFrontWork_t	criFsListPopFrontWork_t	accessor	accessor=criFsList_PopFront
 type	criFsLoaderCoreCheckCrcWork_t	criFsLoaderCoreCheckCrcWork_t	accessor	accessor=criFsLoaderCore_CheckCrc
 type	criFsLoaderCoreExecuteReadWorkIo_t	criFsLoaderCoreExecuteReadWorkIo_t	parent	member=criWork8A75AC4_t.io
@@ -33508,6 +33508,7 @@ type	criHnMgrAllocWork_tag	criHnMgrAllocWork_tag	sdk
 type	criLoaderLoadRegisteredFileWork_tag	criLoaderLoadRegisteredFileWork_tag	sdk	
 type	criLoaderSetLoadEndCallbackWork_tag	criLoaderSetLoadEndCallbackWork_tag	sdk	
 type	criServerDestroyThreadWork_tag	criServerDestroyThreadWork_tag	sdk	
+type	criServerProcTable_t	criServerProcTable_t	sdk	
 type	criServerSetThreadPriorityValueB_tag	criServerSetThreadPriorityValueB_tag	sdk	
 type	criServerSetThreadPriorityWorkC_tag	criServerSetThreadPriorityWorkC_tag	sdk	
 type	criServerSetThreadPriorityWork_t	criServerSetThreadPriorityWork_t	accessor	accessor=criServer_SetThreadPriorityRun
@@ -35507,7 +35508,7 @@ type	frmFindFreePosDirWork_t	frmFindFreePosDirWork_t	accessor	accessor=frmFindFr
 type	frmFreeUnitObjsWork_t	frmFreeUnitObjsWork_t	accessor	accessor=frmFreeUnitObjs
 type	frmGetModelHeightWorkC_t	frmGetModelHeightWorkC_t	accessor	accessor=frmGetModelHeightDraw
 type	frmGetUnitPosWork_t	frmGetUnitPosWork_t	accessor	accessor=frmGetUnitPosGet
-type	frmInitEnableMapWork_t	frmInitEnableMapWork_t	accessor	accessor=frmInitEnableMapProc
+type	frmInitEnableMapWork_tag	frmInitEnableMapWork_tag	layout	
 type	frmLoadModelCbWork_t	frmLoadModelCbWork_t	accessor	accessor=frmLoadModelCb
 type	frmLoadModelEntryWork_t	frmLoadModelEntryWork_t	accessor	accessor=frmLoadModelEntry
 type	frmMarkEnableAreaWork_t	frmMarkEnableAreaWork_t	accessor	accessor=frmMarkEnableArea
@@ -40614,9 +40615,6 @@ member	comReqCurWork_t+0x0	flags	accessor	accessor=comReqTextCreate;role=flags
 member	comReqCurWork_t+0x5	value	accessor	accessor=comReqTextUpdate;role=value
 member	comReqCurWork_t+0x6	valueB	accessor	accessor=comReqTextUpdate;role=value
 member	comReqFuncs_t+0x0	size	layout	
-member	comReqFuncs_t+0x4	funcA	layout	
-member	comReqFuncs_t+0x8	funcB	layout	
-member	comReqFuncs_t+0xC	runFunc	layout	
 member	comReqObjectMoveUpdateWorkStatus_t+0x0	unused	layout	
 member	comReqObjectMoveUpdateWork_t+0x0	flags	accessor	accessor=comReqObjectMoveUpdate;role=value
 member	comReqObjectMoveUpdateWork_t+0x8	picture	accessor	accessor=comReqObjectMoveUpdate;role=value
@@ -40654,6 +40652,12 @@ member	comReqText_t+0x14	str	accessor	accessor=comReqTextUpdate;role=value
 member	comReqText_t+0x18	text	flow	param=text
 member	comReqText_t+0x1C	ptr	accessor	accessor=comReqTextCreate;role=value
 member	comReqText_t+0x20	ptrUnused	unused	
+member	comReqWork_t+0x0	funcIndex	layout	
+member	comReqWork_t+0x1	drawFlag	layout	
+member	comReqWork_t+0x4	slots	layout	
+member	comReqWork_t+0xCC	funcs	layout	
+member	comReqWork_t+0x1BC	rect	layout	
+member	comReqWork_t+0x1C4	curWork	layout	
 member	comRequestQueue_t+0x0	state	accessor	accessor=comRunFadeRequests;role=value
 member	comRequestQueue_t+0x4	from	accessor	accessor=comAddRequest;role=value
 member	comRequestQueue_t+0x6	speed	accessor	accessor=comAddRequest;role=value
@@ -40836,8 +40840,7 @@ member	criFsBinderAddIdWork_tag+0x14	nextId	flow	from=criFsBinderNextId
 member	criFsBinderAllocHandleWork_t+0x0	prev	sdk	
 member	criFsBinderAllocHandleWork_t+0x4	next	sdk	
 member	criFsBinderAllocHandleWork_t+0x8	firstChild	sdk	
-member	criFsBinderAllocHandleWork_t+0xC	bind	sdk	
-member	criFsBinderAllocHandleWork_t+0x10	bindUnused	sdk	
+member	criFsBinderAllocHandleWork_t+0xC	freeFunc	sdk	
 member	criFsBinderAllocHandleWork_t+0x14	value	sdk	
 member	criFsBinderAllocHandleWork_t+0x18	bindType	sdk	
 member	criFsBinderAllocHandleWork_t+0x1C	valueC	sdk	
@@ -41133,6 +41136,8 @@ member	criFsDecoderCreateDeviceWork_tag+0x70	valueF	accessor	accessor=criFsDecod
 member	criFsDecoderCreateDeviceWork_tag+0x74	valueG	accessor	accessor=criFsDecoderCreateDevice;role=value
 member	criFsDecoderCreateDeviceWork_tag+0x78	cond	accessor	accessor=criFsDecoderCreateDevice;role=value
 member	criFsDecoderCreateDeviceWork_tag+0xC4	thread	accessor	accessor=criFsDecoderCreateDevice;role=value
+member	criFsDecoderDevice_t+0x0	run	sdk	
+member	criFsDecoderDevice_t+0x4	arg	sdk	
 member	criFsDecoderExecuteDeviceValue_t+0x0	unused	sdk	
 member	criFsDecoderExecuteDeviceWorkB_tag+0x5C	ptr	accessor	accessor=criFsDecoderExecuteDevice;role=value
 member	criFsDecoderExecuteDeviceWorkC_t+0x0	func	accessor	accessor=criFsDecoderExecuteDevice;role=func
@@ -41242,6 +41247,7 @@ member	criFsIoIsWriteCompleteWork_tag+0x0	unused	sdk
 member	criFsIoOpenWork_tag+0x0	unused	sdk	
 member	criFsIoReadWork_tag+0x18	unused	unused	
 member	criFsIoRenameWork_tag+0x0	unused	sdk	
+member	criFsListNode_t+0x8	device	sdk	
 member	criFsListPopFrontWork_t+0x0	free	accessor	accessor=criFsListPopFront;role=value
 member	criFsListPopFrontWork_t+0x4	count	accessor	accessor=criFsListPopFront;role=value
 member	criFsLoaderCoreCheckCrcWork_t+0x0	value	accessor	accessor=criFsLoaderCoreCheckCrc;role=value
@@ -41476,8 +41482,12 @@ member	criLoaderLoadRegisteredFileWork_tag+0x10	valueB	accessor	accessor=criLoad
 member	criLoaderLoadRegisteredFileWork_tag+0x28	flag	accessor	accessor=criLoaderLoadRegisteredFile;role=flag
 member	criLoaderSetLoadEndCallbackWork_tag+0xBC	value	accessor	accessor=criLoaderSetLoadEndCallback;role=value
 member	criLoaderSetLoadEndCallbackWork_tag+0xC0	valueB	accessor	accessor=criSetLoadEndCallback;role=value
-member	criServerDestroyThreadWork_tag+0x0	unused	unused	
-member	criServerDestroyThreadWork_tag+0x20	unusedB	unused	
+member	criServerDestroyThreadWork_tag+0x10	func	sdk	
+member	criServerDestroyThreadWork_tag+0x14	arg	sdk	
+member	criServerDestroyThreadWork_tag+0x2C	thread	sdk	
+member	criServerDestroyThreadWork_tag+0x7C	running	sdk	
+member	criServerDestroyThreadWork_tag+0x80	stopFlag	sdk	
+member	criServerProcTable_t+0x20	pending	sdk	
 member	criServerSetThreadPriorityValueB_tag+0x0	unused	sdk	
 member	criServerSetThreadPriorityWorkC_tag+0x0	buf	accessor	accessor=criServerSetThreadPriority;role=buf
 member	criServerSetThreadPriorityWorkC_tag+0x4	bufUnused	unused	
@@ -41495,6 +41505,7 @@ member	criServerSetThreadPriorityWork_t+0x7C	finished	accessor	accessor=criServe
 member	criServerSetThreadPriorityWork_t+0x80	stopRequest	accessor	accessor=criServerSetThreadPriority;role=value
 member	criSetCurrentDirectory_t+0x28	ptr	accessor	accessor=criSetCurrentDirectoryMain;role=value
 member	criSetCurrentDirectory_t+0x34	value	accessor	accessor=criSetCurrentDirectoryMain;role=value
+member	criThreadEntryWork_t+0x4	func	sdk	
 member	criThreadEntryWork_t+0x8	value	accessor	accessor=criThreadEntry;role=value
 member	criThreadEntryWork_t+0x1C	flag	accessor	accessor=criThreadEntry;role=flag
 member	criThreadSleepWork_t+0x94	value	accessor	accessor=criThreadSleep;role=value
@@ -51626,14 +51637,14 @@ member	frmGetModelHeightWorkC_t+0x56	valueW	accessor	accessor=frmGetModelHeight;
 member	frmGetModelHeightWorkC_t+0x58	valueX	accessor	accessor=frmGetModelHeight;role=value
 member	frmGetModelHeightWorkC_t+0x5A	valueXUnused	unused	
 member	frmGetUnitPosWork_t+0x1	index	flow	index=frmInitUnitWorkPtr
-member	frmInitEnableMapWork_t+0x0	unitTaskNop	accessor	accessor=frmInitTaskList;role=ptr
-member	frmInitEnableMapWork_t+0x4	next	accessor	accessor=frmInitTaskList;role=value
-member	frmInitEnableMapWork_t+0x8	data	accessor	accessor=frmFindUnitTask;role=buf
-member	frmInitEnableMapWork_t+0xC	findUnitTaskBufUnused	unused	
-member	frmInitEnableMapWork_t+0x10	time	accessor	accessor=frmStartHpChange;role=value
-member	frmInitEnableMapWork_t+0x12	delta	accessor	accessor=frmStartHpChange;role=value
-member	frmInitEnableMapWork_t+0x2C	taskListFunc	accessor	accessor=frmInitTaskList;role=func
-member	frmInitEnableMapWork_t+0x30	taskListFuncUnused	unused	
+member	frmInitEnableMapWork_tag+0x0	unitTaskNop	accessor	accessor=frmInitTaskList;role=ptr
+member	frmInitEnableMapWork_tag+0x4	next	accessor	accessor=frmInitTaskList;role=value
+member	frmInitEnableMapWork_tag+0x8	data	accessor	accessor=frmFindUnitTask;role=buf
+member	frmInitEnableMapWork_tag+0xC	findUnitTaskBufUnused	unused	
+member	frmInitEnableMapWork_tag+0x10	time	accessor	accessor=frmStartHpChange;role=value
+member	frmInitEnableMapWork_tag+0x12	delta	accessor	accessor=frmStartHpChange;role=value
+member	frmInitEnableMapWork_tag+0x2C	taskListFunc	accessor	accessor=frmInitTaskList;role=func
+member	frmInitEnableMapWork_tag+0x30	taskListFuncUnused	unused	
 member	frmLoadModelCbWork_t+0x8	entryId	accessor	accessor=frmLoadModelCb;role=value
 member	frmLoadModelCbWork_t+0xA	valueUnused	unused	
 member	frmLoadModelEntryWork_t+0x8	entryId	accessor	accessor=frmLoadModelEntry;role=value
