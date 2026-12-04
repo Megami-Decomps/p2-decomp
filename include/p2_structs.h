@@ -7945,7 +7945,7 @@ typedef struct emtUpdateMesWindowWork_tag {
     u16 x;  /* 1 */
     u16 y;  /* 1 */
     void * message;  /* 4 */
-    void * index;  /* 73 */
+    s32 index;  /* 73 */
     comUpdateMesWindowsWork_t * windows;  /* 8 */
     u8 * doneFlag;  /* 4 */
 } emtUpdateMesWindowWork_t;  /* 0x20 */

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
 #include "battle/btlOrder.h"
@@ -311,7 +312,70 @@ s32 comReqTextUpdate(comReqText_t *a1)
 }
 
 INCLUDE_ASM(comReqObjectMoveUpdate);
-INCLUDE_ASM(comUpdateMesWindows);
+
+s32 comUpdateMesWindows(emtUpdateMesWindowWork_t *a1)
+{
+    comReqWork_t *work = &comReqWork;
+    s32 bit;
+    u32 flags;
+    u32 mask;
+
+    for (bit = 0; bit != 13; bit++) {
+        flags = a1->mesFlags;
+        mask = 1u << bit;
+        switch (flags & mask) {
+        case 1:
+            if (flags & 0x1000) {
+                comUpdateMesWindowsWork_t *windows;
+
+                evtMesWinClose(a1->index);
+                windows = a1->windows;
+                a1->index = 0;
+                if (windows != NULL) {
+                    windows->flags |= 0x200;
+                }
+                a1->mesFlags &= ~0x1000u;
+            }
+            a1->mesFlags &= ~mask;
+            break;
+        case 2: {
+            u16 *message = a1->message;
+
+            if (flags & 0x1000) {
+                comUpdateMesWindowsWork_t *windows;
+
+                evtMesWinClose(a1->index);
+                windows = a1->windows;
+                a1->index = 0;
+                if (windows != NULL) {
+                    windows->flags |= 0x200;
+                }
+                flags = a1->mesFlags & ~0x1000u;
+                a1->mesFlags = flags;
+            }
+            a1->message = message;
+            if ((flags & 0x10000) && !(flags & 0x1000) && message != NULL) {
+                a1->index = evtMesWinCreate(message, a1->x + work->rect[0], a1->y + work->rect[1]);
+                a1->mesFlags = (a1->mesFlags & ~2u) | 0x1000;
+            }
+            a1->mesFlags &= ~mask;
+            break;
+        }
+        case 0x400:
+            if (flags & 0x1000) {
+                emtUpdateMesWindow(a1);
+            }
+            break;
+        case 0x800:
+            if (flags & 0x1000) {
+                emtSetMesKeyFlags(a1);
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(comInitForBattleTable);
 INCLUDE_ASM(comGetBattleSetRec);
 
