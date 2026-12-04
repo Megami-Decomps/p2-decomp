@@ -2,6 +2,7 @@
 #include "battle/btlAct.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlFusionCond.h"
 #include "battle/btlMain.h"
@@ -14,6 +15,7 @@
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
@@ -25,6 +27,7 @@
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "lib/libc/libc.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
@@ -318,7 +321,83 @@ INCLUDE_ASM(btlPersonaViewEnd);
 INCLUDE_ASM(btlPersonaPicToggle);
 INCLUDE_ASM(btlPersonaViewUpdate);
 INCLUDE_ASM(btlCheckFilteredUnitsMes);
+
+#ifdef NON_MATCHING
+/* Quad loops use different IVs and halfword narrowing; 94 positional word diffs (140 vs 137 words) */
+void btlPersonaPicLoad(datPersona personaId)
+{
+    RECT clear;
+    btlPersonaPicLayout_t layout __attribute__((aligned(4)));
+    s32 i;
+    s32 j;
+    btlPersonaPicTexture_t *dst;
+    SVECTOR (*quad)[4];
+    btlPersonaPicImage_t *image;
+
+    btlPersonaPicImagePos[1] = 0;
+    btlPersonaPicClutPos[1] = 510;
+    btlPersonaPicClutPos[0] = 0;
+    btlPersonaPicImagePos[0] = 896;
+    sysRandNopE(700, &btlPersonaPicFileTable[personaId & 0x3FFF],
+                (s32 (*)(void *, void *))btlPersonaPicLoadCallback);
+    while (j_fileGetBnpBusy()) {
+        btlUpdateFrame();
+    }
+    btlWaitFrames(2);
+
+    layout = lit_S4_08c0000c;
+    clear.y = layout.images[0].texture.y;
+    clear.x = layout.images[0].texture.x;
+    clear.w = layout.images[0].screen.w + 1;
+    clear.h = layout.images[0].screen.h + 1;
+    ClearImage(&clear, 0, 0, 0);
+
+    quad = btlPersonaPicQuads;
+    for (image = &layout.images[1]; image != &layout.images[3]; image++, quad++) {
+        s32 x = (u16)image->screen.x - 34;
+        s32 y = (u16)image->screen.y - 35;
+        s32 right = x + image->screen.w;
+        s32 bottom = y + image->screen.h;
+
+        (*quad)[0].vx = x;
+        (*quad)[0].vz = 0;
+        (*quad)[0].vy = y;
+        (*quad)[2].vx = x;
+        (*quad)[1].vx = right;
+        (*quad)[1].vy = y;
+        (*quad)[1].vz = 0;
+        (*quad)[3].vx = right;
+        (*quad)[3].vy = bottom;
+        (*quad)[2].vy = bottom;
+        (*quad)[2].vz = 0;
+        (*quad)[3].vz = 0;
+    }
+
+    dst = btlPersonaPicTexRect;
+    image = layout.images;
+    i = 0;
+    do {
+        SVECTOR *vertex;
+
+        *dst = image->texture;
+        vertex = btlPersonaPicQuads[i];
+        j = 0;
+        do {
+            vertex->vx -= 40;
+            vertex->vy -= 62;
+            vertex++;
+        } while (++j != 4);
+        dst++;
+        image++;
+    } while (++i != 2);
+    btlPersonaPicTexWords = layout.images[2].texture;
+    btlPersonaPicOn = 1;
+    btlPersonaPicScale[0] = 4096;
+}
+#else
 INCLUDE_ASM(btlPersonaPicLoad);
+#endif
+
 INCLUDE_ASM(btlItemReserveAdd);
 INCLUDE_ASM(btlItemReserveRemove);
 INCLUDE_ASM(btlItemReserveRestore);

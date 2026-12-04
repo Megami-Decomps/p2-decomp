@@ -126,7 +126,21 @@ typedef struct btlPersonaChangeStock_tag {
 
 extern btlPersonaChangeStock_t btlPersonaChangeStock;
 extern s32 pos;
-extern u32 btlPersonaPicTexWords;
+typedef struct __attribute__((packed)) btlPersonaPicTexture_tag {
+    s16 x, y, w, h;
+} btlPersonaPicTexture_t;
+
+typedef struct btlPersonaPicImage_tag {
+    RECT screen;
+    btlPersonaPicTexture_t texture;
+} btlPersonaPicImage_t;
+
+typedef struct btlPersonaPicLayout_tag {
+    btlPersonaPicImage_t images[3];
+} btlPersonaPicLayout_t;
+
+extern const btlPersonaPicLayout_t lit_S4_08c0000c __attribute__((aligned(4)));
+extern btlPersonaPicTexture_t btlPersonaPicTexWords;
 extern s16 btlPersonaPicClutPos[2];
 extern s16 btlPersonaPicImagePos[2];
 extern s16 btlItemCursorItem;
@@ -164,15 +178,15 @@ extern u8 btlOptionTitlePos[8];
 extern u8 btlOptionLabelPos[56];
 extern u8 btlOptionTitleTexts[8];
 extern s32 btlPersonaPicScale[1];
-extern u8 btlPersonaPicFileTable[660];
+extern const u32 btlPersonaPicFileTable[165];
 extern s32 btlItemMenuSelected;
 extern s32 btlAnalyzeArrowSprites[2];
 extern s32 btlPersonaViewEndFlagB[1];
 extern s32 btlPersonaViewDrawBg;
 extern s32 btlPersonaPicOn;
 extern s32 btlPersonaViewActive;
-extern u8 btlPersonaPicTexRect[16];
-extern u8 btlPersonaPicQuads[64];
+extern btlPersonaPicTexture_t btlPersonaPicTexRect[2];
+extern SVECTOR btlPersonaPicQuads[2][4];
 extern s32 btlPersonaViewState;
 extern s32 btlItemTarget[1];
 extern s16 btlItemReserved[8];

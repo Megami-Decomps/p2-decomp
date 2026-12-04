@@ -491,7 +491,7 @@ void SetDispMask(s32 mask)
 {
 }
 
-s32 ClearImage(s32 a1, s32 a2, s32 a3, s32 a4)
+s32 ClearImage(RECT *rect, u8 r, u8 g, u8 b)
 {
     return 0;
 }

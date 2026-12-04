@@ -19,6 +19,7 @@ typedef float f32;
 
 /* ---- PsyQ libgte.h / libgpu.h types (PS1 SDK layouts) ---- */
 typedef struct SVECTOR_tag { s16 vx, vy, vz, pad; } SVECTOR;  /* 0x8 */
+typedef struct RECT_tag { s16 x, y, w, h; } RECT;  /* 0x8 */
 typedef struct VECTOR_tag { s32 vx, vy, vz, pad; } VECTOR;  /* 0x10 */
 typedef struct CVECTOR_tag { u8 r, g, b, cd; } CVECTOR;  /* 0x4 */
 typedef struct MATRIX_tag { s16 m[3][3]; s32 t[3]; } MATRIX;  /* 0x20 */

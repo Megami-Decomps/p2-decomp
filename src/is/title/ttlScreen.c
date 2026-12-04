@@ -2255,7 +2255,7 @@ void sysRandNopD(void)
 {
 }
 
-void sysRandNopE(s32 a1, s32 a2, s32 a3)
+void sysRandNopE(s32 archiveId, const u32 *file, s32 (*callback)(void *, void *))
 {
 }
 

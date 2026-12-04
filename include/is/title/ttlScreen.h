@@ -90,7 +90,7 @@ void sysRandNop(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void sysRandNopB(void);
 void sysRandNopC(void);
 void sysRandNopD(void);
-void sysRandNopE(s32 a1, s32 a2, s32 a3);
+void sysRandNopE(s32 archiveId, const u32 *file, s32 (*callback)(void *, void *));
 void comUpdateLoadQueueProc(comUpdateLoadQueueWork_t *a1, s32 a2, s32 a3, s16 a4, s32 a5);
 typedef struct ttlHelpTextTable_tag {
     char *text[9];
