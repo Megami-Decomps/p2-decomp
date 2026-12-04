@@ -2289,6 +2289,16 @@ typedef struct efcObj_tag {
 #endif
 } efcObj_t;  /* 0x18 */
 
+#ifndef P2_EP
+typedef struct efcBlackHolePull_tag {
+    utlPoolElem_t hdr;
+    efcSlot_t *slot;
+    s32 unused;
+    SVECTOR offset;
+    SVECTOR rotation;
+} efcBlackHolePull_t;  /* 0x20 */
+#endif
+
 /* Fusion spell blast elements (pool of 1); rec is a copy of words 3..10 of the slot's sys rec, the
    per-variant Pos global points at it. */
 typedef struct efcBlastDebris_tag {    /* Garula, Magnus, Bufula */
@@ -2404,7 +2414,10 @@ typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
     s32 targetTarget;  /* 2 */
     void *modelHeightDraw;  /* 8 */
     s32 sprite;  /* 1 */
-    s32 target;  /* 42 */
+    union {
+        s32 target;  /* 42 */
+        void (*drawTarget)(s32 *ctx);
+    };
     u8 pad_34[0xc];
     sprObj_t obj[1];
 } sprPool_t;  /* 0x9c */
@@ -2448,8 +2461,13 @@ typedef struct frmSprObj_tag {  /* frmUnitSprObj_t.field_0 */
     u8 pad_40[0x12];
     s16 unitSprValue;  /* 1 */
     u16 scale;  /* 22 */
+#ifdef P2_EP
     u8 pad_56[0x2];
-} frmSprObj_t;  /* 0x58, merged 2 */
+#else
+    s16 scaleStep;
+    s8 drawMode;
+#endif
+} frmSprObj_t;  /* 0x5c IS, 0x58 EP */
 
 typedef struct frmUnitSprObj_tag {
     frmSprObj_t *sprObj;  /* 126 */

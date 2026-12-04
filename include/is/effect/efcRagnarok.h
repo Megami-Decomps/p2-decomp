@@ -12,8 +12,8 @@ s32 efcBlackHoleInitLight(efcSlotElem_t *elem);
 s32 efcBlackHoleUpdateLight(efcObj_t *obj);
 s32 efcSkillBlackHole(efcSys_t *);
 void efcBlackHoleDrawSprite(s32 *ctx);
-s32 efcBlackHoleInitPull(efcObj_t *);
-s32 efcBlackHoleUpdatePull(efcObj_t *);
+s32 efcBlackHoleInitPull(efcBlackHolePull_t *obj);
+s32 efcBlackHoleUpdatePull(efcBlackHolePull_t *obj);
 s32 efcBlackHoleHitMain(efcSys_t *);
 s32 efcDevilsReelsStepStart(s32 arg);
 s32 efcDevilsReelsStepWait(s32 frame);
@@ -120,7 +120,10 @@ extern s32 efcTrimurtiFrames[3];
 extern s32 efcDeathSpiritFrames[4];
 extern s32 efcRagnarokFrames[4];
 extern u16 efcRagnarokOfs[8];
-extern u8 efcBlackHoleDrawMode[4];
+extern union {
+    s32 mode;
+    s8 spriteMode;
+} efcBlackHoleDrawMode;
 extern u16 efcBlackHoleVramRect[4];
 extern s32 efcBlackHoleCenter[8];
 

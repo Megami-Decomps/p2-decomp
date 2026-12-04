@@ -2,10 +2,26 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "contact/comCmd.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "gte/gteMatrix.h"
+#include "section/bss_0001.h"
 #include "shop/shopSell.h"
+
+static inline efcRec44_t *efcBlackHoleGetRec(efcRec44_t (*rec)[16], efcSlot_t *slot)
+{
+    s16 group = slot->group;
+    s16 index = slot->index;
+    s32 offset = index * (s32)sizeof((*rec)[0]) + group * (s32)sizeof(*rec);
+    return (efcRec44_t *)((u8 *)rec + offset);
+}
 
 INCLUDE_ASM(efcBlackHoleInitParticle);
 INCLUDE_ASM(efcBlackHoleUpdateParticle);
@@ -21,7 +37,72 @@ s32 efcBlackHoleInitLight(efcSlotElem_t *elem)
 INCLUDE_ASM(efcBlackHoleUpdateLight);
 INCLUDE_ASM(efcSkillBlackHole);
 INCLUDE_ASM(efcBlackHoleDrawSprite);
-INCLUDE_ASM(efcBlackHoleInitPull);
+
+s32 efcBlackHoleInitPull(efcBlackHolePull_t *obj)
+{
+    efcSlot_t *slot = efcBlackHoleSlot;
+    efcRec44_t (*records)[16] = efcBlackHoleSys->rec;
+    efcRec44_t *rec;
+    s32 result = -1;
+
+    obj->slot = slot;
+    rec = efcBlackHoleGetRec(records, slot);
+    if (rec->unit != -1) {
+        s8 mode = rec->mode;
+        if (mode != 0) {
+            if (mode != 127) {
+                frmUnit_t *unit;
+                frmSprObj_t *sprite;
+                s32 i = 0;
+                s8 spriteMode;
+                s32 dx, dy, dz;
+                u16 baseX, baseY;
+                s16 baseZ;
+
+                fldCharaSprPool->drawTarget = efcBlackHoleDrawSprite;
+                efcBlackHoleDrawMode.mode = 4;
+                DrawSync(efcBlackHoleVramRect, 896, 0, 128, 128);
+
+                records = efcBlackHoleSys->rec;
+                unit = &frmUnitWork->unit[(u8)efcBlackHoleGetRec(records, obj->slot)->unit];
+                spriteMode = efcBlackHoleDrawMode.spriteMode;
+                sprite = unit->sprObj[0].sprObj;
+                for (;;) {
+                    i++;
+                    sprite->drawMode = spriteMode;
+                    sprite->scaleStep = -128;
+                    sprite->scale = 4096;
+                    if (i == 2) {
+                        break;
+                    }
+                    if (i == 1) {
+                        sprite = unit->sprObj[0].subSprObj;
+                        if (sprite == (frmSprObj_t *)-1) {
+                            break;
+                        }
+                    }
+                }
+
+                rec = efcBlackHoleGetRec(records, obj->slot);
+                dy = rec->countB - efcBlackHoleCenter[6];
+                dx = rec->obj - efcBlackHoleCenter[5];
+                dz = rec->serialB - efcBlackHoleCenter[7];
+                baseX = efcBlackHoleOfs[0];
+                baseY = efcBlackHoleOfs[1];
+                baseZ = efcBlackHoleOfs[2];
+                obj->offset.vx = baseX;
+                obj->offset.vy = baseY;
+                obj->offset.vz = baseZ + SquareRoot0(dx * dx + dy * dy + dz * dz);
+                obj->rotation.vx = 0;
+                obj->rotation.vy = ratan2(dx, dz);
+                obj->rotation.vz = 0;
+                result = 0;
+            }
+        }
+    }
+    return result;
+}
+
 INCLUDE_ASM(efcBlackHoleUpdatePull);
 INCLUDE_ASM(efcBlackHoleHitMain);
 INCLUDE_ASM(efcDevilsReelsStepStart);
