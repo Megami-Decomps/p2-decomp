@@ -889,23 +889,21 @@ void evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2)
 INCLUDE_ASM(evtMesCtrl_NewPage);
 INCLUDE_ASM(evtMesCtrl_End);
 
-#ifdef NON_MATCHING
-/* 24 of 33 words differ: nonmatch: body order matches (evtMesCmd_t node, pseudocode store order); return regs differ: retail keeps 2/1 in v0 and no ret in alloc path, ours puts ret in v1 + move. Tried else, ret var, return (s32)cmd (worse) */
-s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3)
+void evtMesCtrl_Wait(evtMesWin_t *win, void *buf, s32 *flush)
 {
     evtMesCmd_t *cmd;
     evtMesBlock_t *tail;
-    evtMesBlock_t *next;
+    evtMesLink_t next;
     s32 wait;
 
     if (sysGameWork.mesMode == 2) {
-        return 2;
+        return;
     }
     wait = win->code->regsIndex;
     if (wait == 0) {
-        return 1;
+        return;
     }
-    *a3 = 1;
+    *flush = 1;
     cmd = evtMesPoolAlloc();
     tail = win->tail;
     cmd->value = wait;
@@ -913,11 +911,8 @@ s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3)
     win->tail = (evtMesBlock_t *)cmd;
     cmd->next = next;
     cmd->kind = 5;
-    tail->next = (evtMesBlock_t *)cmd;
+    tail->next = EVTMES_LINK_FROM_BLOCK(cmd);
 }
-#else
-INCLUDE_ASM(evtMesCtrl_Wait);
-#endif
 
 INCLUDE_ASM(evtMesCtrl_KeyWait);
 INCLUDE_DATA(evtMesCtrlTable);

@@ -79,7 +79,7 @@ s32 evtMesGetFlag(void);
 void evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_NewPage(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_End(evtMesWin_t *win, u32 *a2);
-s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3);
+void evtMesCtrl_Wait(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_KeyWait(evtMesWin_t *win);
 s32 evtMesCtrl_Select(evtMesWin_t *win);
 s32 evtMesCtrl_RegStr(evtMesWin_t *win, s32 a2, u32 *a3);
