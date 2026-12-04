@@ -1156,8 +1156,6 @@ INCLUDE_DATA(sysPadRepeatDelays);
 INCLUDE_DATA(sysPadState);
 INCLUDE_DATA(sysPadFlag);
 
-#ifdef NON_MATCHING
-/* 2 of 16 words differ: retest */
 s32 sysPadGetRepeatBits(s32 mask)
 {
     s32 i;
@@ -1170,9 +1168,6 @@ s32 sysPadGetRepeatBits(s32 mask)
     }
     return bits & mask;
 }
-#else
-INCLUDE_ASM(sysPadGetRepeatBits);
-#endif
 
 s32 sysPadGetAnalogX(void)
 {
