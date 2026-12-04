@@ -744,7 +744,7 @@ void frmCompareUnitDistNop(void)
 }
 
 #ifdef NON_MATCHING
-/* Initialization scheduling and multiplication operand order (14 words differ) */
+/* 2 aligned diffs: local direction-table and axis stack stores are exchanged */
 void frmCompareUnitDistNopProc(s32 index, frmUnit_t *unit)
 {
     enum { GRID_SIZE = 5, GRID_X, GRID_Z };
@@ -767,7 +767,10 @@ void frmCompareUnitDistNopProc(s32 index, frmUnit_t *unit)
     work.candidate[GRID_SIZE] = frmGetModelWidth(unit->model) / 8;
     offset = frmCompareUnitDistNopProcBuf[index];
     z = baseZ;
-    direction = work.directions.axes[axis];
+    {
+        s32 displacement = axis * sizeof(work.directions.axes[0]);
+        direction = (const s16 *)(displacement + (s32)work.directions.axes);
+    }
     dz = direction[1];
     dx = direction[0];
     x = baseX;
@@ -800,10 +803,10 @@ findCandidate:
             attempts = 0;
             step = 0;
         }
-        s32 dxStep = step * dx;
-        s32 dzStep = step * dz;
-        x += dxStep;
-        z += dzStep;
+        s16 nextX = x + step * dx;
+        s16 nextZ = z + step * dz;
+        x = nextX;
+        z = nextZ;
     }
     unit->enablePos[0] = x;
     unit->enablePos[1] = z;
