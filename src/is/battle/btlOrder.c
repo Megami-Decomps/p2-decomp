@@ -2462,12 +2462,14 @@ INCLUDE_ASM(btlOrderMenuInitWork);
 INCLUDE_ASM(btlCmdMenuRestoreSkillCursor);
 
 #ifdef NON_MATCHING
-/* register allocation, loop layout and scheduling (574 words differ; 633/640 words) */
+/* 228 aligned diffs: render setup scheduling, spills, loop layout */
 s32 btlCmdMenuSkillDrawList(menuWin_t *win)
 {
-    u8 usable[8];
-    btlSkillListPos_t right[8];
-    btlSkillListPos_t left[8];
+    struct {
+        u8 usable[8];
+        btlSkillListPos_t rows[8];
+        btlSkillListPos_t cursor[8];
+    } layout;
     btlResultStatSprite_t sprite[12];
     btlPartyRec_t *unit;
     s32 slide = (s16)(btlWork->itemX >> 16);
@@ -2505,9 +2507,8 @@ s32 btlCmdMenuSkillDrawList(menuWin_t *win)
     s16 *slot;
 
     memcpy(sprite, btlSkillListLayout_2, sizeof(sprite));
-    /* The setup copies both columns, but this menu draws the left column only. */
-    memcpy(right, btlSkillListLayout_1, sizeof(right));
-    memcpy(left, btlSkillListLayout_0, sizeof(left));
+    memcpy(layout.rows, btlSkillListLayout_1, sizeof(layout.rows));
+    memcpy(layout.cursor, btlSkillListLayout_0, sizeof(layout.cursor));
     order = btlCmdMenuWork.order[btlCmdMenuWork.orderPos];
     textY = top;
     textX = x;
@@ -2548,27 +2549,24 @@ s32 btlCmdMenuSkillDrawList(menuWin_t *win)
     separator = alpha | 0x322DE9;
     menuDrawRect(32, textX + 422, panelY, 2, 75, separator, separator, separator, separator);
 
-    pos = left;
+    pos = layout.rows;
     slot = unit->gameRec.skill;
-    usableSlot = usable;
+    usableSlot = layout.usable;
     do {
         char *name;
         u32 color;
         s32 rowX;
         s32 rowY;
         *usableSlot = 0;
+        color = disabled;
         if (*slot == 0) {
             usableSlot++;
             slot++;
             continue;
         }
         name = datGetName(14, *slot);
-        color = disabled;
         if (btlCheckSkillBlocked(*slot) == -1) {
-            color = white;
-            if (row == btlWork->pos) {
-                color = selected;
-            }
+            color = row != btlWork->pos ? white : selected;
             *usableSlot = 1;
         }
         rowY = pos->y;
@@ -2579,10 +2577,10 @@ s32 btlCmdMenuSkillDrawList(menuWin_t *win)
         row++;
         pos++;
         slot++;
-    } while (usableSlot != &usable[8]);
+    } while (usableSlot != &layout.usable[8]);
     cursor = btlWork->pos;
-    menuDrawPanelBg(32, x + left[cursor].x + 1, top + left[cursor].y + 1, 162, 16,
-                    win->list.pressAnim, usable[cursor] ? 2 : 1);
+    menuDrawPanelBg(32, x + layout.cursor[cursor].x + 1, top + layout.cursor[cursor].y + 1, 162, 16,
+                    win->list.pressAnim, layout.usable[cursor] ? 2 : 1);
     menuUpdateCursorBlink(&win->list.pressAnim);
     panelY = textY + 151;
     menuDrawRect(33, panelX, panelY, 370, 38, heading, heading, heading, heading);
