@@ -43281,4 +43281,11 @@ typedef struct fldTriggerWork_tag {
     s32 field_78;  /* 0x78 */
 } fldTriggerWork_t;  /* 0x7c */
 
+typedef struct comReqFuncs_tag {
+    s32 size;  /* 0x0 */
+    s32 (*funcA)();  /* 0x4 */
+    s32 (*funcB)();  /* 0x8 */
+    s32 (*runFunc)();  /* 0xc */
+} comReqFuncs_t;  /* 0x10 */
+
 #endif /* P2_STRUCTS_H */

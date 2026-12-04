@@ -27957,6 +27957,7 @@ data	08cfbaf2	comResetRequestQueueBufEnd	accessor	accessor=comResetRequestQueue;
 data	08cfbaf4	comRequestQueue	reader	refs=comAddRequest
 data	08cfbb14	comInitRequestFuncsValueD	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbb18	comReqSlots	reader	refs=comReqTextUpdate,comReqObjectMoveUpdate
+data	08cfbbe0	comReqFuncs	unrecorded	
 data	08cfbcd8	comReqCurWork	type	type=btlWork8CFBCD8_t
 data	08cfbcdc	comInitRequestFuncsValueE	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbcfc	comInitRequestFuncsValueF	accessor	accessor=comInitRequestFuncs;role=value
@@ -33286,6 +33287,7 @@ type	comPselWinOpenWork_t	comPselWinOpenWork_t	accessor	accessor=comPselWinOpen
 type	comPselWinWork_t	comPselWinWork_t	global	global=comPselWinWork
 type	comReqAddToListWork_t	comReqAddToListWork_t	accessor	accessor=comReqAddToList
 type	comReqCurWork_t	comReqCurWork_t	global	global=comReqCurWork
+type	comReqFuncs_t	comReqFuncs_t	layout	
 type	comReqObjectMoveUpdateWorkStatus_t	comReqObjectMoveUpdateWorkStatus_t	parent	member=btlWork8971B54_t.status
 type	comReqObjectMoveUpdateWork_t	comReqObjectMoveUpdateWork_t	accessor	accessor=comReqObjectMoveUpdate
 type	comReqOpenMesWinWorkB_t	comReqOpenMesWinWorkB_t	accessor	accessor=comReqOpenMesWin
@@ -40604,6 +40606,10 @@ member	comReqAddToListWork_t+0x14	next	accessor	accessor=comReqAddToList;role=va
 member	comReqCurWork_t+0x0	flags	accessor	accessor=comReqTextCreate;role=flags
 member	comReqCurWork_t+0x5	value	accessor	accessor=comReqTextUpdate;role=value
 member	comReqCurWork_t+0x6	valueB	accessor	accessor=comReqTextUpdate;role=value
+member	comReqFuncs_t+0x0	size	layout	
+member	comReqFuncs_t+0x4	funcA	layout	
+member	comReqFuncs_t+0x8	funcB	layout	
+member	comReqFuncs_t+0xC	runFunc	layout	
 member	comReqObjectMoveUpdateWorkStatus_t+0x0	unused	layout	
 member	comReqObjectMoveUpdateWork_t+0x0	flags	accessor	accessor=comReqObjectMoveUpdate;role=value
 member	comReqObjectMoveUpdateWork_t+0x8	picture	accessor	accessor=comReqObjectMoveUpdate;role=value
