@@ -14284,12 +14284,15 @@ typedef struct efcSkillMamakakajaWork_tag {  /* element of efcMamakakajaWork_t.p
 } efcSkillMamakakajaWork_t;  /* 0x4 */
 
 typedef struct efcMamakakajaWork_tag {
-    s32 flag;  /* 2 */
-    s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillMamakakajaWork_t valueC[1];  /* 3 */
-} efcMamakakajaWork_t;  /* 0x10 */
+    s32 flag;
+    s16 count;
+    s16 countB;
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcSkillMamakakajaWork_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcMamakakajaWork_t;  /* 0x4c */
 
 typedef struct efcSkillMasamakajaWork_tag {  /* element of efcMasamakajaWork_t.pad_c */
     u8 pad_0[0x2];
