@@ -4613,62 +4613,66 @@ INCLUDE_ASM(mapDrawPolyGT3);
 #endif
 
 #ifdef NON_MATCHING
-/* 276 of 281 words differ: 245/281 off; correct C from current headers; register allocation (original more saved regs); not tuned */
-s32 mapDrawPolyG4(mapPrimCtx_t *ctx)
+/* 6 aligned diffs: depth clear and projection destinations scheduled late */
+void mapDrawPolyG4(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim = ctx->prim;
     mapPrimCtxVerticesRec_t *vertices = ctx->vertices;
     POLY_G4 *poly = &prim->g4.poly[0];
-    mapPrimCtxVerticesRec_t *v0 = &vertices[prim->g4.verts[0]];
-    mapPrimCtxVerticesRec_t *v1 = &vertices[prim->g4.verts[1]];
-    mapPrimCtxVerticesRec_t *v2 = &vertices[prim->g4.verts[2]];
+    s16 *x1 = &poly->x1;
+    s16 *x2 = &poly->x2;
+    u16 i0 = prim->g4.verts[0];
+    u16 i1 = prim->g4.verts[1];
+    u16 i2 = prim->g4.verts[2];
+    mapPrimCtxVerticesRec_t *v0 = &vertices[i0];
+    mapPrimCtxVerticesRec_t *v1 = &vertices[i1];
+    mapPrimCtxVerticesRec_t *v2 = &vertices[i2];
     mapPrimCtxVerticesRec_t *v3;
-    s32 sz0 = 0;
-    s32 sz1 = 0;
-    s32 sz2 = 0;
-    u32 sz3 = 0;
+    struct {
+        s32 first[3];
+        u32 last;
+    } sz;
+    s32 nearDepth, farDepth;
     s32 depth;
     s32 index;
     s32 layer;
     drawCmd_t *cmd;
 
+    sz.last = 0;
+    sz.first[2] = 0;
+    sz.first[1] = 0;
+    sz.first[0] = 0;
     gteFlag = 0;
     gteSz0 = mapTransPers(&poly->x0, v0->x, v0->y, v0->z);
     if (gteSz0 >= 0) {
-        gteSz1 = mapTransPers(&poly->x1, v1->x, v1->y, v1->z);
+        gteSz1 = mapTransPers(x1, v1->x, v1->y, v1->z);
         if (gteSz1 >= 0) {
-            gteSz2 = mapTransPers(&poly->x2, v2->x, v2->y, v2->z);
+            gteSz2 = mapTransPers(x2, v2->x, v2->y, v2->z);
         }
     }
     if (gteFlag != 0) {
-        return gteFlag;
+        return;
     }
-    if (poly->x1 * poly->y2 + poly->x0 * poly->y1 + poly->y0 * poly->x2 - poly->x0 * poly->y2 - poly->y0 * poly->x1 - poly->y1 * poly->x2 <= 0) {
+    if (poly->x0 * poly->y1 + poly->x1 * poly->y2 + poly->y0 * poly->x2
+        - poly->x0 * poly->y2 - (s32)((u32)poly->y0 * (u32)poly->x1) - poly->y1 * poly->x2 <= 0) {
         if ((ctx->flags & 2) == 0) {
-            return 0;
+            return;
         }
     }
-    gte_stsz3(&sz0, &sz1, &sz2);
+    gte_stsz3(&sz.first[0], &sz.first[1], &sz.first[2]);
     v3 = &vertices[prim->g4.verts[3]];
     gteSz0 = mapTransPers(&poly->x3, v3->x, v3->y, v3->z);
-    gte_stsz(&sz3);
+    gte_stsz(&sz.last);
     if (gteFlag != 0) {
-        return 0;
+        return;
     }
     if (!((u16)poly->x0 < 0x201 && (u16)poly->y0 < 0x131) && !((u16)poly->x1 < 0x201 && (u16)poly->y1 < 0x131) &&
         !((u16)poly->x2 < 0x201 && (u16)poly->y2 < 0x131) && !((u16)poly->x3 < 0x201 && (u16)poly->y3 < 0x131)) {
-        return 0;
+        return;
     }
-    depth = sz0;
-    if (sz1 > depth) {
-        depth = sz1;
-    }
-    if (sz2 > depth) {
-        depth = sz2;
-    }
-    if ((s32)sz3 > depth) {
-        depth = sz3;
-    }
+    farDepth = sz.first[2] > (s32)sz.last ? sz.first[2] : (s32)sz.last;
+    nearDepth = sz.first[0] > sz.first[1] ? sz.first[0] : sz.first[1];
+    depth = farDepth > nearDepth ? farDepth : nearDepth;
     depth += ctx->depthBias;
     index = (poly->pad1 << 8) + poly->pad2;
     if (index != 0) {
@@ -4693,7 +4697,6 @@ s32 mapDrawPolyG4(mapPrimCtx_t *ctx)
             cmd->next = NULL;
         }
     }
-    return 0;
 }
 #else
 INCLUDE_ASM(mapDrawPolyG4);

@@ -118,7 +118,7 @@ void mapInitPolyGT4(mapPrimCtx_t *ctx);
 void mapInitDrawParams(void);
 void mapDrawPolyFT3(mapPrimCtx_t *ctx);
 s32 mapDrawPolyGT3(mapPrimCtx_t *ctx);
-s32 mapDrawPolyG4(mapPrimCtx_t *ctx);
+void mapDrawPolyG4(mapPrimCtx_t *ctx);
 s32 mapDrawPolyFT4(mapPrimCtx_t *ctx);
 s32 mapDrawPolyGT4(mapPrimCtx_t *ctx);
 extern const f32 lit_F0p00024414062_08c127fc;
