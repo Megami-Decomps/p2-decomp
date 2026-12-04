@@ -9,22 +9,28 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcField01.h"
-#include "effect/efcKamikaze.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
@@ -45,7 +51,6 @@
 #include "status/stsStatus.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
-#include "title/ttlScreen.h"
 
 typedef struct fclSummonIcon_tag {
     s32 slot;
@@ -2445,11 +2450,89 @@ void mdlCheckObjActiveNop(void)
 }
 
 INCLUDE_ASM(mdlCheckObjActiveNopProc);
-INCLUDE_ASM(mdlCalcNodeMatrix);
 
-u32 *mdlCalcNodeMatrixArg0(u32 *a1)
+#ifdef NON_MATCHING
+/* saved registers and scan temporaries (33 words differ, 31 register-only) */
+void mdlCalcNodeMatrix(btlEffectNodeMatrix_t *node, s32 mode)
 {
-    return mdlCalcNodeMatrix(a1, 0);
+    btlEffectTableMatrix_t base;
+    btlEffectNodeMatrix_t *parent = node->parent;
+    btlInitEffectTableWork_t *effect = &mdlTable->objs[node->bufIndex];
+
+    if (parent != NULL) {
+        if (mode != 0 || !(parent->flags & 1)) {
+            mdlCalcNodeMatrix(parent, mode);
+            parent = node->parent;
+        }
+        if (parent != NULL) {
+            base.transform = parent->matrix;
+            goto finish;
+        }
+    }
+
+    if (mode != 0)
+        goto checkIdentity;
+    if (effect->nodeMatrixScaledValue == 0)
+        goto findSource;
+copyBase:
+    base = effect->nodeTransform;
+finish:
+    node->flags &= ~1;
+    gteSetPrimBlendProc(&base.transform, &node->scaledMatrix, &node->matrix);
+    if (mode == 0)
+        node->flags |= 1;
+    return;
+
+checkIdentity:
+    if (mode != 1)
+        goto copyBase;
+    base.basis[0] = 4096;
+    base.basis[1] = 0;
+    base.basis[2] = 4096;
+    base.basis[3] = 0;
+    base.basis[4] = 4096;
+    base.translation[0] = 0;
+    base.translation[1] = 0;
+    base.translation[2] = 0;
+    goto finish;
+
+findSource:
+    {
+        s16 index = node->bufIndex;
+        fclSummonEffectMdlTable_t *table = mdlTable;
+        btlInitEffectTableWork_t *effects = table->objs;
+        btlInitEffectTableWork_t *ownerEffect = &effects[index];
+        s16 count = table->dataCount;
+        btlEffectNodeMatrix_t *source = table->nodeMatrices;
+        s16 i;
+        s16 owner;
+
+        if (count <= 0)
+            goto copyBase;
+        owner = ownerEffect->effectNodeMatrixIndex;
+        for (i = 0; i != count; i++, source++) {
+            if (effects[source->bufIndex].effectNodeMatrixIndex != owner)
+                continue;
+            if (source->value == -1)
+                continue;
+            if (source->drawType == 0x2f) {
+                if (source != (btlEffectNodeMatrix_t *)-1) {
+                    gteSetPrimBlendProc(&effect->nodeTransform.transform, &source->scaledMatrix, &base.transform);
+                    goto finish;
+                }
+                break;
+            }
+        }
+        goto copyBase;
+    }
+}
+#else
+INCLUDE_ASM(mdlCalcNodeMatrix);
+#endif
+
+void mdlCalcNodeMatrixArg0(btlEffectNodeMatrix_t *node)
+{
+    mdlCalcNodeMatrix(node, 0);
 }
 
 INCLUDE_ASM(mdlCalcNodeMatrixArgInit);
