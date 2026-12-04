@@ -26,7 +26,6 @@
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
@@ -112,10 +111,11 @@ static inline s32 sprGetFrameSpeed(sprPool_t *pool, sprObj_t *sprite)
 }
 static inline void sprSetFrameCounter(sprObj_t *obj, sprPool_t *pool, sprObj_t *sprite, s32 duration)
 {
+    s32 counter = 1;
+
     if (duration / sprGetFrameSpeed(pool, sprite) > 0)
-        obj->counter = duration / sprGetFrameSpeed(pool, sprite);
-    else
-        obj->counter = 1;
+        counter = (u8)(duration / sprGetFrameSpeed(pool, sprite));
+    obj->counter = counter;
 }
 
 static inline void btlOrderMenuDrawListSprite(const btlOrderMenuListSprite_t *sprite, u32 layer, s32 x, f32 y)
@@ -3660,9 +3660,7 @@ INCLUDE_ASM(sprObjFuncTableUpdateId12);
 INCLUDE_ASM(sprObjFuncTableUpdateId13);
 INCLUDE_ASM(sprObjFuncTableUpdateId14);
 
-#ifdef NON_MATCHING
-/* Speed-division fallback duplication and return scheduling (45 words differ) */
-s32 sprObjFuncTableProcId15(sprObjFuncTableWorkE_t *work)
+void sprObjFuncTableProcId15(sprObjFuncTableWorkE_t *work)
 {
     sprObj_t *obj = work->obj;
     sprAnimFrame_t *frames = sprGetAnimFrames(obj);
@@ -3682,7 +3680,7 @@ s32 sprObjFuncTableProcId15(sprObjFuncTableWorkE_t *work)
             work->animFrame = frames;
             sprSetFrameCounter(obj, pool, sprite, frames->duration);
             work->obj->sprObjCreateState = 1;
-            return 1;
+            return;
         }
         ++cursor;
         ++index;
@@ -3698,16 +3696,9 @@ s32 sprObjFuncTableProcId15(sprObjFuncTableWorkE_t *work)
     frames = sprGetAnimFrames(obj) + obj->frame;
     sprite = &pool->obj[obj->id];
     work->animFrame = frames;
-    {
-        s32 counter = frames->duration / sprGetFrameSpeed(pool, sprite);
-        obj->counter = counter > 0 ? counter : 1;
-    }
+    sprSetFrameCounter(obj, pool, sprite, frames->duration);
     work->obj->sprObjCreateState = 1;
-    return 1;
 }
-#else
-INCLUDE_ASM(sprObjFuncTableProcId15);
-#endif
 
 INCLUDE_ASM(utlPoolInit);
 INCLUDE_ASM(utlPoolAlloc);
