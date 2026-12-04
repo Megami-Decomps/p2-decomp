@@ -47,7 +47,7 @@ extern efcSys_t *efcMedusasEyeSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcMedusasEyeEndFrame[2];
-extern u8 efcCursedNameHitTable[12];
+extern s32 efcCursedNameHitTable[3];
 extern s32 efcStagnantAirPools;
 
 #endif

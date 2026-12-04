@@ -1,14 +1,18 @@
 #include "common.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcCursedName.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
-#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 
 static inline void efcCursedNamePrepare(void)
@@ -103,4 +107,44 @@ INCLUDE_ASM(efcCursedNameInitRing);
 INCLUDE_ASM(efcCursedNameUpdateRing);
 INCLUDE_ASM(efcCursedNameInitSprite);
 INCLUDE_ASM(efcCursedNameUpdateSprite);
-INCLUDE_ASM(efcCursedNameHitMain);
+
+s32 efcCursedNameHitMain(efcSys_t *sys)
+{
+    enum { ELEM_SIZE = 24, RING_COUNT = 4 };
+    efcCursedNameHitPools_t *pools;
+    efcSlot_t *slot;
+    s16 frame;
+
+    efcCursedNameSysCopy = sys;
+    efcCursedNameSlotCopy = sys->slotCur;
+    efcCursedNameSys = sys;
+    efcCursedNameSlot = sys->slotCur;
+    if (efcCursedNameSlot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcCursedNameSlot->pool;
+        efcCursedNameHitPool = pools;
+        utlPoolInit(&pools->model, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcCursedNameInitModel, (s32 (*)(void *))efcCursedNameUpdateModel);
+        utlPoolAlloc(&efcCursedNameHitPool->model);
+        utlPoolInit(&efcCursedNameHitPool->ring, RING_COUNT, ELEM_SIZE,
+                    (s32 (*)(void *))efcCursedNameInitRing, (s32 (*)(void *))efcCursedNameUpdateRing);
+        utlPoolInit(&efcCursedNameHitPool->sprite, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcCursedNameInitSprite, (s32 (*)(void *))efcCursedNameUpdateSprite);
+        efcCursedNameSys->playSe(NULL);
+    }
+    slot = efcCursedNameSlot;
+    efcCursedNameHitPool = slot->pool;
+    frame = slot->frame;
+    if (frame >= efcCursedNameHitTable[1] && frame < efcCursedNameHitTable[2] && ((frame ^ 1) & 1)) {
+        utlPoolAlloc(&efcCursedNameHitPool->ring);
+    }
+    if (efcCursedNameSlot->frame == efcCursedNameHitTable[2]) {
+        utlPoolAlloc(&efcCursedNameHitPool->sprite);
+    }
+    utlPoolUpdate(&efcCursedNameHitPool->model);
+    utlPoolUpdate(&efcCursedNameHitPool->ring);
+    utlPoolUpdate(&efcCursedNameHitPool->sprite);
+    return utlPoolCount(&efcCursedNameHitPool->model) ||
+           utlPoolCount(&efcCursedNameHitPool->ring) ||
+           utlPoolCount(&efcCursedNameHitPool->sprite);
+}

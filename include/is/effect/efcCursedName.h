@@ -12,7 +12,15 @@ s32 efcCursedNameUpdateRing(efcObj_t *);
 s32 efcCursedNameInitSprite(efcCursedNameSprite_t *a1);
 s32 efcCursedNameUpdateSprite(efcObj_t *);
 s32 efcCursedNameHitMain(efcSys_t *);
-extern utlPool_t *efcCursedNameHitPool;
+typedef struct efcCursedNameHitPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x10];
+    utlPool_t ring;
+    u8 ringElems[0x58];
+    utlPool_t sprite;
+    u8 spriteElems[0x10];
+} efcCursedNameHitPools_t;
+extern efcCursedNameHitPools_t *efcCursedNameHitPool;
 extern efcSlot_t *efcCursedNameSlot;
 extern efcSys_t *efcCursedNameSys;
 extern efcSlot_t *efcCursedNameSlotCopy;
