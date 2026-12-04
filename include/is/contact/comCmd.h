@@ -238,7 +238,7 @@ s32 comCmdUSPOTONProc(u8 a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, u8 *a7);
 s32 comResetUnitAnimProc(char, s16, u8 *);
 s32 comResetUnitAnimProcB(s8 a1, s16 a2, s32 a3, u8 *a4);
 void comCmdPRSDSPProc(char a1, u8 *a2);
-void comResetUnitAnim(char a1, u8 *a2);
+s32 comResetUnitAnim(char a1, u8 *a2);
 void comCreatePersonaSpr(char a1, s16 a2, s16 a3);
 s32 comPlayerAnimCmd_SetDir(comPlayerAnimCmdSetDirWork_t *a1, u8 *a2);
 s32 comPlayerAnimCmd_SetAnim(comPlayerAnimCmdSetDirWork_t *a1, u8 *a2);

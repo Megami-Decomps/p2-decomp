@@ -545,22 +545,17 @@ char *comCmd_PRSDSP(void)
 INCLUDE_ASM(comCmd_PRSDSP);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 33 words differ: 3 words (2 reg): retail reloads count into v1 and uses bnez with &units[i] in v0 (delay slot), ours bnezl; drafted void, return type char* likely void (proto); tried do-while (worse); comGetTargetUnits args should be char* */
 void comCmd_PRSCLS(void)
 {
-    s8 count;
-    s8 units[15];
+    u8 count;
+    u8 units[15];
     s32 i;
 
-    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, (u8 *)&count, (u8 *)units);
-    for (i = 0; i < count; i++) {
+    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, &count, units);
+    for (i = 0; i < (s8)count; i++) {
         comResetUnitAnim(units[i], NULL);
     }
 }
-#else
-INCLUDE_ASM(comCmd_PRSCLS);
-#endif
 
 INCLUDE_ASM(comCmd_PRSJMP);
 INCLUDE_ASM(comCmd_RESETANM);
