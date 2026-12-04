@@ -1,13 +1,16 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/frmForm.h"
+#include "contact/comCmd.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcExplosiveGetawayInitParticle);
 INCLUDE_ASM(efcExplosiveGetawayInitMove);
@@ -111,7 +114,62 @@ INCLUDE_ASM(efcSummonGuardsUpdateHit);
 INCLUDE_ASM(efcWhateverDrillInitHit);
 INCLUDE_ASM(efcWhateverDrillInitFade);
 INCLUDE_ASM(efcWhateverDrillUpdateFade);
+
+#ifdef NON_MATCHING
+/* slot and frame snapshots across the initialization and sound branches (30 words differ) */
+s32 efcSkillWhateverDrill(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+    efcWhateverDrillPools_t *pools;
+    s16 frame;
+    s32 start;
+
+    efcWhateverDrillSysCopy = sys;
+    efcWhateverDrillSlotCopy = sys->slotCur;
+    efcWhateverDrillSys = sys;
+    efcWhateverDrillSlot = sys->slotCur;
+    if (!efcWhateverDrillSlot->frame) {
+        sys->alloc(sizeof(*pools));
+        pools = efcWhateverDrillSlot->pool;
+        efcWhateverDrillPools = pools;
+        utlPoolInit(&pools->hit, 8, sizeof(efcWhateverDrillHit_t),
+                    (s32 (*)(void *))efcWhateverDrillInitHit, (s32 (*)(void *))efcWhateverDrillUpdateHit);
+        utlPoolInit(&efcWhateverDrillPools->fade, 1, sizeof(efcWhateverDrillFade_t),
+                    (s32 (*)(void *))efcWhateverDrillInitFade, (s32 (*)(void *))efcWhateverDrillUpdateFade);
+        utlPoolAlloc(&efcWhateverDrillPools->fade);
+    }
+    slot = efcWhateverDrillSlot;
+    start = efcSkillWhateverDrillTable[1];
+    efcWhateverDrillPools = slot->pool;
+    if (slot->frame == start) {
+        efcWhateverDrillSys->playSe(NULL);
+        slot = efcWhateverDrillSlot;
+        start = efcSkillWhateverDrillTable[1];
+    }
+    frame = slot->frame;
+    if (frame >= start) {
+        if (frame < efcSkillWhateverDrillTable[2]) {
+            if (!(frame & 3)) {
+                utlPoolAlloc(&efcWhateverDrillPools->hit);
+            }
+        }
+    }
+    utlPoolUpdate(&efcWhateverDrillPools->hit);
+    utlPoolUpdate(&efcWhateverDrillPools->fade);
+    if (!utlPoolCount(&efcWhateverDrillPools->hit) && !utlPoolCount(&efcWhateverDrillPools->fade)) {
+        frmCmdArgs_t args;
+        efcRec44_t *actor = efcWhateverDrillSys->rec[0];
+        args.unit = actor->unit;
+        args.skillTargetSide = frmUnitWork->unit[(u8)actor->unit].drawState;
+        frmSetUnitAnim(&args);
+        return 0;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(efcSkillWhateverDrill);
+#endif
+
 INCLUDE_ASM(efcWhateverDrillUpdateHit);
 
 s32 efcChillDrillInitSprite(efcChillDrillSprite_t *a1)

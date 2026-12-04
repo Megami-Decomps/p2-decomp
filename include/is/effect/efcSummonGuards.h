@@ -73,7 +73,13 @@ extern efcSlot_t *efcSummonGuardsSlot;
 extern efcSys_t *efcSummonGuardsSys;
 extern efcSlot_t *efcSummonGuardsSlotCopy;
 extern efcSys_t *efcSummonGuardsSysCopy;
-extern utlPool_t *efcWhateverDrillPools;
+typedef struct efcWhateverDrillPools_tag {
+    utlPool_t hit;
+    u8 hitStorage[120];  /* Eight hit elements minus the embedded header. */
+    utlPool_t fade;
+    u8 fadeStorage[8];  /* One fade element minus the embedded header. */
+} efcWhateverDrillPools_t;
+extern efcWhateverDrillPools_t *efcWhateverDrillPools;
 extern efcSlot_t *efcWhateverDrillSlot;
 extern efcSys_t *efcWhateverDrillSys;
 extern efcSlot_t *efcWhateverDrillSlotCopy;
@@ -90,7 +96,7 @@ extern s32 efcSummonGuardsHitTable[6];
 extern s32 efcWhateverDrillHitTable[6];
 extern s32 efcExplosiveGetawayFrames[7];
 extern s32 efcSummonGuardsFrames[6];
-extern u8 efcSkillWhateverDrillTable[12];
+extern s32 efcSkillWhateverDrillTable[3];
 extern u8 efcSkillChillDrillTable[20];
 extern s32 efcSummonGuardsTargetState;
 extern u16 efcSummonGuardsWork[4];
