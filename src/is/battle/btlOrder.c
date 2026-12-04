@@ -10,6 +10,7 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
@@ -23,9 +24,11 @@
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "event/evtModel.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
+#include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
@@ -41,6 +44,15 @@
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline void gteRotMatrixStoreRow(f32 *dst, f32 x, f32 y, f32 z)
+{
+    if (dst != NULL) {
+        dst[0] = x;
+        dst[1] = y;
+        dst[2] = z;
+    }
+}
 
 static inline void btlSpriteClearSharedAnimFlag(sprObj_t *dst, u16 *anim)
 {
@@ -931,7 +943,60 @@ INCLUDE_ASM(btlDbgMenuRetIdProcD);
 INCLUDE_ASM(gteRotMatrixXf);
 INCLUDE_ASM(gteRotMatrixYf);
 INCLUDE_ASM(gteRotMatrixZf);
+
+#ifdef NON_MATCHING
+/* float matrix-product scheduling/register allocation and literal relocation (65 words differ; 63 non-data) */
+void gteRotMatrixZfProc(f32 *dst, f32 *src, gteRotMatrixZfWork_t *angles)
+{
+    f32 rot[9];
+    f32 x0, y0, z0, x1, y1, z1, x2, y2, z2;
+    f32 ox0, oy0, oz0, ox1, oy1, oz1, ox2, oy2, oz2;
+
+    if (dst == NULL || src == NULL || angles == NULL) {
+        return;
+    }
+
+    rot[0] = 1.0f;
+    rot[1] = 0.0f;
+    rot[2] = 0.0f;
+    rot[3] = 0.0f;
+    rot[4] = 1.0f;
+    rot[5] = 0.0f;
+    rot[6] = 0.0f;
+    rot[7] = 0.0f;
+    rot[8] = 1.0f;
+    gteRotMatrixXf(rot, rot, angles->value);
+    gteRotMatrixYf(rot, rot, angles->angle);
+    gteRotMatrixZf(rot, rot, angles->angleB);
+
+    x0 = src[0];
+    y0 = src[1];
+    z0 = src[2];
+    x1 = src[3];
+    y1 = src[4];
+    z1 = src[5];
+    x2 = src[6];
+    y2 = src[7];
+    z2 = src[8];
+
+    ox0 = x0 * rot[0] + y0 * rot[3] + z0 * rot[6];
+    oy0 = x0 * rot[1] + y0 * rot[4] + z0 * rot[7];
+    oz0 = x0 * rot[2] + y0 * rot[5] + z0 * rot[8];
+    ox1 = rot[0] * x1 + rot[3] * y1 + rot[6] * z1;
+    oy1 = rot[1] * x1 + rot[4] * y1 + rot[7] * z1;
+    oz1 = rot[2] * x1 + rot[5] * y1 + rot[8] * z1;
+    ox2 = rot[0] * x2 + rot[3] * y2 + rot[6] * z2;
+    oy2 = rot[1] * x2 + rot[4] * y2 + rot[7] * z2;
+    oz2 = rot[2] * x2 + rot[5] * y2 + rot[8] * z2;
+
+    gteRotMatrixStoreRow(dst, ox0, oy0, oz0);
+    gteRotMatrixStoreRow(dst + 3, ox1, oy1, oz1);
+    gteRotMatrixStoreRow(dst + 6, ox2, oy2, oz2);
+}
+#else
 INCLUDE_ASM(gteRotMatrixZfProc);
+#endif
+
 INCLUDE_ASM(btlCmdMenuResetTarget);
 INCLUDE_ASM(btlCmdMenuAttackTargetMove);
 INCLUDE_ASM(btlCmdMenuAttackTargetDecide);

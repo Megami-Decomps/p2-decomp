@@ -183,7 +183,7 @@ float *btlDbgMenuRetIdProcD(float *a1, float *a2, float *a3);
 float *gteRotMatrixXf(float *out, float *m, float angle);
 float *gteRotMatrixYf(float *out, float *m, float angle);
 float *gteRotMatrixZf(float *out, float *m, float angle);
-float *gteRotMatrixZfProc(float *p0, float *p1, gteRotMatrixZfWork_t *p2);
+void gteRotMatrixZfProc(f32 *dst, f32 *src, gteRotMatrixZfWork_t *angles);
 void btlCmdMenuResetTarget(void);
 void btlCmdMenuAttackTargetMove(void);
 void btlCmdMenuAttackTargetDecide(void);
