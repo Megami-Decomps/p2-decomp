@@ -5986,6 +5986,10 @@ typedef struct btlMenuWork_tag {  /* IS ptr 8e8b178 / 8f2d678 */
     btlMenuNode_t *cur;
 } btlMenuWork_t;  /* 0x20 */
 
+typedef struct efcStripPoint_tag {
+    s16 x, y;
+} efcStripPoint_t;
+
 typedef struct efcInitWorkPoolWorkB_tag {  /* record of btlWork8CFB84C.field_1c / record of btlWork8CFB84C.field_1c */
     s32 flags;  /* 84 */
     s16 scale;  /* 4 */
@@ -6011,9 +6015,17 @@ typedef struct efcInitWorkPoolWorkB_tag {  /* record of btlWork8CFB84C.field_1c 
     };
     struct efcUpdateSlotsWorkC_tag *bufC;  /* 14 */
     u8 bufCUnused[0x18];
-    s32 valueN;  /* 14 */
-    s32 bufD;  /* 14 */
-    u8 bufDUnused[0x1c];
+    union {
+        s32 valueN;  /* 14 */
+        const MATRIX *stripMatrix;
+    };
+    union {
+        struct {
+            s32 bufD;  /* 14 */
+            u8 bufDUnused[0x1c];
+        };
+        efcStripPoint_t stripPoints[8];
+    };
     union {
         struct {
             u8 bufE;  /* 2 */

@@ -4,7 +4,10 @@
 
 #include "common.h"
 
-s32 btlStartActEffectNopProc(s32 *a1, s16 a2, s16 *a3, s16 *a4, s32 a5, s32 a6);
+s32 btlStartActEffectNopProc(void *const *buffers, s16 radius, s16 *parts, s16 *texture,
+    const MATRIX *matrix, s32 flags);
+
+extern const u32 lit_InitFuncIs08969174_08c00644;
 s32 btlStartActEffectNopProcB(s32 *a1, s32 a2, s32 a3, s16 *a4, s16 *a5, s32 a6, s32 a7);
 void btlStartActEffectNop(void);
 
