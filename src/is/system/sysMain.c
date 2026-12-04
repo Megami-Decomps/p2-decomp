@@ -4024,7 +4024,7 @@ INCLUDE_DATA(lit_Fm100_08c1151c);
 INCLUDE_DATA(lit_F136_08c11520);
 
 #ifdef NON_MATCHING
-/* 164 of 208 words differ: retest */
+/* 10 aligned diffs: final coordinate register and store scheduling; literal relocations */
 void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x1, float y1, float u, float v, float w, float h)
 {
     drawCmd_t *cmd;
@@ -4032,6 +4032,8 @@ void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x
     u32 v0;
     u32 u1;
     u32 v1;
+    GuVertexTV16 *second, *third, *fourth;
+    u8 scaled;
     s16 sx0;
     s16 sy0;
     s16 sx1;
@@ -4061,36 +4063,41 @@ void drawCmdCreateRectScalePct(u32 layer, u32 color, float x0, float y0, float x
     cmd->tv[0].u = u0;
     v0 = v;
     cmd->tv[0].v = v0;
+    second = &cmd->tv[1];
     u1 = u + w;
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
     v1 = v + h;
-    cmd->tv[2].v = v1;
+    v1 &= 0xFFFF;
+    scaled = drawCmdFlag[0];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
+    fourth = &cmd->tv[3];
+    fourth->v = v1;
+    if (scaled) {
         x0 = (240.0f - x0) * (float)drawScreenScalePctX / -100.0f + 240.0f;
-        y0 = (136.0f - y0) * (float)drawScreenScalePctY / -100.0f + 136.0f;
         x1 = (float)drawScreenScalePctX * (240.0f - x1) / -100.0f + 240.0f;
+        y0 = (136.0f - y0) * (float)drawScreenScalePctY / -100.0f + 136.0f;
         y1 = (float)drawScreenScalePctY * (136.0f - y1) / -100.0f + 136.0f;
     }
     sx0 = x0;
     sy0 = y0;
     sx1 = x1;
     sy1 = y1;
-    cmd->tv[0].z = 0;
     cmd->tv[0].x = sx0;
     cmd->tv[0].y = sy0;
-    cmd->tv[1].z = 0;
-    cmd->tv[1].y = sy0;
-    cmd->tv[1].x = sx1;
-    cmd->tv[2].x = sx0;
-    cmd->tv[2].z = 0;
-    cmd->tv[2].y = sy1;
-    cmd->tv[3].x = sx1;
-    cmd->tv[3].z = 0;
-    cmd->tv[3].y = sy1;
+    cmd->tv[0].z = 0;
+    second->x = sx1;
+    second->z = 0;
+    second->y = sy0;
+    third->x = sx0;
+    third->z = 0;
+    third->y = sy1;
+    fourth->x = sx1;
+    fourth->y = sy1;
+    fourth->z = 0;
 }
 #else
 INCLUDE_ASM(drawCmdCreateRectScalePct);
