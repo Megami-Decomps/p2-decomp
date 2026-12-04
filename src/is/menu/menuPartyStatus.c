@@ -10,6 +10,9 @@
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
@@ -22,7 +25,6 @@
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -301,9 +303,9 @@ void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6,
     drawCmdCreateSprite(61, a1, color, 0.0f, 0.0f, 48.0f, 8.0f, a4 + 14, a5);
 }
 
-s32 *menuGetFacilityPartyStatus(s32 index)
+menuPartyMove_t *menuGetFacilityPartyStatus(s32 index)
 {
-    return &menuFacilityPartyStatusBuf[34 * index];
+    return &menuFacilityPartyStatusBuf[index];
 }
 
 INCLUDE_ASM(mmpDrawFacilitySelectCalc);
@@ -615,11 +617,11 @@ INCLUDE_DATA(cmpSkillMemberId);
 INCLUDE_ASM(menuInitBattlePartyStatus);
 
 #ifdef NON_MATCHING
-/* 55 of 68 words differ: 55 off: do while clear loop and count>0 (blezl) tried; retail keeps i<count slt loop (ours bne), store/lui schedule differs; header gap candidate: menuFacilityPartyStatusBuf is a 0x88 record array */
+/* Retail keeps an i < count slt loop; store and address scheduling differ. */
 void menuResetFacilityPartyStatus(void)
 {
     s32 *p;
-    s32 *q;
+    menuPartyMove_t *q;
     s32 count;
     s32 i;
     s32 x;
@@ -639,21 +641,21 @@ void menuResetFacilityPartyStatus(void)
     } while (p != &menuPartyStatusMember);
     count = perPartyList.count;
     if (count > 0) {
-        q = &menuFacilityPartyStatusBuf[1];
+        q = menuFacilityPartyStatusBuf;
         i = 0;
         x = 37;
         do {
             i++;
-            q[14] = x << 16;
-            q[0] = x << 16;
+            q->destX = x << 16;
+            q->x = x << 16;
             x += 88;
-            q[1] = 14942208;
-            q[15] = 14942208;
-            q[16] = 0;
-            q[4] = 1;
-            q[5] = 786432;
-            q[7] = -1;
-            q += 34;
+            q->y = 14942208;
+            q->destY = 14942208;
+            q->delay = 0;
+            q->state = 1;
+            q->scale = 786432;
+            q->value20 = -1;
+            ++q;
         } while (i < count);
     }
     if (menuFacilityPartyStatusMode) {
@@ -664,7 +666,109 @@ void menuResetFacilityPartyStatus(void)
 INCLUDE_ASM(menuResetFacilityPartyStatus);
 #endif
 
+#ifdef NON_MATCHING
+/* 94 positional words differ: biased loop bases, shared party count, and move-step scheduling */
+void menuSetFacilityPartyStatusMode(s32 mode)
+{
+    s32 oldMode = menuFacilityPartyStatusMode;
+    s32 count;
+    u32 i;
+    s32 x;
+    const perPartyList_t *party = &perPartyList;
+
+    if (oldMode == mode) {
+        goto done;
+    }
+    if (__builtin_expect((u32)mode - 1 < 2, 0)) {
+        goto moveIn;
+    }
+    if (mode != 3) {
+        menuFacilityPartyStatusMode = mode;
+    done:
+        return;
+    }
+    if (__builtin_expect(oldMode == 0, 0)) {
+        goto done;
+    }
+    count = perPartyList.count;
+    menuFacilityPartyStatusMode = mode;
+    if (__builtin_expect(count <= 0, 1)) {
+        goto done;
+    }
+    {
+        s32 rowIndex = 0;
+        s32 state = 1;
+        do {
+            menuPartyMove_t *animation = &menuFacilityPartyStatusBuf[rowIndex];
+
+            ++rowIndex;
+            animation->state = state;
+            state += 4;
+            animation->scale = 0xC0000;
+        } while (rowIndex < count);
+    }
+    goto done;
+
+moveIn:
+    if (oldMode == 1) {
+        goto done;
+    }
+    count = party->count;
+    menuFacilityPartyStatusMode = 2;
+    if (__builtin_expect(count > 0, 0)) {
+        i = 0;
+        x = 37;
+        do {
+            menuPartyMove_t *move = &menuFacilityPartyStatusBuf[i];
+            s32 fixedX = (u32)x << 16;
+            ++i;
+            move->x = fixedX;
+            x += 88;
+            move->destX = fixedX;
+            move->y = 228 << 16;
+            move->destY = 228 << 16;
+            move->delay = 0;
+            move->state = 1;
+            move->scale = 0xC0000;
+            move->value20 = -1;
+        } while ((s32)i < count);
+    }
+    count = party->count;
+    if (__builtin_expect(count > 0, 0)) {
+        i = 0;
+        x = 37;
+        do {
+            menuPartyMove_t *move = &menuFacilityPartyStatusBuf[i];
+            s32 fixedX = (u32)x << 16;
+            s32 frames, dy, dx;
+
+            move->frames = 8;
+            move->destX = fixedX;
+            move->delay = i * 2;
+            move->x = fixedX;
+            move->y = 272 << 16;
+            move->destY = 228 << 16;
+            move->state = 1;
+            move->scale = 0xC0000;
+            move->value20 = -1;
+            if (sysGetFrameInterval()) {
+                frames = move->frames / 2;
+                move->frames = frames;
+            } else {
+                frames = move->frames;
+            }
+            dy = (move->destY - move->y) / frames;
+            dx = (move->destX - move->x) / frames;
+            ++i;
+            x += 88;
+            move->dy = dy;
+            move->dx = dx;
+        } while ((s32)i < party->count);
+    }
+}
+#else
 INCLUDE_ASM(menuSetFacilityPartyStatusMode);
+#endif
 
 INCLUDE_DATA(menuPartyMoveStatusLayout);
 INCLUDE_DATA(lit_F64_08c11e68);
