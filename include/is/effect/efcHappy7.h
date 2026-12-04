@@ -41,6 +41,6 @@ extern s32 D_08CBA3E0[6];
 extern u8 efcHappy7Offset[8];
 extern u8 efcPanaceasBlessingTargetState[4];
 extern u16 efcPanaceasBlessingTargetPos[4];
-extern s32 efcPanaceasBlessingPools;
+extern void *efcPanaceasBlessingPools;
 
 #endif

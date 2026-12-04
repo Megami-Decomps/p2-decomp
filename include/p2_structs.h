@@ -14348,10 +14348,13 @@ typedef struct efcPanaceasBlessing_tag {  /* element of efcPanaceasBlessingWork_
 typedef struct efcPanaceasBlessingWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcPanaceasBlessing_t valueC[1];  /* 3 */
-} efcPanaceasBlessingWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcPanaceasBlessing_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcPanaceasBlessingWork_t;  /* 0x4c */
 
 typedef struct efcDashingStrike_tag {  /* element of efcDashingStrikeWork_t.pad_c */
     u8 pad_0[0x2];
