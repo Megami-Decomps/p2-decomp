@@ -158,7 +158,7 @@ void frmStartHpChangeProc(s8 index, char a2, s32 a3);
 void frmStartHpChangeRun(u8 a1, s16 a2, s16 a3);
 s32 frmStartHpChange(s8 a1, s16 a2);
 void frmStartSpChange(s8 index, s16 a2);
-s32 frmStartSpChangeRun(u8 a1, u8 *a2);
+void frmStartSpChangeRun(s8 unitId, const u8 *color);
 s32 frmInitModelSlotsRun(u8 a1);
 void btlPlayDefeatRun(btlPlayDefeatWork_t *a1);
 u8 *frmInitModelSlots(frmModelSlotWork_t *tmWork8E8AF94, s32 a2, s32 a3, s32 a4);

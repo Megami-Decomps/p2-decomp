@@ -15,7 +15,7 @@
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -24,6 +24,7 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "field/fldBg.h"
 #include "field/fldChara.h"
 #include "field/fldQuest.h"
@@ -1303,7 +1304,106 @@ exhausted:
 INCLUDE_ASM(frmStartSpChange);
 #endif
 
+#ifdef NON_MATCHING
+/* 42 aligned diffs: task-list branch layout and temporary register allocation */
+void frmStartSpChangeRun(s8 unitId, const u8 *color)
+{
+    frmTaskPayload_t payload;
+    u8 index = unitId;
+    frmTaskList_t *list;
+    frmTaskList_t *allocList;
+    frmInitEnableMapWork_t *node;
+    frmInitEnableMapWork_t *last, *freeNode;
+    s32 count;
+    s32 i;
+    u32 freeIndex;
+    void (*callback)(frmUpdateSpChangeWorkB_t *) = frmUpdateSpChangeProc;
+
+    payload.spPulse.pulseR = color[0] - 128;
+    payload.spPulse.pulseG = color[1] - 128;
+    payload.spPulse.pulseB = color[2] - 128;
+    payload.spPulse.time = 0;
+    list = frmTaskList;
+    node = &list->nodes[1];
+    count = list->count;
+    if (count <= 0) {
+        allocList = frmTaskList;
+        goto findFree;
+    }
+    i = 0;
+    do {
+        u8 occupied = node->payload.index;
+        ++i;
+        if (occupied != 0xFF && index == occupied && node->payload.spPulseFunc == callback) {
+            if (list->flag == 1)
+                return;
+
+            for (node = list->nodes[0].next; node != NULL; node = node->next) {
+                if (node->payload.index == index && node->payload.spPulseFunc == frmUpdateSpChangeProc) {
+                    frmInitEnableMapWork_t *next;
+                    if (node == list->tail)
+                        list->tail = node->unitTaskNop;
+                    next = node->next;
+                    node->payload.index = 0xFF;
+                    if (next != NULL)
+                        next->unitTaskNop = node->unitTaskNop;
+                    node->unitTaskNop->next = next;
+                    break;
+                }
+            }
+            allocList = frmTaskList;
+            allocList->flag = 1;
+            goto findFree;
+        }
+        if (i == count)
+            goto exhausted;
+        ++node;
+    } while (1);
+
+findFree:
+    count = allocList->count;
+    last = allocList->tail;
+    freeNode = &allocList->nodes[1];
+    if (count > 0) {
+scan:
+        ;
+        frmInitEnableMapWork_t *next = &allocList->nodes[2];
+        freeIndex = 1;
+        if (freeNode->payload.index != 0xFF) {
+            u8 occupied;
+            do {
+                ++freeNode;
+                if (freeIndex == (u32)count)
+                    break;
+                occupied = next++->payload.index;
+                ++freeIndex;
+            } while (occupied != 0xFF);
+        }
+    }
+append:
+    allocList = frmTaskList;
+    freeNode->next = NULL;
+    freeNode->unitTaskNop = last;
+    last->next = freeNode;
+    payload.spPulseFunc = callback;
+    allocList->tail = freeNode;
+    payload.spPulse.index = index;
+    freeNode->payload = payload;
+    return;
+
+exhausted:
+    allocList = frmTaskList;
+    count = allocList->count;
+    last = allocList->tail;
+    freeNode = &allocList->nodes[1];
+    if (count > 0)
+        goto scan;
+    goto append;
+}
+#else
 INCLUDE_ASM(frmStartSpChangeRun);
+#endif
+
 INCLUDE_ASM(frmInitModelSlotsRun);
 INCLUDE_ASM(btlPlayDefeatRun);
 INCLUDE_ASM(frmInitModelSlots);

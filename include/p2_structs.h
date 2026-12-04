@@ -3627,16 +3627,27 @@ typedef struct frmUpdateSpChangeWork_tag {
     u8 pad_c[0x4];
 } frmUpdateSpChangeWork_t;  /* 0x10 */
 
+struct frmUpdateSpChangeWorkB_tag;
 typedef struct frmTaskPayload_tag {
     union {
         frmUpdateHpChangeWorkB_t hpChange;
         frmUpdateSpChangeWork_t spChange;
+        struct {
+            u8 index;
+            u8 pad_1[3];
+            s32 time;
+            u8 pad_8[20];
+            s16 pulseR;
+            s16 pulseG;
+            s16 pulseB;
+        } spPulse;
         u8 index;
         u32 words[9];
     };
     union {
         s32 (*hpChangeFunc)(frmUpdateHpChangeWorkB_t *);
         s32 (*spChangeFunc)(frmUpdateSpChangeWork_t *);
+        void (*spPulseFunc)(struct frmUpdateSpChangeWorkB_tag *);
     };
 } frmTaskPayload_t;  /* 0x28, copied as a block */
 
