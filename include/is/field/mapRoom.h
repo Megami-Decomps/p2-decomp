@@ -84,7 +84,7 @@ void mapGetFileSizes(s32 *tex, s32 *model, s32 *ofs, s32 *atr, s32 *effect, s32 
 void mapLoadBgPack(s32 pack);
 void mapFreeBgPack(void);
 s32 mapCheckInArea(SVECTOR *rect, s32 *pos);
-s32 mapRequestExit(s32 dir, s32 exitNo);
+void mapRequestExit(u8 dir, s32 exitNo);
 u16 mapGetRoomLink(s32 room, s32 exitNo);
 u16 *mapGetRoomInfo(s32 room);
 void mapRequestRoom(void);
@@ -197,8 +197,25 @@ extern char *casHelpTitleTable[4];
 extern u8 casHelpPageTable[16];
 extern f32 mapInitViewValueB[3];
 extern u8 mapBgFileTable[280];
-extern s32 mapBgmKeepTable[2];
-extern u8 mapRequestExitTable[192];
+typedef struct mapBgmKeepEntry_tag {
+    s32 bgId;
+    s32 exitNo;
+} mapBgmKeepEntry_t;
+
+typedef struct mapBgmKeepStep_tag {
+    s32 exitNo;
+    s32 nextBg;
+} mapBgmKeepStep_t;
+
+extern union {
+    mapBgmKeepEntry_t entries[25];
+    struct {
+        s32 firstBg;
+        mapBgmKeepStep_t step[24];  /* current exit and following background ID */
+        s32 sentinelExit;
+    } scan;
+} mapBgmKeepTable;
+extern mapBgmKeepEntry_t mapRequestExitTable[24];  /* mapBgmKeepTable.entries + 1 */
 extern u8 mapBgSizeTable[280];
 extern s32 casSlotMainLoopFlagE;
 extern u16 casSlotRollSpinCountB[2];

@@ -8,9 +8,14 @@
 #include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
@@ -20,6 +25,7 @@
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -30,7 +36,6 @@
 #include "lib/sceVfpu/sceVfpu.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -2969,7 +2974,97 @@ void mapGetFileSizes(s32 *tex, s32 *model, s32 *ofs, s32 *atr, s32 *effect, s32 
 INCLUDE_ASM(mapLoadBgPack);
 INCLUDE_ASM(mapFreeBgPack);
 INCLUDE_ASM(mapCheckInArea);
+
+#ifdef NON_MATCHING
+/* Special-room dispatch and return layout, including redundant retail exit stores; 110 positional diffs (2 equivalent table relocations) */
+void mapRequestExit(u8 dir, s32 exitNo)
+{
+    const mapBgmKeepStep_t *entry;
+    s32 bg = mapBgmKeepTable.scan.firstBg;
+    s32 room;
+    s16 dest;
+
+    if (bg != -1) {
+        s32 currentBg = mapBgId;
+        entry = mapBgmKeepTable.scan.step;
+        do {
+            if (currentBg == bg && exitNo == entry->exitNo) {
+                sndPlayEventSe(0);
+                goto checkRoom;
+            }
+            bg = entry++->nextBg;
+        } while (bg != -1);
+    }
+    sndPlayEventSe(1);
+checkRoom:
+    room = mapRoomId;
+    if (room == 0x30 && exitNo == 2) {
+        fldSetReturnLocation(0x32, 0);
+        mapRequestExitSet();
+        cmbSetExitReturn(0);
+        goto done;
+    }
+    if (room == 0x31) {
+        goto secondExit;
+    }
+    if (room == 0x9C) {
+        goto room9C;
+    }
+    if (room == 0x9D) {
+        dest = 0x9D;
+        goto firstExit;
+    }
+    if (room == 0xEC) {
+        if ((u32)exitNo - 1 >= 2) {
+            goto normalExit;
+        }
+        dest = 0xEE;
+zeroExit:
+        fldSetReturnLocation(dest, 0);
+        mapRequestExitSet();
+        cmbSetExitReturn(0);
+        goto done;
+    }
+    if (room == 0xED) {
+        dest = 0xED;
+        goto firstExit;
+    }
+    if (room == 0x18C) {
+        if ((u32)exitNo - 1 >= 2) {
+            goto normalExit;
+        }
+        dest = 0x18E;
+        goto zeroExit;
+    }
+    if (room == 0x18D) {
+        dest = 0x18D;
+firstExit:
+        fldSetReturnLocation(dest, 1);
+        mapRequestExitSet();
+        cmbSetExitReturn(1);
+        goto done;
+    }
+    goto normalExit;
+room9C:
+    if ((u32)exitNo - 1 < 2) {
+        dest = 0x9E;
+        goto zeroExit;
+    }
+normalExit:
+    sysRequestField(mapRoomTable[room * 15 + 1] >> 8, 0, -1, (s16)room, dir & 7);
+    mapExitNo = exitNo;
+    return;
+secondExit:
+    fldSetReturnLocation(0x31, 2);
+    mapRequestExitSet();
+    cmbSetExitReturn(2);
+done:
+    mapExitNo = exitNo;
+}
+#else
 INCLUDE_ASM(mapRequestExit);
+#endif
+
 INCLUDE_ASM(mapGetRoomLink);
 
 u16 *mapGetRoomInfo(s32 room)

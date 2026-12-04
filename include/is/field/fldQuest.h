@@ -26,7 +26,7 @@ void fldSetupQuestPackBuild(void);
 void fldLoadQuest(s32);
 void fldSetupQuestPack(void);
 void sysReturnToField(void);
-s16 *fldSetReturnLocation(s16 id, s16 arg);
+void fldSetReturnLocation(s16 id, s16 arg);
 s16 *fldStartQuest(s32 a1);
 s32 fldInitQuest(void);
 void fldReloadQuest(s32 a1, s32 a2);

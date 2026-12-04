@@ -1409,7 +1409,7 @@ void sysRequestClear(void)
 INCLUDE_ASM(sysRequestField);
 INCLUDE_ASM(sysRequestMode3);
 
-void mapRequestExitSet(s32 a1, s32 a2)
+void mapRequestExitSet(void)
 {
     sysRequestKind.kind = 17;
 }
