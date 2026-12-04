@@ -95,6 +95,11 @@ extern s32 efcExplosiveGetawayParticleTable[6];
 extern s32 efcSummonGuardsHitTable[6];
 extern s32 efcWhateverDrillHitTable[6];
 extern s32 efcExplosiveGetawayFrames[7];
+typedef union {
+    SVECTOR vector;
+    u32 words[2];
+} efcExplosiveGetawayOffset_t;
+extern const efcExplosiveGetawayOffset_t lit_InitExplosiveGetawayUpdateCa_08c0f9d8;
 extern s32 efcSummonGuardsFrames[6];
 extern s32 efcSkillWhateverDrillTable[3];
 extern u8 efcSkillChillDrillTable[20];

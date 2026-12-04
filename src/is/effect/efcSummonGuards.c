@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -7,6 +8,7 @@
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
+#include "effect/efcBufu.h"
 #include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
@@ -119,7 +121,88 @@ INCLUDE_ASM(efcExplosiveGetawayUpdateMove);
 INCLUDE_ASM(efcExplosiveGetawayInitHit);
 INCLUDE_ASM(efcExplosiveGetawayUpdateHit);
 INCLUDE_ASM(efcExplosiveGetawayInitCamera);
+
+#ifdef NON_MATCHING
+/* Camera-coordinate load scheduling and register allocation (19 aligned words differ) */
+s32 efcExplosiveGetawayUpdateCamera(void *elem)
+{
+    const s32 *frames = efcExplosiveGetawayFrames;
+    utlPoolElem_t *camera = elem;
+    struct {
+        efcExplosiveGetawayOffset_t offset;
+        u32 position[4];
+        union {
+            MATRIX matrix;
+            struct { s32 basis[5], translation[3]; } words;
+        } transform;
+    } local;
+    MATRIX *matrix = &local.transform.matrix;
+    u32 *position = local.position;
+    u32 frame = (u16)camera->frame;
+    s32 result = -1;
+    frmUnit_t *unit;
+
+    if (frames[6] < (s16)frame)
+        return result;
+    if ((s16)frame == frames[0]) {
+        {
+            s32 x, y, z;
+            unit = &frmUnitWork->unit[(u8)efcExplosiveGetawaySys->rec[0][0].unit];
+            z = unit->homePosition.vz;
+            x = unit->homePosition.vx;
+            y = unit->homePosition.vy;
+            position[2] = z;
+            position[0] = x;
+            position[1] = y;
+        }
+        btlCameraMoveTo(position, 512);
+        frame = (u16)camera->frame;
+    }
+    result = 0;
+    if (((s32)(frame << 16) >> 16) == frames[3]) {
+        efcSys_t *sys = efcExplosiveGetawaySys;
+        u8 unitIndex = sys->rec[2][0].unit;
+        efcExplosiveGetawayPools_t *pool = efcExplosiveGetawayPool;
+        frmUnitWork_t *units = frmUnitWork;
+        local.offset.words[1] = lit_InitExplosiveGetawayUpdateCa_08c0f9d8.words[1];
+        local.transform.words.basis[0] = 4096;
+        local.transform.words.basis[1] = 0;
+        local.transform.words.basis[2] = 4096;
+        local.transform.words.basis[3] = 0;
+        local.transform.words.translation[0] = 0;
+        local.transform.words.translation[1] = 0;
+        local.transform.words.translation[2] = 0;
+        local.transform.words.basis[4] = 4096;
+        local.offset.words[0] = lit_InitExplosiveGetawayUpdateCa_08c0f9d8.words[0];
+        {
+            s32 angle = pool->drawFlags << 10;
+            unit = &units->unit[unitIndex];
+            SetRotMatrixY(angle, matrix);
+        }
+        PushMatrix();
+        ApplyMatrixSV(matrix, &local.offset.vector, &local.offset.vector);
+        PopMatrix();
+        {
+            s16 dy = local.offset.vector.vy;
+            s16 dz = local.offset.vector.vz;
+            s32 z = unit->homePosition.vz;
+            s32 x = unit->homePosition.vx;
+            s16 dx = local.offset.vector.vx;
+            s32 y = unit->homePosition.vy;
+            s32 targetZ = z + dz;
+            s32 targetX = x + dx;
+            s32 targetY = y + dy;
+            position[0] = targetX;
+            position[1] = targetY;
+            position[2] = targetZ;
+        }
+        btlCameraMoveTo(position, 256);
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(efcExplosiveGetawayUpdateCamera);
+#endif
 
 s32 efcSkillExplosiveGetaway(efcSys_t *sys)
 {
