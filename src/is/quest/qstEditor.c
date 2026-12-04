@@ -6,6 +6,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -14,14 +15,15 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldMain.h"
@@ -45,6 +47,27 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline void qstNpcPlacePosHelp(void)
+{
+    s32 oldLabel = qstHelpBarLabel;
+    s32 textId = 0x29;
+    s32 label = 0x1B;
+
+    qstHelpTextId = textId;
+    qstHelpBarLabelPrev = oldLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+}
+static inline s32 qstNpcPlaceSelectedNoPicture(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    s32 index = work->cur_rec;
+    s32 npcIndex = qstNpcTop + qstNpcCursor;
+    qstPhaseBackup_t *phase = &work->rec[index];
+    return qstCheckNoPicture(phase->npc[npcIndex].picture);
+}
 
 static inline void qstSceneBattleSelect(void)
 {
@@ -1464,7 +1487,66 @@ INCLUDE_ASM(qstNpcPlaceDraw);
 INCLUDE_ASM(qstNpcPlaceSelectInit);
 INCLUDE_ASM(qstNpcPlaceNewInit);
 INCLUDE_ASM(qstNpcPlaceNewUpdate);
+
+#ifdef NON_MATCHING
+/* 117 positional words differ (133 vs 135 words): help-state store timing, phase lookup register allocation and folded base displacements, and cold-arm branch scheduling */
+void qstNpcPlacePosInit(void)
+{
+    qstDeletePhaseWork_t *work;
+    qstPhaseBackup_t *phase;
+    s32 room;
+    s32 packed;
+
+    menuDialogSetMessageOnly();
+    if (qstNpcPlaceMode != 0) {
+        goto pickMap;
+    }
+    menuStripStart(0);
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    qstNpcPlacePosHelp();
+    menuSetBgOn(0);
+    work = work1411E8Ptr;
+    phase = &work->rec[work->cur_rec];
+    room = phase->buf[0].roomId;
+    if (!(room & 0x8000)) {
+        goto loadRoom;
+    }
+    packed = phase->buf[0].dir;
+    fldEnterMap(((u32)packed >> 8) & 127, packed & 255,
+                phase->buf[0].x, phase->buf[0].z, phase->buf[1].dir, 1);
+    if (__builtin_expect(qstNpcPlaceSelectedNoPicture() != 0, 0)) {
+        goto noPicture;
+    }
+finish:
+    fldSetEditPosMode(2);
+    fldStartAutoMapDraw(1);
+    drawFadeInBlack(16);
+    drawFadeWait();
+    return;
+pickMap:
+    qstSetMapPickMode(0x13);
+    qstNpcPlacePosHelp();
+    drawFadeInBlack(16);
+    drawFadeWait();
+    return;
+loadRoom:
+    packed = phase->buf[0].dir;
+    fldEnterMap(((u32)packed >> 8) & 127, packed & 255,
+                (s32)-(u32)room, 0, phase->buf[1].dir, 1);
+    work = work1411E8Ptr;
+    phase = &work->rec[work->cur_rec];
+    if (qstCheckNoPicture(phase->npc[qstNpcTop + qstNpcCursor].picture) != 1) {
+        goto finish;
+    }
+noPicture:
+    fldSetNpcPlaceMode(1);
+    goto finish;
+}
+#else
 INCLUDE_ASM(qstNpcPlacePosInit);
+#endif
+
 INCLUDE_ASM(qstNpcPlaceCopyUpdate);
 INCLUDE_ASM(qstNpcPlacePosUpdate);
 INCLUDE_ASM(qstNpcPlacePickAtCursor);
