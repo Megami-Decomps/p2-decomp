@@ -796,16 +796,16 @@ s32 menuMesBandCheckActive(void)
 }
 
 #ifdef NON_MATCHING
-/* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
+/* 2 aligned diffs: callback and work address setup order */
 void menuMesBandOpen(void)
 {
-    if (!sysCallbackCheck((s32)menuMesBandUpdate)) {
+    if (!sysCallbackCheck(menuMesBandUpdate)) {
         menuMesBandWork[0] = 1;
         menuMesBandWork[2] = 272;
-        menuMesBandWork[3] = 0;
         menuMesBandWork[4] = 0;
         menuMesBandWork[1] = 0;
-        sysCallbackAdd((void (*)())menuMesBandUpdate, 0);
+        menuMesBandWork[3] = 0;
+        sysCallbackAdd(menuMesBandUpdate, 0);
     }
 }
 #else
