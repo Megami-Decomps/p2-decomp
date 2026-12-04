@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -144,7 +145,82 @@ s32 efcHachimanUpdateModel(efcHachimanModel_t *a1)
 INCLUDE_ASM(efcHachimanInitCaster);
 INCLUDE_ASM(efcHachimanUpdateCaster);
 INCLUDE_ASM(efcHachimanInitShard);
+
+#ifdef NON_MATCHING
+/* 21 aligned diffs: frame-width split and call scheduling */
+s32 efcHachimanUpdateShard(efcHachimanShard_t *shard)
+{
+    s32 color;
+    union {
+        SVECTOR vector;
+        efcCalcDirAnglesWork_t angles;
+    } offset;
+    union {
+        MATRIX matrix;
+        struct {
+            u32 basis[5];
+            s32 translation[3];
+        } words;
+    } transform;
+    SVECTOR *vector = &offset.vector;
+    MATRIX *matrix = &transform.matrix;
+    s16 spriteIndex = shard->objIndex;
+    s32 frame = shard->hdr.frame;
+    sprObj_t *sprites = fldCharaSprPool->obj;
+    sprObj_t *sprite = sprites + spriteIndex;
+    u8 state;
+    s16 height;
+    s32 frameAngle;
+    s32 heightAngle;
+    s32 rise;
+    s32 elevation;
+    s32 speed;
+    u16 x;
+
+    if (frame >= 9 || (state = sprite->sprObjCreateState) == 0 || state == 3) {
+        sprObjFree(spriteIndex);
+        efcInitWorkPoolNopProc((s16)shard->index);
+        return -1;
+    }
+    if (frame < 8) {
+        sprite->fade += 512;
+        frame = shard->hdr.frame;
+    }
+
+    x = shard->offsetX;
+    height = shard->offsetY;
+    heightAngle = ((frame * 1536) >> 3) + 2560;
+    vector->vx = x;
+    rise = height * (rsin(heightAngle) + 4096);
+    frameAngle = shard->hdr.frame * 512;
+    speed = (s16)shard->offsetZ;
+    elevation = (u32)speed * (u32)frameAngle;
+    vector->vz = elevation >> 12;
+    vector->vy = (rise >> 12) - 64;
+
+    transform.words.basis[0] = 4096;
+    transform.words.basis[1] = 0;
+    transform.words.basis[2] = 4096;
+    transform.words.basis[3] = 0;
+    transform.words.basis[4] = 4096;
+    transform.words.translation[0] = 0;
+    transform.words.translation[1] = 0;
+    transform.words.translation[2] = 0;
+    gteLoadRotMatrixZYX(shard->angles, matrix);
+    PushMatrix();
+    ApplyMatrixSV(matrix, vector, vector);
+    PopMatrix();
+
+    efcHachimanSys->checkRunningNopC(sprite, &efcHachimanSys->recEnd[2].efcRec44P4, vector);
+    color = lit_InitHachimanUpdateShard_08c0fe1c;
+    efcInitWorkPoolNopSet((s16)shard->index, sprite->fade);
+    efcCalcDirAngles((s16)shard->index, &offset.angles, NULL, &color);
+    return 0;
+}
+#else
 INCLUDE_ASM(efcHachimanUpdateShard);
+#endif
+
 INCLUDE_ASM(efcSkillHachiman);
 INCLUDE_ASM(efcHachimanInitHitShard);
 INCLUDE_ASM(efcHachimanUpdateHitShard);

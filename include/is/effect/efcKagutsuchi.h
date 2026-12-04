@@ -22,7 +22,7 @@ s32 efcHachimanUpdateModel(efcHachimanModel_t *a1);
 s32 efcHachimanInitCaster(efcHachimanCaster_t *a1);
 s32 efcHachimanUpdateCaster(efcHachimanCaster_t *a1);
 s32 efcHachimanInitShard(efcHachimanShard_t *a1);
-s32 efcHachimanUpdateShard(u16 *a1);
+s32 efcHachimanUpdateShard(efcHachimanShard_t *a1);
 s32 efcSkillHachiman(efcSys_t *);
 s32 efcHachimanInitHitShard(efcHachimanHitShard_t *a1);
 s32 efcHachimanUpdateHitShard(efcObj_t *);
@@ -77,5 +77,6 @@ extern s16 efcSkillMegaBlazeTable[4];
 extern s32 efcKagutsuchiFlag;
 extern u8 efcKagutsuchiWork[8];
 extern const s32 lit_InitKagutsuchiUpdateShard_08c0fdd8;
+extern const s32 lit_InitHachimanUpdateShard_08c0fe1c;
 
 #endif

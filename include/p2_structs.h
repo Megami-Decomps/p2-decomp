@@ -11549,9 +11549,14 @@ typedef struct efcHachimanShard_tag {
     u16 offsetY;  /* 2 */
     u16 offsetZ;  /* 2 */
     u8 pad_1a[0x2];
-    u16 rotX;  /* 2 */
-    u16 rotY;  /* 2 */
-    u16 rotZ;  /* 2 */
+    union {
+        struct {
+            u16 rotX;  /* 2 */
+            u16 rotY;  /* 2 */
+            u16 rotZ;  /* 2 */
+        };
+        s16 angles[3];
+    };
     u8 pad_22[0x2];
 } efcHachimanShard_t;  /* 0x24 */
 
