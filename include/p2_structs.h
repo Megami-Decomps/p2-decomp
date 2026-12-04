@@ -22900,7 +22900,10 @@ typedef struct unkWork89AF5E0P60_tag {
 
 typedef struct evtTkEffectLoadFileWork_tag {
     u8 pad_0[0x4];
-    s32 state;  /* 8 */
+    union {
+        s32 state;
+        void *data;
+    };
 } evtTkEffectLoadFileWork_t;  /* 0x8 */
 
 typedef struct efcField04Sprite_tag {

@@ -1,16 +1,24 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bngBingo.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcField01.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtModelList.h"
 #include "event/evtTkEffect.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
-#include "quest/qstTopMenu.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -103,8 +111,8 @@ INCLUDE_ASM(evtDrawTkEffects);
 
 INCLUDE_ASM(evtTkEffectFind);
 
-#ifdef NON_MATCHING
-/* 106 of 108 words differ: retest */
+INCLUDE_DATA(evtTkEffectFileOffsetTable);
+
 s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_t *a2)
 {
     evtTkEffectPool_t *pool;
@@ -112,30 +120,35 @@ s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_
     void *tex;
     char *gim;
     size_t size[4];
+    s32 index = (s16)a1->state - 1;
 
     pool = evtTkEffectPool;
-    switch (a1->state) {
-    case 1:
-        a2->state = (s32)pool->valueI;
-        memcpy(pool->valueI, fileBnpGetEntry(0), fileBnpGetEntrySize(0));
+    switch (index) {
+    case 0: {
+        void *dst = pool->valueI;
+        a2->data = dst;
+        memcpy(dst, fileBnpGetEntry(0), fileBnpGetEntrySize(0));
         fileBnpFreeEntry(0);
         break;
-    case 2:
-        a2->state = (s32)pool->valueH;
-        memcpy(pool->valueH, fileBnpGetEntry(1), fileBnpGetEntrySize(1));
+    }
+    case 1: {
+        void *dst = pool->valueH;
+        a2->data = dst;
+        memcpy(dst, fileBnpGetEntry(1), fileBnpGetEntrySize(1));
         fileBnpFreeEntry(1);
         break;
-    case 3:
+    }
+    case 2:
         fileBnpFreeEntry(2);
         break;
-    case 4:
+    case 3:
         fileBnpFreeEntry(3);
         break;
-    case 5:
-        a2->state = (pool->valueE << 16) | (u16)pool->valueD;
+    case 4:
+        a2->state = ((u32)pool->valueE << 16) | (u16)pool->valueD;
         break;
-    case 6:
-        a2->state = (pool->valueG << 16) | pool->valueF;
+    case 5:
+        a2->state = ((u32)pool->valueG << 16) | pool->valueF;
         tex = fileBnpGetEntry(4);
         clut = fileBnpGetEntry(5);
         gim = sysCreateGimAlloc(tex, 0x100, 0x100, clut, 256, 1, size);
@@ -149,9 +162,56 @@ s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_
     }
     return 0;
 }
-#else
-INCLUDE_ASM(evtTkEffectLoadFile);
-#endif
+
+INCLUDE_DATA(evtTkEffectBnpTable);
+INCLUDE_DATA(evtTkEffectBnpTable_47);
+INCLUDE_DATA(evtTkEffectBnpTable_46);
+INCLUDE_DATA(evtTkEffectBnpTable_45);
+INCLUDE_DATA(evtTkEffectBnpTable_44);
+INCLUDE_DATA(evtTkEffectBnpTable_43);
+INCLUDE_DATA(evtTkEffectBnpTable_42);
+INCLUDE_DATA(evtTkEffectBnpTable_41);
+INCLUDE_DATA(evtTkEffectBnpTable_40);
+INCLUDE_DATA(evtTkEffectBnpTable_39);
+INCLUDE_DATA(evtTkEffectBnpTable_38);
+INCLUDE_DATA(evtTkEffectBnpTable_37);
+INCLUDE_DATA(evtTkEffectBnpTable_36);
+INCLUDE_DATA(evtTkEffectBnpTable_35);
+INCLUDE_DATA(evtTkEffectBnpTable_34);
+INCLUDE_DATA(evtTkEffectBnpTable_33);
+INCLUDE_DATA(evtTkEffectBnpTable_32);
+INCLUDE_DATA(evtTkEffectBnpTable_31);
+INCLUDE_DATA(evtTkEffectBnpTable_30);
+INCLUDE_DATA(evtTkEffectBnpTable_29);
+INCLUDE_DATA(evtTkEffectBnpTable_28);
+INCLUDE_DATA(evtTkEffectBnpTable_27);
+INCLUDE_DATA(evtTkEffectBnpTable_26);
+INCLUDE_DATA(evtTkEffectBnpTable_25);
+INCLUDE_DATA(evtTkEffectBnpTable_24);
+INCLUDE_DATA(evtTkEffectBnpTable_23);
+INCLUDE_DATA(evtTkEffectBnpTable_22);
+INCLUDE_DATA(evtTkEffectBnpTable_21);
+INCLUDE_DATA(evtTkEffectBnpTable_20);
+INCLUDE_DATA(evtTkEffectBnpTable_19);
+INCLUDE_DATA(evtTkEffectBnpTable_18);
+INCLUDE_DATA(evtTkEffectBnpTable_17);
+INCLUDE_DATA(evtTkEffectBnpTable_16);
+INCLUDE_DATA(evtTkEffectBnpTable_15);
+INCLUDE_DATA(evtTkEffectBnpTable_14);
+INCLUDE_DATA(evtTkEffectBnpTable_13);
+INCLUDE_DATA(evtTkEffectBnpTable_12);
+INCLUDE_DATA(evtTkEffectBnpTable_11);
+INCLUDE_DATA(evtTkEffectBnpTable_10);
+INCLUDE_DATA(evtTkEffectBnpTable_9);
+INCLUDE_DATA(evtTkEffectBnpTable_8);
+INCLUDE_DATA(evtTkEffectBnpTable_7);
+INCLUDE_DATA(evtTkEffectBnpTable_6);
+INCLUDE_DATA(evtTkEffectBnpTable_5);
+INCLUDE_DATA(evtTkEffectBnpTable_4);
+INCLUDE_DATA(evtTkEffectBnpTable_3);
+INCLUDE_DATA(evtTkEffectBnpTable_2);
+INCLUDE_DATA(evtTkEffectBnpTable_1);
+INCLUDE_DATA(evtTkEffectBnpTable_0);
 
 INCLUDE_ASM(evtTkEffectStartLoad);
 
@@ -207,6 +267,10 @@ evtTkEffectNode_t *evtTkEffectStart(s32 id, s16 x, s16 y, s16 z, s32 state, u8 *
 }
 
 INCLUDE_ASM(evtTkEffectStop);
+
+INCLUDE_DATA(evtTkEffectLoadFlagB);
+INCLUDE_DATA(evtTkEffectPoolArg);
+INCLUDE_DATA(evtTkEffectPool);
 
 void evtTkEffectLoad(s32 index, u8 *a2)
 {

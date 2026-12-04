@@ -141,6 +141,8 @@ the shape, and a function that shows it.
 | sll, addu | Offset table: `(T *)((char *)tbl + tbl[i])`; adding to a `T *` other than char scales the offset (extra sll). | btlGetBossMes |
 | lw off(reg) | `tbl[id + k]`: the constant index folds into the load offset (k = offset / 4, negative allowed). | btlGetMenuMes |
 | lui, addiu %lo(lit_Jtbl*) | A switch jump table is C-generated .rodata: only a `data` unit (config/is/unit_options.txt) can match it. | |
+| `lh` / `addiu -1` before a six-entry jump table | Snapshot the signed state minus one and switch on the zero-based index. Switching on the unadjusted state let GCC include a default slot for state zero, growing the table and removing the decrement. | evtTkEffectLoadFile |
+| pointer store in a call delay slot | Snapshot a pool pointer before publishing it through another pointer member, and copy into the snapshot. With both members correctly typed as pointers, re-reading the pool after publishing made GCC reload it instead of retaining the value across the copy calls. | evtTkEffectLoadFile |
 | li v0, sb v0 | Hex-Rays `*p = N; return N;` with nothing else in v0: the function is void and v0 is scratch (`return N` adds a second li). A callee declared with a return value moves the scratch to v1; declare it void. | fldCmd_RequestBattle |
 | epilogue order, extra lui v0 | A callee whose result the caller ignores and whose asm shows no return: declare callee and caller void; an s32 callee makes gcc move the store after the frame restore. | mmpModeFuncTableDrawId9 |
 | bnez, break 7 | Do not call a break: writing `x / v` emits the divide by zero check itself. | fldCmd_CENTER_t1 |
