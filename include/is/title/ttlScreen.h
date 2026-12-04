@@ -165,8 +165,18 @@ typedef struct {
 /* The last point has the label sysModeTitleBuf in the data split. */
 extern const ttlInstallPath_t sysModeTitleInitB;
 
-extern s32 ttlExtraTextTable[4];
-extern s32 ttlQuestNetHelpTable[5];
+typedef union ttlExtraTextTable_tag {
+    char *items[4];
+    struct { u32 words[4]; } encoded;
+} ttlExtraTextTable_t;
+
+typedef union ttlQuestNetHelpTable_tag {
+    char *items[5];
+    struct { u32 words[5]; } encoded;
+} ttlQuestNetHelpTable_t;
+
+extern const ttlExtraTextTable_t ttlExtraTextTable;
+extern const ttlQuestNetHelpTable_t ttlQuestNetHelpTable;
 extern char *ttlQuestRoomNames[8];
 extern f32 D_08C1198C;
 extern s32 D_08C24E04[22];

@@ -1683,7 +1683,49 @@ INCLUDE_DATA(ttlQuestNetHelp_CreateEdit);
 INCLUDE_DATA(ttlExtraTextTable);
 INCLUDE_DATA(ttlQuestNetHelpTable);
 
-INCLUDE_ASM(ttlDrawExtraWin);
+void ttlDrawExtraWin(menuWin_t *win)
+{
+    struct {
+        ttlExtraTextTable_t text;
+        ttlQuestNetHelpTable_t help;
+    } labels;
+    char *help;
+    s32 cursor, count;
+
+    if (!win->shown)
+        return;
+
+    cursor = win->cursor;
+    labels.help.encoded = ttlQuestNetHelpTable.encoded;
+    help = labels.help.items[cursor];
+    if (!sysCheckMusicFlag() && win->cursor == 0)
+        help = labels.help.items[4];
+    menuDrawHelpBarPlain(ttlExtraHelpLabel, 0, 0, help);
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+    count = win->state;
+    labels.text.encoded = ttlExtraTextTable.encoded;
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            s32 disabled = win->itemDisabled[i];
+            s32 unfocused = i ^ win->cursor;
+            s32 style = (unfocused == 0) ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+
+            if (disabled)
+                style = (unfocused == 0) ? -1 : 0;
+            if (disabled == 1) {
+                ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, ttlExtraMesUnknown, 2, 0, win->itemAlphaList[i] >> 16);
+            } else {
+                ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, labels.text.items[i], 2, 0, win->itemAlphaList[i] >> 16);
+            }
+        } while (++i < win->state);
+    }
+    menuStripDraw();
+}
+
 INCLUDE_ASM(ttlUpdateStoreCheck);
 INCLUDE_DATA(ttlMesQuestToolTerms);
 
