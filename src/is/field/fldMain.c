@@ -1736,7 +1736,7 @@ void fldDraw(void)
     }
 drawWarp:
     if (fldLoadMapValueF[0])
-        fldDngEfctDraw((s32)&fldWarpFadeParams[fldWarpFadeIndex]);
+        fldDngEfctDraw(&fldWarpFadeParams[fldWarpFadeIndex]);
     if (cmbRunMemberScriptFlagB[0])
         return;
     if (!fldLoadMapValueE || !cmbPlayerBusy[0])

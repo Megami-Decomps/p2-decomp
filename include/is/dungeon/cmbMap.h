@@ -11,7 +11,7 @@ s32 fldPlayEncounterTransitionArg0Arg0(void);
 s32 fldPlayEncounterTransitionArg1Arg0(void);
 void fldDrawEncounterTransition(s32, s32, s32, s32, s32);
 s32 evtAtexUpdateGet(s32 flags, s32 flags2);
-void fldDngEfctDraw(s32 a1);
+void fldDngEfctDraw(fldPrimList_t *params);
 void fldTexAnimStep(void);
 void fldInitProjectionSteps(void);
 s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0);

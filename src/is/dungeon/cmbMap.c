@@ -4,20 +4,27 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comSelect.h"
-#include "debug/dbgModelMenu.h"
+#include "contact/emtEmotion.h"
 #include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcKamikaze.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "effect/efcUnderDrill.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
@@ -32,11 +39,9 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
@@ -235,7 +240,72 @@ INCLUDE_ASM(fldPlayEncounterTransitionArg0Arg0);
 INCLUDE_ASM(fldPlayEncounterTransitionArg1Arg0);
 INCLUDE_ASM(fldDrawEncounterTransition);
 INCLUDE_ASM(evtAtexUpdateGet);
-INCLUDE_ASM(fldDngEfctDraw);
+
+void fldDngEfctDraw(fldPrimList_t *params)
+{
+    GuVertexCV16 quad[4];
+    const fldSpotlightNode_t *node;
+    const void *end;
+    const fldDngEfctPoly_t *rec;
+    s32 i;
+    s32 opacity;
+    u8 alpha;
+    u32 tint;
+
+    opacity = (fldDngEfctLevel * 255) / 128;
+    alpha = opacity < 256 ? (u8)opacity : 255;
+    tint = (u32)alpha << 24;
+
+    node = (const fldSpotlightNode_t *)&fldDngEfctPolys[0].x0;
+    /* The biased cursor ends at the address of the following warp entry. */
+    end = &cmbWarpEntry;
+    do {
+        quad[0].x = node->x0;
+        quad[0].y = node->y0;
+        quad[1].x = node->x1;
+        quad[1].y = node->y1;
+        quad[2].x = node->x2;
+        quad[2].y = node->y2;
+        quad[3].x = node->x3;
+        quad[3].y = node->y3;
+        quad[0].color = 0;
+        quad[1].color = tint;
+        quad[2].color = tint;
+        quad[3].color = tint;
+        quad[3].z = 0;
+        quad[2].z = 0;
+        quad[1].z = 0;
+        quad[0].z = 0;
+        drawCmdCreatePolyG4(0x93, quad);
+    } while (++node != end);
+
+    rec = fldDngEfctDrawBuf;
+    for (i = 0; i != 16; i++, rec++) {
+        if (rec->id != -1) {
+            quad[0].color = tint;
+            quad[1].color = 0xFF000000;
+            quad[0].x = rec->x0;
+            quad[0].y = rec->y0;
+            quad[2].color = tint;
+            quad[3].color = 0xFF000000;
+            if (i == 6)
+                quad[0].y = -13;
+            quad[1].x = rec->x1;
+            quad[1].y = rec->y1;
+            quad[2].x = rec->x2;
+            quad[2].y = rec->y2;
+            if (i == 1)
+                quad[2].y = -13;
+            quad[3].x = rec->x3;
+            quad[3].y = rec->y3;
+            quad[3].z = 0;
+            quad[2].z = 0;
+            quad[1].z = 0;
+            quad[0].z = 0;
+            drawCmdCreatePolyG4(0x93, quad);
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* 130 of 135 words differ: retest */
