@@ -36,6 +36,14 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline fldDrawObjsWorkC_t *fldCmdUnsharedAnimSlot(fldDrawObjsWorkC_t *slot, fldDrawObjsWork_t *obj)
+{
+    if (obj->animSlot == slot) {
+        return NULL;
+    }
+    return slot;
+}
+
 INCLUDE_ASM(fldDrawObjsProc);
 INCLUDE_ASM(fldDrawObjsSet);
 
@@ -897,7 +905,7 @@ INCLUDE_ASM(fldObjInitSprites);
 INCLUDE_ASM(fldObjSetAllDir);
 
 #ifdef NON_MATCHING
-/* 30 of 99 words differ: nonmatch 30: scheduling of the slot loads around the list-walk entry (retail lw charaList before sb bank store, lw a3 in the delay slot of the empty-list branch); locals declared clut,tex,bank,anim fixed the registers, Hex-Rays while/else shape kept */
+/* 8 aligned diffs: bank/list load scheduling and CLUT slot loop tail */
 void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
 {
     fldWork_t *work;
@@ -919,8 +927,8 @@ void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
         if (obj == a1) {
             obj = a1->next;
         } else {
-            if (animSlot && animSlot == obj->animSlot) {
-                animSlot = NULL;
+            if (animSlot) {
+                animSlot = fldCmdUnsharedAnimSlot(animSlot, obj);
             }
             if (bankSlot && obj->bankSlot == bankSlot) {
                 bankSlot = NULL;
@@ -929,10 +937,11 @@ void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
                 texSlot = NULL;
             }
             if (clutSlot) {
-                if (obj->clutSlot == clutSlot) {
+                fldVram8_t *other = obj->clutSlot;
+                obj = obj->next;
+                if (other == clutSlot) {
                     clutSlot = NULL;
                 }
-                obj = obj->next;
             } else {
                 obj = obj->next;
             }
