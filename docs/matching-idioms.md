@@ -512,3 +512,5 @@ the shape, and a function that shows it.
 | Negated narrow angle in a parity branch | Select the positive or negative word angle before narrowing the selected arm to a halfword. Compared with narrowing first and then conditionally negating, this moved the next frame load after the first multiply and recovered one axis register. | efcKagutsuchiUpdateShard |
 
 | Four coordinate loads interleaved with scene-call setup | Snapshot the scale words individually before assigning the camera vector. Direct member-to-member copies paired each load with its store; a constant-size memcpy used a different address setup. Chaining each halfword clamp also recovered the two retail store orders. | cmbDrawMapUpdate |
+
+| XYZ stores after a reflected zoom calculation | Negate the zoom word before adding the fixed-point origin as a separate step. Snapshot the scaled float once and assign X, Y, and Z from that local; reading back the first assigned member rotated the final stores around the field-of-view call. | cmbUpdateZoom |

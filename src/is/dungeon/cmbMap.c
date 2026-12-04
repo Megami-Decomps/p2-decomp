@@ -1357,27 +1357,23 @@ void cmbClearZoom(void)
     cmbZoomStatus = 0;
 }
 
-INCLUDE_DATA(lit_F0p00024414062_08c12bac);
-INCLUDE_DATA(lit_F3p1415927_08c12bb0);
-INCLUDE_DATA(lit_F180_08c12bb4);
-INCLUDE_DATA(lit_F1p7647059_08c12bb8);
-INCLUDE_DATA(lit_F1_08c12bbc);
-INCLUDE_DATA(lit_F1000000_08c12bc0);
-
-#ifdef NON_MATCHING
-/* 20 of 67 words differ: 6 float literal relocs (lit_F* vs .rodata.cst4) and 4096 - cmbZoom gives li/subu, retail negu/addiu (tried -cmbZoom + 4096) */
 void cmbUpdateZoom(void)
 {
     ScePspFVector3 scale;
+    s32 zoom;
+    f32 amount;
 
     if (cmbZoomStatus == NULL)
         return;
     sceGumMatrixMode(GU_PROJECTION);
     sceGumPushMatrix();
     sceGumLoadIdentity();
-    scale.z = (f32)(-cmbZoom + 4096) * 0.00024414062f;
-    scale.x = scale.z;
-    scale.y = scale.z;
+    zoom = -(u32)cmbZoom;
+    zoom += 4096;
+    amount = (f32)zoom * 0.00024414062f;
+    scale.x = amount;
+    scale.y = amount;
+    scale.z = amount;
     sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
     sceGumScale(&scale);
     sceGumStoreMatrix(&sysGuProjMatrix);
@@ -1389,9 +1385,6 @@ void cmbUpdateZoom(void)
         cmbZoomStatus = NULL;
     }
 }
-#else
-INCLUDE_ASM(cmbUpdateZoom);
-#endif
 
 s32 cmbGetZoom(void)
 {
