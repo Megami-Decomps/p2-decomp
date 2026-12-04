@@ -16,6 +16,7 @@
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcField01.h"
@@ -3021,7 +3022,7 @@ INCLUDE_ASM(btlActRunTurn);
 INCLUDE_ASM(btlActCheckEffectPlay);
 
 #ifdef NON_MATCHING
-/* Initial search-loop register allocation and scheduling (45 words differ; size exact) */
+/* 10 aligned diffs: retry-loop increment scheduling and cold dispatch */
 void btlActMoveNearUnit(s8 target, s8 unit, s32 dist, s32 anim, s32 flags)
 {
     struct {
@@ -3048,11 +3049,9 @@ void btlActMoveNearUnit(s8 target, s8 unit, s32 dist, s32 anim, s32 flags)
     if (__builtin_expect((flags & 4) != 0, 0)) {
         goto search;
     }
-    do {
-        s32 first = attempts == 0;
-        found = frmFindPosNearUnit(targetIndex, unitIndex, dir, dist++, work.grid, first);
+    while (frmFindPosNearUnit(targetIndex, unitIndex, dir, dist++, work.grid, attempts == 0) != success) {
         ++attempts;
-    } while (found != success);
+    }
 
 apply:
     if (flags & 1) {
