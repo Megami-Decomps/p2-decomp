@@ -87,7 +87,13 @@ typedef struct dbgTimFileEntry_tag {
     const char *sequence;
 } dbgTimFileEntry_t;
 extern const dbgTimFileEntry_t dbgTimFileTable[21];
-extern s16 sndVoiceTable[88];
+typedef struct sndVoiceEntry_tag {
+    s16 fileIndex;
+    s16 bank;
+    s16 note;
+} sndVoiceEntry_t;
+
+extern sndVoiceEntry_t sndVoiceTable[29];
 extern s32 sndEventBgmTable[369];
 extern u16 sndUnitSlotTable[12][3];
 extern s16 sndUnitBankTable[480];
@@ -121,7 +127,12 @@ extern const sndEffectParamFile_t sndEffectParam;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 sndBtlBankFileTable[8192];
 extern u8 sndUnitBankFileTable[4096];
-extern u8 sndVoiceFileTable[2048];
+typedef struct sndVoiceFileSpan_tag {
+    s32 start;
+    s32 end;
+} sndVoiceFileSpan_t;
+
+extern const sndVoiceFileSpan_t sndVoiceFileTable[256];
 extern s32 D_08BF5494[2];
 extern s32 sndCasinoFileTable[8];
 extern const char *dbgBgmArrangeNameTable[144];

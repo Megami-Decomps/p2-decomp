@@ -30,6 +30,11 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s16 sndVoiceBankSlot(s16 bank, s32 pos)
+{
+    return bank + pos * 2 - 2;
+}
+
 static inline s16 sndFindUnitVoiceIndex(s16 id)
 {
     s16 i;
@@ -991,7 +996,54 @@ void sndLoadFieldBank(s32 id)
     sndBankLoadedId[32] = id;
 }
 
+#ifdef NON_MATCHING
+/* file-table address register and cold-path delay slot (5 words differ) */
+void sndLoadVoiceBank(s16 pos, s32 kind)
+{
+    enum { filesPerPosition = 9 };
+    sndVoiceEntry_t *voice = &sndVoiceTable[kind];
+    s32 bank = voice->bank;
+    s16 slot;
+    s16 fileIndex = voice->fileIndex;
+    s32 loadedId;
+    s32 stopSlot;
+    const sndVoiceFileSpan_t *span;
+    const sndVoiceFileSpan_t *fileTable = sndVoiceFileTable;
+    s32 start, size;
+    u32 loaded;
+    void *buf;
+
+    slot = sndVoiceBankSlot(bank, pos);
+    if (sndBankBuf[slot] == NULL) {
+        loadedId = fileIndex + 1;
+    } else {
+        loadedId = fileIndex + 1;
+        if ((u32)sndBankLoadedId[slot] == (u32)loadedId) {
+            return;
+        }
+    }
+    if (slot == 0 && bank >= 256) {
+        bank -= 256;
+        stopSlot = 1;
+    } else {
+        stopSlot = slot;
+    }
+    sndFadeStopNote(stopSlot, bank);
+
+    /* Voice positions are one-based. */
+    span = fileTable + (pos * filesPerPosition + fileIndex);
+    start = span[-filesPerPosition].start;
+    size = span[-filesPerPosition].end - start;
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(0x3F0, &buf, &loaded, start, size) != 1);
+    sndBindSeBank(slot, buf);
+    sndBankLoadedId[slot] = loadedId;
+}
+#else
 INCLUDE_ASM(sndLoadVoiceBank);
+#endif
+
 INCLUDE_ASM(sndBindBank);
 INCLUDE_ASM(sndLoadBtlBank);
 
