@@ -372,39 +372,27 @@ INCLUDE_DATA(lit_F30_08c1288c);
 INCLUDE_DATA(lit_SFLOWENDPushSELECTKeyDNG_08c16728);
 
 #ifdef NON_MATCHING
-/* 279 of 282 words differ: nonmatch ~270: names now fldLocation members; first fldObjClearFlagsGet result kept in s0 (extra save s2) so everything shifts; second call uses v1 movz idiom; branch layout of first if/else unresolved */
+/* 10 real aligned diffs: reset and alpha scheduling, one redundant exit-code address load; float/string relocations */
 s32 evtMain(void)
 {
     s32 *p;
-    s32 v0;
-    s32 v1;
+    s32 *lock = &evtMenuLock;
 
     scrRunThreads();
-    if (fldObjClearFlagsGet() != 1) {
-        if (evtGetPartyMoveState()) {
-            for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeOut; p++) {
-                *p = -1;
-            }
-            evtPlaceNameStartOut();
-            menuSetPartyMoveStatusMode(3);
-            evtSelectWaitPartyMovesProc();
+    if (fldObjClearFlagsGet() == 1)
+        goto restoreParty;
+    if (evtGetPartyMoveState()) {
+        for (p = fldLocation.evtMesFadeBuf; p != &fldLocation.evtMesFadeOut; p++) {
+            *p = -1;
         }
-    } else {
-        if (!evtGetPartyMoveState()) {
-            if (evtWork->moveStatusDelay <= 0) {
-                evtWork->moveStatusDelay++;
-            } else {
-                menuSetPartyMoveStatusMode(1);
-                evtWork->moveStatusDelay = 0;
-            }
-        }
-        fldLocation.evtMesFadeOutAlpha = 0;
-        fldLocation.evtMesFadeOut = 0;
-        fldLocation.evtMesFadeOutCount = 0;
+        evtPlaceNameStartOut();
+        menuSetPartyMoveStatusMode(3);
+        evtSelectWaitPartyMovesProc();
     }
+startScripts:
     evtMainProcB(0);
-    if (!evtMenuLock) {
-        evtMenuLock = evtStartScripts();
+    if (!*lock) {
+        *lock = evtStartScripts();
     }
     evtPicUpdateLoad();
     evtSelectUpdate();
@@ -437,12 +425,7 @@ s32 evtMain(void)
         cmpExitCode = 0;
         return 0;
     }
-    v0 = fldObjClearFlagsGet();
-    v1 = evtMenuLock;
-    if (v0 == 1) {
-        v1 = 0;
-    }
-    evtMenuLock = v1;
+    *lock = fldObjClearFlagsGet() == 1 ? 0 : *lock;
     if (sysPadCheckTrigger(0x1000) && !sysPadCheckHeld(0x8000) && !sysPadCheckHeld(0x2000)
         && !sysPadCheckHeld(0x4000) && !evtMenuLock && fldObjClearFlagsGet()
         && !fldFadeCheckBusy(0) && !fldFadeCheckBusy(1)) {
@@ -453,24 +436,31 @@ s32 evtMain(void)
         cmpStart();
         for (;;) {
             menuWinUpdateAll();
-            if (!menuCheckFirstWinActive()) {
+            switch (menuCheckFirstWinActive()) {
+            case 0:
+                goto menuDone;
+            default:
+                sysWaitFrame(0);
                 break;
             }
-            sysWaitFrame(0);
         }
+menuDone:
         menuCheckFirstWinActiveProc();
-        if (cmpExitCode == 1) {
+        s32 code = cmpExitCode;
+        switch (code) {
+        case 1:
             fldLocation.sysModeRequest = -4;
             cmpExitCode = 0;
             return 0;
-        }
-        if (cmpExitCode == 2) {
+        case 2:
             fldLocation.sysModeRequest = 4;
             fldFreeStartEventProc();
             cmpExitCode = 0;
             return 0;
+        default:
+            evtMainSet();
+            break;
         }
-        evtMainSet();
     } else if (sysPadCheckTrigger(0x8000) && !sysPadCheckHeld(0x1000) && !sysPadCheckHeld(0x2000)
                && !sysPadCheckHeld(0x4000) && !evtMenuLock && fldObjClearFlagsGet()
                && !fldFadeCheckBusy(0) && !fldFadeCheckBusy(1)) {
@@ -480,6 +470,21 @@ s32 evtMain(void)
     sysWaitFrame(0);
     fldDrawObjPrimsNop();
     return 1;
+
+restoreParty:
+    if (!evtGetPartyMoveState()) {
+        s32 delay = evtWork->moveStatusDelay;
+        if (delay > 0) {
+            menuSetPartyMoveStatusMode(1);
+            evtWork->moveStatusDelay = 0;
+        } else {
+            evtWork->moveStatusDelay = delay + 1;
+        }
+    }
+    fldLocation.evtMesFadeOut = 0;
+    fldLocation.evtMesFadeOutAlpha = 0;
+    fldLocation.evtMesFadeOutCount = 0;
+    goto startScripts;
 }
 #else
 INCLUDE_ASM(evtMain);
