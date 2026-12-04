@@ -6,13 +6,17 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "event/evtModel.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
@@ -41,7 +45,6 @@
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "store/storeNet.h"
@@ -1207,8 +1210,6 @@ void sysSetPadFlag(s32 a1)
     sysPadFlag = a1;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 81 words differ: retest */
 void sysPadUpdateTrigger(void)
 {
     u8 *trigger = sysPadTrigger;
@@ -1240,9 +1241,6 @@ void sysPadUpdateTrigger(void)
         sysPadUpdateTriggerCountB[0] = 0;
     }
 }
-#else
-INCLUDE_ASM(sysPadUpdateTrigger);
-#endif
 
 #ifdef NON_MATCHING
 /* 55 of 190 words differ: retest */
