@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -35,6 +36,31 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline void saveAutoSaveFailed(u8 kind)
+{
+    saveProc_t *proc;
+    s32 failure;
+    if (kind == 6) {
+        proc = &saveUtilitySavedataWork.saveProcB;
+        saveStatus = 18;
+        saveErrorState = 0;
+        proc->setMain(proc, saveProcConfirmDeleteAutoSave);
+        return;
+    }
+    if (kind == 7) {
+        proc = &saveUtilitySavedataWork.saveProcB;
+        saveStatus = 25;
+        saveErrorState = 0;
+        proc->setMain(proc, saveProcAutoSaveError);
+        return;
+    }
+    failure = 20;
+    proc = &saveUtilitySavedataWork.saveProcB;
+    saveStatus = failure;
+    saveErrorState = 0;
+    proc->setMain(proc, saveProcAutoSaveError);
+}
 
 static inline s32 saveUtf8CharSize(u8 lead)
 {
@@ -2532,7 +2558,83 @@ waitError:
 INCLUDE_ASM(saveProcListSave);
 #endif
 
+#ifdef NON_MATCHING
+/* Parameter/procedure base addressing and callback block scheduling (31 aligned diffs) */
+s32 saveProcAutoSave(void)
+{
+    SceUtilitySavedataParam *params;
+    saveProc_t *proc;
+    s32 kind;
+    s32 failure;
+    void (*setMain)(saveProc_t *, saveProcFunc);
+
+    switch (sceUtilitySavedataGetStatus()) {
+    case 2:
+        sceUtilitySavedataUpdate(2);
+        return 0;
+    case 3:
+        sceUtilitySavedataShutdownStart();
+        return 0;
+    case 0:
+        break;
+    default:
+        return 0;
+    }
+
+    params = &saveUtilitySavedataWork.params;
+    switch (params->base.result) {
+    case (s32)0x80110384:
+        kind = 7;
+        break;
+    case (s32)0x80110383:
+        kind = 6;
+        break;
+    case (s32)0x80110381:
+        proc = &saveUtilitySavedataWork.saveProcB;
+        setMain = proc->setMain;
+        failure = 14;
+        goto report;
+    case (s32)0x80110382:
+        failure = 14;
+        proc = &saveUtilitySavedataWork.saveProcB;
+        setMain = proc->setMain;
+        goto report;
+    case (s32)0x80110385:
+        kind = 5;
+        break;
+    case 0:
+        goto waitError;
+    case 2:
+        if (params->abortStatus == 0) {
+            goto waitError;
+        }
+        /* fall through */
+    case 1:
+        kind = 2;
+        break;
+    default:
+        kind = 10;
+        break;
+    }
+    saveAutoSaveFailed(kind);
+    return 0;
+
+report:
+    saveStatus = failure;
+    saveErrorState = 0;
+    setMain(proc, saveProcAutoSaveError);
+    return 0;
+
+waitError:
+    proc = &saveUtilitySavedataWork.saveProcB;
+    saveStatus = 21;
+    proc->setMain(proc, saveProcWaitError);
+    return 0;
+}
+#else
 INCLUDE_ASM(saveProcAutoSave);
+#endif
+
 INCLUDE_ASM(saveProcSizes);
 
 void saveApplyLoadData(void)
