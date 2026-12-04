@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| shared float multiply and signed divide before a draw | Compute the complete opacity in each ramp arm. GCC merged the arithmetic suffix but kept it before the first draw, with its result in a saved GPR. Joining the float factors first caused GCC to hold them in saved FPRs and defer the calculation until the second draw. | menuDrawSpriteGlow |
 | cold dispatch order and shared return epilogue | Use a switch with direct returns in the two modes with private epilogues and a break in the mode sharing the default epilogue. An equivalent comparison chain kept the dispatch instructions but reordered the cold cases and duplicated the shared return. | btlSeqCmdTableProcId26 |
 | Interleaved window loads during pointer-table copies | Use the word view of a typed pointer-table union for each whole aggregate copy. This retained the cursor/count loads among the table loads without taking the local's address, so the final strip draw still used a sibling `j`. An aggregate of only pointers reordered both window loads; `memcpy` kept their order but lost the sibling call. | ttlDrawExtraWin |
 | Two `seh` instructions before a list search | Keep the incoming script ID word-sized, narrow it into a word local, and pass that local to a typed inline search with a signed-halfword key. The inline boundary retained the second extension before the head check. Narrowing the public parameter instead changed the caller's load from `lw` to `lh`. | evtTkEffectStart |

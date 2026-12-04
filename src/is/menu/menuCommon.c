@@ -9,8 +9,11 @@
 #include "camp/cmpPersona.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
@@ -971,12 +974,33 @@ void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
     menuDrawParamFrame(a1, a2, a3, a4, a5);
 }
 
-INCLUDE_DATA(lit_F20_08c11cd0);
-INCLUDE_DATA(lit_F5_08c11cd4);
-INCLUDE_DATA(lit_F60_08c11cd8);
-INCLUDE_DATA(lit_F2p5_08c11cdc);
+drawCmd_t *menuDrawSpriteGlow(s32 image, u32 layer, s32 u, s32 v, s32 w, s32 h, s32 x, s32 y)
+{
+    f32 phase;
+    f32 fu, fv, fw, fh, fx, fy;
+    s32 opacity;
 
-INCLUDE_ASM(menuDrawSpriteGlow);
+    if (sysGetFrameInterval() != 0) {
+        phase = 2.0f * (f32)((u32)sysTaskFrameCount % 30);
+    } else {
+        phase = (f32)((u32)sysTaskFrameCount % 60);
+    }
+    if (phase <= 20.0f) {
+        opacity = (s32)(5.0f * phase) * 204 / 100;
+    } else {
+        opacity = (s32)((60.0f - phase) * 2.5f) * 204 / 100;
+    }
+
+    fu = (f32)u;
+    fv = (f32)v;
+    fw = (f32)w;
+    fh = (f32)h;
+    fx = (f32)x;
+    fy = (f32)y;
+    drawCmdCreateSpriteDstAlpha(image, layer, 0xFFFFFFFF, fu, fv, fw, fh, fx, fy);
+    return drawCmdCreateSpriteDstAlpha(image, layer, ((u32)opacity << 24) | 0xFFFFFF, fu, fv, fw, fh, fx, fy);
+}
+
 INCLUDE_DATA(menuSideArrowSprites);
 
 INCLUDE_ASM(menuDrawSideArrow);
