@@ -16840,13 +16840,18 @@ typedef struct efcDiamondDustUpdateShardWork_tag {
 
 typedef struct efcMaster18Shard_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u16 sprObj;  /* 1 */
     s16 scale;  /* 4 */
-    u16 vx;  /* 3 */
-    u16 vy;  /* 3 */
-    u16 vz;  /* 3 */
-    u8 pad_16[0x2];
+    union {
+        SVECTOR velocity;
+        struct {
+            s16 vx;  /* 3 */
+            s16 vy;  /* 3 */
+            s16 vz;  /* 3 */
+            u8 pad_16[0x2];
+        };
+    };
 } efcMaster18Shard_t;  /* 0x18 */
 
 #ifdef P2_EP

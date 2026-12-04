@@ -1,4 +1,19 @@
-#include "include_asm.h"
+#include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "gte/gteMatrix.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "section/bss_0001.h"
+#include "shop/shopSell.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcSkillHolySword);
 INCLUDE_ASM(efcHolySwordInitSprite);
@@ -18,7 +33,71 @@ INCLUDE_ASM(efcHolyLanceUpdateHit);
 INCLUDE_ASM(efcMaster18InitSprite);
 INCLUDE_ASM(efcMaster18UpdateSprite);
 INCLUDE_ASM(efcMaster18InitHit);
-INCLUDE_ASM(efcMaster18InitShard);
+
+s32 efcMaster18InitShard(efcMaster18Shard_t *shard)
+{
+    efcSlot_t *slot = efcMaster18Slot;
+    efcRec44_t (*records)[3][16] = &efcMaster18Sys->rec;
+    s32 offset = slot->index * sizeof((*records)[0][0]) + slot->group * sizeof((*records)[0]);
+    efcRec44_t *record = (efcRec44_t *)((u8 *)records + offset);
+    s32 mode;
+    s16 sprite;
+    s16 angle;
+    s32 jitter;
+    union {
+        MATRIX matrix;
+        struct {
+            u32 basis[5];
+            s32 trans[3];
+        } words;
+    } rotation;
+
+    shard->slot = slot;
+    if (record->unit == -1) {
+        goto invalid;
+    }
+    mode = record->mode;
+    if (mode == 0) {
+        return -1;
+    }
+    if (mode == 127) {
+        goto invalid;
+    }
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    shard->scale = sprite;
+    sprObjSetAnim(sprite, efcMaster18ShardTable[shard->hdr.serial % 8].animation + 2, 0);
+    fldCharaSprPool->obj[shard->scale].x = 512;
+    fldCharaSprPool->obj[shard->scale].y = 0;
+    if (efcMaster18ShardTable[shard->hdr.serial % 8].flag != 0) {
+        s16 index = shard->scale;
+        sprObj_t *objects = fldCharaSprPool->obj;
+
+        objects[index].flags |= 8;
+    }
+    shard->sprObj = 4096;
+    shard->vx = 0;
+    shard->vy = 0;
+    shard->vz = sysRand() % 16 + 32;
+    angle = (u32)shard->hdr.serial << 10;
+    rotation.words.basis[0] = 4096;
+    rotation.words.basis[1] = 0;
+    rotation.words.basis[2] = 4096;
+    rotation.words.basis[3] = 0;
+    rotation.words.basis[4] = 4096;
+    rotation.words.trans[0] = 0;
+    rotation.words.trans[1] = 0;
+    rotation.words.trans[2] = 0;
+    jitter = sysRand() % 1024;
+    SetRotMatrixY((angle + jitter - 512) & 0xFFF, &rotation.matrix);
+    PushMatrix();
+    ApplyMatrixSV(&rotation.matrix, &shard->velocity, &shard->velocity);
+    PopMatrix();
+    return 0;
+
+invalid:
+    return -1;
+}
+
 INCLUDE_ASM(efcMaster18UpdateShard);
 INCLUDE_ASM(efcSkillMaster18);
 INCLUDE_ASM(efcMaster18UpdateHit);

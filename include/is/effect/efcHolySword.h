@@ -26,8 +26,13 @@ s32 efcMaster18InitShard(efcMaster18Shard_t *);
 s32 efcMaster18UpdateShard(efcObj_t *);
 s32 efcSkillMaster18(efcSys_t *);
 s32 efcMaster18UpdateHit(efcObj_t *);
+typedef struct efcMaster18ShardTableEntry_tag {
+    s32 animation;
+    s32 flag;
+} efcMaster18ShardTableEntry_t;
+
 extern efcHolySwordWork_t *efcHolySwordWork;
-extern u32 efcMaster18ShardTable[16];
+extern efcMaster18ShardTableEntry_t efcMaster18ShardTable[8];
 extern utlPool_t *efcHolySwordHitPool;
 extern efcSlot_t *efcHolySwordSlot;
 extern efcSys_t *efcHolySwordSys;
