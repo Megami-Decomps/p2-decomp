@@ -1661,7 +1661,7 @@ updatePictureMove:
 INCLUDE_ASM(fclSummonDecideUpdate);
 
 #ifdef NON_MATCHING
-/* Register allocation, scheduling and branch layout differ; compiler-generated script-name literals and jump table need a data unit (501 positional words differ; 559 vs 561 words). */
+/* 134 aligned diffs: script copy scheduling, register allocation, and generated string/table relocations */
 void fclSummonPersonaListUpdate(void)
 {
     fclSummonPanelsWork_t *panels;
@@ -1724,24 +1724,28 @@ readInput:
         goto checkPreview;
     }
     personaId = persona;
-    cost = &fclSummonCosts[persona];
-    if ((u32)fclSummonLevelCap >= (u8)datCharTable[personaId & 0xFFF].level) {
-        goto checkCarry;
+    {
+        u32 level = (u8)datCharTable[personaId & 0xFFF].level;
+        u32 levelCap = (u32)fclSummonLevelCap;
+        cost = &fclSummonCosts[persona];
+        if (levelCap >= level) {
+            goto checkCarry;
+        }
     }
     sndPlaySe(0, 4);
     error = 0;
 showError:
     {
+        shopDrawOneTimeListValueB[0] = 1;
+        fclSummonPanelFlags |= 0x4000;
         char carried[] = "SMN_NG_PST";
         char stored[] = "SMN_NG_VST";
         char level[] = "SMN_NG_LV";
+        fclSummonNgShown = 1;
         char material[] = "SMN_NG_MTRL";
         char full[] = "SMN_NG_FULL";
         char tarot[] = "SMN_NG_TAROT";
         const char *script;
-        shopDrawOneTimeListValueB[0] = 1;
-        fclSummonPanelFlags |= 0x4000;
-        fclSummonNgShown = 1;
         switch (error) {
         case 0: script = level; break;
         case 1: script = carried; break;
@@ -1859,13 +1863,16 @@ checkCost:
     fclSummonItemStep = 0;
     sndPlaySe(0, 0);
     menuRunFlashSync(&fclSummonPersonaBlink);
-    fclSummonSetPanelsFlagB.personaBlink.anim = -1;
-    if (persona != fclSummonArcana.persona) {
-        if (fclSummonArcana.item != 0) {
-            fclSummonArcana.item = 0;
-        }
-        if (fclSummonArcana.statItem != 0) {
-            fclSummonArcana.statItem = 0;
+    {
+        u16 previousPersona = fclSummonArcana.persona;
+        fclSummonSetPanelsFlagB.personaBlink.anim = -1;
+        if (persona != previousPersona) {
+            if (fclSummonArcana.item != 0) {
+                fclSummonArcana.item = 0;
+            }
+            if (fclSummonArcana.statItem != 0) {
+                fclSummonArcana.statItem = 0;
+            }
         }
     }
     fclSummonArcana.persona = personaId;
@@ -1878,8 +1885,8 @@ checkCost:
     fclSummonSetPanelsFlagB.arcanaBlink.anim = 0;
     fclSummonSetPanelsFlagB.arcanaBlinkOn = 0;
     fclSummonSetPanelsFlagB.personaBlink.anim = 0;
-    fclSummonSetPanelsFlagB.statItemTop = 1;
     fclSummonSetPanelsFlagB.statItemCursor = 0;
+    fclSummonSetPanelsFlagB.statItemTop = 1;
     goto updatePicture;
 
 checkPageDown:
