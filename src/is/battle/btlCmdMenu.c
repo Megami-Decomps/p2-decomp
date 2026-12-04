@@ -18,8 +18,10 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSummonGuards.h"
+#include "event/evtModel.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "font/fontIconChar.h"
@@ -32,7 +34,6 @@
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -1822,7 +1823,121 @@ INCLUDE_ASM(btlContactStartProc);
 INCLUDE_ASM(btlContactStart);
 INCLUDE_ASM(btlPartySelWinUpdateProc);
 INCLUDE_ASM(btlPartySelWinUpdate);
+
+#ifdef NON_MATCHING
+/* Paired division schedule, movement register allocation, and cold delay/clamp layout differ (69 words off) */
+void btlPartySelWinUpdateRun(s32 unused)
+{
+    btlWork_t *work = btlWork;
+    struct btlSelMove_tag *move;
+    s32 x, y, dstX, dstY;
+    s32 stepX, stepY;
+    s32 done;
+    s32 delay;
+
+    work->kind = 8;
+    work->infoMes = 0;
+    sysCallbackRemove(btlInfoBarDraw);
+    sysCallbackAdd(btlInfoBarDraw, 0);
+    btlWork->selDstX = btlWork->selX = 480 << 16;
+    sysWaitFrame(50);
+    sysCallbackRemove(btlInfoBarDraw);
+    work = btlWork;
+    work->selDstX = 277 << 16;
+    work->selState = 1;
+    work->selDelay = 0;
+
+dispatch:
+    move = &work->selMove;
+    switch (move->state) {
+    case 1:
+        btlCmdMenuAnalyzeInitMove(move, work->selX);
+        break;
+    case 2:
+        goto stepMove;
+    default:
+        return;
+    }
+wait:
+    sysWaitFrame(0);
+    work = btlWork;
+    goto dispatch;
+
+stepMove:
+    delay = move->delay;
+    if (delay != 0) {
+        move->delay = delay - 1;
+        sysWaitFrame(0);
+        work = btlWork;
+        goto dispatch;
+    }
+
+    x = work->selX;
+    dstX = move->dstX;
+    done = 1;
+    if ((dstX >> 16) == (x >> 16)) {
+        goto stepY;
+    }
+    stepX = move->stepX;
+    x += stepX;
+    work->selX = x;
+    if (stepX <= 0) {
+        goto nonpositiveX;
+    }
+    done = 0;
+    if (x > dstX) {
+        goto snapX;
+    }
+stepY:
+    y = move->y;
+    dstY = move->dstY;
+    if ((dstY >> 16) == (y >> 16)) {
+        done++;
+        goto finish;
+    }
+    stepY = move->stepY;
+    y += stepY;
+    move->y = y;
+    if (stepY <= 0) {
+        goto nonpositiveY;
+    }
+    if (dstY >= y) {
+        goto finish;
+    }
+    done++;
+    move->y = dstY;
+finish:
+    if (done != 2) {
+        goto wait;
+    }
+    move->x = dstX;
+    move->y = dstY;
+    move->state = 0;
+    sysWaitFrame(0);
+    work = btlWork;
+    goto dispatch;
+
+nonpositiveX:
+    done = 0;
+    if (stepX == 0 || x >= dstX) {
+        goto stepY;
+    }
+snapX:
+    done = 1;
+    move->x = dstX;
+    goto stepY;
+
+nonpositiveY:
+    if (stepY == 0 || y >= dstY) {
+        goto finish;
+    }
+    move->y = dstY;
+    done++;
+    goto finish;
+}
+#else
 INCLUDE_ASM(btlPartySelWinUpdateRun);
+#endif
 
 #ifdef NON_MATCHING
 /* 51 words differ: fixed-point step scheduling, scratch registers and cold delay-block order */
