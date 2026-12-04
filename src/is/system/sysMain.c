@@ -1365,7 +1365,7 @@ INCLUDE_ASM(dbgCheckPadTrigger);
 #endif
 
 #ifdef NON_MATCHING
-/* 70 of 70 words differ: retest */
+/* 17 aligned diffs: mask and timer-loop register allocation; one-past timer address names the next symbol in retail */
 u32 sysPadCheckRepeat(u32 mask)
 {
     u8 *timer;
@@ -1394,13 +1394,15 @@ u32 sysPadCheckRepeat(u32 mask)
         }
         break;
     }
-    bits = 0;
+    timer = sysPadRepeatTimers;
     bit = sysPadTable;
-    for (timer = sysPadRepeatTimers; timer != &sysPadRepeatTimers[12]; timer++, bit++) {
-        if (*timer) {
+    bits = 0;
+    do {
+        if (*timer++) {
             bits |= *bit;
         }
-    }
+        bit++;
+    } while (timer != &sysPadRepeatTimers[12]);
     return bits & mask;
 }
 #else
