@@ -1350,11 +1350,11 @@ INCLUDE_DATA(D_08CEBC7C);
 INCLUDE_DATA(cmpConfigWin);
 
 #ifdef NON_MATCHING
-/* two jump tables in a non-data unit, plus branch/reload scheduling (584 words differ; size 578 vs 607) */
+/* 95 aligned diffs: cursor wrap, volume/install tail layout and scheduling */
 s32 cmpConfigUpdateInput(void)
 {
     u8 oldInstall = cmpConfigWork[11];
-    s32 old, i, changed;
+    s32 old, i, changed, current;
     s32 oldSeVolume, seVolume;
 
     if (sysPadCheckRepeat(0x40)) {
@@ -1371,6 +1371,7 @@ s32 cmpConfigUpdateInput(void)
             }
             cmpConfigWork[0] = 0;
         }
+        current = cmpConfigWork[0];
         goto compareCursor;
     } else if (sysPadCheckRepeat(0x10)) {
         old = cmpConfigWork[0];
@@ -1380,18 +1381,20 @@ s32 cmpConfigUpdateInput(void)
             D_08CEBC74[0][i] = 0;
             D_08CEBC74[1][i] = 0;
         } while (++i != 2);
-        if (cmpConfigWork[0] < 0) {
+        current = cmpConfigWork[0];
+        if (current < 0) {
             if (D_08CEBC40 != 0) {
 keepCursor:
                 cmpConfigWork[0] = old;
-                D_08CEBC40 = 1;
-                goto unchanged;
+                current = old;
+                goto compareCursor;
             }
             cmpConfigWork[0] = 10;
+            current = cmpConfigWork[0];
         }
 compareCursor:
         D_08CEBC40 = 1;
-        if (old != cmpConfigWork[0]) {
+        if (old != current) {
             goto changedOption;
         }
         goto unchanged;
@@ -1399,7 +1402,10 @@ compareCursor:
         switch (cmpConfigWork[0]) {
         case 0:
             old = cmpConfigStepUp(&cmpConfigWork[1], 3);
-            goto updateMessage;
+            changed = old != cmpConfigWork[1];
+            D_08CEBC40 = 1;
+            sysGameWork.mesMode = cmpConfigWork[1];
+            goto updateVolumes;
         case 1:
             old = cmpConfigStepUp(&cmpConfigWork[2], 2);
             goto updateOption1;
@@ -1423,7 +1429,10 @@ compareCursor:
             goto updateOption7;
         case 8:
             old = cmpConfigStepUp(&cmpConfigWork[9], 3);
-            goto updateConfigValue;
+            changed = old != cmpConfigWork[9];
+            D_08CEBC40 = 1;
+            sysGameWork.configValue = cmpConfigWork[9];
+            goto updateVolumes;
         case 9:
             old = cmpConfigStepUp(&cmpConfigWork[10], 3);
             goto updateOption9;
@@ -1437,7 +1446,6 @@ compareCursor:
         switch (cmpConfigWork[0]) {
         case 0:
             old = cmpConfigStepDown(&cmpConfigWork[1], 2);
-updateMessage:
             changed = old != cmpConfigWork[1];
             D_08CEBC40 = 1;
             sysGameWork.mesMode = cmpConfigWork[1];
@@ -1499,7 +1507,6 @@ updateOption7:
             goto unchanged;
         case 8:
             old = cmpConfigStepDown(&cmpConfigWork[9], 2);
-updateConfigValue:
             changed = old != cmpConfigWork[9];
             D_08CEBC40 = 1;
             sysGameWork.configValue = cmpConfigWork[9];
@@ -1535,27 +1542,17 @@ updateInstall:
 
 changedOption:
     changed = 1;
-updateVolumes:
-    oldSeVolume = sysGameWork.seVolume;
-    seVolume = cmpConfigWork[4];
-    sysGameWork.bgmVolume = cmpConfigWork[3];
-    sysGameWork.seVolume = seVolume;
-    if (oldSeVolume == seVolume) {
-        goto updateStreamVolume;
-    }
-    goto applySeVolume;
+    goto updateVolumes;
 
 unchanged:
     changed = 0;
+updateVolumes:
+    sysGameWork.bgmVolume = cmpConfigWork[3];
     oldSeVolume = sysGameWork.seVolume;
     seVolume = cmpConfigWork[4];
-    sysGameWork.bgmVolume = cmpConfigWork[3];
     sysGameWork.seVolume = seVolume;
-    if (oldSeVolume != seVolume) {
-applySeVolume:
+    if (oldSeVolume != seVolume)
         sndApplySeVolume();
-    }
-updateStreamVolume:
     sysGameWork.streamVolume = cmpConfigWork[5];
 
     if (oldInstall != cmpConfigWork[11]) {
