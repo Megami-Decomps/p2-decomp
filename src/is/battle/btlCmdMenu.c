@@ -1080,7 +1080,64 @@ INCLUDE_ASM(btlDrawActionConfirmWin);
 
 INCLUDE_ASM(btlDrawInfoFrame);
 INCLUDE_ASM(btlSkillInfoDraw);
+
+#ifdef NON_MATCHING
+/* 4 aligned diffs: first quotient store moves before the second divide guard in each frame-rate arm */
+void btlCmdMenuFormationInit(menuWin_t *win)
+{
+    s32 i = 0;
+    s32 y = 33;
+    s32 dstX = 4 << 16;
+    s32 x = -(98 << 16);
+    s32 active = 1;
+    s32 distance = 8 << 16;
+    s32 width = 102;
+
+    if (btlCmdMenuFormationUpdateValueB == 0) {
+        win->cursor = 0;
+    } else {
+        win->cursor = 1;
+    }
+    win->state = 2;
+    do {
+        s32 fixedY = y << 16;
+        s32 duration, row = i;
+        s32 dx, dy, stepY, stepX;
+
+        win->itemTargetX[i] = dstX;
+        win->itemTargetY[i] = fixedY;
+        win->itemCurrentY[i] = fixedY;
+        win->itemSlideDelay[i] = i * 2;
+        win->itemCurrentX[i] = x;
+        win->itemSlideState[i] = active;
+        win->itemSlideDuration[i] = distance;
+        if (sysGetFrameInterval() != 0) {
+            win->itemSlideDelay[i] /= 2;
+        }
+        win->itemFrames[i] = 8;
+        win->itemSlideDistanceX[i] = width;
+        if (sysGetFrameInterval() != 0) {
+            win->itemFrames[i] /= 2;
+        }
+        duration = win->itemFrames[i];
+        dy = win->itemTargetY[i] - win->itemCurrentY[i];
+        dx = win->itemTargetX[i] - win->itemCurrentX[i];
+        stepY = dy / duration;
+        stepX = dx / duration;
+        ++i;
+        y += 19;
+        win->itemStepY[row] = stepY;
+        win->itemStepX[row] = stepX;
+    } while (i < win->state);
+    btlOrderMenuSaveAndStart();
+    btlOrderMenuBuildListArg1(0);
+    btlOrderMenuCurMove->yFixed = 76 << 16;
+    btlOrderMenuCurMove->valueE = 76 << 16;
+    menuStartSideBarMoveIn();
+}
+#else
 INCLUDE_ASM(btlCmdMenuFormationInit);
+#endif
 
 void btlCmdMenuFormationDraw(menuWin_t *win)
 {

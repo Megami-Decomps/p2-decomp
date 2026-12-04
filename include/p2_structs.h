@@ -5063,8 +5063,13 @@ typedef struct dbgTimWork_tag {
 typedef struct btlOrderMenuCurMove_tag {  /* IS ptr 8e66978 / 8ef8d9c */
     u8 pad_0[0x16];
     s16 value;  /* 16 */
-    u8 pad_18[0x2];
-    s16 valueB;  /* 14 */
+    union {
+        s32 yFixed;
+        struct {
+            u8 pad_18[0x2];
+            s16 valueB;  /* 14 */
+        };
+    };
     s32 valueC;  /* 4 */
     s32 valueD;  /* 4 */
     s32 valueE;  /* 3 */

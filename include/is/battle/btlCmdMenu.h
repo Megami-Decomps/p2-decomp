@@ -82,7 +82,7 @@ btlWork_t *btlDrawActionConfirmWinInit(menuWin_t *menuWin);
 void btlDrawActionConfirmWin(menuWin_t *menuWin);
 void btlDrawInfoFrame(s32 a1, s16 a2);
 void btlSkillInfoDraw(menuWin_t *menuWin);
-s32 btlCmdMenuFormationInit(btlCmdMenuFormation_t *);
+void btlCmdMenuFormationInit(menuWin_t *);
 void btlCmdMenuFormationDraw(menuWin_t *);
 s64 *btlDebugPrintOrder(void);
 void btlItemMenuDrawList(menuWin_t *win);
