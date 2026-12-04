@@ -382,7 +382,7 @@ INCLUDE_ASM(btlPersonaViewUpdate);
 INCLUDE_ASM(btlCheckFilteredUnitsMes);
 
 #ifdef NON_MATCHING
-/* Quad loops use different IVs and halfword narrowing; 94 positional word diffs (140 vs 137 words) */
+/* 50 aligned diffs: quad induction and halfword copy scheduling */
 void btlPersonaPicLoad(datPersona personaId)
 {
     RECT clear;
@@ -390,13 +390,12 @@ void btlPersonaPicLoad(datPersona personaId)
     s32 i;
     s32 j;
     btlPersonaPicTexture_t *dst;
-    SVECTOR (*quad)[4];
     btlPersonaPicImage_t *image;
 
-    btlPersonaPicImagePos[1] = 0;
-    btlPersonaPicClutPos[1] = 510;
-    btlPersonaPicClutPos[0] = 0;
     btlPersonaPicImagePos[0] = 896;
+    btlPersonaPicImagePos[1] = 0;
+    btlPersonaPicClutPos[0] = 0;
+    btlPersonaPicClutPos[1] = 510;
     sysRandNopE(700, &btlPersonaPicFileTable[personaId & 0x3FFF],
                 (s32 (*)(void *, void *))btlPersonaPicLoadCallback);
     while (j_fileGetBnpBusy()) {
@@ -411,26 +410,30 @@ void btlPersonaPicLoad(datPersona personaId)
     clear.h = layout.images[0].screen.h + 1;
     ClearImage(&clear, 0, 0, 0);
 
-    quad = btlPersonaPicQuads;
-    for (image = &layout.images[1]; image != &layout.images[3]; image++, quad++) {
+    i = 1;
+    image = &layout.images[1];
+    do {
+        SVECTOR (*current)[4] = &btlPersonaPicQuads[i - 1];
         s32 x = (u16)image->screen.x - 34;
-        s32 y = (u16)image->screen.y - 35;
-        s32 right = x + image->screen.w;
-        s32 bottom = y + image->screen.h;
+        s32 y, right, bottom;
 
-        (*quad)[0].vx = x;
-        (*quad)[0].vz = 0;
-        (*quad)[0].vy = y;
-        (*quad)[2].vx = x;
-        (*quad)[1].vx = right;
-        (*quad)[1].vy = y;
-        (*quad)[1].vz = 0;
-        (*quad)[3].vx = right;
-        (*quad)[3].vy = bottom;
-        (*quad)[2].vy = bottom;
-        (*quad)[2].vz = 0;
-        (*quad)[3].vz = 0;
-    }
+        (*current)[0].vx = x;
+        y = (u16)image->screen.y - 35;
+        (*current)[0].vz = 0;
+        (*current)[0].vy = y;
+        right = image->screen.w + x;
+        (*current)[2].vx = x;
+        (*current)[1].vx = right;
+        (*current)[1].vy = y;
+        (*current)[1].vz = 0;
+        bottom = image->screen.h + y;
+        image++;
+        (*current)[3].vx = right;
+        (*current)[3].vy = bottom;
+        (*current)[2].vy = bottom;
+        (*current)[2].vz = 0;
+        (*current)[3].vz = 0;
+    } while (++i != 3);
 
     dst = btlPersonaPicTexRect;
     image = layout.images;
