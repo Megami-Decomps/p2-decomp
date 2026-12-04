@@ -12,15 +12,14 @@
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
-#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSummonGuards.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "font/fontIconChar.h"
@@ -909,7 +908,52 @@ INCLUDE_ASM(btlDrawActionConfirmWin);
 INCLUDE_ASM(btlDrawInfoFrame);
 INCLUDE_ASM(btlSkillInfoDraw);
 INCLUDE_ASM(btlCmdMenuFormationInit);
-INCLUDE_ASM(btlCmdMenuFormationDraw);
+
+void btlCmdMenuFormationDraw(menuWin_t *win)
+{
+    struct {
+        btlCmdMenuFormationLabels_t text;
+        btlCmdMenuFormationLabels_t help;
+    } labels;
+    s32 i;
+    s32 count;
+    s32 cursor;
+
+    if (win->shown == 0) {
+        return;
+    }
+    menuDrawRect(33, 0, 0, 480, 272, 0x80000000, 0x80000000, 0x80000000, 0x80000000);
+    cursor = win->cursor;
+    labels.help.encoded = btlCmdMenuFormationDrawValueB.encoded;
+    menuDrawHelpBarPlain(btlCmdMenuFormationHelpLabel, 0, 0, labels.help.items[cursor]);
+    drawButtonPrompt(20, 335, 6, 23);
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+    count = win->state;
+    labels.text.encoded = btlCmdMenuFormationTexts.encoded;
+    for (i = 0; i < count; i++) {
+        s32 x = win->itemCurrentX[i] >> 16;
+        s32 y = win->itemCurrentY[i] >> 16;
+        s32 disabled;
+        s32 style;
+        s32 progress;
+        if (i == win->cursor) {
+            disabled = win->itemDisabled[i];
+            style = disabled ? 4 : 2;
+        } else {
+            disabled = win->itemDisabled[i];
+            style = disabled == 0;
+        }
+        progress = ((win->itemTargetX[i] >> 16) - x) * 100 / win->itemSlideDistanceX[i];
+        if (progress < 51) {
+            s32 opacity = 100 - progress * 2;
+            btlDrawChoicePanel(win, style, 26, x, y, 102, 16, labels.text.items[i], 9, 0, opacity, disabled, 0);
+            count = win->state;
+        }
+    }
+    func_088F66B4(win);
+}
+
 INCLUDE_ASM(btlDebugPrintOrder);
 INCLUDE_ASM(btlItemMenuDrawList);
 INCLUDE_ASM(btlItemMenuDrawCursor);

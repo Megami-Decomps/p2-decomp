@@ -83,7 +83,7 @@ void btlDrawActionConfirmWin(menuWin_t *menuWin);
 void btlDrawInfoFrame(s32 a1, s16 a2);
 void btlSkillInfoDraw(menuWin_t *menuWin);
 s32 btlCmdMenuFormationInit(btlCmdMenuFormation_t *);
-s32 btlCmdMenuFormationDraw(menuWin_t *);
+void btlCmdMenuFormationDraw(menuWin_t *);
 s64 *btlDebugPrintOrder(void);
 void btlItemMenuDrawList(menuWin_t *win);
 s32 btlItemMenuDrawCursor(menuWin_t *win);
@@ -270,8 +270,15 @@ extern u8 btlCmdMenuMemberTexts[56];
 extern s32 btlCmdMenuMemberTable[7];
 extern u8 btlCalcTargetCursorPosInit[160];
 extern u16 btlContactDrawValueB[2];
-extern s32 btlCmdMenuFormationTexts[2];
-extern s32 btlCmdMenuFormationDrawValueB[2];
+typedef union btlCmdMenuFormationLabels_tag {
+    char *items[2];
+    struct {
+        u32 first;
+        u32 second;
+    } encoded;
+} btlCmdMenuFormationLabels_t;
+extern btlCmdMenuFormationLabels_t btlCmdMenuFormationTexts;
+extern btlCmdMenuFormationLabels_t btlCmdMenuFormationDrawValueB;
 extern s32 btlMesFadeTable[3];
 extern s32 btlInfoBarDrawValueB[3];
 extern f32 D_08C115E0;

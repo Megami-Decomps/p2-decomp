@@ -15040,6 +15040,10 @@ typedef struct menuWin_tag {
             s32 itemTargetY[16];
             s32 itemCurrentX[16];
             s32 itemCurrentY[16];
+            s32 itemSlideState[16];
+            s32 itemSlideDuration[16];
+            s32 itemSlideDelay[16];
+            s32 itemSlideDistanceX[16];
         };
     };
     menuWinList_t list;

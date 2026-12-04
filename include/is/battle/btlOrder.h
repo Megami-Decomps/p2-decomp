@@ -256,6 +256,7 @@ void btlClearCmdMenuPersonaWorkProcC(u8 a1, s32 a2);
 s32 frmReviveUnitCalc(u8 a1);
 void btlClearCmdMenuPersonaWork(void);
 u32 btlOrderMenuDraw(menuWin_t *win, s32 interactive);
+s32 func_088F66B4(menuWin_t *win);
 btlFusionDrawCondWork_t *btlOrderMenuBuildList(s32 a1, s32 a2);
 void btlOrderMenuBuildListArg0(s32 a1);
 s32 btlOrderMenuBuildListArg1(s32 a1);
