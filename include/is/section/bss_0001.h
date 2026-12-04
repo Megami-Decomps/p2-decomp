@@ -127,7 +127,13 @@ extern u8 mmpCursorSpot;
 extern mmpSpotRecs_t *mmpSpotRecs;
 extern mmpCurSpotRow_t *mmpCurSpotRows;
 extern s32 casTextures[4];
-extern s32 casWipeValue;
+typedef struct casWipeValue_tag {
+    s32 topHeight;
+    s32 leftWidth;
+    s32 rightX;
+    s32 bottomY;
+} casWipeValue_t;
+extern casWipeValue_t casWipeValue;
 extern s32 *bngMainValueG;
 extern bngIdleReelBalls_t *bngIdleReelBalls;
 extern bngIdleReelBalls_t *bngLeftReelBalls;

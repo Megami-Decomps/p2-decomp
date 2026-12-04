@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
 #include "menu/menuCommon.h"
@@ -18,7 +19,86 @@ s32 fldPlayEncounterTransitionArg0Arg1(void)
     return fldPlayEncounterTransition(0, 1);
 }
 
-INCLUDE_ASM(casUpdateWipe);
+s32 casUpdateWipe(s32 kind)
+{
+    s32 oldKind = casWipeKind;
+
+    if (oldKind != kind) {
+        casWipeKind = kind;
+        casWipeBusy = 1;
+        switch (kind) {
+        case 1: {
+            casWipeValue_t *wipe = &casWipeValue;
+            wipe->bottomY = 272;
+            wipe->topHeight = 0;
+            wipe->rightX = 480;
+            wipe->leftWidth = 0;
+            return 1;
+        }
+        case 0:
+            casWipeValue.bottomY = 136;
+            casWipeValue.rightX = 240;
+            casWipeValue.topHeight = 136;
+            casWipeValue.leftWidth = 240;
+            break;
+        case 3:
+            casWipeValue.topHeight = 152;
+            break;
+        case 2:
+            casWipeValue.bottomY = 0;
+            casWipeValue.rightX = 0;
+            casWipeValue.topHeight = 0;
+            casWipeValue.leftWidth = 0;
+            break;
+        }
+        return 1;
+    }
+
+    if (casWipeBusy != 0) {
+        s32 edge;
+        switch (oldKind) {
+        case 3:
+            edge = casWipeValue.topHeight -= 19;
+            if (edge > 0) {
+                break;
+            }
+            casWipeBusy = 0;
+            casWipeValue.topHeight = 0;
+            break;
+        case 1:
+            edge = casWipeValue.bottomY - 17;
+            casWipeValue.topHeight += 17;
+            casWipeValue.leftWidth += 30;
+            casWipeValue.rightX -= 30;
+            casWipeValue.bottomY = edge;
+            if (edge > 136) {
+                break;
+            }
+finish:
+            casWipeBusy = 0;
+            break;
+        case 2:
+            edge = casWipeValue.topHeight += 19;
+            if (edge >= 152) {
+                casWipeBusy = 0;
+                casWipeValue.topHeight = 152;
+            }
+            break;
+        case 0:
+            edge = casWipeValue.topHeight - 17;
+            casWipeValue.leftWidth -= 30;
+            casWipeValue.rightX += 30;
+            casWipeValue.bottomY += 17;
+            casWipeValue.topHeight = edge;
+            if (edge <= 0) {
+                goto finish;
+            }
+            break;
+        }
+    }
+    return casWipeBusy;
+}
+
 INCLUDE_ASM(casLoadTextures);
 INCLUDE_ASM(casFreeTextures);
 
