@@ -21,12 +21,14 @@
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
+#include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
@@ -160,7 +162,64 @@ INCLUDE_ASM(btlAnalyzeHideMarks);
 INCLUDE_ASM(btlAnalyzeShowInfo);
 INCLUDE_ASM(btlAnalyzeOpenSkillPage);
 INCLUDE_ASM(btlAnalyzeOpenStatsPage);
-INCLUDE_ASM(btlAnalyzeOpenDescPage);
+
+void btlAnalyzeOpenDescPage(u8 unit)
+{
+    btlPartyRec_t *record = btlGetUnitRec((s8)frmUnitWork->unit[(u8)unit].index);
+    btlAnalyzeWork_t *work = btlAnalyzeWork;
+    s32 id = record->gameRec.id;
+    s32 demon = id & 0x1ff;
+    btlAnalyzeOpenItemPageWork_t *label = &work->descRows[2];
+    btlAnalyzeOpenItemPageWork_t *rows = work->descRows;
+    btlAnalyzeOpenItemPageWork_t *description;
+    btlAnalyzeDescAlt_t *alternate;
+
+    if (demon < 224 && (sysGameWork.demonAnalyzed[demon] & 0x10)) {
+        s32 attrs = work->descRows[2].attrs & ~0x100;
+        char *name;
+        s32 first, second;
+        work->descRows[2].attrs = attrs;
+        label->flags |= 5;
+        name = btlGetMemberListName(100);
+        first = work->analyzeOpenDescFlags;
+        second = work->analyzeOpenDescFlagsB;
+        label->value = name;
+        work->analyzeOpenDescFlags = first | 0x100;
+        work->analyzeOpenDescFlagsB = second | 0x100;
+    } else {
+        label->flags |= 5;
+        label->value = btlGetMemberListName(60);
+        rows[3].attrs |= 0x100;
+        rows[4].attrs |= 0x100;
+    }
+
+    id = record->gameRec.id;
+    demon = id & 0x1ff;
+    work = btlAnalyzeWork;
+    alternate = &work->descAlt;
+    description = &work->descRows[6];
+    if (demon < 224 && (sysGameWork.demonAnalyzed[demon] & 0x20)) {
+        char *base;
+        s32 *offsets;
+        s32 altAttrs = work->flags5 | 0x100;
+        s32 attrs = work->analyzeHideMarksBuf;
+        s32 flags;
+        work->flags5 = altAttrs;
+        attrs &= ~0x100;
+        flags = description->flags;
+        work->analyzeHideMarksBuf = attrs;
+        description->flags = flags | 5;
+        base = (char *)btlAnalyzeGetEffectBase();
+        offsets = btlAnalyzeGetEffectBase();
+        description->value = base + offsets[(record->gameRec.id & 0x3fff) + 1];
+    } else {
+        alternate->attrs &= ~0x100;
+        description->attrs |= 0x100;
+        alternate->flags |= 5;
+    }
+    btlAnalyzeWork->flags4 |= 0x100;
+    btlLinkTextWork(btlAnalyzeWork->descPage);
+}
 
 #ifdef NON_MATCHING
 /* loop induction, cold label placement, and register allocation (102 words differ) */
@@ -768,9 +827,9 @@ INCLUDE_ASM(btlFusionCondUpdatePreview);
 INCLUDE_ASM(btlFusionCondUpdateTactics);
 INCLUDE_ASM(btlFusionCheckCandidate);
 
-s32 btlAnalyzeGetEffectBase(void)
+s32 *btlAnalyzeGetEffectBase(void)
 {
-    return (s32)btlGetWorkMem() + 1536000;
+    return (s32 *)((u8 *)btlGetWorkMem() + 1536000);
 }
 
 INCLUDE_ASM(btlAnalyzeUpdateUnit);

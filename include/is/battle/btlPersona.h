@@ -96,7 +96,7 @@ s32 btlFusionApplyMembers(void);
 void btlFusionCondUpdatePreview(void);
 void btlFusionCondUpdateTactics(void);
 s32 btlFusionCheckCandidate(s8 unit);
-s32 btlAnalyzeGetEffectBase(void);
+s32 *btlAnalyzeGetEffectBase(void);
 void btlAnalyzeUpdateUnit(void);
 void btlAnalyzeEnd(u8 flags);
 s32 btlAnalyzeUpdatePage(void);

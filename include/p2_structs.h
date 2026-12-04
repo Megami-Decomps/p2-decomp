@@ -4983,12 +4983,20 @@ typedef struct btlAnalyzeOpenSkillPageWork_tag {  /* element of btlAnalyzeWork_t
 } btlAnalyzeOpenSkillPageWork_t;  /* 0x1c */
 
 typedef struct btlAnalyzeOpenItemPageWork_tag {
-    u8 pad_0[0x4];
+    union {
+        u8 pad_0[0x4];
+        s32 attrs;
+    };
     u8 flags;
     u8 pad_5[0x3];
     char *value;
     u8 pad_c[0x10];
 } btlAnalyzeOpenItemPageWork_t;  /* 0x1c */
+
+typedef struct btlAnalyzeDescAlt_tag {
+    s32 attrs;
+    u8 flags;
+} btlAnalyzeDescAlt_t;
 
 typedef struct btlAnalyzeWork_tag {  /* IS ptr 8e8cdc8 / 8f2f2d4 */
     u8 pad_0[0x1c];
@@ -5013,22 +5021,34 @@ typedef struct btlAnalyzeWork_tag {  /* IS ptr 8e8cdc8 / 8f2f2d4 */
     btlAnalyzeOpenSkillPageWork_t bufC[29];  /* 28 */
     u8 pad_554[0x4];
     s32 analyzeHideMarksFlags;  /* 2 */
-    u8 pad_55c[0x110];
-    s32 analyzeOpenDescBuf;  /* 2 */
-    u8 flags3;  /* 3 */
-    u8 flags3Unused[0x17];
-    s32 analyzeOpenDescFlags;  /* 4 */
-    u8 pad_68c[0x18];
-    s32 analyzeOpenDescFlagsB;  /* 4 */
-    u8 pad_6a8[0x18];
-    s32 flags4;  /* 2 */
-    u8 pad_6c4[0x18];
-    s32 analyzeHideMarksBuf;  /* 5 */
-    u8 pad_6e0[0x4];
-    s32 analyzeOpenDescValueC;  /* 1 */
-    u8 pad_6e8[0xc];
-    s32 flags5;  /* 2 */
-    u8 pad_6f8[0x54];
+    u8 pad_55c[0xc0];
+    u32 descPage[6];
+    union {
+        btlAnalyzeOpenItemPageWork_t descRows[7];
+        struct {
+            u8 pad_634BeforeDescBuf[0x38];
+            s32 analyzeOpenDescBuf;  /* 2 */
+            u8 flags3;  /* 3 */
+            u8 flags3Unused[0x17];
+            s32 analyzeOpenDescFlags;  /* 4 */
+            u8 pad_68c[0x18];
+            s32 analyzeOpenDescFlagsB;  /* 4 */
+            u8 pad_6a8[0x18];
+            s32 flags4;  /* 2 */
+            u8 pad_6c4[0x18];
+            s32 analyzeHideMarksBuf;  /* 5 */
+            u8 pad_6e0[0x4];
+            s32 analyzeOpenDescValueC;  /* 1 */
+            u8 pad_6e8[0xc];
+            union {
+                btlAnalyzeDescAlt_t descAlt;
+                struct {
+                    s32 flags5;  /* 2 */
+                    u8 pad_6f8[0x54];
+                };
+            };
+        };
+    };
     union {
         u16 glyphs[32];
         char text[64];
