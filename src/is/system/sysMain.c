@@ -579,8 +579,6 @@ void sysCallbackRemoveGroup(u8 a1)
 INCLUDE_ASM(sysCallbackRemoveGroup);
 #endif
 
-#ifdef NON_MATCHING
-/* 2 of 62 words differ: retest */
 void sysCallbackRunPost(void)
 {
     crtCallback_t *cb;
@@ -605,9 +603,6 @@ void sysCallbackRunPost(void)
         cb++;
     } while (cb != &sysCallbackTable[16]);
 }
-#else
-INCLUDE_ASM(sysCallbackRunPost);
-#endif
 
 #ifdef NON_MATCHING
 /* 32 of 28 words differ: a2 is u16 (andi 0xffff) not s16 header; loop shapes (two cursors, single cursor, for) all 27+ words off, gcc unrolls/hoists table end differently */
