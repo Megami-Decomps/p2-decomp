@@ -1947,7 +1947,7 @@ void sndFreeSeBank()
 INCLUDE_ASM(sndLoadEventBank);
 
 #ifdef NON_MATCHING
-/* loop-invariant addresses, register allocation and bind setup scheduling (52 words differ) */
+/* 38 aligned diffs: bind setup scheduling, loop register allocation */
 void sndLoadCommonEventBanks(void)
 {
     void **slot = sndEventSeSlots;
@@ -1957,7 +1957,7 @@ void sndLoadCommonEventBanks(void)
     u16 id;
     u16 file;
     const sndCommonEventBank_t *entry;
-    s32 (*files)[2];
+    const u8 *fileTable;
     s32 count;
 
     do {
@@ -1979,11 +1979,11 @@ void sndLoadCommonEventBanks(void)
     if (id == 0xFFFF) {
         return;
     }
-    files = sndEventSeFileTable;
+    fileTable = (const u8 *)&sndEventSeFileTable;
     entry = sndCommonEventBanksTable;
     count = 0;
     do {
-        const s32 *range = files[file & 0xFFF];
+        const s32 *range = (const s32 *)(fileTable + (file & 0xFFF) * sizeof(sndEventSeFileTable[0]));
         s32 start = range[0];
         if (start != 0) {
             s32 length = range[1] - start;
@@ -1996,6 +1996,7 @@ void sndLoadCommonEventBanks(void)
                 sceSsBindSoundDataWork_t *work;
                 u32 **buffer;
                 s32 ss;
+
                 do {
                     sysWaitFrame(0);
                 } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, length) != 1);
@@ -2003,10 +2004,11 @@ void sndLoadCommonEventBanks(void)
                 packGetEntry(pack, 1, &body, &sndBankBodySize);
                 work = &sndBankSsData[bank];
                 buffer = &sndBankBuf[bank];
-                sndBankState[bank] = NULL;
-                count++;
-                *buffer = sndBankHead[bank] = head;
                 sndBankBody[bank] = body;
+                sndBankHead[bank] = head;
+                count++;
+                sndBankState[bank] = NULL;
+                *buffer = head;
                 ss = sceSsBindSoundData(work, head, body);
                 sndBankSsId[bank] = ss;
                 sndBankLoadedId[bank] = id;
