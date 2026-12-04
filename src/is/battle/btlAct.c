@@ -1631,8 +1631,6 @@ immediate:
 INCLUDE_ASM(btlSeqCmdTableRunId16);
 #endif
 
-#ifdef NON_MATCHING
-/* 6 of 26 words differ: 6 of 26: retail stores index last and addu operand order swapped; tried bound as valueC+workD and u8* arith, no change (same as S0011 btlSeqAdd*) */
 void btlSeqAddPlayEffect(s16 a1)
 {
     btlUnitWork_t *unit;
@@ -1641,22 +1639,19 @@ void btlSeqAddPlayEffect(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = unit->work8E8B104P14D;
-    if ((s32)&work->skillId >= (s32)((u8 *)workD + unit->valueC)) {
+    if ((s32)&work->skillId >= (s32)((u8 *)unit->work8E8B104P14D + unit->valueC)) {
+        workD = unit->work8E8B104P14D;
         unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
     work->seqCmdTableIndex = 21;
+    work->index = a1;
     work->seqValue = 3;
     work->mode = a1 >> 8;
     work->count = 0;
-    work->index = a1;
     btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->skillId;
 }
-#else
-INCLUDE_ASM(btlSeqAddPlayEffect);
-#endif
 
 #ifdef NON_MATCHING
 /* 2 of 26 words differ: 2 off: only sb zero,4 and sb a0,2 swapped at the end. Source value, mode, count, index, cmd gives cmd, value, mode, index, count; retail order in source rotates (index first). Tried count first/last, index before count */
