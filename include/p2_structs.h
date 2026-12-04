@@ -14130,18 +14130,18 @@ typedef struct efcOmegaClusterWork_tag {
     u8 skillValueUnused[0x6];
 } efcOmegaClusterWork_t;  /* 0x14 */
 #else
-typedef struct efcOmegaCluster_tag {  /* element of efcOmegaClusterWork_t.pad_c */
+typedef struct efcOmegaCluster_tag {  /* element of efcOmegaClusterWork_t.valueC */
     u8 pad_0[0x2];
-    u16 cancelIndex;  /* 3 */
+    s16 cancelIndex;  /* 3 */
 } efcOmegaCluster_t;  /* 0x4 */
 
 typedef struct efcOmegaClusterWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcOmegaCluster_t valueC[1];  /* 3 */
-} efcOmegaClusterWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcOmegaCluster_t valueC[16];
+} efcOmegaClusterWork_t;  /* 0x4c */
 #endif
 
 #ifdef P2_EP
