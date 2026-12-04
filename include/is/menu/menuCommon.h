@@ -27,7 +27,7 @@ s32 menuDrawDigitDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s16 a6, s32 a7, s3
 void stsDrawSkillHelpDraw(u32 a1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8);
 void btlMesFadeDrawDraw(u32 a1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8, s16 a9, s16 a10);
 void ttlQuestNetDrawDrawB(u32 a1, s32 a2, s32 a3, u16 *a4, u16 *a5, s32 a6, s32 a7, s32 a8);
-void menuDrawDigitDrawB(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6);
+u32 menuDrawDigitDrawB(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6);
 void menuDrawDigit(s32 a1, u32 p1, s16 p7, s16 p8, s32 p2);
 drawCmd_t *menuDrawDigitDrawC(s32 a1, u32 a2, s16 a3, s16 a4, s32 a5);
 void menuDrawDigitChars(u8 *a1, u32 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8);

@@ -13,12 +13,17 @@
 #include "contact/comUnitLists.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldCityMap.h"
@@ -32,7 +37,6 @@
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -633,12 +637,45 @@ INCLUDE_DATA(lit_F354_08c11fc4);
 INCLUDE_DATA(lit_F151_08c11fc8);
 
 INCLUDE_ASM(mmpAnalyzeDrawContractFrame);
-INCLUDE_DATA(lit_F38_08c11fcc);
-INCLUDE_DATA(lit_F14_08c11fd0);
-INCLUDE_DATA(lit_F354_08c11fd4);
-INCLUDE_DATA(lit_F151_08c11fd8);
 
-INCLUDE_ASM(mmpAnalyzeDrawDemonFrames);
+void mmpAnalyzeDrawDemonFrames(void)
+{
+    s32 cardX = mmpAnalyzeBlock.mmpAnalyzeCardMove.x >> 16;
+    s32 cardY = mmpAnalyzeBlock.mmpAnalyzeCardMove.y >> 16;
+    s32 model = mmpAnalyzeModelId;
+    s32 skillX, skillY;
+    u16 first;
+    s32 second, third;
+    s32 demon;
+
+    menuDrawCardFrameArg100(27, cardX, cardY, 2);
+    stsDrawStatusEquip(0, 2, 27, cardX + 185, cardY + 21);
+    menuDrawParamFrameArg100(27, mmpAnalyzeBlock.mmpAnalyzeParamMove.x >> 16,
+                             mmpAnalyzeBlock.mmpAnalyzeParamMove.y >> 16, 2);
+    menuDrawPersonalityFrameArg100(27, mmpAnalyzeBlock.mmpAnalyzePersonalityMove.x >> 16,
+                                   mmpAnalyzeBlock.mmpAnalyzePersonalityMove.y >> 16, 2);
+    skillX = mmpAnalyzeBlock.mmpAnalyzeSkillListMove.x >> 16;
+    skillY = mmpAnalyzeBlock.mmpAnalyzeSkillListMove.y >> 16;
+    menuDrawSkillListFrameArg100(15, skillX, skillY, 2);
+    stsDrawSkillList(11, skillX, skillY, 0);
+    menuDrawDigitDrawB(27, mmpAnalyzeBlock.mmpAnalyzeModelBoxMove.x >> 16,
+                       mmpAnalyzeBlock.mmpAnalyzeModelBoxMove.y >> 16, 126, 140, 0x99000000);
+    if (mmpAnalyzeModelId > 0 && mmpAnalyzeModelOn == 1) {
+        s32 alpha = mmpAnalyzeBlock.mmpAnalyzeModelMove.alpha >> 16;
+        u32 color = ((u32)(alpha * 255 / 100) << 24) | 0xffffff;
+        mmpAnalyzeDrawPicture(model, 26, mmpAnalyzeBlock.mmpAnalyzeModelMove.x >> 16,
+                              mmpAnalyzeBlock.mmpAnalyzeModelMove.y >> 16, color);
+    }
+
+    first = sysGameWork.contractIds[0];
+    second = sysGameWork.contractIds[1] & 0x7fff;
+    third = sysGameWork.contractIds[2] & 0x7fff;
+    demon = mmpAnalyzeGetListValue(mmpAnalyzeBlock.mmpAnalyzeEntryTop + mmpAnalyzeBlock.mmpAnalyzeEntryCursor);
+    if ((u32)(first & 0x7fff) == (u32)demon || second == demon || third == demon) {
+        drawCmdCreateSprite(110, 26, -1, 0.0f, 0.0f, 38.0f, 14.0f, 354.0f, 151.0f);
+    }
+}
+
 INCLUDE_ASM(mmpAnalyzeDrawBattleFrames);
 INCLUDE_ASM(mmpAnalyzeDrawPersonaFrames);
 
