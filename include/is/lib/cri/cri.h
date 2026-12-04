@@ -654,7 +654,7 @@ s32 (*criCs_Leave(s32 *a1))(u32, u32, u32, u32, u32);
 const char *criErr_GetMessage(const char *a1);
 void criErr_Printf(const char *fmt, ...);
 void criErr_SetCallbackCalc(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
-void criErr_SetCallback(void (*a1)(const char *, void *, void *, char *, s32, s32, s32, s32, s32, s32));
+void criErr_SetCallback(void (*a1)(const char *, void *, void *, char *));
 s32 criErr_GetCountSet(s32);
 s32 criErr_GetCount(s32 a1);
 void criErr_ResetCount(s32 a1);
@@ -798,7 +798,7 @@ extern criFsIoSelectFunc_t D_08D379C0;
 extern criFsIoExtFunc_t D_08D379F0;
 extern criFsIoExtFunc_t D_08D379F4;
 extern s32 (*D_08D37A44)(s32 obj, s32 a2, s32 code, s32 a4, s32 a5, s64 a6, s64 size, s32 a8, s64 offset, s32 a10, s32 a11);
-extern void (*D_08D37F20)(s32 a1, s32 a2, s32 a3, s32 a4);
+extern void (*D_08D37F20)(const char *a1, void *a2, void *a3, char *a4);
 extern criServerProcTable_t D_08D38040;
 
 /* no IDA type: inferred from the load and store widths in the asm */

@@ -311,7 +311,7 @@ extern u8 saveGzipData[328960];
 extern u32 sysPadTable[12];
 extern u32 sysGuPatchDivide;
 extern SceUID fileCurrentFd;
-extern SceUID filePowerCallbackId;
+extern volatile SceUID filePowerCallbackId;
 extern s8 fileCriErrCallbackBuf[11];
 extern char *fileLbnTable[62];
 extern s32 drawScreenScalePctY;

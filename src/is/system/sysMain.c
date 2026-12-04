@@ -2249,26 +2249,21 @@ void cpkOpenPack(s32 a1)
 INCLUDE_ASM(cpkOpenPack);
 #endif
 
-INCLUDE_DATA(lit_SDAT_08c14128);
-
-#ifdef NON_MATCHING
-/* 24 of 37 words differ: nonmatch 24 words: stores reversed (Req then Shown) fixed the first 4; left: retail reloads filePowerCallbackId (lw after sw, lw a1 after blezl) where gcc keeps v0 (no volatile in project, cause unknown), lit_SDAT_08c14128 string symbol (2 words); criErr_SetCallback proto mismatch (proposal 54, not exported) */
 void fileInitCri(void)
 {
-  filePackErrorReq = 0;
-  filePackErrorShown = 0;
-  criErr_SetCallback(fileCriErrCallback);
-  filePowerCallbackId = crifsioutil_GetPowerCallbackId();
-  if (filePowerCallbackId > 0)
-    filePowerCallbackSlot = scePowerRegisterCallback(-1, filePowerCallbackId);
-  crifsioutil_SetDnasExt(fileIoctlSetKey, ".DAT");
-  criFsBinder_SetUserHeap(sysMemZallocCallback, sysMemFreeCallback, 0);
-  cpkOpenPack(0);
+    filePackErrorReq = 0;
+    filePackErrorShown = 0;
+    criErr_SetCallback(fileCriErrCallback);
+    filePowerCallbackId = crifsioutil_GetPowerCallbackId();
+    if (filePowerCallbackId > 0) {
+        filePowerCallbackSlot = scePowerRegisterCallback(-1, filePowerCallbackId);
+    }
+    crifsioutil_SetDnasExt(fileIoctlSetKey, ".DAT");
+    criFsBinder_SetUserHeap(sysMemZallocCallback, sysMemFreeCallback, 0);
+    cpkOpenPack(0);
 }
-#else
-INCLUDE_ASM(fileInitCri);
-#endif
 
+ALIGN_DATA_STR4();
 INCLUDE_DATA(lit_SDisc0_08c14130);
 
 void fileInit(void)
