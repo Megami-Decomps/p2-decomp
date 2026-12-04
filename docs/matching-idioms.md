@@ -499,3 +499,5 @@ the shape, and a function that shows it.
 | Interleaved texture-page load in a packed RGB operation | Name the textured polygon through its own typed pointer rather than a union of polygon views, and snapshot the texture page before writing the color. This kept the halfword load between the blue shift and opacity setup. Snapshotting the allocation ID between the two default blend stores also restored their schedule. | mapInitPolyFT3 |
 
 | Help-label load scheduled across a byte store | Index the named argument array by the sum of the row and cursor instead of stepping a local byte pointer by both offsets. This let GCC move the independent help-label load ahead of the byte store while preserving both address adds. | qstSceneBattleInit |
+
+| Shared system snapshot at an effect-slot loop edge | Snapshot the current global system after projection setup and use that pointer for both the slot publication and callback argument. Reload the global at the bottom of every iteration, including skipped entries, to recover the shared signed slot-count loads. Keep the earlier snapshot for rendering later. | efcUpdateFieldSys |

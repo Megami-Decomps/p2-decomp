@@ -1006,7 +1006,7 @@ INCLUDE_ASM(btlInitEffectPools);
 
 #ifdef NON_MATCHING
 /* control-flow layout and instruction scheduling (981 words differ; 1021 vs 1014 words) */
-s32 btlInitEffectPoolsDraw(char flags, MATRIX *matrix)
+s32 btlInitEffectPoolsDraw(s32 flags, MATRIX *matrix)
 {
     efcStripLine_t *line;
     efcStripTexQuad_t *texQuad;

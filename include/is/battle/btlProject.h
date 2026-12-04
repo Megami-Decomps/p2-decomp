@@ -66,10 +66,10 @@ void btlEffectPoolInit(efcSys_t *sys, u8 *heap, s16 slotCount, u8 *buf, s32 shif
 void btlEffectInit(efcSys_t *sys, s32 heap, s16 slotCount, s32 buf, s16 shift);
 s32 btlEffectInitProc(s32 *a1, u16 *a2, u16 *a3, MATRIX *a4, s32 a5);
 void btlEffectInitDraw(btlUpdateEffectsWork_t *a1);
-void efcRecPoolInitInit(char flags, s32 a2);
+void efcRecPoolInitInit(s32 flags, MATRIX *matrix);
 s32 efcRecPoolInit(s32 (*a1)(s32 *a1, s32 a2));
 void btlInitEffectPools(void (*a1)(btlUpdateLightsWork_t **, s32));
-s32 btlInitEffectPoolsDraw(char flags, MATRIX *matrix);
+s32 btlInitEffectPoolsDraw(s32 flags, MATRIX *matrix);
 void btlUpdateEffectsRun(char flags);
 void btlUpdateEffects(btlUpdateLightsWork_t **primBuf, s32 flags, s32 a3, s32 a4, s32 a5);
 extern s32 (*eflwBranchFuncTable[2])();

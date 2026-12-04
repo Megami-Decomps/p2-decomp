@@ -37,7 +37,6 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 static inline void efcFieldInitTransform(s32 *basis, s32 *offDiagonal, s32 *translation)
@@ -1805,54 +1804,58 @@ INCLUDE_ASM(efcField47Draw);
 #endif
 
 #ifdef NON_MATCHING
-/* 117 of 142 words differ: nonmatch 117 first draft; prologue/reg alloc differ (flags kept in s5), index->buf is s32 but asm sb byte (header gap?), sys vs efcFieldSys reload shapes untried */
+/* 5 aligned edits: register copies and null-guard scheduling in field-list traversal */
 void efcUpdateFieldSys(s32 flags)
 {
     efcFieldList_t *pool = efcFieldPool;
     efcSys_t *sys = efcFieldSys;
+    efcSys_t *active;
     void *prev = pool;
     efcFieldNode_t *cur = pool->head;
-    s32 mat[11];
+    MATRIX matrix;
     s32 count;
     s32 i;
     efcSlot_t *slot;
     char *buf;
 
     mapLoadTexPagesNopC();
-    while (cur != NULL) {
-        if (cur->slot->flags == 0 && !efcCheckPoolBusy()) {
-            *cur->state = 3;
-            evtPoolFree(&cur, &pool->tail, &pool->free, prev, 16);
-        }
-        prev = cur;
-        cur = cur->next;
+    if (cur != NULL) {
+        do {
+            if (cur->slot->flags == 0 && !efcCheckPoolBusy()) {
+                *cur->state = 3;
+                evtPoolFree(&cur, &pool->tail, &pool->free, prev, sizeof(*cur));
+            }
+            prev = cur;
+            cur = cur->next;
+        } while (cur != NULL);
     }
     if (pool->head == NULL) {
         return;
     }
     PushMatrix();
     btlSetProjMode(2);
-    slot = sys->slotList;
-    if (sys->pool & 2) {
+    active = efcFieldSys;
+    slot = active->slotList;
+    if (active->pool & 2) {
         count = 0;
-        for (i = 0; i < efcFieldSys->slotCount; i++, slot++) {
-            if (!(slot->flags & 1)) {
-                continue;
-            }
-            efcFieldSys->slotCur = slot;
-            if (slot->valueD(efcFieldSys) == 1) {
-                count++;
-                slot->frame = slot->frame + 1;
-                if (slot->frame >= 30001) {
-                    slot->frame = 1;
+        for (i = 0; i < active->slotCount; i++, slot++) {
+            if (slot->flags & 1) {
+                active->slotCur = slot;
+                if (slot->valueD(active) == 1) {
+                    count++;
+                    slot->frame = slot->frame + 1;
+                    if (slot->frame >= 30001) {
+                        slot->frame = 1;
+                    }
+                } else {
+                    slot->flags = 0;
                 }
-            } else {
-                slot->flags = 0;
             }
+            active = efcFieldSys;
         }
-        ReadRotMatrix(mat);
-        efcRecPoolInitInit(flags, (s32)mat);
-        btlInitEffectPoolsDraw(flags, (s32)mat);
+        ReadRotMatrix(&matrix);
+        efcRecPoolInitInit(flags, &matrix);
+        btlInitEffectPoolsDraw(flags, &matrix);
         if (count == 0) {
             efcFieldSys->heapCur = efcFieldSys->heapTop;
         }
