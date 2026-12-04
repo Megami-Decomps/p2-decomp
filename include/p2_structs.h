@@ -14324,18 +14324,18 @@ typedef struct efcDiamaiWork_tag {
     efcSkillDiamaiWork_t valueC[16];
 } efcDiamaiWork_t;  /* 0x4c */
 
-typedef struct efcSkillMediamaiWork_tag {  /* element of efcMediamaiWork_t.pad_c */
+typedef struct efcSkillMediamaiWork_tag {  /* element of efcMediamaiWork_t.valueC */
     u8 pad_0[0x2];
-    u16 cancelIndex;  /* 3 */
+    s16 cancelIndex;  /* 3 */
 } efcSkillMediamaiWork_t;  /* 0x4 */
 
 typedef struct efcMediamaiWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillMediamaiWork_t valueC[1];  /* 3 */
-} efcMediamaiWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcSkillMediamaiWork_t valueC[16];
+} efcMediamaiWork_t;  /* 0x4c */
 
 typedef struct efcPanaceasBlessing_tag {  /* element of efcPanaceasBlessingWork_t.pad_c */
     u8 pad_0[0x2];

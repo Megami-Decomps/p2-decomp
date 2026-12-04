@@ -19,6 +19,6 @@ extern efcSys_t *efcMediamaiSysCopy;
 extern s32 efcMediamaiTable[4];
 extern u8 efcMediamaiTargetState[4];
 extern u16 efcMediamaiTargetPos[4];
-extern s32 efcMediamaiPools;
+extern void *efcMediamaiPools;
 
 #endif
