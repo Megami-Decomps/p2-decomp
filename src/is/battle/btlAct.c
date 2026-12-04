@@ -220,8 +220,17 @@ s32 btlTextWorkCloseIndex(s32 a1)
     return btlCloseTextWork((btlTargetNameList_t *)&base[164 * a1]);
 }
 
+INCLUDE_DATA(btlDrawActOrderBufC);
+INCLUDE_DATA(btlDrawActOrderBufD);
+
 INCLUDE_ASM(btlTextWorkCloseIndexSet);
+INCLUDE_DATA(btlMenuTargetMark);
+
 INCLUDE_ASM(btlMenuSetTargetMark);
+
+INCLUDE_DATA(lit_InitFuncIs089394fc_08c0007c);
+INCLUDE_DATA(lit_InitFuncIs089394fc_08c0008c);
+INCLUDE_DATA(btlMenuDrawTargetMarkInitB);
 
 #ifdef NON_MATCHING
 /* base-coordinate extension and phase shift schedule (2 words differ) */
@@ -274,6 +283,10 @@ void *btlMenuDrawTargetMark(void *buffer)
 INCLUDE_ASM(btlMenuDrawTargetMark);
 #endif
 
+INCLUDE_DATA(btlMemberTextWorkTable);
+INCLUDE_DATA(btlActOrderStartShakeValueB);
+INCLUDE_DATA(D_08C77E28);
+
 #ifdef NON_MATCHING
 /* 39 of 50 words differ: 39 words; retail loop uses bnezl on --v1 with the stride-84 load in the delay; loop rotation differs (try while (v1) form) */
 void btlLinkMemberTextWorks(void)
@@ -304,9 +317,37 @@ INCLUDE_ASM(btlLinkMemberTextWorks);
 #endif
 
 INCLUDE_ASM(btlCloseMemberTextWorks);
+INCLUDE_DATA(btlDrawActOrderUnitBuf);
+INCLUDE_DATA(btlDrawActOrderUnitBufB);
+INCLUDE_DATA(btlDrawActOrderUnitValueD);
+INCLUDE_DATA(btlDrawActOrderUnitValueE);
+INCLUDE_DATA(btlDrawActOrderUnitValueF);
+INCLUDE_DATA(btlMenuLayoutIndex);
+INCLUDE_DATA(btlMenuLayoutRects);
+INCLUDE_DATA(btlDrawActOrderIconBuf);
+INCLUDE_DATA(btlDrawActOrderValueB);
+INCLUDE_DATA(btlCmdEnabled);
+
 INCLUDE_ASM(btlDrawActOrderUnit);
+INCLUDE_DATA(btlDrawActOrderBufE);
+INCLUDE_DATA(btlMenuBlinkPhase);
+INCLUDE_DATA(btlActOrderShake);
+INCLUDE_DATA(btlDrawActOrderUnitBufC);
+
 INCLUDE_ASM(btlDrawActOrder);
+INCLUDE_DATA(btlMenuDrawTargetMarkValueB);
+INCLUDE_DATA(lit_InitFuncIs0893a61c_08c000e4);
+INCLUDE_DATA(btlInitWindowsInitB);
+INCLUDE_DATA(lit_InitFuncIs0893a61c_08c00124);
+INCLUDE_DATA(lit_InitFuncIs0893a61c_08c00134);
+INCLUDE_DATA(lit_STTT_08c0013c);
+INCLUDE_DATA(lit_STTT_08c00144);
+INCLUDE_DATA(btlResultBannerStep);
+
 INCLUDE_ASM(btlInitWindows);
+INCLUDE_DATA(btlInitMenuLayoutsNopProcPtr);
+INCLUDE_DATA(btlInitMenuLayoutsNopProcEnd);
+
 INCLUDE_ASM(btlInitMenuLayoutsNopProc);
 
 void btlInitMenuLayoutsNop(void)
@@ -334,10 +375,14 @@ INCLUDE_ASM(btlTextWorkTableInitProc);
 INCLUDE_ASM(btlTextSetupTableProcId0);
 INCLUDE_ASM(btlTextWorkTableSetPos);
 INCLUDE_ASM(sysModeBattleProcD);
+INCLUDE_DATA(btlTextSetupTable);
+
 INCLUDE_ASM(btlShowTextWork);
 INCLUDE_ASM(btlHideTextWork);
 INCLUDE_ASM(btlTextSetupTableProcId1);
 INCLUDE_ASM(btlTextSetupTableProcId2);
+INCLUDE_DATA(btlMenuToggleTable);
+
 INCLUDE_ASM(btlCloseMenuToggleTextProc);
 INCLUDE_ASM(btlMenuToggleInitProc);
 
@@ -357,6 +402,8 @@ void btlCloseMenuToggleText(void)
 }
 
 INCLUDE_ASM(btlCloseMenuToggleTextProcB);
+INCLUDE_DATA(btlItemMenuListCount);
+
 INCLUDE_ASM(btlItemMenuBuildList);
 
 void btlCloseMenuToggleSubText(void)
@@ -371,6 +418,9 @@ INCLUDE_ASM(btlItemCheckMenuUsable);
 INCLUDE_ASM(btlItemCheckHeld);
 INCLUDE_ASM(btlItemCheckHeldProc);
 INCLUDE_ASM(btlSetLayoutMemberTextProc);
+INCLUDE_DATA(lit_SSym_08c16a0c);
+INCLUDE_DATA(lit_SD_08c16a10);
+
 INCLUDE_ASM(btlSetLayoutMemberText);
 INCLUDE_ASM(btlSetLayoutMemberTextProcB);
 INCLUDE_ASM(btlPersonaViewDrawStatProc);
@@ -383,6 +433,18 @@ INCLUDE_ASM(btlSetLayoutMemberRow);
 void btlItemCheckHeldNop(void)
 {
 }
+
+INCLUDE_DATA(btlResultBannerRectTable);
+INCLUDE_DATA(btlResultBannerSpeed);
+INCLUDE_DATA(btlResultBannerPos);
+INCLUDE_DATA(btlPersonaViewRectTable);
+INCLUDE_DATA(btlItemTable);
+INCLUDE_DATA(btlMemberListNameIds);
+INCLUDE_DATA(D_08C77F71);
+INCLUDE_DATA(btlResultBannerStartPosTable);
+INCLUDE_DATA(btlResultBannerIndex);
+INCLUDE_DATA(btlResultBannerWork);
+INCLUDE_DATA(btlSeqCmdNextActFlagC);
 
 INCLUDE_ASM(btlResultBannerStart);
 
@@ -400,6 +462,18 @@ INCLUDE_ASM(btlResultBannerUpdate);
 INCLUDE_ASM(btlSetItemListLayout);
 INCLUDE_ASM(btlSetLayoutMemberName);
 INCLUDE_ASM(btlInitWindowsProc);
+INCLUDE_DATA(btlResultBannerUpdateNopProcBuf);
+INCLUDE_DATA(btlResultBannerUpdateNopProcBufB);
+INCLUDE_DATA(lit_SSym_08c16a14);
+INCLUDE_DATA(lit_SJp_08c16a18);
+INCLUDE_DATA(lit_SJp_08c16a28);
+INCLUDE_DATA(lit_SJp_08c16a3c);
+INCLUDE_DATA(lit_SJp_08c16a50);
+INCLUDE_DATA(lit_SJp_08c16a64);
+INCLUDE_DATA(lit_SJp_08c16a78);
+INCLUDE_DATA(lit_SSnap_08c16a8c);
+INCLUDE_DATA(lit_SDmg_08c16aa0);
+
 INCLUDE_ASM(btlResultBannerUpdateNopProc);
 
 void btlResultBannerUpdateNop(void)
@@ -413,6 +487,10 @@ void btlFusionSetSkillMesPreNop(void)
 void btlResultBannerUpdateNopB(void)
 {
 }
+
+INCLUDE_DATA(lit_SJp_08c00150);
+INCLUDE_DATA(btlResultBannerUpdateNopBProcValue);
+INCLUDE_DATA(frmStartTable);
 
 INCLUDE_ASM(btlResultBannerUpdateNopBProc);
 
@@ -449,7 +527,11 @@ void btlCloseFusionMesText(void)
 }
 
 INCLUDE_ASM(btlFusionSetSkillMes);
+INCLUDE_DATA(btlFusionShowListLinesBuf);
+
 INCLUDE_ASM(btlFusionShowListLines);
+INCLUDE_DATA(btlFusionListLayouts);
+
 INCLUDE_ASM(btlFusionSetListLayout);
 INCLUDE_ASM(btlTargetNameListInit);
 INCLUDE_ASM(btlSetTargetNames);
@@ -483,6 +565,16 @@ char *btlGetMesTextProc(s16 a1)
 {
     return datGetName(24, a1);
 }
+
+INCLUDE_DATA(btlMesTextTable);
+INCLUDE_DATA(btlMenuMesTable);
+INCLUDE_DATA(btlResultMesTable);
+INCLUDE_DATA(D_08C78868);
+INCLUDE_DATA(btlCharMesNameTable);
+INCLUDE_DATA(D_08C789C4);
+INCLUDE_DATA(btlMemberListTable);
+INCLUDE_DATA(D_08C78A48);
+INCLUDE_DATA(btlGetEnemyAffinityCalcBuf);
 
 char * btlGetMesText(s16 id) {
     return (char *)btlMesTextTable + btlMesTextTable[id + 1];
@@ -523,6 +615,11 @@ s32 btlGetEnemyAffinityProc(s16 flags)
 }
 
 INCLUDE_ASM(btlGetEnemyAffinityProcB);
+
+INCLUDE_DATA(btlAffinityTable);
+INCLUDE_DATA(btlSeqCmdTable);
+INCLUDE_DATA(btlSeqFirstCmds);
+INCLUDE_DATA(btlSeqCmds);
 
 s32 btlGetEnemyAffinityCalc(s16 a1, s16 a2)
 {
@@ -580,6 +677,9 @@ void btlClearActInterrupt(void)
 
 INCLUDE_ASM(btlGetActiveUnit);
 INCLUDE_ASM(btlSeqCmdTableSetId0);
+INCLUDE_DATA(btlSeqCmdNextActValueB);
+INCLUDE_DATA(btlSeqCmdNextActFlagD);
+
 INCLUDE_ASM(btlSeqCmd_NextAct);
 INCLUDE_ASM(btlSeqCmdTableWaitId3);
 INCLUDE_ASM(btlSeqCmdTableProcId4);
@@ -1442,6 +1542,10 @@ void btlActCmdSkillProcJ(void)
 INCLUDE_ASM(btlSeqClear);
 INCLUDE_ASM(btlSeqCmdTableProcId22);
 
+INCLUDE_DATA(btlSeqBuf);
+INCLUDE_DATA(btlSeqCmdTableRunId16Buf);
+INCLUDE_DATA(btlSeqEffectTimer);
+
 #ifdef NON_MATCHING
 /* Immediate-effect dispatch temporary registers and argument setup order (6 words differ) */
 s32 btlSeqCmdTableRunId16(void)
@@ -1735,8 +1839,29 @@ s32 btlSeqCmd_Ret1Id12(void)
 }
 
 INCLUDE_ASM(btlSeqCmd_PlayVoiceLoad);
+INCLUDE_DATA(btlSeqCmdEffectColorTable);
+INCLUDE_DATA(btlSeqStartEffectColor);
+INCLUDE_DATA(btlActRecoverHpSpFlag);
+INCLUDE_DATA(btlActRunSkillProcValue);
+INCLUDE_DATA(btlActFlag);
+INCLUDE_DATA(D_08C7932F);
+INCLUDE_DATA(btlSeqCmdTableRunId16Value);
+INCLUDE_DATA(btlSeqCmdEffectIdList);
+INCLUDE_DATA(btlSeqCmdCount);
+INCLUDE_DATA(btlActInterrupt);
+INCLUDE_DATA(btlSeqClearUnread);
+INCLUDE_DATA(btlSeqCmdBuf);
+INCLUDE_DATA(D_08CF6921);
+INCLUDE_DATA(btlSeqEffectId);
+INCLUDE_DATA(btlSeqCmdFusionActionFlagB);
+INCLUDE_DATA(btlVoicePlayedFlag);
+INCLUDE_DATA(btlActionBuf);
+INCLUDE_DATA(D_08CF6935);
+
 INCLUDE_ASM(btlSeqCmd_StartEffect);
 INCLUDE_ASM(btlSeqCmd_PlayEffect);
+
+INCLUDE_DATA(btlSeqCmdTableProcId26Buf);
 
 s32 btlSeqCmdTableProcId26(void)
 {
@@ -1793,7 +1918,12 @@ dispatch:
     return 1;
 }
 
+INCLUDE_DATA(lit_JtblFuncIs08942364_08c00168);
+
 INCLUDE_ASM(btlSeqCmdTableRunId27);
+INCLUDE_DATA(btlSeqCmdActionBuf);
+INCLUDE_DATA(D_08CF6975);
+
 INCLUDE_ASM(btlSeqCmd_KillUnit);
 INCLUDE_ASM(btlSeqCmd_RemoveUnit);
 INCLUDE_ASM(btlSeqCmd_WaitUnitSignal);
@@ -1810,6 +1940,8 @@ s32 btlSeqCmdTableProcId14(void)
 }
 
 INCLUDE_ASM(btlSeqCmd_PlayVoiceAnim);
+INCLUDE_DATA(lit_InitFuncIs08942b98_08c12abc);
+
 INCLUDE_ASM(btlSeqCmd_FusionAction);
 INCLUDE_ASM(btlSeqCmd_WaitUnitAnimEnd);
 INCLUDE_ASM(btlSeqCmd_AddPersonaRankExp);
@@ -1830,6 +1962,8 @@ s32 btlSeqCmd_StartSpChange(void)
 
 INCLUDE_ASM(btlSeqCmd_AddSpMax);
 INCLUDE_ASM(btlSeqCmdTableProcId46);
+INCLUDE_DATA(lit_JtblSeqCmdSetStatMod_08c00180);
+
 INCLUDE_ASM(btlSeqCmd_SetStatMod);
 INCLUDE_ASM(btlSeqCmd_SetUnitState);
 INCLUDE_ASM(btlSeqCmd_SetFusionSpell);
@@ -1969,7 +2103,13 @@ INCLUDE_ASM(btlActSetUnitDownEntry);
 INCLUDE_ASM(btlActTurnUnitTo);
 INCLUDE_ASM(btlActCheckCharIdRange);
 INCLUDE_ASM(btlActSetSkill);
+INCLUDE_DATA(btlActForceTarget);
+INCLUDE_DATA(btlActKeepOrder);
+INCLUDE_DATA(btlActBigUnitCount);
+
 INCLUDE_ASM(btlActStartSkill);
+INCLUDE_DATA(btlActCameraTable);
+
 INCLUDE_ASM(btlActFocusCamera);
 INCLUDE_ASM(btlActPlayEffect);
 INCLUDE_ASM(btlActPlayItemEffect);
@@ -1977,6 +2117,8 @@ INCLUDE_ASM(btlActPaySp);
 INCLUDE_ASM(btlActAddPersonaExp);
 INCLUDE_ASM(btlActResetUnitPos);
 INCLUDE_ASM(btlActGetCastMotion);
+INCLUDE_DATA(btlActMotionUnit);
+
 INCLUDE_ASM(btlActGetMotionUnitChar);
 INCLUDE_ASM(btlActPlayCastMotion);
 INCLUDE_ASM(btlActGetFrontPos);
@@ -1994,6 +2136,8 @@ s32 btlActCmd_CancelRet0(void)
 {
     return 0;
 }
+
+INCLUDE_DATA(lit_InitDebugRunActTest_08c001a4);
 
 INCLUDE_ASM(btlDebugRunActTest);
 
@@ -2072,6 +2216,11 @@ INCLUDE_ASM(btlActCmd_Attack);
 
 INCLUDE_ASM(btlActMoveUnitToFreePos);
 INCLUDE_ASM(btlActPickRandomUnit);
+
+INCLUDE_DATA(btlActTargetPos);
+INCLUDE_DATA(btlActFreePosFound);
+INCLUDE_DATA(btlActPostCmdUpdate);
+INCLUDE_DATA(btlSeqCmd_FusionCutInValue);
 
 #ifdef NON_MATCHING
 /* 728 words differ (818 vs 817 total): register allocation and block layout; GCC duplicates the fusion cut-in and kind dispatch */
@@ -2351,11 +2500,21 @@ s32 btlActCmd_Skill(btlActCmdSkillWork_t *cmd)
 INCLUDE_ASM(btlActCmd_Skill);
 #endif
 
+INCLUDE_DATA(lit_InitActSetRandomCmd_08c001c0);
+
 INCLUDE_ASM(btlActSetRandomCmd);
 INCLUDE_ASM(btlActPickTarget);
 INCLUDE_ASM(btlActCheckTarget);
+INCLUDE_DATA(lit_JtblActUpdateAilmentCmd_08c001c8);
+
 INCLUDE_ASM(btlActUpdateAilmentCmd);
 INCLUDE_ASM(btlActRecheckCmds);
+
+INCLUDE_DATA(btlActCmdTable);
+INCLUDE_DATA(btlActSkillMotionTable);
+INCLUDE_DATA(btlActDirOffsets);
+INCLUDE_DATA(btlDebugActTestRowMax);
+INCLUDE_DATA(D_08C79688);
 
 #ifdef NON_MATCHING
 /* Block layout, register allocation and scheduling differ (1004 positional words differ; 1040 vs 1036 words). */
@@ -2958,10 +3117,19 @@ INCLUDE_ASM(btlActRecoverHpSp);
 INCLUDE_ASM(btlActCheckMajorStatus);
 INCLUDE_ASM(btlActSetAilment);
 INCLUDE_ASM(btlActCheckUnitDead);
+INCLUDE_DATA(lit_JtblActReviveUnits_08c001fc);
+
 INCLUDE_ASM(btlActReviveUnits);
 INCLUDE_ASM(btlSeqAddEffectWait);
+INCLUDE_DATA(lit_JtblFuncIs0894a244_08c0027c);
+
 INCLUDE_ASM(btlActRunAttack);
+INCLUDE_DATA(lit_JtblFuncIs0894a7cc_08c002fc);
+
 INCLUDE_ASM(btlActAddAttackSeq);
+
+INCLUDE_DATA(lit_JtblFuncIs0894aaa4_08c0037c);
+INCLUDE_DATA(lit_JtblFuncIs0894aaa4_08c00408);
 
 #ifdef NON_MATCHING
 /* Jump tables in an asm-backed data unit, register allocation and scheduling (883 words differ) */
@@ -3360,13 +3528,24 @@ INCLUDE_ASM(btlActRunSkill);
 
 INCLUDE_ASM(btlActUseItemSkill);
 INCLUDE_ASM(btlActCmd_Item);
+INCLUDE_DATA(btlEnemyCmdSkillId);
+INCLUDE_DATA(btlActDecideEnemyCmdFlagB);
+
 INCLUDE_ASM(btlEnemyAiTableProcId6);
 INCLUDE_ASM(btlEnemyAiTableProcId0);
 INCLUDE_ASM(btlEnemyAiTableProcId1);
 INCLUDE_ASM(btlActDecideEnemyCmdCalc);
+INCLUDE_DATA(btlEnemyTargetTable);
+INCLUDE_DATA(btlActPickEnemyTargetTable);
+INCLUDE_DATA(btlActDecideEnemyCmdTable);
+
 INCLUDE_ASM(btlActPickEnemyTarget);
 INCLUDE_ASM(btlActPickEnemyTargetProc);
 INCLUDE_ASM(btlActDecideEnemyCmdProc);
+INCLUDE_DATA(btlEnemyAiTable);
+INCLUDE_DATA(D_08C796FC);
+INCLUDE_DATA(btlEnemyAiCountTable);
+
 INCLUDE_ASM(btlActDecideEnemyCmd);
 INCLUDE_ASM(btlAddStartActionCmdProc);
 INCLUDE_ASM(btlActPickEnemyTargetSet);
@@ -3408,6 +3587,11 @@ s32 btlActStart_WheelOfTime(u8 *a1, u8 a2, u8 a3)
 {
     return 1;
 }
+
+INCLUDE_DATA(btlActItemFuncTable);
+INCLUDE_DATA(btlActStartFuncTable);
+INCLUDE_DATA(btlResistClassTable);
+INCLUDE_DATA(btlAddActResultBufB);
 
 INCLUDE_ASM(btlActRunItemFunc);
 INCLUDE_ASM(btlActRunItemFuncRetProc);
@@ -3571,6 +3755,8 @@ void btlAilmentApply_NopId18(s32 a1)
 
 INCLUDE_ASM(btlAilmentApply_HolyLance);
 INCLUDE_ASM(btlAilmentApplySetBit);
+INCLUDE_DATA(btlAilmentApplyTable);
+
 INCLUDE_ASM(btlActApplyAilment);
 INCLUDE_ASM(btlClearUnitAilment);
 
@@ -3638,7 +3824,11 @@ void btlAilmentTurn_NopId20(s32 a1)
 {
 }
 
+INCLUDE_DATA(btlAilmentSkillIds);
+
 INCLUDE_ASM(btlCalcAilmentHit);
+INCLUDE_DATA(lit_JtblAddActResult_08c0042c);
+
 INCLUDE_ASM(btlAddActResult);
 
 s32 btlActItem_Ohnusa(u8 *a1, s8 a2, s8 a3)
@@ -3656,6 +3846,8 @@ s32 btlActItem_Tranquilizer(u8 *a1, u8 a2, u8 a3)
     return btlAddActResult(2, a1, a2, a3, 11, 516);
 }
 
+INCLUDE_DATA(lit_InitActItemSpiritRib_08c004ac);
+
 INCLUDE_ASM(btlActItem_SpiritRib);
 INCLUDE_ASM(btlActItem_Soma);
 
@@ -3665,11 +3857,16 @@ s32 btlActItem_MiracleSoda(u8 *a1, s8 a2, s8 a3)
   return 0;
 }
 
+INCLUDE_DATA(lit_InitFuncIs0894d7b0_08c004b4);
+INCLUDE_DATA(lit_InitFuncIs0894d7b0_08c004b8);
+
 INCLUDE_ASM(btlActCalcItemEffect);
 INCLUDE_ASM(btlActUseItemProc);
 INCLUDE_ASM(btlActUseItemProcB);
 INCLUDE_ASM(btlActUseItem);
 INCLUDE_ASM(btlActStart_WheelOfFortune);
+INCLUDE_DATA(lit_JtblActStartNornsBlink_08c004bc);
+
 INCLUDE_ASM(btlActStart_NornsBlink);
 
 s32 btlActStart_PanaceasBlessing(u8 *a1, s8 a2, s8 a3)
@@ -3724,6 +3921,8 @@ s32 btlActStart_R144(u8 *a1, u8 a2, u8 a3)
 
 INCLUDE_ASM(btlActStart_R142);
 
+INCLUDE_DATA(btlActRandomAilmentTable);
+
 s32 btlActStart_Mephistopheles(u8 *a1, s8 a2, s8 a3)
 {
     s32 r;
@@ -3735,6 +3934,8 @@ s32 btlActStart_Mephistopheles(u8 *a1, s8 a2, s8 a3)
 
 INCLUDE_ASM(btlActStart_OmegaCluster);
 INCLUDE_ASM(btlActStart_Hieroglyphein);
+INCLUDE_DATA(btlAlphaBlasterResult);
+
 INCLUDE_ASM(btlActStart_AlphaBlaster);
 INCLUDE_ASM(btlActStart_Trafuri);
 INCLUDE_ASM(btlActStart_Diarahan);
@@ -3807,10 +4008,10 @@ void btlAilmentTurn_HolyGrail(btlAilmentTurnDiamaiWork_t *a1)
 INCLUDE_ASM(btlAilmentTurn_DespairingDream);
 INCLUDE_ASM(btlAilmentTurn_LonginusCopy);
 INCLUDE_ASM(btlCalcPhysSkillAttack);
+INCLUDE_DATA(btlNormalAttackSkillId);
+
 INCLUDE_ASM(btlCalcNormalAttack);
 
-#ifdef NON_MATCHING
-/* Two redundant byte extensions missing; switch-table relocation needs a data unit (117 positional words differ) */
 s32 btlCalcSkillAttack(s32 kind, u8 *skill, s8 attacker, s8 target)
 {
     s32 result = 0;
@@ -3819,7 +4020,7 @@ s32 btlCalcSkillAttack(s32 kind, u8 *skill, s8 attacker, s8 target)
 
     switch (kind) {
     case 1:
-        result = btlCalcAilmentSkillAttack(skill, attackerIndex, targetIndex);
+        result = btlCalcAilmentSkillAttack(skill, attacker, target);
         break;
     case 0:
         return btlCalcMagicSkillAttack(skill, attackerIndex, targetIndex);
@@ -3834,9 +4035,6 @@ s32 btlCalcSkillAttack(s32 kind, u8 *skill, s8 attacker, s8 target)
     }
     return result;
 }
-#else
-INCLUDE_ASM(btlCalcSkillAttack);
-#endif
 
 #ifdef NON_MATCHING
 /* Resistance argument widths, summation-loop layout and register allocation differ (141 positional words differ; 143 vs 142 words). */
@@ -3897,6 +4095,9 @@ s32 btlActStart_BlazingBurst(u8 *a1, s8 a2, s8 a3)
 
 INCLUDE_ASM(btlActStart_MegaBlaze);
 INCLUDE_ASM(btlActStart_IceCrush);
+INCLUDE_DATA(btlStitiUnitOrder);
+INCLUDE_DATA(D_08C79B8E);
+
 INCLUDE_ASM(btlActStart_Stiti);
 INCLUDE_ASM(btlActStart_Happy7);
 INCLUDE_ASM(btlActItem_MuscleDrink);
@@ -3924,8 +4125,12 @@ INCLUDE_ASM(btlAilmentTurn_AlphaBlaster);
 #endif
 
 INCLUDE_ASM(btlAilmentTurn_OmegaCluster);
+INCLUDE_DATA(btlAilmentTurnTable);
+
 INCLUDE_ASM(btlActUpdateAilments);
 INCLUDE_ASM(btlAilmentTurn_Mediamai);
+INCLUDE_DATA(btlActStartR150ValueB);
+
 INCLUDE_ASM(btlActStart_R150);
 INCLUDE_ASM(btlActStart_R149);
 INCLUDE_ASM(btlActStart_Suristi);
@@ -3933,6 +4138,8 @@ INCLUDE_ASM(btlActStart_Recarmdra);
 INCLUDE_ASM(btlActStart_HellishWar);
 INCLUDE_ASM(btlActHitFiveRandomTargets);
 INCLUDE_ASM(btlActCalcSkillAilment);
+INCLUDE_DATA(btlBloodyHoneymoonPairs);
+
 INCLUDE_ASM(btlActStart_BloodyHoneymoon);
 INCLUDE_ASM(btlActStart_BinalStrike);
 INCLUDE_ASM(btlActRandomAilment);
@@ -3957,7 +4164,11 @@ s32 btlActStart_SwiftStrike(u8 *a1, char a2, char a3)
 }
 
 INCLUDE_ASM(btlActStart_VrilBlitz);
+INCLUDE_DATA(lit_InitActStartShouchikubai_08c004fc);
+
 INCLUDE_ASM(btlActStart_Shouchikubai);
+INCLUDE_DATA(btlCrossFortuneAilmentBits);
+
 INCLUDE_ASM(btlActStart_CrossFortune);
 INCLUDE_ASM(btlActStartCrossFortuneProc);
 INCLUDE_ASM(btlActStart_Recarm);

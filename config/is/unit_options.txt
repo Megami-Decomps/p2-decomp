@@ -33,3 +33,4 @@ battle/btlBg data
 
 dungeon/cmbMap data
 gte/gteMatrix data
+battle/btlAct data
