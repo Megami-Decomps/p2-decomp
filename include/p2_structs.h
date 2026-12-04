@@ -2466,6 +2466,7 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     s16 celFormat;
 } sprObj_t;  /* 0x5c */
 struct efcPossessionDrawTargetWork_tag;
+struct efcRDrawTarget144Work_tag;
 
 typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
     s32 count;  /* 36 */
@@ -2481,6 +2482,7 @@ typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
         s32 target;  /* 42 */
         void (*drawTarget)(s32 *ctx);
         void (*drawPossessionTarget)(struct efcPossessionDrawTargetWork_tag *ctx);
+        void (*drawRTarget144)(struct efcRDrawTarget144Work_tag *ctx);
     };
     u8 pad_34[0xc];
     sprObj_t obj[1];

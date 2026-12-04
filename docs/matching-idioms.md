@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `ori` before the final sprite-array index shift | Snapshot the signed sprite index, update its owner flags, then derive the sprite pointer. Computing the pointer before the flag update moved the final stride shift ahead of the `ori` in the secondary-sprite path. | efcRInitTarget_144 |
 | duplicated draw and status-check calls after a matrix dispatch | Branch only for the first mode-specific matrix call, then write the common matrix/draw/status suffix once. GCC duplicated the suffix but kept the original matrix and draw-work base registers; explicit duplicate suffixes rematerialized both bases. | btlUpdateFrame |
 | word-load order before a call whose pointer result is discarded | A loop ending by copying its advanced input pointer to `v0` returns that pointer. The pointer-return prototype reversed the two argument loads and put the primitive-buffer load in the delay slot; a void prototype scheduled the flags there. | btlUpdateFrame (`btlDrawFadeEntries`) |
 | three signed divides after a frame-rate split | Write the adjusted frame count to the move record, then use that member for the constant-numerator alpha quotient. This retained the general divide and its guard, while dividing the constant by a local let GCC fold it into the two frame-rate arms. Snapshot both coordinate deltas before the quotients to recover their original load order. | menuMoneyWinOpen |

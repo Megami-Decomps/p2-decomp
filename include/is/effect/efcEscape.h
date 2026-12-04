@@ -39,7 +39,10 @@ extern efcSys_t *efcRSysCopy_146;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcRTable_144[6];
 extern s32 efcEscapeTable[6];
-extern u8 efcRTargetState_144[4];
+extern union {
+    s32 word;
+    s8 bytes[4];
+} efcRTargetState_144;
 extern u16 efcRTargetWork_144[4];
 extern void *efcRPools_144;
 
