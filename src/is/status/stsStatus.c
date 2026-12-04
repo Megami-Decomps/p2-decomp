@@ -3,11 +3,14 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
+#include "effect/efcGry.h"
+#include "effect/efcSealsRaid.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
@@ -20,7 +23,49 @@
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 
-INCLUDE_ASM(stsSetupStatusObjsCore);
+static inline void stsGetEnemyResist(s32 unit, s32 *resist)
+{
+    sysGameRec_t *status = stsStatusUnit + unit;
+    *resist = datGetEnemyRec(status->id & 0xFFF)->resist;
+    datGetEnemyRec(status->id & 0xFFF);
+}
+
+void stsSetupStatusObjsCore(u8 unit, s8 kind)
+{
+    s32 resist;
+    s32 index = unit;
+    s16 hpMax;
+    s32 *classObj;
+
+    switch ((u8)kind) {
+    case 0:
+        stsGetEnemyResist(index, &resist);
+        break;
+    case 1:
+        resist = (u8)datGetResistId(stsStatusUnit[index].id);
+        break;
+    case 2:
+        resist = (u8)datGetResistId(sysGameWork.table[stsStatusUnit[index].persona].id & 0x7FFF);
+        break;
+    default:
+        resist = 0;
+        break;
+    }
+    hpMax = stsStatusUnit[index].hpMax;
+    if (hpMax == -1) {
+        goto empty;
+    }
+    classObj = &stsStatusClassObj[index];
+    if (*classObj == -1) {
+        *classObj = evtMesWinCreate(evtMesGetEntry((evtMesGetEntryWork_t *)0x8018E200, resist), -320, 42);
+    }
+    stsStatusEmptyObj[index] = NULL;
+    return;
+empty:
+    stsStatusEmptyObj[index] = evtMesTextCreateEvent(evtMesGetEntry((evtMesGetEntryWork_t *)0x801BF100, 0), 4, 47, 1, 1);
+    stsStatusClassObj[index] = hpMax;
+}
+
 INCLUDE_ASM(stsDrawStatusResist);
 
 void stsDrawStatusResistNop(void)

@@ -70,7 +70,7 @@ extern const float p6;
 extern u32 stsSkillRowColor[8];
 extern s32 stsSkillHelpFrame;
 extern datSkill stsSkillList[16];
-extern s32 stsStatusEmptyObj[2];
+extern cmbTextWork_t *stsStatusEmptyObj[2];
 extern s32 stsStatusClassObj[2];
 
 /* no IDA type: inferred from the load and store widths in the asm */
