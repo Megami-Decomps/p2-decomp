@@ -14,8 +14,8 @@
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "title/ttlScreen.h"
 
 static inline efcRec44_t *efcBlackHoleGetRec(efcRec44_t (*rec)[16], efcSlot_t *slot)
@@ -293,8 +293,6 @@ INCLUDE_ASM(efcDeathSpiritInitSprite);
 INCLUDE_ASM(efcEmitParticle);
 INCLUDE_ASM(efcDeathSpiritUpdateHit);
 
-#ifdef NON_MATCHING
-/* 15 words differ (8 register-only): optional emitter setup load/store order and register allocation */
 s32 efcDeathSpiritUpdateModel(void *elem)
 {
     efcObj_t *obj = elem;
@@ -318,25 +316,27 @@ s32 efcDeathSpiritUpdateModel(void *elem)
             params.offset = lit_InitDeathSpiritUpdateModel_08c0fcf4;
             params.size = lit_InitDeathSpiritUpdateModel_08c0fcec;
             if (efcDeathSpiritEmitter == -1) {
-                efcSlot_t *slot = obj->slot;
                 efcSys_t *sys = efcDeathSpiritSys;
+                efcSlot_t *slot = obj->slot;
                 u16 tx = slot->tpageX;
-                s32 ty = slot->tpageY;
-                s32 clutY = slot->clutY;
-                s32 clutX = slot->clutX;
+                s32 ty = slot->tpageY + 216;
+                u32 colorFirst = lit_InitDeathSpiritUpdateModel_08c0fce4.words.firstTwo;
+                s16 clutX = slot->clutX;
+                s16 clutY = slot->clutY;
                 void *textureA = sys->ptrG[0];
                 u16 colorLast = lit_InitDeathSpiritUpdateModel_08c0fce4.words.last;
                 void *textureB = sys->ptrG[1];
-                u32 colorFirst = lit_InitDeathSpiritUpdateModel_08c0fce4.words.firstTwo;
+                tx += 108;
                 params.textures.ptr[0] = textureA;
                 params.textures.ptr[1] = textureB;
-                params.rect[1] = ty + 216;
-                params.rect[0] = tx + 108;
+                params.rect[0] = tx;
+                params.rect[1] = ty;
+                params.rect[2] = 16;
+                params.rect[3] = 16;
                 params.rect[4] = clutX;
                 params.rect[5] = clutY;
                 params.color.words.firstTwo = colorFirst;
                 params.color.words.last = colorLast;
-                params.rect[3] = params.rect[2] = 16;
                 efcDeathSpiritEmitter = btlEffectInitProc(params.textures.words, params.color.channels, params.rect, NULL, 0xDB0);
             }
             do {
@@ -358,9 +358,6 @@ s32 efcDeathSpiritUpdateModel(void *elem)
     }
     return result;
 }
-#else
-INCLUDE_ASM(efcDeathSpiritUpdateModel);
-#endif
 
 INCLUDE_ASM(efcRagnarokInitModel);
 
