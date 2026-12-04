@@ -1701,7 +1701,67 @@ INCLUDE_ASM(bjDrawPlayerBox);
 INCLUDE_ASM(bjCheckHandState);
 INCLUDE_ASM(bjUpdateTurnEnd);
 INCLUDE_ASM(bjUpdateHit);
-INCLUDE_ASM(bjUpdateSplit);
+
+static inline void bjSetSplitPayoutRow(bjEvalHandWork_t *hand)
+{
+    s16 row = hand->label - 1;
+    u8 payout = 0;
+    if ((u16)row < 9)
+        payout = (u8)bjHandPayoutRow[row];
+    hand->payoutRow = payout;
+}
+
+s32 bjUpdateSplit(void)
+{
+    bjSplitStepFn steps[2];
+    bjSplitStepFn second = bjSplitStepTable[1];
+    bjSplitStepFn first = bjSplitStepTable[0];
+    bjDealAnim_t *anim = bjDealAnim;
+    bjPlayerB_t *player = bjCurPlayer->obj;
+
+    steps[1] = second;
+    steps[0] = first;
+    switch (anim->state) {
+    case 0:
+        anim->delay = 16;
+        anim->state = 1;
+        break;
+    case 1: {
+        s16 delay = anim->delay;
+        if (delay > 0) {
+            anim->delay = delay - 1;
+            return 0;
+        }
+        j_memset(anim, 0, sizeof(*anim));
+        anim->state = 2;
+        break;
+    }
+    case 2:
+        steps[anim->mode](player, anim);
+        sndPlayCasinoSe(0x5102);
+        anim->state = 3;
+        /* fall through */
+    case 3: {
+        bjCard_t *card = anim->card;
+        anim->speed -= 0x8000;
+        card->dealRoundCount += anim->speed;
+        if (anim->speed <= 0) {
+            player = bjCurPlayer->obj;
+            bjEvalHand(player);
+            anim->state = 2;
+            if (++anim->mode >= 2) {
+                bjEvalHandWork_t *hand = player->hands;
+                bjSetSplitPayoutRow(hand);
+                bjSetSplitPayoutRow(hand + 1);
+                bjCheckHandState();
+            }
+        }
+        break;
+    }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(bjUpdateDealer);
 INCLUDE_ASM(bjUpdateRoundEnd);
 
