@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -8,9 +9,11 @@
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
+#include "effect/efcBufu.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
@@ -1831,9 +1834,51 @@ INCLUDE_ASM(movPlayName);
 INCLUDE_DATA(lit_F64_08c1155c);
 
 INCLUDE_ASM(movPlayDiscFileSprite);
-INCLUDE_DATA(lit_F64_08c11560);
 
-INCLUDE_ASM(movPlayDiscFile);
+s32 movPlayDiscFile(const char *name)
+{
+    char path[64];
+    s32 result = 0;
+    s32 i;
+    s32 width;
+    f32 x, u;
+
+    if (movPlaying) {
+        return result;
+    }
+    sprintf(path, lit_SDisc0_08c1422c + 0x30, name);
+    movFromMemory = 0;
+    result = movPlay((u8 *)path);
+    if (movPlayActive) {
+        return result;
+    }
+    if (movPreparePlayCountB) {
+        movPreparePlayCountB--;
+        if (movPreparePlayCountB != 0) {
+            return result;
+        }
+    }
+    i = 0;
+    do {
+        width = (s32)(movWidth - (u32)i * 64);
+        if (width < 64) {
+            x = (f32)movPosX;
+            u = (f32)i * 64.0f;
+            drawCmdCreateSpriteScalePct(movPreparePlayValueC, 0xFFFFFFFF,
+                                        x + u, (f32)movPosY,
+                                        u, 0.0f, (f32)width, (f32)(s32)movHeight);
+            return result;
+        }
+        x = (f32)movPosX;
+        u = (f32)i * 64.0f;
+        i++;
+        drawCmdCreateSpriteScalePct(movPreparePlayValueC, 0xFFFFFFFF,
+                                    x + u, (f32)movPosY,
+                                    u, 0.0f, 64.0f, (f32)(s32)movHeight);
+    } while (i != 5);
+    return result;
+}
+
 INCLUDE_DATA(saveAutoSaveFuncTable);
 INCLUDE_DATA(lit_SDUMMY_08c14278);
 
