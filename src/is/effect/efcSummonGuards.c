@@ -1,20 +1,111 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 
 INCLUDE_ASM(efcExplosiveGetawayInitParticle);
 INCLUDE_ASM(efcExplosiveGetawayInitMove);
+
+#ifdef NON_MATCHING
+/* coordinate scheduling and allocation/sound return layout (56 words differ) */
+s32 efcExplosiveGetawayUpdateMove(void *elem)
+{
+    efcExplosiveGetawayMove_t *move = elem;
+    s32 frame = move->hdr.frame;
+    frmUnit_t *unit = &frmUnitWork->unit[(u8)efcExplosiveGetawaySys->rec[0][0].unit];
+    SVECTOR offset;
+    union {
+        MATRIX matrix;
+        struct {
+            u32 m[5];
+            s32 t[3];
+        } words;
+    } transform;
+    MATRIX *matrix = &transform.matrix;
+    u16 x, y, z;
+
+    if (frame >= 25) {
+        return -1;
+    }
+    offset.vx = 0;
+    offset.vy = 0;
+    offset.vz = 0;
+    if (move->hdr.frame < 16) {
+        goto apply;
+    }
+    if (move->hdr.frame < 24) {
+        goto curve;
+    }
+    {
+        s16 zLimit = 1024;
+        sprObj_t *sprite = unit->sprObj[0].sprObj;
+        offset.vz = zLimit;
+        sprite->flags &= ~2;
+    }
+
+apply:
+    transform.words.m[0] = 4096;
+    transform.words.m[1] = 0;
+    transform.words.m[2] = 4096;
+    transform.words.m[3] = 0;
+    transform.words.t[0] = 0;
+    transform.words.t[1] = 0;
+    transform.words.t[2] = 0;
+    transform.words.m[4] = 4096;
+    SetRotMatrixY(efcExplosiveGetawayPool->drawFlags << 10, matrix);
+    PushMatrix();
+    ApplyMatrixSV(matrix, &offset, &offset);
+    PopMatrix();
+
+    x = move->pos;
+    y = move->high;
+    z = move->valueC;
+    x += offset.vx;
+    y += offset.vy;
+    z += offset.vz;
+    unit->homePosition.vz = z;
+    unit->homePosition.vy = y;
+    unit->homePosition.vx = x;
+
+    if ((u16)(move->hdr.frame - 9) < 11) {
+        goto alloc;
+    }
+    if (move->hdr.frame == 8) {
+        goto sound;
+    }
+    return 0;
+
+alloc:
+    utlPoolAlloc(&efcExplosiveGetawayPool->particle);
+    if (move->hdr.frame != 8) {
+        return 0;
+    }
+sound:
+    efcExplosiveGetawaySys->playSe(NULL);
+    return 0;
+
+curve:
+    offset.vz = -((4096 - rsin(((frame * 1024 - 16384) >> 3) + 1024)) * 512 >> 12);
+    goto apply;
+}
+#else
 INCLUDE_ASM(efcExplosiveGetawayUpdateMove);
+#endif
+
 INCLUDE_ASM(efcExplosiveGetawayInitHit);
 INCLUDE_ASM(efcExplosiveGetawayUpdateHit);
 INCLUDE_ASM(efcExplosiveGetawayInitCamera);

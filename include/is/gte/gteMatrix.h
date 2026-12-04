@@ -48,7 +48,7 @@ s32 *gteLoadRotMatrixProc(s16 *p0, s32 *p1);
 MATRIX *fldSetRotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *gteLoadRotMatrixZYX(s16 *p0, MATRIX *p1);
 s32 *SetRotMatrixX(s16 p0, s32 *p1);
-MATRIX *SetRotMatrixY(s16 p0, MATRIX *p1);
+MATRIX *SetRotMatrixY(s32 p0, MATRIX *p1);
 s32 *SetRotMatrixZ(s16 p0, s32 *p1);
 MATRIX *TransMatrix(MATRIX *m, VECTOR *v);
 MATRIX *ScaleMatrix(MATRIX *m, VECTOR *v);

@@ -276,7 +276,7 @@ s32 *SetRotMatrixX(s16 p0, s32 *p1)
 INCLUDE_ASM(SetRotMatrixX);
 #endif
 
-MATRIX *SetRotMatrixY(s16 p0, MATRIX *p1)
+MATRIX *SetRotMatrixY(s32 p0, MATRIX *p1)
 {
     RotMatrixY(p0 & 0xFFF, p1);
     gteRotMatrix = *p1;
