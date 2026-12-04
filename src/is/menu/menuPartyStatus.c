@@ -1719,7 +1719,7 @@ INCLUDE_DATA(cmpItemTabWork);
 
 INCLUDE_ASM(cmpItemDrawList);
 
-s32 cmpItemDrawListRet1(s32 a1, s32 a2)
+s32 cmpItemDrawListRet1(menuWin_t *win, s32 a2)
 {
     return 1;
 }

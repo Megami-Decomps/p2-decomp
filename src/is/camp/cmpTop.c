@@ -19,6 +19,7 @@
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 
@@ -693,55 +694,105 @@ INCLUDE_ASM(cmpCondUpdate);
 INCLUDE_ASM(cmpOrderUpdate);
 
 #ifdef NON_MATCHING
-/* 20 of 25 words differ: target keeps mmpAnalyzeMain result in v0 (no move v1); early-return and result-var shapes tried */
-s32 cmpAnalyzePersonaUpdate(menuWin_t *win)
+void cmpAnalyzePersonaUpdate(menuWin_t *win)
 {
-    s32 result;
-
-    result = win->input;
-    if (result) {
-        result = mmpAnalyzeMain();
-        if (result == 1) {
-            drawFadeOutBlack(32);
-            drawFadeWait();
-            win->active = 0;
-            mmpAnalyzeFreePicture();
-            return cmpReturnToSubMenu();
-        }
+    if (win->input && mmpAnalyzeMain() == 1) {
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        mmpAnalyzeFreePicture();
+        cmpReturnToSubMenu();
     }
-    return result;
 }
 #else
 INCLUDE_ASM(cmpAnalyzePersonaUpdate);
 #endif
 
 #ifdef NON_MATCHING
-/* 20 of 25 words differ: nonmatch: 20 words, extra frame word, lw register order */
-s32 cmpAnalyzeDemonUpdate(menuWin_t *win)
+void cmpAnalyzeDemonUpdate(menuWin_t *win)
 {
-  s32 result;
-
-  result = win->input;
-  if ( result )
-  {
-    result = mmpAnalyzeMain();
-    if ( result == 1 )
-    {
-      drawFadeOutBlack(32);
-      drawFadeWait();
-      win->active = 0;
-      mmpAnalyzeFreePicture();
-      return cmpReturnToSubMenu();
+    if (win->input && mmpAnalyzeMain() == 1) {
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        mmpAnalyzeFreePicture();
+        cmpReturnToSubMenu();
     }
-  }
-  return result;
 }
 #else
 INCLUDE_ASM(cmpAnalyzeDemonUpdate);
 #endif
 
 INCLUDE_ASM(cmpCardUpdate);
-INCLUDE_ASM(cmpValuableUpdate);
+
+void cmpValuableUpdate(menuWin_t *win)
+{
+    menuWinList_t *list = &win->list;
+
+    if (__builtin_expect(list->flags != 0, 0))
+        return;
+
+    if (__builtin_expect(list->previewPercent != 0, 1)) {
+        list->pressAnim = 0;
+        if (sysPadCheckTrigger(0xF000))
+            goto dismissPreview;
+        return;
+
+    dismissPreview:
+        sndPlaySe(0, 1);
+        cmpValuableUpdateList(win);
+        return;
+    }
+    if (sysPadCheckTrigger(0x2000)) {
+        if (cmpDrawItemWinProc()) {
+            sndPlaySe(0, 0);
+            menuRunFlashSync(&win->list.pressFlash);
+            cmpValuableUpdateList(win);
+        }
+        return;
+    }
+    if (menuCheckCancel(win, 0, 1))
+        goto cancel;
+    if (__builtin_expect(sysPadCheckRepeat(0x10) != 0, 1)) {
+        if (__builtin_expect(cmpItemDrawListRet1(win, -1) != 0, 0))
+            goto up;
+        list->cursorRepeat = 0;
+        return;
+
+    cancel:
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        cmpReturnToSubMenu();
+        return;
+
+    up:
+        cmpItemListUpdateCursor(win, -1);
+        list->cursorRepeat = 0;
+        return;
+    }
+    if (sysPadCheckRepeat(0x40)) {
+        if (cmpItemDrawListRet1(win, 1))
+            cmpItemListUpdateCursor(win, 1);
+        list->cursorRepeat = 0;
+        return;
+    }
+    if (sysPadCheckRepeatDir(0x80)) {
+        if (cmpItemDrawListRet1(win, -9))
+            cmpItemListUpdateCursor(win, -9);
+        return;
+    }
+    if (sysPadCheckRepeatDir(0x20)) {
+        if (cmpItemDrawListRet1(win, 9))
+            cmpItemListUpdateCursor(win, 9);
+        return;
+    }
+    if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40)) {
+        menuUpdateCursorRepeat();
+        list->cursorRepeat = 1;
+    }
+}
+
 INCLUDE_ASM(cmpConsumableUpdate);
 INCLUDE_ASM(cmpReturnToTop);
 INCLUDE_ASM(cmpStatusUpdate);

@@ -15170,10 +15170,24 @@ typedef struct ttlWork_tag {
 } ttlWork_t;  /* 0x1bc8 */
 #endif
 
+#ifdef P2_EP
+typedef struct menuRunFlashSyncWork_tag {
+    u16 anim;  /* 6 */
+    u8 pad_2[0x2];
+} menuRunFlashSyncWork_t;  /* 0x4 */
+#else
+typedef struct menuRunFlashSyncWork_tag {
+    s32 anim;  /* 4 */
+} menuRunFlashSyncWork_t;  /* 0x4 */
+#endif
+
 /* Menu window, menuWinTable[] (IS 6, EP 16 entries). */
 typedef struct menuWinList_tag {   /* item list of a menu window, menuWin_t +0x2ac */
     s32 topFlag;
-    s32 pressAnim;
+    union {
+        s32 pressAnim;
+        menuRunFlashSyncWork_t pressFlash;
+    };
     s32 cursor;
     s32 countB;
     s32 x;
@@ -15181,11 +15195,11 @@ typedef struct menuWinList_tag {   /* item list of a menu window, menuWin_t +0x2
     s32 scroll;     /* item index = scroll + cursor */
     s32 count;
     s32 cursorColor;
-    u8 pad_24[0x4];
+    s32 cursorRepeat;
     s32 previewPercent;
     s32 previewX;
     s32 previewY;
-    u8 flags;       /* 0x80 checked by the list draw */
+    s8 flags;       /* 0x80 checked by the list draw */
     u8 pad_35[0x3];
 } menuWinList_t;  /* 0x38 */
 
@@ -23281,17 +23295,6 @@ typedef struct comUpdateLoadQueueWork_tag {
     u8 pad_e[0xe];
     s32 loadValue;  /* 1 */
 } comUpdateLoadQueueWork_t;  /* 0x20 */
-#endif
-
-#ifdef P2_EP
-typedef struct menuRunFlashSyncWork_tag {
-    u16 anim;  /* 6 */
-    u8 pad_2[0x2];
-} menuRunFlashSyncWork_t;  /* 0x4 */
-#else
-typedef struct menuRunFlashSyncWork_tag {
-    s32 anim;  /* 4 */
-} menuRunFlashSyncWork_t;  /* 0x4 */
 #endif
 
 typedef struct stsDrawSkillHelpWork_tag {
