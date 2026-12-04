@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void btlStartAction(s16 flags, s8 *a2, u8 *a3, btlCmd_t *btlWork8E9218C, btlCmd_t *a5);
+void btlStartAction(s16 flags, s8 *units, btlCmd_t *scratch, s8 *targets, btlCmd_t *cmds);
 s32 btlGetSkillKind(s16 skillId);
 s32 btlCheckSkillAnyTarget(s16 index);
 s32 btlCheckEventBattle(void);

@@ -43,7 +43,7 @@ s32 frmGetUnitPos(u8 index, u16 *a2);
 s32 btlActRunTurnCalc(void);
 void frmGetUnitCellPos(s8 index, SVECTOR *pos);
 void frmResetUnitAnim(frmCmdArgs_t *a1);
-s32 btlGetUnitCmdNameProc(u8 index);
+s8 btlGetUnitCmdNameProc(s8 index);
 char *btlGetUnitCmdName(u8);
 s32 frmGetUnitParts(s8 index, u8 *a2);
 s32 frmGetUnitPartsProc(s8 a1);

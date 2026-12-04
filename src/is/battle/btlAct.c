@@ -17,7 +17,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSkill142.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -1691,7 +1691,80 @@ s32 btlActCmd_CancelRet0(void)
 }
 
 INCLUDE_ASM(btlDebugRunActTest);
+
+#ifdef NON_MATCHING
+/* Unit-list terminator immediate scheduled before two stack address arguments (3 words differ) */
+s32 btlActCmd_Attack(btlActCmdSkillWork_t *cmd)
+{
+    btlPartyRec_t *unit = btlGetUnitRec(cmd->cmdBossIndexValue);
+    s32 distance;
+    s16 style;
+    s16 id;
+    s32 kind;
+    s8 actor;
+
+    btlSeqAddMoveCameraProc(cmd->unit, 0x100);
+    btlSeqAddSetUnit(cmd->index);
+    btlSeqAddHpSpRecoverProc(cmd->unit);
+    style = cmd->actCmdAttackValue;
+    if ((u16)(style - 2) < 2 || style == 5 || style == 6) {
+        distance = 8;
+    } else {
+        distance = 0;
+    }
+    if ((cmd->cmdBossIndexFlags & 0x1E) == 2) {
+        s8 index = cmd->index;
+        s32 voice = sysRand() % 4;
+        btlSeqAddLoadUnitVoice(index, voice);
+        goto checkId;
+    }
+    kind = unit->id & 0xFFF;
+    if ((u16)(kind - 0xA0) < 0x34 || (u16)(kind - 0xD9) < 2) {
+        s8 voice = sysRand() % 2;
+        cmd->actCmdAttackValueB = voice;
+        if ((unit->id & 0x1FF) == 0xC8)
+            cmd->actCmdAttackValueB = voice ? 2 : 0;
+        btlSeqAddLoadUnitVoice(cmd->index, cmd->actCmdAttackValueB);
+checkId:
+        id = btlGetUnitRec(cmd->cmdBossIndexValue)->id;
+        if (id < 0)
+            goto specialDistance;
+    } else {
+        btlSeqAddLoadUnitVoice(cmd->index, 0);
+        id = btlGetUnitRec(cmd->cmdBossIndexValue)->id;
+        if (id < 0) {
+specialDistance:
+            distance = btlActCmdAttackGet(id & 0x7FFF);
+        }
+    }
+    btlActMoveToUnit(cmd->unit, cmd->index, distance, 1);
+    btlSeqAddHpSpRecoverProc(cmd->unit);
+    btlActCmdAttackProc(btlGetUnitCmdNameProc(cmd->index));
+    if (btlGetUnitCmdNameProc(cmd->index) == 0)
+        btlSeqAddWaitUnitAnimEnd();
+    actor = cmd->unit;
+    {
+        s8 units[2];
+        s8 targets[2];
+        btlCmd_t scratch[16];
+        btlCmd_t result[16];
+        units[0] = cmd->index;
+        targets[0] = actor;
+        units[1] = -1;
+        targets[1] = -1;
+        btlStartAction(0x400, units, scratch, targets, result);
+        btlActApplyTargets();
+        btlActAddAttackSeq(result, cmd->unit, cmd->index);
+        btlActRunAttack(result, cmd->unit, cmd->index);
+    }
+    btlSeqAddSetUnit(cmd->index);
+    btlSeqAddResetUnitAnim();
+    return 1;
+}
+#else
 INCLUDE_ASM(btlActCmd_Attack);
+#endif
+
 INCLUDE_ASM(btlActMoveUnitToFreePos);
 INCLUDE_ASM(btlActPickRandomUnit);
 
