@@ -502,3 +502,5 @@ the shape, and a function that shows it.
 | Help-label load scheduled across a byte store | Index the named argument array by the sum of the row and cursor instead of stepping a local byte pointer by both offsets. This let GCC move the independent help-label load ahead of the byte store while preserving both address adds. | qstSceneBattleInit |
 
 | Shared system snapshot at an effect-slot loop edge | Snapshot the current global system after projection setup and use that pointer for both the slot publication and callback argument. Reload the global at the bottom of every iteration, including skipped entries, to recover the shared signed slot-count loads. Keep the earlier snapshot for rendering later. | efcUpdateFieldSys |
+
+| Stack-base output in an archive retry loop | Use a correctly typed unsigned size and a void pointer for an allocator that writes through u32 * and void **. Removing the cast on the packet double pointer let GCC use SP directly for the size output instead of keeping it in a saved register. Publishing the buffer/head before the body in source also recovered the two bank-base registers and their store schedule. | sndInitSystemSe |

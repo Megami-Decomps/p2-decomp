@@ -359,38 +359,33 @@ s32 sndInitWork(void)
             ((u32)&sndEffectParam + __builtin_offsetof(sndEffectParamFile_t, effect))) == 0;
 }
 
-#ifdef NON_MATCHING
-/* 98 of 98 words differ: all words shifted by reg alloc: retail keeps only &pack in s2 and &size as move a2,sp, ours also holds &size in a saved reg; sndBankBuf is u32 *[66] now so no (s32) cast on it */
 void sndInitSystemSe(void)
 {
-    s32 size;
-    u32 *pack;
+    u32 size;
+    void *pack;
     void *data;
     void *body;
 
     do {
         sysWaitFrame(0);
-    } while (fileUpdateLoadByIdAlloc(0x32C9, (void **)&pack, &size, 0, 231280) != 1);
+    } while (fileUpdateLoadByIdAlloc(0x32C9, &pack, &size, 0, 231280) != 1);
     packGetEntry(pack, 0, &data, sndBankHeadSize);
     packGetEntry(pack, 1, &body, &sndBankBodySize);
-    sndBankBody[0] = body;
     sndBankBuf[0] = data;
     sndBankHead[0] = data;
+    sndBankBody[0] = body;
     sndBankState[0] = 0;
     sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, data, body);
     sndBankBuf[0] = pack;
     packGetEntry(pack, 2, &data, sndBankHeadSize);
     packGetEntry(pack, 3, &body, &sndBankBodySize);
-    sndBankBody[1] = body;
     sndBankHead[1] = data;
+    sndBankBody[1] = body;
     sndBankBuf[1] = data;
     sndBankState[1] = 0;
     sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, data, body);
     sndBankBuf[1] = pack;
 }
-#else
-INCLUDE_ASM(sndInitSystemSe);
-#endif
 
 INCLUDE_ASM(sndLoadVelvetBank);
 INCLUDE_ASM(sndLoadTimeaBank);
