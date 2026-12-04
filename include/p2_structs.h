@@ -14271,12 +14271,15 @@ typedef struct efcSkillMarakukajaWork_tag {  /* element of efcMarakukajaWork_t.p
 } efcSkillMarakukajaWork_t;  /* 0x4 */
 
 typedef struct efcMarakukajaWork_tag {
-    s32 flag;  /* 2 */
-    s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcSkillMarakukajaWork_t valueC[1];  /* 3 */
-} efcMarakukajaWork_t;  /* 0x10 */
+    s32 flag;
+    s16 count;
+    s16 countB;
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcSkillMarakukajaWork_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcMarakukajaWork_t;  /* 0x4c */
 
 typedef struct efcSkillMamakakajaWork_tag {  /* element of efcMamakakajaWork_t.pad_c */
     u8 pad_0[0x2];
