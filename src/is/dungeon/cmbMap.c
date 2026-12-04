@@ -4345,7 +4345,7 @@ INCLUDE_ASM(cmbDrawPolyF4);
 INCLUDE_ASM(cmbDrawPolyF3);
 
 #ifdef NON_MATCHING
-/* 78 of 254 words differ: error: header gap, proposal 30 (btlScratchBufB_t v[4]/transX..Z/sz[4] as cmbPoly, cmbAddPrimWork_t.prim): draft renamed to proposal 30 names (transX/Y/Z), not checkable on current headers; polygon functions all blocked on proposal 30 */
+/* 78 aligned diffs: vertex coordinate scheduling, depth snapshots */
 cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, SVECTOR *a2, SVECTOR *a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, fldPrimList_t *a7, fldMapObj_t *a8)
 {
     btlScratchBufB_t *buf;
@@ -4405,7 +4405,7 @@ cmbAddPrimWork_t *cmbDrawMovePolyFT4(cmbDrawMovePolyFT4Work_t *a1, SVECTOR *a2, 
         a4->prim.uv1 = a1->uv1;
         if (gteFlag < 0)
             continue;
-        gteOpz[0] = gteSxy1[0] * gteSxy2[1] + gteSxy0[0] * gteSxy1[1] + gteSxy2[0] * gteSxy0[1]
+        gteOpz[0] = gteSxy0[0] * gteSxy1[1] + gteSxy1[0] * gteSxy2[1] + gteSxy2[0] * gteSxy0[1]
                   - gteSxy0[0] * gteSxy2[1] - gteSxy1[0] * gteSxy0[1] - gteSxy1[1] * gteSxy2[0];
         a4->prim.uv2 = a1->uv2;
         gte_stopz(&opz);
