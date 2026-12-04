@@ -19,6 +19,6 @@ extern efcSys_t *efcDiamaiSysCopy;
 extern s32 efcDiamaiTable[4];
 extern u8 efcDiamaiTargetState[4];
 extern u16 efcDiamaiTargetPos[4];
-extern s32 efcDiamaiPools;
+extern void *efcDiamaiPools;
 
 #endif
