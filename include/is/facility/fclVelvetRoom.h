@@ -121,7 +121,7 @@ s32 fclSummonEffectInit(void);
 void fclSummonEffectDraw(void);
 void fclSummonEffectInitModel(void);
 s32 fclSummonEffectWaitInput(void);
-s32 fclSummonEffectWaitAtex(void);
+void fclSummonEffectWaitAtex(void);
 s32 fclPersonaStockSetupPicks(s32 a1);
 void fclPersonaStockDrawPrompts(void);
 void fclPersonaStockClearWork(void);

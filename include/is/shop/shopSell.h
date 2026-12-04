@@ -156,13 +156,20 @@ extern u8 D_08D07B24[32];
 extern s32 fclAllocEffectWorkUnread;
 extern s32 fclAllocEffectWorkUnreadB;
 extern s32 fclSummonEffectFadeOutFlag;
-extern s32 fclSummonEffectWaitCount;
+extern u32 fclSummonEffectWaitCount;
 extern s32 fclSummonEffectEndAtexFlag;
 extern s32 fclSummonEffectDrawCountB;
 extern s32 fclSummonEffectMainFlagD;
 extern fclSummonEffectModelWorkPtr_t fclSummonEffectModelWork;
 extern s32 fclSummonEffectInitModelUnread[12];
-extern s32 fclSummonEffectInitFlagB[7];
+typedef struct fclSummonEffectInitFlags_tag {
+    s32 initFlags[7];
+    s32 stockVisible;
+    s32 stockFrame;
+    s32 stockDuration;
+} fclSummonEffectInitFlags_t;
+
+extern fclSummonEffectInitFlags_t fclSummonEffectInitFlagB;
 extern s32 fclPersonaStockWork[3];
 extern fclSummonEffectModelSetup_t fclSummonEffectFadeOutValueB;
 extern s32 fclSummonEffectFadeOutFlagC[9];

@@ -30,6 +30,7 @@
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "event/eflwBranchFunc.h"
+#include "event/evtAtex.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -64,6 +65,7 @@ typedef struct fclSummonIcon_tag {
     s32 width;
     s32 height;
 } fclSummonIcon_t;
+
 static inline s32 fclSummonDoubleChannel(u8 channel)
 {
     s32 doubled = channel * 2;
@@ -3928,7 +3930,72 @@ INCLUDE_ASM(fclSummonEffectInitModel);
 #endif
 
 INCLUDE_ASM(fclSummonEffectWaitInput);
+
+#ifdef NON_MATCHING
+/* Saved-register rotation and a missing rematerialized wait-count address at loop exit (34 aligned diffs). */
+void fclSummonEffectWaitAtex(void)
+{
+    s32 done = fclSummonEffectDoneMask;
+    s32 ready;
+    s32 ending;
+
+    if (done & 0x20) {
+        if (done & 2) {
+            if (fclSummonEffectEndAtexFlag == 0) {
+                s32 modelReady;
+                fclSummonEffectEndAtexFlag = 1;
+                modelReady = fclSummonEffectModelReady;
+                if (modelReady == 0)
+                    sndPlayVelvetSe(modelReady);
+                evtAtexAlloc(13, 0, &fclSummonEffectWaitAtexState);
+                sysSetFrameInterval(2);
+            }
+        }
+    }
+    if (fclSummonEffectWaitCount == 85) {
+        fclPersonaStockWork[0] = 1;
+    } else if (fclSummonEffectWaitCount >= 90) {
+        fclSummonEffectNextState = 3;
+        fclSummonEffectWaitCount = 0;
+    }
+    ending = fclSummonEffectEndAtexFlag;
+    if ((u32)ending != 1)
+        return;
+
+    ++fclSummonEffectWaitCount;
+    if (fclSummonEffectModelReady == 0) {
+        if (sysPadCheckTrigger(8)) {
+            drawFadeOutWhite(16);
+            drawFadeWait();
+            fclSummonEffectModelReady = ending;
+        }
+    }
+    ready = fclSummonEffectModelReady;
+    if (ready) {
+        fclSummonEffectInitFlags_t *work = &fclSummonEffectInitFlagB;
+        u32 timer;
+
+        sysWaitFrame(0);
+    updateAtex:
+        do {
+            evtAtexStopByIdUpdate();
+            timer = ++fclSummonEffectWaitCount;
+            if (timer == 85)
+                goto showStock;
+        } while (timer < 90);
+        fclSummonEffectNextState = 3;
+        fclSummonEffectWaitCount = 0;
+        return;
+
+    showStock:
+        work->stockVisible = 1;
+        goto updateAtex;
+    }
+}
+#else
 INCLUDE_ASM(fclSummonEffectWaitAtex);
+#endif
+
 INCLUDE_ASM(fclPersonaStockSetupPicks);
 INCLUDE_ASM(fclPersonaStockDrawPrompts);
 
