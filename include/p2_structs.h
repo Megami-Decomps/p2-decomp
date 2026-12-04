@@ -37797,7 +37797,7 @@ typedef struct efcDimensionTarget_tag {
 #else
 typedef struct efcDimensionTarget_tag {
     u8 pad_0[0x8];
-    s32 anotherDimensionSlotCur;  /* 1 */
+    efcSlot_t *anotherDimensionSlotCur;
 } efcDimensionTarget_t;  /* 0xc */
 #endif
 
