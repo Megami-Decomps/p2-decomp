@@ -458,7 +458,7 @@ INCLUDE_ASM(mmpAnalyzeSetupUnitDemon);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoWaitOpen);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoDraw);
 
-void comCmdPADJMPSet(void)
+void comCmdDIALOGUESet(void)
 {
     btlWork_t *v0;
 
@@ -762,7 +762,7 @@ void btlRemoveWaitIcon(void)
 
 INCLUDE_ASM(btlSetCmdVoice);
 INCLUDE_ASM(btlClearTargetInfoRects);
-INCLUDE_ASM(comCmdREACTRECProc);
+INCLUDE_ASM(comCmdSTTSCHGProc);
 INCLUDE_ASM(btlClearTargetInfoRect);
 
 void btlSetCmdMenuOpenFlag(void)

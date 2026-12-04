@@ -12,7 +12,7 @@ INCLUDE_ASM(btlCmdMenuFusionSlideUpdate);
 INCLUDE_ASM(btlCmdMenuFusionWaitOpen);
 INCLUDE_ASM(btlCmdMenuOrderWaitOpen);
 INCLUDE_ASM(btlCmdMenuFormationWaitOpen);
-INCLUDE_ASM(comCmdPADJMPProc);
+INCLUDE_ASM(comCmdDIALOGUEProc);
 INCLUDE_ASM(dbgGetMenuShowFlagProc);
 
 s32 dbgGetMenuShowFlag(void)

@@ -7,7 +7,7 @@ INCLUDE_ASM(comBuildUnitLists);
 INCLUDE_ASM(comCompareUnitListMaxCalc);
 INCLUDE_ASM(comCompareUnitListMax);
 INCLUDE_ASM(comResetUnitObjs);
-INCLUDE_ASM(comCmdREACTRECProcB);
+INCLUDE_ASM(comCmdSTTSCHGProcB);
 INCLUDE_ASM(comGetUnitCmdList);
 INCLUDE_ASM(comRollEnemyItemDrop);
 INCLUDE_ASM(comCheckUnitSelectable);
@@ -35,7 +35,7 @@ void btlEcmSetUnitStatusAnimNop(void)
 INCLUDE_ASM(comGetTargetUnits);
 INCLUDE_ASM(comInitUnitLists);
 INCLUDE_ASM(comInitUnitListsProc);
-INCLUDE_ASM(comCmdLOADEVEProc);
+INCLUDE_ASM(comCmdICONRESETProc);
 INCLUDE_ASM(comGetUnitName);
 INCLUDE_ASM(comGetArcana);
 INCLUDE_ASM(gwGetDemonArcanaName);
@@ -51,7 +51,7 @@ s32 gwGetMoney()
 }
 
 INCLUDE_ASM(comAddMoney);
-INCLUDE_ASM(comCmdMXCRDJMPGet);
+INCLUDE_ASM(comCmdMXCNTJMPGet);
 INCLUDE_ASM(gwGetMoneyCalc);
 INCLUDE_ASM(fldGetLocationRun);
 INCLUDE_ASM(fldGetLocation);

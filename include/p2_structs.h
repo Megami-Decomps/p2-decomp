@@ -43239,4 +43239,12 @@ typedef s32 (*comUnitMoveEndFn)(comUnitMove_t *move);
 typedef s32 (*btlEnemyAiFn)(s32 unit, u8 cmd);
 typedef s32 (*dbgEditorMoveCharaFn)(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 
+typedef struct comCmdEntry_tag {
+    u16 opcode;
+    char name[10];
+    u16 nargs;
+    char argFormat[10];
+    s32 (*func)(void);
+} comCmdEntry_t;  /* 0x1c */
+
 #endif /* P2_STRUCTS_H */

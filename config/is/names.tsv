@@ -907,7 +907,7 @@ func	08827a00	mmpAnalyzeInitBattleCalc	caller	caller=mmpAnalyzeInitBattle;role=c
 func	08827a9c	mmpAnalyzeSetupUnitDemon	reader	refs=mmpAnalyzeBattleMain,stsSetupDemon,frmUnitWork
 func	08827af8	btlCmdMenuAnalyzeInfoWaitOpen	runtime	refs=menuWinSetUpdate,btlCmdMenuAnalyzeInfoUpdate,menuWinOpen
 func	08827b40	btlCmdMenuAnalyzeInfoDraw	runtime	refs=menuWinOpen
-func	08827b90	comCmdPADJMPSet	caller	caller=comCmd_PADJMP;role=set
+func	08827b90	comCmdDIALOGUESet	unrecorded	
 func	08827bb0	btlCmdMenuItemDrawWinSet	neighbour	neighbour=btlCmdMenuItemDrawWin;role=set
 func	08827bd0	btlCmdMenuItemDrawWin	reader	refs=btlCmdMenuItemDraw,btlWork,menuDrawRect
 func	08827f90	btlCmdMenuPersonaViewInit	runtime	refs=menuWinOpen,btlCmdMenuPersonaViewUpdate
@@ -997,7 +997,7 @@ func	0882b094	btlDrawWaitIconRun	neighbour	neighbour=btlDrawWaitIcon;role=run
 func	0882b0c4	btlRemoveWaitIcon	stub	refs=sysCallbackRemove,btlDrawWaitIcon,sysModeBattle
 func	0882b0d0	btlSetCmdVoice	reader	refs=btlCmdVoiceBank,btlCmdVoiceId,btlPlayIntro
 func	0882b0e4	btlClearTargetInfoRects	reader	refs=zeroes,btlTargetInfoRects,sysModeBattle
-func	0882b128	comCmdREACTRECProc	caller	caller=comCmd_REACTREC;role=proc
+func	0882b128	comCmdSTTSCHGProc	unrecorded	
 func	0882b218	btlClearTargetInfoRect	reader	refs=zeroes,btlTargetInfoRects,comOpenEselWin
 func	0882b248	btlSetCmdMenuOpenFlag	unrecorded	
 func	0882b25c	btlCmdMenuFusionConfirmUpdate	reader	refs=btlCmdMenuFusionSlideUpdate,btlFusionUpdateCombo,menuWinCheckDecide
@@ -1084,7 +1084,7 @@ func	088355a0	btlCmdMenuFusionSlideUpdate	reader	refs=btlCmdMenuFusionUpdate,men
 func	088358c0	btlCmdMenuFusionWaitOpen	runtime	refs=menuWinSetUpdate,btlCmdMenuFusionUpdate,menuWinOpen
 func	08835a7c	btlCmdMenuOrderWaitOpen	runtime	refs=menuWinSetUpdate,btlCmdMenuOrderUpdate,menuWinOpen
 func	08835c38	btlCmdMenuFormationWaitOpen	runtime	refs=menuWinSetUpdate,btlCmdMenuFormationUpdate,menuWinOpen
-func	08835e00	comCmdPADJMPProc	caller	caller=comCmd_PADJMP;role=proc
+func	08835e00	comCmdDIALOGUEProc	unrecorded	
 func	08835f78	dbgGetMenuShowFlagProc	neighbour	neighbour=dbgGetMenuShowFlag;role=proc
 func	088360c8	dbgGetMenuShowFlag	reader	refs=dbgMenuShowFlag
 func	088360d4	fileLoadPackRetry	reader	refs=fileLoadRetry,sceKernelDelayThreadCB,packCheckSignature
@@ -5630,7 +5630,7 @@ func	0896fbe4	comInitSpriteWork	twin	twin=08995f74
 func	0896fbfc	comSetSpriteFlag	stub	refs=comSpriteFlags
 func	0896fc28	comSpriteReset	unrecorded	
 func	0896fcb8	comResetSpriteAnims	reader	refs=comCmd_STATESET,comSpriteFlags,frmResetUnitAnim
-func	0896fe60	comCmdVIEWMOVEGet	caller	caller=comCmd_VIEWMOVE;role=get
+func	0896fe60	comCmdRESETANMGet	unrecorded	
 func	0896fe70	comUpdateSpriteLoad	reader	refs=comUpdateFrame,fileBnpStartLoad
 func	0897029c	comInitSpriteWorkNop	stub	prev=comInitSpriteWork
 func	089702a4	comSpriteLoadEntry	reader	refs=fileBnpStartLoad,comUpdateSpriteLoad,fileBnpCopyEntry
@@ -5680,159 +5680,159 @@ func	0897204c	comGetBattleSetRec	reader	refs=comCmd_EXPSET,comCmd_CARDSET,comCmd
 func	08972070	scrSetReg	reader	
 func	08972088	comInitScriptWork	reader	refs=comCmdScriptWork,comInit
 func	089720d8	comCmdFindIndex	reader	
-func	0897212c	comCmd_JMP	table	
-func	0897215c	comCmd_RNDMES3	table	
-func	089721c4	comCmd_RNDJMP2	table	
-func	089721fc	comCmd_RNDJMP4	table	
-func	08972258	comCmd_MENUJMP	table	
-func	089722b8	comCmd_REACTJMP	table	
-func	089722fc	comCmd_BITJMP	psx	psx=tm/src/com/com.c
-func	08972340	comCmd_BITONJMP	psx	psx=tm/src/com/com.c
-func	089723c8	comCmd_BITOFJMP	psx	psx=tm/src/com/com.c
-func	0897243c	comCmd_SEXJMP	psx	psx=tm/src/com/com.c
-func	089724b0	comCmd_CHRJMP	psx	psx=tm/src/com/com.c
-func	08972578	comCmd_MAPJMP	psx	psx=tm/src/com/com.c
-func	0897263c	comCmd_LVJMP	psx	psx=tm/src/com/com.c
-func	089726a0	comCmd_INTJMP	psx	psx=tm/src/com/com.c
-func	0897270c	comCmd_JOYJMP	psx	psx=tm/src/com/com.c
-func	089727a8	comCmd_ANGJMP	psx	psx=tm/src/com/com.c
-func	08972844	comCmd_FEARJMP	psx	psx=tm/src/com/com.c
-func	089728e0	comCmd_DVLJMP	psx	psx=tm/src/com/com.c
-func	0897297c	comCmd_CONTJMP	psx	psx=tm/src/com/com.c
-func	08972a24	comCmd_MXCRDJMP	psx	psx=tm/src/com/com.c
-func	08972a78	comCmd_ITEMJMP	psx	psx=tm/src/com/com.c
-func	08972b2c	comCmd_MONEYJMP	psx	psx=tm/src/com/com.c
-func	08972b9c	comCmd_CALL	psx	psx=tm/src/com/com.c
-func	08972bf0	comCmd_RETURN	psx	psx=tm/src/com/com.c
-func	08972c40	comCmd_WAIT	psx	psx=tm/src/com/com.c
-func	08972c58	comCmd_PLRSET	psx	psx=tm/src/com/com.c
-func	08972c98	comCmd_PRSJMP	psx	psx=tm/src/com/com.c
-func	08972cd8	comCmd_CMNDJMP	psx	psx=tm/src/com/com.c
-func	08972d18	comCmd_PLRDIR	psx	psx=tm/src/com/com.c
-func	08972d54	comCmd_EQUIPJMP	psx	psx=tm/src/com/com.c
-func	08972dac	comCmd_STTSJMP	psx	psx=tm/src/com/com.c
-func	08972e18	comCmd_BWAIT	psx	psx=tm/src/com/com.c
-func	08972ecc	comCmd_ERRORJMP	table	
-func	08972f0c	comCmd_WINCLS	psx	psx=tm/src/com/com.c
-func	08972f14	comCmd_FACEDSP	psx	psx=tm/src/com/com.c
-func	08972f1c	comCmd_HELPWINCLS	table	
-func	08972f24	comCmd_INFLAGON	table	
-func	08972f2c	comCmd_FACEFADE	psx	psx=tm/src/com/com.c
-func	08973014	comCmd_BLKOUT	psx	psx=tm/src/com/com.c
-func	08973060	comCmd_FACECLS	psx	psx=tm/src/com/com.c
-func	08973094	comCmd_BLKIN	psx	psx=tm/src/com/com.c
-func	0897311c	comCmd_PLRMOVE	psx	psx=tm/src/com/com.c
-func	089731a4	comCmd_PLRANM	psx	psx=tm/src/com/com.c
-func	08973434	comCmd_DVLVOICE	psx	psx=tm/src/com/com.c
-func	0897357c	comCmd_CMDDSP	psx	psx=tm/src/com/com.c
-func	08973868	comCmd_DVLANM	psx	psx=tm/src/com/com.c
-func	089738f8	comCmd_INTANM	psx	psx=tm/src/com/com.c
-func	089739f0	comCmd_PRSDSP	psx	psx=tm/src/com/com.c
-func	08973a38	comCmd_PRSCLS	psx	psx=tm/src/com/com.c
-func	08973abc	comCmd_RESETANM	psx	psx=tm/src/com/com.c
-func	08973b40	comCmd_WINDSP	psx	psx=tm/src/com/com.c
-func	08973ca4	comCmd_VIEWMOVE	psx	psx=tm/src/com/com.c
-func	08973db0	comCmd_OUT	psx	psx=tm/src/com/com.c
-func	08973edc	comCmd_BGMVOL	psx	psx=tm/src/com/com.c
-func	08973fb0	comCmd_BITOFF	psx	psx=tm/src/com/com.c
-func	08973fe8	comCmd_INTPLUS	psx	psx=tm/src/com/com.c
-func	08974024	comCmd_JOYPLUS	psx	psx=tm/src/com/com.c
-func	08974030	comCmd_ANGPLUS	psx	psx=tm/src/com/com.c
-func	0897403c	comCmd_FEARPLUS	psx	psx=tm/src/com/com.c
-func	08974048	comCmd_STTSCHG	psx	psx=tm/src/com/com.c
-func	08974054	comCmd_REACTREC	psx	psx=tm/src/com/com.c
-func	0897420c	comCmd_GETCARD	psx	psx=tm/src/com/com.c
-func	08974224	comCmd_GETITEM	psx	psx=tm/src/com/com.c
-func	089742f0	comCmd_GETMNY	psx	psx=tm/src/com/com.c
-func	08974398	comCmd_CONTRACT	psx	psx=tm/src/com/com.c
-func	0897440c	comCmd_CANCEL	psx	psx=tm/src/com/com.c
-func	089744a8	comCmd_DVLANG	psx	psx=tm/src/com/com.c
-func	08974598	comCmd_GETFOOL	psx	psx=tm/src/com/com.c
-func	089745f0	comCmd_GETFREE	psx	psx=tm/src/com/com.c
-func	089745fc	comCmd_DLGNGON	psx	psx=tm/src/com/com.c
-func	08974670	comCmd_DLGNGOFF	psx	psx=tm/src/com/com.c
-func	08974688	comCmd_REACTEND	psx	psx=tm/src/com/com.c
-func	089746a0	comCmd_TALKEND	psx	psx=tm/src/com/com.c
-func	089746e0	comCmd_DVLESC	psx	psx=tm/src/com/com.c
-func	08974720	comCmd_BGBRGHT	psx	psx=tm/src/com/com.c
-func	089748b0	comCmd_BYE	psx	psx=tm/src/com/com.c
-func	08974a4c	comCmd_PLRTURN	psx	psx=tm/src/com/com.c
-func	08974aa4	comCmd_EMYTURN	psx	psx=tm/src/com/com.c
-func	08974ae4	comCmd_BTLEND	psx	psx=tm/src/com/com.c
-func	08974b5c	comCmd_NAMESET	table	
-func	08974b9c	comCmd_ESELDST	table	
-func	08974be0	comCmd_PSELSET	table	
-func	08974be8	comCmd_PSELDST	table	
-func	08974c50	comCmd_CSELSET	table	
-func	08974c58	comCmd_CSELDST	table	
-func	08974cb4	comCmd_CMDJMP	table	
-func	08974cbc	comCmd_PLRNUMJMP	table	
-func	08974d30	comCmd_SPRSET	table	
-func	08974d88	comCmd_DIALOGUE	table	
-func	08974dcc	comCmd_PADJMP	table	
-func	08974f00	comCmdSPRRESETSet	neighbour	neighbour=comCmd_SPRRESET;role=set
-func	08974f10	comCmdSPRRESETSetB	neighbour	neighbour=comCmd_SPRRESET;role=set
-func	08974f20	comCmd_SPRRESET	table	
-func	08974f68	comCmd_STATESET	table	
-func	08974f70	comCmd_END	table	
-func	08974f9c	comCmd_ICONDSP	table	
-func	08974fa4	comCmd_ICONCLS	table	
-func	08974fac	comCmd_ICONSET	table	
-func	08974fb4	comCmd_ICONRESET	table	
-func	08975030	comCmd_LOADEVE	table	
-func	089750ac	comCmd_LOADSE	table	
-func	0897516c	comCmd_LOADWAIT	table	
-func	089751c0	comCmd_PTBLREADY	table	
-func	089751c8	comCmd_DIRECTJMP	table	
-func	08975284	comCmd_FLDRESET	table	
-func	089752f8	comCmd_HELPWINDSP	table	
-func	0897536c	comCmd_INFLAGOFF	table	
-func	08975398	comCmd_INFLAGJMP	table	
-func	089753c8	comCmd_ABITON	table	
-func	08975428	comCmd_ITEMSET	table	
-func	0897549c	comCmd_MNYSET	table	
-func	089755e4	comCmd_EXPSET	table	
-func	08975688	comCmd_CARDSET	table	
-func	0897572c	comCmd_NMBRSET	table	
-func	08975870	comCmd_FREESET	table	
-func	08975920	comCmd_RISASET	table	
-func	089759c4	comCmd_REGISTER	table	
-func	089759e8	comCmd_ESC	psx	psx=tm/src/com/com.c
-func	08975a68	comCmd_BITON	psx	psx=tm/src/com/com.c
-func	08975a98	comCmd_UNTBRGHT	psx	psx=tm/src/com/com.c
-func	08975ac8	comCmd_USPOTON	psx	psx=tm/src/com/com.c
-func	08975b64	comCmd_USPOTOFF	psx	psx=tm/src/com/com.c
-func	08975d44	comCmd_FSPOTON	psx	psx=tm/src/com/com.c
-func	08975ddc	comCmd_FSPOTOFF	psx	psx=tm/src/com/com.c
-func	08975e08	comCmd_ESPOTON	psx	psx=tm/src/com/com.c
-func	08975e1c	comCmd_ESPOTOFF	psx	psx=tm/src/com/com.c
-func	08975e40	comCmd_CMPRJMP	psx	psx=tm/src/com/com.c
-func	08975e50	comCmd_FRAMERATE2	table	
-func	08975f38	comCmd_FRAMERATE1	table	
-func	08975f40	comCmd_BOSOSET	table	
-func	08975f48	comCmd_MES	table	
+func	0897212c	comCmd_CLS	unrecorded	
+func	0897215c	comCmd_MES	unrecorded	
+func	089721c4	comCmd_JMP	unrecorded	
+func	089721fc	comCmd_RNDJMP2	unrecorded	
+func	08972258	comCmd_RNDJMP4	unrecorded	
+func	089722b8	comCmd_MENUJMP	unrecorded	
+func	089722fc	comCmd_REACTJMP	unrecorded	
+func	08972340	comCmd_BITJMP	unrecorded	
+func	089723c8	comCmd_BITONJMP	unrecorded	
+func	0897243c	comCmd_BITOFJMP	unrecorded	
+func	089724b0	comCmd_SEXJMP	unrecorded	
+func	08972578	comCmd_CHRJMP	unrecorded	
+func	0897263c	comCmd_MAPJMP	unrecorded	
+func	089726a0	comCmd_LVJMP	unrecorded	
+func	0897270c	comCmd_INTJMP	unrecorded	
+func	089727a8	comCmd_JOYJMP	unrecorded	
+func	08972844	comCmd_ANGJMP	unrecorded	
+func	089728e0	comCmd_FEARJMP	unrecorded	
+func	0897297c	comCmd_DVLJMP	unrecorded	
+func	08972a24	comCmd_MXCNTJMP	unrecorded	
+func	08972a78	comCmd_MXCRDJMP	unrecorded	
+func	08972b2c	comCmd_ITEMJMP	unrecorded	
+func	08972b9c	comCmd_MONEYJMP	unrecorded	
+func	08972bf0	comCmd_CALL	unrecorded	
+func	08972c40	comCmd_RETURN	unrecorded	
+func	08972c58	comCmd_WAIT	unrecorded	
+func	08972c98	comCmd_BWAIT	unrecorded	
+func	08972cd8	comCmd_PLRSET	unrecorded	
+func	08972d18	comCmd_CMDDSP	unrecorded	
+func	08972d54	comCmd_CMNDJMP	unrecorded	
+func	08972dac	comCmd_EQUIPJMP	unrecorded	
+func	08972e18	comCmd_STTSJMP	unrecorded	
+func	08972ecc	comCmd_PTBLREADY	unrecorded	
+func	08972f0c	comCmd_WINDSP	unrecorded	
+func	08972f14	comCmd_WINCLS	unrecorded	
+func	08972f1c	comCmd_HELPWINDSP	unrecorded	
+func	08972f24	comCmd_HELPWINCLS	unrecorded	
+func	08972f2c	comCmd_FACEDSP	unrecorded	
+func	08973014	comCmd_FACECLS	unrecorded	
+func	08973060	comCmd_FACEFADE	unrecorded	
+func	08973094	comCmd_BLKOUT	unrecorded	
+func	0897311c	comCmd_BLKIN	unrecorded	
+func	089731a4	comCmd_PLRMOVE	unrecorded	
+func	08973434	comCmd_PLRDIR	unrecorded	
+func	0897357c	comCmd_OUT	unrecorded	
+func	08973868	comCmd_PLRANM	unrecorded	
+func	089738f8	comCmd_DVLANM	unrecorded	
+func	089739f0	comCmd_INTANM	unrecorded	
+func	08973a38	comCmd_PRSDSP	unrecorded	
+func	08973abc	comCmd_PRSCLS	unrecorded	
+func	08973b40	comCmd_PRSJMP	unrecorded	
+func	08973ca4	comCmd_RESETANM	unrecorded	
+func	08973db0	comCmd_VIEWMOVE	unrecorded	
+func	08973edc	comCmd_DVLVOICE	unrecorded	
+func	08973fb0	comCmd_BITON	unrecorded	
+func	08973fe8	comCmd_BITOFF	unrecorded	
+func	08974024	comCmd_INTPLUS	unrecorded	
+func	08974030	comCmd_JOYPLUS	unrecorded	
+func	0897403c	comCmd_ANGPLUS	unrecorded	
+func	08974048	comCmd_FEARPLUS	unrecorded	
+func	08974054	comCmd_STTSCHG	unrecorded	
+func	0897420c	comCmd_REACTREC	unrecorded	
+func	08974224	comCmd_GETCARD	unrecorded	
+func	089742f0	comCmd_GETITEM	unrecorded	
+func	08974398	comCmd_GETMNY	unrecorded	
+func	0897440c	comCmd_CONTRACT	unrecorded	
+func	089744a8	comCmd_HEAL	unrecorded	
+func	08974598	comCmd_DVLANG	unrecorded	
+func	089745f0	comCmd_GETFOOL	unrecorded	
+func	089745fc	comCmd_GETFREE	unrecorded	
+func	08974670	comCmd_DLGNGON	unrecorded	
+func	08974688	comCmd_DLGNGOFF	unrecorded	
+func	089746a0	comCmd_REACTEND	unrecorded	
+func	089746e0	comCmd_TALKEND	unrecorded	
+func	08974720	comCmd_BYE	unrecorded	
+func	089748b0	comCmd_ESC	unrecorded	
+func	08974a4c	comCmd_DVLESC	unrecorded	
+func	08974aa4	comCmd_PLRTURN	unrecorded	
+func	08974ae4	comCmd_EMYTURN	unrecorded	
+func	08974b5c	comCmd_BTLEND	unrecorded	
+func	08974b9c	comCmd_ESELSET	unrecorded	
+func	08974be0	comCmd_ESELDST	unrecorded	
+func	08974be8	comCmd_PSELSET	unrecorded	
+func	08974c50	comCmd_PSELDST	unrecorded	
+func	08974c58	comCmd_CSELSET	unrecorded	
+func	08974cb4	comCmd_CSELDST	unrecorded	
+func	08974cbc	comCmd_PADJMP	unrecorded	
+func	08974d30	comCmd_PLRNUMJMP	unrecorded	
+func	08974d88	comCmd_CMDJMP	unrecorded	
+func	08974dcc	comCmd_DIALOGUE	unrecorded	
+func	08974f00	comCmdSPRSETSet	unrecorded	
+func	08974f10	comCmd_UNKNOWN	unrecorded	
+func	08974f20	comCmd_SPRSET	unrecorded	
+func	08974f68	comCmd_SPRRESET	unrecorded	
+func	08974f70	comCmd_STATESET	unrecorded	
+func	08974f9c	comCmd_END	unrecorded	
+func	08974fa4	comCmd_ICONDSP	unrecorded	
+func	08974fac	comCmd_ICONCLS	unrecorded	
+func	08974fb4	comCmd_ICONSET	unrecorded	
+func	08975030	comCmd_ICONRESET	unrecorded	
+func	089750ac	comCmd_LOADEVE	unrecorded	
+func	0897516c	comCmd_LOADSE	unrecorded	
+func	089751c0	comCmd_LOADWAIT	unrecorded	
+func	089751c8	comCmd_ERRORJMP	unrecorded	
+func	08975284	comCmd_DIRECTJMP	unrecorded	
+func	089752f8	comCmd_FLDRESET	unrecorded	
+func	0897536c	comCmd_INFLAGON	unrecorded	
+func	08975398	comCmd_INFLAGOFF	unrecorded	
+func	089753c8	comCmd_INFLAGJMP	unrecorded	
+func	08975428	comCmd_NAMESET	unrecorded	
+func	0897549c	comCmd_ITEMSET	unrecorded	
+func	089755e4	comCmd_MNYSET	unrecorded	
+func	08975688	comCmd_EXPSET	unrecorded	
+func	0897572c	comCmd_CARDSET	unrecorded	
+func	08975870	comCmd_NMBRSET	unrecorded	
+func	08975920	comCmd_FREESET	unrecorded	
+func	089759c4	comCmd_RISASET	unrecorded	
+func	089759e8	comCmd_ABITON	unrecorded	
+func	08975a68	comCmd_BGMVOL	unrecorded	
+func	08975a98	comCmd_BGBRGHT	unrecorded	
+func	08975ac8	comCmd_UNTBRGHT	unrecorded	
+func	08975b64	comCmd_USPOTON	unrecorded	
+func	08975d44	comCmd_USPOTOFF	unrecorded	
+func	08975ddc	comCmd_FSPOTON	unrecorded	
+func	08975e08	comCmd_FSPOTOFF	unrecorded	
+func	08975e1c	comCmd_ESPOTON	unrecorded	
+func	08975e40	comCmd_ESPOTOFF	unrecorded	
+func	08975e50	comCmd_CMPRJMP	unrecorded	
+func	08975f38	comCmd_FRAMERATE2	unrecorded	
+func	08975f40	comCmd_FRAMERATE1	unrecorded	
+func	08975f48	comCmd_BOSOSET	unrecorded	
 func	08975f80	comCmd_Dispatch	table	
-func	08976124	comCmd_HEAL	psx	psx=tm/src/com/com.c
-func	0897621c	comCmd_UNKNOWN	table	
-func	08976718	comCmd_INTMES	table	
-func	08976844	comCmd_JOYMES	table	
-func	0897697c	comCmd_ANGMES	table	
-func	08976ab8	comCmd_FEARMES	table	
-func	08976bf4	comCmd_CLS	table	
-func	08976d30	comCmd_MXCNTJMP	psx	psx=tm/src/com/com.c
+func	08976124	comCmd_CANCEL	unrecorded	
+func	0897621c	comCmd_REGISTER	unrecorded	
+func	08976718	comCmd_RNDMES3	unrecorded	
+func	08976844	comCmd_INTMES	unrecorded	
+func	0897697c	comCmd_JOYMES	unrecorded	
+func	08976ab8	comCmd_ANGMES	unrecorded	
+func	08976bf4	comCmd_FEARMES	unrecorded	
+func	08976d30	comCmd_CONTJMP	unrecorded	
 func	08976eb0	comClearCmdWork	reader	refs=comInit,zeroes
 func	08976f08	comResetCmdFlags	reader	refs=comStartScriptTask
 func	08976f34	comCheckTargetListed	reader	
 func	08976f98	comCheckTargetListedCalc	neighbour	neighbour=comCheckTargetListed;role=calc
 func	08976fc0	comCheckTargetListedLoad	neighbour	neighbour=comCheckTargetListed;role=load
-func	08977628	comCmdGETFOOLProc	caller	caller=comCmd_GETFOOL;role=proc
+func	08977628	comCmdDVLANGProc	unrecorded	
 func	089776f4	comSortTargetList	reader	refs=qsort
 func	089777c4	comInitPlayerAnimWork	reader	refs=comPlayerAnimWork,comInit
 func	08977824	comStartPlayerAnim	reader	refs=comCmd_PLRANM
-func	089778e0	comCmdUSPOTOFFProc	caller	caller=comCmd_USPOTOFF;role=proc
+func	089778e0	comCmdUSPOTONProc	unrecorded	
 func	08977a4c	comResetUnitAnimProc	neighbour	neighbour=comResetUnitAnim;role=proc
 func	08977ad4	comResetUnitAnimProcB	neighbour	neighbour=comResetUnitAnim;role=proc
-func	08977b14	comCmdPRSCLSProc	caller	caller=comCmd_PRSCLS;role=proc
+func	08977b14	comCmdPRSDSPProc	unrecorded	
 func	08977b9c	comResetUnitAnim	reader	refs=comCmd_RESETANM,comPlayerAnimWork
 func	08977c20	comCreatePersonaSpr	reader	refs=comCmd_PRSDSP,sprObjCreate,btlObjTable
 func	08977d04	comPlayerAnimCmd_SetDir	reader	refs=frmSetUnitDir
@@ -5919,7 +5919,7 @@ func	0897b144	comBuildUnitLists	reader	refs=comUnitLists,frmUnitWork,comStartScr
 func	0897b244	comCompareUnitListMaxCalc	neighbour	neighbour=comCompareUnitListMax;role=calc
 func	0897b2ec	comCompareUnitListMax	reader	refs=comCmd_INTJMP,btlPartyRec
 func	0897b434	comResetUnitObjs	reader	refs=comEselWinFuncId0,comPselWinClose,comPselWinOpen
-func	0897b45c	comCmdREACTRECProcB	caller	caller=comCmd_REACTREC;role=proc
+func	0897b45c	comCmdSTTSCHGProcB	unrecorded	
 func	0897b480	comGetUnitCmdList	reader	refs=comOpenCselWin,btlPartyRec
 func	0897b4f8	comRollEnemyItemDrop	reader	refs=gwCheckItemCountMax,btlItemDropRateTable,sysRand
 func	0897b5e4	comCheckUnitSelectable	reader	refs=comCheckTargetListed,comOpenEselWin,comOpenPselWin
@@ -5934,7 +5934,7 @@ func	0897b8f0	btlEcmSetUnitStatusAnimNop	stub	prev=btlEcmSetUnitStatusAnim
 func	0897b8f8	comGetTargetUnits	reader	refs=comCmd_FSPOTON
 func	0897bfc0	comInitUnitLists	reader	refs=comBuildUnitLists,frmUnitWork,comUnitLists
 func	0897c0c0	comInitUnitListsProc	neighbour	neighbour=comInitUnitLists;role=proc
-func	0897c294	comCmdLOADEVEProc	caller	caller=comCmd_LOADEVE;role=proc
+func	0897c294	comCmdICONRESETProc	unrecorded	
 func	0897c438	comGetUnitName	reader	refs=btlGetUnitName,comCmd_REGISTER,comCmd_UNKNOWN
 func	0897c440	comGetArcana	reader	refs=datGetArcana,comCmd_ITEMJMP,comCmd_GETITEM
 func	0897c44c	gwGetDemonArcanaName	stub	refs=datGetDemonArcanaName
@@ -5945,7 +5945,7 @@ func	0897c5c4	gwGetItemMesName	stub	refs=datGetItemMesName
 func	0897c5cc	gwCheckMoneyMax	owner	refs=sysGameWork
 func	0897c5e8	gwGetMoney	owner	refs=sysGameWork
 func	0897c5f4	comAddMoney	unrecorded	
-func	0897c644	comCmdMXCRDJMPGet	caller	caller=comCmd_MXCRDJMP;role=get
+func	0897c644	comCmdMXCNTJMPGet	unrecorded	
 func	0897c658	gwGetMoneyCalc	neighbour	neighbour=gwGetMoney;role=calc
 func	0897c6bc	fldGetLocationRun	neighbour	neighbour=fldGetLocation;role=run
 func	0897c788	fldGetLocation	stub	refs=fldLocation,comCmd_LVJMP
@@ -24105,7 +24105,7 @@ data	08c8d808	emtFaceWindow_12	reader	refs=emtFaceWindow
 data	08c8d820	comOpenCselWinBufC	accessor	accessor=comOpenCselWin;role=buf
 data	08c8d884	comOpenCselWinBufD	accessor	accessor=comOpenCselWin;role=buf
 data	08c8d8c0	comStartScriptTaskProcUnread	unread	writer=comStartScriptTaskProc
-data	08c8d8e4	comCmdTable	reader	
+data	08c8d8e8	comCmdTable	unrecorded	
 data	08c8e800	evtPlaceLongNames	string	
 data	08c8ee34	evtPlaceLongName_SevenSistersHighClass2CId396	table	table=evtPlaceLongNames;slot=396
 data	08c8ee58	evtPlaceLongName_SevenSistersHighClass1CId395	table	table=evtPlaceLongNames;slot=395
@@ -32249,9 +32249,9 @@ data	08e921b8	comCmdWork	unrecorded
 data	08e921ec	comUnitLists	reader	refs=comInitUnitLists
 data	08e921f0	comUnitListIds	reader	refs=comUnitLists,comCmd_HEAL
 data	08e92200	comBuildUnitListsValueB	accessor	accessor=comBuildUnitLists;role=value
-data	08e92204	comCmdCMDDSPValueC	accessor	accessor=comCmd_CMDDSP;role=value
-data	08e9220c	comCmdBGBRGHTSaveB	accessor	accessor=comCmd_BGBRGHT;role=save
-data	08e92210	comCmdCMDDSPValueD	accessor	accessor=comCmd_CMDDSP;role=value
+data	08e92204	comCmdOUTValueC	unrecorded	
+data	08e9220c	comCmdBYESaveB	unrecorded	
+data	08e92210	comCmdOUTValueD	unrecorded	
 data	08e92218	comTaskList	reader	refs=emtInitTaskPool,emtUpdateTasks
 data	08e9221c	cmbUpdateScriptUnread	unread	writer=cmbUpdateScript
 data	08e92220	cmbSavedExit	reader	refs=exit,cmbRunExitEntry
@@ -33279,6 +33279,7 @@ type	cmpUpdateCast_t	cmpUpdateCast_t	accessor	accessor=cmpSkillUpdateCast
 type	comAddRequestWorkB_t	comAddRequestWorkB_t	accessor	accessor=comAddRequestRetProcC
 type	comAddRequestWork_t	comAddRequestWork_t	accessor	accessor=comAddRequestRetDraw
 type	comCmdERRORJMPWork_t	comCmdERRORJMPWork_t	accessor	accessor=comAddRequestRun
+type	comCmdEntry_t	comCmdEntry_t	layout	
 type	comCmdPRSCLSWork_t	comCmdPRSCLSWork_t	accessor	accessor=comCmdPRSCLSProc
 type	comCmdSPRRESETWork_t	comCmdSPRRESETWork_t	accessor	accessor=comCmd_SPRRESET
 type	comCmdScriptWork_t	comCmdScriptWork_t	global	global=comCmdScriptWork
@@ -40524,6 +40525,11 @@ member	comAddRequestWork_t+0x14	w	accessor	accessor=comAddRequest;role=value
 member	comAddRequestWork_t+0x16	h	accessor	accessor=comAddRequest;role=value
 member	comCmdERRORJMPWork_t+0xCC	size	accessor	accessor=comCmdERRORJMP;role=value
 member	comCmdERRORJMPWork_t+0xD8	run	accessor	accessor=comCmdERRORJMP;role=value
+member	comCmdEntry_t+0x0	opcode	layout	
+member	comCmdEntry_t+0x2	name	layout	
+member	comCmdEntry_t+0xC	nargs	layout	
+member	comCmdEntry_t+0xE	argFormat	layout	
+member	comCmdEntry_t+0x18	func	layout	
 member	comCmdPRSCLSWork_t+0x8	flags	accessor	accessor=comCmdPRSCLS;role=value
 member	comCmdPRSCLSWork_t+0xC	buf	accessor	accessor=comCmdPRSCLS;role=buf
 member	comCmdSPRRESETWork_t+0x0	unit	accessor	accessor=comCmdSPRRESET;role=buf
