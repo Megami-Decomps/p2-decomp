@@ -42,7 +42,7 @@ s16 btlGetUnitAttack(s8 index);
 s16 btlGetUnitDefense(s8 index);
 s16 btlGetUnitMagicAttack(s8 index);
 s16 btlGetUnitMagicDefense(s8 index);
-s32 btlGetResistLevel(s32 kind, u8 attacker, u8 target, u8 element);
+s32 btlGetResistLevel(s32 kind, s8 attacker, s8 target, u8 element);
 s32 btlGetMemberAttackAttr(s16 id);
 s32 btlGetUnitAttackAttr(s16 id);
 void btlInitAllUnitStatus(void);

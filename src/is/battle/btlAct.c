@@ -16,16 +16,14 @@
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
-#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -40,6 +38,27 @@
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
+
+static inline s32 btlCalcAilmentSkillAttack(u8 *skill, s8 attacker, s8 target)
+{
+    s32 resist = btlGetResistLevel(2, attacker, target, skill[0]);
+    s32 effect = skill[1];
+    u8 resistRange = resist - 11;
+    s16 ailment;
+    s16 type;
+
+    effect &= ~0x80;
+    ailment = effect - 1;
+    type = resistRange < 2 ? 32 : 13;
+    if (ailment != 1) {
+        u32 flags = btlGetUnitStatus(frmUnitWork->unit[(u8)target].index)->flags;
+        if (flags & 0x800)
+            return 1;
+        if (flags & 0x80000)
+            return 1;
+    }
+    return btlAddActResult(2, skill, attacker, target, type, (s16)(1U << (ailment & 31)));
+}
 
 static inline s32 btlSumActiveEn(s8 *members, s32 count, s32 member)
 {
@@ -3501,7 +3520,35 @@ INCLUDE_ASM(btlAilmentTurn_DespairingDream);
 INCLUDE_ASM(btlAilmentTurn_LonginusCopy);
 INCLUDE_ASM(btlCalcPhysSkillAttack);
 INCLUDE_ASM(btlCalcNormalAttack);
+
+#ifdef NON_MATCHING
+/* Two redundant byte extensions missing; switch-table relocation needs a data unit (117 positional words differ) */
+s32 btlCalcSkillAttack(s32 kind, u8 *skill, s8 attacker, s8 target)
+{
+    s32 result = 0;
+    s32 attackerIndex = attacker;
+    s32 targetIndex = target;
+
+    switch (kind) {
+    case 1:
+        result = btlCalcAilmentSkillAttack(skill, attackerIndex, targetIndex);
+        break;
+    case 0:
+        return btlCalcMagicSkillAttack(skill, attackerIndex, targetIndex);
+    case 5:
+        return btlActUseItem(skill, attackerIndex, targetIndex);
+    case 4:
+        return btlCalcNormalAttack(skill, attackerIndex, targetIndex);
+    case 3:
+        return btlCalcEnSkillAttack(skill, attackerIndex, targetIndex);
+    case 2:
+        return btlCalcPhysSkillAttack(skill, attackerIndex, targetIndex);
+    }
+    return result;
+}
+#else
 INCLUDE_ASM(btlCalcSkillAttack);
+#endif
 
 #ifdef NON_MATCHING
 /* Resistance argument widths, summation-loop layout and register allocation differ (141 positional words differ; 143 vs 142 words). */
