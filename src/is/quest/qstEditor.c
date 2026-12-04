@@ -41,6 +41,39 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
+static inline void qstSceneBattleSelect(void)
+{
+    const u8 *entry;
+    s32 i;
+    s32 area;
+    qstScene_t *scene = qstGetScene(qstSceneIndex);
+    const s32 count = 38;
+    u8 *args = qstSceneBattleArgs;
+    s32 row, selected, value;
+
+    qstSceneBattleArg = (u16)scene->data.args[0];
+    area = (u16)scene->data.args[1];
+    memset(args, 1, sizeof(qstSceneBattleArgs));
+    entry = qstSceneBattleTable;
+    for (i = 0; i < count; i++, entry++) {
+        s32 id = *entry;
+        s32 first = encGetSet(encGetArea(area)->set[0])[1];
+        if (first != 0 && id == first)
+            break;
+        menuListMove(10, count, &qstSceneBattleCursor.listPos, &qstSceneBattleTop.listPos, 1);
+    }
+    if (i == count) {
+        qstSceneBattleTop.word = 0;
+        qstSceneBattleCursor.word = 0;
+    }
+    row = qstSceneBattleTop.word;
+    selected = qstSceneBattleCursor.word;
+    value = qstSceneBattleArg;
+    args += row;
+    args += selected;
+    *args = value;
+}
+
 static inline __attribute__((always_inline)) s32 qstNpcPlaceFindMapCell(s32 map, s32 floor, s32 x, s32 y,
                                                                       s32 firstIndex)
 {
@@ -2895,7 +2928,38 @@ INCLUDE_ASM(qstSceneQuestEndUpdate);
 INCLUDE_ASM(qstSceneWaitInit);
 INCLUDE_ASM(qstSceneWaitUpdate);
 INCLUDE_ASM(qstSceneDrawValuePanel);
+
+#ifdef NON_MATCHING
+/* Saved-register allocation and label/store scheduling (26 words differ) */
+void qstSceneBattleInit(void)
+{
+    s32 mode;
+    s32 oldLabel, label;
+
+    menuMoveStart(&qstSceneTypePanel, -300, 32, 101, 32, 1, 0, 4);
+    mode = qstSceneMode;
+    qstSceneWidgets[0] = qstSceneTypePanelUpdate;
+    qstSceneBattleInitFlagD = 0;
+    qstSceneBattleInitUnread = 0;
+    qstSceneSoundCursor = 0;
+    qstSceneSoundTop = 0;
+    qstSceneBattleCursor.word = qstSceneBattleTop.word = 0;
+    qstSceneBattleArg = 0;
+    if (mode == 1 && qstSceneType == 0x1006) {
+        qstSceneBattleSelect();
+    }
+    oldLabel = qstHelpBarLabel;
+    label = 28;
+    qstHelpTextId = 78;
+    qstHelpBarLabelPrev = oldLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    menuSetCursorRepeat(1);
+}
+#else
 INCLUDE_ASM(qstSceneBattleInit);
+#endif
 
 s32 qstSceneBattleInitRet38(void)
 {
@@ -3527,14 +3591,14 @@ s32 qstSceneDraw(void)
         drawCmdCreateSprite(228, 30, tint, 0.0f, 16.0f, 32.0f, 16.0f, x + 91, titleY);
         drawCmdCreateSprite(228, 30, tint, 192.0f, 32.0f, 32.0f, 16.0f, x + 176, titleY);
         menuDrawShadedPanel(32, x, y + 19, 278, 172, opacity);
-        if (qstSceneBattleTop + qstSceneBattleCursor + 1 >= 38) {
+        if (qstSceneBattleTop.word + qstSceneBattleCursor.word + 1 >= 38) {
             scrollY = y + 175;
         } else {
-            scrollY = ((qstSceneBattleTop * 0x59B6D) >> 16) + y + 20;
+            scrollY = ((qstSceneBattleTop.word * 0x59B6D) >> 16) + y + 20;
         }
         menuDrawRect(30, x + 276, scrollY, 2, 16, 0xE6322DE9, 0xE6322DE9, 0xE6322DE9, 0xE6322DE9);
         for (i = 0, lineOffset = 0; i < 10; i++, lineOffset += 17) {
-            char *formation = encGetFormation(qstSceneBattleTable[qstSceneBattleTop + i]);
+            char *formation = encGetFormation(qstSceneBattleTable[qstSceneBattleTop.word + i]);
             s32 count = (formation[0] != 0) + (formation[1] != 0) + (formation[2] != 0);
             s32 level = 0;
             s8 *name = NULL;
@@ -3556,9 +3620,9 @@ s32 qstSceneDraw(void)
                 }
             }
             color = white;
-            if (qstSceneBattleCursor == i) {
+            if (qstSceneBattleCursor.word == i) {
                 s32 arrowX = qstScenePanelX() + 204;
-                s32 arrowY = qstScenePanelY() + qstSceneBattleCursor * 17 + 21;
+                s32 arrowY = qstScenePanelY() + qstSceneBattleCursor.word * 17 + 21;
                 s32 left = 0;
                 s32 right = 0;
                 if (qstSceneLeftArrowShift) {
@@ -3578,10 +3642,10 @@ s32 qstSceneDraw(void)
             qstSceneDrawDraw(level, 28, nameX + 21, lineY + 3, color);
             fontDrawMesStr(name, nameX + 37, lineY, 14, 14, 28, color, -1, 13);
             fontDrawMesStr(race, nameX + 185, lineY, 14, 14, 28, color, -1, 3);
-            fontDrawMesStr(qstSceneSeTable[(s8)qstSceneBattleArgs[qstSceneBattleTop + i]], nameX + 225, lineY,
+            fontDrawMesStr(qstSceneSeTable[(s8)qstSceneBattleArgs[qstSceneBattleTop.word + i]], nameX + 225, lineY,
                            14, 14, 26, color, -1, 8);
         }
-        menuDrawPanelBg(30, qstScenePanelX() + 3, qstScenePanelY() + 21 + qstSceneBattleCursor * 17, 270, 16, qstSceneFlash, 2);
+        menuDrawPanelBg(30, qstScenePanelX() + 3, qstScenePanelY() + 21 + qstSceneBattleCursor.word * 17, 270, 16, qstSceneFlash, 2);
         menuUpdateCursorBlink(&qstSceneFlash);
         break;
     }

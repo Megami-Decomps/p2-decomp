@@ -113,7 +113,7 @@ s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2);
 s32 menuMoveInit(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames, s32 arg9, s32 alpha);
 s32 menuMoveUpdate(s32 unused, menuMove_t *move);
 char *menuGetCharName(s32 charId);
-void menuListMove(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
+s32 menuListMove(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
 s32 menuListMovePage(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
 void menuUpdateCursorRepeat(void);
 void menuSetStripShown(s32 shown);

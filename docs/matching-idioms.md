@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| separate cursor and count in a bounded lookup | Use an increasing `for (i = 0; i < count; i++)` with a break on a match, and test `i == count` after the loop before resetting the list position. An equivalent equality back edge with an unconditional reset on exhaustion let GCC replace the count with the cursor's end address. | qstSceneBattleInit |
 | 32-byte frame and one saved destination in alternate archive loads | Take a pointer to the individual union slot before choosing whether to store a picture ID or an allocated buffer. Indexing the two array views separately made GCC carry a second destination across the calls and spill another register. | mmpLoadDistrictEntry |
 | duplicated table lookup and epilogue after clamping an index | Assign the saturated value to the shared index, then jump to one source return that performs the lookup. GCC duplicates the return for the maximum path but preserves a scaled index in that copy; an explicit `return table[max]` would fold the index into the relocation. | encRollEncounter |
 | two global `lui` instructions in the noninitial path | An address setup order in the noninitial path also depends on the first uses in a cold initialization arm. Publishing the buffer pointer before reading the target work pointer in that arm reversed the adjacent address setups in the noninitial path without changing the initialization's store schedule. | efcSkillAbortiveSlash |
