@@ -21,10 +21,13 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcBufu.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "facility/fclPersona.h"
 #include "field/fldQuest.h"
@@ -2207,7 +2210,117 @@ INCLUDE_ASM(comPselWinCloseWaitProc);
 INCLUDE_ASM(comOpenPartyChoiceWinWait);
 INCLUDE_ASM(comOpenPartyChoiceWinProc);
 INCLUDE_ASM(comOpenPartyChoiceWin);
+
+#ifdef NON_MATCHING
+/* 53 aligned differences: movement register allocation, divide scheduling, and cold clamp branches */
+void comOpenPartyChoiceWinRun(menuWin_t *win)
+{
+    s32 prompt = drawButtonPromptProc(menuGetWin(0), -90);
+    btlWork_t *work = btlWork;
+    struct btlSelMove_tag *move = &work->selMove;
+    s32 busy;
+    s32 x, y, dstX, dstY;
+    s32 stepX, stepY, newX, newY;
+    s32 done, delay;
+
+    switch (move->state) {
+    case 1: {
+        s32 initY = move->y;
+        s32 initX = work->selX;
+        move->stepX = (move->dstX - initX) / 5;
+        move->stepY = (move->dstY - initY) / 5;
+        move->state = 2;
+        busy = 1;
+        break;
+    }
+    case 2:
+        goto stepMove;
+    default:
+        busy = 0;
+        break;
+    }
+updateBars:
+    busy |= prompt;
+    busy |= menuUpdateBarMoves();
+    if (!busy) {
+        menuWinSetUpdate(win->index, btlContactStartProc);
+    }
+    return;
+
+stepMove:
+    delay = move->delay;
+    if (delay != 0) {
+        goto waitDelay;
+    }
+    dstX = move->dstX;
+    x = work->selX;
+    if ((dstX >> 16) == (x >> 16)) {
+        done = 1;
+        goto stepY;
+    }
+    stepX = move->stepX;
+    newX = x + stepX;
+    work->selX = newX;
+    if (stepX <= 0) {
+        goto nonpositiveX;
+    }
+    done = 0;
+    if (newX > dstX) {
+        goto clampX;
+    }
+stepY:
+    y = move->y;
+    dstY = move->dstY;
+    if ((dstY >> 16) == (y >> 16)) {
+        done++;
+        goto finish;
+    }
+    stepY = move->stepY;
+    newY = y + stepY;
+    move->y = newY;
+    if (stepY <= 0) {
+        goto nonpositiveY;
+    }
+    if (dstY < newY) {
+        goto clampY;
+    }
+finish:
+    busy = 1;
+    if (done == 2) {
+        move->x = dstX;
+        move->y = dstY;
+        move->state = 0;
+    }
+    goto updateBars;
+
+waitDelay:
+    move->delay = delay - 1;
+    busy = 1;
+    goto updateBars;
+
+nonpositiveX:
+    done = 0;
+    if (stepX == 0 || newX >= dstX) {
+        goto stepY;
+    }
+clampX:
+    done = 1;
+    move->x = dstX;
+    goto stepY;
+
+nonpositiveY:
+    if (stepY == 0 || newY >= dstY) {
+        goto finish;
+    }
+clampY:
+    done++;
+    move->y = dstY;
+    goto finish;
+}
+#else
 INCLUDE_ASM(comOpenPartyChoiceWinRun);
+#endif
+
 INCLUDE_ASM(btlContactStartProc);
 INCLUDE_ASM(btlContactStart);
 INCLUDE_ASM(btlPartySelWinUpdateProc);
