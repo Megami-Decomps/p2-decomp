@@ -10,20 +10,8 @@ s32 efcBladeOfFuryUpdateModel(efcBladeOfFuryModel_t *a1);
 s32 efcBladeOfFuryInitHit(efcBladeOfFuryHit_t *a1);
 s32 efcBladeOfFuryHitMain(efcSys_t *);
 s32 efcBladeOfFuryUpdateHit(efcObj_t *);
-typedef struct efcBladeOfFuryHitPools_tag {
-    utlPool_t model;
-    u8 modelElems[0x8];
-    utlPool_t hit;
-    u8 hitElems[0x8];
-    u8 pad_40[0x2];
-    s16 targetIndex;
-} efcBladeOfFuryHitPools_t;  /* 0x44 */
-
-typedef union efcBladeOfFuryVectorInit_tag {
-    SVECTOR vector;
-    s16 angles[4];
-    u32 words[2];
-} efcBladeOfFuryVectorInit_t;
+typedef efcDirectedModelPools_t efcBladeOfFuryHitPools_t;
+typedef efcDirectedModelVectorInit_t efcBladeOfFuryVectorInit_t;
 
 extern efcBladeOfFuryWork_t *efcBladeOfFuryWork;
 extern efcBladeOfFuryHitPools_t *efcBladeOfFuryPool;

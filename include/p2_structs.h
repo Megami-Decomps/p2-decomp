@@ -2112,6 +2112,22 @@ typedef struct efcRHitPools_tag {
     u8 targetElems[0x18];
 } efcRHitPools_t;  /* 0xF0 */
 
+/* Model/hit pools for directional effects, with the facing target at +0x42. */
+typedef struct efcDirectedModelPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x8];
+    utlPool_t hit;
+    u8 hitElems[0x8];
+    u8 pad_40[0x2];
+    s16 targetIndex;
+} efcDirectedModelPools_t;  /* 0x44 */
+
+typedef union efcDirectedModelVectorInit_tag {
+    SVECTOR vector;
+    s16 angles[4];
+    u32 words[2];
+} efcDirectedModelVectorInit_t;
+
 /* {init, update} state table entry (casStateTable, fclSummonStateTable, qst*SubTable ...): the state main
    calls init once when the state changes, then update every frame. */
 typedef struct utlState_tag {
