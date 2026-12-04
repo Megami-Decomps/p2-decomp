@@ -38,6 +38,7 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
+#include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
 
 static inline s32 btlSumActiveEn(s8 *members, s32 count, s32 member)
@@ -1278,7 +1279,69 @@ void btlActCmdSkillProcJ(void)
 
 INCLUDE_ASM(btlSeqClear);
 INCLUDE_ASM(btlSeqCmdTableProcId22);
+
+#ifdef NON_MATCHING
+/* Immediate-effect dispatch temporary registers and argument setup order (6 words differ) */
+s32 btlSeqCmdTableRunId16(void)
+{
+    btlVoiceLoadFuncsWork_t work;
+    frmUnitWork_t *form = frmUnitWork;
+    btlUnitWork_t *battle = btlUnitWork;
+    btlActRecoverHpSpWork_t *cmd = battle->work8E8B104P14C;
+    frmUnit_t *units = form->unit;
+    s32 index = cmd->index;
+    s32 mode = cmd->mode;
+    frmUnit_t *target = &units[index];
+    btlPartyRec_t *rec;
+    s32 flags;
+    s32 noTarget = -1;
+    s16 immediateMode = 1;
+
+    btlGetUnitRec(target->index);
+    work.fusionUnits = btlUnitWork->index;
+    work.targetIndex = cmd->index;
+    work.effectFrame = noTarget;
+    rec = btlGetUnitRec(target->index);
+    if ((target->unitsFlags & 0x1E) == 2) {
+        flags = btlSeqCmdTableRunId16Buf[rec->gameRec.id];
+    } else {
+        s16 *entry;
+        s32 i;
+
+        for (i = 0, entry = btlSeqCmdTableRunId16Value; *entry != -1; ++entry, ++i) {
+            if (rec->gameRec.id == *entry) {
+                flags = btlSeqBuf[i];
+                goto dispatch;
+            }
+        }
+        flags = 0;
+    }
+dispatch:
+    work.effectFlags = flags;
+    if (btlCheckEffectSkip() == immediateMode)
+        goto immediate;
+
+    switch (mode) {
+    case 1:
+        sysCheckPartyLeaderProcE(&work);
+        break;
+    case 0:
+immediate:
+        work.targetIndex = noTarget;
+        work.effectMode = immediateMode;
+        sysCheckPartyLeaderProcJ(&work);
+        break;
+    case 2:
+        sysCheckPartyLeaderProcG(&work);
+        break;
+    }
+    if ((frmUnitWork->unit[work.fusionUnits].unitsFlags & 0x1E) == 2)
+        btlCheckEffectSkipPreNop();
+    return 1;
+}
+#else
 INCLUDE_ASM(btlSeqCmdTableRunId16);
+#endif
 
 #ifdef NON_MATCHING
 /* 6 of 26 words differ: 6 of 26: retail stores index last and addu operand order swapped; tried bound as valueC+workD and u8* arith, no change (same as S0011 btlSeqAdd*) */

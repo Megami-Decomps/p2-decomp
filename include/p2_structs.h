@@ -15070,10 +15070,18 @@ typedef struct btlVoiceLoadFuncsWork_tag {
     union {
         void *scale;  /* 16 */
         s32 moveFrames;
+        struct {
+            s16 effectFrame;
+            s16 effectStep;
+        };
     };
     union {
         void * flags;  /* 8 */
         u32 fieldFlags;
+        struct {
+            u16 effectFlags;
+            s16 effectMode;
+        };
     };
     u16 value;  /* 15 */
     u8 valueUnused[0xe];
