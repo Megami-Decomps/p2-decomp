@@ -1008,8 +1008,6 @@ void btlCmdMenuMemberDecide(void)
   btlSetCmdDecided();
 }
 
-#ifdef NON_MATCHING
-/* 1 of 34 words differ: if flags&0x10 return -1; return 16 */
 s32 btlCheckSkillBlocked(datSkill skillId)
 {
     s32 v1 = (s16)skillId;
@@ -1019,9 +1017,6 @@ s32 btlCheckSkillBlocked(datSkill skillId)
         return -1;
     return 16;
 }
-#else
-INCLUDE_ASM(btlCheckSkillBlocked);
-#endif
 
 INCLUDE_ASM(btlCheckSkillUsable);
 INCLUDE_ASM(func_088ED988);
