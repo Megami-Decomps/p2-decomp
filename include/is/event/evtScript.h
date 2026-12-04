@@ -60,7 +60,7 @@ s32 evtPicInit(evtPicWork_t *, void *buf, u8 *mem, s32, s16, s16, s16, s16, s16,
 void *evtPicRequestLoad(s16 id, u8 *status);
 void evtPicUpdateLoad(void);
 void fldCmdTableProcId32Core(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status);
-s32 evtPicCreate(evtPicCreateWorkB_t *, u16, u16, s32, u16, u8, u8);
+evtPicCreateWork_t *evtPicCreate(evtPicCreateWorkB_t *, s16, s16, u32, u16, u8, u8);
 s32 fldMovePicToPos(evtPicCreateWork_t *pic, s16 x, s16 y, u8 *status);
 void evtPicDraw(s32 a1);
 u16 *evtGetQuestRankName(u16 count);

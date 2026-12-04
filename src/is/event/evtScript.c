@@ -874,7 +874,69 @@ INCLUDE_ASM(fldCmdTableProcId32Core);
 
 INCLUDE_DATA(evtPicCreateTable);
 
-INCLUDE_ASM(evtPicCreate);
+evtPicCreateWork_t *evtPicCreate(evtPicCreateWorkB_t *request, s16 x, s16 y, u32 rgb,
+                                  u16 value, u8 blend, u8 mode)
+{
+    evtPicWork_t *work = evtPicWork;
+    evtPicCreateWork_t *last = work->createTail;
+    evtPicCreateWork_t **tail = &work->createTail;
+    evtPicCreateWork_t *pic;
+    const s16 *position = evtPicPosTable;
+    s32 i = 0;
+    s16 picX;
+    s32 image;
+    s32 oldImage;
+    s32 cacheIndex;
+
+    last->next = evtPoolAlloc(1, &work->createPool, sizeof(*last));
+    work->createTail = work->createTail->next;
+    work->createTail->next = NULL;
+    work->createTail->id = request->id;
+    pic = work->createTail;
+    pic->colorR = rgb;
+    pic->x = x;
+    work->createTail->colorG = rgb >> 8;
+    pic->y = y;
+    work->createTail->colorB = rgb >> 16;
+    pic = work->createTail;
+    pic->blend = blend;
+    pic->valueB = value;
+    work->createTail->valueD = mode;
+    pic = work->createTail;
+    picX = pic->x;
+    pic->slot = request->slot;
+    pic->flags = 0;
+
+    do {
+        s32 tableX = *position;
+        position += 2;
+        if (tableX == picX) {
+            goto found;
+        }
+    } while (++i != 7);
+    i = 1;
+
+found:
+    last = *tail;
+    pic->posIndex = i;
+    last->initX = x;
+    last->initY = y;
+    cacheIndex = last->posIndex;
+    oldImage = fldLocation.evtMesFadeBuf[cacheIndex];
+    image = evtPicCreateTable[(s16)request->index];
+    if (oldImage != image) {
+        fldLocation.evtMesFadeBuf[cacheIndex] = image;
+        last->flag = 1;
+    } else {
+        last->flag = 0;
+    }
+    last->valueX = 0;
+    request->status = 5;
+    pic = *tail;
+    pic->valueY = 0;
+    return pic;
+}
+
 INCLUDE_ASM(fldMovePicToPos);
 INCLUDE_ASM(evtPicDraw);
 INCLUDE_ASM(evtGetQuestRankName);

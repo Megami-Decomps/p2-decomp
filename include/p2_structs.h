@@ -12798,8 +12798,8 @@ typedef struct evtPicRequestLoadWork_tag {
 } evtPicRequestLoadWork_t;  /* 0x14 */
 
 typedef struct evtPicCreateWork_tag {
-    u16 x;  /* 3 */
-    u16 y;  /* 4 */
+    s16 x;  /* 3 */
+    s16 y;  /* 4 */
     u8 colorR;  /* 7 */
     u8 colorG;  /* 4 */
     u8 colorB;  /* 4 */
@@ -12829,8 +12829,8 @@ typedef struct evtPicCreateWork_tag {
     u8 * moveStatus;  /* 1 */
     s32 slot;  /* 1 */
     s32 posIndex;  /* 1 */
-    u16 initX;  /* 1 */
-    u16 initY;  /* 1 */
+    s16 initX;  /* 1 */
+    s16 initY;  /* 1 */
     s32 flag;  /* 1 */
     s32 valueX;  /* 1 */
     s32 valueY;  /* 1 */
