@@ -37,6 +37,14 @@ typedef struct pkrCardSprite_tag {
     s32 width;
     s32 height;
 } pkrCardSprite_t;
+static inline void pkrMainPositionPane(pkrOddsPane_t *pane, s32 x, s32 y)
+{
+    pane->xFixed = x;
+    pane->y = y;
+    pane->targetX = x;
+    pane->targetY = y;
+}
+
 static inline __attribute__((always_inline)) s16 pkrUpdateIdleBanner(pkrIdleBanner_t *idle, pkrOddsPane_t *panel)
 {
     s16 bannerY;
@@ -1056,7 +1064,7 @@ INCLUDE_DATA(pkrDeckNext);
 INCLUDE_DATA(pkrCards);
 
 #ifdef NON_MATCHING
-/* register allocation, branch layout and scheduling (617 words differ) */
+/* 154 aligned diffs: texture sweep register allocation, clamps and setup/store scheduling */
 void pkrMain(void)
 {
     u32 *file;
@@ -1068,6 +1076,7 @@ void pkrMain(void)
     const u8 *weights;
     u8 *rankTable;
     pkrOddsWindow_t *odds;
+    pkrOddsPane_t *panel;
     pkrPrompts_t *prompts;
     pkrIdleBanner_t *banner;
     pkrHelpText_t *help;
@@ -1134,17 +1143,12 @@ void pkrMain(void)
     sysCallbackAdd(pkrDraw, 0);
     j_memset(pkrOddsWindow, 0, sizeof(*pkrOddsWindow));
     odds = pkrOddsWindow;
-    odds->panelOpen = 0;
+    panel = &odds->panes[1];
+    panel->open = 0;
     odds->flag = 0;
     table = fldLocation.casTableNo;
-    odds->xFixed = 0x680000;
-    odds->y = 0x1100000;
-    odds->targetX = 0x680000;
-    odds->targetY = 0x1100000;
-    odds->panelXFixed = 0x6C0000;
-    odds->panelY = 0xB00000;
-    odds->panelTargetX = 0x6C0000;
-    odds->panelTargetY = 0xB00000;
+    pkrMainPositionPane(&odds->panes[0], 0x680000, 0x1100000);
+    pkrMainPositionPane(panel, 0x6C0000, 0xB00000);
     if (table <= 0) {
         table = 1;
         fldLocation.casTableNo = 1;
@@ -1158,10 +1162,12 @@ void pkrMain(void)
             luck = 7;
     }
     luck += (datGetMemberLuck(1) - 1) / 20;
-    if (luck < 0)
-        pkrLuckLevel = 0;
-    else
-        pkrLuckLevel = pkrMin(luck, 7);
+    {
+        s32 luckLevel = 0;
+        if (luck >= 0)
+            luckLevel = pkrMin(luck, 7);
+        pkrLuckLevel = luckLevel;
+    }
     weights = pkrRankWeights + pkrLuckLevel * 9;
     rankTable = pkrRankTable;
     for (i = 0; i != 9; weights++) {
@@ -1179,11 +1185,9 @@ void pkrMain(void)
     coins->entries[1].value = 0;
     coins->entries[2].value = 0;
     coins->entries[0].remain = 0;
-    coins->entries[0].shown = sysGameWork.delta;
-    coins->entries[0].value = sysGameWork.delta;
+    coins->entries[0].value = coins->entries[0].shown = sysGameWork.delta;
     coins->entries[3].remain = 0;
-    coins->entries[3].value = sysGameWork.jackpot;
-    coins->entries[3].shown = sysGameWork.jackpot;
+    coins->entries[3].shown = coins->entries[3].value = sysGameWork.jackpot;
     for (suit = 1; suit != 5; suit++, entry += 13) {
         pkrDeckEntry_t *next = entry;
         for (rank = 1; rank != 14; rank++, next++) {
@@ -1218,11 +1222,12 @@ void pkrMain(void)
     banner->mode = 0;
     banner->scroll = 0;
     banner->pulse = 0;
-    if (odds->panelOpen == 0)
-        odds->panelOpen = 1;
+    panel = &odds->panes[1];
+    if (panel->open == 0)
+        panel->open = 1;
     help = pkrHelpText;
     help->alphaStep = 10;
-    odds->panelTargetY = 0xB00000;
+    panel->targetY = 0xB00000;
     help->layer = 17;
     help->targetAlpha = 60;
     *pkrAnimFlags = 0;
@@ -1237,14 +1242,17 @@ void pkrMain(void)
     held = pkrHeld;
     joker->state = 0;
     entry = pkrDeckNext;
-    for (i = 5, x = 0x1E00000; i != 0; i--, x += 0x100000, card++, entry++, held++) {
-        if (*held == 0) {
+    i = 5;
+    x = 0x1E00000;
+    do {
+        if (*held++ == 0) {
             u16 cardSuit = entry->suit;
             card->draw.xFixed = x;
             card->draw.value = cardSuit;
+            u16 cardRank = entry->rank;
             card->draw.yFixed = 0xA70000;
             card->draw.valueE = 0;
-            card->draw.valueB = entry->rank;
+            card->draw.valueB = cardRank;
             card->draw.valueD = 0x800;
             card->valueF = 0;
             if (cardSuit == 0) {
@@ -1252,7 +1260,10 @@ void pkrMain(void)
                 joker->state = 1;
             }
         }
-    }
+        ++card;
+        ++entry;
+        x += 0x100000;
+    } while (--i != 0);
     rect = pkrScreenRect;
     help = pkrHelpText;
     entry = pkrDeck;
