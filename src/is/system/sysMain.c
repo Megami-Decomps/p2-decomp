@@ -3270,7 +3270,36 @@ void drawSetPictureTexClut(drawCmd_t *cmd, s32 index)
     }
 }
 
-INCLUDE_ASM(drawSetPictureTexInvert);
+void drawSetPictureTexInvert(drawCmd_t *cmd, s32 index)
+{
+    sceGiqPicture_t *pic = drawPictureTable[index];
+    sceGiqImage_t *image;
+    sceGiqImage_t *palette;
+    s32 format;
+    s32 width;
+    s32 height;
+    void *clut;
+
+    if (pic != NULL) {
+        format = sceGiqImageGetFormat(sceGiqPictureGetImage(pic));
+        palette = sceGiqPictureGetPalette(pic);
+        sceGiqImageGetWidth(palette, 0);
+        sceGiqImageGetHeight(palette, 0);
+        sceGuClutMode(sceGiqImageGetFormat(palette), 0, 0xff, 0);
+        clut = drawInvertClutBuf[index];
+        if (format == GU_PSM_T8)
+            sceGuClutLoad(32, clut);
+        else
+            sceGuClutLoad(2, clut);
+        image = sceGiqPictureGetImage(pic);
+        width = sceGiqImageGetWidth(image, 0);
+        height = sceGiqImageGetHeight(image, 0);
+        if (height & 7)
+            height = height / 8 * 8 + 8;
+        sceGuTexMode(format, 0, 0, 1);
+        sceGuTexImage(0, width, height, width, sceGiqPictureGetImagePixels(drawPictureTable[index], 0, 0));
+    }
+}
 
 void drawFadeWait(void)
 {
