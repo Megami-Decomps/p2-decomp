@@ -621,3 +621,5 @@ the shape, and a function that shows it.
 | Duplicated timer-wrap draws and a partially duplicated mode switch | Preincrement and clamp the timer member, then read it in both arrow calls and write the shared switch only once after the optional arrows. GCC duplicated the arrow calls for the wrap path and peeled the switch's first comparison into the arrow path. Group the mode cases by behavior and let only the final button prompt be shared in source. | mmpAnalyzeDrawBattleHelp |
 
 | Unaligned vector reads and aligned word stores in a constant-size copy | Copy into the named word view of the aligned destination union rather than the vector or byte-color view. The latter emitted halfword or unaligned stores even though these views shared a word-aligned record address. | btlAddRayEffect |
+
+| Retained exhausted cursor as a second scan bound | End the first do-while with a separate element count, and keep its advanced pointer for the next scan’s bound. GCC reduced the first count to a pointer equality, but a source pointer equality substituted the constant end address into the second scan and kept an extra copy. | btlCmdMenuOpenTop |

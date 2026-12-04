@@ -1983,7 +1983,67 @@ void btlPartySelWinInit(menuWin_t *win)
 INCLUDE_ASM(btlPartySelWinInit);
 #endif
 
+#ifdef NON_MATCHING
+/* Saved-register allocation, loop branch operand order, and merged second epilogue (24 aligned words differ) */
+void btlCmdMenuOpenTop(void)
+{
+    frmCmdArgs_t args;
+    s32 i = 0;
+    s8 *next;
+    s8 *cursor;
+    btlWork_t *work = btlWork;
+    s32 unit;
+    s32 allowed;
+    u16 flags;
+
+    if (__builtin_expect(work->cmdMenuOpenFlag == 0, 0)) {
+        sndPlaySe(0, 0x100);
+    }
+    btlWork->cmdMenuOpenFlag = 0;
+    btlSaveActOrder();
+    btlCmdMenuOpenTopProc();
+    btlCmdMenuResetTarget();
+
+    next = btlCmdMenuWork.order;
+    do {
+        s32 index = *next;
+        u32 unitIndex = index & 255;
+        btlWork_t *battle = btlWork;
+        ++next;
+        if (battle->memberState[index] != 6) {
+            battle->memberState[index] = frmUnitWork->unit[unitIndex].cmd;
+        }
+    } while (++i != sizeof(btlCmdMenuWork.order));
+
+    cursor = btlCmdMenuWork.order;
+    do {
+        unit = *cursor;
+        flags = frmUnitWork->unit[unit & 255].unitsFlags;
+        if (__builtin_expect((flags & 0x1F) == 3, 0)) {
+            if (!(flags & 0x20)) {
+                args.unit = unit;
+                args.mode = 0;
+                args.skillTargetSide = 0;
+                allowed = frmCheckUnitCmdAllowed(&args);
+                if ((u32)allowed == 1) {
+                    btlWork->cmdAllowed[*cursor] = allowed;
+                }
+            }
+        }
+        ++cursor;
+    } while (cursor != next);
+
+    menuWinOpen(0, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+    if (__builtin_expect(menuBarMoves[0].y >= 0, 1)) {
+        menuStartSideBarMoveIn();
+    } else {
+        menuStartBarMoveIn();
+    }
+}
+#else
 INCLUDE_ASM(btlCmdMenuOpenTop);
+#endif
+
 INCLUDE_ASM(btlFusionListOpenWin);
 INCLUDE_ASM(menuStartBarMoveInIfHidden);
 INCLUDE_ASM(btlCmdMenuMemberInit);
