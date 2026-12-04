@@ -10,6 +10,8 @@
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldGroup.h"
@@ -25,6 +27,7 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
+#include "store/storeNet.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
@@ -2018,7 +2021,82 @@ INCLUDE_DATA(ttlQuestNetText_Cancel);
 INCLUDE_DATA(ttlQuestNetText_Receiving);
 INCLUDE_DATA(ttlQuestNetText_Sending);
 
+#ifdef NON_MATCHING
+/* State-loop branch layout, saved registers and scheduling (73 words differ) */
+void ttlQuestNetInit(s32 receive)
+{
+    qstSceneItemWork_t *work;
+    u32 previous;
+
+
+    btlMoveWork = sysMemZalloc(sizeof(*btlMoveWork));
+    if (adhocDisconnectRet1(0x12C000) == 0) {
+        work = btlMoveWork;
+        work->questNetState = work->questNetSearchState = 16;
+    } else {
+        s32 y, delay;
+        u32 offset;
+        work = btlMoveWork;
+        work->noLoad = 0;
+        work->questNetFlagB = 0;
+        work->questNetSearchState = 0;
+        work->questNetState = 0;
+        work->callback = NULL;
+        if (receive != 0) {
+            work->questNetFlag = 0;
+        } else {
+            work->questNetFlag = 1;
+        }
+        work->gameNo = 0;
+        menuStartBarMoveIn();
+        offset = 0;
+        y = 33;
+        delay = 0;
+        do {
+            u8 *rooms = (u8 *)&btlMoveWork->roomMoves;
+            menuMoveStart((menuMove_t *)(offset + rooms), -96, y, 8, y, 1, delay, 8);
+            y += 20;
+            delay += 2;
+        } while ((offset += sizeof(menuMove_t)) != sizeof(btlMoveWork->roomMoves));
+        menuMoveStart(&btlMoveWork->detailMove, 485, 44, 51, 44, 1, 0, 8);
+        sysCallbackRemove(ttlQuestNetDraw);
+        sysCallbackAdd(ttlQuestNetDraw, 0);
+        sysCallbackRemove(ttlQuestNetStateIdProc);
+        sysCallbackAdd(ttlQuestNetStateIdProc, 0);
+        sysWaitFrame(0);
+        ttlQuestNetBusy = 0;
+        ttlQuestNetTransferActive = 0;
+    }
+    menuStripInit(0);
+    do {
+        u32 state;
+        work = btlMoveWork;
+        state = work->questNetState;
+        previous = work->questNetSearchState;
+        if (previous == state) {
+            ttlQuestNetStateTable[work->questNetSearchState].update();
+            sysWaitFrame(0);
+        } else {
+            ttlQuestNetStateTable[state].init();
+            work = btlMoveWork;
+            work->questNetSearchState = work->questNetState;
+            ttlQuestNetStateTable[work->questNetSearchState].update();
+            sysWaitFrame(0);
+        }
+    } while (__builtin_expect(previous != 16, 1));
+    sysMemFree(btlMoveWork);
+    sysMemFree(btlReceiveWork);
+    adhocDisconnectNop();
+    sysCallbackRemove(ttlQuestNetDraw);
+    sysCallbackRemove(ttlQuestNetStateIdProc);
+    menuStripStart(0);
+    drawFadeOutBlack(16);
+    drawFadeWait();
+}
+#else
 INCLUDE_ASM(ttlQuestNetInit);
+#endif
+
 INCLUDE_ASM(ttlQuestNetWaitSearch);
 INCLUDE_DATA(ttlQuestNetText_RequestFrom);
 INCLUDE_DATA(ttlQuestNetPlayerFoundBufB);

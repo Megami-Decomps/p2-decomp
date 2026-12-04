@@ -119,7 +119,11 @@ extern char ttlExtraMesUnknown[12];
 extern char ttlMesQuestToolTerms[20];
 extern u16 ttlMesYesNo;
 extern u16 ttlMesQuestToolAgree;
-extern void (*ttlQuestNetStateTable[34])();
+typedef struct ttlQuestNetState_tag {
+    void (*init)(void);
+    void (*update)(void);
+} ttlQuestNetState_t;
+extern ttlQuestNetState_t ttlQuestNetStateTable[17];
 extern u16 menuDialogNoTable;
 extern u16 adhocMesError;
 extern u16 ttlQuestNetYesNoText;
