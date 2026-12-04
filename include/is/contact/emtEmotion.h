@@ -53,7 +53,11 @@ void emtUpdateSpotModels(emtSpot_t *spot);
 void emtFreeSpotModels(emtSpot_t *spot);
 s32 emtGetStagePos(s16 *out, s16 *in, s32 unused);
 void emtFreeSpots(s16 frames);
-void emtSetStageMatrix(s32 *mat, s8 dir, s16 x, s16 z);
+typedef union emtStageMatrix_tag {
+    MATRIX matrix;
+    s32 basis[5];
+} emtStageMatrix_t;
+void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z);
 void emtSetFSpot(s32 idx, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 frames);
 void emtSetESpot(s16 kind, s16 x, s16 z, s16 a4, s16 a5, s16 frames);
 void emtResetCameraSpeed(void);

@@ -31,6 +31,59 @@
         }                                                                     \
     }                                                                         \
     return active;
+
+static inline void emtStageTranslateMatrix(MATRIX *mat, s16 z, s16 x)
+{
+    emtStage_t *stage = &emtStage;
+    s32 direction = stage->direction;
+    u32 centerX = (s32)stage->centerX;
+    u32 centerZ = (s32)stage->centerZ;
+
+    switch (direction) {
+    case 0:
+        centerZ = (s16)(centerZ + z);
+        centerX = (s16)(centerX + x);
+        break;
+    case 1:
+        centerZ = (s16)(centerZ - x);
+        centerX = (s16)(centerX - z);
+        break;
+    case 2:
+        centerZ = (s16)(centerZ - z);
+        centerX = (s16)(centerX - x);
+        break;
+    case 3:
+        centerZ = (s16)(centerZ + x);
+        centerX = (s16)(centerX + z);
+        break;
+    }
+    mat->t[2] = -((s32)centerZ * 8);
+    mat->t[0] = (s32)centerX * 8;
+    mat->t[1] = 0;
+}
+static inline void emtSetStageMatrixImpl(s16 x, s16 z, emtStageMatrix_t *mat, s8 dir)
+{
+    s32 *translation = mat->matrix.t;
+    s32 direction;
+
+    mat->basis[0] = 4096;
+    mat->basis[1] = 0;
+    mat->basis[2] = 4096;
+    mat->basis[4] = 4096;
+    mat->basis[3] = 0;
+    translation[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+    direction = emtStage.direction;
+    if (direction == 1 || direction == 3) {
+        if (dir == 1 || dir == 3) {
+            dir = (dir + 2) % 4;
+        }
+    }
+    SetRotMatrixY(((direction + dir + 2) % 4) * 1024, &mat->matrix);
+    emtStageTranslateMatrix(&mat->matrix, z, x);
+}
+
 static inline __attribute__((always_inline)) s32 emtCheckRemainingTasks(emtTask_t *task)
 {
     if (task != NULL) {
@@ -234,7 +287,17 @@ INCLUDE_ASM(emtUpdateSpotModels);
 INCLUDE_ASM(emtFreeSpotModels);
 INCLUDE_ASM(emtGetStagePos);
 INCLUDE_ASM(emtFreeSpots);
+
+#ifdef NON_MATCHING
+/* Coordinate register allocation and load order differ (21 words); control flow and size match. */
+void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z)
+{
+    emtSetStageMatrixImpl(x, z, mat, dir);
+}
+#else
 INCLUDE_ASM(emtSetStageMatrix);
+#endif
+
 INCLUDE_ASM(emtSetFSpot);
 
 #ifdef NON_MATCHING
