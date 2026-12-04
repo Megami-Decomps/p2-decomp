@@ -261,8 +261,7 @@ static inline void casSlotReelStopSound(const casSlotMainPtrM_t *result)
     }
 }
 
-INCLUDE_DATA(lit_F16_08c12694);
-INCLUDE_DATA(lit_F160_08c12698);
+INCLUDE_DATA_CST4();
 INCLUDE_DATA(D_08C155E4);
 INCLUDE_DATA(lit_SBGM009A_08c155ec);
 INCLUDE_DATA(lit_SBGM010A_08c155f8);
@@ -643,7 +642,37 @@ INCLUDE_DATA(lit_SPackMovieF0159Pmf_08c166d8);
 INCLUDE_DATA(lit_SPackMovieF0140Pmf_08c166f0);
 INCLUDE_DATA(lit_SPackMovieF0141Pmf_08c16708);
 
-INCLUDE_ASM(casSlotDrawNumber);
+void casSlotDrawNumber(u32 layer, s32 x, s32 y, s32 number, s32 color)
+{
+    if (number != -1) {
+        s32 value = number;
+        s32 digits = 0;
+
+        do {
+            value /= 10;
+            digits++;
+        } while (value > 0);
+
+        {
+            s32 drawX = x;
+            u32 i;
+            s32 remaining = number;
+
+            for (i = 0; (s32)i < digits; i++) {
+                drawCmdCreateSprite(casGetTexture(3), layer, color,
+                                    (f32)((remaining % 10) * 16), 0.0f,
+                                    16.0f, 16.0f, (f32)drawX, (f32)y);
+                remaining /= 10;
+                drawX -= 10;
+            }
+        }
+    } else {
+        const f32 size = 16.0f;
+        drawCmdCreateSprite(casGetTexture(3), layer, color,
+                            160.0f, 0.0f, size, size, (f32)x, (f32)y);
+    }
+}
+
 INCLUDE_DATA(casSlotMainLoopFlagE);
 
 INCLUDE_ASM(casDrawCoinPanels);
