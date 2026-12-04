@@ -544,11 +544,12 @@ INCLUDE_DATA(fontDrawNumberValueB);
 INCLUDE_ASM(fontDrawNumber);
 
 #ifdef NON_MATCHING
-/* 35 of 59 words differ: return value void in retail? v0 scratch; retail hoists a8/2 sign fix before the branch and orders div by 3276800 first; 35 words off */
+/* 4 aligned diffs: two quotient stores precede the subsequent divide guards */
 void menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames)
 {
     s32 dx;
     s32 dy;
+    s32 alphaStep;
 
     move->y = y << 16;
     move->x = x << 16;
@@ -566,9 +567,10 @@ void menuMoveStart(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, 
     move->alphaTarget = 50;
     move->frames = frames;
     move->alpha = 0;
-    move->alphaStep = 3276800 / frames;
+    alphaStep = 3276800 / frames;
     move->stepX = dx / frames;
     move->stepY = dy / frames;
+    move->alphaStep = alphaStep;
 }
 #else
 INCLUDE_ASM(menuMoveStart);
