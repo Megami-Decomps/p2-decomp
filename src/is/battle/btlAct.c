@@ -1988,19 +1988,39 @@ INCLUDE_ASM(btlActResetFreePosProc);
 INCLUDE_ASM(btlActResetFreePosProcB);
 
 #ifdef NON_MATCHING
-/* Register allocation and placement of the lowest-HP fallback (70 positional diffs, same size). */
+static inline void btlActFindWeakestFreePosCandidate(frmUnit_t **candidate, s32 count, frmUnit_t **out)
+{
+    frmUnit_t *weakest = NULL;
+    if (__builtin_expect(count > 0, 0)) {
+        s32 hp = 0x0FFFFFFF;
+        s32 i = 0;
+
+        do {
+            frmUnit_t *current = *candidate++;
+            ++i;
+            if (btlGetUnitRec(current->index)->gameRec.hp < hp) {
+                weakest = current;
+                hp = btlGetUnitRec(current->index)->gameRec.hp;
+            }
+        } while (i != count);
+    }
+    *out = weakest;
+}
+
+/* 27 aligned diffs: saved-register allocation and fallback result scheduling */
 s32 btlActResetFreePosProcC(frmUnit_t **out, s32 mode, s8 index, s32 flags)
 {
     frmUnit_t *candidates[12];
-    s32 n = 0;
     frmUnit_t *unit = frmUnitWork->unit;
     s32 nCandidates = 0;
+    frmUnit_t **candidate;
+    s32 n = 0;
 
     if (frmUnitWork->count > 0) {
         frmUnit_t **dest = out;
         s32 i = 0;
-        frmUnit_t **candidate = candidates;
         u32 source = (u8)index;
+        candidate = candidates;
 
         do {
             s16 sourceId;
@@ -2032,27 +2052,9 @@ s32 btlActResetFreePosProcC(frmUnit_t **out, s32 mode, s8 index, s32 flags)
         return n;
     if (n != 0)
         return n;
-    {
-        frmUnit_t *weakest = NULL;
-
-        if (nCandidates > 0) {
-            s32 hp = 0x0FFFFFFF;
-            s32 i = 0;
-            frmUnit_t **candidate = candidates;
-
-            do {
-                frmUnit_t *current = *candidate++;
-                ++i;
-                if (btlGetUnitRec(current->index)->gameRec.hp < hp) {
-                    weakest = current;
-                    hp = btlGetUnitRec(current->index)->gameRec.hp;
-                }
-            } while (i != nCandidates);
-        }
-        n = 1;
-        *out = weakest;
-        return n;
-    }
+    n++;
+    btlActFindWeakestFreePosCandidate(candidates, nCandidates, out);
+    return n;
 }
 #else
 INCLUDE_ASM(btlActResetFreePosProcC);
