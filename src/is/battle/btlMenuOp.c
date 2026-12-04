@@ -1,15 +1,114 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlMain.h"
 #include "battle/btlMenuOp.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
-#include "facility/fclVelvetRoom.h"
+#include "effect/efcOhm.h"
 #include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 
-INCLUDE_ASM(btlUpdateSeq);
+static inline btlActRecoverHpSpWork_t *btlNextSeqCmd(btlActRecoverHpSpWork_t *cmd)
+{
+    u8 *bytes = (u8 *)cmd;
+    s32 size = cmd->seqValue;
+    return (btlActRecoverHpSpWork_t *)(bytes + size + 2);
+}
+static inline s32 btlHasSeqOpcode(const u8 *entries, s32 opcode)
+{
+    u8 entry;
+    u8 key = opcode;
+    for (; (entry = *entries) != 255; entries++) {
+        if (entry == key) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void btlUpdateSeq(void)
+{
+    s32 duration;
+    btlUnitWork_t *work;
+
+    if (!(btlUnitWork->flags & 1)) {
+        return;
+    }
+
+    duration = 75;
+    if (!btlCheckEffectSkip()) {
+        duration = 30;
+        if (btlCheckEffectSkipStub()) {
+            duration = 75;
+        }
+    }
+    work = btlUnitWork;
+    if (work->work8E8B104P14B != work->work8E8B104P14) {
+        do {
+            s32 opcode;
+
+            btlUpdateSeqSet(&work->work8E8B104P14B);
+            opcode = btlUnitWork->work8E8B104P14B->seqCmdTableIndex;
+            if (btlHasSeqOpcode(btlSeqFirstCmds, opcode) && btlSeqCmdTable[opcode]() != 1) {
+                goto secondPass;
+            }
+            {
+                btlUnitWork_t *current = btlUnitWork;
+                btlActRecoverHpSpWork_t *next = btlNextSeqCmd(current->work8E8B104P14B);
+                work = current;
+                current->work8E8B104P14B = next;
+            }
+        } while (work->work8E8B104P14B != work->work8E8B104P14);
+    }
+
+secondPass:
+    btlClearSeqFlags();
+    work = btlUnitWork;
+    if (work->work8E8B104P14 != work->work8E8B104P14C) {
+        do {
+            const u8 *entry;
+            u8 cmd;
+            s32 opcode;
+
+            btlUpdateSeqSet(&work->work8E8B104P14C);
+            u8 key;
+            entry = btlSeqCmds;
+            opcode = btlUnitWork->work8E8B104P14C->seqCmdTableIndex;
+            key = opcode;
+            for (; (cmd = *entry) != 255; entry++) {
+                if (cmd == key) {
+                    if (btlSeqCmdTable[opcode]() != 1) {
+                        goto finish;
+                    }
+                    break;
+                }
+            }
+            {
+                btlUnitWork_t *current = btlUnitWork;
+                btlActRecoverHpSpWork_t *next = btlNextSeqCmd(current->work8E8B104P14C);
+                work = current;
+                current->work8E8B104P14C = next;
+            }
+        } while ((u32)work->work8E8B104P14 != (u32)work->work8E8B104P14C);
+    }
+
+finish:
+    btlClearSeqFlags();
+    if (btlInfoBarTimer[0] != 0) {
+        if (++btlInfoBarTimer[0] >= duration) {
+            btlInfoBarHide();
+            btlInfoBarTimer[0] = 0;
+        }
+    }
+}
 
 s32 btlCheckInfoBarTimer(void)
 {
