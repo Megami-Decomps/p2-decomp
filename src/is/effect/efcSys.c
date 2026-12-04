@@ -40,6 +40,11 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline s32 efcField39ScaleTrailCoord(s32 coord)
+{
+    return (s32)((u32)coord * 0x2e00) >> 12;
+}
+
 static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *efcFieldFindNode(
     btlEffectNodeMatrix_t *node, s16 count, s16 index, s16 id)
 {
@@ -156,7 +161,39 @@ static inline __attribute__((always_inline)) u32 efcField47VertexColor(u8 r, u8 
 }
 
 INCLUDE_ASM(efcField39InitTrail);
+
+#ifdef NON_MATCHING
+/* Final per-axis frame products and stores are ordered X/Y/Z instead of Z/X/Y (12 words differ) */
+s32 efcField39UpdateTrail(efcField39Trail_t *trail)
+{
+    s16 frame = trail->hdr.frame;
+    efcFieldXform_t *base = efcFieldPool->xformStorage;
+    efcFieldXform_t *current = &base[trail->slot->index];
+    efcFieldXform_t *previous = current + 32;
+    s32 color = lit_InitField39UpdateTrail_08c01504;
+
+    if (frame >= 9) {
+        if (!efcInitWorkPoolGet(trail->index)) {
+            efcInitWorkPoolNopProc(trail->index);
+            return -1;
+        }
+        return 0;
+    } else {
+        s32 dx = (efcField39ScaleTrailCoord(current->x) - efcField39ScaleTrailCoord(previous->x)) * 178;
+        s32 dy = (efcField39ScaleTrailCoord(current->y) - efcField39ScaleTrailCoord(previous->y)) * 178;
+        s32 dz = (efcField39ScaleTrailCoord(current->z) - efcField39ScaleTrailCoord(previous->z)) * 178;
+
+        trail->buf = (s32)((s64)dx * frame) >> 12;
+        trail->value = (s32)((s64)dy * frame) >> 12;
+        trail->valueB = (s32)((s64)dz * frame) >> 12;
+        efcCalcDirAngles(trail->index, &trail->dirAngles, NULL, &color);
+        return 0;
+    }
+}
+#else
 INCLUDE_ASM(efcField39UpdateTrail);
+#endif
+
 INCLUDE_ASM(efcField_39);
 INCLUDE_ASM(efcField40InitSprite);
 INCLUDE_ASM(efcField_40);

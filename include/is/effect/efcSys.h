@@ -145,5 +145,6 @@ extern s32 efcField47FuncTable;
 extern s32 efcField47UpdateNodesValueB;
 extern s16 D_08D04F68[4];
 extern MATRIX efcField47DrawValueE;
+extern const s32 lit_InitField39UpdateTrail_08c01504;
 
 #endif

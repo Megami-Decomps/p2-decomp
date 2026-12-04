@@ -21504,10 +21504,15 @@ typedef struct efcField39Trail_tag {
     efcSlot_t *slot;
     u8 slotUnused[0x4];
     s32 index;
-    u16 buf;
-    u16 value;
-    u16 valueB;
-    u8 pad_1a[0x2];
+    union {
+        efcCalcDirAnglesWork_t dirAngles;
+        struct {
+            u16 buf;
+            u16 value;
+            u16 valueB;
+            u8 pad_1a[0x2];
+        };
+    };
 } efcField39Trail_t;  /* 0x1c */
 
 typedef struct efcField24Sprite_tag {
