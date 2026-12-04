@@ -1,7 +1,21 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
 #include "effect/efcBufu.h"
+#include "effect/efcBufula.h"
+#include "effect/efcEclipseMirror.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcUnderDrill.h"
 #include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "title/ttlScreen.h"
 
@@ -69,51 +83,46 @@ s32 efcBufuUpdateShard(efcObj_t *a1)
 }
 
 #ifdef NON_MATCHING
-/* 10 aligned diffs: configuration-copy scheduling and shard-pool address reuse */
+/* 4 aligned diffs: frame snapshot scheduling and extra hit-pool reload after parity guard */
 s32 efcSkillBufu(efcSys_t *sys)
 {
+    enum { SHARD_COUNT = 20 };
     typedef struct {
         utlPool_t hit;
         u8 hitElems[16];
         utlPool_t shards;
         u8 shardElems[472];
-    } BufuPoolStorage;
-    efcBufuFrames_t config;
+    } BufuPools;
+    efcBufuFrames_t frames;
     efcSlot_t *slot = sys->slotCur;
-    s16 frame = slot->frame;
-    utlPool_t *hit;
+    s16 frame;
 
-    __builtin_memcpy(&config, &lit_InitSkillBufu_08c0e754, sizeof(config));
+    frame = slot->frame;
+    __builtin_memcpy(&frames, &lit_InitSkillBufu_08c0e754, sizeof(frames));
     efcBufuSys = sys;
     efcBufuHitSys = sys;
     efcBufuHitSlot = slot;
     efcBufuSlotCur = slot;
     if (frame == 0) {
-        BufuPoolStorage *storage;
-
-        sys->alloc(sizeof(*storage));
-        storage = efcBufuHitSlot->pool;
-        efcBufuPool.shards = &storage->shards;
-        efcBufuPool.hit = &storage->hit;
-        utlPoolInit(&storage->hit, 1, sizeof(efcBufuHit_t),
+        BufuPools *pools;
+        sys->alloc(sizeof(*pools));
+        pools = efcBufuHitSlot->pool;
+        efcBufuPool.shards = &pools->shards;
+        efcBufuPool.hit = &pools->hit;
+        utlPoolInit(&pools->hit, 1, sizeof(efcBufuHit_t),
                     (s32 (*)(void *))efcBufuInitHit, (s32 (*)(void *))efcBufuUpdateHit);
-        utlPoolInit(efcBufuPool.shards, 20, sizeof(efcBufuShard_t),
+        utlPoolInit(efcBufuPool.shards, SHARD_COUNT, sizeof(efcBufuShard_t),
                     (s32 (*)(void *))efcBufuInitShard, (s32 (*)(void *))efcBufuUpdateShard);
     }
-    if (efcBufuHitSlot->frame == config.frames[0]) {
+    slot = efcBufuHitSlot;
+    if (slot->frame == frames.frames[0])
         utlPoolAlloc(efcBufuPool.hit);
-    }
     frame = efcBufuSlotCur->frame;
-    hit = efcBufuPool.hit;
     if ((u16)(frame - 1) < 13) {
-        if (frame >= 4 || (frame & 1)) {
-            efcBufuPools_t *pools = &efcBufuPool;
-
-            utlPoolAlloc(pools->shards);
-            hit = pools->hit;
-        }
+        if (frame >= 4 || (frame & 1))
+            utlPoolAlloc(efcBufuPool.shards);
     }
-    utlPoolUpdate(hit);
+    utlPoolUpdate(efcBufuPool.hit);
     utlPoolUpdate(efcBufuPool.shards);
     return utlPoolCount(efcBufuPool.hit) || utlPoolCount(efcBufuPool.shards);
 }
