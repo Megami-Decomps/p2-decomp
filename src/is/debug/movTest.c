@@ -1,20 +1,23 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "debug/movTest.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -377,7 +380,69 @@ INCLUDE_ASM(movTestUpdateTrigger);
 #endif
 
 INCLUDE_ASM(movTestDrawMovieList);
+
+#ifdef NON_MATCHING
+/* initial cursor and config store scheduling (12 aligned differences) */
+void movTestInitBgm(void)
+{
+    movTestBgmCursor_t *cursor;
+    s32 panelY = 57;
+    s32 panelX = 109;
+    s32 noTrack = -1;
+    menuMove_t *list = &movTestBgmListMove;
+    menuMove_t *player = &movTestPlayerMove;
+    movTestBgm_t *entry;
+    s32 y;
+    s32 i;
+
+    movTestInitBgmValueE = 103;
+    movTestInitBgmCountB = 114;
+    cursor = &movTestBgmCursor;
+    cursor->panelX = panelX;
+    cursor->playing = noTrack;
+    cursor->panelY = panelY;
+    drawConfigCount = 0;
+    movTestNoteFrame = 0;
+    movTestInitBgmValueF = 0;
+    movTestInitBgmValueD = 0;
+    movTestBgmScroll.anim = 0;
+    movTestPlayerTextAlpha = 0;
+    movTestPlayerAlpha = 0;
+    cursor->selection = 0;
+    cursor->mode = 0;
+    cursor->row = 0;
+    movTestInitBgmFlagD[0] = 0;
+    cursor->elapsed = 0;
+    cursor->prevRow = 0;
+    drawConfigFlag[0] = sysGetConfig(1);
+    movTestInitBgmFlagC = 0;
+    movTestStartSec = 0;
+    movTestBgmScrollPos[0] = 0;
+
+    memset(list, 0, sizeof(*list));
+    menuMoveStart(list, 374, 0, 0, 0, 1, 0, 8);
+    memset(player, 0, sizeof(*player));
+    menuMoveStart(player, 0, 32, 0, 0, 1, 0, 8);
+
+    entry = movTestBgmEntries;
+    i = 0;
+    y = 60;
+    do {
+        entry->bgm = i + 1;
+        entry->state = 2;
+        entry->y = y;
+        entry->lastTrack = 113;
+        entry->row = i;
+        entry++;
+        y += 17;
+    } while (++i != 114);
+    sndStopStream(0);
+    sndWaitStream(0);
+}
+#else
 INCLUDE_ASM(movTestInitBgm);
+#endif
+
 INCLUDE_ASM(movTestDrawBgmEntry);
 
 #ifdef NON_MATCHING
