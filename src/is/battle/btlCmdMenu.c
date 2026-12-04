@@ -471,7 +471,7 @@ INCLUDE_ASM(btlOrderMenuDrawListWait);
 
 #ifdef NON_MATCHING
 /* scan setup instruction order and register allocation (28 words differ) */
-s32 btlCmdMenuOpenNext(menuWin_t *menuWin)
+void btlCmdMenuOpenNext(menuWin_t *menuWin)
 {
     frmCmdArgs_t args;
     btlCmdMenuWork_t *menu = &btlCmdMenuWork;
@@ -523,11 +523,12 @@ s32 btlCmdMenuOpenNext(menuWin_t *menuWin)
         }
         btlWork->memberState[btlCmdMenuWork.order[next]] = 6;
         menuWin->active = 0;
-        return menuWinOpen(1, btlCmdMenuMemberInit, btlCmdMenuMemberWaitOpen, btlCmdMenuMemberDraw);
+        menuWinOpen(1, btlCmdMenuMemberInit, btlCmdMenuMemberWaitOpen, btlCmdMenuMemberDraw);
+        return;
     }
     btlSetPartyHighlight(-1);
     menuWin->active = 0;
-    return menuWinOpen(0, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+    menuWinOpen(0, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
 }
 #else
 INCLUDE_ASM(btlCmdMenuOpenNext);

@@ -2528,7 +2528,7 @@ void mmpInitInventory(s32 keepOpts)
     work->inventoryFlags = flags;
     work->inventoryValue = 8;
     work->inventoryInitInventoryValue = 13;
-    fldLocation.cmpSystemWin = NULL;
+    fldLocation.cmpSystemWin = 0;
 }
 #else
 INCLUDE_ASM(mmpInitInventory);

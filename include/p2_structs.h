@@ -35413,7 +35413,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s16 field_115a;  /* 0x115a lh4 sh6 */
     u16 field_115c;  /* 0x115c sh7 */
     u16 field_115e;  /* 0x115e sh7 */
-    menuWin_t *cmpSystemWin;  /* 0x1160 lw12 sw10 */
+    s32 cmpSystemWin;  /* 0x1160: set to 0 or 1 by fldCmdTableSetId249 */
     s16 casTableNo;  /* 0x1164 lh4 sh2 */
     s16 eflwEventId;  /* 0x1166 lh32 lhu20 sh43 */
     s16 eflwBranchIndex;  /* 0x1168 lh8 lhu6 sh19 */

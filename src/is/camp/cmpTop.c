@@ -20,6 +20,15 @@
 #include "shop/shopSell.h"
 #include "system/sysMain.h"
 
+static inline u32 cmpGetTopOptions(u32 flags16, u32 flags24)
+{
+    u32 allowed = ((flags24 ^ 0x400) >> 10) & 1;
+
+    if ((flags16 & 0x200) || fldLocation.cmpSystemWin == 1)
+        allowed |= 2;
+    return allowed;
+}
+
 INCLUDE_ASM(cmpReturnTop);
 INCLUDE_ASM(cmpStart);
 INCLUDE_ASM(menuCheckFirstWinActive);
@@ -105,24 +114,18 @@ void cmpItemWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpItemDraw);
 INCLUDE_ASM(cmpConsumableInit);
 
-#ifdef NON_MATCHING
-/* 31 of 31 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 cmpConsumableWaitOpen(menuWin_t *a1)
+void cmpConsumableWaitOpen(menuWin_t *win)
 {
-    s32 updated;
-    s32 result;
-    s32 v4;
+    s32 bars;
+    s32 party;
+    s32 item;
 
-    updated = menuUpdateBarMoves();
-    v4 = menuUpdatePartyStatusSlide(5);
-    result = cmpItemMoveUpdate(5);
-    if (!(updated | v4 | result))
-        menuWinSetUpdate(a1->index, cmpConsumableUpdate);
-    return result;
+    bars = menuUpdateBarMoves();
+    party = menuUpdatePartyStatusSlide(5);
+    item = cmpItemMoveUpdate(5);
+    if (!(bars | (party | item)))
+        menuWinSetUpdate(win->index, cmpConsumableUpdate);
 }
-#else
-INCLUDE_ASM(cmpConsumableWaitOpen);
-#endif
 
 INCLUDE_ASM(cmpConsumableDraw);
 INCLUDE_ASM(cmpValuableInit);
@@ -333,7 +336,67 @@ void cmpRetireDraw(menuWin_t *menuWin)
 }
 
 INCLUDE_ASM(cmpStatusDraw);
-INCLUDE_ASM(cmpItemUpdate);
+
+void cmpItemUpdate(menuWin_t *win)
+{
+    if (!win->input)
+        return;
+
+    if (menuCheckConfirm(win, 1, 1)) {
+        s32 index = win->index + 1;
+        s32 cursor;
+
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        menuSetBgOn(1);
+        menuSetSubPanelOn(0);
+        menuGetMoneyShownSet(0);
+        menuSetPartyMoveStatusMode(0);
+        menuStartBarMoveIn();
+        cursor = win->cursor;
+        cmpSubCursor = cursor;
+        switch (cursor) {
+        case 0:
+            menuWinOpen(index, cmpConsumableInit, cmpConsumableWaitOpen, cmpConsumableDraw);
+            break;
+        case 1:
+            menuWinOpen(index, cmpValuableInit, cmpValuableWaitOpen, cmpValuableDraw);
+            break;
+        case 2:
+            menuWinOpen(index, cmpCardInit, cmpCardWaitOpen, cmpCardDraw);
+            break;
+        }
+        menuWinSetActive(win->index, 0, 0);
+        menuStripInit(0);
+        drawFadeInBlack(32);
+        drawFadeWait();
+    } else if (menuCheckCancel(win, 0, 1)) {
+        menuWin_t *top;
+        s32 moving;
+
+        menuStartSideBarMoveOut();
+        do {
+            moving = drawButtonPromptProc(win, -92);
+        } while ((moving | menuUpdateBarMoves()) != 0);
+        win->active = 0;
+        menuWinSetActive(0, 1, 1);
+        top = menuGetWin(0);
+        top->list.topFlag = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpItemSavedCursor = win->cursor;
+        } else {
+            u32 flags24 = sysGameWork.flags[24];
+            u32 flags16 = sysGameWork.flags[16];
+
+            top->cursor = 0;
+            if (cmpGetTopOptions(flags16, flags24) & 1)
+                top->cursor = 7;
+        }
+    } else {
+        menuWinResetCursorRepeat(win);
+    }
+}
+
 INCLUDE_ASM(cmpAnalyzeUpdate);
 INCLUDE_ASM(cmpTacticsUpdate);
 INCLUDE_ASM(cmpSystemInit);

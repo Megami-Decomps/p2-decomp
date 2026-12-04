@@ -136,7 +136,7 @@ void menuDrawVBar(u32 layer, s32 x, s32 y, s32 alpha);
 s32 menuListMoveWrap(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
 s32 menuListMoveWrapPress(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
 s32 menuListMoveWrapPress2(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down);
-s32 menuWinOpen(s32 index, s32 (*init)(menuWin_t *), void (*update)(menuWin_t *), void (*draw)(menuWin_t *));
+void menuWinOpen(s32 index, void (*init)(menuWin_t *), void (*update)(menuWin_t *), void (*draw)(menuWin_t *));
 void menuWinSetUpdate(s32 index, void (*update)(menuWin_t *));
 void menuWinSetDraw(s32 index, void (*draw)(menuWin_t *));
 void menuWinSetActive(s32 index, s32 input, s32 shown);

@@ -228,7 +228,7 @@ s32 btlResultExpWinUpdateOpen(menuWin_t *win);
 void btlResultExpWinDraw(menuWin_t *win);
 void btlResultStatWinOpen(void);
 void btlResultFinish(void);
-btlResultWork_t *btlResultStatWinInit(void);
+void btlResultStatWinInit(menuWin_t *win);
 void *btlResultStatWinStartClose(void);
 s32 btlResultStatWinUpdateOpen(menuWin_t *win);
 s32 btlResultStatWinUpdateIdle(void);

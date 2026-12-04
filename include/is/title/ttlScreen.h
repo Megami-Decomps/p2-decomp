@@ -15,7 +15,7 @@ void ttlUpdateFlash(void);
 void ttlUpdateCursorMove(void);
 void ttlDrawParticles(void);
 void ttlDraw(void);
-s32 ttlInitConfigWin(menuWin_t *win);
+void ttlInitConfigWin(menuWin_t *win);
 void ttlUpdateConfigWin(menuWin_t *win);
 void ttlDrawConfigWin(menuWin_t *win);
 void ttlDrawInstall(void);
