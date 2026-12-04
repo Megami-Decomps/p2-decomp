@@ -1,22 +1,28 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
-#include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
-#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 
@@ -845,7 +851,90 @@ INCLUDE_ASM(comRunPlayerAnimCmdsProcB);
 INCLUDE_ASM(comRunPlayerAnimCmds);
 INCLUDE_ASM(comUpdatePlayerAnims);
 INCLUDE_ASM(comInitUnitMoves);
+
+#ifdef NON_MATCHING
+/* Typed clear callback dispatch plus loop induction and scheduling (132 positional words differ; 144 vs 140 words) */
+void comUpdateUnitMoves(void)
+{
+    comUnitMove_t *move = comUnitMoves;
+
+    do {
+        comUnitMovePayload_t *payload = &move->payload;
+        u8 *active = &move->active;
+        u8 index = payload->index;
+        frmUnit_t *unit = &frmUnitWork->unit[index];
+        u8 state = *active;
+        comUnitMoveUpdateFn update;
+        comUnitMoveEndFn end;
+
+        if (state == 1) {
+            s32 *busy = comUnitMoveBusy;
+            union {
+                btlVoiceLoadFuncsWork_t voice;
+                btlEncounterResClearField2Work_t clear;
+            } args;
+            s32 frames, x, z, y, pad;
+            u8 type;
+            comUnitMoveStartEntry_t *entry;
+            s32 finished;
+
+            if (busy[0] & (s32)(1u << (index & 31)))
+                continue;
+            frames = payload->frames * busy[1];
+            type = move->type;
+            entry = &comUnitMoveStartTable[type];
+            z = payload->target.z * 8;
+            x = payload->target.x * 8;
+            pad = unit->drawPosition.pad;
+            y = unit->drawPosition.vy;
+            args.voice.fusionUnits = index;
+            args.voice.movePosition.pad = pad;
+            args.voice.movePosition.vy = y;
+            args.voice.movePosition.vz = -z;
+            args.voice.movePosition.vx = x;
+            args.voice.moveFrames = frames;
+            if (type == 4) {
+                /* The clear thunk leaves the nonzero call target in v0. */
+                entry->clear(&args.clear);
+                finished = 1;
+            } else {
+                finished = entry->start(&args.voice);
+            }
+            if (finished)
+                unit->unitsFlags |= 0x80;
+            comUnitMoveBusy[0] |= 1u << (payload->index & 31);
+            move->active = 2;
+        } else if (state != 2) {
+            continue;
+        }
+
+        if (!(unit->unitsFlags & 0x80)) {
+            update = comUnitMoveUpdateTable[move->type];
+            if (update != NULL)
+                update(move);
+        } else {
+            u8 *status;
+            s32 busy;
+
+            end = comUnitMoveEndTable[move->type];
+            if (end != NULL)
+                end(move);
+            unit->unitsFlags &= ~0x80;
+            busy = comUnitMoveBusy[0];
+            status = move->status;
+            memcpy(&unit->w, &payload->target, sizeof(unit->w));
+            comUnitMoveBusy[0] = busy & ~(1u << (payload->index & 31));
+            if (status != NULL) {
+                *status = 2;
+                move->status = NULL;
+            }
+            *active = 0;
+        }
+    } while (++move != &comUnitMoves[10]);
+}
+#else
 INCLUDE_ASM(comUpdateUnitMoves);
+#endif
 
 s32 comSetUnitMoveSpeed(s32 speed)
 {
@@ -857,29 +946,29 @@ s32 comSetUnitMoveSpeed(s32 speed)
 
 INCLUDE_ASM(comSetUnitMoveSpeedProc);
 
-s32 comUnitMoveStartId0(u8 *a1)
+s32 comUnitMoveStartId0(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId0(a1);
+    return btlVoiceLoadFuncsProcId0(work);
 }
 
-s32 comUnitMoveStartId1(u8 *a1)
+s32 comUnitMoveStartId1(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId1(a1);
+    return btlVoiceLoadFuncsProcId1(work);
 }
 
-s32 comUnitMoveStartId2(u8 *a1)
+s32 comUnitMoveStartId2(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId2(a1);
+    return btlVoiceLoadFuncsProcId2(work);
 }
 
-s32 comUnitMoveStartId3(u8 *a1)
+s32 comUnitMoveStartId3(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId3(a1);
+    return btlVoiceLoadFuncsProcId3(work);
 }
 
-void comUnitMoveStartId4(s32 a1)
+void comUnitMoveStartId4(btlEncounterResClearField2Work_t *work)
 {
-    btlFreeEncounterResClearField2(a1);
+    btlFreeEncounterResClearField2(work);
 }
 
 INCLUDE_ASM(comUpdateUnitWalkStep);
@@ -986,12 +1075,12 @@ s32 comEselWinFuncIdSet(s16 a1)
 }
 
 #ifdef NON_MATCHING
-/* 10 of 9 words differ: nonmatch 10: retail loads &comSelWinState first (a0), then &comSelWinBuf, and stores cur before the three field stores; gcc loads comSelWinBuf first and keeps the return in v1. Sonnet: try a comSelWinState local pointer */
+/* Instruction scheduling in the state and cursor initialization */
 void *comResetSelWin_0(void)
 {
-    u8 *buf = comSelWinBuf;
+    comCurSelWin_t *buf = &comSelWinBuf;
 
-    comSelWinState.cur = (comCurSelWin_t *)buf;
+    comSelWinState.cur = buf;
     comSelWinState.resetFlag = 0;
     comSelWinState.result = 0;
     comSelWinState.entryResult = 0;

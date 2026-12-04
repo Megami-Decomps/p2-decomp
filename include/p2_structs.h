@@ -13375,9 +13375,22 @@ typedef struct cmbSprAnim_tag {
     s16 base;
     s16 offset;
 } cmbSprAnim_t;  /* 0x8 */
+typedef struct comUnitMovePayload_tag {
+    u8 index;
+    u8 speed;
+    s16 frames;
+    u16 progress;
+    struct {
+        s16 x;
+        s16 z;
+    } target;
+} comUnitMovePayload_t;  /* 0xa */
+
 typedef struct comUnitMove_tag {
     u8 active;
-    u8 pad_1[0xf];
+    u8 type;
+    comUnitMovePayload_t payload;
+    u8 *status;
 } comUnitMove_t;  /* 0x10 */
 typedef struct efcFadeRgb_tag {
     s16 r;
@@ -15051,14 +15064,22 @@ typedef struct btlVoiceLoadFuncsWork_tag {
     u8 pad_1[0x1];
     u8 count;  /* 7 */
     u8 pad_3[0x1];
-    void * scale;  /* 16 */
+    union {
+        void *scale;  /* 16 */
+        s32 moveFrames;
+    };
     void * flags;  /* 8 */
     u16 value;  /* 15 */
     u8 valueUnused[0xe];
-    s16 valueB;  /* 4 */
-    s16 valueC;  /* 4 */
-    s16 buf;  /* 4 */
-    u8 pad_22[0x2];
+    union {
+        struct {
+            s16 valueB;  /* 4 */
+            s16 valueC;  /* 4 */
+            s16 buf;  /* 4 */
+            u8 pad_22[0x2];
+        };
+        SVECTOR movePosition;
+    };
     void * task;  /* 8 */
 } btlVoiceLoadFuncsWork_t;  /* 0x28, merged 4 */
 
