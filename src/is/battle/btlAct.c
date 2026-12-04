@@ -39,6 +39,7 @@
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
+#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
@@ -2214,7 +2215,64 @@ specialDistance:
 INCLUDE_ASM(btlActCmd_Attack);
 #endif
 
-INCLUDE_ASM(btlActMoveUnitToFreePos);
+void btlActMoveUnitToFreePos(s8 dir, s8 unit)
+{
+    struct {
+        union {
+            s32 words[2];
+            SVECTOR vec;
+        } position;
+        union {
+            frmCmdArgs_t args;
+            frmFindFreePosDirWork_t search;
+        } cmd;
+    } work;
+    s32 actorId = (s32)((u32)unit << 24) >> 24;
+    frmUnit_t *actor = &frmUnitWork->unit[actorId & 0xFF];
+    s32 persona;
+
+    if (btlActBigUnitCount == 0) {
+        frmUnmarkEnableArea(actor->enablePos[0], actor->enablePos[1], actor->modelWidth);
+    }
+    work.cmd.args.mode = 3;
+    work.cmd.args.unit = actorId;
+    work.cmd.args.targetIndex = dir;
+    frmSetUnitDir(&work.cmd.args);
+    work.cmd.args.approachDist = frmGetModelWidth(actor->model) / 8;
+    work.cmd.args.cmdMaskTableIndex = actor->drawFlags;
+    work.cmd.search.w = actor->enablePos[0];
+    work.cmd.search.z = actor->enablePos[1];
+    if (btlActBigUnitCount == 0) {
+        s32 found = frmFindFreePosDir(&work.cmd.search);
+        btlActFreePosFound = found;
+        if (found == 1) {
+            s32 xy, depth;
+            actor->enablePos[0] = work.cmd.search.w;
+            actor->enablePos[1] = work.cmd.search.z;
+            work.position.vec.vy = 0;
+            work.position.vec.vx = work.cmd.search.w * 8;
+            work.position.vec.vz = -(work.cmd.search.z * 8);
+            btlSeqAddReviveUnitUpdate(&work.position.vec, 384, 0, 0);
+            xy = work.position.words[0];
+            depth = work.position.words[1];
+            actor->pos = xy;
+            actor->posZWord = depth;
+            actor->homePos = xy;
+            actor->homePosZ = depth;
+        }
+        if (btlActBigUnitCount == 0) {
+            frmMarkEnableArea(actor->enablePos[0], actor->enablePos[1], actor->modelWidth);
+            btlSeqAddSetUnitPos((s16)actor->enablePos[0], (s16)actor->enablePos[1]);
+        }
+    }
+    frmGetUnitPartsProc(actor->unit);
+    frmCopyUnitPosToParts(actor->unit);
+    persona = btlGetUnitRec(actor->index)->gameRec.personaChangeOldId & 0x1FF;
+    if (persona == 0x110 || persona == 0x128) {
+        btlActBigUnitCount++;
+    }
+}
+
 INCLUDE_ASM(btlActPickRandomUnit);
 
 INCLUDE_DATA(btlActTargetPos);

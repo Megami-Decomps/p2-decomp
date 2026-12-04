@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `seb` then `andi` for a signed unit ID used as an unsigned index | Make the signed-width snapshot with a word shift pair, then mask it for the array while using the signed snapshot for the command byte. Taking the unsigned cast directly removed `seb` and pooled the index and argument registers. | btlActMoveUnitToFreePos |
 | `or` followed by a shared busy branch | Give the one-panel and two-panel paths the same positive return label and let the idle result fall through. Returning `(primary \| secondary) != 0` directly let GCC fold the test into the OR and omit the branch; sharing the return retained the OR and the conditional result setup. | menuUpdateSidePanels |
 | Scheduled `lhu`/`addu` chains in a vector sum | Update the signed `SVECTOR` members in place. The unsigned halfword overlay emitted the same loads and adds but moved the second stack load ahead of both destination loads and the first add. | efcBreikonzertInitShot |
 | Ordered cold blocks in a menu input dispatch | Give preview dismissal its own label after the early return. For the first repeat direction, keep the repeat arm likely but its movement handler unlikely; this places the cancel handler and the first movement handler together before the second repeat test. | cmpValuableUpdate |

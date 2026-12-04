@@ -327,7 +327,7 @@ void btlActCmd_CancelNop(void);
 s32 btlActCmd_CancelRet0(void);
 s32 btlDebugRunActTest(void);
 s32 btlActCmd_Attack(btlActCmdSkillWork_t *);
-void btlActMoveUnitToFreePos(s8 dir, u8 unit);
+void btlActMoveUnitToFreePos(s8 dir, s8 unit);
 s8 btlActPickRandomUnit(s32 side, s8 unit, s32 flag);
 s32 btlActCmd_Skill(btlActCmdSkillWork_t *a1);
 void btlActSetRandomCmd(btlActAilmentCmd_t *a1);

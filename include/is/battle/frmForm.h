@@ -91,7 +91,7 @@ void frmSetUnitDefeated(frmCmdArgs_t *args);
 s32 frmCheckUnitSpecial(u8 unit);
 s32 frmCheckSkillCmd(frmCmdArgs_t *args);
 s32 frmCreateUnit(frmCmdArgs_t *args);
-s32 frmSetUnitDir(frmCmdArgs_t *);
+void frmSetUnitDir(frmCmdArgs_t *);
 s32 frmSetUnitStatusAnim(void);
 s32 frmFindNextUnit(frmCmdArgs_t *args);
 s32 frmFindNextUnitAll(frmCmdArgs_t *args);
