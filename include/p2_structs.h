@@ -11428,7 +11428,10 @@ typedef struct frmCmdArgs_tag {
         s16 cmdMaskTableIndex;
     };
     s16 flag;
-    u8 pad_a[0x2];
+    union {
+        u8 pad_a[0x2];
+        s16 approachDist;
+    };
     s16 x;
     s16 dir;
     s16 z;

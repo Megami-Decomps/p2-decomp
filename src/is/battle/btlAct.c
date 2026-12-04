@@ -17,8 +17,9 @@
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcField01.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcStagnantAir.h"
@@ -34,10 +35,38 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
+
+static inline s32 btlActSetupNearPos(frmCmdArgs_t *calc, frmUnit_t **actor, s32 unit, s32 index, s32 target, s32 dist)
+{
+    *actor = &frmUnitWork->unit[index];
+    calc->unit = unit;
+    calc->targetIndex = target;
+    calc->approachDist = dist;
+    return frmCalcMoveNearPos(calc);
+}
+static inline void btlActMarkNearPos(frmUnit_t *actor, const s16 *xz)
+{
+    s16 z = xz[1];
+    u16 x = xz[0];
+    s32 width = actor->modelWidth;
+    actor->enablePos[0] = x;
+    actor->enablePos[1] = z;
+    frmMarkEnableArea((s16)x, z, width);
+}
+static inline void btlActSetupNearVector(SVECTOR *vec, const s16 *gridX, const s16 *gridZ)
+{
+    s32 x = *gridX;
+    s32 z = *gridZ;
+    s32 scaledZ = z * 8;
+    s32 scaledX = x * 8;
+
+    vec->vx = scaledX;
+    vec->vz = -scaledZ;
+    vec->vy = 0;
+}
 
 static inline void btlGatherAlphaBlasterUnits(u8 *units, s32 count, s8 *out)
 {
@@ -1151,7 +1180,7 @@ INCLUDE_ASM(btlSeqAddAddItemProcB);
 INCLUDE_ASM(btlSeqAddAddItemProcC);
 INCLUDE_ASM(btlSeqAddAddItem);
 
-void btlSeqAddSetUnitPos(signed char index, signed char mode)
+static inline void btlSeqAddSetUnitPosImpl(s8 index, s8 mode)
 {
   btlActRecoverHpSpWork_t *p;
 
@@ -1167,6 +1196,11 @@ void btlSeqAddSetUnitPos(signed char index, signed char mode)
   p->index = index;
   p->mode = mode;
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->count;
+}
+
+void btlSeqAddSetUnitPos(s32 x, s32 z)
+{
+    btlSeqAddSetUnitPosImpl(x, z);
 }
 
 void btlSeqAddSetStatMod(char a1, char a2)
@@ -2710,7 +2744,64 @@ INCLUDE_ASM(btlActRunTurn);
 INCLUDE_ASM(btlActCheckEffectPlay);
 INCLUDE_ASM(btlActMoveNearUnit);
 INCLUDE_ASM(btlActMoveToUnit);
+
+#ifdef NON_MATCHING
+/* Two enable-grid stores are reversed and the scaled coordinates use exchanged registers (9 words). */
+void btlActMoveNearUnitAnyDir(s8 target, s8 unit, s32 dist, s32 unused, s32 wait)
+{
+    struct {
+        union {
+            s32 word;
+            s16 xz[2];
+        } grid;
+        union {
+            s32 words[2];
+            SVECTOR vec;
+        } position;
+        frmCmdArgs_t calc;
+    } work;
+    s32 dir;
+    s32 attempts;
+    s32 unitIndex = (u8)unit;
+    const s32 success = 1;
+    frmUnit_t *actor;
+    s32 xy, depth;
+
+    dir = btlActSetupNearPos(&work.calc, &actor, unit, unitIndex, target, dist);
+    attempts = 0;
+
+    for (;;) {
+        attempts++;
+        if (btlCheckEffectSkip() == success) {
+            work.grid.word = actor->w;
+        }
+        if (btlCheckEffectSkip() == success ||
+            frmFindPosNearUnit((u8)target, unitIndex, dir, dist, work.grid.xz, 0) == success) {
+            btlActMarkNearPos(actor, work.grid.xz);
+            btlSeqAddSetUnitPos(work.grid.xz[0], work.grid.xz[1]);
+            btlActSetupNearVector(&work.position.vec, &work.grid.xz[0], &work.grid.xz[1]);
+            btlSeqAddReviveUnitUpdate(&work.position.vec, 4096, 1, 0);
+            if (wait == success) {
+                btlSeqAddWaitUnitSignal();
+            }
+            xy = work.position.words[0];
+            depth = work.position.words[1];
+            actor->homePos = xy;
+            actor->homePosZ = depth;
+            actor->pos = xy;
+            actor->posZWord = depth;
+            return;
+        }
+        dir = (dir + 1) % 4;
+        if (!(attempts & 3)) {
+            dist++;
+        }
+    }
+}
+#else
 INCLUDE_ASM(btlActMoveNearUnitAnyDir);
+#endif
+
 INCLUDE_ASM(btlActCheckAilmentHigher);
 INCLUDE_ASM(btlActGetLowestBit);
 INCLUDE_ASM(btlActGetHpDamage);
