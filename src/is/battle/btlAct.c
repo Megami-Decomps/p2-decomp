@@ -1763,8 +1763,6 @@ u8 *btlSeqCmdStartHpChangeProcB(s16 a1)
     return result;
 }
 
-#ifdef NON_MATCHING
-/* 6 of 28 words differ: 6 of 28: same as btlSeqAddPlayEffect, retail stores index last, addu operand order swapped */
 u8 *btlSeqCmdStartHpChangeProcC(s16 a1)
 {
     btlUnitWork_t *unit;
@@ -1774,25 +1772,22 @@ u8 *btlSeqCmdStartHpChangeProcC(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = unit->work8E8B104P14D;
-    if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
+    if ((s32)&work->seqBuf >= (s32)((u8 *)unit->work8E8B104P14D + unit->valueC)) {
+        workD = unit->work8E8B104P14D;
         unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
     work->seqCmdTableIndex = 63;
+    work->index = a1;
     work->seqValue = 4;
     work->mode = a1 >> 8;
     work->count = 2;
     work->skillId = 0;
-    work->index = a1;
     result = &btlUnitWork->work8E8B104P14->seqBuf;
     btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)result;
     return result;
 }
-#else
-INCLUDE_ASM(btlSeqCmdStartHpChangeProcC);
-#endif
 
 #ifdef NON_MATCHING
 /* 2 of 28 words differ: 2 off: only sb zero,5 and sb a0,2 swapped at the end, the btlSeqAddSkill problem (zero store and index); source value, mode, count, skillId, index, cmd */
