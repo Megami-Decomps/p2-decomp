@@ -5,21 +5,21 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "contact/emtEmotion.h"
-#include "debug/dbgModelMenu.h"
 #include "effect/efcField01.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "event/evtModel.h"
 #include "event/evtModelList.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
@@ -484,7 +484,72 @@ void fldResetSpotlightIndex(void)
     fldSpotlightIndex = -1;
 }
 
-INCLUDE_ASM(fldDrawSpotlight);
+void fldDrawSpotlight(void)
+{
+    GuVertexCV16 quad[4];
+    const fldSpotlightNode_t *node;
+    const fldSpotlight_t *rec;
+    s32 i;
+    s32 opacity;
+    u8 alpha;
+    u32 tint;
+
+    if (fldSpotlightIndex == -1)
+        return;
+
+    opacity = (fldSpotlightAlpha * 255) / 128;
+    alpha = opacity < 256 ? (u8)opacity : 255;
+    tint = (u32)alpha << 24;
+
+    node = fldSpotlightNodes;
+    do {
+        quad[0].x = node->x0;
+        quad[0].y = node->y0;
+        quad[1].x = node->x1;
+        quad[1].y = node->y1;
+        quad[2].x = node->x2;
+        quad[2].y = node->y2;
+        quad[3].x = node->x3;
+        quad[3].y = node->y3;
+        quad[0].color = 0;
+        quad[1].color = tint;
+        quad[2].color = tint;
+        quad[3].color = tint;
+        quad[3].z = 0;
+        quad[2].z = 0;
+        quad[1].z = 0;
+        quad[0].z = 0;
+        drawCmdCreatePolyG4(0x93, quad);
+    } while (++node != fldSpotlightNodesEnd);
+
+    rec = fldSpotlightRecs;
+    for (i = 0; i != 16; i++, rec++) {
+        if (rec->value != (u32)-1) {
+            quad[0].color = tint;
+            quad[1].color = 0xFF000000;
+            quad[0].x = rec->x0;
+            quad[0].y = rec->y0;
+            quad[2].color = tint;
+            quad[3].color = 0xFF000000;
+            if (i == 6)
+                quad[0].y = -13;
+            quad[1].x = rec->x1;
+            quad[1].y = rec->y1;
+            quad[2].x = rec->x2;
+            quad[2].y = rec->y2;
+            if (i == 1)
+                quad[2].y = -13;
+            quad[3].x = rec->x3;
+            quad[3].y = rec->y3;
+            quad[3].z = 0;
+            quad[2].z = 0;
+            quad[1].z = 0;
+            quad[0].z = 0;
+            drawCmdCreatePolyG4(0x93, quad);
+        }
+    }
+}
+
 INCLUDE_ASM(fldSpotlightSet);
 INCLUDE_ASM(evtDrawModelProc);
 INCLUDE_ASM(evtDrawModelProcB);
