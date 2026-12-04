@@ -31,10 +31,12 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 static inline s32 frmSpPulseColor(s16 pulse, s32 angle)
@@ -1228,4 +1230,65 @@ INCLUDE_ASM(btlSetupPloadModelSlotProc);
 INCLUDE_ASM(btlSetupPloadModelSlot);
 INCLUDE_ASM(frmLoadModel);
 INCLUDE_ASM(frmLoadPersonaModel);
-INCLUDE_ASM(btlFreeEncounterRes);
+
+void btlFreeEncounterRes(void)
+{
+    u32 *picture = btlEncounterPictures;
+    s32 id = 0x131;
+
+    do {
+        *picture = 0;
+        drawFreePicture(id);
+        picture++;
+    } while (++id != 0x136);
+    drawFreePicture(0x136);
+    drawFreePicture(0x137);
+    drawFreePicture(0x138);
+    drawFreePicture(0x139);
+
+    sndFreeBank(2, 1);
+    sndFreeBank(3, 1);
+    sndFreeBank(5, 1);
+    sndFreeBank(7, 1);
+    sndFreeBank(9, 1);
+    sndFreeBank(0xB, 1);
+    sndFreeBank(0xD, 1);
+    sndFreeBank(0xF, 1);
+
+    id = 0xF2;
+    do {
+        drawFreePicture(id);
+    } while (++id != 0x113);
+    drawFreePicture(0xF1);
+    drawFreePicture(0x120);
+    drawFreePicture(0x121);
+    drawFreePicture(0x122);
+    drawFreePicture(0x123);
+    drawFreePicture(0x124);
+    drawFreePicture(0x125);
+    drawFreePicture(0x126);
+    drawFreePicture(0x127);
+    drawFreePicture(0x128);
+    drawFreePicture(0x129);
+    drawFreePicture(0x12A);
+    drawFreePicture(0x12B);
+    drawFreePicture(0x12C);
+    drawFreePicture(0x12D);
+    drawFreePicture(0x12E);
+    drawFreePicture(0x12F);
+    drawFreePicture(0x130);
+    drawFreePicture(0x131);
+    drawFreePicture(0x132);
+    drawFreePicture(0x133);
+    drawFreePicture(0x134);
+    drawFreePicture(0x135);
+    drawFreePicture(0x13A);
+    drawFreePicture(0x13B);
+    drawFreePicture(0x13C);
+    drawFreePicture(0x13D);
+    drawFreePicture(0x136);
+    drawFreePicture(0x137);
+    drawFreePicture(0x138);
+    drawFreePicture(0x139);
+    fldLocation.sysPartyCount = 0;
+}
