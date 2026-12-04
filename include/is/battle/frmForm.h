@@ -261,7 +261,7 @@ extern s16 frmDrawUnitsValueB[26];
 extern u8 frmRankExpTable[16];
 extern u8 frmCreateShadowObjBuf[4];
 extern u8 frmCreateShadowObjBufB[4];
-extern u8 frmCalcMoveNearPosBuf[16];
+extern s16 frmCalcMoveNearPosBuf[4][2];
 extern u8 frmCompareUnitDistNopProcBuf[16];
 extern u8 frmShadowSlots[120];
 extern u8 frmShadowSlotsEnd[12];

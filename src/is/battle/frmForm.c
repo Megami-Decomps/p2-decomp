@@ -675,7 +675,64 @@ INCLUDE_ASM(frmResetShadowSlots);
 INCLUDE_ASM(frmCreateShadowObj);
 INCLUDE_ASM(frmFreeUnitEffectSprs);
 INCLUDE_ASM(frmFreeUnitEffectSprsDraw);
+
+#ifdef NON_MATCHING
+/* Distance-loop scheduling and sort exit differ (33 words off) */
+s32 frmCalcMoveNearPos(frmCmdArgs_t *args)
+{
+    s32 distances[4];
+    s32 order[4];
+    s32 targetWidth = frmGetModelWidth(frmUnitWork->unit[args->target].model);
+    s32 unitWidth = frmGetModelWidth(frmUnitWork->unit[args->unit].model);
+    frmUnit_t *target = &frmUnitWork->unit[args->target];
+    frmUnit_t *unit = &frmUnitWork->unit[args->unit];
+    s32 targetX = (s16)target->enablePos[0] + 70;
+    s32 targetY = (s16)target->enablePos[1] + 70;
+    s32 unitX = (s16)unit->enablePos[0] + 70;
+    s32 unitY = (s16)unit->enablePos[1] + 70;
+    s32 step = (((s16)(targetWidth / 8) + (s16)(unitWidth / 8)) >> 1) + args->approachDist;
+    s16 (*direction)[2] = frmCalcMoveNearPosBuf;
+    s32 i;
+    s32 passes;
+
+    for (i = 0; i < 4; i++, direction++) {
+        s32 *distance;
+        s32 x, y, dx, dy;
+        order[i] = i;
+        distance = &distances[i];
+        x = targetX + (*direction)[0] * step;
+        y = targetY + step * (*direction)[1];
+        dy = unitY - y;
+        dx = unitX - x;
+        *distance = (u32)dx * dx + (u32)dy * dy;
+    }
+
+    for (passes = 3; passes >= 0; --passes) {
+        if (passes > 0) {
+            s32 *distance = distances;
+            s32 *entry = order + 1;
+            i = 0;
+            do {
+                s32 first = distance[0];
+                s32 second = distance[1];
+                if (second < first) {
+                    s32 next = entry[0];
+                    s32 prev = entry[-1];
+                    distance[1] = first;
+                    distance[0] = second;
+                    entry[0] = prev;
+                    entry[-1] = next;
+                }
+                distance++;
+                entry++;
+            } while (++i != passes);
+        }
+    }
+    return order[0];
+}
+#else
 INCLUDE_ASM(frmCalcMoveNearPos);
+#endif
 
 void frmCompareUnitDistNop(void)
 {
