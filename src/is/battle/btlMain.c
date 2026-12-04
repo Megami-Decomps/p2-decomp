@@ -1753,10 +1753,11 @@ INCLUDE_ASM(btlSaveActOrder);
 INCLUDE_ASM(btlRestoreActOrder);
 
 #ifdef NON_MATCHING
-/* saved-register order and loop/cold-path scheduling (28 words differ) */
+/* 15 aligned edits: saved index/eligibility registers, loop increment schedule, and cold-block order */
 s32 btlCollectActUnits(s32 index, frmUnit_t **out, s32 mode)
 {
-    s32 (*checks[3])(frmUnit_t *);
+    typedef s32 (*UnitCheck)(frmUnit_t *);
+    UnitCheck checks[3];
     s32 count;
     s8 first;
     frmUnit_t *unit;
@@ -1773,7 +1774,8 @@ s32 btlCollectActUnits(s32 index, frmUnit_t **out, s32 mode)
     }
     unit = frmUnitWork->unit;
     if (frmUnitWork->count > 0) {
-        s32 (**check)(frmUnit_t *) = checks + index;
+        s32 checkOffset = index * (s32)sizeof(checks[0]);
+        UnitCheck *check = (UnitCheck *)(checkOffset + (s32)checks);
         frmUnit_t **cursor = out + count;
         s32 i;
         for (i = 0; i < frmUnitWork->count; i++, unit++) {
@@ -1806,7 +1808,6 @@ s32 btlCollectActUnits(s32 index, frmUnit_t **out, s32 mode)
     }
     btlFirstActUnit[0] = -1;
     return count;
-
 }
 #else
 INCLUDE_ASM(btlCollectActUnits);
