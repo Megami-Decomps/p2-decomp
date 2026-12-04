@@ -820,24 +820,15 @@ s32 menuMesBandCloseGetB(void)
     return menuMesBandWork[0] == 2;
 }
 
-#ifdef NON_MATCHING
-/* 5 of 33 words differ: retest */
-s32 *menuMesBandClose(s32 a1)
+void menuMesBandClose(s32 immediate)
 {
-    if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {
+    if (sysCallbackCheck(menuMesBandUpdate) && !immediate) {
         menuMesBandWork[0] = 3;
     } else {
-        sysCallbackRemove((void (*)())menuMesBandUpdate);
-        menuMesBandWork[4] = 0;
-        menuMesBandWork[0] = 0;
-        menuMesBandWork[1] = 0;
-        menuMesBandWork[2] = 0;
-        menuMesBandWork[3] = 0;
+        sysCallbackRemove(menuMesBandUpdate);
+        memset(menuMesBandWork, 0, sizeof(menuMesBandWork));
     }
 }
-#else
-INCLUDE_ASM(menuMesBandClose);
-#endif
 
 INCLUDE_ASM(qstSetNpcFlagGet);
 
