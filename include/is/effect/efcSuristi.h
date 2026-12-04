@@ -16,7 +16,17 @@ s32 efcSuristiUpdateShard(efcSuristiShard_t *);
 s32 efcBalzacaiaInitSprite(efcBalzacaiaSprite_t *);
 s32 efcBalzacaiaUpdateSprite(efcObj_t *);
 s32 efcSkillBalzacaia(efcSys_t *);
-extern utlPool_t *efcSuristiHitPool;
+typedef struct efcSuristiHitPools_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcSuristiHitPools_t;
+
+extern efcSuristiHitPools_t *efcSuristiHitPool;
 extern u32 *efcSuristiBuf;
 extern efcSlot_t *efcSuristiSlot;
 extern efcSys_t *efcSuristiSys;
