@@ -301,7 +301,77 @@ INCLUDE_ASM(frmGetUnitCellPos);
 INCLUDE_ASM(frmResetUnitAnim);
 INCLUDE_ASM(btlGetUnitCmdNameProc);
 INCLUDE_ASM(btlGetUnitCmdName);
+
+#ifdef NON_MATCHING
+/* Enemy group scan layout and saved-register allocation (47 aligned words differ) */
+s32 frmGetUnitParts(s8 index, u8 *parts)
+{
+    enum { ENEMY_PARTS_GROUP_HALFWORDS = 10 };
+    s32 unitIndex = (s32)((u32)index << 24) >> 24;
+    s16 *entry = frmPartsEnemyTable;
+    frmUnit_t *unit = frmUnitWork->unit + (unitIndex & 0xff);
+    btlPartyRec_t *record = btlGetUnitRec((s8)unit->index);
+    s32 kind = unit->unitsFlags & 0x1e;
+    s32 group;
+    s32 count;
+    s32 i;
+
+    switch (kind) {
+    case 2:
+        count = 0;
+        break;
+    case 0x10:
+        return 0;
+    default: {
+        s16 *next;
+        s16 *scan;
+        s32 key;
+
+        group = datGetEnemyRec((u16)record->gameRec.id & 0xfff)->flags & 0xfff;
+        key = frmPartsEnemyTable[0];
+        next = entry + ENEMY_PARTS_GROUP_HALFWORDS;
+        scan = next;
+        while (key != group) {
+            if (__builtin_expect(key == -2, 1))
+                return 0;
+            entry = next;
+            key = *scan;
+            scan += ENEMY_PARTS_GROUP_HALFWORDS;
+            next += ENEMY_PARTS_GROUP_HALFWORDS;
+        }
+        goto found;
+    }
+    }
+    return count;
+
+found:
+    *parts = unitIndex;
+    count = 1;
+    parts++;
+    unit = frmUnitWork->unit;
+    if (frmUnitWork->count > 0) {
+        for (i = 0; i < frmUnitWork->count; i++, unit++) {
+            switch (unit->unitsFlags & 0x1f) {
+            case 5:
+                if ((u32)unit->unit == (u32)unitIndex)
+                    break;
+                record = btlGetUnitRec((s8)unit->index);
+                group = datGetEnemyRec((u16)record->gameRec.id & 0xfff)->flags & 0xfff;
+                if (group == ((u16)*entry & 0xfff)) {
+                    count++;
+                    *parts++ = unit->unit;
+                }
+                break;
+            }
+        }
+    }
+    *parts = -1;
+    return count;
+}
+#else
 INCLUDE_ASM(frmGetUnitParts);
+#endif
+
 INCLUDE_ASM(frmGetUnitPartsProc);
 INCLUDE_ASM(frmResetUnitListCalc);
 INCLUDE_ASM(emtFindFreePosProc);
