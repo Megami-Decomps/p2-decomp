@@ -2634,7 +2634,7 @@ u8 *casHelpUpdateNopDCalc(s32 index)
 
     v2[0] = &mapPrimWork->pad_64[20];
     v2[1] = &mapPrimWork->pad_64[52];
-    v2[2] = &mapPrimWork->pad_64[8244];
+    v2[2] = mapPrimWork->summonPrims[0];
     return v2[index];
 }
 

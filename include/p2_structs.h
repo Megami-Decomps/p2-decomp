@@ -13167,13 +13167,24 @@ typedef struct efcTargetList_tag {
 #endif
 
 typedef struct fclSummonEffectModelWorkPtr_tag {
-    u8 unused[0x14];
-    u16 posX;  /* 2 */
-    u8 pad_16[0x2];
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
+    union {
+        btlEffectTableMatrix_t transform;
+        struct {
+            u8 unused[0x14];
+            u16 posX;  /* 2 */
+            u8 pad_16[0x2];
+            s32 valueB;  /* 2 */
+            s32 valueC;  /* 2 */
+        };
+    };
     s32 * params;  /* 2 */
-    s32 flags;  /* 2 */
+    union {
+        s32 flags;  /* 2 */
+        struct {
+            u16 flagsLow;
+            u16 flagsHigh;
+        };
+    };
     u16 angleX;  /* 2 */
     u16 angleY;  /* 4 */
     s16 spreadX;  /* 2 */
@@ -13487,17 +13498,39 @@ typedef struct casSlotMainPtrK_tag {
 } casSlotMainPtrK_t;  /* 0x8 */
 
 typedef struct fclSummonEffectModelParamPtr_tag {
-    s32 matrix;  /* 2 */
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 2 */
-    s32 valueF;  /* 2 */
-    s32 valueG;  /* 2 */
-    s32 valueH;  /* 2 */
-    u16 index;  /* 4 */
-    u8 pad_22[0x2];
+    union {
+        btlEffectTableMatrix_t transform;
+        struct {
+            s32 matrix;  /* 2 */
+            s32 valueB;  /* 2 */
+            s32 valueC;  /* 2 */
+            s32 valueD;  /* 2 */
+            s32 valueE;  /* 2 */
+            s32 valueF;  /* 2 */
+            s32 valueG;  /* 2 */
+            s32 valueH;  /* 2 */
+        };
+    };
+    union {
+        s32 indexWord;
+        struct {
+            u16 index;  /* 4 */
+            u8 pad_22[0x2];
+        };
+    };
 } fclSummonEffectModelParamPtr_t;  /* 0x24, merged 2 */
+
+typedef struct fclSummonEffectModelSetup_tag {
+    fclSummonEffectModelParamPtr_t model;
+    btlEffectNodeMatrixArgB_t *entry;
+    btlCalcEffectNodeMatricesWorkC_t *file;
+    s16 flags;
+    s16 color;
+} fclSummonEffectModelSetup_t;  /* 0x30 */
+
+typedef struct fclSummonEffectColor_tag {
+    u16 rgb[3];
+} fclSummonEffectColor_t;  /* 0x6 */
 
 typedef struct efcSkillKamikazeWorkB_tag {  /* element of efcKamikazeWork_t at 0xc */
     u8 pad_0[0x2];
@@ -13644,7 +13677,8 @@ typedef struct mapPrimWork_tag {
     s32 valueH;  /* 1 */
     s32 valueI;  /* 1 */
     s32 valueJ;  /* 1 */
-    u8 pad_64[0x2074];
+    u8 pad_64[0x2034];
+    u8 summonPrims[2][0x20];
     s32 valueK;  /* 2 */
     s32 valueL;  /* 1 */
     s32 valueM;  /* 1 */

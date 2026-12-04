@@ -3761,7 +3761,93 @@ INCLUDE_ASM(fclSummonEffectResetFade);
 
 INCLUDE_ASM(fclSummonEffectInit);
 INCLUDE_ASM(fclSummonEffectDraw);
+
+#ifdef NON_MATCHING
+/* register allocation and store scheduling in primitive and work initialization (26 words differ) */
+void fclSummonEffectInitModel(void)
+{
+    struct {
+        fclSummonEffectColor_t color __attribute__((aligned(4)));
+        u8 *prims[2];
+        u16 rect[6];
+    } args;
+    fclSummonEffectModelSetup_t *setup = &fclSummonEffectFadeOutValueB;
+    btlEffectNodeMatrixArgB_t *entry = fclSummonEffectEntryBuf;
+    btlCalcEffectNodeMatricesWorkC_t *file;
+    fclSummonEffectModelWorkPtr_t *work;
+    mapPrimWork_t *prim;
+    s32 index;
+    s32 frame;
+
+    args.color = lit_InitFuncIs089f439c_08c01fb8;
+    /* This symbol aliases the fourth packed matrix word. */
+    fclSummonEffectFadeOutFlagC[0] = 0;
+    file = fclSummonEffectFileBuf;
+    setup->model.transform.basis[0] = 4096;
+    setup->model.transform.basis[1] = 0;
+    setup->model.transform.basis[2] = 4096;
+    setup->model.transform.basis[4] = 4096;
+    setup->model.transform.translation[0] = 0;
+    setup->model.transform.translation[1] = 0;
+    setup->model.transform.translation[2] = 0;
+    setup->file = file;
+    setup->color = 0x7F00;
+    setup->entry = entry;
+    setup->flags = 0;
+    mdlInitTable(&fclSummonEffectMdlTable, 1, entry->count);
+    index = fclEffectDrawModelTrisProcC(setup->entry, setup->file, setup->flags, setup->color,
+                                       setup->model.transform.basis, 0);
+    setup->model.indexWord = index;
+    mdlShowObj(index);
+    fclSummonEffectModelParamPtr = &setup->model;
+    fclSummonEffectDrawModelFlagB = 1;
+    sysSetFrameInterval(3);
+    if (fclSummonEffectModelReady == 0) {
+        sndPlayVelvetSe(1);
+    }
+
+    args.rect[1] = 472;
+    args.rect[0] = 620;
+    fclSummonEffectDrawCountB = 30;
+    prim = mapPrimWork;
+    args.rect[2] = 16;
+    args.rect[3] = 16;
+    args.prims[0] = prim->summonPrims[0];
+    args.prims[1] = prim->summonPrims[1];
+    args.rect[5] = 508;
+    args.rect[4] = 0;
+    index = fclSummonEffectInitModelProc(args.prims, args.color.rgb, args.rect, NULL, 0xDB0);
+    fclSummonEffectModelWork.index = index;
+    fclSummonEffectModelWorkPtr = &fclSummonEffectModelWork;
+    /* Clear the corresponding matrix word in the second work record. */
+    fclSummonEffectInitModelUnread[0] = 0;
+    work = fclSummonEffectModelWorkPtr;
+    work->accelY = 4;
+    work->flagsLow = 32;
+    work->spreadY = 1024;
+    work->radius = 600;
+    work->height = 100;
+    work->speed = 256;
+    work->flagsHigh = 16;
+    work->transform.basis[0] = 4096;
+    work->transform.basis[1] = 0;
+    work->transform.basis[2] = 4096;
+    work->spreadX = 512;
+    work->transform.basis[4] = 4096;
+    work->transform.translation[0] = 0;
+    work->transform.translation[1] = 0;
+    work->transform.translation[2] = 0;
+    fclSummonEffectEndAtexFlag = 0;
+    fclSummonEffectWaitCount = 0;
+    frame = fclSummonEffectFrameCount;
+    work->angleY = (frame & 3) << 10;
+    work->params = NULL;
+    work->angleX = 512;
+}
+#else
 INCLUDE_ASM(fclSummonEffectInitModel);
+#endif
+
 INCLUDE_ASM(fclSummonEffectWaitInput);
 INCLUDE_ASM(fclSummonEffectWaitAtex);
 INCLUDE_ASM(fclPersonaStockSetupPicks);
