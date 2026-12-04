@@ -41,6 +41,6 @@ extern s32 efcRTable_144[6];
 extern s32 efcEscapeTable[6];
 extern u8 efcRTargetState_144[4];
 extern u16 efcRTargetWork_144[4];
-extern s32 efcRPools_144;
+extern void *efcRPools_144;
 
 #endif
