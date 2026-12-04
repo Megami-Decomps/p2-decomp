@@ -17379,10 +17379,15 @@ typedef struct efcRInitMove154Work_tag {
     u8 slotUnused[0x4];
     s32 pos;
     s32 valueB;
-    u16 vec;
-    u16 valueC;
-    u16 valueD;
-    u8 pad_1e[0x2];
+    union {
+        struct {
+            u16 vec;
+            u16 valueC;
+            u16 valueD;
+            u8 pad_1e[0x2];
+        };
+        SVECTOR offset;
+    };
 } efcRInitMove154Work_t;  /* 0x20 */
 
 typedef struct efcHolySwordShard_tag {
