@@ -4256,16 +4256,16 @@ INCLUDE_ASM(btlActStart_SealsRaid);
 INCLUDE_ASM(btlActHitRandomTargets);
 
 #ifdef NON_MATCHING
-/* Saved-register assignment (12 of 129 words differ) */
+/* 6 aligned diffs: second attacker byte extension and exchanged count/index saved registers */
 s32 btlActStart_DeathSpirit(u8 *skill, u8 index)
 {
     btlGetActDamageKindWork_t effects[4];
     frmCmdArgs_t args;
     u8 units[32];
-    s32 attacker = (s8)index;
+    s8 attacker = index;
     u8 param = skill[2];
     u8 *unit = units;
-    s32 count;
+    s32 count, targetCount;
     s8 *targets;
     s8 *scan;
 
@@ -4307,22 +4307,18 @@ s32 btlActStart_DeathSpirit(u8 *skill, u8 index)
 
     targets = btlStartActionPtrC.targets;
     scan = targets;
-    if (*scan != -1) {
-        s32 n = 0;
+    for (targetCount = 0; *scan != -1; targetCount++, scan++) {
+    }
+    if (targetCount > 0) {
+        s32 i = 0;
         do {
-            n++;
-        } while (*++scan != -1);
-        if (n > 0) {
-            s32 i = 0;
-            do {
-                btlGetActDamageKindWork_t *effect = &effects[sysRand() & 3];
-                s8 target = *targets;
-                s32 kind = btlGetActDamageKind(effect);
+            btlGetActDamageKindWork_t *effect = &effects[sysRand() & 3];
+            s8 target = *targets;
+            s32 kind = btlGetActDamageKind(effect);
 
-                btlCalcSkillAttack(kind, (u8 *)effect, attacker, target);
-                targets++;
-            } while (n != ++i);
-        }
+            btlCalcSkillAttack(kind, (u8 *)effect, attacker, target);
+            targets++;
+        } while (targetCount != ++i);
     }
     return 0;
 }
