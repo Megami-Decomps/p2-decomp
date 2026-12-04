@@ -21,7 +21,7 @@ INCLUDE_ASM(efcExplosiveGetawayInitParticle);
 INCLUDE_ASM(efcExplosiveGetawayInitMove);
 
 #ifdef NON_MATCHING
-/* coordinate scheduling and allocation/sound return layout (56 words differ) */
+/* 12 aligned diffs: translated-coordinate load and store scheduling; redundant zero in sound call delay slot */
 s32 efcExplosiveGetawayUpdateMove(void *elem)
 {
     efcExplosiveGetawayMove_t *move = elem;
@@ -37,9 +37,11 @@ s32 efcExplosiveGetawayUpdateMove(void *elem)
     } transform;
     MATRIX *matrix = &transform.matrix;
     u16 x, y, z;
+    u32 currentFrame;
+    s32 result = -1;
 
     if (frame >= 25) {
-        return -1;
+        goto done;
     }
     offset.vx = 0;
     offset.vy = 0;
@@ -81,22 +83,26 @@ apply:
     unit->homePosition.vy = y;
     unit->homePosition.vx = x;
 
-    if ((u16)(move->hdr.frame - 9) < 11) {
+    currentFrame = (u16)move->hdr.frame;
+    if ((u16)(currentFrame - 9) < 11) {
         goto alloc;
     }
-    if (move->hdr.frame == 8) {
+testSound:
+    result = 0;
+    if (((s32)(currentFrame << 16) >> 16) == 8) {
         goto sound;
     }
-    return 0;
+done:
+    return result;
 
 alloc:
     utlPoolAlloc(&efcExplosiveGetawayPool->particle);
-    if (move->hdr.frame != 8) {
-        return 0;
-    }
+    currentFrame = (u16)move->hdr.frame;
+    goto testSound;
+
 sound:
     efcExplosiveGetawaySys->playSe(NULL);
-    return 0;
+    return result;
 
 curve:
     offset.vz = -((4096 - rsin(((frame * 1024 - 16384) >> 3) + 1024)) * 512 >> 12);
