@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `lbu` and `andi` before and after a cached-byte comparison | Compare the cached byte, update its slot conditionally, and reload the slot at the join before indexing the lookup table. GCC forwards the appropriate byte from each path and emits both masks; assigning the new index to the local in the conditional arm omitted the comparison mask. | fldUpdateScene |
 | `sll` and an element-count loop bound instead of a byte induction variable | Index the embedded slide array directly for the text index and both coordinates. Binding the selected record to a local pointer let GCC replace the loop index with a byte offset. | casHelpDraw |
 | Swapped FPRs in `trunc.w.s` and coordinate setup | Snapshot the layer before the two floating coordinates to recover the rectangle's temporary FPRs. In the later text draw, using a literal offset instead of a named data symbol restored the assignments for both coordinate sums without changing their load order. | casHelpDraw |
 | Early saved alpha constant and reused depth register | Snapshot the depth bias between the two projected coordinates, accumulate the depth into that snapshot, then write it back to the depth local used by the projection call. This let GCC reuse the position base register for the depth and hoist the alpha constant into the other saved register. | cmbDrawPlayerMark |

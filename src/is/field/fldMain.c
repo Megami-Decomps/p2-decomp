@@ -58,8 +58,8 @@ static inline __attribute__((always_inline)) void fldPlayWarpSound(void)
     s32 selected = (tile >> 8) & 3;
     if (selected != sound) {
         fldUpdateSceneValueB[0] = selected;
-        sound = selected;
     }
+    sound = fldUpdateSceneValueB[0];
     sndPlaySe(0, fldMapSeTable[location->map][sound] + 266);
 }
 
@@ -1755,8 +1755,6 @@ INCLUDE_ASM(fldUpdateSceneInit);
 INCLUDE_DATA(fldWarpCount);
 INCLUDE_DATA(fldUpdateSceneValueB);
 
-#ifdef NON_MATCHING
-/* Sound-index narrowing and helper register scheduling (90 positional words differ; 142 of 144 words) */
 void fldUpdateScene(void)
 {
     s32 index;
@@ -1790,9 +1788,6 @@ void fldUpdateScene(void)
     index = fldWarpFadeIndex;
     cmbSetRoomName(&fldMapNameBuf[index], index);
 }
-#else
-INCLUDE_ASM(fldUpdateScene);
-#endif
 
 INCLUDE_DATA(lit_InitFuncIs089837e4_08c12b88);
 INCLUDE_DATA(lit_InitFuncIs089837e4_08c12b8c);
