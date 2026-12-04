@@ -87,7 +87,7 @@ s32 cmbGetScriptSpecial(void);
 void cmbSetMapBit(s16 *pos);
 void cmbSetMapBitNop(s32 a1, s32 a2);
 void cmbSetMapBitRect(s16 *rect);
-s32 cmbSetMapCellBits(s16 *pos);
+void cmbSetMapCellBits(s16 *pos);
 s32 cmbGetExitReturn(void);
 void cmbSetExitReturn(s32 value);
 s32 cmbGetExitEvent(void);

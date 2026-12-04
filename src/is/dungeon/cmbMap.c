@@ -1447,9 +1447,7 @@ void cmbSetMapBitNop(s32 a1, s32 a2)
 
 INCLUDE_ASM(cmbSetMapBitRect);
 
-#ifdef NON_MATCHING
-/* 18 of 158 words differ: (fldMapBits + i)[row*stride] shape fixes addr order; last block width/result reg, 18 words */
-s32 cmbSetMapCellBits(s16 *pos)
+void cmbSetMapCellBits(s16 *pos)
 {
     fldGetFloorInfoWork_t *work;
     s32 x;
@@ -1458,7 +1456,6 @@ s32 cmbSetMapCellBits(s16 *pos)
     s32 cy;
     u16 *cells;
     u16 *row;
-    s32 result;
 
     x = pos[0] / 2;
     y = pos[1] / 2;
@@ -1476,15 +1473,10 @@ s32 cmbSetMapCellBits(s16 *pos)
     if (row[(cy + 1) * work->width] != 0x8000) {
         (fldMapBits + cx / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[cx % 8];
     }
-    result = work->width;
     if (row[(cy + 1) * work->width + 1] != 0x8000) {
-        result = (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
+        (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
     }
-    return result;
 }
-#else
-INCLUDE_ASM(cmbSetMapCellBits);
-#endif
 
 s32 cmbGetExitReturn(void)
 {
