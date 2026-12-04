@@ -2733,7 +2733,70 @@ btlFusionWork_t *btlGetFusionWork(s32 a1)
 INCLUDE_ASM(btlGetFusionWork);
 #endif
 
+#ifdef NON_MATCHING
+/* Copy and loop scheduling, wrap path and register allocation (111 positional words differ; 141 vs 138 words) */
+s32 btlFormationSwapDown(s32 index, s32 *cursor, s32 wrap)
+{
+    s32 next = index + 1;
+    btlFusionWork_t *fusion = &sysGameWork.fusion;
+
+    if (next >= 5)
+        goto pastEnd;
+    if (fusion->order[next].count != 0) {
+        btlOrderGroup_t *first = &fusion->order[index];
+        btlOrderGroup_t *second = &fusion->order[next];
+        btlOrderGroup_t old;
+        s32 row, order;
+        btlOrderGroup_t *group;
+
+        old.count = first->count;
+        first->count = second->count;
+        memcpy(old.unit, first->unit, sizeof(old.unit));
+        memcpy(first->unit, second->unit, sizeof(first->unit));
+        second->count = old.count;
+        memcpy(second->unit, old.unit, sizeof(old.unit));
+        order = 0;
+        group = fusion->order;
+        for (row = 0; row < fusion->orderCount; row++, group++) {
+            if (group->count > 0) {
+                const u8 *unit = fusion->order[row].unit;
+                s32 pos = order;
+                s32 member = 0;
+
+                do {
+                    frmUnitWork->unit[*unit].order = order + member;
+                    pos++;
+                    unit++;
+                } while (++member < group->count);
+                order = pos;
+            }
+        }
+        btlUpdatePartyOrder();
+        btlRestoreActOrder();
+        btlOrderMenuBuildListArg1(0);
+        return 1;
+    }
+    if (wrap && menuGetCursorRepeat() == 0) {
+        s32 initial = *cursor;
+        while (*cursor != 0) {
+            if (btlFormationSwapUp(index, cursor, 0)) {
+                index = *cursor - 1;
+                *cursor = index;
+            }
+        }
+        if (initial != 0)
+            sndPlaySe(0, 2);
+    }
+    return 0;
+
+pastEnd:
+    menuGetCursorRepeat();
+    return 0;
+}
+#else
 INCLUDE_ASM(btlFormationSwapDown);
+#endif
+
 INCLUDE_ASM(btlFormationSwapUp);
 INCLUDE_ASM(btlFormationMoveUp);
 INCLUDE_ASM(btlFormationMoveDown);
