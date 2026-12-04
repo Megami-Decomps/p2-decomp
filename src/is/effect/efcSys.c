@@ -2,21 +2,27 @@
 #include "battle/btlBg.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
-#include "camp/cmpEquip.h"
+#include "battle/frmForm.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcField03.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
 #include "event/evtModelList.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -24,11 +30,11 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) btlEffectNodeMatrix_t *efcFieldFindNode(
@@ -309,11 +315,89 @@ INCLUDE_ASM(efcFieldStartLoad);
 INCLUDE_ASM(efcFieldLoadFile);
 INCLUDE_ASM(efcFieldLoadFileDraw);
 INCLUDE_ASM(efcCalcNodeMatrixDraw);
-INCLUDE_ASM(efcCalcNodeMatrix);
 
-u32 *efcCalcNodeMatrixArg0(u32 *a1)
+#ifdef NON_MATCHING
+/* saved registers and scan temporaries (33 words differ, 31 register-only) */
+void efcCalcNodeMatrix(btlEffectNodeMatrix_t *node, s32 mode)
 {
-    return efcCalcNodeMatrix(a1, 0);
+    btlEffectTableMatrix_t base;
+    btlEffectNodeMatrix_t *parent = node->parent;
+    btlInitEffectTableWork_t *effect = &efcField47Work->objs[node->bufIndex];
+
+    if (parent != NULL) {
+        if (mode != 0 || !(parent->flags & 1)) {
+            efcCalcNodeMatrix(parent, mode);
+            parent = node->parent;
+        }
+        if (parent != NULL) {
+            base.transform = parent->matrix;
+            goto finish;
+        }
+    }
+
+    if (mode != 0)
+        goto checkIdentity;
+    if (effect->nodeMatrixScaledValue == 0)
+        goto findSource;
+copyBase:
+    base = effect->nodeTransform;
+finish:
+    node->flags &= ~1;
+    gteSetPrimBlendProc(&base.transform, &node->scaledMatrix, &node->matrix);
+    if (mode == 0)
+        node->flags |= 1;
+    return;
+
+checkIdentity:
+    if (mode != 1)
+        goto copyBase;
+    base.basis[0] = 4096;
+    base.basis[1] = 0;
+    base.basis[2] = 4096;
+    base.basis[3] = 0;
+    base.basis[4] = 4096;
+    base.translation[0] = 0;
+    base.translation[1] = 0;
+    base.translation[2] = 0;
+    goto finish;
+
+findSource:
+    {
+        s16 index = node->bufIndex;
+        fclSummonEffectMdlTable_t *table = efcField47Work;
+        btlInitEffectTableWork_t *effects = table->objs;
+        btlInitEffectTableWork_t *ownerEffect = &effects[index];
+        s16 count = table->dataCount;
+        btlEffectNodeMatrix_t *source = table->nodeMatrices;
+        s16 i;
+        s16 owner;
+
+        if (count <= 0)
+            goto copyBase;
+        owner = ownerEffect->effectNodeMatrixIndex;
+        for (i = 0; i != count; i++, source++) {
+            if (effects[source->bufIndex].effectNodeMatrixIndex != owner)
+                continue;
+            if (source->value == -1)
+                continue;
+            if (source->drawType == 0x2f) {
+                if (source != (btlEffectNodeMatrix_t *)-1) {
+                    gteSetPrimBlendProc(&effect->nodeTransform.transform, &source->scaledMatrix, &base.transform);
+                    goto finish;
+                }
+                break;
+            }
+        }
+        goto copyBase;
+    }
+}
+#else
+INCLUDE_ASM(efcCalcNodeMatrix);
+#endif
+
+void efcCalcNodeMatrixArg0(btlEffectNodeMatrix_t *node)
+{
+    efcCalcNodeMatrix(node, 0);
 }
 
 INCLUDE_ASM(efcCalcNodeMatrixArgInit);
