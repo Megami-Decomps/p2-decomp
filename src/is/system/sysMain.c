@@ -3287,12 +3287,16 @@ INCLUDE_DATA(lit_F240_08c1147c);
 INCLUDE_DATA(lit_F136_08c11480);
 
 #ifdef NON_MATCHING
-/* 157 of 195 words differ: inline drawCmdAlloc madd; GuVertexTV16 u/v should be u16 (retail andi, ours seh, header_gaps); lit_F* relocs */
+/* 22 aligned diffs: scale loads and coordinate/store scheduling; literal relocations */
 drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32 w, f32 h, f32 x, f32 y)
 {
     drawCmd_t *cmd;
-    u16 u0, v0, u1, v1;
+    u32 u0, v0, u1, v1;
+    GuVertexTV16 *second, *third, *fourth;
+    u8 scaled;
     s16 x0, y0, x1, y1;
+    f32 width = w;
+    f32 height = h;
 
     if (layer < 0x1000 && drawCmdCount < 2048) {
         cmd = &drawCmdPool[drawCmdCount];
@@ -3311,42 +3315,47 @@ drawCmd_t *drawCmdCreateSprite(s32 type, u32 layer, s32 color, f32 u, f32 v, f32
         cmd = &drawCmdDummy;
     }
     cmd->layer = layer;
-    cmd->type = type;
     cmd->color = color;
+    cmd->type = type;
     u0 = (u32)u;
     cmd->tv[0].u = u0;
     v0 = (u32)v;
     cmd->tv[0].v = v0;
-    u1 = (u32)(u + w);
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second = &cmd->tv[1];
+    u1 = (u32)(width + u);
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
-    v1 = (u32)(v + h);
-    cmd->tv[2].v = v1;
+    v1 = (u32)(height + v);
+    v1 &= 0xFFFF;
+    scaled = drawCmdFlag[0];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
-        w = w * drawScreenScale.x;
-        h = h * drawScreenScale.y;
+    fourth = &cmd->tv[3];
+    fourth->v = v1;
+    if (scaled) {
         x = 240.0f - (240.0f - x) * drawScreenScale.x;
         y = 136.0f - (136.0f - y) * drawScreenScale.y;
+        w *= drawScreenScale.x;
+        h *= drawScreenScale.y;
     }
     x0 = x;
     y0 = y;
     x1 = x + w;
     y1 = y + h;
-    cmd->tv[0].z = 0;
     cmd->tv[0].x = x0;
     cmd->tv[0].y = y0;
-    cmd->tv[1].y = y0;
-    cmd->tv[1].z = 0;
-    cmd->tv[1].x = x1;
-    cmd->tv[2].x = x0;
-    cmd->tv[2].z = 0;
-    cmd->tv[2].y = y1;
-    cmd->tv[3].x = x1;
-    cmd->tv[3].y = y1;
-    cmd->tv[3].z = 0;
+    cmd->tv[0].z = 0;
+    second->z = 0;
+    second->x = x1;
+    second->y = y0;
+    third->z = 0;
+    third->x = x0;
+    third->y = y1;
+    fourth->x = x1;
+    fourth->y = y1;
+    fourth->z = 0;
     return cmd;
 }
 #else
