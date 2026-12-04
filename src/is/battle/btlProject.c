@@ -4,29 +4,31 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcField01.h"
+#include "effect/efcGry.h"
 #include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
-#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
 #include "event/eflwBranchFunc.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
@@ -63,6 +65,16 @@ typedef struct __attribute__((packed)) efcItemEmissionData_tag {
 typedef struct __attribute__((packed)) efcItemColorData_tag {
     u32 rgba;
 } efcItemColorData_t;
+static inline void btlEffectPoolClearGroup(efcRec44_t *rec)
+{
+    s32 count = 16;
+    do {
+        --count;
+        rec->unit = -1;
+        rec->mode = 0;
+        ++rec;
+    } while (count != 0);
+}
 
 static inline __attribute__((always_inline)) void btlProjectStripColor(efcUpdateSlotsWorkB_t *work)
 {
@@ -446,23 +458,23 @@ void efcResetEmittersPreNopSet(s32 size)
     sys->heapCur = heap;
 }
 
-void efcResetEmittersPreNop(void)
+void efcResetEmittersPreNop(sprObj_t *obj, void *rec, void *arg)
 {
 }
 
-void efcInitWorkPoolNopB(void)
+void efcInitWorkPoolNopB(void *arg)
 {
 }
 
-void efcInitWorkPoolNopC(void)
+void efcInitWorkPoolNopC(s32 arg)
 {
 }
 
-void efcInitWorkPoolNopD(void)
+void efcInitWorkPoolNopD(s32 group, s32 index)
 {
 }
 
-s32 efcInitWorkPoolRet0(void)
+s32 efcInitWorkPoolRet0(s32 a0, s32 a1, s32 a2, s32 a3, void *a4, void *rec, s32 a6)
 {
     return 0;
 }
@@ -552,7 +564,72 @@ INCLUDE_ASM(btlProjectActPointDraw);
 INCLUDE_ASM(btlEcmPatackTaskProcC);
 INCLUDE_ASM(efcClearRecsTimed);
 INCLUDE_ASM(btlStartActEffect);
+
+#ifdef NON_MATCHING
+/* callback store ordering, slot cursor register allocation, and tail stores (36 words differ) */
+void btlEffectPoolInit(efcSys_t *sys, u8 *heap, s16 slotCount, u8 *buf, s32 shift)
+{
+    efcSys_t *pool;
+    efcSlot_t *slot;
+    efcSlot_t *cursor;
+    efcRec44_t (*recs)[16];
+    s32 bufShift = shift;
+
+    sys->pool = 1;
+    sys->slotCount = slotCount;
+    btlEffectPool = sys;
+    eflwPlayTimeaBranchEventValue = 0;
+    sys->ptr = (u8 *)btlGetWorkMem() + 0x13D000;
+    pool = btlEffectPool;
+    pool->animData = (u8 *)btlGetWorkMem() + 0x13D680;
+    pool = btlEffectPool;
+    pool->ptrC = (u8 *)btlGetWorkMem() + 0x13DC00;
+    pool = btlEffectPool;
+    pool->ptrD = (u8 *)btlGetWorkMem() + 0x13A000;
+    pool = btlEffectPool;
+    pool->ptrE = (const u8 *)btlEffectLoadNextBufD;
+    pool->ptrF = (const u8 *)btlEffectLoadNextBufC;
+    pool->alloc = efcResetEmittersPreNopSet;
+    pool->initPoolsProcB = btlSetEffectBufs;
+    pool->checkRunningNopCB = efcInitWorkPoolNopD;
+    pool->playSe = efcInitWorkPoolNopB;
+    slot = pool->slot;
+    cursor = slot;
+    pool->checkRunningNopC = efcResetEmittersPreNop;
+    pool->heapCur = heap;
+    pool->heapTop = heap;
+    pool->checkRunningNopD = efcResetEmittersPreNop;
+    pool->checkRunningNopBB = efcInitWorkPoolNopC;
+    pool->ret0 = efcInitWorkPoolRet0;
+    pool->slotList = slot;
+    pool->checkRunningNop = efcResetEmittersPreNop;
+    pool->checkRunningNopB = efcResetEmittersPreNop;
+    if (slotCount > 0) {
+        s16 count = slotCount;
+        do {
+            s16 *flags = &cursor->flags;
+            --count;
+            ++cursor;
+            *flags = 0;
+        } while ((u32)count != 0);
+    }
+    recs = pool->rec;
+    btlEffectPoolClearGroup(recs[0]);
+    pool->recEnd[0].unit = -1;
+    btlEffectPoolClearGroup(recs[1]);
+    pool->recEnd[1].unit = -1;
+    btlEffectPoolClearGroup(recs[2]);
+    pool->recEnd[2].unit = -1;
+    pool->ptrG[1] = (4u << (bufShift & 31)) + buf;
+    pool->ptrG[0] = buf;
+    pool->valueC = bufShift;
+    pool->valueD = 0;
+    pool->valueE = 0;
+}
+#else
 INCLUDE_ASM(btlEffectPoolInit);
+#endif
+
 INCLUDE_ASM(btlEffectInit);
 INCLUDE_ASM(btlEffectInitProc);
 
