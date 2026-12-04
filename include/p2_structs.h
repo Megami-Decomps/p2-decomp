@@ -2788,14 +2788,28 @@ typedef struct btlWork_tag {  /* IS ptr 8e551a4, alloc [480] */
     s32 infoDelay;  /* 8 */
     s32 infoStepX;  /* 4 */
     u8 pad_94[0x4];
-    s32 selX;  /* 40 */
-    s32 selY;  /* 10 */
-    s32 selState;  /* 19 */
-    s32 selDstX;  /* 26 */
-    s32 selDstY;  /* 11 */
-    s32 selDelay;  /* 20 */
-    s32 selStepX;  /* 11 */
-    s32 selStepY;  /* 1 */
+    union {
+        struct {
+            s32 selX;  /* 40 */
+            s32 selY;  /* 10 */
+            s32 selState;  /* 19 */
+            s32 selDstX;  /* 26 */
+            s32 selDstY;  /* 11 */
+            s32 selDelay;  /* 20 */
+            s32 selStepX;  /* 11 */
+            s32 selStepY;  /* 1 */
+        };
+        struct btlSelMove_tag {
+            s32 x;
+            s32 y;
+            s32 state;
+            s32 dstX;
+            s32 dstY;
+            s32 delay;
+            s32 stepX;
+            s32 stepY;
+        } selMove;
+    };
     s32 detail;  /* 2 */
     s32 personality;  /* 3 */
     s32 index;  /* 9 */

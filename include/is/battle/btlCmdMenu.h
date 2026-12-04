@@ -214,7 +214,7 @@ void btlContactStart(void);
 s32 btlPartySelWinUpdateProc(void);
 s32 btlPartySelWinUpdate(u32 *a1);
 void btlPartySelWinUpdateRun(s32 a1);
-s32 comEselWinDecideConfigRun(char a1, s16 a2);
+void comEselWinDecideConfigRun(char a1, s16 a2);
 s32 btlCmdMenuAnalyzeUpdate(u32 *a1);
 s32 btlFusionListWinUpdate(u32 *a1);
 s32 btlCmdMenuSkillTargetUpdate(u32 *a1);

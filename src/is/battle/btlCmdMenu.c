@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
+#include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
@@ -18,6 +19,7 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -31,10 +33,12 @@
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(fontDrawStrChars);
@@ -1553,7 +1557,137 @@ INCLUDE_ASM(btlContactStart);
 INCLUDE_ASM(btlPartySelWinUpdateProc);
 INCLUDE_ASM(btlPartySelWinUpdate);
 INCLUDE_ASM(btlPartySelWinUpdateRun);
+
+#ifdef NON_MATCHING
+/* 51 words differ: fixed-point step scheduling, scratch registers and cold delay-block order */
+void comEselWinDecideConfigRun(char kind, s16 message)
+{
+    btlWork_t *work;
+    struct btlSelMove_tag *move;
+    s32 state;
+    s32 x, y, dstX, dstY;
+    s32 stepX, stepY;
+    s32 newX, newY;
+    s32 done;
+    s32 delay;
+
+    sndPlaySe(0, 4);
+    while (btlCameraCheckBusy() == 1) {
+        btlUpdateFrame();
+    }
+    work = btlWork;
+    work->kind = kind;
+    work->infoMes = message;
+    sysCallbackRemove(btlInfoBarDraw);
+    sysCallbackAdd(btlInfoBarDraw, 0);
+    btlWork->selDstX = btlWork->selX = 480 << 16;
+    sysWaitFrame(75);
+    sysCallbackRemove(btlInfoBarDraw);
+    work = btlWork;
+    work->selDstX = 277 << 16;
+    work->selState = 1;
+    work->selDelay = 0;
+
+dispatch:
+    move = &work->selMove;
+    state = move->state;
+    switch (state) {
+    case 1: {
+        s32 initY = move->y;
+        s32 initX = work->selX;
+        move->state = 2;
+        move->stepX = (move->dstX - initX) / 5;
+        move->stepY = (move->dstY - initY) / 5;
+        break;
+    }
+    case 2:
+        goto stepMove;
+    default:
+        return;
+    }
+wait:
+    sysWaitFrame(0);
+    work = btlWork;
+    goto dispatch;
+
+stepMove:
+    delay = move->delay;
+    if (delay != 0) {
+        goto waitDelay;
+    }
+    x = work->selX;
+    dstX = move->dstX;
+    if ((dstX >> 16) == (x >> 16)) {
+        done = 1;
+        goto stepY;
+    }
+    stepX = move->stepX;
+    newX = x + stepX;
+    work->selX = newX;
+    if (stepX <= 0) {
+        goto nonpositiveX;
+    }
+    done = 0;
+    if (newX > dstX) {
+        goto clampX;
+    }
+stepY:
+    y = move->y;
+    dstY = move->dstY;
+    if ((dstY >> 16) == (y >> 16)) {
+        done++;
+        goto finish;
+    }
+    stepY = move->stepY;
+    newY = y + stepY;
+    move->y = newY;
+    if (stepY > 0) {
+        if (dstY < newY) {
+            goto clampY;
+        }
+    } else {
+        goto nonpositiveY;
+    }
+finish:
+    if (done != 2) {
+        goto wait;
+    }
+    move->x = dstX;
+    move->y = dstY;
+    move->state = 0;
+    sysWaitFrame(0);
+    work = btlWork;
+    goto dispatch;
+
+waitDelay:
+    move->delay = delay - 1;
+    sysWaitFrame(0);
+    work = btlWork;
+    goto dispatch;
+
+nonpositiveX:
+    done = 0;
+    if (stepX == 0 || newX >= dstX) {
+        goto stepY;
+    }
+clampX:
+    done = 1;
+    move->x = dstX;
+    goto stepY;
+
+nonpositiveY:
+    if (stepY == 0 || newY >= dstY) {
+        goto finish;
+    }
+clampY:
+    done++;
+    move->y = dstY;
+    goto finish;
+}
+#else
 INCLUDE_ASM(comEselWinDecideConfigRun);
+#endif
+
 INCLUDE_ASM(btlCmdMenuAnalyzeUpdate);
 INCLUDE_ASM(btlFusionListWinUpdate);
 INCLUDE_ASM(btlCmdMenuSkillTargetUpdate);
