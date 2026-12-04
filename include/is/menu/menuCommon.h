@@ -101,7 +101,7 @@ void drawLoadPictureGzPreNop(void);
 void drawLoadPictureGz(s32 a1, s32 index);
 drawCmd_t *menuDrawTexture(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 menuDrawTextureProc(u32 *a1);
-s32 menuRunFlashSync(menuRunFlashSyncWork_t *);
+void menuRunFlashSync(menuRunFlashSyncWork_t *);
 s32 menuRunFlashSyncUpdate(stsDrawSkillHelpWork_t *a1, s32 *a2);
 drawCmd_t *menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4);

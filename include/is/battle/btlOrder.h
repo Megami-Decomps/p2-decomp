@@ -293,7 +293,7 @@ void btlFusionCondReset(void);
 void btlFusionCondWorkFree(void);
 btlFusionCondWork_t *btlFusionCondDraw(menuWin_t *a1);
 u32 btlFusionCondResetLayoutProc(char flags);
-u8 *btlFusionCondResetLayout(void);
+void btlFusionCondResetLayout(void);
 void mmpCondInitInit(void);
 void btlFusionDrawCond(s32 a1);
 s32 btlFusionDrawCondHelp(void);

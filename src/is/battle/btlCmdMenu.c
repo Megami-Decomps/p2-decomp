@@ -23,6 +23,7 @@
 #include "debug/dbgModelMenu.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
 #include "facility/fclPersona.h"
@@ -32,6 +33,7 @@
 #include "font/fontStrWidth.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
@@ -953,9 +955,9 @@ void btlCmdMenuFusionDraw(menuWin_t *menuWin)
     btlFusionCondDraw(menuWin);
 }
 
-u8 *j_btlFusionCondResetLayout(void)
+void j_btlFusionCondResetLayout(menuWin_t *win)
 {
-    return btlFusionCondResetLayout();
+    btlFusionCondResetLayout();
 }
 
 INCLUDE_ASM(btlCmdMenuFusionDrawHelp);
@@ -1331,7 +1333,59 @@ void btlSetCmdMenuOpenFlag(void)
 }
 
 INCLUDE_ASM(btlCmdMenuFusionConfirmUpdate);
-INCLUDE_ASM(btlCmdMenuFusionUpdate);
+
+void btlCmdMenuFusionUpdate(menuWin_t *win)
+{
+    btlCmdMenuPersonaWork_t *persona;
+    s32 i;
+
+    btlFusionCondUpdateBattle();
+    if (menuWinCheckDecide(win, 0, 0)) {
+        if (btlFusionCondWork->index == -10) {
+            sndPlaySe(0, 4);
+            return;
+        }
+        sndPlaySe(0, 0);
+        menuRunFlashSync(&win->list.pressFlash);
+        win->active = 0;
+        if (!btlCmdMenuFusionUpdateFlagB) {
+            btlFusionCondWork_t *cond = btlFusionCondWork;
+            btlWork_t *work = btlWork;
+            work->fusionCondSpellsIndex = cond->fusionCondSpellsIndex;
+            work->fusionCondScrollX = cond->scrollX;
+        }
+        menuWinOpen(win->index, j_btlFusionCondResetLayout, btlCmdMenuFusionSlideUpdate,
+                    btlCmdMenuFusionDrawHelp);
+        return;
+    }
+    if (!menuCheckCancel(NULL, 0, 1))
+        return;
+    if (!btlCmdMenuFusionUpdateFlagB) {
+        win->active = 0;
+        menuWinOpen(win->index - 1, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+        btlFusionCondWorkFree();
+        menuStartSideBarMoveIn();
+        return;
+    }
+    btlCmdMenuFusionUpdateFlagB = 0;
+    {
+        const btlCmdMenuFusionUpdateWork_t *saved = btlWork->fusionConfirm;
+        u32 orderAddress = (u32)&btlCmdMenuWork.order;
+        memcpy((s8 *)orderAddress, saved, sizeof(btlCmdMenuWork.order));
+    }
+    btlApplyUnitOrder();
+    btlOrderMenuBuildListArg1(0);
+    persona = btlCmdMenuPersonaWork;
+    for (i = 0; i < 11; i++) {
+        persona->recs[i].bufC = 0;
+    }
+    btlGetFusionWork(0);
+    btlGetFusionWork(1);
+    win->active = 0;
+    menuWinOpen(win->index, btlCmdMenuFusionInitProcB, btlCmdMenuFusionWaitOpen,
+                btlCmdMenuFusionDraw);
+}
+
 INCLUDE_ASM(btlDrawTargetCursor);
 
 void btlCmdMenuItemTargetDraw(menuWin_t *menuWin)

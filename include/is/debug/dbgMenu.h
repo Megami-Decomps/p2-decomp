@@ -8,7 +8,7 @@ s32 btlCmdMenuTopSlideUpdate(btlCmdMenuTopSlide_t *a1);
 void btlCmdMenuTopSlideUpdateProc(menuWin_t *menuWin);
 void btlFusionCondSlideUpdateProc(menuWin_t *menuWin);
 s32 *btlFusionCondSlideUpdate(btlFusionCondSlide_t *a1);
-s32 btlCmdMenuFusionSlideUpdate(btlCmdMenuFusionSlide_t *a1);
+void btlCmdMenuFusionSlideUpdate(menuWin_t *win);
 void btlCmdMenuFusionWaitOpen(menuWin_t *win);
 void btlCmdMenuOrderWaitOpen(btlCmdMenuOrderWaitOpenWork_t *);
 void btlCmdMenuFormationWaitOpen(s32 *a1);

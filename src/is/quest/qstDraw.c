@@ -549,13 +549,10 @@ INCLUDE_ASM(qstCalcLevel);
 INCLUDE_ASM(qstCountItemScenes);
 INCLUDE_ASM(qstFlashHelpBar);
 
-s32 qstFlashValue(s32 *value)
+void qstFlashValue(s32 *value)
 {
-    s32 result;
-
-    result = menuRunFlashSync((menuRunFlashSyncWork_t *)value);
+    menuRunFlashSync((menuRunFlashSyncWork_t *)value);
     *value = 0;
-    return result;
 }
 
 INCLUDE_ASM(qstFreeStartImage);

@@ -2990,7 +2990,7 @@ typedef struct btlWork_tag {  /* IS ptr 8e551a4, alloc [480] */
     btlCmdMenuFusionUpdateWork_t fusionConfirm[2];
     u8 pad_1d2[0x2];
     s32 fusionCondSpellsIndex;  /* 2 */
-    u8 pad_1d8[0x4];
+    s32 fusionCondScrollX;
     s32 cmdMenuOpenFlag;  /* 2 */
 } btlWork_t;  /* 0x1e0 */
 #endif
