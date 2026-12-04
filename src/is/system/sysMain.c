@@ -2338,7 +2338,67 @@ INCLUDE_DATA(D_08C1A268);
 INCLUDE_DATA(fileCriErrCallbackBuf);
 INCLUDE_DATA(fileLbnTable);
 
+#ifdef NON_MATCHING
+/* 20 aligned diffs: saved registers and file descriptor address rematerialization */
+s32 fileLoad(const char *name, char **buffer, u32 *size)
+{
+    enum { READ_SIZE = 0x10000 };
+    char path[256];
+    char **entry;
+    SceUID fd;
+    s32 length;
+    char *data;
+
+    fileWaitUmdReady();
+    sprintf(path, lit_SDisc0PSPGAMEUSRDIRS_08c140a0, name);
+    for (entry = fileLbnTable; strcmp(*entry, path) != 0; entry += 2) {
+    }
+    fd = sceIoOpen(entry[1], 1, 0777);
+    if (fd >= 0)
+        fileCurrentFd = fd;
+    else
+        fd = fileCurrentFd;
+    length = (s32)sceIoLseek(fd, 0, 2);
+    *size = length;
+    if (length > 0) {
+        SceOff rewind = sceIoLseek(fileCurrentFd, 0, 0);
+        if (rewind >= 0) {
+            data = sysMemZalloc2(*size, 1);
+            *buffer = data;
+            if (data != NULL) {
+                /* Keep the retail bound: it adds the chunk size, not one. */
+                s32 limit = (s32)*size / READ_SIZE + READ_SIZE;
+                char *cursor = data;
+                s32 i;
+
+                if (__builtin_expect(limit > 0, 0)) {
+                    i = 0;
+                    do {
+                        s32 got = sceIoRead(fileCurrentFd, cursor, READ_SIZE);
+                        i++;
+                        if (got != READ_SIZE)
+                            break;
+                        cursor += got;
+                    } while (limit != i);
+                }
+                sceIoClose(fileCurrentFd);
+                sceKernelDcacheWritebackAll();
+                fileCurrentFd = -1;
+                return 1;
+            }
+        }
+        sceIoClose(fileCurrentFd);
+        fileCurrentFd = -1;
+        return 0;
+    }
+    sceIoClose(fileCurrentFd);
+    fileCurrentFd = -1;
+    return 0;
+}
+#else
 INCLUDE_ASM(fileLoad);
+#endif
+
 INCLUDE_ASM(fileLoadRetry);
 INCLUDE_ASM(packLoad);
 
