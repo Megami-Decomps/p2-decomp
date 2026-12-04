@@ -14,9 +14,11 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
@@ -38,6 +40,27 @@
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline void menuDialogDrawMessageDim(u32 layer, u32 color, s16 top, s16 bottom, GuVertexCV16 *v)
+{
+    v[0].color = color;
+    v[1].color = color;
+    v[2].color = color;
+    v[3].color = color;
+    v[0].x = 0;
+    v[0].y = bottom;
+    v[0].z = 0;
+    v[1].x = 0;
+    v[1].y = top;
+    v[1].z = 0;
+    v[2].x = 480;
+    v[2].y = bottom;
+    v[2].z = 0;
+    v[3].x = 480;
+    v[3].y = top;
+    v[3].z = 0;
+    drawCmdCreatePolyG4(layer + 2, v);
+}
 
 static inline s32 menuUpdateSidePanelMove(menuMove_t *move, s32 standalone)
 {
@@ -1717,7 +1740,53 @@ INCLUDE_DATA(lit_F13_08c11d4c);
 INCLUDE_DATA(lit_F16_08c11d50);
 
 INCLUDE_ASM(menuDrawSegmentGauge);
+
+#ifdef NON_MATCHING
+/* two dispatch register assignments (6 aligned differences) */
+void menuDialogDrawMessage(u32 layer)
+{
+    s32 state = menuDialogState;
+    s32 timer;
+    u32 color;
+    GuVertexCV16 v[4];
+
+    if (state == 0) {
+        return;
+    }
+    timer = menuDialogTimer;
+    color = (u32)((s32)((u32)timer << 6) / 10) << 24;
+    if (state == 1) {
+        goto drawOpening;
+    }
+    if (state == 2) {
+        goto drawWaiting;
+    }
+    menuDialogNoDim = 0;
+
+dim:
+    if (menuDialogNoDim) {
+        return;
+    }
+    if (menuDialogDimFull) {
+        menuDialogDrawMessageDim(layer, color, 0, 272, v);
+    } else {
+        menuDialogDrawMessageDim(layer, color, 26, 298, v);
+    }
+    return;
+
+drawWaiting:
+    menuDialogDrawText(layer, timer, 10, menuDialogText, 0, 0, 1, 0, 14, 14, 1);
+    menuDrawWaitIcon(layer - 2, 446, 159, 0xFFFFFFFF, 0xFF157B35);
+    goto dim;
+
+drawOpening:
+    menuDialogDrawText(layer, timer, 10, menuDialogText, 0, 0, 1, 0, 14, 14, 1);
+    goto dim;
+}
+#else
 INCLUDE_ASM(menuDialogDrawMessage);
+#endif
+
 INCLUDE_ASM(menuWinCheckDecide);
 
 s32 menuWinCheckDecideFlash(menuWin_t *win, s32 animate, s32 playSound, s32 flash, menuWinCheckDecideFlashWork_t *work)
