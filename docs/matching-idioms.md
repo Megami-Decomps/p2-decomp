@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Interleaved reset stores and BNP call arguments | Check the return type through a final sibling jump too. The load starter tail-jumps to a void busy setter, and declaring it void restored the interleaved stores and immediate load even though the caller ignored the purported result. | sysUpdatePartyList (`fileBnpStartLoadAlloc`) |
 | `lh` and `addu` register choices for camera offsets | Snapshot the three signed halfword offsets in `s16` locals before filling the word position vector. Word-sized snapshots emitted the same loads but put the source pointer and Y offset in each other's registers and reversed the later additions. | efcSkillDeathsRoulette |
 | `ori` before the final sprite-array index shift | Snapshot the signed sprite index, update its owner flags, then derive the sprite pointer. Computing the pointer before the flag update moved the final stride shift ahead of the `ori` in the secondary-sprite path. | efcRInitTarget_144 |
 | duplicated draw and status-check calls after a matrix dispatch | Branch only for the first mode-specific matrix call, then write the common matrix/draw/status suffix once. GCC duplicated the suffix but kept the original matrix and draw-work base registers; explicit duplicate suffixes rematerialized both bases. | btlUpdateFrame |

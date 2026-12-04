@@ -44761,8 +44761,13 @@ typedef struct drawTexBankTable_tag {
     s32 spriteValue;
     s32 texAddr;
     s32 cbp;
-    u8 format;
-    u8 pad_11[0x3];
+    union {
+        u32 formatWord;
+        struct {
+            u8 format;
+            u8 pad_11[0x3];
+        };
+    };
 } drawTexBankTable_t;
 #ifndef P2_EP
 #endif

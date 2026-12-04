@@ -26,7 +26,7 @@ void sysGameResetUnitsNop(void);
 u16 *frmLoadModelCbProc(u32 a1, s32 *a2);
 void frmLoadModelCbProcB(u32 a1, s32 a2);
 void frmLoadModelCbProcC(u32 a1, s32 a2);
-s32 btlPreloadEntry(btlPreloadEntryWork_t *, unkWorkEp89A7EC4A1_t *);
+s32 btlPreloadEntry(fileBnpLoad_t *, fileBnpMsg_t *);
 void sysUpdatePartyList(void);
 void btlUpdatePreload(void);
 extern u8 sysGameResetUnitsBuf[20];

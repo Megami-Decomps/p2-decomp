@@ -671,7 +671,7 @@ extern s16 dbgBattleBuf[6][5];
 extern s16 dbgBattleInitBuf[5]; /* aliases dbgBattleBuf[5] */
 extern u8 sysUpdatePartyListFlagB[16];
 extern s32 btlAllocWorkFlagD[5];
-extern u8 sysUpdatePartyListBufC[8];
+extern u8 sysUpdatePartyListBufC[100]; /* Includes the adjacent comUpdateSpriteLoadBufB view. */
 extern u8 comUpdateSpriteLoadBufB[92];
 extern u8 btlAllocWorkBufG[120];
 extern u8 sysUpdatePartyListBufD[100];
@@ -714,7 +714,7 @@ extern s32 cmpOrderWork[194];
 extern s32 btlFusionCondCount;
 extern s16 modeBattleWork[5];
 extern s16 btlPlayIntroValueB;
-extern s32 btlPartyLoadBufPtr;
+extern u8 *btlPartyLoadBufPtr;
 extern u8 btlPartyLoadBuf[69248];
 extern s32 btlModeRunning;
 extern s32 btlStateBits;
