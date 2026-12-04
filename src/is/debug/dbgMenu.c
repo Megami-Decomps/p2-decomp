@@ -7,12 +7,13 @@
 #include "battle/frmForm.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "debug/dbgStoreTest.h"
 #include "debug/dbgTransTest.h"
 #include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
@@ -20,6 +21,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -30,7 +32,6 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "store/storeNet.h"
@@ -41,7 +42,7 @@ INCLUDE_DATA_CST4();
 static inline u8 *dbgTimIndexSprite(dbgTimSprite_t *sprite, dbgTimSprite_t **out)
 {
     u32 frame = 0;
-    u32 frames = sprite->anim;
+    s32 frames = sprite->anim;
     u8 *cursor = sprite->frames;
     *out = sprite;
     if (frames != 0) {
@@ -51,7 +52,7 @@ static inline u8 *dbgTimIndexSprite(dbgTimSprite_t *sprite, dbgTimSprite_t **out
                 ? cursor + __builtin_offsetof(dbgTimDrawWork_t, pad_c)
                 : cursor + __builtin_offsetof(dbgTimDrawWork_t, width);
             cursor += sizeof(*entry) - __builtin_offsetof(dbgTimDrawWork_t, width);
-        } while (++frame != frames);
+        } while ((s32)++frame != frames);
     }
     return cursor;
 }
@@ -1711,7 +1712,7 @@ INCLUDE_ASM(dbgTimDrawSprite);
 INCLUDE_ASM(dbgTimDrawSpriteDrawB);
 
 #ifdef NON_MATCHING
-/* Saved format/path-base registers and inner branch operands (7 words differ) */
+/* Directory and format bases use opposite saved registers (6 words differ) */
 void dbgTimInit(void)
 {
     char path[256];
