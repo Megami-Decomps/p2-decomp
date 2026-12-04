@@ -185,7 +185,7 @@ extern s32 qstPhaseListDeleteTimer;
 extern s32 qstPhaseListDeleteInitUnread;
 extern s32 qstPhaseListPanelsMoving;
 extern s32 qstPhaseListPanelPhase[2];
-extern s32 qstPhaseListUpdateFunc[2];
+extern qstWidgetFn qstPhaseListUpdateFunc; /* qstPhaseListWidgets[1] */
 extern s32 qstDirArrowRight[1];
 extern s32 qstDirArrowLeft;
 extern s32 qstPhaseCreateConfirmInitUnread;

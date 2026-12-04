@@ -14,7 +14,7 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -330,7 +330,59 @@ void qstPhaseListEditUpdate(void)
     qstNextScreen = 7;
 }
 
-INCLUDE_ASM(qstPhaseListCopyInit);
+void qstPhaseListCopyInit(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    s32 count = work->recCount;
+    s32 phase = work->cur_rec;
+    s32 x;
+    s32 previousLabel;
+    s32 textId = 0x12;
+    s32 label = 0x19;
+    menuMove_t *slot;
+
+    qstPhaseListCopySrc = phase;
+    if (count < 9) {
+        qstPhaseListCopyTop = 0;
+        qstPhaseListCopyCursor = phase;
+    } else {
+        s32 lastTop = count - 8;
+        if (phase > lastTop) {
+            qstPhaseListCopyTop = lastTop;
+            qstPhaseListCopyCursor = phase - count + 8;
+        } else {
+            qstPhaseListCopyTop = phase;
+            qstPhaseListCopyCursor = 0;
+        }
+    }
+    qstPhaseListBlinkTimer = 0;
+    qstPhaseListBlinkOn = 0;
+    qstPhaseListCopyFlash.anim = 0;
+    menuDialogInitYesNo(0);
+
+    previousLabel = qstHelpBarLabel;
+    qstHelpTextId = textId;
+    qstHelpBarLabelPrev = previousLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    qstResetMoves();
+
+    menuMoveStart(&qstPhaseListCopyFrame, 480, 32, 56, 32, 1, 0, 4);
+    slot = qstPhaseListCopySlots;
+    x = 440;
+    do {
+        menuMoveStart(slot, x, 59, x - 424, 59, 1, 0, 4);
+        slot++;
+        x += 46;
+    } while (x != 900);
+    x = qstPhaseListCopyCursor * 46;
+    menuMoveStart(&qstPhaseListCopyCursorPanel, x + 535, 59, x + 101, 59, 1, 0, 4);
+    menuMoveStart(&qstPhaseListCopyInfoPanel, -222, 134, 19, 134, 1, 0, 8);
+    qstPhaseListUpdateFunc = qstPhaseListUpdateCopyPanels;
+    menuSetCursorRepeat(1);
+}
+
 INCLUDE_ASM(qstPhaseListUpdateCopyPanels);
 INCLUDE_ASM(qstPhaseListDeleteInit);
 INCLUDE_ASM(qstPhaseListUpdateDeleteTimer);
