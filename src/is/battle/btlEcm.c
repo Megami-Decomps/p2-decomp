@@ -416,7 +416,66 @@ INCLUDE_ASM(btlEcmWaitMove);
 INCLUDE_ASM(btlEcmCmdMuki);
 INCLUDE_ASM(btlEcmCmdAnimeoff);
 INCLUDE_ASM(btlEcmCmdPanime);
+
+#ifdef NON_MATCHING
+/* Occurrence loop scheduling and register choices for work base and timer (12 aligned words differ) */
+s32 btlEcmWaitPanime(btlEcmWaitPanimeWork_t *args)
+{
+    union {
+        u16 ids[2];
+        s16 criteria[2];
+    } resolved;
+    frmUnit_t *unit;
+    frmUnitWork_t *work;
+    frmSprObj_t *sprite;
+    const sprAnimEntry_t *entries;
+    const sprAnimFrame_t *frame;
+    s32 entryIndex, frameIndex, offset, state;
+    s32 *frames = &args->buf;
+    s32 remaining = *frames;
+    s8 index;
+
+    unit = frmUnitWork->unit;
+    btlEcmResolveCharId(args->charId, resolved.ids);
+    work = frmUnitWork;
+    index = btlEcmFindOccurrence(unit, work, resolved.criteria);
+    unit = &work->unit[(u8)index];
+
+    if (remaining == -1) {
+        return 0;
+    }
+    sprite = unit->sprObj[0].sprObj;
+    entryIndex = sprite->unitAnimFlags;
+    entries = sprite->animEntries;
+    frameIndex = sprite->ecmSetCharAnimValue;
+    offset = entries[entryIndex].frameOffset;
+    frame = &((const sprAnimFrame_t *)((const u8 *)entries + offset))[frameIndex];
+    state = sprite->ecmState;
+    if (state != 3 && state != 0) {
+        goto checkFrame;
+    }
+    --remaining;
+update:
+    if (remaining > 0) {
+        *frames = remaining;
+        return 1;
+    }
+    sprite->flags |= 4;
+    return 0;
+
+checkFrame:
+    if ((frame->attributes[0] >> 4) == 3) {
+        --remaining;
+        if (sprite->ecmCharValue == 0) {
+            goto update;
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(btlEcmWaitPanime);
+#endif
+
 INCLUDE_ASM(btlEcmCmdCharadel);
 INCLUDE_ASM(btlEcmCmdPatack);
 INCLUDE_ASM(btlEcmPatackTask);

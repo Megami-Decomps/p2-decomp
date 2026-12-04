@@ -2594,7 +2594,10 @@ typedef struct frmSprObj_tag {  /* frmUnitSprObj_t.field_0 */
     u8 ecmSetCharAnimValue;  /* 2 */
     u8 unitAnimFlags;  /* 3 */
     s32 modelSlotData;  /* 1 */
-    struct btlLoadPartyModelsWorkB_tag * modelSlotTex;  /* 5 */
+    union {
+        struct btlLoadPartyModelsWorkB_tag *modelSlotTex;  /* 5 */
+        const sprAnimEntry_t *animEntries;
+    };
     s32 modelSlotTexPos;  /* 1 */
     s32 modelSlotClutPos;  /* 1 */
     u8 pad_40[0x12];
