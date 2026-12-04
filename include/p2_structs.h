@@ -3561,19 +3561,32 @@ typedef struct btlCalcEffectNodeMatricesWorkC_tag {  /* btlInitEffectTableWork_t
     };
 } btlCalcEffectNodeMatricesWorkC_t;
 
+typedef union btlEffectTableMatrix_tag {
+    MATRIX transform;
+    struct {
+        s32 basis[5];
+        s32 translation[3];
+    };
+} btlEffectTableMatrix_t;
+
 typedef struct btlInitEffectTableWork_tag {  /* record of unkTable54 / record of unkTable54 */
     s32 flagsB;  /* 14 */
     s16 effectNodeMatrixIndex;  /* 2 */
     s16 timer;  /* 2 */
     s32 nodeMatrixScaledValue;  /* 30 */
-    s32 matrix;  /* 13 */
-    s32 summonEffectValue;  /* 7 */
-    s32 summonEffectValueB;  /* 7 */
-    s32 summonEffectValueC;  /* 7 */
-    s32 summonEffectValueD;  /* 7 */
-    s32 summonEffectValueE;  /* 7 */
-    s32 summonEffectValueF;  /* 7 */
-    s32 summonEffectValueG;  /* 19 */
+    union {
+        btlEffectTableMatrix_t nodeTransform;
+        struct {
+            s32 matrix;  /* 13 */
+            s32 summonEffectValue;  /* 7 */
+            s32 summonEffectValueB;  /* 7 */
+            s32 summonEffectValueC;  /* 7 */
+            s32 summonEffectValueD;  /* 7 */
+            s32 summonEffectValueE;  /* 7 */
+            s32 summonEffectValueF;  /* 7 */
+            s32 summonEffectValueG;  /* 19 */
+        };
+    };
     s16 flags;  /* 20 */
     s16 effectNodeMatricesValue;  /* 20 */
     struct btlEffectNodeMatrixArgB_tag *effectNodeMatricesPtr;  /* 46 */
@@ -3687,14 +3700,6 @@ typedef struct btlEffectNodeMatrix_tag {  /* element of fclSummonEffectMdlTable_
     };
     s32 effectNodeMatricesValueI;  /* 4 */
 } btlEffectNodeMatrix_t;  /* 0xa8 */
-
-typedef union btlEffectTableMatrix_tag {
-    MATRIX transform;
-    struct {
-        s32 basis[5];
-        s32 translation[3];
-    };
-} btlEffectTableMatrix_t;
 
 typedef struct fclSummonEffectMdlTable_tag {  /* IS ptr 8cf63ec / 8d86020 */
     s16 flags;  /* 4 */
