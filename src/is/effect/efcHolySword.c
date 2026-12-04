@@ -88,7 +88,8 @@ s32 efcMaster18InitShard(efcMaster18Shard_t *shard)
     rotation.words.trans[1] = 0;
     rotation.words.trans[2] = 0;
     jitter = sysRand() % 1024;
-    SetRotMatrixY((angle + jitter - 512) & 0xFFF, &rotation.matrix);
+    angle += jitter - 512;
+    SetRotMatrixY(angle & 0xFFF, &rotation.matrix);
     PushMatrix();
     ApplyMatrixSV(&rotation.matrix, &shard->velocity, &shard->velocity);
     PopMatrix();

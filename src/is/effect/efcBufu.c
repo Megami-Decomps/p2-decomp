@@ -46,7 +46,8 @@ s32 efcBufuInitShard(efcBufuShard_t *shard)
     rotation.words.trans[1] = 0;
     rotation.words.trans[2] = 0;
     jitter = sysRand() % 1024;
-    SetRotMatrixY((angle + jitter - 512) & 0xFFF, &rotation.matrix);
+    angle += jitter - 512;
+    SetRotMatrixY(angle & 0xFFF, &rotation.matrix);
     ApplyMatrixSV(&rotation.matrix, &local.vector, &shard->offset);
     PopMatrix();
     return 0;
