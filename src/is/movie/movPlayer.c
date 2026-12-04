@@ -3404,7 +3404,99 @@ void saveSetGameDetail(s32 unused)
 INCLUDE_ASM(saveSetGameDetail);
 #endif
 
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) u32 saveDefaultGlyph(u8 *encoded, u8 *secondByte, u32 length, u16 glyph)
+{
+    const char *utf8;
+    char third;
+    u8 first, second;
+    u32 nextLength;
+    u32 offset = 0;
+
+    if (glyph != 0x8140)
+        offset = glyph * 3;
+    utf8 = saveUtf8Table + offset;
+    third = utf8[2];
+    first = utf8[0];
+    second = utf8[1];
+    encoded[length] = first;
+    nextLength = length + 2;
+    secondByte[length] = second;
+    if (third != 0) {
+        encoded[nextLength] = third;
+        nextLength = length + 3;
+    }
+    return nextLength;
+}
+
+/* Glyph dispatch, UTF-8 table addressing and duplicated copy-tail scheduling differ (96 positional words; 124 vs 126 words) */
+void saveSetDefaultDetail(void)
+{
+    char detail[0x180];
+    u32 length;
+    u32 nextLength;
+    u16 glyph;
+    const u16 *next;
+    u8 *encoded = saveUtilitySavedataWork.src;
+    u8 *secondByte = &saveUtilitySavedataWork.src[1];
+
+    memset(detail, 0, sizeof(detail));
+    glyph = saveDetailStr[0];
+    if (glyph == 0xFFFF) {
+        nextLength = 0;
+        goto done;
+    }
+    next = &saveDetailStr[1];
+    length = 0;
+    goto convert;
+
+usualGlyph:
+    if (glyph == 0xFBE8)
+        goto kanji;
+    if (glyph == 0x2122)
+        goto trademark;
+    nextLength = saveDefaultGlyph(encoded, secondByte, length, glyph);
+checkEnd:
+    if ((const void *)next == saveAutoSaveWaitEndB)
+        goto endOfLabel;
+nextGlyph:
+    glyph = *next++;
+    if (glyph == 0xFFFF)
+        goto done;
+    length = nextLength;
+convert:
+    if (glyph != 0x04A7)
+        goto usualGlyph;
+kanji:
+    encoded[length] = 0xE9;
+    secondByte[length] = 0x96;
+    (&saveUtilitySavedataWork.src[2])[length] = 0x92;
+    nextLength = length + 3;
+    if ((const void *)next != saveAutoSaveWaitEndB)
+        goto nextGlyph;
+endOfLabel:
+    encoded[nextLength] = 0;
+    memcpy(detail, encoded, nextLength);
+    detail[nextLength] = '\0';
+    strcpy(saveUtilitySavedataWork.detailText, detail);
+    return;
+
+trademark:
+    encoded[length] = 0xE2;
+    secondByte[length] = 0x84;
+    (&saveUtilitySavedataWork.src[2])[length] = 0xA2;
+    nextLength = length + 3;
+    goto checkEnd;
+
+done:
+    encoded[nextLength] = 0;
+    memcpy(detail, encoded, nextLength);
+    detail[nextLength] = '\0';
+    strcpy(saveUtilitySavedataWork.detailText, detail);
+}
+#else
 INCLUDE_ASM(saveSetDefaultDetail);
+#endif
 
 #ifdef NON_MATCHING
 /* 239 of 239 words differ: retest */
