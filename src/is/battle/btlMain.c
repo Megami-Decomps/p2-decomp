@@ -21,28 +21,30 @@
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcFadeEntry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
+#include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
@@ -84,6 +86,7 @@ enum {
     BTL_ARENA_PRIMITIVES = 0x168000,
     BTL_ARENA_PRIM_SIZE = 0x7800,
 };
+
 static inline void btlPlaceFormationStatus(s32 unit, frmCmdArgs_t *status)
 {
     if (btlGetUnitRec(frmUnitWork->unit[(u8)unit].index)->gameRec.cmdMaskTableIndex != 0) {
@@ -524,13 +527,24 @@ void btlSetDrawOriginNop(s32 a1, s32 a2)
 {
 }
 
+/* Keep these empty bodies opaque to btlUpdateFrame until the unit can be split. */
+#ifdef NON_MATCHING
+/* Exact in isolation; GCC drops retail's same-unit calls when it sees the empty body. */
 void btlDebugPrint(s32 a1, s32 a2)
 {
 }
+#else
+INCLUDE_ASM(btlDebugPrint);
+#endif
 
+#ifdef NON_MATCHING
+/* Exact in isolation; GCC drops retail's same-unit calls when it sees the empty body. */
 void btlDebugLocate(s32 x, s32 y)
 {
 }
+#else
+INCLUDE_ASM(btlDebugLocate);
+#endif
 
 void btlDebugPrintFlag(s32 on)
 {
@@ -831,7 +845,57 @@ s32 btlCheckEffectSkipStub(void)
 INCLUDE_ASM(btlDrawScene);
 INCLUDE_ASM(btlRestoreMemberFlags);
 INCLUDE_ASM(btlCheckQuoteShown);
-INCLUDE_ASM(btlUpdateFrame);
+
+void btlUpdateFrame(void)
+{
+    btlDrawWork_t *draw;
+
+    btlUpdateQuote();
+    btlCameraUpdate();
+    btlDrawFadeEntries((btlDrawFadeEntriesWork_t *)btlDrawWork->primBufBuf, btlDrawWork->flags);
+    btlUpdateFrameProcB(&btlDrawMatrix);
+    btlUpdateFrameRun();
+    btlUpdateSeq();
+    if (!(btlEcmWork->flags & 1)) {
+        if (btlEcmCheckRunning() == 0) {
+            comUpdateFrame();
+        }
+    }
+    fileBnpUpdateLoad();
+    if (!(btlEcmWork->flags & 1)) {
+        if (btlEcmCheckRunning() == 0) {
+            btlUpdateFrameProcC(btlDrawWork->flags);
+        }
+    }
+    btlUpdateFrameProcB(&btlDrawMatrix);
+    btlUpdateFrameProcB(&btlDrawMatrix);
+    draw = btlDrawWork;
+    btlUpdateEffects(&draw->primBufBuf, draw->flags, draw->frameValues[0], draw->frameValues[1], 0);
+    btlUpdateFrameProcB(&btlDrawMatrix);
+    if (btlBgInitNopIdGetB() != 0) {
+        btlUpdateFrameProc(&btlDrawMatrix);
+    } else {
+        btlUpdateFrameProcB(&btlDrawMatrix);
+    }
+    btlUpdateFrameProcB(&btlDrawMatrix);
+    draw = btlDrawWork;
+    btlUpdateFrameDraw(draw->primBufBuf, draw->frameValues[draw->flags], draw->sceneBufs[draw->flags]);
+    if (btlEcmCheckRunning() == 1) {
+        btlEcmUpdate(btlDrawWork->flags);
+    }
+    if (D_08E8AF78 & 1) {
+        btlDebugLocate(0, 186);
+        btlDebugPrint(78, 8);
+    }
+    btlQueueUpdate();
+    menuWinUpdateAll();
+    btlInfoBarShowNop();
+    btlDrawSwap();
+    evtMesUpdateTexts();
+    evtMesWinUpdate(0);
+    btlDrawResetPrimBuf();
+}
+
 INCLUDE_ASM(btlWaitFrames);
 INCLUDE_ASM(btlStartEcmEvent);
 

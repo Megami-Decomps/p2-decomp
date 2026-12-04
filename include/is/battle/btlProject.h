@@ -71,7 +71,7 @@ s32 efcRecPoolInit(s32 (*a1)(s32 *a1, s32 a2));
 void btlInitEffectPools(void (*a1)(btlUpdateLightsWork_t **, s32));
 s32 btlInitEffectPoolsDraw(char flags, MATRIX *matrix);
 void btlUpdateEffectsRun(char flags);
-void btlUpdateEffects(s32 *a1, s32 flags, s32 a3, s32 a4, s32 a5);
+void btlUpdateEffects(btlUpdateLightsWork_t **primBuf, s32 flags, s32 a3, s32 a4, s32 a5);
 extern s32 (*eflwBranchFuncTable[2])();
 extern s32 efcPegasusStrikeModelEmitter;
 extern s32 efcNornsBlinkEmitter;
