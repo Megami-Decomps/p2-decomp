@@ -46,6 +46,14 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 casHelpArrowPhase(s32 timer)
+{
+    if (timer == 1 || timer == 3) {
+        return 0;
+    }
+    return timer == 2 ? -1 : 1;
+}
+
 static inline s32 mapRotationMagnitude(s32 angle)
 {
     return angle > -angle ? angle : -angle;
@@ -2068,7 +2076,7 @@ INCLUDE_ASM(casHelpInit);
 #endif
 
 #ifdef NON_MATCHING
-/* literal pools in asm-backed unit and draw/branch scheduling (825 positional words differ; 911 vs 909 words) */
+/* 22 aligned diffs: slide index strength reduction and coordinate register allocation; float literal relocations also differ */
 drawCmd_t *casHelpDraw(void)
 {
     casHelpWork_t *help = casHelpWork;
@@ -2106,9 +2114,9 @@ drawCmd_t *casHelpDraw(void)
     }
     if (state == 5) {
         drawCmdCreateSprite(casGetTexture(1), layer, -1, 200.0f, 112.0f, 40.0f, 16.0f, 51.0f, 249.0f);
-        help = casHelpWork;
     }
 
+    help = casHelpWork;
     timer = help->blinkTimer % 60;
     tabLayer = help->layer;
     tab = help->initTable;
@@ -2150,29 +2158,16 @@ drawCmd_t *casHelpDraw(void)
 
     help = casHelpWork;
     arrowTimer = help->arrowTimer[0];
-    if (arrowTimer == 1 || arrowTimer == 3) {
-        arrowX = 18;
-    } else {
-        arrowX = arrowTimer == 2 ? 17 : 19;
-    }
+    arrowX = 18 + casHelpArrowPhase(arrowTimer);
     if (help->cursor != 0) {
-        f32 x = arrowX;
-        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
-                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
-        help = casHelpWork;
-        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(blink * help->panelPercent * 255 / 20000) << 24) | 0xFFFFFF,
-                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
-    } else {
+        goto leftActive;
+    }
         drawCmdCreateSpriteDstAlpha(help->valueG, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
                                     0.0f, 0.0f, 16.0f, 16.0f, (f32)arrowX, 50.0f);
-    }
+rightSetup:
     help = casHelpWork;
     arrowTimer = help->arrowTimer[1];
-    if (arrowTimer == 1 || arrowTimer == 3) {
-        arrowX = 304;
-    } else {
-        arrowX = arrowTimer == 2 ? 305 : 303;
-    }
+    arrowX = 304 - casHelpArrowPhase(arrowTimer);
     if (help->cursor != help->count - 1) {
         f32 x = arrowX;
         drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
@@ -2223,6 +2218,17 @@ drawCmd_t *casHelpDraw(void)
     help = casHelpWork;
     return drawCmdCreateSprite(help->pictures, layer, ((u32)(help->bgPercent * 255 / 100) << 24) | 0xFFFFFF,
                                0.0f, 0.0f, 165.0f, 139.0f, 315.0f, 132.0f);
+
+leftActive:
+    {
+        f32 x = arrowX;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(help->panelPercent * 255 / 100) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+        help = casHelpWork;
+        drawCmdCreateSpriteDstAlpha(help->valueH, layer, ((u32)(blink * help->panelPercent * 255 / 20000) << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 16.0f, 16.0f, x, 50.0f);
+    }
+    goto rightSetup;
 }
 #else
 INCLUDE_ASM(casHelpDraw);
