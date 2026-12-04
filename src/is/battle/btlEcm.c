@@ -229,7 +229,7 @@ s32 btlEcmCheckCameraBusy(void *args)
 }
 
 #ifdef NON_MATCHING
-/* occurrence-scan and flag-update register allocation and cursor increment scheduling (12 words differ) */
+/* Occurrence scan base registers and cursor update schedule (11 words differ) */
 void btlEcmCmdCharatoumei(s32 charId, s32 mode)
 {
     union {
@@ -257,10 +257,16 @@ void btlEcmCmdCharatoumei(s32 charId, s32 mode)
         s16 primary = unit->sprObj[0].sprObj->index;
         sprObj_t *sprites = fldCharaSprPool->obj;
         sprObj_t *sprite = &sprites[primary];
-        s32 flags = sprite->flags | 0x80;
-        u32 blend = ((u32)mode - 1) << 8;
-        frmSprObj_t *secondary = unit->sprObj[0].subSprObj;
-        sprite->flags = (u32)(flags & ~0x300) | blend;
+        u32 flags = sprite->flags;
+        u32 blend;
+        frmSprObj_t *secondary;
+
+        flags |= 0x80;
+        flags &= ~0x300;
+        blend = ((u32)mode - 1) << 8;
+        secondary = unit->sprObj[0].subSprObj;
+        flags |= blend;
+        sprite->flags = flags;
         if (secondary != (frmSprObj_t *)-1) {
             sprite = &sprites[secondary->index];
             flags = sprite->flags | 0x80;
