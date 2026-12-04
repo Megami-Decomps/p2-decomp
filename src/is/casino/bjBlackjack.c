@@ -11,9 +11,11 @@
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
@@ -38,6 +40,16 @@ typedef struct bjDrawTile_tag {
     s32 texture;
     s32 u, v, w, h;
 } bjDrawTile_t;
+static inline void bjResetSplitHand(bjEvalHandWork_t *hand)
+{
+    hand->count = 1;
+    hand->label = -1;
+    hand->actionCount = 0;
+}
+static inline s16 bjSplitDistance(s32 target, s32 x)
+{
+    return target - x;
+}
 
 static inline s32 bjCardProjectCoord(s32 pos, s32 origin, s32 pan)
 {
@@ -1721,7 +1733,80 @@ circleSwap: {
 INCLUDE_ASM(bjUpdateBetInput);
 #endif
 
+#ifdef NON_MATCHING
+/* hand and dealt-card store scheduling and temporary registers (26 aligned differences) */
+void bjSplitDealFirst(bjPlayerB_t *player, bjDealAnim_t *anim)
+{
+    bjCard_t *splitCard = &player->cards[1][0];
+    bjCard_t *secondCard = &player->cards[0][1];
+    bjEvalHandWork_t *firstHand = &player->hands[0];
+    bjEvalHandWork_t *secondHand = &player->hands[1];
+    bjCard_t *firstCards = player->cards[0];
+    bjCardMoves_t *move;
+    bjShoeCard_t *shoe;
+    bjCard_t *card;
+    s16 slotX;
+    s16 target;
+    s32 startX;
+    s32 remaining;
+
+    bjResetSplitHand(firstHand);
+    bjResetSplitHand(secondHand);
+    j_memcpy(splitCard, secondCard, sizeof(*splitCard));
+    j_memset(secondCard, 0, sizeof(*secondCard));
+
+    slotX = player->slot * 480;
+    move = bjCardMoves;
+    target = slotX + 167;
+    remaining = 28;
+    while (move->framesLeft != 0) {
+        ++move;
+        if (--remaining == 0) {
+            goto deal;
+        }
+    }
+    target = bjSplitDistance(target, splitCard->screenX);
+    if (target != 0) {
+        s32 direction = 1;
+        if (target < 0) {
+            target = -target;
+            direction = -1;
+        }
+        move->frames = move->framesLeft = 36;
+        move->main = splitCard;
+        move->dist = target;
+        move->dir = direction;
+        move->accum = 0;
+    }
+
+deal:
+    shoe = bjShoePos;
+    startX = (u32)(slotX + 4) << 16;
+    if (shoe->suit == -1) {
+        bjShoePos = bjShoe;
+        *bjReshuffleFlag = 1;
+    }
+    shoe = bjShoePos;
+    card = &firstCards[(s16)player->hands[0].count];
+    card->suit = shoe->suit;
+    card->roundCount = 0;
+    card->rank = shoe->rank;
+    card->value14 = 0;
+    card->flip = 0;
+    card->dealRoundCount = -0x8A8000;
+    card->x = startX;
+    card->value10 = 0x02000000;
+    player->hands[0].count++;
+    player->hands[0].label = -1;
+    bjShoePos = shoe + 1;
+    secondCard->dealerFlag = 1;
+    anim->speed = 0xF0000;
+    anim->card = secondCard;
+}
+#else
 INCLUDE_ASM(bjSplitDealFirst);
+#endif
+
 INCLUDE_ASM(bjLayoutHand);
 INCLUDE_ASM(bjNextHand);
 INCLUDE_ASM(bjUpdateSettle);

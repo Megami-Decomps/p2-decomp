@@ -12106,11 +12106,11 @@ typedef struct bjMainWorkB_tag {  /* bjCardMoves_t.field_4 */
 } bjMainWorkB_t;  /* 0xc */
 
 typedef struct bjCardMoves_tag {
-    u16 framesLeft;  /* 27 */
+    s16 framesLeft;  /* 27 */
     u16 frames;  /* 11 */
     struct bjCard_tag *main;
     u16 dist;  /* 11 */
-    u16 dir;  /* 11 */
+    s16 dir;  /* 11 */
     u16 accum;  /* 12 */
     u8 pad_e[0x2];
 } bjCardMoves_t;  /* 0x10 */
