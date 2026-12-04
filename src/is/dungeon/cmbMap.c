@@ -494,15 +494,6 @@ s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
 INCLUDE_ASM(cmbDrawMapUpdate);
 #endif
 
-INCLUDE_DATA(lit_F0p00024414062_08c12b94);
-INCLUDE_DATA(lit_F3p1415927_08c12b98);
-INCLUDE_DATA(lit_F180_08c12b9c);
-INCLUDE_DATA(lit_F1p7647059_08c12ba0);
-INCLUDE_DATA(lit_F1_08c12ba4);
-INCLUDE_DATA(lit_F1000000_08c12ba8);
-
-#ifdef NON_MATCHING
-/* 6 of 52 words differ: nonmatch 6: only float literal reloc symbol names differ (lit_F* vs .rodata.cst4); code identical */
 void cmbSetProjection(void)
 {
     ScePspFVector3 scale;
@@ -520,9 +511,6 @@ void cmbSetProjection(void)
     sceGumMatrixMode(GU_MODEL);
     sceGumLoadIdentity();
 }
-#else
-INCLUDE_ASM(cmbSetProjection);
-#endif
 
 INCLUDE_ASM(func_0898DED8);
 INCLUDE_ASM(fldFadeInsideSet);
