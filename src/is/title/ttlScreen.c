@@ -10,7 +10,8 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/movTest.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -716,13 +717,46 @@ void ttlSetReturnFlag(void)
     ttlReturnFlag = 1;
 }
 
-INCLUDE_DATA(lit_F2_08c11a30);
-INCLUDE_DATA(lit_F1_08c11a34);
-INCLUDE_DATA(lit_F172_08c11a38);
-INCLUDE_DATA(lit_F24_08c11a3c);
-INCLUDE_DATA(lit_F16_08c11a40);
+void ttlUpdateInstallParticles(void)
+{
+    f32 step = sysGetFrameInterval() ? 2.0f : 1.0f;
+    ttlWork_t *work = ttlWork;
+    s32 dx;
+    s32 i;
 
-INCLUDE_ASM(ttlUpdateInstallParticles);
+    work->animTimer = (s32)(step + (f32)work->animTimer);
+    if (work->animTimer >= 24) {
+        work->animTimer = 0;
+    }
+    dx = work->flags < 0 ? 6 : -6;
+    for (i = 0; i < 164; i++) {
+        ttlAddParticleWork_t *p = ttlParticleAt(i, work);
+        f32 alpha;
+
+        if (p->percent <= 0.0f) {
+            continue;
+        }
+        p->x = p->x + p->speed;
+        p->y = p->y + p->speedY;
+        p->speedY = p->speedY + p->accelY;
+        p->scale = p->scale + p->scaleStep;
+        if (p->percent < 172.0f && p->scale > 20000) {
+            p->scale = 20000;
+        }
+        alpha = p->percent - p->fade;
+        p->percent = alpha;
+        if (alpha <= 0.0f) {
+            p->percent = 0.0f;
+        }
+    }
+    ttlAddParticle((s32)((work->savedEmitterX + 24.0f) + (f32)dx), (s32)(work->emitterY + 24.0f + 16.0f));
+    if (ttlRandBelow(2) == 1) {
+        ttlWork_t *next = ttlWork;
+        f32 emitX = next->savedEmitterX + 24.0f;
+        f32 emitY = next->emitterY + 24.0f;
+        ttlAddParticle((s32)((f32)dx + emitX), (s32)(emitY + 16.0f));
+    }
+}
 
 INCLUDE_DATA(ttlHelpText_CreateReceiveQuests);
 INCLUDE_DATA(ttlHelpText_SelectBattleDifficulty);
