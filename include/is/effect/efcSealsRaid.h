@@ -45,6 +45,6 @@ extern efcSys_t *efcToweringInfernoSysCopy;
 extern s32 efcSealsRaidTable[6];
 extern s32 efcSkillToweringInfernoValueB[4];
 extern s16 efcToweringInfernoOffset[6];
-extern s32 efcSealsRaidPools;
+extern s32 *efcSealsRaidPools;
 
 #endif

@@ -1,12 +1,91 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 
+static inline void efcSealsRaidPrepare(void)
+{
+    s32 *buf = efcSealsRaidSlot->pool;
+    efcSealsRaid_t *work;
+    efcTargetRec_t *entry;
+    const s8 *units;
+    s32 i;
+
+    efcSealsRaidPools = buf;
+    work = efcSealsRaidWork;
+    entry = work->rec;
+    work->hitFunc = efcSealsRaidHitMain;
+    work->flag = 0;
+    work->count = 0;
+    work->targetCount = 0;
+    for (i = 0; i < 16; i++) {
+        entry[i].frame = -1;
+    }
+    units = (const s8 *)efcSealsRaidSys + __builtin_offsetof(efcSys_t, rec[2][0].unit);
+    i = 0;
+    do {
+        if (units[i * sizeof(efcRec44_t)] == -1) {
+            break;
+        }
+        (entry++)->frame = 4 * i;
+    } while (++i != 16);
+    work->targetCount = i;
+}
+static inline s32 efcSealsRaidCheck(s32 *buf, s16 frame)
+{
+    efcSealsRaid_t *work;
+    efcTargetRec_t *entry;
+    s32 i = 0;
+
+    efcSealsRaidPools = buf;
+    work = efcSealsRaidWork;
+    entry = work->rec;
+    while (i < work->targetCount) {
+        if ((entry++)->frame == frame) {
+            efcSys_t *sys = efcSealsRaidSys;
+            efcRec44_t *target = sys->rec[2] + i;
+            if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
+                s32 hitSlot = sys->initPoolsProcB(0, work->hitFunc);
+                if (hitSlot != -1) {
+                    efcSealsRaidSys->slotList[hitSlot].index = i;
+                }
+            }
+            efcSealsRaidWork->count++;
+        }
+        work = efcSealsRaidWork;
+        ++i;
+    }
+    return work->count < work->targetCount;
+}
+
+#ifdef NON_MATCHING
+/* Frame comparison branch operands reversed (1 word differs). */
+s32 efcSkillSealsRaid(efcSys_t *sys)
+{
+    efcSealsRaidSysCopy = sys;
+    efcSealsRaidSlotCopy = sys->slotCur;
+    efcSealsRaidSys = sys;
+    efcSealsRaidSlot = sys->slotCur;
+    if (!efcSealsRaidSlot->frame) {
+        sys->alloc(sizeof(*efcSealsRaidPools));
+        efcSealsRaidPrepare();
+    }
+    return efcSealsRaidCheck(efcSealsRaidSlot->pool, efcSealsRaidSlot->frame);
+}
+#else
 INCLUDE_ASM(efcSkillSealsRaid);
+#endif
+
 INCLUDE_ASM(efcSealsRaidInitShard);
 INCLUDE_ASM(efcSealsRaidUpdateShard);
 INCLUDE_ASM(efcSealsRaidInitHit);

@@ -441,12 +441,20 @@ typedef struct efcUnderDrill_tag {
     s16 targetCount;
     s32 hitFunc;
 } efcUnderDrill_t;  /* 0xc */
+/* Effect skill target-list entry. */
+typedef struct efcTargetRec_tag {
+    u8 unused[0x2];
+    s16 frame;
+} efcTargetRec_t;  /* 0x4 */
+
+struct efcSys_tag;
 typedef struct efcSealsRaid_tag {
     s32 flag;
     s16 count;
     s16 targetCount;
-    s32 hitFunc;
-} efcSealsRaid_t;  /* 0xc */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcSealsRaid_t;  /* 0x4c */
 typedef struct efcMegaBlaze_tag {
     s32 flag;
     s16 count;
@@ -13017,11 +13025,6 @@ typedef struct bngDropBall_tag {
 } bngDropBall_t;  /* 0x1c */
 
 /* efc skill target list, IS storage 0x4c reached through a .data pointer (efcRagnarokTargetList etc.). */
-typedef struct efcTargetRec_tag {
-    u8 unused[0x2];
-    s16 frame;
-} efcTargetRec_t;  /* 0x4 */
-
 #ifndef P2_EP
 typedef struct efcAbortiveSlashWorkP_tag {
     s32 flag;
