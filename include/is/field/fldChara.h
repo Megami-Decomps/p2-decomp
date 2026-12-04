@@ -4,10 +4,10 @@
 
 #include "common.h"
 
-s32 (*fldDrawObjsProc(s16 *))(fldDrawObjsWorkB_t *a1);
+sprDrawFunc_t fldDrawObjsProc(s16 *a1);
 char *fldDrawObjsSet(s16 index);
 void fclSummonEffectFadeOutSet(char index);
-s32 fldDrawObjsDraw(fldDrawObjsWorkB_t *a1);
+void fldDrawObjsDraw(sprDrawArgs_t *args);
 fldDrawObjsWorkC_t *fldDrawObjsCalc(s32 a1);
 fldDrawObjsWorkC_t *fldDrawObjsProcB(void);
 fldDrawObjsWorkD_t *fldDrawObjsCalcB(s32 a1);
@@ -28,7 +28,7 @@ fldDrawObjsWork_t *fldFindCharaObj(s32 a1);
 void fldSetPerEffectVramPos(s16 a1, s16 a2);
 void fldObjLink(fldObjLinkWork_t *a1, fldObjLinkWorkB_t *a2);
 void fldObjUpdateLinkPos(fldObjLinkPos_t *a1);
-void fldCmdGETDISTANSGet(s32 a1, s32 a2);
+s32 fldCmdGETDISTANSGet(s32 a1, s32 a2);
 void fldObjSetAnimeDir(fldDrawObjsWork_t *);
 s32 cmbCheckCharaIdRangeA(s32 a1);
 s32 cmbCheckCharaIdRangeB(s32 a1);
@@ -55,7 +55,7 @@ s32 dbgEditorMoveCharaRun(s16 *a1, s16 *a2, SVECTOR *a3, s16 *a4);
 s32 dbgGetEditorExitId(void);
 void dbgClearEditorExitId(void);
 void dbgEditorRequestExit(void);
-s32 dbgEditorCheckPictureHit(SVECTOR *a1, SVECTOR *a2, SVECTOR *a3, u8 a4, s32 a5);
+s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 s32 fldInvertVramPalettes(s32 a1);
 void fldFreeWorkCopy(void);
 void evtSetCameraYawDeg(float a1);
@@ -75,7 +75,7 @@ s32 fldObjLoadBankTask(fldObjLoadBankTaskWorkB_t *, fldObjLoadBankTaskWork_t *);
 void fldObjLoadBankTaskProcB(fldDrawObjsWork_t *obj, s32 rgb, s16 mode, s32 frames, u8 *status);
 s32 fldCmdALLMUKIProc(s32);
 void fclSummonEffectStartAnimeCalc(fclSummonEffectStartAnimeWork_t *);
-void func_089AED3C(fldDrawObjsWork_t *obj, s16 loops, s16 frames, u8 *status);
+void fldStartCharaAnime(fldDrawObjsWork_t *obj, s16 loops, s16 frames, u8 *status);
 void fldObjSetAnime(fldDrawObjsWork_t *a1, s16 a2, s32 a3);
 void fldObjStartMove(fldDrawObjsWork_t *unkWork89AF69C, s16 p1, s16 p2, s16 p3, s32 p4, u8 *p5);
 void fldCmdKAOProc(fldDrawObjsWork_t *obj, s32 index);

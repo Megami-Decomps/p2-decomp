@@ -9,7 +9,7 @@ void frame_dummy(void);
 s32 module_start(SceSize args, void *argp);
 s32 _main(s32 argc, const char **argv, const char **envp);
 s32 module_stop(SceSize args, void *argp);
-extern s32 p[2];
+extern void (**p)(void);
 extern s32 sce_newlib_priority;
 extern fileBnpStartLoadWithFuncWork_t btlPreloadBnpLoad;
 

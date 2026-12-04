@@ -14,6 +14,7 @@ s32 evtDrawModelProc(s32 a1, s32 a2, s32 frameIncrement);
 s32 evtDrawModelProcB(s32 *);
 s32 evtDrawModelSet(s32);
 evtModelNode_t *evtDrawModelCalc(s16 id);
+s32 fldFindModelAnim(s16);
 s32 evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
 s32 evtModelPoolInit(evtModelPool_t *pool);

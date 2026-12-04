@@ -384,7 +384,7 @@ INCLUDE_DATA(evtMesBuf);
 INCLUDE_ASM(evtMesSetSkillIconText);
 INCLUDE_DATA(D_08C11B80);
 
-INCLUDE_ASM(func_0885A2B4);
+INCLUDE_ASM(fontDrawIconSprite);
 INCLUDE_DATA(drawSkillIconIndexTable);
 INCLUDE_DATA(cmpConsumablePairTable);
 INCLUDE_DATA(D_08C25F50);

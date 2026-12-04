@@ -443,11 +443,11 @@ void cmpTitleDraw(menuWin_t *menuWin)
     menuDialogDraw(26);
 }
 
-s32 cmpRetireInit(void)
+void cmpRetireInit(void)
 {
     cmpExitCode = 0;
     menuDialogInitYesNo(0);
-    return func_0886E65C();
+    cmpSetDialogDimFull();
 }
 
 void cmpRetireDraw(menuWin_t *menuWin)

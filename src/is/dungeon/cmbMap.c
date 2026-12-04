@@ -506,7 +506,7 @@ void cmbSetProjection(void)
     sceGumLoadIdentity();
 }
 
-INCLUDE_ASM(func_0898DED8);
+INCLUDE_ASM(fldFadeSet);
 INCLUDE_ASM(fldFadeInsideSet);
 INCLUDE_DATA(fldFadeFrames);
 INCLUDE_DATA(fldFadeMode);
@@ -2795,7 +2795,7 @@ u32 cmbCheckFrontEvent(s32 checkOnly)
                     cmbFrontMarkExitRect(exit);
                 }
                 fldLocation.sysModeRequest = 11;
-                fldLocation.field_10ac = -1;
+                fldLocation.sysModeTransId = -1;
                 cmbExitPending = -1;
                 cmbExitPendingFlag[0] = 0;
                 return 0;
@@ -2944,7 +2944,7 @@ s32 cmbGetEffectTex(void)
     return cmbEffectTex;
 }
 
-void func_08996C44(void)
+void cmbClearEffectTex(void)
 {
     cmbEffectTex = 0;
 }
@@ -3101,7 +3101,7 @@ s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 }
 
 INCLUDE_ASM(cmbLoadFloorDataCb);
-INCLUDE_ASM(func_08997054);
+INCLUDE_ASM(sndStopEventSounds);
 INCLUDE_ASM(cmbTurnCurrentChara);
 INCLUDE_ASM(cmbGetPlayerScreenPos);
 INCLUDE_ASM(cmbGetPlayerCell);

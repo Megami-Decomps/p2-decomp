@@ -18,14 +18,14 @@ s32 __gedf2(double a, double b);
 s32 __ltdf2(double a, double b);
 double __floatsidf(s32 i);
 s32 __fixdfsi(double a);
-s32 __make_dp(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
+double __make_dp(fp_class_type class_, u32 sign, s32 exp, UDItype frac);
 float __truncdfsf2(double a);
-void __unpack_f(FLO_union_type *src, fp_number_type *dst);
+void __unpack_f(sf_FLO_union_type *src, sf_fp_number_type *dst);
 SFtype __make_fp(fp_class_type class_, u32 sign, s32 exp, USItype frac);
 double __pack_d(fp_number_type *src);
 void __unpack_d(FLO_union_type *src, fp_number_type *dst);
-s32 __fpcmp_parts_d(s32 *a1, s32 *a2);
-float __pack_f(fp_number_type *src);
+s32 __fpcmp_parts_d(fp_number_type *a, fp_number_type *b);
+float __pack_f(sf_fp_number_type *src);
 extern s32 _thenan_df[6];
 extern u8 _clz_tab[256];
 

@@ -196,7 +196,6 @@ INCLUDE_DATA(fclPersonaMutateEffectInitBuf);
 INCLUDE_DATA(fclPersonaMutateEffectFade0);
 INCLUDE_DATA(fclPersonaMutateEffectFade1);
 INCLUDE_DATA(fclPersonaMutateEffectModelObj);
-INCLUDE_DATA(D_08D17971);
 INCLUDE_DATA(fclPersonaMutateEffectBuf);
 INCLUDE_DATA(fclPersonaMutateEffectFileBuf);
 INCLUDE_DATA(fclPersonaMutateEffectEntryBuf);

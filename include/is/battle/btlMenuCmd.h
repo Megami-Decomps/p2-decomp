@@ -24,6 +24,8 @@ void btlMemberListInit(s32 arg);
 void btlMemberListSetScroll(s32 pos, s32 y, s32 h);
 void btlMemberListSetEndLabels(s32 index);
 void btlMemberListSetOrderMode(void);
+s32 btlMemberListSetValue(s32);
+s32 btlMemberListClearValue(void);
 void btlMemberListClearHighlight(void);
 void btlMemberListHide(void);
 s32 btlCmdListCheck_Always(void);

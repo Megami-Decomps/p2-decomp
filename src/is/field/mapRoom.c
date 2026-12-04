@@ -3253,7 +3253,7 @@ void mapLoadTexPages(mapLoadTexPagesWork_t *a1)
         slot = drawFindFreePictureSlot();
         page = 16 * (tex[1] / 256) + tex[0] / 64;
         drawLoadPicture(slot, gim, size[0]);
-        fldSetTexPage((void *)slot, page, tex[0], tex[1]);
+        fldSetTexPage(slot, page, tex[0], tex[1]);
         entry += 2;
         sysMemFree(gim);
     }
@@ -3865,8 +3865,7 @@ INCLUDE_DATA(mapModelWorkPtr);
 INCLUDE_DATA(lit_F0p00024414062_08c12820);
 INCLUDE_DATA(lit_InitDrawModel_08c19460);
 INCLUDE_DATA(mapDrawModelValueC);
-INCLUDE_DATA(D_08C19468);
-INCLUDE_DATA(D_08C1946C);
+INCLUDE_DATA(lit_fldLoadMap_08c19468);
 
 #ifdef NON_MATCHING
 /* 973 words differ (1029 vs 1008 total): scheduling/register allocation and block layout; jump tables and float pools are split data */
@@ -4417,7 +4416,7 @@ void mapInitPolyGT4(mapPrimCtx_t *ctx)
             cmd->vtx.tcv[2].v = prim->ft3.poly[1].g0;
             cmd->vtx.tcv[3].u = prim->g4.poly[1].r1;
             cmd->vtx.tcv[3].v = prim->g4.poly[1].g1;
-            cmd->type = fldApplyTexPageGT4(cmd->vtx.tcv, prim->g4.poly[0].y2 & 0x1F);
+            cmd->type = fldApplyTexPageGT4(&cmd->vtx.tcv[0].u, prim->g4.poly[0].y2 & 0x1F);
             blend = ctx->flags & 4;
             cmd->vtx.tcv[0].color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
             tcv1->color = prim->gt3.poly[0].r1 | (prim->gt3.poly[0].g1 << 8) | (prim->gt3.poly[0].b1 << 16) | 0xFF000000;

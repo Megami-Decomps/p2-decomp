@@ -4,18 +4,19 @@
 
 #include "common.h"
 
-drawCmd_t *fldDrawEncounterBars(void);
+void fldDrawEncounterBars(void);
 void fldInitEncounterShards(s16 a1);
 s32 fldPlayEncounterTransition(s32 a1, s32 a2);
-s32 fldPlayEncounterTransitionArg0Arg0(void);
-s32 fldPlayEncounterTransitionArg1Arg0(void);
-void fldDrawEncounterTransition(s32, s32, s32, s32, s32);
+void fldPlayEncounterTransitionArg0Arg0(void);
+void fldPlayEncounterTransitionArg1Arg0(void);
+void fldDrawEncounterTransition(void);
 s32 evtAtexUpdateGet(s32 flags, s32 flags2);
 void fldDngEfctDraw(fldPrimList_t *params);
 void fldTexAnimStep(void);
 void fldInitProjectionSteps(void);
 void cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0);
 void cmbSetProjection(void);
+s32 fldFadeSet(s32, s32, s32, s32, s32);
 s32 fldFadeInsideSet(s32 a1, s32 a2, s32 a3);
 s32 fldFadeOutsideSet(s32 a1, s32 a2, s32 a3);
 s32 fldFadeInsideWait(s32 a1, u8 *a2);
@@ -110,12 +111,13 @@ s32 cmbLoadMapFilesRet0(void);
 void cmbLoadFloorFiles(void);
 s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg);
 s32 cmbGetEffectTex(void);
-void func_08996C44(void);
+void cmbClearEffectTex(void);
 void cmbFreeEffectTex(void);
 s32 cmbLoadMapTexCb(fileBnpLoad_t *req, fileBnpMsg_t *msg);
 s32 cmbLoadMapTexCbRet0(void);
 s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg);
 s32 cmbLoadFloorDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg);
+s32 sndStopEventSounds(void);
 s32 cmbTurnCurrentChara(void);
 s16 *cmbGetPlayerScreenPos(s16 *xy);
 void cmbGetPlayerCell(s16 *pos);

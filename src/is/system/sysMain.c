@@ -600,7 +600,7 @@ void sysCallbackRunPost(void)
 
 #ifdef NON_MATCHING
 /* 32 of 28 words differ: a2 is u16 (andi 0xffff) not s16 header; loop shapes (two cursors, single cursor, for) all 27+ words off, gcc unrolls/hoists table end differently */
-char *sysCallbackAddPreCount(s32 a1, u16 a2)
+char *sysCallbackAddPreCount(void (*a1)(void), u16 a2)
 {
     crtCallback_t *v2;
     s32 v3;
@@ -621,7 +621,7 @@ char *sysCallbackAddPreCount(s32 a1, u16 a2)
         return NULL;
     i->phase = 1;
     i->count = a2;
-    i->func = (void (*)())a1;
+    i->func = a1;
     i->group = 0;
     i->args[0] = 0;
     i->args[1] = 0;
@@ -637,7 +637,7 @@ INCLUDE_ASM(sysCallbackRemoveSet);
 
 #ifdef NON_MATCHING
 /* 3 of 18 words differ: splicer fixed; 3 off: retail beq+nop where gcc fills a beql delay slot with the func load, and a nop vs move v0,zero at the end */
-void (*sysCallbackRemove(void (*a1)()))()
+void (*sysCallbackRemove(void (*a1)(void)))(void)
 {
     s32 i;
 
@@ -847,7 +847,7 @@ INCLUDE_ASM(sysCallbackAddPostCount);
 
 #ifdef NON_MATCHING
 /* 31 of 29 words differ: nonmatch: pseudocode loop shape (scan/p lag) tried; compiler hoists table and the p==NULL test; earlier plain for-loop 27 off */
-crtCallback_t *sysCallbackAdd(void (*a1)(), u8 a2)
+crtCallback_t *sysCallbackAdd(void (*a1)(void), u8 a2)
 {
     crtCallback_t *scan = sysCallbackTable;
     crtCallback_t *p;
@@ -978,7 +978,54 @@ char *sysCreateGimFromTex(sysTim_t *tim, size_t *size, s32 a3)
 INCLUDE_ASM(sysCreateGimFromTex);
 #endif
 
+#ifdef NON_MATCHING
+/* 13 of 78 words differ: retest */
+char *sysCreateGimAlloc(u8 *a1, u32 a2, u32 a3, u16 *a4, s32 a5, s32 a6, size_t *a7)
+{
+    s32 n;
+    char *clut;
+    u32 *dst;
+    u16 *src;
+    s32 i;
+    u32 c;
+    u32 r;
+    u32 g;
+    u32 b;
+
+    n = a5 * a6;
+    clut = sysMemZalloc(4 * n);
+    dst = (u32 *)clut;
+    src = a4;
+    for (i = 0; i != n; i++) {
+        c = *src;
+        b = (c >> 10) & 0x1F;
+        r = c & 0x1F;
+        g = (c >> 5) & 0x1F;
+        if (*src != 0) {
+            if (r != 0) {
+                r = r * 8 + 7;
+            }
+            r |= 0xFF000000;
+            if (g != 0) {
+                g = g * 8 + 7;
+            }
+            r |= g << 8;
+            if (b != 0) {
+                b = b * 8 + 7;
+            }
+            *dst = r | (b << 16);
+        } else {
+            *dst = 0;
+        }
+        src++;
+        dst++;
+    }
+    return sysCreateGim(sysConvertRgbToInit(a1, a2, a3, 8), a2, a3, clut, a5, a6, a7);
+}
+#else
 INCLUDE_ASM(sysCreateGimAlloc);
+#endif
+
 INCLUDE_ASM(sysCreateGimAllocInit);
 
 void sysTaskSetMain(sysTaskFunc_t task)
@@ -1140,7 +1187,6 @@ INCLUDE_ASM(dbgPadCheckHeld);
 INCLUDE_ASM(sysPadCheckPressed);
 
 INCLUDE_DATA(sysPadRepeatTimers);
-INCLUDE_DATA(D_08CBB22D);
 INCLUDE_DATA(sysPadRepeatDelays);
 INCLUDE_DATA(sysPadState);
 INCLUDE_DATA(sysPadFlag);
@@ -1595,7 +1641,7 @@ INCLUDE_ASM(sysGuBeginFrame);
 
 void sysGuInit(void)
 {
-  ScePspFVector3 pos;
+  f32 pos[4];
   sysFrameInterval = 1;
   sceKernelChangeCurrentThreadAttr(0, 0x4000u);
   sceGuInit();
@@ -1618,10 +1664,10 @@ void sysGuInit(void)
   sceGuEnable(GU_CLIP_PLANES);
   sceGuLightColor(0, GU_DIFFUSE, 0xFFC0C0C0);
   sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFF);
-  pos.x = -1.0;
-  pos.y = 1.0;
-  pos.z = 1.0;
-  sceGuLight(0, 0, 6, &pos);
+  pos[0] = -1.0;
+  pos[1] = 1.0;
+  pos[2] = 1.0;
+  sceGuLight(0, 0, 6, pos);
   sceGuEnable(GU_LIGHT0);
   sceGuEnable(GU_LIGHTING);
   sceGuAmbient(0xFF808080);
@@ -2605,7 +2651,17 @@ void drawSetScreenScalePct(s32 a1, s32 a2)
     drawScreenScalePctY = a2;
 }
 
+#ifdef NON_MATCHING
+/* 8 of 7 words differ: retest */
+s32 drawGetScreenScalePct(float *a1, float *a2)
+{
+    *a1 = drawScreenScalePctX;
+    *a2 = drawScreenScalePctY;
+}
+#else
 INCLUDE_ASM(drawGetScreenScalePct);
+#endif
+
 INCLUDE_DATA(drawScreenScale);
 INCLUDE_DATA(D_08C1A37C);
 
@@ -2880,7 +2936,7 @@ s32 drawFadeOutBlack(s32 a1)
     }
 }
 
-INCLUDE_ASM(func_0880B498);
+INCLUDE_ASM(drawFadeSetParams);
 INCLUDE_ASM(drawFadeInWhite);
 INCLUDE_ASM(drawFadeInWhiteRange);
 INCLUDE_ASM(drawFadeOutWhite);
@@ -2942,7 +2998,7 @@ void sysInvertFrameBufThunk(s32 *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
   sysInvertFrameBuf(a1);
 }
 
-INCLUDE_ASM(func_0880B714);
+INCLUDE_ASM(drawFadeSetTarget);
 
 void drawFadeInBlackFrames(s32 a1)
 {
@@ -4236,7 +4292,183 @@ INCLUDE_DATA(lit_Fm100_08c11538);
 INCLUDE_DATA(lit_F136_08c1153c);
 INCLUDE_DATA(lit_F100_08c11540);
 
+
+#ifdef NON_MATCHING
+/* 609 of 650 words differ: retest */
+void drawCmdCreateSpriteDstAlphaInit(s32 type, u32 layer, u32 color, u8 flip, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v)
+{
+    drawCmd_t *cmd;
+    u16 u0, v0, u1, v1;
+    s16 x0, y0, x1, y1;
+
+    if (layer < 0x1000 && drawCmdCount < 2048) {
+        cmd = &drawCmdPool[drawCmdCount];
+        memset(cmd, 0, sizeof(drawCmd_t));
+        drawCmdCount++;
+        if (drawCmdLayerHead[layer] == NULL)
+            drawCmdLayerHead[layer] = cmd;
+        else
+            drawCmdLayerTail[layer]->next = cmd;
+        drawCmdLayerTail[layer] = cmd;
+        cmd->vertex_count = 4;
+        cmd->blend_src = 2;
+        cmd->blend_dst = 3;
+        cmd->blend_op = 0;
+    } else {
+        cmd = &drawCmdDummy;
+    }
+    cmd->layer = layer;
+    cmd->type = type;
+    cmd->color = color;
+    if ((flip & 3) == 0) {
+        u0 = (u32)u;
+        cmd->tv[0].u = u0;
+        v0 = (u32)v;
+        cmd->tv[0].v = v0;
+        u1 = (u32)(w + u);
+        cmd->tv[1].v = v0;
+        cmd->tv[1].u = u1;
+        cmd->tv[2].u = u0;
+        v1 = (u32)(h + v);
+        cmd->tv[2].v = v1;
+        cmd->tv[3].u = u1;
+        cmd->tv[3].v = v1;
+        if (drawCmdFlag[0]) {
+            h = h * drawScreenScalePctY / 100.0f;
+            w = w * drawScreenScalePctX / 100.0f;
+            x = (240.0f - x) * drawScreenScalePctX / -100.0f + 240.0f;
+            y = (136.0f - y) * drawScreenScalePctY / -100.0f + 136.0f;
+        }
+        cmd->tv[0].z = 0;
+        x0 = x;
+        x1 = w + x;
+        y0 = y;
+        y1 = h + y;
+        cmd->tv[0].x = x0;
+        cmd->tv[0].y = y0;
+        cmd->tv[1].y = y0;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].x = x1;
+        cmd->tv[2].x = x0;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = y1;
+        cmd->tv[3].x = x1;
+        cmd->tv[3].y = y1;
+        cmd->tv[3].z = 0;
+    }
+    if ((flip & 1) && !(flip & 2)) {
+        u0 = (u32)u;
+        cmd->tv[0].u = u0;
+        v0 = (u32)v;
+        cmd->tv[0].v = v0;
+        u1 = (u32)(w + u);
+        cmd->tv[1].v = v0;
+        cmd->tv[1].u = u1;
+        cmd->tv[2].u = u0;
+        v1 = (u32)(h + v);
+        cmd->tv[2].v = v1;
+        cmd->tv[3].u = u1;
+        cmd->tv[3].v = v1;
+        if (drawCmdFlag[0]) {
+            h = h * drawScreenScalePctY / 100.0f;
+            w = w * drawScreenScalePctX / 100.0f;
+            x = (240.0f - x) * drawScreenScalePctX / -100.0f + 240.0f;
+            y = (136.0f - y) * drawScreenScalePctY / -100.0f + 136.0f;
+        }
+        cmd->tv[0].z = 0;
+        x0 = x;
+        x1 = w + x;
+        y0 = y;
+        y1 = h + y;
+        cmd->tv[0].x = x0;
+        cmd->tv[0].y = y1;
+        cmd->tv[1].y = y1;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].x = x1;
+        cmd->tv[2].x = x0;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = y0;
+        cmd->tv[3].x = x1;
+        cmd->tv[3].y = y0;
+        cmd->tv[3].z = 0;
+    }
+    if (!(flip & 1) && (flip & 2)) {
+        u0 = (u32)u;
+        cmd->tv[0].u = u0;
+        v0 = (u32)v;
+        cmd->tv[0].v = v0;
+        u1 = (u32)(w + u);
+        cmd->tv[1].v = v0;
+        cmd->tv[1].u = u1;
+        cmd->tv[2].u = u0;
+        v1 = (u32)(h + v);
+        cmd->tv[2].v = v1;
+        cmd->tv[3].u = u1;
+        cmd->tv[3].v = v1;
+        if (drawCmdFlag[0]) {
+            h = h * drawScreenScalePctY / 100.0f;
+            w = w * drawScreenScalePctX / 100.0f;
+            x = (240.0f - x) * drawScreenScalePctX / -100.0f + 240.0f;
+            y = (136.0f - y) * drawScreenScalePctY / -100.0f + 136.0f;
+        }
+        cmd->tv[0].z = 0;
+        x0 = x;
+        x1 = w + x;
+        y0 = y;
+        y1 = h + y;
+        cmd->tv[0].x = x1;
+        cmd->tv[0].y = y0;
+        cmd->tv[1].y = y0;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].x = x0;
+        cmd->tv[2].x = x1;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = y1;
+        cmd->tv[3].x = x0;
+        cmd->tv[3].y = y1;
+        cmd->tv[3].z = 0;
+    }
+    if ((flip & 1) && (flip & 2)) {
+        u0 = (u32)u;
+        cmd->tv[0].u = u0;
+        v0 = (u32)v;
+        cmd->tv[0].v = v0;
+        u1 = (u32)(w + u);
+        cmd->tv[1].v = v0;
+        cmd->tv[1].u = u1;
+        cmd->tv[2].u = u0;
+        v1 = (u32)(h + v);
+        cmd->tv[2].v = v1;
+        cmd->tv[3].u = u1;
+        cmd->tv[3].v = v1;
+        if (drawCmdFlag[0]) {
+            h = h * drawScreenScalePctY / 100.0f;
+            w = w * drawScreenScalePctX / 100.0f;
+            x = (240.0f - x) * drawScreenScalePctX / -100.0f + 240.0f;
+            y = (136.0f - y) * drawScreenScalePctY / -100.0f + 136.0f;
+        }
+        cmd->tv[0].z = 0;
+        x0 = x;
+        x1 = w + x;
+        y0 = y;
+        y1 = h + y;
+        cmd->tv[0].x = x1;
+        cmd->tv[0].y = y1;
+        cmd->tv[1].y = y1;
+        cmd->tv[1].z = 0;
+        cmd->tv[1].x = x0;
+        cmd->tv[2].x = x1;
+        cmd->tv[2].z = 0;
+        cmd->tv[2].y = y0;
+        cmd->tv[3].x = x0;
+        cmd->tv[3].y = y0;
+        cmd->tv[3].z = 0;
+    }
+}
+#else
 INCLUDE_ASM(drawCmdCreateSpriteDstAlphaInit);
+#endif
+
 INCLUDE_ASM(drawFreeAllPicturesProc);
 
 #ifdef NON_MATCHING
@@ -4507,8 +4739,6 @@ INCLUDE_DATA(saveWaitErrorTimer);
 INCLUDE_DATA(saveLoadValid);
 INCLUDE_DATA(saveLoadTimer);
 INCLUDE_DATA(saveGameDataPrev);
-INCLUDE_DATA(D_08CC0000);
-INCLUDE_DATA(D_08CC2F40);
 INCLUDE_DATA(saveLoadAlpha);
 INCLUDE_DATA(saveLoadFade);
 INCLUDE_DATA(saveAutoDeleteResult);
@@ -4518,7 +4748,6 @@ INCLUDE_DATA(saveAutoDeleteFade);
 INCLUDE_DATA(saveAutoLoadValid);
 INCLUDE_DATA(saveAutoLoadTimer);
 INCLUDE_DATA(saveAutoBuf);
-INCLUDE_DATA(D_08CC64E1);
 
 INCLUDE_ASM(sndSeekAtracStream);
 INCLUDE_ASM(sndAddAtracStreamData);

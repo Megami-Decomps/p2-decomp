@@ -145,7 +145,7 @@ void fldCmd_FREESTP_t2(s32 *a1, u8 *a2)
 void fldCmd_FREESTA_t2(void)
 {
     cmbStartFree();
-    func_08997054();
+    sndStopEventSounds();
 }
 
 INCLUDE_ASM(fldCmd_SetCharaEventScript);
@@ -240,7 +240,7 @@ INCLUDE_ASM(fldCmd_BSTFLIP);
 void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
 {
     s16 view = scrGetArgValue(*a1);
-    func_088CF21C(view, a1[1], unkWork8E65D78P);
+    fldCameraWaitView(view, a1[1], unkWork8E65D78P);
 }
 
 INCLUDE_ASM(fldCmd_CAMERA2);
@@ -348,7 +348,7 @@ void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
 
     fldObjSetAnime(obj, a1->anime, 1);
-    func_089AED3C(obj, a1->loops, 0, a2);
+    fldStartCharaAnime(obj, a1->loops, 0, a2);
 }
 
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
@@ -356,7 +356,7 @@ void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
 
     fldObjSetAnime(obj, a1->anime, 1);
-    func_089AED3C(obj, 0, a1->loops, a2);
+    fldStartCharaAnime(obj, 0, a1->loops, a2);
 }
 
 void fldCmd_ANIMEOFF(s32 *a1, u8 *a2)

@@ -87,7 +87,7 @@ void btlInitDrawOrder(s32 *buf, s32 count, s32 a3, s32 a4);
 void btlSetDrawOrder(s32 index, s32 value);
 void btlClearDrawOrder(s32 index);
 void btlClearDrawOrderNop(void);
-void btlInitEffects(btlEffectWork_t *btlWork8E921B0Rec);
+void btlInitEffects(btlEffectList_t *list);
 void btlSetEffectStep(s16 step);
 s32 btlFreeEffect(u16 *rec);
 s32 btlAddEffectFunc(s32 (*func)(btlAddSpriteEffectWork_t *));

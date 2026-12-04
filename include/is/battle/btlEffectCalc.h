@@ -44,6 +44,7 @@ void efcSetEffectId(s16 a1);
 void btlSetEffectTable(fclSummonEffectMdlTable_t *unkTable54);
 fclSummonEffectMdlTable_t *btlGetEffectTable(s32 a1);
 void btlUpdateEffectsSetB(s16 a1);
+void drawSetCmdWork(drawCmdWork_t *a1);
 void btlGetEffectTableNop(s32 a1);
 void btlGetRecBufEntryPreNop(void);
 void btlGetRecBufEntryPreNopCalc(s32 a1);

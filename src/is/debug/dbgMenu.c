@@ -430,6 +430,7 @@ static inline __attribute__((always_inline)) void dbgEventBgDrawCoord(char *text
 INCLUDE_DATA(D_08CE17A0);
 INCLUDE_DATA(D_08CE347C);
 INCLUDE_DATA(fontDrawStrCharsUnread);
+INCLUDE_DATA(D_08CE3484);
 INCLUDE_DATA(btlCmdHeaderMode);
 INCLUDE_DATA(btlCmdVoiceId);
 INCLUDE_DATA(btlCmdVoiceBank);
@@ -448,7 +449,7 @@ INCLUDE_ASM(btlCmdMenuFusionSlideUpdate);
 INCLUDE_ASM(btlCmdMenuFusionWaitOpen);
 INCLUDE_ASM(btlCmdMenuOrderWaitOpen);
 INCLUDE_ASM(btlCmdMenuFormationWaitOpen);
-INCLUDE_ASM(comCmdPADJMPProc);
+INCLUDE_ASM(comCmdDIALOGUEProc);
 INCLUDE_ASM(dbgGetMenuShowFlagProc);
 
 s32 dbgGetMenuShowFlag(void)

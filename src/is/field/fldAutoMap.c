@@ -255,8 +255,8 @@ INCLUDE_DATA(lit_F12_08c12bfc);
 INCLUDE_ASM(menuDrawAreaMapIcon);
 INCLUDE_ASM(mapGetTileAttr);
 INCLUDE_ASM(menuClearWinModes);
-INCLUDE_ASM(func_089A3944);
-INCLUDE_ASM(func_089A3980);
+INCLUDE_ASM(menuResetPlaceName);
+INCLUDE_ASM(menuSetPlaceName);
 
 INCLUDE_DATA(lit_F14_08c12c00);
 
@@ -368,37 +368,37 @@ INCLUDE_ASM(fldSetNpcPlaceModeSet);
 
 void qstTriggerMapInitSet(void)
 {
-    fldDebugPosSelectValueD = 1;
+    fldTriggerWork.posSelectValueD = 1;
 }
 
 void fldSetNpcPlaceMode(s32 a1)
 {
-    fldNpcPlaceMode = a1;
+    fldTriggerWork.npcPlaceMode = a1;
 }
 
 void qstNpcPlaceTargetInitSet(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 {
-    fldMapEntered = 1;
+    fldTriggerWork.mapEntered = 1;
 }
 
 void fldSetFreeStaListEndSet(void)
 {
-    fldDebugPosSelectFlagD = 1;
+    fldTriggerWork.posSelectFlagD = 1;
 }
 
 void fldSetFreeStaListEnd()
 {
-  fldFreeStaListEnd = 1;
+  fldTriggerWork.freeStaListEnd = 1;
 }
 
 void fldSetFreeStaListEndSetB(void)
 {
-    fldObjReload = 1;
+    fldTriggerWork.objReload = 1;
 }
 
 void fldClearObjReload(void)
 {
-    fldObjReload = 0;
+    fldTriggerWork.objReload = 0;
 }
 
 INCLUDE_ASM(mapSetCursor);
@@ -406,12 +406,12 @@ INCLUDE_ASM(mapGetCursor);
 
 void mapClearCursor(s32 a1)
 {
-  mapCursor = 0;
+  fldTriggerWork.mapCursor = 0;
 }
 
 void qstNpcPlaceTargetUpdateSet(void)
 {
-    fldDebugPosSelectFlagC = 1;
+    fldTriggerWork.posSelectFlagC = 1;
 }
 
 INCLUDE_ASM(fldResumeMapDraw);
@@ -419,7 +419,7 @@ INCLUDE_ASM(fldPauseMapDraw);
 
 s32 fldGetMapDrawPaused(void)
 {
-    return fldMapDrawPaused;
+    return fldTriggerWork.mapDrawPaused;
 }
 
 INCLUDE_ASM(fldSelectFloorInput);
@@ -430,7 +430,7 @@ INCLUDE_ASM(fldDebugMoveCursor);
 
 void fldSetEditPosMode(s32 a1)
 {
-    fldEditPosMode = a1;
+    fldTriggerWork.editPosMode = a1;
 }
 
 INCLUDE_ASM(qstGetMapCursor);
@@ -466,14 +466,14 @@ INCLUDE_ASM(fldGetMapRoom);
 
 s32 fldGetMapId(void)
 {
-    return fldMapId;
+    return fldTriggerWork.mapId;
 }
 
 INCLUDE_ASM(fldGetCameraView);
 
 s32 fldGetTriggerWork()
 {
-  return fldTriggerWork.mode;
+  return fldTriggerWork.trigger;
 }
 
 INCLUDE_ASM(fldSetFloor);
@@ -741,7 +741,6 @@ INCLUDE_DATA(menuWinFlag);
 INCLUDE_DATA(fldMapReady);
 INCLUDE_DATA(qstEditPos);
 INCLUDE_DATA(fldTriggerWork);
-INCLUDE_DATA(D_08D03D5C);
 
 #ifdef NON_MATCHING
 /* cursor comparison order and camera conversion register allocation (13 words differ) */
@@ -756,10 +755,10 @@ void fldDebugWarp(s32 findPlace)
 
     drawFadeOutBlack(16);
     drawFadeWait();
-    fldTriggerWork.mode = 1;
+    fldTriggerWork.trigger = 1;
     sysFlushStart();
     sysReopenPack();
-    loadRoom = fldTriggerWork.loadRoomCallback;
+    loadRoom = fldTriggerWork.warpFunc;
     if (loadRoom != NULL) {
         loadRoom();
     }
@@ -951,20 +950,20 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
     roomId = (u16)roomId;
     drawFadeWait();
     fldSaveTexPages();
-    fldTriggerWork.mode = 2;
-    fldTriggerWork.fldMapId = roomId;
+    fldTriggerWork.trigger = 2;
+    fldTriggerWork.mapId = roomId;
     sysFlushStart();
     sysReopenPack();
     qstInitMapImages(1);
     mapLoadRoom(roomId);
     mapInitDraw();
-    fldTriggerWork.x = 0;
-    fldTriggerWork.y = 0;
-    fldTriggerWork.z = 0;
-    fldCameraSetOffset(&fldTriggerWork.x);
+    fldTriggerWork.qstPos[0] = 0;
+    fldTriggerWork.qstPos[1] = 0;
+    fldTriggerWork.qstPos[2] = 0;
+    fldCameraSetOffset(&fldTriggerWork.qstPos[0]);
     sysWaitFrame(0);
-    if (fldTriggerWork.loadRoomCallback != NULL)
-        fldTriggerWork.loadRoomCallback();
+    if (fldTriggerWork.warpFunc != NULL)
+        fldTriggerWork.warpFunc();
     sysFlushPendingFrames();
 
     areas = mapGetAreaData();
@@ -972,28 +971,28 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
     z = entry->entryZ;
     x = entry->entryX;
     entryDir = entry->entryDir;
-    fldTriggerWork.z = z;
-    fldTriggerWork.x = x;
-    fldTriggerWork.y = 0;
+    fldTriggerWork.qstPos[2] = z;
+    fldTriggerWork.qstPos[0] = x;
+    fldTriggerWork.qstPos[1] = 0;
     switch (entryDir) {
     case 1:
-        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, 50);
+        qstOffsetEntryX(&fldTriggerWork.qstPos[0], x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.qstPos[2], 50);
         view = 4;
         break;
     case 4:
-        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.qstPos[0], x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.qstPos[2], -50);
         view = 6;
         break;
     case 0x10:
-        qstOffsetEntryX(&fldTriggerWork.x, x, 50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.qstPos[0], x, 50);
+        qstOffsetEntryAxis(&fldTriggerWork.qstPos[2], -50);
         view = 0;
         break;
     case 0x40:
-        qstOffsetEntryX(&fldTriggerWork.x, x, -50);
-        qstOffsetEntryAxis(&fldTriggerWork.z, -50);
+        qstOffsetEntryX(&fldTriggerWork.qstPos[0], x, -50);
+        qstOffsetEntryAxis(&fldTriggerWork.qstPos[2], -50);
         view = 2;
         break;
     default:
@@ -1002,13 +1001,13 @@ s32 qstTriggerPosLoadRoom(s32 findPlace, s32 roomEntry)
     }
     if (fldTriggerWork.entryX != -1) {
         if (roomId == fldTriggerWork.entryRoom) {
-            fldTriggerWork.x = fldTriggerWork.entryX;
-            fldTriggerWork.z = fldTriggerWork.entryZ;
+            fldTriggerWork.qstPos[0] = fldTriggerWork.entryX;
+            fldTriggerWork.qstPos[2] = fldTriggerWork.entryZ;
         }
     }
     fldSetCameraView((view - 1u) & 7);
-    mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
-    mapSetCursorPos(fldTriggerWork.x, fldTriggerWork.y, fldTriggerWork.z);
+    mapSetCursorPos(fldTriggerWork.qstPos[0], fldTriggerWork.qstPos[1], fldTriggerWork.qstPos[2]);
+    mapSetCursorPos(fldTriggerWork.qstPos[0], fldTriggerWork.qstPos[1], fldTriggerWork.qstPos[2]);
     if (findPlace && qstFindPlaceInRoom() >= 0)
         qstNpcPlacePickAtCursor();
     fldLocation.fldTimerRunning = 0;
@@ -1101,12 +1100,12 @@ s32 fldDebugPosSelect(void)
     }
     tile = map->cellTiles[index] & 0x3f;
     attrType = attr & 0x7800;
-    findPlace = fldTriggerWork.fldDebugPosSelectFlagC;
-    skipExit = fldTriggerWork.fldDebugPosSelectFlagD;
-    skipSound = fldTriggerWork.fldFreeStaListEnd;
-    fldTriggerWork.fldDebugPosSelectFlagC = 0;
-    fldTriggerWork.fldDebugPosSelectFlagD = 0;
-    fldTriggerWork.fldFreeStaListEnd = 0;
+    findPlace = fldTriggerWork.posSelectFlagC;
+    skipExit = fldTriggerWork.posSelectFlagD;
+    skipSound = fldTriggerWork.freeStaListEnd;
+    fldTriggerWork.posSelectFlagC = 0;
+    fldTriggerWork.posSelectFlagD = 0;
+    fldTriggerWork.freeStaListEnd = 0;
     btlUpdatePadKeyState();
 
     if (attrType == 0x4800) {
@@ -1121,14 +1120,14 @@ s32 fldDebugPosSelect(void)
         exit = &FLD_EXITS_FROM_LINK(map->rec->cmbExit)[attr & 0x3ff];
     }
 
-    if (sysPadCheckTrigger(0x2000) && fldTriggerWork.fldDebugPosSelectValueC != 0) {
+    if (sysPadCheckTrigger(0x2000) && fldTriggerWork.posSelectValueC != 0) {
         if (attr == 0x8000 || qstGetDebugWarpPosRun() != 0) {
-            mode = fldTriggerWork.mode;
+            mode = fldTriggerWork.trigger;
             if (mode == 0) {
                 goto reject;
             }
         } else {
-            mode = fldTriggerWork.mode;
+            mode = fldTriggerWork.trigger;
             if (mode == 0) {
                 s32 roomKind;
                 s32 roomTile;
@@ -1149,7 +1148,7 @@ s32 fldDebugPosSelect(void)
                 roomKind = kind == 6;
                 roomTile = tile == 0x3d;
                 if (!roomKind && !roomTile) {
-                    if (fldTriggerWork.fldDebugPosSelectValueD != 0) {
+                    if (fldTriggerWork.posSelectValueD != 0) {
                         goto reject;
                     }
                     sndPlaySe(0, 0);
@@ -1160,9 +1159,9 @@ s32 fldDebugPosSelect(void)
                     }
                     goto move;
                 }
-                if (fldTriggerWork.fldDebugPosSelectValueD == 0) {
+                if (fldTriggerWork.posSelectValueD == 0) {
                     s32 room;
-                    if (fldTriggerWork.fldNpcPlaceMode != 0) {
+                    if (fldTriggerWork.npcPlaceMode != 0) {
                         if (kind == 1 || roomKind || kind == 7 || roomTile) {
                             goto reject;
                         }
@@ -1203,18 +1202,18 @@ s32 fldDebugPosSelect(void)
         goto move;
     }
 
-    if (!skipExit && sysPadCheckTrigger(0x4000) && (u32)(fldTriggerWork.mode - 1) < 2) {
+    if (!skipExit && sysPadCheckTrigger(0x4000) && (u32)(fldTriggerWork.trigger - 1) < 2) {
         sndPlaySe(0, 1);
         qstTriggerPosExit();
         goto move;
     }
-    if (sysPadCheckTrigger(0x4000) && fldTriggerWork.mode == 0) {
+    if (sysPadCheckTrigger(0x4000) && fldTriggerWork.trigger == 0) {
         sndPlaySe(0, 1);
         fldMapReady = 0;
         return 0;
     }
-    if (sysPadCheckTrigger(0x8000) && fldTriggerWork.fldMapEntered == 0) {
-        switch (fldTriggerWork.mode) {
+    if (sysPadCheckTrigger(0x8000) && fldTriggerWork.mapEntered == 0) {
+        switch (fldTriggerWork.trigger) {
         case 0:
             if (attr == 0x8000 || kind == 1 || kind == 7 || exit != NULL) {
                 goto reject;
@@ -1232,7 +1231,7 @@ s32 fldDebugPosSelect(void)
             sndPlaySe(0, 0x100);
             drawFadeOutBlack(16);
             drawFadeWait();
-            fldTriggerWork.mode = 0;
+            fldTriggerWork.trigger = 0;
             fldSaveFloorState();
             state = sysGetModeFieldIndex();
             menuWinModes.cursorX = state->x;
@@ -1247,7 +1246,7 @@ s32 fldDebugPosSelect(void)
             drawFadeWait();
             mapFreeAll();
             fldRestoreTexPages();
-            fldTriggerWork.mode = 0;
+            fldTriggerWork.trigger = 0;
             drawFadeInBlack(16);
             drawFadeWait();
             break;
@@ -1258,7 +1257,7 @@ s32 fldDebugPosSelect(void)
 reject:
     sndPlaySe(0, 4);
 move:
-    mode = fldTriggerWork.mode;
+    mode = fldTriggerWork.trigger;
     if (mode == 0) {
         s32 oldX;
         s32 oldY;
@@ -1327,17 +1326,17 @@ move:
             sndPlaySe(0, 2);
         }
     } else if (mode == 2) {
-        s16 oldX = fldTriggerWork.x;
-        s16 oldZ = fldTriggerWork.z;
+        s16 oldX = fldTriggerWork.qstPos[0];
+        s16 oldZ = fldTriggerWork.qstPos[2];
         fldDebugMoveCursor();
-        if (oldX != fldTriggerWork.x || oldZ != fldTriggerWork.z) {
+        if (oldX != fldTriggerWork.qstPos[0] || oldZ != fldTriggerWork.qstPos[2]) {
             sndPlaySe(0, 2);
         }
     }
     return 1;
 
 savePosition:
-    if (fldTriggerWork.mode == 1) {
+    if (fldTriggerWork.trigger == 1) {
         menuWinModes.cursorY = fldLocation.y;
         menuWinModes.cursorX = fldLocation.x;
     }
@@ -1349,7 +1348,7 @@ savePosition:
     qstEditPos[0] = 0;
     if (fldMapReady == 2) {
         qstEditPos[0] = 1;
-        qstEditPos[6] = fldTriggerWork.fldMapId;
+        qstEditPos[6] = fldTriggerWork.mapId;
         qstEditPos[7] = fldTriggerWork.positionWords[0];
         qstEditPos[8] = fldTriggerWork.positionWords[1];
         qstEditPos[9] = 0;
@@ -1688,28 +1687,6 @@ INCLUDE_ASM(menuDrawAreaMap);
 #endif
 
 INCLUDE_DATA(lit_JtblFuncIs089aa58c_08c00d64);
-INCLUDE_DATA(cmbClearCharasEndB);
-INCLUDE_DATA(fldDebugPosSelectValueC);
-INCLUDE_DATA(fldDebugPosSelectValueD);
-INCLUDE_DATA(fldNpcPlaceMode);
-INCLUDE_DATA(fldMapDrawPaused);
-INCLUDE_DATA(fldEditPosMode);
-INCLUDE_DATA(fldMapEntered);
-INCLUDE_DATA(fldDebugPosSelectFlagC);
-INCLUDE_DATA(fldDebugPosSelectFlagD);
-INCLUDE_DATA(fldObjReload);
-INCLUDE_DATA(fldFreeStaListEnd);
-INCLUDE_DATA(mapCursor);
-INCLUDE_DATA(D_08D03D94);
-INCLUDE_DATA(map0);
-INCLUDE_DATA(skipPlace);
-INCLUDE_DATA(skipMob);
-INCLUDE_DATA(D_08D03DA8);
-INCLUDE_DATA(fldLeaveMapFunc);
-INCLUDE_DATA(D_08D03DB4);
-INCLUDE_DATA(fldMapId);
-INCLUDE_DATA(qstPosCount);
-INCLUDE_DATA(D_08D03DC0);
 INCLUDE_DATA(fldDebugWarpZ);
 INCLUDE_DATA(fldDebugWarpY);
 INCLUDE_DATA(fldDebugWarpX);
@@ -1730,7 +1707,7 @@ INCLUDE_DATA(lit_F128_08c12c50);
 void fldDrawAutoMap(void)
 {
     fldTriggerWork_t *work = &fldTriggerWork;
-    s32 mode = work->mode;
+    s32 mode = work->trigger;
     struct {
         s32 layer;
         SVECTOR point;
@@ -1738,7 +1715,7 @@ void fldDrawAutoMap(void)
         GuVertexCV16 quad[4];
     } draw;
 
-    if (work->fldMapDrawPaused)
+    if (work->mapDrawPaused)
         return;
 
     if (mode == 0) {
@@ -1752,7 +1729,7 @@ void fldDrawAutoMap(void)
         menuDrawAreaFloor();
         menuDrawAreaMap(7, 28, 0);
         menuDrawAutoMapCells(7, 28);
-        if (work->fldDebugPosSelectValueC) {
+        if (work->posSelectValueC) {
             s16 x, y;
             s32 i;
             s32 pixel;
@@ -1811,7 +1788,7 @@ void fldDrawAutoMap(void)
         }
 
         select = work->mapCursor;
-        cursorState = work->fldEditPosMode;
+        cursorState = work->editPosMode;
         if (select == 1) {
             s32 x = menuWinModes.cursorX;
             s32 y = menuWinModes.cursorY;
@@ -1899,8 +1876,8 @@ void fldDrawAutoMap(void)
             color = 0xFF0000;
         } else
             color = -1;
-        color = menuGetBlinkColorCalc(&cmbClearCharasEndB, color, 100);
-        menuUpdateCursorBlink(&cmbClearCharasEndB);
+        color = menuGetBlinkColorCalc(&fldTriggerWork.charasEndB, color, 100);
+        menuUpdateCursorBlink(&fldTriggerWork.charasEndB);
         fldDrawAutoMapCursorQuad(draw.quad, color, 246, 155);
         drawCmdCreatePolyG4(0x8C, draw.quad);
         if (cursorState != 0)
@@ -1999,14 +1976,14 @@ void fldDrawAutoMap(void)
             fldDrawFloorLabel(0x20, fldLocation.x, fldLocation.y, 4, 248);
     } else if (mode == 2) {
         if (!menuMesBandCheckActive())
-            fldDrawFloorLabel(0x20, (s16)(work->x / 100), -(s16)(work->z / 100), 4, 248);
+            fldDrawFloorLabel(0x20, (s16)(work->qstPos[0] / 100), -(s16)(work->qstPos[2] / 100), 4, 248);
     }
 
 drawOverlay:
-    if (work->draw != NULL)
-        work->draw();
-    if (work->fldObjReload) {
-        if (work->mode == 2)
+    if (work->drawFunc != NULL)
+        work->drawFunc();
+    if (work->objReload) {
+        if (work->trigger == 2)
             mapSetCursorState(2);
         else
             fldCursorDrawMode = 2;
@@ -2019,7 +1996,6 @@ INCLUDE_ASM(fldDrawAutoMap);
 INCLUDE_DATA(menuAreaInfoTitleLayout);
 INCLUDE_DATA(menuDrawAreaMapValueC);
 INCLUDE_DATA(menuDrawAreaMapValueD);
-INCLUDE_DATA(menuDrawAreaMapBuf);
 INCLUDE_DATA(fldMapBitMasks);
 INCLUDE_DATA(fldGetMapTileKindValue);
 INCLUDE_DATA(fldGetMapTileKindBuf);

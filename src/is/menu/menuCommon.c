@@ -797,7 +797,7 @@ s32 menuMesBandCheckActive(void)
 /* 23 of 26 words differ: retail keeps lui s0 hi, addiu lo reused for both fn address uses; ours reloads; array-index form for menuMesBandWork 1..4 */
 void menuMesBandOpen(void)
 {
-    if (!sysCallbackCheck(menuMesBandUpdate)) {
+    if (!sysCallbackCheck((s32)menuMesBandUpdate)) {
         menuMesBandWork[0] = 1;
         menuMesBandWork[2] = 272;
         menuMesBandWork[3] = 0;
@@ -824,7 +824,7 @@ s32 menuMesBandCloseGetB(void)
 /* 5 of 33 words differ: retest */
 s32 *menuMesBandClose(s32 a1)
 {
-    if (sysCallbackCheck(menuMesBandUpdate) && !a1) {
+    if (sysCallbackCheck((s32)menuMesBandUpdate) && !a1) {
         menuMesBandWork[0] = 3;
     } else {
         sysCallbackRemove((void (*)())menuMesBandUpdate);
@@ -860,9 +860,9 @@ void menuMoneyWinGetTextDoneNop(void)
 {
 }
 
-void menuMoneyWinCheckActive(void)
+s32 menuMoneyWinCheckActive(void)
 {
-    sysCallbackCheck(menuMoneyWinDraw);
+    return sysCallbackCheck(menuMoneyWinDraw);
 }
 
 void menuMoneyWinSetText(char *text)
@@ -1248,7 +1248,7 @@ void menuDialogSetNoDim(void)
     menuDialogNoDim = 1;
 }
 
-void func_0886E65C(void)
+void cmpSetDialogDimFull(void)
 {
     menuDialogDimFull = 1;
 }
@@ -3536,7 +3536,7 @@ INCLUDE_ASM(evtSelectDrawList);
 
 #ifdef NON_MATCHING
 /* 186 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
-s32 menuMesBandUpdate(void)
+void menuMesBandUpdate(void)
 {
     GuVertexCV16 v[4];
     s32 alpha;
@@ -3569,7 +3569,7 @@ s32 menuMesBandUpdate(void)
             menuMesBandWork[0] = 0;
             sysCallbackRemove((void (*)())menuMesBandUpdate);
             evtClearMesBandActive();
-            return 0;
+            return;
         }
     }
     if (menuMesBandWork[3]) {
@@ -3611,7 +3611,7 @@ s32 menuMesBandUpdate(void)
     if (menuMesBandWork[4]) {
         menuDrawWaitIcon(0x1B, 428, 260, 0xFF06074F, 0xFF1010D8);
     }
-    return evtSelectDrawList(27);
+    evtSelectDrawList(27);
 }
 #else
 INCLUDE_ASM(menuMesBandUpdate);

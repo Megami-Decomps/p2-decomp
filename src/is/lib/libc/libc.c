@@ -127,7 +127,7 @@ INCLUDE_ASM(__sfvwrite);
 INCLUDE_ASM(iswspace);
 INCLUDE_ASM(_setlocale_r);
 INCLUDE_ASM(__locale_charset);
-INCLUDE_ASM(func_08B781F0);
+INCLUDE_ASM(__localeconv_l);
 INCLUDE_ASM(setlocale);
 INCLUDE_ASM(localeconv);
 INCLUDE_ASM(_lseek_r);

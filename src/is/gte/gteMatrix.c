@@ -361,28 +361,11 @@ void SetRotMatrix(MATRIX *m)
 }
 
 #ifdef NON_MATCHING
-/* 20 of 19 words differ: gap closed; 20/19: retail loads+stores word 7 first, v0=base (no move); tried Hex-Rays locals, MATRIX struct copy probe, local dst ptr; likely needs a typed 0x20 struct proto */
-s32 *SetLightMatrix(s32 *a1)
+/* 20 of 19 words differ: retest */
+MATRIX *SetLightMatrix(MATRIX *m)
 {
-    s32 *dst = gteLightMatrix;
-    s32 m7 = a1[7];
-    s32 m0 = a1[0];
-    s32 m1 = a1[1];
-    s32 m2 = a1[2];
-    s32 m3 = a1[3];
-    s32 m4 = a1[4];
-    s32 m5 = a1[5];
-    s32 m6 = a1[6];
-
-    dst[7] = m7;
-    dst[0] = m0;
-    dst[1] = m1;
-    dst[2] = m2;
-    dst[3] = m3;
-    dst[4] = m4;
-    dst[5] = m5;
-    dst[6] = m6;
-    return dst;
+    gteLightMatrix = *m;
+    return &gteLightMatrix;
 }
 #else
 INCLUDE_ASM(SetLightMatrix);
@@ -453,27 +436,11 @@ void ReadRotMatrix(MATRIX *m)
 INCLUDE_ASM(gteReadTrans);
 
 #ifdef NON_MATCHING
-/* 15 of 19 words differ: gap closed; 15/19 locals draft (w7 loaded 2nd in retail, a1); MATRIX struct-copy cast probe 12/19; shape likely a typed block copy, same as SetLightMatrix */
-s32 *ReadColorMatrix(s32 *a1)
+/* 12 of 19 words differ: retest */
+MATRIX *ReadColorMatrix(MATRIX *m)
 {
-    s32 m0 = gteColorMatrix[0];
-    s32 m7 = gteColorMatrix[7];
-    s32 m1 = gteColorMatrix[1];
-    s32 m2 = gteColorMatrix[2];
-    s32 m3 = gteColorMatrix[3];
-    s32 m4 = gteColorMatrix[4];
-    s32 m5 = gteColorMatrix[5];
-    s32 m6 = gteColorMatrix[6];
-
-    a1[7] = m7;
-    a1[0] = m0;
-    a1[1] = m1;
-    a1[2] = m2;
-    a1[3] = m3;
-    a1[4] = m4;
-    a1[5] = m5;
-    a1[6] = m6;
-    return gteColorMatrix;
+    *m = gteColorMatrix;
+    return &gteColorMatrix;
 }
 #else
 INCLUDE_ASM(ReadColorMatrix);
@@ -589,11 +556,10 @@ s32 SquareRoot0(s32 a)
 }
 
 INCLUDE_DATA(rcossin_tbl);
-INCLUDE_DATA(rcossin_tblUnused);
 
 u16 rcosRaw(s32 angle)
 {
-    return rcossin_tbl[2 * (angle & 0xFFF) + 1];
+    return rcossin_tbl[angle & 0xFFF][1];
 }
 
 INCLUDE_ASM(rsinRaw);
@@ -1159,7 +1125,7 @@ INCLUDE_ASM(gte_stsxy3c);
 s32 rsin(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (angle & 0xFFF)];
+  v1 = rcossin_tbl[angle & 0xFFF][0];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;
@@ -1168,7 +1134,7 @@ s32 rsin(s32 angle)
 s32 rcos(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (angle & 0xFFF) + 1];
+  v1 = rcossin_tbl[angle & 0xFFF][1];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;

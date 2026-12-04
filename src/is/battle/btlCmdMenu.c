@@ -873,7 +873,7 @@ INCLUDE_ASM(mmpAnalyzeSetupUnitDemon);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoWaitOpen);
 INCLUDE_ASM(btlCmdMenuAnalyzeInfoDraw);
 
-void comCmdPADJMPSet(void)
+void comCmdDIALOGUESet(void)
 {
     btlWork_t *v0;
 
@@ -1122,7 +1122,7 @@ void btlCmdMenuFormationDraw(menuWin_t *win)
             count = win->state;
         }
     }
-    func_088F66B4(win);
+    btlOrderMenuDrawFormation(win);
 }
 
 INCLUDE_ASM(btlDebugPrintOrder);
@@ -1162,13 +1162,13 @@ void btlPartySelWinOpen(void)
     menuWinOpen(0, btlPartySelWinInit, btlPartySelWinUpdate, btlPartySelWinDraw);
 }
 
-INCLUDE_ASM(func_08829F54);
+INCLUDE_ASM(btlPartySelWinOpenHelp);
 INCLUDE_ASM(btlCopyLabelStr);
 INCLUDE_ASM(btlPartyPanelShow);
 INCLUDE_ASM(btlPartyPanelHide);
 INCLUDE_ASM(btlWaitIconStop);
 INCLUDE_ASM(btlFreeAllPictures);
-INCLUDE_ASM(func_0882A11C);
+INCLUDE_ASM(comSetCmdIndex);
 INCLUDE_ASM(btlWaitIconStart);
 INCLUDE_ASM(btlPartyPanelDraw);
 
@@ -1191,7 +1191,7 @@ void btlWinUpdateNop(menuWin_t *win)
 }
 
 INCLUDE_ASM(btlWaitIconDraw);
-INCLUDE_ASM(func_0882A570);
+INCLUDE_ASM(btlSetPicUsed);
 INCLUDE_ASM(btlFreeRecPicture);
 
 void btlPerMoveTask(void)
@@ -1211,7 +1211,7 @@ void btlPerMoveStop(void)
 }
 
 INCLUDE_ASM(btlInitCmdMarks);
-INCLUDE_ASM(func_0882A808);
+INCLUDE_ASM(btlResetMemberStates);
 INCLUDE_ASM(btlUpdateCmdMarkAnim);
 INCLUDE_ASM(btlDrawSpriteEntry);
 INCLUDE_ASM(btlFlagRecsKind34);
@@ -1262,10 +1262,10 @@ void btlRemoveWaitIcon(void)
 
 INCLUDE_ASM(btlSetCmdVoice);
 INCLUDE_ASM(btlClearTargetInfoRects);
-INCLUDE_ASM(comCmdREACTRECProc);
+INCLUDE_ASM(comCmdSTTSCHGProc);
 INCLUDE_ASM(btlClearTargetInfoRect);
 
-void func_0882B248(void)
+void btlSetCmdMenuOpenFlag(void)
 {
     btlWork->cmdMenuOpenFlag = 1;
 }

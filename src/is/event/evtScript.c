@@ -108,7 +108,7 @@ INCLUDE_ASM(evtQuakeSetLevel);
 /* 83 of 96 words differ: header gaps: evtQuakeData_t MATRIX at 0x4 (x/y/z are mat.t[]), timers s8; move loaded before the level test */
 void evtQuakeUpdate(void)
 {
-    evtQuakeMove_t *work = evtQuakeWork;
+    evtQuakeWork_t *work = evtQuakeWork;
     evtQuakeMove_t *move = evtQuakeMove;
     evtQuakeData_t *data;
     s32 level;
@@ -493,7 +493,15 @@ INCLUDE_DATA(evtAtexEmptyTable);
 INCLUDE_DATA(lit_F15_08c12890);
 
 INCLUDE_ASM(evtWorkInit);
-INCLUDE_ASM(sysModeEvent);
+void sysModeEvent(void)
+{
+    evtWorkInit();
+    while (evtMain()) {
+    }
+    fldLocation.cmpSystemWin = 0;
+    evtWorkFree();
+}
+
 INCLUDE_DATA(dbgEventSelectMax);
 INCLUDE_DATA(evtSelectPanelShown);
 INCLUDE_DATA(evtWorkBuf);
@@ -718,7 +726,23 @@ INCLUDE_ASM(eflwRestoreEventId);
 INCLUDE_DATA(evtPicWork);
 
 INCLUDE_ASM(evtPicInit);
-INCLUDE_ASM(evtPicRequestLoad);
+
+void *evtPicRequestLoad(s16 id, u8 *status)
+{
+    evtPicWork_t *work = evtPicWork;
+
+    work->loadTail->next = evtPoolAlloc(1, &work->loadPool, 20);
+    work->loadTail = work->loadTail->next;
+    work->loadTail->next = NULL;
+    work->loadTail->value = -1;
+    work->loadTail->valueB = -1;
+    work->loadTail->state = 0;
+    work->loadTail->id = id;
+    work->loadTail->status = status;
+    work->loadTail->index = drawFindFreePictureSlot();
+    *status = 2;
+    return work->loadTail;
+}
 
 void evtPicUpdateLoad(void)
 {
@@ -743,7 +767,7 @@ void evtPicUpdateLoad(void)
 
 #ifdef NON_MATCHING
 /* RGB fade register allocation and slide narrowing/scheduling (105 words differ; 132 vs 130 words) */
-void func_088D541C(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status)
+void fldCmdTableProcId32Core(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status)
 {
     u8 red = pic->colorR;
     u8 green = pic->colorG;
@@ -805,13 +829,13 @@ slide:
     evtPicStartSlide(pic, (s32)pic->x - 64, pic->y);
 }
 #else
-INCLUDE_ASM(func_088D541C);
+INCLUDE_ASM(fldCmdTableProcId32Core);
 #endif
 
 INCLUDE_DATA(evtPicCreateTable);
 
 INCLUDE_ASM(evtPicCreate);
-INCLUDE_ASM(func_088D5804);
+INCLUDE_ASM(fldMovePicToPos);
 INCLUDE_ASM(evtPicDraw);
 INCLUDE_ASM(evtGetQuestRankName);
 INCLUDE_ASM(evtGetQuestRank);
@@ -1364,7 +1388,6 @@ INCLUDE_DATA(evtMesClutX);
 INCLUDE_DATA(evtMesBufIndex);
 INCLUDE_DATA(evtMesTextList);
 INCLUDE_DATA(evtMesPool);
-INCLUDE_DATA(D_08CEDE60);
 
 INCLUDE_ASM(evtMesTextCreate);
 INCLUDE_ASM(evtMesTextCreateEvent);
@@ -1915,7 +1938,28 @@ INCLUDE_ASM(evtMesWinUpdate);
 INCLUDE_DATA(evtSelectInitWorkFlagB);
 INCLUDE_DATA(evtSelectWork);
 
+
+#ifdef NON_MATCHING
+/* 7 of 35 words differ: nonmatch 7: current header gap closed (nodes/items/itemsEnd exist); proto fix a2 s32 * (proto_fixes). Remaining: addu operand order (a2+a3*4) and gcc stores items (+0x18) early instead of last; local end var untested */
+void evtSelectInitWork(evtSelectPool_t *a1, s32 *a2, s32 a3)
+{
+    s32 *end = a2 + a3;
+
+    evtSelectWork = a1;
+    a1->freeList = evtPoolInit(a1->nodes, 0x40, 16);
+    a1->initDone = 1;
+    a1->pressed = 0;
+    a1->itemsEnd = end;
+    evtSelectResult = -1;
+    evtSelectInitWorkFlagB = 0;
+    a1->head = NULL;
+    a1->tail = (evtSelectNode_t *)a1;
+    a1->items = a2;
+}
+#else
 INCLUDE_ASM(evtSelectInitWork);
+#endif
+
 INCLUDE_ASM(evtSelectInitWorkInit);
 
 void evtSelectUpdateSet(void)
@@ -2656,7 +2700,7 @@ void fldCmdTableUpdateId93(s32 *a1, u8 *a2)
 
 void fldCmd_SetFlag(s32 *a1, u8 *a2)
 {
-    sysGameWork.flags[*a1 / 32] |= 1 << *a1;
+    sysGameWork.flags[*a1 / 32] |= 1 << (*a1 & 31);
     *a2 = 3;
 }
 
@@ -2669,7 +2713,7 @@ void fldCmd_GETBIT(s32 *a1, u8 *a2)
     s32 bit;
 
     bit = a1[1];
-    if (sysGameWork.flags[bit / 32] & (1 << bit)) {
+    if (sysGameWork.flags[bit / 32] & (1 << (bit & 31))) {
         scrWork->bank.vars[*a1] = 1;
     } else {
         scrWork->bank.vars[*a1] = 0;

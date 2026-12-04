@@ -641,7 +641,7 @@ u16 *btlGetBossMes(s16 id) {
     return (u16 *)((char *)btlBossMesTable + btlBossMesTable[id - 159]);
 }
 
-INCLUDE_ASM(func_0890289C);
+INCLUDE_ASM(datFindBossMesName);
 INCLUDE_ASM(btlPlayCharVoice);
 
 void btlPlayCharVoiceNop(void)
@@ -774,7 +774,7 @@ INCLUDE_ASM(btlDrawResetEnv);
 
 void btlSprSetCopyHook(void)
 {
-    fldCharaSprPool->nop = btlSprCopyPrims;
+    fldCharaSprPool->drawFuncs[0] = btlSprCopyPrims;
 }
 
 void btlSprSetCopyHookSet(s8 index)
@@ -1456,8 +1456,8 @@ init_battle:
                         fldLocation.field_23e4 = 2;
                     }
                 }
-                fldLocation.field_10b0 = btlExitLoadMap;
-                fldLocation.field_10ac = 0x31a;
+                fldLocation.sysModeTransFunc = btlExitLoadMap;
+                fldLocation.sysModeTransId = 0x31a;
                 fldLocation.sysModeRequest = 0;
                 break;
             case 1:
@@ -1465,16 +1465,16 @@ init_battle:
                     sysReturnToField();
                     fldLocation.field_23e4 = 1;
                 }
-                fldLocation.field_10b0 = btlExitLoadMap;
+                fldLocation.sysModeTransFunc = btlExitLoadMap;
                 fldLocation.sysModeRequest = 1;
-                fldLocation.field_10ac = 0x31a;
+                fldLocation.sysModeTransId = 0x31a;
                 break;
             case 2:
-                fldLocation.field_10ac = -1;
+                fldLocation.sysModeTransId = -1;
                 fldLocation.sysModePrev = -1;
                 break;
             case 4:
-                fldLocation.field_10ac = -1;
+                fldLocation.sysModeTransId = -1;
                 fldLocation.sysModeRequest = 4;
                 break;
             }
@@ -1502,7 +1502,7 @@ init_battle:
                 btlDebugPrint(108, 9);
                 btlUpdateFrame();
             }
-            fldLocation.field_10ac = -1;
+            fldLocation.sysModeTransId = -1;
             fldLocation.sysModePrev = -1;
             /* fall through */
         case 12:
@@ -1510,13 +1510,13 @@ init_battle:
             sysFlushStart();
             goto init_battle;
         case 13:
-            fldLocation.field_10ac = -1;
+            fldLocation.sysModeTransId = -1;
             fldLocation.sysModeRequest = -2;
             btlModeRunning = 0;
             break;
         case 14:
-            fldLocation.field_10b0 = btlExitLoadMap;
-            fldLocation.field_10ac = 0x31a;
+            fldLocation.sysModeTransFunc = btlExitLoadMap;
+            fldLocation.sysModeTransId = 0x31a;
             fldLocation.sysModeRequest = 0;
             btlModeRunning = 0;
             break;

@@ -49,7 +49,7 @@ typedef struct {
 
 extern const bjBetPanelColors_t bjBetPanelTable;
 extern bjStateFn bjStateTable[14];
-extern s32 (*bjUpdateTable[2])();
+extern s32 (*bjUpdateTable[2])(void);
 extern const bjSplitStepFn bjSplitStepTable[2];
 extern sysIntPair_t casSlotDrawPayoutTableBufB[8];
 extern const s32 casSlotTable[7];

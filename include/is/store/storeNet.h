@@ -5,6 +5,7 @@
 #include "common.h"
 
 void dbgTransTestUpdate(void);
+s32 adhocSetTransferState(s32);
 s32 adhocGetTransferState(void);
 s32 adhocGetSendSize(void);
 void adhocUpdateTransferInputProc(void);
@@ -26,6 +27,7 @@ void netTerm(void);
 s32 adhocDisconnect(void);
 s32 net_init(void);
 s32 adhocUpdateTransferInput(void);
+s64 ttlQuestNetSetRecvBuf(void *);
 s32 adhocDisconnectRet1(s32 a1);
 void adhocDisconnectNop(void);
 s32 adhocParentReadData(s32, void **, size_t *);
@@ -41,12 +43,12 @@ s32 adhocGetParentList(void);
 s32 adhocThreadTransferChild(SceSize args, s32 *argp);
 void adhocTransferInitChild(void);
 s32 adhocStartNetconf(void);
-s32 netUpdateNetconf(void);
+s32 netUpdateNetconf(s32 *state, s32 *result);
 s32 adhocStartMsgDialog(s32 a1);
 extern const char lit_SStartErrorDiarogXN_08c16fa8[];
-s32 netUpdateMsgDialog(void);
+s32 netUpdateMsgDialog(s32 *state, s32 *result);
 s32 netInitOskParams(void);
-s32 netUpdateOsk(void);
+s32 netUpdateOsk(s32 *state, s32 *result);
 s32 adhocGetOskText(u8 *, s32);
 void storeThreadDelete(void);
 void storeSendMsg(s32 a1);
@@ -148,6 +150,7 @@ extern struct productStruct adhocProduct;
 extern s32 netAdhocctlHandlerId;
 extern SceUID storeMsgPipe;
 extern SceUID storeThreadId;
+extern storeStep_t storeStepTable[16];
 extern s32 storeApctlHandlerId;
 extern s32 adhocTransferError;
 extern s32 adhocTransferChildId;
@@ -164,8 +167,6 @@ extern storePsnWork_t storePsnWork;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 adhocMsgWlanSwitchOff[96];
 extern u8 adhocMsgConnectFailed[80];
-extern u8 storeStepTable[4];
-extern u8 storeStartFuncTable[196];
 extern s32 storeCheckNetconfDoneValue;
 extern s32 storeNpSigninState;
 extern u8 D_08CB807C[8];

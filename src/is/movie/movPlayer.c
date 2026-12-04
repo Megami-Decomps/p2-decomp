@@ -535,6 +535,7 @@ INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
 
 INCLUDE_DATA(movPlaying);
+INCLUDE_DATA(D_08C1A479);
 INCLUDE_DATA(movRingbufferBlockPackets);
 INCLUDE_DATA(movRingbufferBlockCount);
 INCLUDE_DATA(movPlayTimer);
@@ -3666,6 +3667,5 @@ INCLUDE_DATA(D_08CD34A4);
 INCLUDE_DATA(D_08CDC800);
 INCLUDE_DATA(saveSysData);
 INCLUDE_DATA(saveGameData);
-INCLUDE_DATA(D_08CE0000);
 
 INCLUDE_ASM(saveInstallUpdate);

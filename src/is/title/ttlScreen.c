@@ -478,7 +478,6 @@ INCLUDE_ASM(ttlDrawParticles);
 #endif
 
 INCLUDE_DATA(ttlDrawBuf);
-INCLUDE_DATA(D_08C24E04);
 INCLUDE_DATA(ttlDrawBufB);
 INCLUDE_DATA(ttlHelpTextTable);
 
@@ -725,7 +724,6 @@ INCLUDE_DATA(lit_F16_08c11a40);
 
 INCLUDE_ASM(ttlUpdateInstallParticles);
 
-INCLUDE_DATA(D_08C24E64);
 INCLUDE_DATA(ttlHelpText_CreateReceiveQuests);
 INCLUDE_DATA(ttlHelpText_SelectBattleDifficulty);
 INCLUDE_DATA(ttlHelpText_SaveInstallData);
@@ -1298,7 +1296,7 @@ subMenu:
     /* Slide in the new-game choices while the frame callbacks keep drawing. */
     ttlWork->menuReady = 0;
     for (i = 0, y = 202; i != 3; i++, y += 15) {
-        menuMoveStart(&ttlWork->movesB[i], 482, y, 470 - D_08C24E64[i * 4], y, 1, i * 2, 8);
+        menuMoveStart(&ttlWork->movesB[i], 482, y, 470 - ttlDrawBufB[i][2], y, 1, i * 2, 8);
     }
     ttlSubCursor = 1;
     ttlCursor = 6;
@@ -1407,7 +1405,7 @@ subMenu:
             sndPlaySe(0, 1);
             ttlCursor = 0;
             for (i = 0, y = 157; i != 6; i++, y += 15) {
-                menuMoveStart(&ttlWork->itemMoves[i], 482, y, 470 - D_08C24E04[i * 4], y, 1, i * 2, 8);
+                menuMoveStart(&ttlWork->itemMoves[i], 482, y, 470 - ttlDrawBuf[i][2], y, 1, i * 2, 8);
             }
             y = 169 + ttlCursor * 15;
             menuMoveStart(&ttlWork->moveC, 480, y, 350, y, 1, 0, 15);
@@ -1460,9 +1458,9 @@ subMenu:
     fldLocation.field_115e = 120;
     sysPlayTime = 0;
     fldLocation.sysModeRequest = 1;
-    fldLocation.field_10b0 = mmpRunBranchEvent;
+    fldLocation.sysModeTransFunc = mmpRunBranchEvent;
     fldLocation.eflwBranchIndex = 8;
-    fldLocation.field_10ac = 723;
+    fldLocation.sysModeTransId = 723;
     fldLocation.eflwEventId = -1;
     fldLocation.field_115c = 160;
     sysSetPadFlag(0);
@@ -2128,13 +2126,13 @@ void ttlQuestNetInit(s32 receive)
         state = work->questNetState;
         previous = work->questNetSearchState;
         if (previous == state) {
-            ttlQuestNetStateTable[work->questNetSearchState].update();
+            ttlQuestNetStateTable[2 * work->questNetSearchState + 1]();
             sysWaitFrame(0);
         } else {
-            ttlQuestNetStateTable[state].init();
+            ttlQuestNetStateTable[2 * state]();
             work = btlMoveWork;
             work->questNetSearchState = work->questNetState;
-            ttlQuestNetStateTable[work->questNetSearchState].update();
+            ttlQuestNetStateTable[2 * work->questNetSearchState + 1]();
             sysWaitFrame(0);
         }
     } while (__builtin_expect(previous != 16, 1));

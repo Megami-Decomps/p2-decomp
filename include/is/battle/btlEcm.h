@@ -51,6 +51,7 @@ s32 btlEcmCheckLoadDone(void *args);
 s32 btlEcmCmdMload(s16 id, s32 ctx);
 void btlEcmPlayDemonSe(s32 enable, s16 demonId);
 s32 btlEcmCheckSeLoaded(void);
+s32 btlEcmWaitSeLoaded(s32, s32);
 void btlEcmStopDemonSe(void);
 s32 btlEcmCmdEvent(s16 eventId);
 s32 btlEcmCheckCameraMove(void *args);

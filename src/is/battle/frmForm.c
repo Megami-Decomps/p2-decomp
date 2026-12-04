@@ -489,9 +489,9 @@ void frmDrawUnits(void)
         scratch->side = frmUnitSlotPos[scratch->direction][1];
         gte_stsxy(primary->screenXY);
         gte_stsz(&scratch->depth);
-        work->drawDepth = scratch->depth;
+        work->depth = scratch->depth;
         primary = work->primary;
-        primary->count += work->drawDepth / 4 + 256;
+        primary->count += work->depth / 4 + 256;
         if (work->unitsFlags & 0x200) {
             scale = 0x400000 / (s32)scratch->depth;
         }
@@ -530,7 +530,7 @@ void frmDrawUnits(void)
                     frmDrawUnitsWorkB_t *overlay = work->overlays[j];
                     frmDrawUnitsWorkB_t *main = work->primary;
                     overlay->flags |= 2;
-                    overlay->count = work->drawDepth / 4 + 259;
+                    overlay->count = work->depth / 4 + 259;
                     overlay->valueK = scratch->offsetY + main->valueK;
                     overlay->valueJ = main->valueJ;
                     overlay->buf = scratch->offsetX + main->buf;
@@ -562,9 +562,9 @@ void frmDrawUnits(void)
                 primary->count = 4;
                 secondary->count = 6;
             }
-            primary->count += work->drawDepth / 4 + 256;
+            primary->count += work->depth / 4 + 256;
             secondary->valueL = primary->valueL;
-            secondary->count += work->drawDepth / 4 + 256;
+            secondary->count += work->depth / 4 + 256;
             if (scratch->flip != 0) {
                 work->secondary->flags |= 8;
             } else {
@@ -636,7 +636,7 @@ void frmDrawUnits(void)
     for (i = 0; i < orderCount; i++) {
         u16 *index;
         unit = order[i];
-        btlSetDrawOrder(i, unit->drawDepth);
+        btlSetDrawOrder(i, unit->depth);
         if ((unit->unitsFlags & 0x1e) == 0x10) {
             unit->primary->count -= 8;
         } else {

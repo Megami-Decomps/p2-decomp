@@ -14,7 +14,7 @@ void comSetFaceFadePreNop(s32 a1)
 {
 }
 
-INCLUDE_ASM(func_0897EF4C);
+INCLUDE_ASM(comSelWinHideText);
 INCLUDE_ASM(comCheckSelWinTextShown);
 INCLUDE_ASM(comStartScriptTaskProc);
 INCLUDE_ASM(comCheckSelWinTextShownGet);

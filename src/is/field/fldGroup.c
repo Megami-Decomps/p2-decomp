@@ -107,7 +107,7 @@ INCLUDE_ASM(dbgEventSelectInitDraw);
 
 void fldFadeSetParamsProc(s32 frames)
 {
-    func_0880B498(0, 255, frames, 0x21);
+    drawFadeSetParams(0, 255, frames, 0x21);
 }
 
 INCLUDE_DATA(fldFadeSetParamsValueB);
@@ -659,7 +659,7 @@ INCLUDE_ASM(evtGetFadeWorkProcB);
 #endif
 
 #ifdef NON_MATCHING
-/* 408 of 398 words differ: full C, goto flow untangled to corner3/corner4/segment checks; frame 96 vs 112, retail keeps more saved regs, all words shifted */
+/* 399 of 398 words differ: full C, goto flow untangled to corner3/corner4/segment checks; frame 96 vs 112, retail keeps more saved regs, all words shifted */
 s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a6)
 {
     s32 ang;

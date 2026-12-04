@@ -12,6 +12,6 @@ void sceGuPatchDivide(u32 ulevel, u32 vlevel);
 void sceGuColorMaterial(s32 components);
 void sceGuSpecular(float power);
 void sceGuTexScale(float u, float v);
-void _sceGuSetDebugFontCallback(void (*psceGuDebugFlush)(), void (*p_sceGuDebugSwapBuffer)(), void (*p_sceGuDebugDispBuffer)(s32, s32, s32), void (*p_sceGuDebugDrawBuffer)(s32, void *, s32));
+void _sceGuSetDebugFontCallback(void (*psceGuDebugFlush)(void), void (*p_sceGuDebugSwapBuffer)(void), void (*p_sceGuDebugDispBuffer)(s32, s32, s32), void (*p_sceGuDebugDrawBuffer)(s32, void *, s32));
 
 #endif

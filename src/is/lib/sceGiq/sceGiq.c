@@ -1,7 +1,7 @@
 #include "include_asm.h"
 
 INCLUDE_ASM(InitManager);
-INCLUDE_ASM(func_08B7C050);
+INCLUDE_ASM(sceGiqSetMemManagers);
 INCLUDE_ASM(sceGiqPictureSetMemoryManager);
 INCLUDE_ASM(sceGiqPictureSetMemoryManager2);
 INCLUDE_ASM(sceGiqPictureSetMemoryManager3);
@@ -111,7 +111,7 @@ INCLUDE_ASM(sceGiqPictureGetSequenceCount);
 INCLUDE_ASM(sceGiqPictureGetSequence);
 INCLUDE_ASM(sceGiqPictureGetCurrentSequence);
 INCLUDE_ASM(sceGiqPictureGetDissolve);
-INCLUDE_ASM(func_08B7F35C);
+INCLUDE_ASM(sceGiqFindEntry);
 INCLUDE_ASM(sceGiqPictureFindImage);
 INCLUDE_ASM(sceGiqPictureFindPalette);
 INCLUDE_ASM(AttachImage);
@@ -123,7 +123,7 @@ INCLUDE_ASM(sceGiqPictureDetachPalette);
 INCLUDE_ASM(sceGiqPictureSetOrgPacket);
 INCLUDE_ASM(sceGiqPictureSetPacket);
 INCLUDE_ASM(sceGiqPictureSetPaletteOffset);
-INCLUDE_ASM(func_08B7F574);
+INCLUDE_ASM(sceGiqPictureFreeImages);
 INCLUDE_ASM(SetPixels);
 INCLUDE_ASM(sceGiqPictureSetPalettePixels);
 INCLUDE_ASM(sceGiqPictureSetImagePixels);

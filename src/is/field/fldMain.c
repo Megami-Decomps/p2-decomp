@@ -765,7 +765,7 @@ INCLUDE_DATA(cmbLoadScriptProcBuf);
 INCLUDE_DATA(fldDirTable);
 
 #ifdef NON_MATCHING
-/* 83 of 87 words differ: retest */
+/* 81 of 87 words differ: retest */
 s32 cmbLoadScriptProc(s32 a1, cmbLoadScriptProcBuf_t *a2)
 {
     s32 i;
@@ -1167,7 +1167,7 @@ s16 *qstGetMapName(u16 index)
 }
 
 INCLUDE_ASM(fldGetMapBgmId);
-INCLUDE_ASM(func_08981340);
+INCLUDE_ASM(sndGetBgmIdCore);
 INCLUDE_ASM(fldTimerTick);
 
 void fldTimerStop()
@@ -2566,7 +2566,7 @@ void fldAllocMapWorkLarge(void)
     fldMapHdrBuf = NULL;
     fldFloorData = NULL;
     cmbCharaEventCount = 0;
-    func_08996C44();
+    cmbClearEffectTex();
 }
 
 INCLUDE_ASM(fldAllocMapWorkSmall);
@@ -2610,29 +2610,23 @@ INCLUDE_DATA(sysModeFieldFlag);
 INCLUDE_DATA(fldSetupFloorBufL);
 INCLUDE_DATA(fldSetupFloorBufM);
 INCLUDE_DATA(fldWarpFadeRecs);
-INCLUDE_DATA(D_08D007CC);
 INCLUDE_DATA(fldSetupFloorBufN);
 INCLUDE_DATA(fldSetupFloorBufO);
 INCLUDE_DATA(fldWarpFadePrims1);
-INCLUDE_DATA(D_08D00804);
 INCLUDE_DATA(fldSetupFloorBufP);
 INCLUDE_DATA(fldSetupFloorBufQ);
 INCLUDE_DATA(fldWarpMesBuf);
-INCLUDE_DATA(D_08D0084C);
 INCLUDE_DATA(fldSetupFloorBufR);
 INCLUDE_DATA(fldSetupFloorBufS);
 INCLUDE_DATA(fldMapNameBuf);
-INCLUDE_DATA(D_08D00A74);
 INCLUDE_DATA(fldSetupFloorBufT);
 INCLUDE_DATA(fldSetupFloorBufU);
 INCLUDE_DATA(fldWarpFadeParams);
-INCLUDE_DATA(D_08D00ABC);
 INCLUDE_DATA(cmbPrimsWork);
 INCLUDE_DATA(D_08D00AFC);
 INCLUDE_DATA(fldSetupFloorBufV);
 INCLUDE_DATA(fldSetupFloorBufW);
 INCLUDE_DATA(fldWarpFadePrims0);
-INCLUDE_DATA(D_08D00B8C);
 
 #ifdef NON_MATCHING
 /* jump-table relocation, depth-scale literal ABI, block layout and regalloc (613 words differ; 675/676 words) */
@@ -3169,8 +3163,8 @@ startAmbient:
                 loc->field_23f0 = 0;
                 if (!fldCheckQuestReturn()) {
                     fldStartQuest(loc->field_247c);
-                    loc->field_10b0 = fldLoadMapWait;
-                    loc->field_10ac = 0x2E3;
+                    loc->sysModeTransFunc = fldLoadMapWait;
+                    loc->sysModeTransId = 0x2E3;
                     loc->sysModeRequest = 0;
                     cmbEventReq = 0;
                 } else {
@@ -3414,8 +3408,8 @@ startBattle: {
                         drawResetFadeScaleProc(frame);
                         loc->field_1120 = cmbPlayerSprPos.cmbPlayerSprDir;
                         loc->sysModeRequest = 0x1002;
-                        loc->field_10ac = 0x2E2;
-                        loc->field_10b0 = fldPlayEncounterTransitionArg1Arg0;
+                        loc->sysModeTransId = 0x2E2;
+                        loc->sysModeTransFunc = fldPlayEncounterTransitionArg1Arg0;
                         cmbExitPending = -1;
                     }
                 }
@@ -3487,7 +3481,7 @@ void dbgMenuUpdateProc(void)
     fldFreeMapWork();
 }
 
-void sysModeField(s32 a1)
+void sysModeField(void)
 {
     sysModeFieldInit(0);
     fldFreeMapWork();

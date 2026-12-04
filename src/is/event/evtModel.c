@@ -566,7 +566,7 @@ evtModelNode_t *evtDrawModelCalc(s16 id)
     return NULL;
 }
 
-INCLUDE_ASM(func_089B623C);
+INCLUDE_ASM(fldFindModelAnim);
 
 #ifdef NON_MATCHING
 /* Inlined geometry loops, matrix initialization, and register scheduling (1725 words differ; 1642 vs 1731 words). */

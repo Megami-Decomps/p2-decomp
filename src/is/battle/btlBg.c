@@ -113,7 +113,7 @@ INCLUDE_DATA(btlResultCalcLevelUpGainsValueB);
 
 INCLUDE_ASM(btlResultCalcLevelUpGains);
 INCLUDE_ASM(btlSkipWinLearnSkillProc);
-INCLUDE_ASM(func_08958514);
+INCLUDE_ASM(btlResultExpWinResetCount);
 INCLUDE_ASM(btlSkipWin_LearnSkill);
 INCLUDE_DATA(D_08C0056C);
 

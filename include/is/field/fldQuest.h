@@ -28,7 +28,7 @@ void fldSetupQuestPack(void);
 void sysReturnToField(void);
 void fldSetReturnLocation(s16 id, s16 arg);
 s16 *fldStartQuest(s32 a1);
-s32 fldInitQuest(void);
+void fldInitQuest(void);
 void fldReloadQuest(s32 a1, s32 a2);
 extern btlEcmWorkScrBuf_t *utlZallocWork;
 extern u32 fldInitQuestBufD[32];

@@ -20,7 +20,6 @@ INCLUDE_DATA(fileBnpUnpackFlag);
 INCLUDE_DATA(fileBnpUnpackPtrs);
 INCLUDE_DATA(D_08CE51A4);
 INCLUDE_DATA(fileBnpEntrySizeTable);
-INCLUDE_DATA(D_08CE51D8);
 INCLUDE_DATA(fileBnpEntryTable);
 INCLUDE_DATA(fileBnpUnpackIndex);
 INCLUDE_DATA(fileBnpCurList);

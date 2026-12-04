@@ -18,7 +18,7 @@ void sysCheckPartyLeaderProcJ(btlVoiceLoadFuncsWork_t *a1);
 s32 sysCheckPartyLeaderDraw(btlResClearFieldCDrawWork_t *a1);
 s32 btlFusionUnitUpdateDraw(btlFusionUnit_t *);
 s32 btlFusionUnitUpdateDrawB(btlFusionUnit_t *a1);
-extern void sysCheckPartyLeaderProcBBuf;
+extern u8 sysCheckPartyLeaderProcBBuf[16];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s16 sysCheckPartyLeaderProcValue[6];

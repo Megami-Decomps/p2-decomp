@@ -244,7 +244,7 @@ float fldGetPrimPtrNopHGet(s32 a1);
 s32 gteSinDeg(void);
 s32 gteCosDeg(void);
 s32 gteCosDegProc(s16 *a1, s32 *a2);
-extern u16 rcossin_tbl[4982];
+extern u16 rcossin_tbl[4096][2];
 extern u16 ratan_tbl[130];
 extern const f32 lit_F240_08c11bf8;
 extern const f32 lit_F2048_08c11bfc;

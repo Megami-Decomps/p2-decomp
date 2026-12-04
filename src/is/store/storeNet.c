@@ -23,7 +23,7 @@ static inline u32 storeCountCartEntries(void)
     return count;
 }
 
-static inline void adhocSetTransferState(adhocTransferWork_t *work, s32 state)
+static inline void adhocSetTransferWorkState(adhocTransferWork_t *work, s32 state)
 {
     s32 previous = work->state;
     work->state = state;
@@ -34,7 +34,7 @@ static inline void adhocReportTransferError(adhocTransferWork_t *work, s32 error
     s32 result = adhocStartMsgDialog(error);
     printf(lit_SStartErrorDiarogXN_08c16fa8, result);
     if (result >= 0) {
-        adhocSetTransferState(work, 9);
+        adhocSetTransferWorkState(work, 9);
     } else {
         adhocTermTransfer();
         if (work->sema >= 0) {
@@ -42,15 +42,15 @@ static inline void adhocReportTransferError(adhocTransferWork_t *work, s32 error
             work->sema = -1;
         }
         if (adhocDisconnect() >= 0) {
-            adhocSetTransferState(work, 8);
+            adhocSetTransferWorkState(work, 8);
         } else {
-            adhocSetTransferState(work, 0);
+            adhocSetTransferWorkState(work, 0);
         }
     }
 }
 
 INCLUDE_ASM(dbgTransTestUpdate);
-INCLUDE_ASM(func_08A51E6C);
+INCLUDE_ASM(adhocSetTransferState);
 
 s32 adhocGetTransferState(void)
 {
@@ -81,7 +81,7 @@ s32 adhocUpdateTransfer(void)
         } else if (result == 0) {
             goto delay;
         } else if (result == 1) {
-            adhocSetTransferState(work, 10);
+            adhocSetTransferWorkState(work, 10);
         }
         break;
     case 5:
@@ -120,7 +120,7 @@ INCLUDE_ASM(netTerm);
 INCLUDE_ASM(adhocDisconnect);
 INCLUDE_ASM(net_init);
 INCLUDE_ASM(adhocUpdateTransferInput);
-INCLUDE_ASM(func_08A53018);
+INCLUDE_ASM(ttlQuestNetSetRecvBuf);
 
 s32 adhocDisconnectRet1(s32 a1)
 {

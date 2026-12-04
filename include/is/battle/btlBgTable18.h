@@ -8,11 +8,11 @@ s32 btlBgTableLoadId18(void);
 void btlBgDrawNopId19(void);
 void btlBgDrawNopId20(void);
 void btlBgDrawNopId21(void);
+extern u8 btlBgTableLoadId18BufC[18];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 btlBgTableLoadId18Buf[144];
 extern u8 btlBgTableLoadId18BufB[12];
-extern u8 btlBgTableLoadId18BufC[18];
 extern u8 btlBgTableLoadId18End[2];
 extern u8 btlBgTableLoadId18BufD[32];
 

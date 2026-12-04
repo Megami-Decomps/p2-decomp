@@ -78,7 +78,7 @@ void sysRequestMovie(s32 a1, s32 a2);
 void sysRequestMovieReturnEvent(s32 id);
 void sysRequestTitle(void);
 s32 sysRequestEvent(u16 a1);
-s32 sysRequestPrepare(void);
+void sysRequestPrepare(void);
 s32 fldRequestSave(u8 *a1);
 void shopSetEventFileFlagSet(void);
 void shopSetEventFileFlag34(s32 a1);

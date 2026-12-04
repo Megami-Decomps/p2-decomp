@@ -1064,10 +1064,10 @@ s32 btlCheckSkillBlocked(datSkill skillId)
 }
 
 INCLUDE_ASM(btlCheckSkillUsable);
-INCLUDE_ASM(func_088ED988);
+INCLUDE_ASM(btlRestoreSkillCursor);
 INCLUDE_ASM(btlSaveSkillCursor);
 
-void func_088EDA7C(u32 *a1, s16 a2)
+void btlSetMenuSkill(u32 *a1, s16 a2)
 {
     btlMenuSkillBuf = a1;
     btlMenuSkillId = a2;
@@ -2087,7 +2087,7 @@ INCLUDE_ASM(btlOrderMenuDrawList);
 INCLUDE_ASM(btlClearCmdMenuPersonaWorkProc);
 INCLUDE_ASM(btlSavePartyStatsRun);
 
-void func_088F5878(void)
+void cmpCondUpdateNop(void)
 {
 }
 
@@ -2296,12 +2296,12 @@ u32 btlOrderMenuDraw(menuWin_t *win, s32 interactive)
 INCLUDE_ASM(btlOrderMenuDraw);
 #endif
 
-s32 func_088F66B4(menuWin_t *win)
+s32 btlOrderMenuDrawFormation(menuWin_t *win)
 {
     return btlOrderMenuDraw(win, 0);
 }
 
-s32 func_088F66BC(menuWin_t *win)
+s32 btlOrderMenuDrawOrder(menuWin_t *win)
 {
     return btlOrderMenuDraw(win, 1);
 }
@@ -2630,7 +2630,7 @@ void btlOrderMenuSetRecWork(frmUnit_t *unkWork8E8AF80P4)
   btlOrderMenuRecWork = (btlOrderMenuRec_t *)unkWork8E8AF80P4;
 }
 
-INCLUDE_ASM(func_088F898C);
+INCLUDE_ASM(sprPoolUpdateObjsCore);
 INCLUDE_ASM(btlCheckOrderUnitSpecial);
 INCLUDE_ASM(stsCheckUnitValid);
 INCLUDE_ASM(btlFusionCondCreate);
@@ -2883,15 +2883,15 @@ void btlFusionDrawCond(s32 a1)
 INCLUDE_ASM(btlFusionDrawCond);
 #endif
 
-INCLUDE_ASM(func_088FA5D4);
+INCLUDE_ASM(btlFusionDrawCondHelp);
 
-void func_088FA5DC(void)
+void btlFusionDrawCondMmp(void)
 {
     btlFusionDrawCond(1);
 }
 
 INCLUDE_ASM(btlFusionFindGroup);
-INCLUDE_ASM(func_088FA66C);
+INCLUDE_ASM(btlOrderMenuInitFusion);
 INCLUDE_ASM(btlFusionRestoreGroups);
 INCLUDE_ASM(btlGetFusionWorkGet);
 INCLUDE_ASM(btlGetFusionWorkGetB);
@@ -3336,16 +3336,16 @@ INCLUDE_ASM(sprObjFree);
 
 #ifdef NON_MATCHING
 /* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */
-s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
+s32 sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
 {
-    sprObj_t *result;
+    sprObjFuncTablePtrE_t *result;
     u32 flags;
 
     result = a1->obj;
     flags = result->flags;
-    result->sprObjCreateState = 3;
+    result->flagsUnused[2] = 3;
     result->flags = flags | 4;
-    return (s32 *)result;
+    return (s32)result;
 }
 #else
 INCLUDE_ASM(sprObjFuncTableSetId1);
@@ -3379,7 +3379,7 @@ void *sprGetDefaultAnim(void)
 INCLUDE_ASM(btlDrawSprObj);
 INCLUDE_ASM(sprObjSetAnimPreNopDraw);
 
-void sprObjSetAnimPreNop(void)
+void sprObjSetAnimPreNop(sprDrawArgs_t *args)
 {
 }
 
@@ -3560,7 +3560,7 @@ INCLUDE_ASM(sprObjFuncTableProcId3);
 
 #ifdef NON_MATCHING
 /* 2 of 16 words differ: retest */
-s32 sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
+s32 sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *a1)
 {
     sprObj_t *obj = a1->obj;
     s16 fade;
@@ -3662,7 +3662,7 @@ INCLUDE_ASM(sprObjFuncTableUpdateId14);
 
 #ifdef NON_MATCHING
 /* Speed-division fallback duplication and return scheduling (45 words differ) */
-s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *work)
+s32 sprObjFuncTableProcId15(sprObjFuncTableWorkE_t *work)
 {
     sprObj_t *obj = work->obj;
     sprAnimFrame_t *frames = sprGetAnimFrames(obj);
@@ -3679,7 +3679,7 @@ s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *work)
             pool = fldCharaSprPool;
             frames = sprGetAnimFrames(obj);
             sprite = &pool->obj[obj->id];
-            work->frameEntry = frames;
+            work->animFrame = frames;
             sprSetFrameCounter(obj, pool, sprite, frames->duration);
             work->obj->sprObjCreateState = 1;
             return 1;
@@ -3697,7 +3697,7 @@ s32 sprObjFuncTableProcId15(sprObjFuncTableWorkC_t *work)
     obj = work->obj;
     frames = sprGetAnimFrames(obj) + obj->frame;
     sprite = &pool->obj[obj->id];
-    work->frameEntry = frames;
+    work->animFrame = frames;
     {
         s32 counter = frames->duration / sprGetFrameSpeed(pool, sprite);
         obj->counter = counter > 0 ? counter : 1;

@@ -1521,7 +1521,7 @@ INCLUDE_DATA(lit_F240_08c12428);
 
 #ifdef NON_MATCHING
 /* 1812 real diffs: saved-register allocation, branch layout, and sprite scheduling */
-drawCmd_t *bngDraw(void)
+void bngDraw(void)
 {
     s32 canBet = 0;
     s32 bet = 0;
@@ -1982,10 +1982,9 @@ drawCmd_t *bngDraw(void)
     casDrawRateBox(casCoinWork->entries[3].value, 8, 66);
     casDrawCountBox(casCoinWork->entries[0].value, 8, 35);
     casDrawCoinBox(casCoinWork->entries[2].value, 8, 97);
-    if ((u32)bngState >= 2)
-        return casDrawButtonPrompts(0, 1, canBet, bet);
-    casDrawWipe();
-    return casDrawButtonPrompts(0, 1, canBet, bet);
+    if ((u32)bngState < 2)
+        casDrawWipe();
+    casDrawButtonPrompts(0, 1, canBet, bet);
 }
 #else
 INCLUDE_ASM(bngDraw);

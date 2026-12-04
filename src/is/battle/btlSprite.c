@@ -71,7 +71,7 @@ s32 btlAddRayEffectDraw(btlFusionAddLineEffectWork_t *effect)
         SVECTOR end;
         btlEffectDrawRgb_t colors[2];
     } draw;
-    btlFusionLinePrim_t *prim = btlEffectWork[64].fusionLinePrims;
+    btlFusionLinePrim_t *prim = btlEffectWork->fusionLinePrims;
     s16 y;
     GuVertexCV16 *verts;
     u32 color0, color1;
@@ -162,7 +162,7 @@ s32 btlFusionAddLineEffectDraw(btlFusionAddLineEffectWork_t *effect)
         btlEffectDrawXY_t screen[2][12];
         SVECTOR vertices[24];
     } draw;
-    btlFusionLinePrim_t *prim = btlEffectWork[64].fusionLinePrims;
+    btlFusionLinePrim_t *prim = btlEffectWork->fusionLinePrims;
     frmUnit_t *unit;
     frmSprObj_t *sprite;
     s32 intensity;

@@ -391,12 +391,12 @@ INCLUDE_ASM(btlMenuToggleInitProc);
 
 #ifdef NON_MATCHING
 /* 11 of 12 words differ: error: needs u8 flags at btlMenuToggleWork_t+0x1c (inside pad_18[0xa]); draft omits the flags |= 4 line */
-void func_0893B510(s32 a1)
+void btlMenuToggleSetRow(s32 a1)
 {
     btlMenuToggleWork->value = 14 * a1 + 3;
 }
 #else
-INCLUDE_ASM(func_0893B510);
+INCLUDE_ASM(btlMenuToggleSetRow);
 #endif
 
 void btlCloseMenuToggleText(void)
@@ -543,7 +543,7 @@ INCLUDE_ASM(btlGetCharMesName);
 INCLUDE_ASM(btlGetUnitName);
 
 char *btlGetMemberListName(s16 id) {
-    return (char *)btlMemberListTable + btlMemberListTable[id + 1];
+    return (char *)&btlMemberListTable + btlMemberListTable.offsets[id];
 }
 
 char *btlSetEscapeMesProc(s16 a1)
@@ -576,8 +576,6 @@ INCLUDE_DATA(D_08C78868);
 INCLUDE_DATA(btlCharMesNameTable);
 INCLUDE_DATA(D_08C789C4);
 INCLUDE_DATA(btlMemberListTable);
-INCLUDE_DATA(D_08C78A48);
-INCLUDE_DATA(btlGetEnemyAffinityCalcBuf);
 
 char * btlGetMesText(s16 id) {
     return (char *)btlMesTextTable + btlMesTextTable[id + 1];
@@ -617,7 +615,15 @@ s32 btlGetEnemyAffinityProc(s16 flags)
     return datGetEnemyRec(flags & 0x1FF)->affinity;
 }
 
+#ifdef NON_MATCHING
+/* 1 of 8 words differ: retest */
+s32 btlGetEnemyAffinityProcB(s16 flags)
+{
+    return datGetEnemyRec(flags & 0x1FF)->affinity;
+}
+#else
 INCLUDE_ASM(btlGetEnemyAffinityProcB);
+#endif
 
 INCLUDE_DATA(btlAffinityTable);
 INCLUDE_DATA(btlSeqCmdTable);
@@ -879,7 +885,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSetPhase(char a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -906,7 +912,7 @@ void btlActRunTurnProcC(char a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -931,7 +937,7 @@ btlActRecoverHpSpWork_t *btlSeqAddSetUnit(u8 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->mode >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1041,7 +1047,7 @@ void btlSeqAddStartEffect(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->skillId >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1071,7 +1077,7 @@ void btlSeqAddStartEffectProc(char a1, char a2)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1217,7 +1223,7 @@ void btlSeqAddAddPersonaRankExp(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1451,7 +1457,7 @@ void btlSeqAddApplyAilment(char a1, char a2)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1624,7 +1630,7 @@ void btlSeqAddPlayEffect(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->skillId >= (s32)((u8 *)workD + unit->valueC)) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1677,7 +1683,7 @@ void btlSeqAddHpSpRecover(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->count >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1731,7 +1737,7 @@ u8 *btlSeqCmdStartHpChangeProcB(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -1762,7 +1768,7 @@ u8 *btlSeqCmdStartHpChangeProcC(s16 a1)
     work = unit->work8E8B104P14;
     workD = unit->work8E8B104P14D;
     if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
-        unit->valueD = (s32)work;
+        unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
@@ -3601,7 +3607,6 @@ INCLUDE_ASM(btlActPickEnemyTarget);
 INCLUDE_ASM(btlActPickEnemyTargetProc);
 INCLUDE_ASM(btlActDecideEnemyCmdProc);
 INCLUDE_DATA(btlEnemyAiTable);
-INCLUDE_DATA(D_08C796FC);
 INCLUDE_DATA(btlEnemyAiCountTable);
 
 INCLUDE_ASM(btlActDecideEnemyCmd);

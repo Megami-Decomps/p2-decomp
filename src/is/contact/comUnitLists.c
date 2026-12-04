@@ -7,7 +7,7 @@ INCLUDE_ASM(comBuildUnitLists);
 INCLUDE_ASM(comCompareUnitListMaxCalc);
 INCLUDE_ASM(comCompareUnitListMax);
 INCLUDE_ASM(comResetUnitObjs);
-INCLUDE_ASM(comCmdREACTRECProcB);
+INCLUDE_ASM(comCmdSTTSCHGProcB);
 INCLUDE_ASM(comGetUnitCmdList);
 INCLUDE_ASM(comRollEnemyItemDrop);
 INCLUDE_ASM(comCheckUnitSelectable);
@@ -35,7 +35,7 @@ void btlEcmSetUnitStatusAnimNop(void)
 INCLUDE_ASM(comGetTargetUnits);
 INCLUDE_ASM(comInitUnitLists);
 INCLUDE_ASM(comInitUnitListsProc);
-INCLUDE_ASM(comCmdLOADEVEProc);
+INCLUDE_ASM(comCmdICONRESETProc);
 INCLUDE_ASM(comGetUnitName);
 INCLUDE_ASM(comGetArcana);
 INCLUDE_ASM(gwGetDemonArcanaName);
@@ -50,16 +50,16 @@ s32 gwGetMoney()
   return sysGameWork.money;
 }
 
-INCLUDE_ASM(func_0897C5F4);
-INCLUDE_ASM(comCmdMXCRDJMPGet);
+INCLUDE_ASM(comAddMoney);
+INCLUDE_ASM(comCmdMXCNTJMPGet);
 INCLUDE_ASM(gwGetMoneyCalc);
 INCLUDE_ASM(fldGetLocationRun);
 INCLUDE_ASM(fldGetLocation);
 
-s32 fldGetLocationCalc(u16 *a1, u16 *a2)
+s32 fldGetLocationCalc(const void *a, const void *b)
 {
-    u32 v2 = *a1;
-    u32 v3 = *a2;
+    u32 v2 = *(const u16 *)a;
+    u32 v3 = *(const u16 *)b;
 
     if (v2 < v3) {
         return 1;

@@ -82,6 +82,6 @@ void comResetScene(void)
     frmRollUnitSpeedNopProc(1);
     frmSetUnitMapCells();
     comSetFrameRate(1);
-    comCmd_LOADEVE();
-    comCmd_ICONCLS();
+    comCmd_ICONRESET();
+    comCmd_ICONDSP();
 }

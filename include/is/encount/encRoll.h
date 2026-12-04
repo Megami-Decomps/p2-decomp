@@ -19,7 +19,7 @@ s32 encCheckStep(s32 a1);
 void btlInitLoadDisp(void);
 s32 btlDrawLoadFrameDraw(void);
 void btlDrawLoadFrame(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
-s32 btlExitLoadMap(void);
+void btlExitLoadMap(void);
 extern u8 btlFieldIdTable[256];
 extern u16 encGroupTable[144][6];
 extern u8 encSetTable[146][8][8];

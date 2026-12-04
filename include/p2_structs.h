@@ -2016,6 +2016,13 @@ typedef s32 (*saveProcFunc)(void);
 /* sysGameMainLoop calls the function with no arguments and ignores the result */
 typedef void (*sysModeFunc_t)(void);
 
+/* count, then byte offsets of the names from the table start */
+typedef struct btlMemberList_tag {
+    u32 count;
+    u32 offsets[128];
+    u8 names[1316];
+} btlMemberList_t;
+
 typedef struct sysModeEntry_tag {
     s32 id;
     sysModeFunc_t run;
@@ -2160,6 +2167,26 @@ typedef struct utlState_tag {
     s32 (*init)(void);
     s32 (*update)(s32 arg);
 } utlState_t;  /* 0x8 */
+
+/* The quest editor state tables: their runners call update with no argument and return its result. */
+/* storeStepTable record: storeStart calls init, storeRunStartFuncs term, storeChangeStep leave then enter(previous step),
+   storeUpdate preUpdate, check and update. */
+typedef struct storeStep_tag {
+    s32 (*init)(void);
+    void (*term)(void);
+    void (*enter)(s32 prevStep);
+    void (*leave)(void);
+    void (*preUpdate)(void);
+    void (*update)(void);
+    void (*check)(void);
+    s32 flag;
+    s32 flagB;  /* 0: storeUpdate sets storePsnWork + 0x2030 */
+} storeStep_t;  /* 0x24 */
+
+typedef struct qstState_tag {
+    s32 (*init)(void);
+    s32 (*update)(void);
+} qstState_t;  /* 0x8 */
 
 /* data_is_08c01824 entry, run by func_is_089dab44 like utlState_t; field_8 is 1 or 0xffff */
 typedef struct shopFacilityTable_tag {
@@ -2454,7 +2481,9 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     s16 pictureAttr;  /* 2 */
     struct btlDrawSprObjWorkB_tag * sprDefaultAnim;  /* 6 */
     s16 cel;  /* 6 */
-    u8 pad_4a[0x6];
+    u16 offsetX;
+    u16 offsetY;
+    u16 width;
     union {
         s32 link;  /* 4 */
         struct { s16 linkLow; s16 unitSprValue; };
@@ -2469,15 +2498,29 @@ struct efcPossessionDrawTargetWork_tag;
 struct efcRDrawTarget144Work_tag;
 struct efcRDrawTarget156Work_tag;
 
+/* argument record of the sprPool_t draw callbacks, filled on the stack by cmbDrawSprObjs and btlDrawSprObjs */
+typedef struct sprDrawArgs_tag {
+    sprObj_t *obj;
+    s32 value;
+    void *prims;  /* primitive buffer cursor, advanced by the callback */
+    s32 rect;
+    u8 pad_10[0x14];
+    s32 sprIndex;
+    struct fldDrawObjsWorkM_tag *ctx;
+    char *frame;
+    u16 *part;
+    u16 *uv;
+} sprDrawArgs_t;  /* 0x38 */
+
+typedef void (*sprDrawFunc_t)(sprDrawArgs_t *args);
+
 typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
     s32 count;  /* 36 */
     s32 speed;  /* 26 */
     s32 texOffsets[4];
     s32 firstOt;  /* 2 */
     s32 secondOt;  /* 2 */
-    s32 nop;  /* 2 */
-    s32 targetTarget;  /* 2 */
-    void *modelHeightDraw;  /* 8 */
+    sprDrawFunc_t drawFuncs[3];  /* indexed by sprObj_t.funcIndex */
     s32 sprite;  /* 1 */
     union {
         s32 target;  /* 42 */
@@ -2628,7 +2671,7 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 spMax;  /* 2 */
     s16 modelHeight;  /* 5 */
     s16 modelWidth;  /* 22 */
-    s32 drawDepth;
+    s32 depth;  /* draw order key, frmDrawUnits sorts by it */
     s32 playerAnimsBufIndex;  /* 5 */
     s16 statusAnim;  /* 5 */
     u8 personaUnit;  /* 33 */
@@ -3590,9 +3633,10 @@ typedef struct btlVoiceLoadFuncsWork_tag {
     void * task;  /* 8 */
 } btlVoiceLoadFuncsWork_t;  /* 0x28, merged 4 */
 
-typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 / target of tmWork8E8AF90.field_10 */
-    struct frmInitEnableMapWork_tag * unitTaskNop;  /* 122 */
-    struct frmInitEnableMapWork_tag *next;  /* 439 */
+typedef struct frmInitEnableMapWork_tag frmInitEnableMapWork_t;
+struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 */
+    frmInitEnableMapWork_t *unitTaskNop;  /* 122 */
+    frmInitEnableMapWork_t *next;  /* 439 */
     union {
         struct {
             void *data;  /* 101 */
@@ -3606,7 +3650,7 @@ typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 /
         btlVoiceLoadFuncsWork_t voice;
     };
     u8 taskListFuncUnused[0x4];
-} frmInitEnableMapWork_t;  /* 0x34, merged 5 */
+};  /* 0x34, merged 5 */
 typedef struct tmWork8E8AF90PCRec_tag {  /* element of frmTaskList_t.pad_c */
     u8 unused[0x34];
 } tmWork8E8AF90PCRec_t;  /* 0x34 */
@@ -5426,43 +5470,7 @@ typedef struct unkWork8D386A0_tag {  /* IS ptr 8d386a0 */
 } unkWork8D386A0_t;  /* 0x714 */
 #endif
 
-typedef struct efcKagutsuchiWork_tag {
-    u8 pad_0[6];
-    s16 value;
-    u8 pad_8[0x20];
-} efcKagutsuchiWork_t;
-typedef struct efcKagutsuchiData_tag {  /* IS ptr 8d3b088 / 8d8f2ac */
-    u8 pad_0[0x88a];
-    u8 unused;  /* 4 */
-    u8 buf;  /* 2 */
-    u8 bufUnused[0x18];
-    s32 bufB;  /* 1 */
-    s32 bufC;  /* 1 */
-    u8 pad_8ac[0x4a8];
-    s32 rec44P4;  /* 2 */
-    s32 value;  /* 2 */
-    s32 valueB;  /* 2 */
-    s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
-    s32 valueE;  /* 2 */
-    s32 valueF;  /* 2 */
-    s32 valueG;  /* 2 */
-    u8 pad_d74[0x24];
-    efcKagutsuchiWork_t *ptr;  /* 2 */
-    u8 pad_d9c[0x4];
-    void *func;  /* 2 */
-    void *funcB;  /* 2 */
-    u8 pad_da8[0x4];
-    void *funcC;  /* 6 */
-    u8 pad_db0[0x8];
-    void *playSe;  /* 6 */
-    u8 pad_dbc[0x28];
-    s32 valueH;  /* 6 */
-    s32 valueI;  /* 6 */
-    u8 valueIUnused[0x2c];
-} efcKagutsuchiData_t;  /* 0xe18 */
-
-/* Record of the 0x44-stride table at efcKagutsuchiData_t+0x888 (efcSkillKagutsuchi; record 18 at +0xd50). */
+/* Record of efcSys_t.rec[2] (0x44 stride, efcSkillKagutsuchi; record 18 at sys+0xd50). */
 typedef struct efcSkillKagutsuchiWorkB_tag {
     u8 unused[0x18];
     s32 value;
@@ -8015,6 +8023,8 @@ typedef struct criFsLoaderCoreCheckCrcWork_tag {
     u8 valueUnused[0x3];
 } criFsLoaderCoreCheckCrcWork_t;  /* 0x4 */
 
+typedef s32 (*criFsLoaderIoFn)(void *obj, struct criFsLoaderCore_tag *core, s32 event, s32 path, s64 offset, s32 size);
+
 typedef struct criFsLoaderCore_tag {
     u8 pad_0[0x4];
     s32 fileHandle;  /* 2 */
@@ -8042,7 +8052,9 @@ typedef struct criFsLoaderCore_tag {
     u8 valueM;  /* 4 */
     u8 compressed;  /* 6 */
     u8 openFlag;  /* 8 */
-    u8 pad_5b[0x9];
+    u8 pad_5b[0x1];
+    criFsLoaderIoFn ioCallback;  /* event 1/2 open, 4 read, 6 close */
+    void *ioCallbackObj;
     u8 ptrHUnused[0x10c];
 } criFsLoaderCore_t;  /* 0x170, merged 3 */
 
@@ -15717,8 +15729,9 @@ typedef struct mapWork88C910CP3B74P20_tag {  /* efcSlot_t.field_20 */
 typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t.field_0 */
     struct criFsBinderAllocHandleWork_tag *prev;  /* 1 */
     struct criFsBinderAllocHandleWork_tag *next;  /* 27 */
-    void *firstChild;
-    u8 pad_c[0x8];
+    struct criFsBinderAllocHandleWork_tag *firstChild;
+    void (*freeFunc)(struct criFsBinderAllocHandleWork_tag *);  /* 0xc */
+    u8 pad_10[0x4];
     s32 value;  /* 1 */
     s32 bindType;
     u8 pad_1c[0x4];
@@ -15732,9 +15745,9 @@ typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t
 typedef struct criFsBinderAllocHandleWork_tag {  /* criFsBinderAllocHandleWork_t.field_0 */
     struct criFsBinderAllocHandleWork_tag *prev;  /* 1 */
     struct criFsBinderAllocHandleWork_tag *next;  /* 27 */
-    void *firstChild;
-    s32 bind;  /* 1 */
-    u8 bindUnused[0x4];
+    struct criFsBinderAllocHandleWork_tag *firstChild;
+    void (*freeFunc)(struct criFsBinderAllocHandleWork_tag *);  /* 0xc */
+    u8 pad_10[0x4];
     s32 value;  /* 1 */
     s32 bindType;  /* 1 */
     s32 valueC;  /* 2 */
@@ -24491,6 +24504,24 @@ typedef struct efcSharpshootHit_tag {
 } efcSharpshootHit_t;  /* 0x10 */
 #endif
 
+typedef struct criFsDecoderDevice_tag {
+    s32 (*run)(void *arg);
+    void *arg;
+} criFsDecoderDevice_t;  /* 0x8 */
+
+typedef struct criFsListNode_tag {
+    u8 pad_0[0x8];
+    criFsDecoderDevice_t *device;
+} criFsListNode_t;  /* 0xc */
+
+typedef s32 (*criFsIoExtFunc_t)();
+
+typedef struct criServerProcTable_tag {
+    void (*procs[8])(void);
+    s32 pending;
+    void (*queued[8])(void);
+} criServerProcTable_t;  /* 0x44 */
+
 typedef struct criUserHeapAllocWork_tag {
     void *(*mallocFunc)(void *obj, u32 size);
     void *mallocObj;
@@ -25717,23 +25748,6 @@ typedef struct cmbInitPlayerSprWork_tag {
 } cmbInitPlayerSprWork_t;  /* 0x1c */
 
 #ifdef P2_EP
-typedef struct fldDrawObjsWorkL_tag {
-    s32 flags;  /* 2 */
-    u8 pad_4[0x18];
-    u16 value;  /* 4 */
-    u8 pad_1e[0xa];
-    u16 x;  /* 1 */
-    u16 y;  /* 1 */
-    u8 pad_2c[0x18];
-    void * tex;  /* 3 */
-    s16 partCount;  /* 2 */
-    u16 boxLeft;  /* 1 */
-    u16 boxTop;  /* 1 */
-    u16 boxW;  /* 1 */
-    u16 boxH;  /* 1 */
-    u8 pad_52[0x2];
-} fldDrawObjsWorkL_t;  /* 0x54 */
-
 typedef struct fldDrawObjsWorkM_tag {
     u8 pad_0[0x3c];
     s32 r;  /* 2 */
@@ -25741,33 +25755,7 @@ typedef struct fldDrawObjsWorkM_tag {
     s32 b;  /* 2 */
 } fldDrawObjsWorkM_t;  /* 0x48 */
 
-typedef struct fldDrawObjsWorkB_tag {
-    fldDrawObjsWorkL_t * sprObj;  /* 3 */
-    u8 pad_4[0x20];
-    s32 sprIndex;  /* 1 */
-    fldDrawObjsWorkM_t * ctx;  /* 1 */
-    char * frame;  /* 1 */
-    u16 * part;  /* 1 */
-    u16 * uv;  /* 1 */
-} fldDrawObjsWorkB_t;  /* 0x38 */
 #else
-typedef struct fldDrawObjsWorkL_tag {
-    s32 flags;  /* 1 */
-    u8 pad_4[0x18];
-    u16 value;  /* 2 */
-    u8 pad_1e[0xa];
-    u16 x;  /* 1 */
-    u16 y;  /* 1 */
-    u8 pad_2c[0x18];
-    void * tex;  /* 2 */
-    s16 partCount;  /* 2 */
-    u16 boxLeft;  /* 1 */
-    u16 boxTop;  /* 1 */
-    u16 boxW;  /* 1 */
-    u16 boxH;  /* 1 */
-    u8 pad_52[0x2];
-} fldDrawObjsWorkL_t;  /* 0x54 */
-
 typedef struct fldDrawObjsWorkM_tag {
     u8 pad_0[0x3c];
     s32 r;  /* 1 */
@@ -25775,15 +25763,6 @@ typedef struct fldDrawObjsWorkM_tag {
     s32 b;  /* 1 */
 } fldDrawObjsWorkM_t;  /* 0x48 */
 
-typedef struct fldDrawObjsWorkB_tag {
-    fldDrawObjsWorkL_t * sprObj;  /* 3 */
-    u8 pad_4[0x20];
-    s32 sprIndex;  /* 2 */
-    fldDrawObjsWorkM_t * ctx;  /* 1 */
-    char * frame;  /* 1 */
-    u16 * part;  /* 1 */
-    u16 * uv;  /* 1 */
-} fldDrawObjsWorkB_t;  /* 0x38 */
 #endif
 
 typedef struct fclSummonEffectStartAnimeWork_tag {
@@ -26840,20 +26819,6 @@ typedef struct efcNovaKaiserSprite_tag {
 } efcNovaKaiserSprite_t;  /* 0x38 */
 
 #ifdef P2_EP
-typedef struct frmGetModelHeightWorkB_tag {
-    u8 pad_0[0x28];
-    u16 x;  /* 3 */
-    u16 y;  /* 5 */
-    u8 pad_2c[0x18];
-    void * polys;  /* 1 */
-    s16 polyCount;  /* 2 */
-    u16 offsetX;  /* 3 */
-    u16 offsetY;  /* 5 */
-    u16 width;  /* 5 */
-    u16 height;  /* 5 */
-    u8 pad_52[0x2];
-} frmGetModelHeightWorkB_t;  /* 0x54 */
-
 typedef struct frmGetModelHeightWorkC_tag {
     u8 pad_0[0x4];
     s32 poly;  /* 1 */
@@ -26887,27 +26852,7 @@ typedef struct frmGetModelHeightWorkC_tag {
     u16 valueXUnused;  /* 1 */
 } frmGetModelHeightWorkC_t;  /* 0x5c */
 
-typedef struct frmGetModelHeightWork_tag {
-    frmGetModelHeightWorkB_t * model;  /* 2 */
-    u8 pad_4[0x4];
-    frmGetModelHeightWorkC_t * prims;  /* 5 */
-    s32 rect;  /* 1 */
-} frmGetModelHeightWork_t;  /* 0x10 */
 #else
-typedef struct frmGetModelHeightWorkB_tag {
-    u8 pad_0[0x28];
-    u16 x;  /* 3 */
-    u16 y;  /* 5 */
-    u8 pad_2c[0x18];
-    void * polys;  /* 1 */
-    s16 polyCount;  /* 2 */
-    u16 offsetX;  /* 3 */
-    u16 offsetY;  /* 5 */
-    u16 width;  /* 5 */
-    u16 height;  /* 5 */
-    u8 pad_52[0x2];
-} frmGetModelHeightWorkB_t;  /* 0x54 */
-
 typedef struct frmGetModelHeightWorkC_tag {
     u8 pad_0[0x4];
     s32 poly;  /* 1 */
@@ -26941,12 +26886,6 @@ typedef struct frmGetModelHeightWorkC_tag {
     u8 valueXUnused[0x2];
 } frmGetModelHeightWorkC_t;  /* 0x5c */
 
-typedef struct frmGetModelHeightWork_tag {
-    frmGetModelHeightWorkB_t * model;  /* 2 */
-    u8 pad_4[0x4];
-    frmGetModelHeightWorkC_t * prims;  /* 5 */
-    s32 rect;  /* 1 */
-} frmGetModelHeightWork_t;  /* 0x10 */
 #endif
 
 typedef struct efcDiaDrawTargetWorkB_tag {
@@ -29241,11 +29180,6 @@ typedef struct sprObjFuncTablePtr_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtr_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWork_tag {
-    sprObjFuncTablePtr_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWork_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrB_tag {
     u32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -29257,11 +29191,6 @@ typedef struct sprObjFuncTablePtrB_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrB_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWorkB_tag {
-    sprObjFuncTablePtrB_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkB_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrC_tag {
     s32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -29270,11 +29199,6 @@ typedef struct sprObjFuncTablePtrC_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 12 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrC_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkC_tag {
-    sprObj_t *obj;
-    sprAnimFrame_t *frameEntry;
-} sprObjFuncTableWorkC_t;  /* 0x8 */
 
 typedef struct sprObjFuncTableValueB_tag {
     u16 sprObjFuncTableFlags;  /* 6 */
@@ -29293,11 +29217,6 @@ typedef struct sprObjFuncTablePtrD_tag {
     u8 pad_40[0x64];
     u8 sprObjFuncTableBufBUnused[0x1c];
 } sprObjFuncTablePtrD_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkD_tag {
-    sprObjFuncTablePtrD_t * obj;  /* 12 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkD_t;  /* 0x8 */
 
 typedef struct btlRetLayoutArgAddProcWorkB_tag {
     s32 procFlags;  /* 2 */
@@ -29319,7 +29238,10 @@ typedef struct sprObjFuncTablePtrE_tag {
 
 typedef struct sprObjFuncTableWorkE_tag {
     sprObj_t *obj;  /* 6 */
-    void * frameEntry;  /* 2 */
+    union {
+        void *frameEntry;  /* 2 */
+        sprAnimFrame_t *animFrame;
+    };
 } sprObjFuncTableWorkE_t;  /* 0x8, merged 5 */
 
 typedef struct sprObjFuncTablePtrF_tag {
@@ -29331,11 +29253,6 @@ typedef struct sprObjFuncTablePtrF_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrF_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWorkF_tag {
-    sprObjFuncTablePtrF_t * obj;  /* 10 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkF_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrG_tag {
     u32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -29344,11 +29261,6 @@ typedef struct sprObjFuncTablePtrG_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 4 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrG_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkG_tag {
-    sprObjFuncTablePtrG_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkG_t;  /* 0x8 */
 
 typedef struct btlTextWorkUpdateWorkH_tag {
     s32 flags;  /* 2 */
@@ -29431,10 +29343,6 @@ typedef struct sprObjFuncTableValue_tag {
     u8 sprObjFuncTableValueUnused[0x4];
 } sprObjFuncTableValue_t;  /* 0x1c */
 
-typedef struct sprObjFuncTableWorkH_tag {
-    sprObj_t * obj;
-} sprObjFuncTableWorkH_t;  /* 0x4, merged 2 */
-
 typedef struct btlWork88FD3CCP0_tag {
     u8 unused[0x1c];
 } btlWork88FD3CCP0_t;  /* 0x1c */
@@ -29447,11 +29355,6 @@ typedef struct sprObjFuncTablePtrH_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 4 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrH_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkI_tag {
-    sprObjFuncTablePtrH_t * obj;  /* 8 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkI_t;  /* 0x8 */
 
 typedef struct btlCloseTextWorkF_tag {
     s32 flags;  /* 4 */
@@ -32019,7 +31922,7 @@ typedef struct btlDrawEffectNodesWorkE_tag {  /* IS 8ceec38 view of function 892
     s32 shadeR;  /* 1 */
     s32 shadeG;  /* 1 */
     s32 shadeB;  /* 1 */
-    s32 func;  /* 1 */
+    s32 (*func)(s32, s8);  /* 1 */
     s32 valueF;  /* 1 */
     u8 pad_44[0x4];
     s32 valueG;  /* 4 */
@@ -32251,7 +32154,7 @@ typedef struct fclEffectModelTris_tag {  /* IS 8ceec38 view of function 89ec4a0 
     s32 tintR;  /* 1 */
     s32 tintG;  /* 1 */
     s32 tintB;  /* 1 */
-    s32 drawFunc;  /* 1 */
+    s32 (*drawFunc)(s32, s8);  /* 1 */
     s32 cullBack;  /* 1 */
     u8 pad_44[0x4];
     struct btlCalcEffectNodeMatrixWork_tag * matrix;  /* 3 */
@@ -33882,7 +33785,6 @@ typedef struct criFsLoaderGetPriorityWork_tag criFsLoaderGetPriorityWork_t;
 typedef struct criFsLoaderSetPriorityWork_tag criFsLoaderSetPriorityWork_t;
 typedef struct criFsLoaderCoreLoadWorkB_tag criFsLoaderCoreLoadWorkB_t;
 typedef struct criFsLoaderSetPriorityWorkB_tag criFsLoaderSetPriorityWorkB_t;
-typedef struct criFsLoaderCreateWork_tag criFsLoaderCreateWork_t;
 typedef struct criFsLoaderDestroyWorkB_tag criFsLoaderDestroyWorkB_t;
 typedef struct criFsLoaderCoreLoadWork_tag criFsLoaderCoreLoadWork_t;
 typedef struct criWork8A75790P0_tag criWork8A75790P0_t;
@@ -34455,7 +34357,7 @@ struct criFsGroupLoaderCheckLoadsWork_tag {  /* cri param, 3 pairs, inferred fro
     s32 fileSize;  /* 4 */
     s32 valueE;  /* 5 */
     u8 pad_254[0x4];
-    void * loadStartFunc;  /* 2 */
+    s32 (*loadStartFunc)(s32 obj, void *info);  /* 2 */
     s32 loadStartObj;  /* 1 */
     criFsGroupLoaderCheckLoadsWorkC_t *items;
     s32 priority;  /* 1 */
@@ -34757,12 +34659,6 @@ struct criFsLoaderSetPriorityWorkB_tag {  /* cri param, 1 pairs, inferred from c
     criFsLoaderCoreLoadWorkB_t *ptr;
 };  /* 0x94 */
 
-struct criFsLoaderCreateWork_tag {  /* cri param, 1 pairs, inferred from code */
-    u8 pad_0[0x5c];
-    s32 value;  /* 1 */
-    s32 valueB;  /* 1 */
-};  /* 0x64 */
-
 #ifndef P2_EP
 
 struct criFsLoaderDestroyWorkB_tag {  /* cri param, 1 pairs, inferred from code */
@@ -34969,7 +34865,7 @@ struct criGetContentsFileInfoWorkD_tag {  /* cri param, 1 pairs, inferred from c
 #endif
 
 struct criFsCpkSetVersionStringWorkE_tag {  /* cri param, 1 pairs, inferred from code */
-    void * filePathRun;  /* 1 */
+    s32 (*filePathRun)(s32 a1, s32 a2, struct criBinderGetContentsFileInfoWork_tag *a3, s32 a4, s32 a5);  /* 1 */
     s32 filePath;  /* 1 */
 };  /* 0x8 */
 
@@ -35126,10 +35022,15 @@ struct criServerDestroyThreadWork_tag {  /* cri param, 1 pairs, inferred from co
 #ifndef P2_EP
 
 struct criServerDestroyThreadWork_tag {  /* cri param, 1 pairs, inferred from code */
-    u8 unused[0x8];
-    u8 pad_8[0x18];
-    s32 unusedB;  /* 1 */
-};  /* 0x24 */
+    u8 pad_0[0x10];
+    void (*func)(s32 arg);  /* 0x10 */
+    s32 arg;  /* 0x14 */
+    u8 pad_18[0x14];
+    void *thread;  /* 0x2c */
+    u8 pad_30[0x4c];
+    s32 running;  /* 0x7c */
+    s32 stopFlag;  /* 0x80 */
+};  /* 0x84 */
 
 #endif
 
@@ -35777,8 +35678,8 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 sysModeCurrentHigh;  /* 0x10a0 lw4 sw10 */
     s32 sysModePrev;  /* 0x10a4 lw20 sw18 */
     s32 field_10a8;  /* 0x10a8 sw6 */
-    s32 field_10ac;  /* 0x10ac sw45 */
-    s32 (*field_10b0)(void);  /* 0x10b0 called by sysGameMainLoop while field_10ac >= 0 */
+    s32 sysModeTransId;  /* -1 when none */
+    sysModeFunc_t sysModeTransFunc;  /* sysGameMainLoop runs it once before the requested mode */
     s32 field_10b4;  /* 0x10b4 sw10 */
     s32 field_10b8;  /* 0x10b8 sw10 */
     s32 field_10bc;  /* 0x10bc sw10 */
@@ -43396,7 +43297,8 @@ typedef struct criFsGroupLoaderDestroyWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct criThreadEntryWork_tag {
-    u8 pad_0[0x8];
+    u8 pad_0[0x4];
+    void (*func)(s32 arg);
     s32 value;
     u8 pad_c[0x10];
     s32 flag;
@@ -44871,16 +44773,6 @@ typedef struct evtAtexStartWork_tag {
 } evtAtexStartWork_t;
 #ifndef P2_EP
 #endif
-typedef struct btlSprCopyPrimsWorkC_tag {
-    u8 pad_0[0xc];
-    s16 value;
-    u8 pad_e[0x36];
-    void * ptr;
-    s16 count;
-    u8 pad_4a[0xa];
-    s16 valueC;
-    u8 pad_56[0x2];
-} btlSprCopyPrimsWorkC_t;
 #ifndef P2_EP
 #endif
 typedef struct btlPersonaViewShowExpWork_tag {
@@ -45196,11 +45088,6 @@ typedef struct efcBlackHoleDrawSpriteWorkD_tag {
 } efcBlackHoleDrawSpriteWorkD_t;
 #ifndef P2_EP
 #endif
-typedef struct btlSprCopyPrimsWorkD_tag {
-    btlSprCopyPrimsWorkC_t * ptr;
-    u8 pad_4[0x4];
-    void * buf;
-} btlSprCopyPrimsWorkD_t;
 #ifndef P2_EP
 #endif
 typedef struct btlUpdatePartyOrderWorkB_tag {
@@ -45922,6 +45809,7 @@ typedef s32 (*btlSeqCmdFn)(void);
 typedef s32 (*bjStateFn)(void);
 typedef void (*emtSpotUpdateFn)(emtSpot_t *spot);
 typedef void (*emtSpotFreeFn)(emtSpot_t *spot);
+typedef void (*emtSpotInitFn)(emtSpot_t *spot);
 typedef s32 (*qstWidgetFn)(void);
 typedef void (*btlAilmentTurnFn)(btlAilmentTurnDiamaiWork_t *work);
 typedef struct efcDevilsReelsStep_tag {
@@ -45936,5 +45824,83 @@ typedef s32 (*comUnitMoveUpdateFn)(comUnitMove_t *move);
 typedef s32 (*comUnitMoveEndFn)(comUnitMove_t *move);
 typedef s32 (*btlEnemyAiFn)(s32 unit, u8 cmd);
 typedef s32 (*dbgEditorMoveCharaFn)(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
+
+typedef struct comCmdEntry_tag {
+    u16 opcode;
+    char name[10];
+    u16 nargs;
+    char argFormat[10];
+    s32 (*func)(void);
+} comCmdEntry_t;  /* 0x1c */
+
+typedef struct fldTriggerWork_tag {
+    s32 trigger;  /* 0x0 */
+    s32 cursorFrame;  /* 0x4 */
+    s32 cursorTimer;  /* 0x8 */
+    s32 charasEndB;  /* 0xc */
+    s32 posSelectValueC;  /* 0x10 */
+    s32 posSelectValueD;  /* 0x14 */
+    s32 npcPlaceMode;  /* 0x18 */
+    s32 mapDrawPaused;  /* 0x1c */
+    s32 editPosMode;  /* 0x20 */
+    s32 mapEntered;  /* 0x24 */
+    s32 posSelectFlagC;  /* 0x28 */
+    s32 posSelectFlagD;  /* 0x2c */
+    s32 objReload;  /* 0x30 */
+    s32 freeStaListEnd;  /* 0x34 */
+    s32 mapCursor;  /* 0x38 */
+    s32 x0;  /* 0x3c */
+    s32 y0;  /* 0x40 */
+    s32 map0;  /* 0x44 */
+    s32 skipPlace;  /* 0x48 */
+    s32 skipMob;  /* 0x4c */
+    void (*warpFunc)(void);  /* 0x50 */
+    void (*drawFunc)(void);  /* 0x54 */
+    s32 (*leaveMapFunc)(void);  /* 0x58 */
+    s32 field_5C;  /* 0x5c */
+    s32 mapId;  /* 0x60 */
+    union {
+        s16 qstPos[3];  /* 0x64 */
+        s32 positionWords[2];  /* qstEditPos coordinate payload */
+    };
+    s32 entryRoom;  /* 0x6c */
+    s32 entryX;  /* 0x70 */
+    s32 entryZ;  /* 0x74 */
+    s32 field_78;  /* 0x78 */
+} fldTriggerWork_t;  /* 0x7c */
+
+typedef struct comReqFuncs_tag {
+    s32 size;  /* 0x0 */
+    s32 (*funcs[3])();  /* 0x4 */
+} comReqFuncs_t;  /* 0x10 */
+
+typedef struct comReqWork_tag {
+    u8 funcIndex;  /* 0x0 */
+    u8 drawFlag;  /* 0x1 */
+    u8 pad_2[2];
+    union {
+        u32 slots[50];  /* 0x4 */
+        void *drawLists[2][5][5];
+    };
+    comReqFuncs_t funcs[15];  /* 0xcc */
+    s16 rect[4];  /* 0x1bc */
+    comReqCurWork_t *curWork;  /* 0x1c4 */
+} comReqWork_t;  /* 0x1c8 */
+
+typedef struct btlEffectList_tag {
+    btlEffectWork_t recs[64];  /* 0x0 */
+    s32 (*funcs[16])(btlEffectWork_t *);  /* 0x1600 */
+    union {
+        btlDrawPopupDigitsWork_t *drawBuf;  /* 0x1640 */
+        btlFusionLinePrim_t *fusionLinePrims;
+    };
+    s32 drawValueB;  /* 0x1644 */
+    s32 count;  /* 0x1648 */
+    s16 step;  /* 0x164c */
+    u8 pad_164e[0x2];
+    MATRIX viewMatrix;  /* 0x1650 */
+} btlEffectList_t;  /* 0x1670 */
+
+typedef s32 (*criFsIoSelectFunc_t)(char *path, s32 *device, criFsIoInterface_t **io);
 
 #endif /* P2_STRUCTS_H */

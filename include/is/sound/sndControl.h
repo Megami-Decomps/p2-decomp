@@ -37,6 +37,7 @@ void sndPlayEventSe(s32 id);
 s32 sndPlayTimeaSe(s32 note);
 s32 sndPlayVelvetSe(s32 note);
 void sndPlayCasinoSe(u32 note);
+s32 sndSetBgmVolume(s16, s32);
 s32 sndPlayUnitSe(s16 id, u32 index);
 s32 sndPlayVoice(s16 pos, s32 kind);
 void sndApplySeVolume(void);

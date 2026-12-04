@@ -4,10 +4,11 @@
 
 #include "common.h"
 
-void InitManager(s32 index, void *(*a2)(size_t), void (*a3)(), s16 a4, u8 a5);
-void sceGiqPictureSetMemoryManager(void *a1, void *a2, s16 a3, char a4);
-void sceGiqPictureSetMemoryManager2(void *a1, void *a2, s16 a3, char a4);
-void sceGiqPictureSetMemoryManager3(void *(*a1)(size_t), void (*a2)(), s16 a3, u8 a4);
+void InitManager(s32 index, void *(*a2)(size_t), void (*a3)(void *), s16 a4, u8 a5);
+sceGiqMemManagersRec_t *sceGiqSetMemManagers(s32, s32);
+void sceGiqPictureSetMemoryManager(void *(*a1)(size_t), void (*a2)(void *), s16 a3, char a4);
+void sceGiqPictureSetMemoryManager2(void *(*a1)(size_t), void (*a2)(void *), s16 a3, char a4);
+void sceGiqPictureSetMemoryManager3(void *(*a1)(size_t), void (*a2)(void *), s16 a3, u8 a4);
 s32 sceGiq_PictureSetMemoryManagerSet(s32);
 sceGiqMemManagersRec_t *CleanManager(s32 index, s32 a2, s32 a3);
 sceGiqMemManagersRec_t *sceGiqPictureCleanMemory(s32 a1);
@@ -114,6 +115,7 @@ s32 sceGiqPictureGetSequenceCount(sceGiqPicture_t *);
 sceGiqSequence_t *sceGiqPictureGetSequence(sceGiqPicture_t *a1, s32 a2);
 s32 sceGiqPictureGetCurrentSequence(sceGiqPicture_t *a1);
 float sceGiqPictureGetDissolve(sceGiqPicture_t *a1);
+sceGiqImage_t *sceGiqFindEntry(sceGiqImage_t *image, s32 id, s32 n);
 s32 sceGiqPictureFindImage(sceGiqPicture_t *a1, s32 a2, s32 a3);
 s32 sceGiqPictureFindPalette(sceGiqPicture_t *a1, s32 a2, s32 a3);
 void AttachImage(i_t *i, s32 a2);
@@ -125,6 +127,7 @@ void sceGiqPictureDetachPalette(sceGiqPicture_t *a1, s32 a2);
 u32 sceGiqPictureSetOrgPacket(sceGiqPicture_t *a1, u32 a2);
 void sceGiqPictureSetPacket(sceGiqPicture_t *pic, u32 packet);
 u32 sceGiqPictureSetPaletteOffset(sceGiqPicture_t *a1, u32 a2, char a3, char a4);
+void sceGiqPictureFreeImages(sceGiqPicture_t *, s32);
 void SetPixels(sceGiqImage_t *a1, s32 a2, s32 a3, u32 a4);
 u32 sceGiqPictureSetPalettePixels(sceGiqPicture_t *a1, s32 a2, s32 a3, u32 a4);
 u32 sceGiqPictureSetImagePixels(sceGiqPicture_t *a1, s32 a2, s32 a3, u32 a4);

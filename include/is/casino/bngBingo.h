@@ -5,7 +5,7 @@
 #include "common.h"
 
 void casRunModePrompt(void);
-s32 fldPlayEncounterTransitionArg0Arg1(void);
+void fldPlayEncounterTransitionArg0Arg1(void);
 s32 casUpdateWipe(s32 kind);
 void casLoadTextures(void);
 void casFreeTextures(void);
@@ -35,7 +35,7 @@ void bngUpdateRoundEnd(void);
 void bngUpdateCall(void);
 s32 bngStartRound(void);
 void bngDrawWindows(void);
-drawCmd_t *bngDraw(void);
+void bngDraw(void);
 void bngUpdateGameEnd(void);
 void bngUpdateGroupSelect(void);
 void bngMainLoop(void);
@@ -56,7 +56,7 @@ void pkrMainLoop(void);
 void pkrMain(void);
 void pkrDrawCard(pkrDrawCardWork_t *p0, u32 p1, u8 p2, u8 p3, s32 p4);
 void pkrDraw(void);
-extern s32 (*pkrLoopFuncTable[3][2])(void);
+extern s32 (*pkrLoopFuncTable[6])(void);
 extern char casMesBackToTown[16];
 extern char casMesQuestPlay[20];
 extern char casMesTheater[26];

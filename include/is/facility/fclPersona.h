@@ -11,7 +11,7 @@ s32 fclPersonaMutateEffectLoadMesWin(fclMutateEffectLoadMesWinWork_t *, fclMutat
 s32 fclPersonaMutateEffectLoadDone(fclMutateEffectLoadDoneWork_t *a1);
 s32 fclPersonaMutateEffectDrawLoad(fclPersonaMutateEffectDrawWorkC_t *a1, fclPersonaMutateEffect_t *a2);
 s32 fclPersonaMutateEffectDrawLoadB(fclPersonaMutateEffectDrawWorkD_t *a1, fclPersonaMutateEffectDrawWorkB_t *a2);
-s32 fclPersonaMutateEffectDraw(void);
+void fclPersonaMutateEffectDraw(void);
 void fclPersonaMutateEffectStateInitNopId0(s32 a1);
 s32 fclPersonaMutateEffectClearPersona(void);
 s32 fclPersonaMutateEffectGotoResetAnime(void);
@@ -226,7 +226,7 @@ extern criFsBinderBindDirectoryWork_t fclPersonaMutateEffectMesWinBuf;
 extern fclSummonEffectModelParamPtr_t *fclPersonaMutateEffectModelParamPtr;
 extern fclSummonEffectFade0_t fclPersonaMutateEffectFade0;
 extern fclSummonEffectFade0_t fclPersonaMutateEffectFade1;
-extern void fclPersonaMutateEffectModelObj;
+extern s32 fclPersonaMutateEffectModelObj[64];
 extern void *fclPersonaMutateEffectBuf;
 extern void *fclPersonaMutateEffectFileBuf;
 extern fclPersonaMutateEffectEntryBuf_t *fclPersonaMutateEffectEntryBuf;
