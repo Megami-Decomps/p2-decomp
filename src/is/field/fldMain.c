@@ -14,7 +14,8 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -3815,7 +3816,65 @@ belowWrap:
 INCLUDE_ASM(fldGetFloorInfo);
 #endif
 
+#ifdef NON_MATCHING
+/* nested byte scan branch layout and register allocation (22 aligned differences) */
+void fldUpdateFloorVisited(void)
+{
+    fldGetFloorInfoWork_t info;
+    sysGameWork_t *game = &sysGameWork;
+    fldFloorState_t *state = &sysModeFieldIndex;
+    u8 *visited = fldFloorVisited;
+    s32 floor;
+
+    for (floor = 0; floor < state->floorCount; floor++, visited++) {
+        s32 entry;
+        u16 flag;
+        s32 flagOffset;
+        const u32 *flagWord;
+        fldMapEvents_t *floors;
+        fldMapEvents_t *rec;
+        s32 stride;
+        s32 height;
+        s32 y;
+        const u8 *bits;
+        u8 empty = 1;
+
+        fldGetFloorInfo(&info, floor);
+        floors = state->floors;
+        entry = state->floorEntryTable->floorEntry[floor];
+        rec = &floors[entry];
+        flag = rec->flagId;
+        flagOffset = (flag >> 5) * (s32)sizeof(game->flags[0]);
+        flagWord = (const u32 *)((s32)game + flagOffset + (s32)__builtin_offsetof(sysGameWork_t, flags));
+        if ((s32)*flagWord & (s32)(1u << (flag & 31))) {
+            do {
+                entry = rec->nextFloor;
+                rec = &floors[entry];
+                flag = rec->flagId;
+            } while ((s32)game->flags[flag >> 5] & (s32)(1u << (flag & 31)));
+        }
+
+        bits = fldLocation.fldCurMapBuf + state->visit.offset + state->visit.partOffset[entry];
+        stride = (info.width >> 3) + ((info.width & 7) != 0);
+        height = info.height;
+        for (y = 0; y < height; y++) {
+            const u8 *cell = bits + y * stride;
+            s32 x;
+            for (x = 0; x < stride; x++, cell++) {
+                if (*cell != 0) {
+                    empty = 0;
+                    goto store;
+                }
+            }
+        }
+store:
+        *visited = empty;
+    }
+}
+#else
 INCLUDE_ASM(fldUpdateFloorVisited);
+#endif
+
 INCLUDE_DATA(fldFindFloorEntryFlagD);
 INCLUDE_DATA(fldFindFloorEntryFlagE);
 INCLUDE_DATA(fldFindFloorEntryUnread);
