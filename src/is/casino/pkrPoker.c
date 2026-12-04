@@ -1,14 +1,16 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
-#include "camp/cmpEquip.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -131,7 +133,78 @@ INCLUDE_ASM(pkrInitCardFlip);
 INCLUDE_DATA(lit_InitStepDeal_08bfd588);
 
 INCLUDE_ASM(pkrStepDeal);
+
+#ifdef NON_MATCHING
+/* Joker exchange register allocation, load/store scheduling, and shuffle back-edge operands (18 words differ) */
+s32 pkrShuffleDeck(s32 jokerFirst)
+{
+    pkrDeckEntry_t *deck = pkrDeck;
+    s32 pass = 0;
+    pkrDeckEntry_t *end = deck + 53;
+    pkrDeckEntry_t *entry;
+    pkrDeckEntry_t *scan;
+    s32 joker;
+
+    pkrDeckNext = deck;
+    do {
+        entry = deck;
+        do {
+            s32 j = sysRand() % 53;
+            s16 rank;
+            s16 suit;
+            pkrDeckEntry_t *swap = &deck[j];
+            suit = entry->suit;
+            rank = entry->rank;
+            entry->suit = swap->suit;
+            entry->rank = swap->rank;
+            ++entry;
+            swap->suit = suit;
+            swap->rank = rank;
+        } while (end != entry);
+    } while (++pass != 2);
+
+    scan = pkrDeck;
+    joker = 0;
+    do {
+        if (scan++->suit == 0) {
+            break;
+        }
+    } while (++joker != 53);
+    if (jokerFirst) {
+        pkrDeckEntry_t *swap = &deck[joker];
+        s16 rank;
+        s16 suit;
+        suit = swap->suit;
+        rank = swap->rank;
+        swap->suit = deck->suit;
+        swap->rank = deck->rank;
+        ++pkrDeckNext;
+        deck->suit = suit;
+        deck->rank = rank;
+        joker = 0;
+    } else {
+        entry = &deck[joker];
+        if ((u32)(joker - 5) < 5) {
+            s32 j = sysRand() % 5;
+            pkrDeckEntry_t *old = entry;
+            s16 suit = old->suit;
+            s16 rank;
+            entry = &deck[j];
+            rank = old->rank;
+            joker = j;
+            old->rank = entry->rank;
+            old->suit = entry->suit;
+            entry->suit = suit;
+            entry->rank = rank;
+        }
+        entry->rank = pkrRankTable[sysRand() & 255];
+    }
+    return joker;
+}
+#else
 INCLUDE_ASM(pkrShuffleDeck);
+#endif
+
 INCLUDE_ASM(pkrDrawCardFrame);
 INCLUDE_DATA(lit_F8_08c1242c);
 INCLUDE_DATA(lit_F16_08c12430);

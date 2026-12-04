@@ -45,7 +45,7 @@ s32 pkrInitDiscard(void);
 s32 pkrStepCardFlip(void);
 s32 pkrInitCardFlip(void);
 s32 pkrStepDeal(void);
-void pkrShuffleDeck(s32 jokerFirst);
+s32 pkrShuffleDeck(s32 jokerFirst);
 drawCmd_t *pkrDrawCardFrame(u32 index, s16 a2, s16 a3, s32 a4, u32 a5, s32 a6);
 void pkrDrawDigits(s32 value, s32 x, s32 y, u32 layer);
 void pkrStartDeal(void);
