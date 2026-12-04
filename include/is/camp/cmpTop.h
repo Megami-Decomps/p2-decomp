@@ -150,10 +150,20 @@ extern s32 cmpAnalyzeTexts[2];
 extern s32 cmpAnalyzeHelpTexts[2];
 extern s32 cmpTacticsTexts[2];
 extern s32 cmpTacticsHelpTexts[2];
-extern s32 cmpSystemTexts[2];
-extern s32 cmpSystemTexts2[4];
-extern s32 D_08BFA930[2];
-extern s32 cmpSystemHelpTexts[4];
+typedef union cmpSystemLabelPair_tag {
+    char *items[2];
+    struct { u32 words[2]; } encoded;
+} cmpSystemLabelPair_t;
+
+typedef union cmpSystemLabelSet_tag {
+    char *items[4];
+    struct { u32 words[4]; } encoded;
+} cmpSystemLabelSet_t;
+
+extern const cmpSystemLabelPair_t cmpSystemTexts;
+extern const cmpSystemLabelSet_t cmpSystemTexts2;
+extern const cmpSystemLabelPair_t D_08BFA930;
+extern const cmpSystemLabelSet_t cmpSystemHelpTexts;
 extern u8 cmpCondAllHelpText[36];
 
 #endif

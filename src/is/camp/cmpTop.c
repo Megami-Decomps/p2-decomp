@@ -339,7 +339,62 @@ void cmpSystemWaitOpen(menuWin_t *win)
 }
 
 INCLUDE_ASM(cmpSystemUpdate);
-INCLUDE_ASM(cmpSystemDraw);
+
+void cmpSystemDraw(menuWin_t *win)
+{
+    struct {
+        cmpSystemLabelPair_t soundText;
+        cmpSystemLabelPair_t soundHelp;
+        cmpSystemLabelSet_t normalText;
+        cmpSystemLabelSet_t normalHelp;
+    } labels;
+    char **text;
+    s32 count;
+    s32 cursor;
+
+    if (!win->shown)
+        return;
+
+    if (!fldLocation.sndEventSoundOn) {
+        cursor = win->cursor;
+        labels.normalHelp.encoded = cmpSystemHelpTexts.encoded;
+        menuDrawHelpBarPlain(cmpSystemHelpLabel, 0, 0, labels.normalHelp.items[cursor]);
+    } else {
+        cursor = win->cursor;
+        labels.soundHelp.encoded = D_08BFA930.encoded;
+        menuDrawHelpBarPlain(cmpSystemHelpLabel, 0, 0, labels.soundHelp.items[cursor]);
+    }
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+
+    count = win->state;
+    labels.normalText.encoded = cmpSystemTexts2.encoded;
+    labels.soundText.encoded = cmpSystemTexts.encoded;
+    text = labels.normalText.items;
+    if (fldLocation.sndEventSoundOn)
+        text = labels.soundText.items;
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            s32 disabled = win->itemDisabled[i];
+            s32 unfocused = i ^ win->cursor;
+            s32 style = (unfocused == 0) ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            s16 alpha;
+            char *name;
+
+            if (disabled)
+                style = (unfocused == 0) ? -1 : 0;
+            name = text[i];
+            alpha = win->itemAlphaList[i] >> 16;
+            ++i;
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, alpha);
+        } while (i < win->state);
+    }
+    menuStripDraw();
+}
+
 INCLUDE_ASM(cmpConfigInit);
 
 void cmpConfigWaitOpen(btlCmdMenuPersona_t *a1)
