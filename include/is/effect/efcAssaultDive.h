@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 efcAssaultDiveInitMove(efcAssaultDiveMove_t *a1);
-s32 efcAssaultDiveUpdateMove(efcObj_t *obj);
+s32 efcAssaultDiveUpdateMove(efcAssaultDiveMove_t *obj);
 s32 efcSkillAssaultDive(efcSys_t *);
 s32 efcAssaultDiveInitModel(efcAssaultDiveModel_t *a1);
 s32 efcAssaultDiveUpdateModel(efcAssaultDiveModel_t *a1);
@@ -48,7 +48,7 @@ extern s32 efcAssaultDiveTable[6];
 extern s32 efcFeralBiteTable[6];
 extern s32 efcVenomBiteTable[6];
 extern s32 efcStunBiteTable[6];
-extern s16 efcAssaultDiveWork[4];
+extern SVECTOR efcAssaultDiveWork[3];
 extern u8 D_08CB96C0[16];
 
 #endif
