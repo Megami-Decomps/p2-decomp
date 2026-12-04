@@ -5,16 +5,22 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -70,7 +76,93 @@ void frmCreateUnitShadowArg1(frmUnit_t *unkWork8E8AF80P4)
     frmCreateUnitShadow(unkWork8E8AF80P4, 1);
 }
 
+#ifdef NON_MATCHING
+/* Table scan and cleanup block scheduling (65 words differ) */
+void frmCreateUnitSpr(frmUnit_t *unit)
+{
+    s16 id = btlGetUnitRec((s8)unit->index)->gameRec.id;
+    s32 found;
+    s32 model;
+    s16 texModel;
+    union { sprVramPos_t pos; s32 signedWord; u32 word; } texture, palette, vramPos;
+
+    if (id < 0) {
+        goto negative;
+    }
+    {
+        const frmUnitSprValueB_t *entry = frmCreateUnitSprValueB;
+        s32 key;
+        if ((s16)entry->id != -1) {
+            key = id & 0x1FF;
+            if ((s16)entry->id != key) {
+                do {
+                    ++entry;
+                    if ((s16)entry->id == -1) {
+                        break;
+                    }
+                } while ((s16)entry->id != key);
+            }
+        }
+        texModel = entry->textureModel;
+        model = entry->model;
+        found = (s16)entry->id;
+    }
+create:
+    if (found != -1) {
+        s8 slotIndex = frmFindModelSlotByStateCalc(model);
+        btlLoadPartyPersonaModelsWork_t *slot = frmGetModelSlot(slotIndex);
+        u16 *animation;
+        btlLoadPartyModelsWorkB_t *data;
+        sprPool_t *pool;
+        sprObj_t *sprite;
+        s16 spriteId;
+
+        vramPos.pos = frmCreateUnitSprGet(slotIndex);
+        texture = vramPos;
+        vramPos.pos = frmCreateUnitSprGetB(slotIndex);
+        animation = slot->modelSpriteData->animation;
+        palette = vramPos;
+        data = frmGetModelSlot(frmFindModelSlotByStateCalc(texModel))->modelSlotTex;
+        if (unit->sprObj[0].subSprite != (sprObj_t *)-1) {
+            sprObjFree(unit->sprObj[0].subSprite->id);
+        }
+        pool = fldCharaSprPool;
+        sprite = &pool->obj[sprObjCreate(&texture.signedWord, &palette.word, animation, data)];
+        spriteId = sprite->id;
+        unit->sprObj[0].subSprite = sprite;
+        sprObjSetAnim(spriteId, 0, 1);
+        unit->sprObj[0].subSprite->unitSprValue = unit->sprObj[0].sprObj->index;
+        return;
+    }
+clear:
+    if (unit->sprObj[0].subSprite != (sprObj_t *)-1) {
+        sprObjFree(unit->sprObj[0].subSprite->id);
+    }
+    unit->sprObj[0].subSprite = (sprObj_t *)-1;
+    return;
+
+negative:
+    {
+        s32 baseId = id & 0x1FF;
+        const frmUnitSprIds_t *entry;
+        if (__builtin_expect(baseId < 0xA0, 0)) {
+            goto clear;
+        }
+        for (entry = frmUnitSprIds; entry->id != -1; entry++) {
+            if (entry->id == baseId) {
+                break;
+            }
+        }
+        model = entry->model;
+        texModel = entry->textureModel;
+        found = (s16)model;
+        goto create;
+    }
+}
+#else
 INCLUDE_ASM(frmCreateUnitSpr);
+#endif
+
 INCLUDE_ASM(btlEcmFreeEventObjsProc);
 INCLUDE_ASM(frmGetUnitEnemyKind);
 INCLUDE_ASM(frmRollUnitSpeed);

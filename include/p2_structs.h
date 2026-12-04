@@ -2408,7 +2408,10 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
     struct btlDrawSprObjWorkB_tag * sprDefaultAnim;  /* 6 */
     s16 cel;  /* 6 */
     u8 pad_4a[0x6];
-    s32 link;  /* 4 */
+    union {
+        s32 link;  /* 4 */
+        struct { s16 linkLow; s16 unitSprValue; };
+    };
     s16 hookArg;  /* 16 */
     s16 sprObjCreateValueH;  /* 12 */
     s8 funcIndex;
@@ -2482,7 +2485,10 @@ typedef struct frmSprObj_tag {  /* frmUnitSprObj_t.field_0 */
 
 typedef struct frmUnitSprObj_tag {
     frmSprObj_t *sprObj;  /* 126 */
-    frmSprObj_t *subSprObj;  /* 118 */
+    union {
+        frmSprObj_t *subSprObj;  /* 118 */
+        sprObj_t *subSprite;
+    };
 } frmUnitSprObj_t;  /* 0x8 */
 
 #ifndef P2_EP
@@ -5137,7 +5143,13 @@ typedef struct btlLoadPartyPersonaModelsWork_tag {
     s16 modelSlotsValue;
     s16 modelSlotsValueB;
     u8 pad_e[0x2];
-    btlLoadPartyModelsWork_t *modelSlotData;  /* 24 */
+    union {
+        btlLoadPartyModelsWork_t *modelSlotData;  /* 24 */
+        struct {
+            u8 texture[0x1A00];
+            u16 animation[0x300];
+        } *modelSpriteData;
+    };
     btlLoadPartyModelsWorkB_t *modelSlotTex;  /* 14 */
     s32 allocModelSlotValue;
     s32 allocModelSlotValueB;
