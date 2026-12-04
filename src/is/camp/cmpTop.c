@@ -708,7 +708,6 @@ void cmpAnalyzePersonaUpdate(menuWin_t *win)
 INCLUDE_ASM(cmpAnalyzePersonaUpdate);
 #endif
 
-#ifdef NON_MATCHING
 void cmpAnalyzeDemonUpdate(menuWin_t *win)
 {
     if (win->input && mmpAnalyzeMain() == 1) {
@@ -719,9 +718,6 @@ void cmpAnalyzeDemonUpdate(menuWin_t *win)
         cmpReturnToSubMenu();
     }
 }
-#else
-INCLUDE_ASM(cmpAnalyzeDemonUpdate);
-#endif
 
 INCLUDE_ASM(cmpCardUpdate);
 
