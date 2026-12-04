@@ -3559,16 +3559,13 @@ INCLUDE_DATA(lit_F0p5_08c114a4);
 
 INCLUDE_ASM(drawCmdCreateSpriteRotDraw);
 
-INCLUDE_DATA(lit_F2147483600_08c114a8);
-INCLUDE_DATA(lit_F240_08c114ac);
-INCLUDE_DATA(lit_Fm100_08c114b0);
-INCLUDE_DATA(lit_F136_08c114b4);
-
-#ifdef NON_MATCHING
-/* 227 of 251 words differ: retest */
 drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, float angle)
 {
-    drawCmd_t *cmd;
+    drawCmd_t *cmd = &drawCmdDummy;
+    GuVertexTV16 *second;
+    GuVertexTV16 *third;
+    GuVertexTV16 *fourth;
+    u8 scaled;
     u32 u0;
     u32 v0;
     u32 u1;
@@ -3577,6 +3574,8 @@ drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, fl
     float c;
     float x0;
     float y0;
+    f32 width = p9;
+    f32 height = p10;
 
     if (p1 < 0x1000 && drawCmdCount < 2048) {
         cmd = &drawCmdPool[drawCmdCount];
@@ -3592,8 +3591,6 @@ drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, fl
         cmd->blend_src = 2;
         cmd->blend_dst = 3;
         cmd->blend_op = 0;
-    } else {
-        cmd = &drawCmdDummy;
     }
     cmd->layer = p1;
     cmd->type = p0;
@@ -3602,17 +3599,22 @@ drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, fl
     cmd->tv[0].u = u0;
     v0 = p8;
     cmd->tv[0].v = v0;
+    second = &cmd->tv[1];
     u1 = p7 + p5;
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
     v1 = p8 + p6;
-    cmd->tv[2].v = v1;
+    v1 &= 0xFFFF;
+    scaled = drawCmdFlag[0];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
-        p4 = (136.0f - p4) * (float)drawScreenScalePctY / -100.0f + 136.0f;
-        p3 = (240.0f - p3) * (float)drawScreenScalePctX / -100.0f + 240.0f;
+    fourth = &cmd->tv[3];
+    fourth->v = v1;
+    if (scaled) {
+        p3 = (240.0f - p3) * drawScreenScalePctX / -100.0f + 240.0f;
+        p4 = (136.0f - p4) * drawScreenScalePctY / -100.0f + 136.0f;
     }
     s = sin(angle);
     c = cos(angle);
@@ -3621,20 +3623,17 @@ drawCmd_t *drawCmdCreateSpriteRot(s32 p0, u32 p1, s32 p2, float p3, float p4, fl
     cmd->tv[0].x = p3 + (x0 * c + y0 * s);
     cmd->tv[0].y = p4 + (x0 * -s + y0 * c);
     cmd->tv[0].z = 0;
-    cmd->tv[1].x = p3 + (p9 * c + y0 * s);
-    cmd->tv[1].y = p4 + (p9 * -s + y0 * c);
-    cmd->tv[1].z = 0;
-    cmd->tv[2].x = p3 + (x0 * c + p10 * s);
-    cmd->tv[2].y = p4 + (x0 * -s + p10 * c);
-    cmd->tv[2].z = 0;
-    cmd->tv[3].x = p3 + (p9 * c + p10 * s);
-    cmd->tv[3].y = p4 + (p9 * -s + p10 * c);
-    cmd->tv[3].z = 0;
+    second->x = p3 + (width * c + y0 * s);
+    second->y = p4 + (width * -s + y0 * c);
+    second->z = 0;
+    third->x = p3 + (x0 * c + height * s);
+    third->y = p4 + (x0 * -s + height * c);
+    third->z = 0;
+    fourth->x = p3 + (width * c + height * s);
+    fourth->y = p4 + (width * -s + height * c);
+    fourth->z = 0;
     return cmd;
 }
-#else
-INCLUDE_ASM(drawCmdCreateSpriteRot);
-#endif
 
 drawCmd_t *drawCmdCreateSpriteRotAt(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10)
 {
