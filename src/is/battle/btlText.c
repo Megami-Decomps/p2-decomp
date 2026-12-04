@@ -286,7 +286,7 @@ s32 btlLoadBnpEntry(evtAtexStopByIdWork_t *request, unkWorkEp89A7EC4A1_t *entry)
         entry->modelSlotData = btlQueueUpdatePtrE;
         bank = work->bnpEntryPtr + 72;
         data = (u8 *)btlGetWorkMem() + 0x13D680;
-        frmConvertModelClutSetE(bank, (s32)data);
+        frmConvertModelClutSetE(bank, data);
         fileBnpCopyEntry(entry, 2);
         fileBnpFreeEntry(2);
         break;
@@ -295,7 +295,7 @@ s32 btlLoadBnpEntry(evtAtexStopByIdWork_t *request, unkWorkEp89A7EC4A1_t *entry)
         entry->modelSlotData = btlQueueUpdatePtrF;
         bank = work->bnpEntryPtr + 72;
         data = (u8 *)btlGetWorkMem() + 0x13D000;
-        frmConvertModelClutSetD(bank, (s32)data);
+        frmConvertModelClutSetD(bank, data);
         fileBnpCopyEntry(entry, 1);
         fileBnpFreeEntry(1);
         break;

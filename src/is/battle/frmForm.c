@@ -25,6 +25,7 @@
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -1169,7 +1170,60 @@ void frmClearModelLoadAddr()
 }
 
 INCLUDE_ASM(frmSetupModelSlot);
+
+#ifdef NON_MATCHING
+static inline __attribute__((always_inline)) void btlCopyAreaModelData(void *dst, const void *src, size_t size)
+{
+    const u8 *end = (const u8 *)src + size;
+    if (((u32)src | (u32)dst) & 3) {
+        const u16 *from = src;
+        u16 *to = dst;
+        do {
+            u16 h0 = from[0], h1 = from[1], h2 = from[2], h3 = from[3];
+            to[0] = h0;
+            to[1] = h1;
+            to[2] = h2;
+            to[3] = h3;
+            from += 4;
+            to += 4;
+        } while ((u32)from != (u32)end);
+    } else {
+        const u32 *from = src;
+        u32 *to = dst;
+        do {
+            u32 w0 = from[0], w1 = from[1], w2 = from[2], w3 = from[3];
+            to[0] = w0;
+            to[1] = w1;
+            to[2] = w2;
+            to[3] = w3;
+            from += 4;
+            to += 4;
+        } while ((u32)from != (u32)end);
+    }
+}
+
+/* Copy loop expansion, frame and scheduling differ (123 positional words; 120 vs 125 words) */
+void btlInitUnitsInit(void)
+{
+    enum { AREA_PACK_OFFSET = 0x138000 };
+    frmSetupModelSlotWork_t slot;
+    s32 bank = 18;
+    s32 modelFlag = -0x8000;
+    btlAreaPackWork_t *entry = (btlAreaPackWork_t *)((u8 *)btlGetWorkMem() + AREA_PACK_OFFSET);
+
+    for (; bank < 21; bank++, entry++) {
+        frmSetupModelSlot(&slot, entry->flags | modelFlag, -1, entry->valueC + 10, 0);
+        frmAllocModelSlotData(frmFindModelSlotByStateCalc(entry->flags | 0x8000), 0x2000);
+        btlCopyAreaModelData(slot.modelSlotData, entry->ptr, 0x2000);
+        frmConvertModelClutSetD(bank, slot.modelSlotData);
+        btlCopyAreaModelData(slot.modelSlotTex, entry->ptrB, 0x1200);
+        frmConvertModelClutSetE(bank, slot.modelSlotTex);
+    }
+}
+#else
 INCLUDE_ASM(btlInitUnitsInit);
+#endif
+
 INCLUDE_ASM(btlSetupPloadModelSlotProc);
 INCLUDE_ASM(btlSetupPloadModelSlot);
 INCLUDE_ASM(frmLoadModel);
