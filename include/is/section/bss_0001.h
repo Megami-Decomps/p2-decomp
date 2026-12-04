@@ -218,7 +218,7 @@ extern btlLoadWork_t *btlLoadWork;
 extern s8 btlBgmSlot[3];
 extern s32 btlVoiceIdPairsProcId62Value;
 extern MATRIX mapDrawModelValueD;
-extern s32 btlSceneMem;
+extern void *btlSceneMem;
 extern btlScriptBufferP_t *btlScriptBuffer;
 extern btlDataMem_t *btlDataMem;
 extern char btlPadKeyState[];
@@ -681,7 +681,7 @@ extern s32 btlAllocWorkFlagE[5];
 extern s32 btlAllocWorkFlagF[5];
 extern u8 btlAllocWorkBufI[560];
 extern u8 btlAllocWorkBufJ[160];
-extern u8 btlAllocWorkBufK[8];
+extern u8 btlAllocWorkBufK[100]; /* Includes the adjacent comResetSpriteAnimsBufE view. */
 extern u8 comResetSpriteAnimsBufE[92];
 extern s32 sysModePrevWork[5];
 extern u8 btlAllocWorkBufL[480];

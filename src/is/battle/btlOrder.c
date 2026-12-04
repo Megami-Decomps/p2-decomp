@@ -25,6 +25,7 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "field/fldBg.h"
 #include "field/fldMain.h"
@@ -400,7 +401,37 @@ s32 btlDbgMenuRet0Id1(void)
     return 0;
 }
 
-INCLUDE_ASM(btlAllocWork);
+void btlAllocWork(size_t size)
+{
+    btlDataMem = sysMemZalloc(0x40000);
+    btlWorkMem = sysMemZalloc(size);
+    btlScriptBuffer = sysMemZalloc(0x40000);
+    btlSceneMem = sysMemZalloc(0x15000);
+    btlLoadWork = sysMemZalloc(0x490);
+    btlWork = sysMemZalloc(sizeof(*btlWork));
+    btlMemWork = sysMemZalloc(sizeof(*btlMemWork));
+    btlFusionCutInWork = sysMemZalloc(sizeof(*btlFusionCutInWork));
+    if ((u16)(fldLocation.sysBattleArea - 0x57) < 0x26)
+        btlItemMenuFlag = 1;
+    else
+        btlItemMenuFlag = 0;
+    btlFusionCutInInit();
+    if (mmpCondInitFlagB[0] != 0)
+        return;
+
+    evtWorkAllocMes();
+    evtMesClearChars();
+    memset(btlAllocWorkFlagD, 0, sizeof(btlAllocWorkFlagD));
+    memset(btlAllocWorkBufG, 0, sizeof(btlAllocWorkBufG));
+    memset(btlAllocWorkBufH, 0, 100);
+    memset(btlAllocWorkFlagE, 0, sizeof(btlAllocWorkFlagE));
+    memset(btlAllocWorkFlagF, 0, sizeof(btlAllocWorkFlagF));
+    memset(btlAllocWorkBufI, 0, sizeof(btlAllocWorkBufI));
+    memset(btlAllocWorkBufJ, 0, sizeof(btlAllocWorkBufJ));
+    memset(btlAllocWorkBufK, 0, sizeof(btlAllocWorkBufK));
+    memset(btlAllocWorkBufL, 0, sizeof(btlAllocWorkBufL));
+}
+
 INCLUDE_ASM(btlFreeWork);
 
 void *btlGetWorkMem(void)
