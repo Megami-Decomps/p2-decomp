@@ -1,11 +1,12 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "effect/efcWheelOfFortune.h"
-#include "facility/fclVelvetRoom.h"
 #include "lib/crt/crt0.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcTripleChargeRotateVec);
 INCLUDE_ASM(efcTripleChargeInitModel);
@@ -138,8 +139,6 @@ INCLUDE_ASM(efcDynamicAgilaoUpdateCore_369);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_370);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_370);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: header gap: efcObj_t lacks index (0xC) and atomicBufulaBlast371 (0x2C) (header_gaps.tsv) */
 s32 efcDynamicAgilaoUpdateBlast_370(efcObj_t *obj)
 {
   utlPool_t *p_index;
@@ -153,9 +152,6 @@ s32 efcDynamicAgilaoUpdateBlast_370(efcObj_t *obj)
     return 0;
   return -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_370);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_370);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_370);
