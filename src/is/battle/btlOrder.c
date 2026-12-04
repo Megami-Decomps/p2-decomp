@@ -41,9 +41,48 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline void btlSwapFormationGroups(btlFusionWork_t *fusion, s32 index, s32 previous)
+{
+    btlOrderGroup_t *current = &fusion->order[index];
+    btlOrderGroup_t *other = &fusion->order[previous];
+    btlOrderGroup_t saved;
+
+    memcpy(saved.unit, current->unit, sizeof(saved.unit));
+    saved.count = current->count;
+    current->count = other->count;
+    memcpy(current->unit, other->unit, sizeof(saved.unit));
+    other->count = saved.count;
+    memcpy(other->unit, saved.unit, sizeof(saved.unit));
+}
+static inline void btlRefreshFormationPositions(btlFusionWork_t *fusion)
+{
+    s32 order = 0;
+    s32 row = 0;
+    s32 count = fusion->orderCount;
+    btlOrderGroup_t *group = fusion->order;
+
+    if (count > 0) {
+        do {
+            if (group->count > 0) {
+                const u8 *unit = fusion->order[row].unit;
+                s32 pos = order;
+                s32 member = 0;
+
+                do {
+                    frmUnitWork->unit[*unit].order = order + member;
+                    pos++;
+                    unit++;
+                } while (++member < group->count);
+                count = fusion->orderCount;
+                order = pos;
+            }
+            group++;
+        } while (++row < count);
+    }
+}
 
 static inline s16 btlOrderListCoord(s32 coord, s32 offset)
 {
@@ -2966,7 +3005,37 @@ pastEnd:
 INCLUDE_ASM(btlFormationSwapDown);
 #endif
 
+#ifdef NON_MATCHING
+/* 57 aligned diffs: packed unit-copy scheduling and nested-loop induction/register allocation */
+s32 btlFormationSwapUp(s32 index, s32 *cursor, s32 wrap)
+{
+    s32 previous = index - 1;
+    if (previous >= 0) {
+        btlFusionWork_t *fusion = &sysGameWork.fusion;
+
+        btlSwapFormationGroups(fusion, index, previous);
+        btlRefreshFormationPositions(fusion);
+        btlUpdatePartyOrder();
+        btlRestoreActOrder();
+        btlOrderMenuBuildListArg1(0);
+        return 1;
+    }
+    if (wrap) {
+        if (menuGetCursorRepeat() == 0) {
+            s32 initial = *cursor;
+            while (btlFormationSwapDown(index, cursor, 0)) {
+                *cursor = index = *cursor + 1;
+            }
+            if (initial != *cursor) {
+                sndPlaySe(0, 2);
+            }
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(btlFormationSwapUp);
+#endif
 
 #ifdef NON_MATCHING
 /* Group-copy addressing/scheduling and loop register allocation (69 words differ, 28 register-only; size exact) */
