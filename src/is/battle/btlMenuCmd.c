@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMenu.h"
 #include "battle/btlMenuCmd.h"
 #include "battle/btlOrder.h"
@@ -7,6 +8,7 @@
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "casino/bngBingo.h"
+#include "effect/efcAtomicDestruction.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
@@ -44,16 +46,15 @@ s32 btlGetSkillErrorMes(datSkill skillId)
     return 16;
 }
 
-#ifdef NON_MATCHING
-/* 56 of 58 words differ: retest */
 s32 btlCmdListCheck_Skill(void)
 {
     s8 index = frmUnitWork->unit[(u8)btlCmdMenuWork.order[btlCmdMenuWork.orderPos]].index;
-    btlPartyRec_t *rec = &btlPartyRec[index];
-    s32 sp;
+    sysGameRec_t *rec = &btlPartyRec[index].gameRec;
+    s32 sp, cost;
 
     btlGetUnitStatus(index);
-    sp = rec->sp - frmGetPersonaSpCost(btlCmdMenuWork.order[btlCmdMenuWork.orderPos]);
+    cost = frmGetPersonaSpCost(btlCmdMenuWork.order[btlCmdMenuWork.orderPos]);
+    sp = rec->sp - cost;
     btlSkillSpError = 0;
     if (sp < 0) {
         btlSkillSpError = 4;
@@ -63,9 +64,6 @@ s32 btlCmdListCheck_Skill(void)
     }
     return btlSkillSpError == 0;
 }
-#else
-INCLUDE_ASM(btlCmdListCheck_Skill);
-#endif
 
 void btlCmdListCheck_SkillNop(void)
 {
