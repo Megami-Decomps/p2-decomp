@@ -4,16 +4,17 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "casino/bngBingo.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcDarkYoung.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 
 static inline void efcHulaOfMisfortunePrepare(void)
 {
@@ -136,31 +137,31 @@ s32 efcDarkYoungLegendUpdateModel(efcYoungLegendModel_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* 12 of 43 words differ: 12 off, 9 register-only: header gap objIndex u16 should be s16 (lh); last two stores secondOt/flags swapped (tried flags first: 22 off, scale last: same 12); retest after the header fix */
 s32 efcDarkYoungLegendInitSprite(efcDarkYoungLegendSprite_t *a1)
 {
     efcSlot_t *slot;
     s16 index;
     btlDrawWork_t *draw;
     sprObj_t *obj;
+    u32 flags;
+    s32 secondOt;
 
     slot = efcDarkYoungLegendSlot;
     a1->slot = slot;
     index = sprObjCreate(&slot->tpageX, &slot->clutX, slot->anim, slot->animData);
     a1->objIndex = index;
     sprObjSetAnim(index, 0, 0);
+    index = a1->objIndex;
     draw = btlDrawWork;
-    obj = &fldCharaSprPool->obj[a1->objIndex];
+    obj = &fldCharaSprPool->obj[index];
     obj->firstOt = draw->frameValue;
-    obj->secondOt = draw->frameValueB;
-    obj->flags |= 0x1000;
+    flags = obj->flags | 0x1000;
+    secondOt = draw->frameValueB;
     a1->scale = 4096;
+    obj->flags = flags;
+    obj->secondOt = secondOt;
     return 0;
 }
-#else
-INCLUDE_ASM(efcDarkYoungLegendInitSprite);
-#endif
 
 INCLUDE_ASM(efcDarkYoungLegendUpdateSprite);
 INCLUDE_ASM(efcDarkYoungLegendInitFade);

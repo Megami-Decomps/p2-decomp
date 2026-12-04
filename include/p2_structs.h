@@ -23284,9 +23284,9 @@ typedef struct efcNovaKaiserInitTargetWork_tag {
 
 typedef struct efcDarkYoungLegendSprite_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    struct efcSlot_tag *slot;  /* 1 */
     u16 scale;  /* 1 */
-    u16 objIndex;  /* 2 */
+    s16 objIndex;  /* 2 */
 } efcDarkYoungLegendSprite_t;  /* 0x10 */
 
 typedef struct efcDarkNovaKaiserTarget_tag {
