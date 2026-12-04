@@ -1418,7 +1418,52 @@ loadPosition:
 INCLUDE_ASM(qstStartEditPosInit);
 #endif
 
+#ifdef NON_MATCHING
+/* The signed divisions use swapped sign temporaries and the occupied path shares an epilogue (10 aligned differences). */
+void qstStartEditPosUpdate(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    qstPhaseBackup_t *records = work->rec;
+    qstPhaseBackup_t *phase = &records[work->cur_rec];
+    s32 room = phase->buf[0].roomId;
+    s32 x = phase->buf[0].x;
+    s32 z = phase->buf[0].z;
+    s32 newX, newZ, newRoom;
+
+    if (!(room & 0x8000)) {
+        x /= 100;
+        z /= -100;
+    }
+    mapSetCursor(1, x, z, room, -1, -1);
+    fldSetFreeStaListEnd();
+    if (fldDebugPosSelect() != 0) {
+        return;
+    }
+    if (fldGetMapReady() != 0) {
+        qstGetEditPosXyz(&newX, &newZ, &newRoom);
+        if (__builtin_expect(qstCheckCellOccupied(newX, newZ, newRoom, x, z, room, -1, -1) != 0, 0)) {
+            sndPlaySe(0, 4);
+            return;
+        }
+        sndPlaySe(0, 0);
+        qstStartEditNextSub = 5;
+        qstStartEditPosSet = 1;
+        qstStartEditDirShown = 0;
+        return;
+    }
+    fldLeaveMap(1);
+    menuStripInit(0);
+    menuSetBgOn(1);
+    if (qstButtonCursor == 0) {
+        qstStartEditNextSub = 1;
+        return;
+    }
+    qstStartEditNextSub = 7;
+    return;
+}
+#else
 INCLUDE_ASM(qstStartEditPosUpdate);
+#endif
 
 void qstStartEditSubInitNopId4(void)
 {

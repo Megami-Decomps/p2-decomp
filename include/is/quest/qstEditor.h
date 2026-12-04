@@ -92,7 +92,7 @@ void qstStartEditFloorUpdate(void);
 void qstStartEditSubInitNopId2(void);
 void qstStartEditSubUpdateNopId2(void);
 void qstStartEditPosInit(void);
-s32 qstStartEditPosUpdate(void);
+void qstStartEditPosUpdate(void);
 void qstStartEditSubInitNopId4(void);
 void qstStartEditSubUpdateNopId4(void);
 s32 qstStartEditDraw(s32 a1, s32 a2, qstSceneItemWork_t *unkWork2181, s32 a4, s32 a5, s32 a6, qstSceneItemWork_t *unkWork2182, s32 a8);
