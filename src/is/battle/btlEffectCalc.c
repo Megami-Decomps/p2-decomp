@@ -1771,7 +1771,7 @@ INCLUDE_ASM(btlCalcEffectNodeMatrices);
 INCLUDE_ASM(btlDrawEffectNodesDraw);
 
 #ifdef NON_MATCHING
-/* Projection/cull block layout and scheduling (540 positional words differ; 561 vs 564 words) */
+/* 17 aligned diffs: projection/culling instruction scheduling and option load widths */
 void btlDrawEffectNodesDrawB(void)
 {
     btlEffectPolyScratch_t *work = &btlGetScratchBuf(0)->effectPoly;
@@ -1780,18 +1780,13 @@ void btlDrawEffectNodesDrawB(void)
     s32 count = packet->header.count;
     POLY_FT4 *out = &work->prims->ft4;
     POLY_FT4 *quad = &btlGetScratchBuf(0)->effectPoly.quad;
-    u32 depth, farDepth;
+    u32 depth;
     s32 area, z0, z1, z2;
+    u32 farDepth;
     btlEffectFT4Matrix_t first, second;
     s32 i = 0;
 
-    if (count <= 0) {
-        work->count = i;
-        work->commands = (btlEffectPackedPrims_t *)packet;
-        work->prims = (btlEffectDrawPrims_t *)out;
-        return;
-    }
-    do {
+    while (i < count) {
         s32 mode, layer, type;
         u32 color;
         drawCmd_t *cmd;
@@ -1887,7 +1882,8 @@ void btlDrawEffectNodesDrawB(void)
         out++;
 advancePacket:
         packet++;
-    } while (++i != count);
+        ++i;
+    }
     work->prims = (btlEffectDrawPrims_t *)out;
     work->commands = (btlEffectPackedPrims_t *)packet;
     work->count = i;
