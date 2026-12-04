@@ -834,32 +834,45 @@ INCLUDE_ASM(fldCmdMOVEXYZProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 45 of 84 words differ: first draft 45/84 off; condition order and loop vs pointer compare differ; target loop bound is fldObjMoveAnimeIds pointer */
-s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
+/* 1 aligned instruction differs: bank-scan branch operands are reversed; its end pointer is the adjacent symbol */
+s32 dbgEditorInitWorkProc(s32 id, s32 special)
 {
     s32 i;
     s32 r;
 
     if (fldLocation.sndEventSoundOn) {
-        if (a1 == 1) {
+        if (id == 1) {
             return 13;
         }
-        if (a1 == 38 || a1 == 36 || a1 == 58) {
+        if (id == 38 || id == 36 || id == 58) {
             return 0;
         }
-        if (a2 && a1 == 163) {
-            return 0;
+        if (special) {
+            goto checkSpecific;
         }
-        if ((u32)(a1 - 379) < 29) {
+checkRange:
+        if (((u32)id - 379) < 29) {
             return 7;
         }
-        if (a1 == 40 || a1 == 39 || a1 == 90 || a1 == 453 || (u32)(a1 - 450) < 3 || a1 == 108
-            || (u32)(a1 - 355) < 24 || (u32)(a1 - 412) < 41) {
+        if (id == 40) {
+            goto zero;
+        }
+        if (id == 39) {
+            goto zero;
+        }
+        if (id == 90) {
+            goto zero;
+        }
+        if (id == 453) {
+            goto zero;
+        }
+        if (((u32)id - 450) < 3 || id == 108
+            || ((u32)id - 355) < 24 || ((u32)id - 412) < 41) {
             return 0;
         }
     }
     for (i = 0; i < 24; i++) {
-        if (a1 == fldCharaBankIdList[i]) {
+        if (id == fldCharaBankIdList[i]) {
             return 13;
         }
     }
@@ -868,6 +881,13 @@ s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
         return r % 6 + 30;
     }
     return 30;
+
+checkSpecific:
+    if (id != 163) {
+        goto checkRange;
+    }
+zero:
+    return 0;
 }
 #else
 INCLUDE_ASM(dbgEditorInitWorkProc);
