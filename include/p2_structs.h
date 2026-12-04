@@ -13773,10 +13773,12 @@ typedef struct efcHeavenlyDanceWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 3 */
     s16 value;  /* 1 */
-    s32 hitMain;  /* 2 */
-    u16 buf;  /* 2 */
-    u8 pad_e[0x2];
-} efcHeavenlyDanceWork_t;  /* 0x10 */
+    s32 (*hitMain)(struct efcSys_tag *sys);
+    union {
+        u16 buf;  /* 2 */
+        efcTargetRec_t rec[16];
+    };
+} efcHeavenlyDanceWork_t;  /* 0x4c */
 
 typedef struct efcGlamorousDanceWork_tag {
     s32 flag;  /* 2 */
