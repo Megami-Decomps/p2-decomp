@@ -57,13 +57,14 @@ static inline void drawCopyInvertedClut16(s32 count, u16 *out, sceGiqPicture_t *
 {
     const u16 *in = sceGiqPictureGetPalettePixels(picture, 0, 0);
     if (count > 0) {
-        s32 i = 0;
+        u32 i = 0;
+        u32 last = count - 1;
         do {
             u16 color = in[i];
             out[i] = color;
             if (color != 0)
                 out[i] = color ^ 0xFFF;
-        } while (count != ++i);
+        } while (i++ != last);
     }
 }
 
@@ -3114,7 +3115,7 @@ INCLUDE_ASM(drawGetCmdDummySetB);
 INCLUDE_ASM(drawCreateInvertClutSet);
 
 #ifdef NON_MATCHING
-/* 4 aligned diffs: three loop-branch operand orders and the 32-bit exit delay slot */
+/* 1 aligned diff: missing RA reload in the 32-bit empty-palette branch delay slot */
 void drawCreateInvertClut(s32 pic)
 {
     void **slot = &drawInvertClutBuf[pic];
@@ -3156,14 +3157,17 @@ clut32:
         const u32 *pixels;
         *slot = out;
         pixels = sceGiqPictureGetPalettePixels(picture, 0, 0);
-        if (count > 0) {
-            s32 i;
-            for (i = 0; i < count; ++i) {
+        if (count <= 0)
+            return;
+        {
+            u32 i = 0;
+            u32 last = count - 1;
+            do {
                 u32 color = *pixels++;
                 out[i] = color;
                 if (color != 0)
                     out[i] = color ^ 0xFFFFFF;
-            }
+            } while (i++ != last);
         }
     }
 }
