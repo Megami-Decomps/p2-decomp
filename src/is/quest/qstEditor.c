@@ -589,7 +589,7 @@ INCLUDE_ASM(qstPhaseListCopyUpdate);
 #endif
 
 #ifdef NON_MATCHING
-/* branch layout and register allocation; sprite literals are in the retail data unit (545 words differ; 571 vs 578 words) */
+/* 180 aligned diffs: copy-list register allocation, color setup scheduling and sprite literal relocations */
 void qstPhaseListDraw(void)
 {
     s32 sub;
@@ -649,16 +649,25 @@ drawArrows:
         s32 left = 0;
         s32 right = 0;
 
-        if (qstPhaseListArrowLeft) {
-            qstPhaseListArrowLeft = 0;
-            left = -2;
-        }
-        if (qstPhaseListArrowRight[0]) {
-            qstPhaseListArrowRight[0] = 0;
-            right = 2;
-        }
+        if (qstPhaseListArrowLeft)
+            goto bounceLeft;
+checkRight:
+        if (qstPhaseListArrowRight[0])
+            goto bounceRight;
+drawSubArrows:
         menuDrawSpriteGlow(226, 32, 0, 0, 16, 16, left + x + 4, y);
         menuDrawSpriteGlow(226, 32, 16, 0, 16, 16, right + x + 110, y);
+        return;
+
+bounceRight:
+        right = 2;
+        qstPhaseListArrowRight[0] = 0;
+        goto drawSubArrows;
+
+bounceLeft:
+        qstPhaseListArrowLeft = 0;
+        left = -2;
+        goto checkRight;
     }
     return;
 
@@ -682,9 +691,9 @@ drawCopyInfo:
 
 drawCopyList:
     {
+        s32 opacity = qstPhaseListCopyFrame.alpha >> 16;
         s16 x = qstPhaseListCopyFrame.x >> 16;
         s16 y = qstPhaseListCopyFrame.y >> 16;
-        s32 opacity = qstPhaseListCopyFrame.alpha >> 16;
         u16 cellX;
         s16 cellY, frameY;
         s32 i, selection;
@@ -705,17 +714,16 @@ drawCopyList:
             u32 color;
             u32 outlineColor;
 
-            if (i == selection) {
-                outlineColor = activeColor;
-                color = activeColor;
-            } else {
+            color = activeColor;
+            if (selection != i) {
                 selected = 0;
-                color = activeColor;
-                if (i != work1411E8Ptr->cur_rec) {
-                    color = unusedColor;
-                    if (i < work1411E8Ptr->recCount)
-                        color = usedColor;
+                if (work1411E8Ptr->cur_rec != i) {
+                    color = usedColor;
+                    if (i >= work1411E8Ptr->recCount)
+                        color = unusedColor;
                 }
+            } else {
+                outlineColor = activeColor;
             }
             i++;
             menuDrawRect(29, cellX + 1, cellY, 3, 3, color, color, color, color);
