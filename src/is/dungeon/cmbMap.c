@@ -3971,7 +3971,65 @@ INCLUDE_ASM(cmbMoveChara);
 #endif
 
 INCLUDE_ASM(cmbSetCharaPal);
-INCLUDE_ASM(cmbDeleteChara);
+
+void cmbDeleteChara(s32 id, s32 mode)
+{
+    s32 rec = cmbGetChara(id, 0);
+    cmbChara_t *chara;
+    cmbMapCharaSlot_t *slot;
+    s32 i;
+
+    switch (mode) {
+    case 0:
+        cmbCharas[rec].state = 0;
+        for (i = 0; i != 64; i++) {
+            if (cmbMapCharaSlots[i].rec == rec) {
+                break;
+            }
+        }
+        if (i == 64) {
+            i = -1;
+        }
+        if (i >= 0) {
+            slot = &cmbMapCharaSlots[i];
+            chara = &cmbCharas[slot->rec];
+            if (chara->sprite != -1) {
+                sprObjFree(chara->sprite);
+                chara->sprite = -1;
+                fldObjShadowReset(chara->shadow);
+            }
+            slot->rec = 0x3FFF;
+            slot->id = -1;
+            slot->bank = -1;
+            slot->anim = -1;
+        } else {
+            chara = &cmbCharas[rec];
+            if (chara->sprite != -1) {
+                sprObjFree(chara->sprite);
+                chara->sprite = -1;
+                fldObjShadowReset(chara->shadow);
+            }
+        }
+        break;
+    case 1:
+        cmbCharas[rec].state = 7;
+        break;
+    case 2:
+        {
+            s16 index;
+            sprObj_t *sprites;
+
+            chara = &cmbCharas[rec];
+            index = chara->sprite;
+            sprites = fldCharaSprPool->obj;
+            chara->state = 8;
+            sprites[index].flags |= 0x80;
+            sprites[index].flags &= ~0x300;
+        }
+        break;
+    }
+}
+
 INCLUDE_ASM(cmbPurgeBank);
 INCLUDE_ASM(cmbSetCharaBank);
 INCLUDE_ASM(cmbWaitChara);
