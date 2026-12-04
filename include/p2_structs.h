@@ -40027,6 +40027,26 @@ typedef struct menuDrawFacilityPartyStatusWork_tag {
 } menuDrawFacilityPartyStatusWork_t;  /* 0x88 */
 #ifndef P2_EP
 #endif
+typedef union menuBattlePartyStatus_tag {
+    s32 words[34];
+    struct {
+        s32 header;
+        u16 xFraction;
+        s16 xPixels;
+    };
+} menuBattlePartyStatus_t;  /* 0x88 */
+
+typedef struct menuBattlePartyStatusSlide_tag {
+    s32 active;
+    s32 baseX;
+    s32 baseY;
+    s32 timer;
+    f32 angle[2];
+    f32 speed[2];
+    f32 x[2];
+    f32 y[2];
+} menuBattlePartyStatusSlide_t;  /* 0x30 */
+
 typedef struct menuPartyPanels_tag {
     s32 x;  /* 16.16 */
     s32 y;  /* 16.16 */

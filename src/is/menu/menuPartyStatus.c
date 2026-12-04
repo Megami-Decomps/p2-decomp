@@ -4,11 +4,14 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
-#include "camp/cmpEquip.h"
+#include "battle/btlProject.h"
 #include "camp/cmpSkill.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -77,7 +80,7 @@ INCLUDE_DATA(cmpCardTypeWait);
 
 s32 *menuGetBattlePartyStatus(s32 a1)
 {
-    return &menuBattlePartyStatus[34 * a1];
+    return menuBattlePartyStatus[a1].words;
 }
 
 INCLUDE_ASM(menuResetPartyStatus);
@@ -314,16 +317,15 @@ INCLUDE_ASM(sysModeBattleInit);
 /* 14 of 10 words differ: nonmatch: loop store placement differs from while(1) form, unresolved */
 void btlCmdMenuOpenTopProc(void)
 {
-    s32 *v0;
+    menuBattlePartyStatus_t *status = menuBattlePartyStatus;
 
-    v0 = menuBattlePartyStatus;
     menuPartyStatusProcShown = 0;
     while (1)
     {
-        v0 += 34;
-        if (v0 == &cmpSkillMemberId)
+        ++status;
+        if (status == menuBattlePartyStatus + 5)
             break;
-        v0[19] = 0;
+        status->words[19] = 0;
     }
 }
 #else
@@ -339,7 +341,69 @@ INCLUDE_ASM(menuSetPartyStatusShownProcB);
 INCLUDE_ASM(menuSetPartyStatusShownSetD);
 INCLUDE_DATA(lit_F50_08c11e4c);
 
+#ifdef NON_MATCHING
+/* Scan lowered to a pointer-bound loop (29 code words differ, plus 2 literal relocations) */
+void menuUpdatePartyStatusSlideProc(s32 index, s32 mode)
+{
+    menuBattlePartyStatus_t *status = &menuBattlePartyStatus[index];
+    menuBattlePartyStatusSlide_t *slide = menuBattlePartyStatusBuf;
+    s32 i = 0;
+
+    while (1) {
+        s32 occupied = slide->active;
+        ++i;
+        if (occupied == 0) {
+            goto startSlide;
+        }
+        ++slide;
+        if (i == 8) {
+            return;
+        }
+    }
+
+startSlide:
+    {
+        s32 currentMode = fldLocation.sysModeCurrent;
+        s32 x = status->xPixels;
+        s32 n = 0;
+        s32 offset = 0;
+        f32 speed;
+
+        slide->active = 1;
+        slide->baseX = x;
+        slide->baseY = 272;
+        slide->timer = 0;
+        if (currentMode == 2) {
+            slide->baseY = 288;
+        }
+        speed = 50.0f;
+        do {
+            f32 baseY;
+            u32 dist;
+            u32 step;
+            s32 x;
+            slide->angle[n] = (f32)((u32)j_rand() % 180);
+            slide->speed[n] = speed;
+            baseY = (f32)slide->baseY;
+            x = slide->baseX;
+            x = (s32)((u32)x + (u32)offset);
+            slide->x[n] = (f32)(x - 1);
+            step = (u32)j_rand() % 26 + 12;
+            dist = (s32)step * n;
+            slide->y[n] = baseY + (f32)dist;
+            offset += 40;
+        } while (++n != 2);
+        if ((j_rand() ^ 1) & 1) {
+            f32 y = slide->y[0];
+            slide->y[0] = slide->y[1];
+            slide->y[1] = y;
+        }
+    }
+}
+#else
 INCLUDE_ASM(menuUpdatePartyStatusSlideProc);
+#endif
+
 INCLUDE_ASM(menuUpdatePartyStatusSlide);
 
 #ifdef NON_MATCHING
