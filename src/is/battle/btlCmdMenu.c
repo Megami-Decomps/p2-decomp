@@ -73,8 +73,8 @@ static inline s32 comPselWinCloseMove(btlWork_t *work)
     if (delay != 0) {
         goto waitDelay;
     }
-    x = work->selX;
     dstX = move->dstX;
+    x = work->selX;
     if ((dstX >> 16) == (x >> 16)) {
         done = 1;
         goto stepY;
@@ -2125,7 +2125,7 @@ INCLUDE_ASM(btlEffectSkipStop);
 INCLUDE_ASM(comPselWinCloseWait);
 
 #ifdef NON_MATCHING
-/* Movement register allocation, paired division scheduling, and the zero-step branch differ (56 words). */
+/* 51 aligned diffs: movement registers, paired division schedule, and the zero-step branch. */
 void comPselWinCloseWaitProc(menuWin_t *win)
 {
     s32 busy = comPselWinCloseMove(btlWork);
