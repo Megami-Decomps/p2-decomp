@@ -210,7 +210,7 @@ s32 GetBufSize(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 s32 sceGiqImageReallocCheck(sceGiqImage_t *a1, char a2, s32 a3, s32 a4, s32 a5, s32 a6, u32 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, u32 a13, s32 a14, s32 a15, void *a16);
 void sceGiqImageReallocCluster(sceGiqImage_t *a1, s16 a2, char a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10, char a11, s32 a12, u32 a13, s32 a14, s32 a15, void *a16);
 s32 sceGiqImageCopyPixels(void *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
-void sceGiqPictureLoadFile(sceGiqPicture_t *a1, void *a2, u32 a3, s32 a4);
+s32 sceGiqPictureLoadFile(sceGiqPicture_t *a1, void *a2, u32 a3, s32 a4);
 s32 sceGiqPictureLoadFileCheck(sceGiqPicture_t *a1, u16 *flags, u32 a3, s32 a4, s32 a5);
 s32 sceGiqPictureLoadFileCluster(sceGiqPicture_t *a1, u32 *flags, u32 a3, s32 a4, s32 a5);
 s32 sceGiqPictureCheckFileHeader(sceGiqPictureCheckFileHeaderWork_t *a1, s32 a2);

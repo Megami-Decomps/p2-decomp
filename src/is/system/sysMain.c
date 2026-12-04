@@ -4343,8 +4343,6 @@ void drawFreeScenePictures(void)
   }
 }
 
-#ifdef NON_MATCHING
-/* 3 of 69 words differ: header prototype (const char *name); 3 register-only words, move order of a0 vs a1/a2 before LoadFile */
 s32 drawLoadPicture(s32 index, const char *name, u32 size)
 {
     sceGiqPicture_t **pic = &drawPictureTable[index];
@@ -4372,9 +4370,6 @@ s32 drawLoadPicture(s32 index, const char *name, u32 size)
     *pic = created;
     return 1;
 }
-#else
-INCLUDE_ASM(drawLoadPicture);
-#endif
 
 s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3)
 {
