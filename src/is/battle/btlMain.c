@@ -22,9 +22,12 @@
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcFadeEntry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
@@ -42,6 +45,7 @@
 #include "menu/menuWin.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopMain.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
@@ -1747,7 +1751,66 @@ INCLUDE_ASM(btlSetActOrderIds);
 INCLUDE_ASM(btlPackActOrder);
 INCLUDE_ASM(btlSaveActOrder);
 INCLUDE_ASM(btlRestoreActOrder);
+
+#ifdef NON_MATCHING
+/* saved-register order and loop/cold-path scheduling (28 words differ) */
+s32 btlCollectActUnits(s32 index, frmUnit_t **out, s32 mode)
+{
+    s32 (*checks[3])(frmUnit_t *);
+    s32 count;
+    s8 first;
+    frmUnit_t *unit;
+
+    __builtin_memcpy(checks, btlCheckPartyTable, sizeof(checks));
+    first = btlFirstActUnit[0];
+    if (first != -1) {
+        frmUnit_t *priority = &frmUnitWork->unit[(u8)first];
+        out[0] = priority;
+        count = 1;
+        priority->target = btlFirstActTarget | 0x80;
+    } else {
+        count = 0;
+    }
+    unit = frmUnitWork->unit;
+    if (frmUnitWork->count > 0) {
+        s32 (**check)(frmUnit_t *) = checks + index;
+        frmUnit_t **cursor = out + count;
+        s32 i;
+        for (i = 0; i < frmUnitWork->count; i++, unit++) {
+            s32 eligible;
+            if (!(unit->unitsFlags & 1)) {
+                continue;
+            }
+            eligible = (*check)(unit);
+            if (eligible != 1) {
+                continue;
+            }
+            first = btlFirstActUnit[0];
+            if (first != -1 && unit == &frmUnitWork->unit[(u8)first]) {
+                continue;
+            }
+            if (mode != 0) {
+                if (mode != eligible) {
+                    continue;
+                }
+                *cursor = unit;
+                return count + 1;
+            }
+            if (index == 2 && (sysRand() & 1)) {
+                continue;
+            }
+            *cursor = unit;
+            ++count;
+            ++cursor;
+        }
+    }
+    btlFirstActUnit[0] = -1;
+    return count;
+
+}
+#else
 INCLUDE_ASM(btlCollectActUnits);
+#endif
 
 #ifdef NON_MATCHING
 /* inlined memcpy block placement, register allocation, and scheduling (141 words differ) */

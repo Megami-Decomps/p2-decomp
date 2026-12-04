@@ -226,7 +226,7 @@ s32 btlGetModelOffsetRight(s16 model, s16 dir);
 s32 btlGetModelOffsetBottom(s16 model, s16 dir);
 s32 btlGetModelOffsetParam(s16 model);
 extern s32 (*btlCompareUnitTable[2])(frmUnit_t **, frmUnit_t **);
-extern s32 (*btlCheckPartyTable[3])(frmUnit_t *);
+extern s32 (*const btlCheckPartyTable[3])(frmUnit_t *);
 extern datGetEnemyRecWork_t datEnemyRecs[2][224];
 extern char datFlagSkillTable[76];
 extern s32 datMemberHpSpRates[6][4];
