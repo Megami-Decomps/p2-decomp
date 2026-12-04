@@ -13791,14 +13791,18 @@ typedef struct efcGlamorousDanceWork_tag {
     };
 } efcGlamorousDanceWork_t;  /* 0x4c */
 
+typedef struct efcFeralStepEntry_tag {
+    u16 value;
+    s16 frame;
+} efcFeralStepEntry_t;  /* 0x4 */
+
 typedef struct efcFeralStepWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 3 */
     s16 value;  /* 1 */
-    s32 hitMain;  /* 2 */
-    u16 buf;  /* 2 */
-    u8 pad_e[0x2];
-} efcFeralStepWork_t;  /* 0x10 */
+    s32 (*hitMain)(struct efcSys_tag *sys);
+    efcFeralStepEntry_t buf[16];
+} efcFeralStepWork_t;  /* 0x4c */
 
 typedef struct evtModelListEntry_tag {
     s16 value;  /* 4 */

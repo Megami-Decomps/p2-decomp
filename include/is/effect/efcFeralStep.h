@@ -31,7 +31,6 @@ extern efcSys_t *efcMirageSys;
 extern efcSlot_t *efcMirageSlotCopy;
 extern efcSys_t *efcMirageSysCopy;
 
-/* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcFeralStepBuf;
+extern s32 *efcFeralStepBuf;
 
 #endif
