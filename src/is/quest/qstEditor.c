@@ -1719,7 +1719,63 @@ drawDirection:
 INCLUDE_ASM(qstNpcPlaceDraw);
 #endif
 
-INCLUDE_ASM(qstNpcPlaceSelectInit);
+void qstNpcPlaceSelectInit(void)
+{
+    qstDeletePhaseWork_t *work;
+    qstPhaseBackup_t *phase;
+    s32 npc;
+    s32 i;
+    s32 prevLabel = qstHelpBarLabel;
+    s32 label = 0x1B;
+
+    qstHelpTextId = qstButtonCursor + 0x24;
+    qstHelpBarLabelPrev = prevLabel;
+    qstHelpLabel = label;
+    qstHelpMode = 0;
+    qstHelpBarLabel = label;
+    drawFadeInBlack(16);
+    if (!qstNpcPlaceListShown) {
+        qstInitButtonMoves();
+    } else {
+        qstInitButtonMoves();
+        menuMoveStart(&qstNpcPlaceListPanel, 602, 32, 122, 32, 1, 0, 4);
+        qstNpcPlaceWidgets[1] = qstNpcPlaceUpdateListPanel;
+        menuMesBandOpen();
+        qstNpcPlaceWidgets[0] = menuMesBandCloseGet;
+    }
+    work = work1411E8Ptr;
+    phase = &work->rec[work->cur_rec];
+    npc = qstNpcTop + qstNpcCursor;
+    if (phase->npc[npc].used == 0) {
+        qstButtonDisabled[0] = 1;
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 1;
+        qstButtonDisabled[3] = 1;
+    } else {
+        qstButtonDisabled[0] = 0;
+        qstButtonDisabled[1] = 0;
+        qstButtonDisabled[2] = 0;
+        qstButtonDisabled[3] = 0;
+        for (i = 0; i < 32; ++i) {
+            if (phase->place[i].used && phase->place[i].npc == npc + 1)
+                goto scanEmpty;
+        }
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 1;
+        qstButtonDisabled[3] = 1;
+    }
+scanEmpty:
+    for (i = 0; i < 32; ++i) {
+        if (phase->place[i].used == 0) {
+            menuSetCursorRepeat(1);
+            return;
+        }
+    }
+    qstButtonDisabled[0] = 1;
+    qstButtonDisabled[2] = 1;
+    menuSetCursorRepeat(1);
+}
+
 INCLUDE_ASM(qstNpcPlaceNewInit);
 INCLUDE_ASM(qstNpcPlaceNewUpdate);
 

@@ -188,7 +188,7 @@ s32 qstGetPlacePicked(void);
 s32 qstFindPlaceInRoom(void);
 void qstDrawPlaceInfo(s32 react, s32 showPos, s32 yOffset);
 void qstNpcPlaceDraw(void);
-s32 qstNpcPlaceSelectInit(void);
+void qstNpcPlaceSelectInit(void);
 void qstNpcPlaceNewInit(void);
 void qstNpcPlaceNewUpdate(void);
 void qstNpcPlacePosInit(void);
