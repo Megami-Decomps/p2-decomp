@@ -19,6 +19,6 @@ extern efcSlot_t *efcCursedNameSlotCopy;
 extern efcSys_t *efcCursedNameSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcCursedNamePools;
+extern void *efcCursedNamePools;
 
 #endif

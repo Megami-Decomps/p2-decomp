@@ -14075,10 +14075,13 @@ typedef struct efcCursedName_tag {  /* element of efcCursedNameWork_t.pad_c */
 typedef struct efcCursedNameWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcCursedName_t valueC[1];  /* 3 */
-} efcCursedNameWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcCursedName_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcCursedNameWork_t;  /* 0x4c */
 #endif
 
 #ifdef P2_EP
