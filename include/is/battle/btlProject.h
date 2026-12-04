@@ -24,7 +24,7 @@ s32 efcInitWorkPoolProc(s32 *a1, s32 a2, s32 *a3, s32 a4, efcInitWorkPoolWork_t 
 s32 efcInitWorkPoolNopProc(s32);
 void efcInitWorkPoolNopSet(s32 index, s16 a2);
 void efcInitWorkPoolNop(void);
-s32 efcCalcDirAngles(s32, efcCalcDirAnglesWork_t *, s16 *, s32 *);
+s32 efcCalcDirAngles(s32, efcCalcDirAnglesWork_t *, const u16 *, const void *);
 void btlSetEffectBufsSet(void *out, s32 size);
 char *btlSetEffectBufsProc(s16 index);
 void btlSetEffectBufsSetB(void);

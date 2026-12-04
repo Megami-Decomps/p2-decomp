@@ -11,7 +11,7 @@ s32 eflwBranchFuncTableDrawId1(void);
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 eflwBranchFuncTableDrawId0Value[4];
 extern u8 eflwBranchFuncTableDrawId0ValueB[256];
-extern u8 D_08CFB820[8];
+extern u16 D_08CFB820[4];
 extern u8 D_08CFB828[32];
 
 #endif

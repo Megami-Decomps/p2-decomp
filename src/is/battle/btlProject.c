@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
@@ -9,19 +10,17 @@
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
 #include "casino/bngBingo.h"
-#include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcField01.h"
 #include "effect/efcGry.h"
-#include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
 #include "event/eflwBranchFunc.h"
-#include "field/fldAutoMap.h"
+#include "event/evtModel.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
@@ -387,8 +386,8 @@ void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*
 {
     efcInitWorkPoolWorkB_t *effects;
     efcInitWorkPoolWorkB_t *effect;
-    efcInitWorkPoolWorkC_t *recs;
-    efcInitWorkPoolWorkC_t *rec;
+    efcUpdateSlotsWorkC_t *recs;
+    efcUpdateSlotsWorkC_t *rec;
     u8 *buf;
     s32 i;
     u32 effectIndex;
@@ -411,13 +410,13 @@ void efcInitWorkPool(efcWorkPool_t *pool, s32 effectCount, s32 recCount, void (*
             ++effect;
         } while (++effectIndex != (u32)count);
     }
-    recs = (efcInitWorkPoolWorkC_t *)(effects + effectCount);
+    recs = (efcUpdateSlotsWorkC_t *)(effects + effectCount);
     pool->recCount = recCount;
     rec = recs;
     pool->valueG = 0;
     pool->recs = recs;
     for (i = 0; i < pool->recCount; ++i) {
-        (rec++)->flags = 0;
+        (rec++)->rec.flags = 0;
     }
     buf = (u8 *)(recs + recCount);
     pool->alloc = alloc;
@@ -439,7 +438,89 @@ void efcInitWorkPoolNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 52 aligned diffs: work-register allocation and scan/direction branch scheduling (123 vs 121 words) */
+s32 efcCalcDirAngles(s32 id, efcCalcDirAnglesWork_t *params, const u16 *angles, const void *color)
+{
+    efcWorkPool_t *pool = efcWorkPool;
+    efcInitWorkPoolWorkB_t *effect = &pool->effects[id];
+    s32 count = pool->recCount;
+    efcUpdateSlotsWorkC_t *entry = pool->recs;
+    s32 i = 0;
+    s32 result = -1;
+    const SVECTOR *reference;
+    SVECTOR delta;
+    s16 *rotation;
+    u16 angleX, angleY, angleZ, angleW;
+
+    if (count > 0 && (entry->rec.flags & 2)) {
+        const u8 *flags = (const u8 *)(entry + 1) + __builtin_offsetof(efcUpdateSlotsWorkC_t, rec.flags);
+        u32 used;
+
+        do {
+            ++i;
+            ++entry;
+            if (count == i) {
+                break;
+            }
+            used = ((u32)*(const u16 *)flags >> 1) & 1;
+            flags += sizeof(*entry);
+        } while (used);
+    }
+    if (i >= count) {
+        goto done;
+    }
+    if (angles == NULL) {
+        angles = D_08CFB820;
+    }
+    if (color == NULL) {
+        color = efcCalcDirAnglesBuf;
+    }
+    entry->rec.flags = 2;
+    memcpy(entry->rec.positionWords, params->bytes, sizeof(entry->rec.positionWords));
+    memcpy(&entry->rec.color, color, sizeof(entry->rec.color));
+    entry->rec.valueB = 0;
+    entry->next = NULL;
+    if (!(effect->flags & 0x4000)) {
+        goto previous;
+    }
+    reference = NULL;
+orient:
+    angleW = angles[3];
+    angleX = angles[0];
+    angleY = angles[1];
+    angleZ = angles[2];
+    rotation = entry->rec.angles;
+    entry->rec.rotX = angleX;
+    rotation[1] = angleY;
+    rotation[2] = angleZ;
+    rotation[3] = angleW;
+    if (reference != NULL) {
+        delta.vx = params->position.vx - reference->vx;
+        delta.vy = params->position.vy - reference->vy;
+        delta.vz = params->position.vz - reference->vz;
+        VectorNormalSS(&delta, &delta);
+        if (delta.vy != 0) {
+            entry->rec.rotX = ratan2(delta.vz, delta.vy);
+        }
+        if (delta.vz != 0) {
+            rotation[1] = ratan2(delta.vx, delta.vz);
+        }
+    }
+    result = i;
+    entry->next = effect->bufC;
+    effect->bufC = entry;
+done:
+    return result;
+
+previous:
+    reference = effect->bufC != NULL ? &effect->bufC->rec.position : NULL;
+    goto orient;
+}
+#else
 INCLUDE_ASM(efcCalcDirAngles);
+#endif
+
 INCLUDE_ASM(btlSetEffectBufsSet);
 INCLUDE_ASM(btlSetEffectBufsProc);
 INCLUDE_ASM(btlSetEffectBufsSetB);

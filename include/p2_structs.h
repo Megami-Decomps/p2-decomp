@@ -5906,12 +5906,23 @@ typedef struct efcInitWorkPoolWorkC_tag {  /* target of btlWork8CFB84C.field_28 
     s32 next;  /* 6 */
     s16 flags;  /* 4 */
     s16 valueB;  /* 2 */
-    s32 pos;  /* 2 */
-    s32 obj;  /* 2 */
-    s16 rotX;  /* 4 */
-    s16 rotY;  /* 4 */
-    s16 rotZ;  /* 2 */
-    s16 valueH;  /* 2 */
+    union {
+        struct {
+            s32 pos;
+            s32 obj;
+        };
+        SVECTOR position;
+        s32 positionWords[2];
+    };
+    union {
+        struct {
+            s16 rotX;
+            s16 rotY;
+            s16 rotZ;
+            s16 valueH;
+        };
+        s16 angles[4];
+    };
     s32 color;  /* 2 */
 } efcInitWorkPoolWorkC_t;  /* 0x1c */
 typedef struct efcWorkPool_tag {  /* IS ptr 8cfb84c / 8d8ab38 */
@@ -5925,7 +5936,7 @@ typedef struct efcWorkPool_tag {  /* IS ptr 8cfb84c / 8d8ab38 */
     efcInitWorkPoolWorkB_t *effects;  /* 22 */
     s32 recCount;  /* 2 */
     s32 valueG;  /* 4 */
-    efcInitWorkPoolWorkC_t *recs;  /* 2 */
+    struct efcUpdateSlotsWorkC_tag *recs;
 } efcWorkPool_t;  /* 0x2c, merged 2 */
 
 typedef struct cmpSkillStatsWork_tag {  /* IS ptr 8ce57cc / 8d75370 */
@@ -20046,8 +20057,14 @@ typedef struct btlRayEffect_tag {
 } btlRayEffect_t;  /* 0x44 */
 
 typedef struct efcCalcDirAnglesWork_tag {
-    s32 value;  /* 4 */
-    s32 sprObj;  /* 4 */
+    union {
+        struct {
+            s32 value;
+            s32 sprObj;
+        };
+        SVECTOR position;
+        u8 bytes[8];
+    };
 } efcCalcDirAnglesWork_t;  /* 0x8 */
 
 typedef struct btlEcmPatackTaskWork_tag {
@@ -21811,16 +21828,21 @@ typedef struct fclSummonEffectDrawWork_tag {  /* 08ceec38 as used by 89f101c */
 } fclSummonEffectDrawWork_t;  /* 0x9c */
 typedef struct efcUpdateSlotsWorkC_tag {  /* efcUpdateSlotsWorkB_t.field_8 */
     union {
-        s32 value;  /* 6 */
-        struct efcUpdateSlotsWorkC_tag *next;
+        struct {
+            union {
+                s32 value;
+                struct efcUpdateSlotsWorkC_tag *next;
+            };
+            s16 valueB;
+            s16 valueC;
+            u8 pad_8[0x10];
+            u8 valueD;
+            u8 valueE;
+            u8 valueF;
+            u8 pad_1b[0x1];
+        };
+        efcInitWorkPoolWorkC_t rec;
     };
-    s16 valueB;  /* 2 */
-    s16 valueC;  /* 8 */
-    u8 pad_8[0x10];
-    u8 valueD;  /* 4 */
-    u8 valueE;  /* 4 */
-    u8 valueF;  /* 4 */
-    u8 pad_1b[0x1];
 } efcUpdateSlotsWorkC_t;  /* 0x1c */
 
 typedef union efcStripXY_tag {
