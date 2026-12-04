@@ -8,6 +8,8 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -31,6 +33,7 @@
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 static inline __attribute__((always_inline)) s32 saveInitSlotNames(void)
 {
@@ -2189,7 +2192,82 @@ s32 saveProcAutoLoad(void)
 INCLUDE_ASM(saveProcAutoLoad);
 #endif
 
+#ifdef NON_MATCHING
+/* Savedata status/result branch layout and shared work base differ (139 positional words differ; 140 vs 143 words). */
+s32 saveProcListLoad(void)
+{
+    s32 utilityStatus = sceUtilitySavedataGetStatus();
+    s32 result, kind;
+    saveProc_t *proc;
+
+    switch (utilityStatus) {
+    case 2:
+        sceUtilitySavedataUpdate(2);
+        break;
+    case 3:
+        sceUtilitySavedataShutdownStart();
+        return 0;
+    case 0:
+        goto complete;
+    }
+    if (utilityStatus == 2)
+        saveStatus = 26;
+    return 0;
+
+complete:
+    result = saveUtilitySavedataWork.params.base.result;
+    switch (result) {
+    case (s32)0x80110306:
+        kind = 7;
+        break;
+    case (s32)0x80110305:
+        kind = 5;
+        break;
+    case (s32)0x80110307:
+        kind = 6;
+        break;
+    case 0:
+        proc = &saveUtilitySavedataWork.saveProcB;
+        saveUtilitySavedataWork.loadOk = 1;
+        saveStatus = 12;
+        proc->setMain(proc, saveProcWaitOk);
+        return 0;
+    case 1:
+    case 2:
+        proc = &saveUtilitySavedataWork.saveProc;
+        proc->clear(proc, 0, saveProcEndMain);
+        proc->clear(proc, 1, saveProcEndSub);
+        return 1;
+    case (s32)0x80110301:
+    case (s32)0x80110302:
+        proc = &saveUtilitySavedataWork.saveProcB;
+        saveStatus = 17;
+        proc->setMain(proc, saveProcListLoadRetry);
+        return 0;
+    default:
+        kind = 8;
+        break;
+    }
+
+    proc = &saveUtilitySavedataWork.saveProcB;
+    switch (kind) {
+    case 6:
+        saveStatus = 9;
+        proc->setMain(proc, saveProcListLoadFail);
+        return 0;
+    case 7:
+        saveStatus = 13;
+        proc->setMain(proc, saveProcListLoadBroken);
+        return 0;
+    default:
+        saveStatus = 11;
+        proc->setMain(proc, saveProcListLoadFail);
+        return 0;
+    }
+}
+#else
 INCLUDE_ASM(saveProcListLoad);
+#endif
 
 #ifdef NON_MATCHING
 /* Savedata dispatch layout and shared work-base register allocation (146 positional diffs, 144 vs 148 words). */
