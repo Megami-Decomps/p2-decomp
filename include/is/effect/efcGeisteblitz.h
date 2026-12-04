@@ -39,6 +39,6 @@ extern u8 efcSkillGeisteblitzTable[8];
 extern s32 efcGeisteblitzHitTable[3];
 extern u8 efcRTargetState_156[4];
 extern u16 efcRTargetWork_156[4];
-extern s32 efcRPools_156;
+extern void *efcRPools_156;
 
 #endif
