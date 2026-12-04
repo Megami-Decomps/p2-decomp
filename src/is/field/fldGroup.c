@@ -5,6 +5,7 @@
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "field/fldCamera.h"
+#include "field/fldChara.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
 #include "gte/gteMatrix.h"
@@ -88,7 +89,7 @@ s32 fldFadeSetParamsProc(s32 a1)
 }
 
 #ifdef NON_MATCHING
-/* 23 of 25 words differ: proto per proof row */
+/* 23 of 25 words differ: retest */
 void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
 {
     fldFadeSetTargetWork_t *target;
@@ -457,7 +458,106 @@ void evtStartScriptsSet(void)
     evtFadeWork->buf[evtFadeWork->workBufIndex] = 0;
 }
 
+#ifdef NON_MATCHING
+/* 250 of 253 words differ: retest */
+s32 evtStartScripts(void)
+{
+    evtFadeWork_t *w = evtFadeWork;
+    s32 started = 0;
+    s32 idx = w->workBufIndex;
+    s32 prevCount = w->buf[idx ^ 1];
+    s32 curCount = w->buf[idx];
+    s32 i;
+    s32 j;
+
+    evtStartScriptsFlagB = 0;
+    for (i = 0; i < prevCount; i++) {
+        evtStartScriptsWork_t *prev = w->scriptsPtr[idx ^ 1][i];
+
+        for (j = 0; j < curCount; j++) {
+            if (prev == w->scriptsPtr[idx][j]) {
+                break;
+            }
+        }
+        if (j == curCount) {
+            prev->count = 0;
+        }
+    }
+    if (w->buf[0] == 0 && w->buf[1] == 0 && fldLocation.sndEventSoundOn && fldObjClearFlagsGet() == 1) {
+        if (fldSpriteFlag == 1) {
+            fldSpriteFlag = 0;
+        }
+    }
+    idx = w->workBufIndex;
+    for (i = 0; i < w->buf[idx]; i++) {
+        evtStartScriptsWork_t *s = w->scriptsPtr[idx][i];
+
+        if (s->status == 3) {
+            s->count = 0;
+        }
+        if (!s->stop) {
+            switch (s->trigger) {
+            case 1: {
+                s32 pad = sysPadCheckTrigger(0x2000);
+
+                evtStartScriptsFlagB = 1;
+                if ((s16)fldLocation.eflwEventId == 265 && (u8)(s->proc - 12) < 2
+                    && ((sysGameWork.flags[36] & 1) || !(sysGameWork.flags[8] & 0x2000))) {
+                    evtStartScriptsFlagB = 0;
+                }
+                if (!pad) {
+                    continue;
+                }
+                break;
+            }
+            case 2:
+                if (s->count) {
+                    continue;
+                }
+                break;
+            case 3:
+            case 4:
+                if (fldLocation.sndEventSoundOn) {
+                    if (fldSpriteFlag) {
+                        continue;
+                    }
+                    fldSpriteFlag = 1;
+                }
+                break;
+            default:
+                continue;
+            }
+        } else if (s->trigger != 4) {
+            continue;
+        }
+        if (scrStartProcByIndex(s->proc, w->scriptsBuf[idx][i], s->valueC, &s->status)) {
+            started = 1;
+            s->count++;
+            if (s->trigger == 4) {
+                continue;
+            }
+            w->buf[0] = 0;
+            w->buf[1] = 0;
+            break;
+        }
+        if (s->trigger != 4) {
+            break;
+        }
+    }
+    w->buf[idx] = 0;
+    if (fldLocation.sndEventSoundOn && !evtStartScriptsFlagB && dbgGetEditorExitId()) {
+        if (sysPadCheckTrigger(0x2000)) {
+            dbgEditorRequestExit();
+        }
+        evtStartScriptsFlagB = 1;
+    }
+    dbgClearEditorExitId();
+    w->workBufIndex ^= 1;
+    return started;
+}
+#else
 INCLUDE_ASM(evtStartScripts);
+#endif
 
 void fldClearSpriteFlag(void)
 {
@@ -718,7 +818,7 @@ INCLUDE_ASM(fldCreateCharaObjSet);
 #endif
 
 #ifdef NON_MATCHING
-/* 79 of 87 words differ: correct shape, 79 off: retail masks a2 twice (andi s2; andi s4,s2) and keeps different regs; casts on evtGetFadeWorkProcB args mean proto should take evtInitFadeWorkB_t*, s16*; scriptsPtr/scriptsBuf [idx][n] indexing unverified */
+/* 84 of 87 words differ: retest */
 s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
 {
     evtInitFadeWorkB_t *next;
@@ -743,8 +843,8 @@ s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
             if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
                 idx = fade->workBufIndex;
                 fade->buf[idx] = n + 1;
-                fade->scriptsPtr[idx][n] = (evtStartScriptsWork_t *)&next->d8;
-                fade->scriptsBuf[idx][n] = (s32)next;
+                fade->scriptsPtr[idx][n] = &next->d8;
+                fade->scriptsBuf[idx][n] = next;
             }
         }
     }
@@ -756,7 +856,7 @@ INCLUDE_ASM(fldObjCheckHitInRangeProcC);
 #endif
 
 #ifdef NON_MATCHING
-/* 65 of 182 words differ: box min/max as if (p0 <= p1) matches; remaining: local script=&seg->d8 null test, (mask>>a4)&1 is srav/xori/andi in retail, a4 re-andi'd, evtFadeWork load before s-reg saves */
+/* 65 of 182 words differ: retest */
 s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkB_t *seg;
@@ -875,7 +975,7 @@ INCLUDE_ASM(dbgEditorMoveCharaProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 229 of 249 words differ: compiles from pseudocode (circle test); register allocation and stack layout differ everywhere, not tuned; proto a4 u8 matches header */
+/* 229 of 249 words differ: retest */
 s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkC_t *seg;
@@ -971,7 +1071,90 @@ s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId2);
 #endif
 
+#ifdef NON_MATCHING
+/* 268 of 268 words differ: retest */
+evtInitFadeWorkD_t *fldObjCheckHitInRangeUpdate(SVECTOR *pos, u8 mask, s32 group)
+{
+    evtInitFadeWork_t a;
+    evtInitFadeWork_t b;
+    evtInitFadeWorkB_t seg = { &a, &b };
+    evtInitFadeWorkD_t *next;
+    evtInitFadeWork_t *p;
+    evtFadeWork_t *fade;
+    evtStartScriptsWorkB_t *script;
+    s32 w;
+    s32 d;
+    s32 n;
+    s32 pri;
+    s32 idx;
+
+    for (next = evtFadeWork->head3[group].next; next != NULL; next = next->next) {
+        if (next->flag) {
+            continue;
+        }
+        p = next->p0;
+        w = next->d4.h[0];
+        d = next->d4.h[1];
+        if (p->pos.vy < pos->vy || pos->vy < p->pos.vy - 170) {
+            continue;
+        }
+        if (pos->vx < p->pos.vx - 32 || p->pos.vx + w + 32 < pos->vx) {
+            continue;
+        }
+        if (pos->vz < p->pos.vz - 32 || p->pos.vz + d + 32 < pos->vz) {
+            continue;
+        }
+        a.d0.w[0] = p->d0.w[0];
+        a.d0.w[1] = p->d0.w[1];
+        b.d0.w[0] = p->d0.w[0];
+        b.d0.w[1] = p->d0.w[1];
+        b.d0.w[0].h[0] += w;
+        if (evtGetFadeWorkProcB(&seg, pos)) {
+            break;
+        }
+        a.d0.w[0].h[0] += w;
+        b.d0.w[1].h[0] += d;
+        if (evtGetFadeWorkProcB(&seg, pos)) {
+            break;
+        }
+        a.d0.w[1].h[0] += d;
+        b.d0.w[0].h[0] -= w;
+        if (evtGetFadeWorkProcB(&seg, pos)) {
+            break;
+        }
+        a.d0.w[0].h[0] -= w;
+        b.d0.w[1].h[0] -= d;
+        if (evtGetFadeWorkProcB(&seg, pos)) {
+            break;
+        }
+        if (pos->vx >= p->pos.vx && p->pos.vz >= pos->vz && pos->vx >= w + p->pos.vx
+            && d + p->pos.vz >= pos->vz) {
+            break;
+        }
+    }
+    if (next == NULL) {
+        return NULL;
+    }
+    fade = evtFadeWork;
+    if (mask != 255) {
+        script = &next->d8;
+        n = fade->buf[fade->workBufIndex];
+        if (script != NULL && ((script->b[1] >> mask) & 1) && script->b[2]) {
+            pri = script->b[0];
+            if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
+                idx = fade->workBufIndex;
+                fade->buf[idx] = n + 1;
+                fade->scriptsPtr[idx][n] = script;
+                fade->scriptsBuf[idx][n] = next;
+            }
+        }
+    }
+    next->flag = 1;
+    return next;
+}
+#else
 INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
+#endif
 
 #ifdef NON_MATCHING
 /* 203 of 216 words differ: retest */
@@ -1067,10 +1250,9 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     evtFadeWork_t *work;
     evtInitFadeWorkE_t *next;
     evtInitFadeWorkE_t *obj;
-    evtStartScriptsWorkB_t *best;
     evtFadePair_t *p_d10;
-    s16 *pa;
-    s16 *pb;
+    SVECTOR *pa;
+    SVECTOR *pb;
     u32 pos;
     u32 quad[4];
     u32 tri[4];
@@ -1130,7 +1312,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         total += count;
     }
     if (total == 0) {
-        return (s16)-a1[1];
+        return -a1[1];
     }
 
     obj = NULL;
@@ -1144,8 +1326,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         bx = obj->p[0]->pos.vx;
         by = obj->p[0]->pos.vy;
         bz = obj->p[0]->pos.vz;
-        pa = (s16 *)obj->p[1];
-        pb = (s16 *)obj->p[2];
+        pa = &obj->p[1]->pos;
+        pb = &obj->p[2]->pos;
         ok = 1;
         for (i = 1; i <= 3; i++) {
             if (NormalClip(tri[i % 3], tri[i - 1], pos) < 0) {
@@ -1162,8 +1344,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                 }
             }
             if (ok) {
-                pa = (s16 *)obj->p[2];
-                pb = (s16 *)obj->p[1];
+                pa = &obj->p[2]->pos;
+                pb = &obj->p[1]->pos;
             } else {
                 ok = 1;
                 for (i = 1; i <= 3; i++) {
@@ -1173,8 +1355,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                     }
                 }
                 if (ok) {
-                    pa = (s16 *)obj->p[3];
-                    pb = (s16 *)obj->p[2];
+                    pa = &obj->p[3]->pos;
+                    pb = &obj->p[2]->pos;
                 } else {
                     ok = 1;
                     for (i = 1; i <= 3; i++) {
@@ -1184,18 +1366,18 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                         }
                     }
                     if (ok) {
-                        pa = (s16 *)obj->p[2];
-                        pb = (s16 *)obj->p[3];
+                        pa = &obj->p[2]->pos;
+                        pb = &obj->p[3]->pos;
                     }
                 }
             }
         }
-        sub[0] = pa[0] - bx;
-        sub[1] = pa[1] - by;
-        sub[2] = pa[2] - bz;
-        sub2[0] = pb[0] - bx;
-        sub2[1] = pb[1] - by;
-        sub2[2] = pb[2] - bz;
+        sub[0] = pa->vx - bx;
+        sub[1] = pa->vy - by;
+        sub[2] = pa->vz - bz;
+        sub2[0] = pb->vx - bx;
+        sub2[1] = pb->vy - by;
+        sub2[2] = pb->vz - bz;
         OuterProduct0(sub, sub2, normal);
         if (normal[1] != 0) {
             h = (by * normal[1] + bx * normal[0] + bz * normal[2] - normal[0] * a1[0] - normal[2] * a1[2]) / normal[1];
@@ -1218,7 +1400,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
             work->scriptsPtr[slot][buf] = p_d10;
         }
     }
-    return (s16)(bestH - a1[1]);
+    return bestH - a1[1];
 }
 #else
 INCLUDE_ASM(sysRequestClearProc);
@@ -1341,7 +1523,11 @@ void fldRequestShopProc(void)
     }
 }
 
-INCLUDE_ASM(sysRequestCasino);
+void sysRequestCasino(void)
+{
+    sysRequestKind.kind = 10;
+}
+
 INCLUDE_ASM(sysRequestCasinoSet);
 
 void eflwDisableExitMap(void)

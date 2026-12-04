@@ -91,7 +91,17 @@ INCLUDE_ASM(cmpTopWaitOpenBarsIn);
 INCLUDE_ASM(cmpTopUpdate);
 INCLUDE_ASM(cmpTopDraw);
 INCLUDE_ASM(cmpSkillWaitOpen);
-INCLUDE_ASM(cmpItemInit);
+
+void cmpItemInit(menuWin_t *a1)
+{
+    cmpInitSubMenuList(a1, 3, 98);
+    menuStartSideBarMoveIn();
+    if (!sysGameWork.cursorReset) {
+        a1->cursor = fldLocation.cmpItemSavedCursor;
+    } else {
+        a1->cursor = 0;
+    }
+}
 
 void cmpItemWaitOpen(menuWin_t *a1)
 {
@@ -211,7 +221,7 @@ void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpAnalyzePersonaDraw);
 
 #ifdef NON_MATCHING
-/* 15 of 24 words differ: nonmatch: 17 words, sysGameWork load base register order */
+/* 15 of 24 words differ: retest */
 s32 cmpTacticsInit(menuWin_t *a1)
 {
   s32 result;

@@ -728,8 +728,6 @@ void btlCmdMenuMemberDecide(void)
   btlSetCmdDecided();
 }
 
-#ifdef NON_MATCHING
-/* 1 of 34 words differ: if flags&0x10 return -1; return 16 */
 s32 btlCheckSkillBlocked(datSkill skillId)
 {
     s32 v1 = (s16)skillId;
@@ -739,9 +737,6 @@ s32 btlCheckSkillBlocked(datSkill skillId)
         return -1;
     return 16;
 }
-#else
-INCLUDE_ASM(btlCheckSkillBlocked);
-#endif
 
 INCLUDE_ASM(btlCheckSkillUsable);
 INCLUDE_ASM(btlRestoreSkillCursor);
@@ -798,8 +793,6 @@ void btlOrderMenuStoreCursor(void)
     btlStoreCursorSlot(2, btlOrderMenuCursor[0]);
 }
 
-#ifdef NON_MATCHING
-/* 14 of 25 words differ: target addresses btlOrderMenuCount as 8(&btlOrderMenuCursor); header has separate externs so gcc uses two lui; layout/def order issue */
 s32 btlOrderMenuCheckEnd(void)
 {
     if (btlOrderMenuSwapSel != -1 || btlOrderMenuCursor[2] - 1 != btlOrderMenuCursor[0])
@@ -807,9 +800,6 @@ s32 btlOrderMenuCheckEnd(void)
     btlMenuSetEnd();
     return 1;
 }
-#else
-INCLUDE_ASM(btlOrderMenuCheckEnd);
-#endif
 
 s32 btlOrderMenuGetSwapSel(void)
 {
@@ -1189,7 +1179,7 @@ INCLUDE_ASM(sprObjSetAnim);
 INCLUDE_ASM(sprPoolUpdateObjs);
 
 #ifdef NON_MATCHING
-/* 38 of 63 words differ: register allocation of frame address chain; sprObj_t *o = &pool->obj[id] tried */
+/* 38 of 63 words differ: retest */
 s32 sprObjFuncTableUpdateId0(sprObjFuncTableWorkE_t *a1)
 {
     sprObj_t *obj = a1->obj;

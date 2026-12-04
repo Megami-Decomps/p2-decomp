@@ -45,7 +45,7 @@ INCLUDE_ASM(efcSalamanderUpdateCaster);
 INCLUDE_ASM(efcSkillSalamander);
 
 #ifdef NON_MATCHING
-/* 32 of 47 words differ: nonmatch 32: sprObjCreate args &slot->x (0x18) and &slot->attr (0x1C) are not declared in efcSlot_t (header has tpageX/clutX); same store-order diff as efcRecarmInitShard */
+/* 19 of 47 words differ: retest */
 s32 efcSalamanderInitHit(efcSalamanderHit_t *a1)
 {
     efcSlot_t *v2;

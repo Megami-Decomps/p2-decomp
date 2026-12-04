@@ -1,5 +1,4 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
 #include "event/evtAtex.h"
 #include "event/evtModelList.h"
 #include "field/fldCamera.h"

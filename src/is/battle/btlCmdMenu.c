@@ -31,7 +31,7 @@ s32 fontDrawStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8
 }
 
 #ifdef NON_MATCHING
-/* 287 of 288 words differ: nonmatch 287/288 first draft (237 vs 288 words); return value unclear (draft returns last x / color result), loop shape like fontGetStrWidth; a4 unused */
+/* 287 of 288 words differ: retest */
 s32 fontDrawStrCenter(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
 {
     s32 result = fontGetStrWidth(a1, a8, a9);
@@ -120,7 +120,7 @@ INCLUDE_ASM(fontDrawStrCenter);
 #endif
 
 #ifdef NON_MATCHING
-/* 279 of 281 words differ: first draft 233 vs 281 words, far off; prologue frame 112 vs 128; if/else chain rebuilt from Hex-Rays gotos, likely different control layout (shared tail with count++ / loop-end check) */
+/* 279 of 281 words differ: retest */
 s32 fontDrawStrRight(char *a1, s16 a2, s16 a3, s32 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
 {
     s32 term = a8;
@@ -227,7 +227,7 @@ INCLUDE_ASM(fontDrawStrRight);
 #endif
 
 #ifdef NON_MATCHING
-/* 307 of 312 words differ: nonmatch 307/312 first draft (251 vs 312 words); prologue 112 vs 128 frame; same char loop as fontDrawStrCenter, return count */
+/* 307 of 312 words differ: retest */
 s32 fontDrawMesStr(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
 {
     s16 x = a2;

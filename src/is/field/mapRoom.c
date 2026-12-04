@@ -63,15 +63,15 @@ INCLUDE_ASM(mapSetViewCenter);
 INCLUDE_ASM(mapGetViewEyeSet);
 
 #ifdef NON_MATCHING
-/* 9 of 10 words differ: error/nonmatch: view center and eye are float[3] vectors in retail (one base, +4/+8); header has separate floats and lacks D_08CECCF0 (header_gaps.tsv) */
-void mapGetViewEye(float *a1)
+/* 6 of 10 words differ: error/nonmatch: view center and eye are float[3] vectors in retail (one base, +4/+8); header has separate floats and lacks D_08CECCF0 (header_gaps.tsv) */
+ScePspFVector3 mapGetViewEye(void)
 {
-    float v1 = mapViewEyeX[2];
-    float v2 = mapViewEyeX[1];
+    ScePspFVector3 v;
 
-    *a1 = mapViewEyeX[0];
-    a1[1] = v2;
-    a1[2] = v1;
+    v.x = mapViewEyeX[0];
+    v.y = mapViewEyeX[1];
+    v.z = mapViewEyeX[2];
+    return v;
 }
 #else
 INCLUDE_ASM(mapGetViewEye);
@@ -127,7 +127,7 @@ INCLUDE_ASM(mapInitViewProc);
 INCLUDE_ASM(mapInitViewSet);
 
 #ifdef NON_MATCHING
-/* 40 of 40 words differ: retail copies vec3 constants from rodata literal tables (lit_InitFuncIs088c8b70_*) and compares via c.eq.s; ours uses mtc1 zero; likely vec3 struct assigns, not tried */
+/* 40 of 40 words differ: retest */
 void mapInitView(void)
 {
     f32 center_z;
@@ -323,7 +323,7 @@ void mapMakeRotMatrixPreNop(void)
 
 #ifdef NON_MATCHING
 /* 38 of 92 words differ: retail multiplies a3 and rot by -360 with li/mult, ours synthesizes shifts (tried a*-360, -(a*360)); also 5 float literal relocs (lit_F*_08c127fc..08, header_gaps) */
-void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, s32 a5)
+void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, ScePspFMatrix4 *a5)
 {
     ScePspFMatrix4 mat;
     f32 x;
@@ -825,7 +825,7 @@ INCLUDE_ASM(mapInitPolyGT4);
 #endif
 
 #ifdef NON_MATCHING
-/* 33 of 56 words differ: nonmatch 33: most words are relocs (float literals named lit_F* in retail, eflwEventId own symbol, header_gaps). Swapping the two 1.0f stores (mapVertexScale first in source) puts Unread and VertexScale where retail has them; mapPolyAlpha still 6 words early (moving it first or last in source is worse) */
+/* 31 of 56 words differ: nonmatch 33: most words are relocs (float literals named lit_F* in retail, eflwEventId own symbol, header_gaps). Swapping the two 1.0f stores (mapVertexScale first in source) puts Unread and VertexScale where retail has them; mapPolyAlpha still 6 words early (moving it first or last in source is worse) */
 void mapInitDrawParams(void)
 {
     mapProjW = 100.0f;

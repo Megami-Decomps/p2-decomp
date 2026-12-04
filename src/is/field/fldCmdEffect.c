@@ -1,5 +1,4 @@
 #include "common.h"
-#include "dungeon/cmbMap.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
@@ -285,7 +284,7 @@ void fldCmd_BANKLOAD(s32 *a1, u8 *a2)
 }
 
 #ifdef NON_MATCHING
-/* 104 of 144 words differ: retest */
+/* 102 of 144 words differ: retest */
 s32 fldCmd_CHARASET(fldCmdCHARASETWork_t *a1, u8 *a2)
 {
     s32 id;

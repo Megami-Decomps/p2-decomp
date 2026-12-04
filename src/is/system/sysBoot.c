@@ -333,8 +333,6 @@ INCLUDE_ASM(sysModeNewGame);
 INCLUDE_ASM(sysGameResetState);
 INCLUDE_ASM(sysGameMainLoop);
 
-#ifdef NON_MATCHING
-/* 29 of 102 words differ: 29 words: casts of sysTaskBootTextTable/MesAutoSave (header u8/char arrays, see header_gaps) change lui/addiu scheduling and li s0,30 slot; sysFlags.data[2] is byte_8E592CA */
 void sysTaskBoot(void)
 {
     s32 main;
@@ -375,9 +373,6 @@ void sysTaskBoot(void)
     fldLocation.sysModeTitleFlagD = 0;
     sysTaskSetMain(sysGameMainLoop);
 }
-#else
-INCLUDE_ASM(sysTaskBoot);
-#endif
 
 void sysTaskBootNop(void)
 {

@@ -162,7 +162,7 @@ s32 fldGetDirFromVector(s32 a1, s32 a2)
 
 #ifdef NON_MATCHING
 /* 5 of 109 words differ: retest */
-s32 *dbgRotVecY(u32 *a1, s32 *a2, s16 a3)
+s32 *dbgRotVecY(s32 *a1, s32 *a2, s16 a3)
 {
     VECTOR v;
     MATRIX m;
@@ -181,7 +181,7 @@ s32 *dbgRotVecY(u32 *a1, s32 *a2, s16 a3)
     m.m[2][1] = 0;
     m.m[2][2] = 4096;
     PushMatrix();
-    SetRotMatrixY(a3, (s32 *)&m);
+    SetRotMatrixY(a3, &m);
     ApplyMatrixLV(&m, &v, (VECTOR *)a2);
     PopMatrix();
     if (a2[0] < 0) {

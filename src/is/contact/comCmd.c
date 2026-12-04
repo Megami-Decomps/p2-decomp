@@ -512,15 +512,10 @@ INCLUDE_ASM(comCmd_GETFOOL);
 INCLUDE_ASM(comCmd_GETFREE);
 INCLUDE_ASM(comCmd_DLGNGON);
 
-#ifdef NON_MATCHING
-/* 6 of 6 words differ: retest */
 u32 comCmd_DLGNGOFF(void)
 {
     return comCmdWork.comCmdFlags &= ~2;
 }
-#else
-INCLUDE_ASM(comCmd_DLGNGOFF);
-#endif
 
 void comCmd_REACTEND(void)
 {
@@ -533,16 +528,7 @@ void comCmd_REACTEND(void)
     emtTask->script = result;
 }
 
-void comCmd_TALKEND(void)
-{
-  u8 *result;
-  emtTask_t *emtTask;
-
-  scrSetCurrentBank(0);
-  emtTask = comCmdScriptWork->emtTask;
-  result = scrGetLabelPtr(-1, 9);
-  emtTask->script = result;
-}
+INCLUDE_ASM(comCmd_TALKEND);
 
 INCLUDE_ASM(comCmd_BYE);
 INCLUDE_ASM(comCmd_ESC);
@@ -831,7 +817,7 @@ INCLUDE_ASM(comResetSelWinProc);
 INCLUDE_ASM(comResetSelWin);
 
 #ifdef NON_MATCHING
-/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+/* 9 of 11 words differ: retest */
 s32 comClearSelWin(void)
 {
     u8 *p = comSelWinState.entryResult;
@@ -853,29 +839,19 @@ INCLUDE_ASM(comSelWinRunEntry);
 INCLUDE_ASM(comSelWinPlayMoveSe);
 INCLUDE_ASM(comSelWinDecide);
 
-#ifdef NON_MATCHING
-/* 5 of 11 words differ: nonmatch 5: globals at 0x8CFC9F0 are one struct in retail (one base, sb 2(base), lw 8(base)); header has separate externs (header_gaps.tsv) */
 s32 comSelWinUndo(void)
 {
     comSelWinState.result = 2;
     comSelWinState.cur->flags |= 0x40;
     return sndPlaySe(0, 1);
 }
-#else
-INCLUDE_ASM(comSelWinUndo);
-#endif
 
-#ifdef NON_MATCHING
-/* 5 of 11 words differ: nonmatch 5: globals at 0x8CFC9F0 are one struct in retail (one base, sb 2(base), lw 8(base)); header has separate externs (header_gaps.tsv) */
 s32 comSelWinCancel(void)
 {
     comSelWinState.result = 3;
     comSelWinState.cur->flags |= 0x40;
     return sndPlaySe(0, 1);
 }
-#else
-INCLUDE_ASM(comSelWinCancel);
-#endif
 
 void comSelWinDecideNop(void)
 {
@@ -929,7 +905,7 @@ INCLUDE_ASM(comResetSelWin_0);
 INCLUDE_ASM(comOpenSelWin);
 
 #ifdef NON_MATCHING
-/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+/* 9 of 11 words differ: retest */
 s32 comClearSelWin_0(void)
 {
     u8 *p = comSelWinState.entryResult;
@@ -946,7 +922,7 @@ INCLUDE_ASM(comClearSelWin_0);
 #endif
 
 #ifdef NON_MATCHING
-/* 12 of 11 words differ: nonmatch: needs struct for 0x8CFC9F0 globals (header_gaps.tsv) and void return (proto_fixes.tsv); bool removed */
+/* 9 of 11 words differ: retest */
 s32 comClearSelWin_1(void)
 {
     u8 *p = comSelWinState.entryResult;

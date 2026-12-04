@@ -70,7 +70,7 @@ s32 sysGetFlushPending(void)
 }
 
 #ifdef NON_MATCHING
-/* 76 of 78 words differ: nonmatch 76: ours saves s0 (frame 48, ra at 36), target has no s0 and ra at 32; pseudocode shape and early-return both tried */
+/* 76 of 78 words differ: retest */
 void sysFlushStart(void)
 {
     s32 id;
@@ -462,7 +462,7 @@ INCLUDE_ASM(sysCallbackRemoveSet);
 
 #ifdef NON_MATCHING
 /* 3 of 18 words differ: splicer fixed; 3 off: retail beq+nop where gcc fills a beql delay slot with the func load, and a nop vs move v0,zero at the end */
-void (*sysCallbackRemove(void (*a1)(void)))(void)
+void (*sysCallbackRemove(void (*a1)()))()
 {
     s32 i;
 
@@ -664,7 +664,7 @@ INCLUDE_ASM(sysCallbackAddPostCount);
 
 #ifdef NON_MATCHING
 /* 31 of 29 words differ: nonmatch: pseudocode loop shape (scan/p lag) tried; compiler hoists table and the p==NULL test; earlier plain for-loop 27 off */
-crtCallback_t *sysCallbackAdd(void (*a1)(void), u8 a2)
+crtCallback_t *sysCallbackAdd(void (*a1)(), u8 a2)
 {
     crtCallback_t *scan = sysCallbackTable;
     crtCallback_t *p;
@@ -907,7 +907,7 @@ sysSlotSize_t *sysGetGameBufEntryGet(s32 index)
 INCLUDE_ASM(sysGetGameBufEntryLoad);
 
 #ifdef NON_MATCHING
-/* 112 of 127 words differ: pseudocode shape; delay slot after memset (retail li a2 in slot, ours lui s0) and block1 store order shift everything by one word */
+/* 17 of 127 words differ: retest */
 void sysGameInit(void)
 {
   menuResetWork();
@@ -2356,16 +2356,11 @@ void drawSetCmdFlag(char a1)
     drawCmdFlag[0] = a1;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 5 words differ: nonmatch: asm stores words (sw) to drawScreenScalePctX/Y; header declares u8[4] (sysMain.h:367-368). Needs s32 header type, a header fix, not a cast */
 void drawSetScreenScalePct(s32 a1, s32 a2)
 {
     drawScreenScalePctX = a1;
     drawScreenScalePctY = a2;
 }
-#else
-INCLUDE_ASM(drawSetScreenScalePct);
-#endif
 
 #ifdef NON_MATCHING
 /* 8 of 7 words differ: retest */
@@ -2473,7 +2468,7 @@ void drawFreeInvertClut(s32 index)
 
 s32 drawFindFreePictureSlotCalc(void)
 {
-  sceGiqPicture_t **v0;
+  u32 *v0;
   s32 v1;
   v0 = drawPictureTable;
   v1 = 0;
@@ -2528,15 +2523,7 @@ u8 *drawGetPicturePalette(s32 index)
   return 0;
 }
 
-u8 *drawGetPicturePixels(s32 index)
-{
-  sceGiqPicture_t *v1;
-
-  v1 = (sceGiqPicture_t *)drawPictureTable[index];
-  if ( v1 )
-    return sceGiqPictureGetImagePixels(v1, 0, 0);
-  return 0;
-}
+INCLUDE_ASM(drawGetPicturePixels);
 
 void drawGetPicturePixelsNop(void)
 {
@@ -4103,7 +4090,7 @@ s32 drawLoadPictureFile(u32 *a1, s32 index, s32 a3)
 }
 
 #ifdef NON_MATCHING
-/* 38 of 66 words differ: 38 words: reg alloc of constants (1024/2/0x20000) differs; draft casts pad_8 (header_gaps: word member at 0x8) */
+/* 38 of 66 words differ: retest */
 void sndInitStreams(void)
 {
     sndStream_t *s;
@@ -4220,7 +4207,7 @@ INCLUDE_ASM(sndStreamStopFade);
 #endif
 
 #ifdef NON_MATCHING
-/* 14 of 25 words differ: target copies &work[ch] into s0 (a2 stays for ifs); ours merges to one reg; tried s2=s copy, re-index */
+/* 14 of 25 words differ: retest */
 s32 sndStreamStop(s32 ch)
 {
     sndStream_t *s = &sndStreamWork[ch];
@@ -4240,7 +4227,7 @@ INCLUDE_ASM(sndStreamStop);
 INCLUDE_ASM(sndStreamRequest);
 
 #ifdef NON_MATCHING
-/* 97 of 98 words differ: 97 off: correct; limit select via movz vs retail separate ch/else branches with duplicated wait loop entry */
+/* 97 of 98 words differ: retest */
 s32 sndStreamRequestWait(s32 track, s32 ch, s32 volume)
 {
     sndStream_t *s;

@@ -69,7 +69,7 @@ fldMapWork_t *fldGetMapWork(void)
 INCLUDE_ASM(fldSetupTempMapBuf);
 
 #ifdef NON_MATCHING
-/* 18 of 20 words differ: 2D cell[layer][...] folds the -1 into the lhu offset; flat u16 cell with u32 layer local matches (header gap row, tmp/fldGetCellRoom.flat.c) */
+/* 18 of 20 words differ: retest */
 s32 fldGetCellRoom(s32 floor, s32 x, s32 y)
 {
     u32 layer = fldCurMapHdr.hdr->layerCount - floor - 1;
@@ -415,7 +415,7 @@ INCLUDE_ASM(fldCheckDrawMapIcon);
 #endif
 
 #ifdef NON_MATCHING
-/* 5 of 85 words differ: 5 words: sysGetConfig(7) branch sense inverted (gcc puts the swapped pair first); tried defaults+if and if/else; void per proto_fixes */
+/* 5 of 85 words differ: retest */
 void fldCheckTurnInput(void)
 {
     s32 left;
@@ -472,7 +472,7 @@ s32 fldPlayWarpSeRet0(void)
 }
 
 #ifdef NON_MATCHING
-/* 2 of 28 words differ: only diff: local SVECTOR rot[8] initializer in .rodata vs retail fldDirTable (its copy source, data unit) */
+/* 3 of 28 words differ: retest */
 s32 *fldRotateByPlayerDir(s32 *vec)
 {
     s32 dir = (fldInitPlayerValueB.dirRot.vy >> 9) & 7;
@@ -487,7 +487,42 @@ s32 *fldRotateByPlayerDir(s32 *vec)
 INCLUDE_ASM(fldRotateByPlayerDir);
 #endif
 
+#ifdef NON_MATCHING
+/* 21 of 69 words differ: retest */
+void fldSetCameraFromPlayer(void)
+{
+    SVECTOR rot;
+    VECTOR out;
+    MATRIX m;
+    VECTOR in;
+    s32 cx;
+    s32 cy;
+    s32 cz;
+
+    rot.vx = -fldInitPlayerValueB.rot[0];
+    rot.vy = fldInitPlayerValueB.rot[1];
+    rot.vz = fldInitPlayerValueB.rot[2];
+    gteLoadRotMatrix(&rot, &m);
+    in.vx = fldInitPlayerValueB.view.mat.t[0];
+    in.vy = fldInitPlayerValueB.view.mat.t[1];
+    in.vz = -fldInitPlayerValueB.view.mat.t[2];
+    ApplyMatrixLV(&m, &in, &out);
+    cx = fldInitPlayerValueB.camOffset[0];
+    cy = fldInitPlayerValueB.camOffset[1];
+    cz = -fldInitPlayerValueB.camOffset[2];
+    out.vz = -(out.vz + fldInitPlayerValueB.camOffset[2]);
+    out.vx += cx;
+    out.vy += cy;
+    if (out.vz == cz)
+        out.vz = cz + 1;
+    mapSetViewEye(out.vx, out.vy, out.vz);
+    mapSetViewCenter(cx, cy, cz);
+    sysGuSetFov(30.0f);
+}
+#else
 INCLUDE_ASM(fldSetCameraFromPlayer);
+#endif
+
 INCLUDE_ASM(fldInitCoords);
 INCLUDE_ASM(fldSetObjFrame);
 
@@ -645,8 +680,6 @@ INCLUDE_ASM(mapGetCurFloorName);
 INCLUDE_ASM(evtGetCurPlaceLongName);
 INCLUDE_ASM(mapGetFloorName);
 
-#ifdef NON_MATCHING
-/* 2 of 32 words differ: retest */
 s16 *evtGetCurPlaceName(void)
 {
     if (fldLocation.sndEventSoundOn && !cmbGetExitEvent()) {
@@ -657,9 +690,6 @@ s16 *evtGetCurPlaceName(void)
     }
     return NULL;
 }
-#else
-INCLUDE_ASM(evtGetCurPlaceName);
-#endif
 
 INCLUDE_ASM(fldGetRoomMapName);
 
@@ -730,7 +760,7 @@ void fldTimerUpdateMove(void)
 }
 
 #ifdef NON_MATCHING
-/* 174 of 174 words differ: all words shift: retail reads fldTimerRunning/fldTimerFrames off one fldLocation base (header gap, extra saved reg s7); body logic follows the asm */
+/* 16 of 174 words differ: retest */
 void fldTimerDraw(void)
 {
     s32 alpha;
@@ -771,7 +801,7 @@ INCLUDE_ASM(encGetStepRate);
 INCLUDE_ASM(fldInitPlayerPos);
 
 #ifdef NON_MATCHING
-/* 87 of 102 words differ: correct C incl. 0x316/13/25 special case; target tail-duplicates the bit-set code 3 times, ours merges (87 vs 102 words) */
+/* 87 of 102 words differ: retest */
 void fldMapMarkCell(s32 x, s32 y)
 {
     s32 cell;
@@ -821,7 +851,7 @@ void fldMarkPlayerCell(void)
 INCLUDE_ASM(cmbDrawMap);
 
 #ifdef NON_MATCHING
-/* 10 of 92 words differ: 10 words off (2 reg): retail mtlo base, madd idx*0xBB80, then addu 0xCA0B0 (offset added last); ours adds the member offset to base first; local idx makes it worse (82). proto_fixes for fldSwapPrimBufProc, fldSetPrimPtrNopV, fldSetPrimPtr; header_gaps primBufs [1] should be [2] */
+/* 10 of 92 words differ: retest */
 void fldSwapPrimBuf(void)
 {
     fldSwapPrimBufProc(&fldInitPlayerValueB.view);
@@ -946,7 +976,7 @@ INCLUDE_ASM(fldUpdateScene);
 #endif
 
 #ifdef NON_MATCHING
-/* 210 of 220 words differ: 210 of 220 words: loop shape differs (retail rotated loops, reads &fldLocation and &fldBitMaskTable from .rodata words lit_InitFuncIs089837e4_08c12b88/8c, so lui/addiu never appears); sceneCount array is at 0x4000 (draft uses +44 on the 0x3FA8 member): header gap */
+/* 217 of 220 words differ: retest */
 void fldUpdateSceneUpdate(void)
 {
     s32 by;

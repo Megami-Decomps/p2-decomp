@@ -45,7 +45,10 @@ void shopFacilityInitNopId12(void)
 {
 }
 
-INCLUDE_ASM(shopEndUpdate);
+void shopEndUpdate(void)
+{
+    fldLocation.sysGameResetStateValueB[0] = 0;
+}
 
 void shopSelectInit(void)
 {

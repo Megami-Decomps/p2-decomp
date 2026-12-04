@@ -57,7 +57,7 @@ INCLUDE_ASM(fldSelectFloorStepProc);
 INCLUDE_ASM(menuDrawAreaFloor);
 
 #ifdef NON_MATCHING
-/* 62 of 122 words differ: retail has the mark sprite call twice (122 words: after the 160 sprite and on the other paths, f20/f21 converted per path); one shared call gives 94 words, explicit duplicate calls give 107-136 with f22 or tails CSE'd. menuWinModes.markShown is the flag word at +0x18 (placeholder array) */
+/* 62 of 122 words differ: retest */
 void menuDrawAreaMark(s32 index, s32 x, s32 y, s32 tex)
 {
     u32 rectTex = tex - 1;
@@ -233,7 +233,7 @@ INCLUDE_ASM(qstPictureWaitConfirm);
 INCLUDE_ASM(qstWaitWarp);
 
 #ifdef NON_MATCHING
-/* 2 of 60 words differ: nonmatch 2: init block written twice (shown==0 / else x<0) gives retail's duplicated block; 2nd copy swaps sw [0][2] and sw shown. Tried ||, goto, reordered stores (worse) */
+/* 2 of 60 words differ: retest */
 void menuShowPlaceName(void)
 {
     if (menuPlaceNameShown.shown == 0) {

@@ -30,7 +30,7 @@ INCLUDE_ASM(evtTkEffectPoolInit);
 #endif
 
 #ifdef NON_MATCHING
-/* 99 of 122 words differ: nonmatch 37: uses evtTkEffectNode_t/evtTkEffectPool_t now in header; loop invariant regs (fldCharaSprPool s6 vs s7, &otz) allocated in a different order; if/else vs switch tried */
+/* 99 of 122 words differ: retest */
 void evtDrawTkEffects(void)
 {
     evtTkEffectPool_t *pool = evtTkEffectPool;

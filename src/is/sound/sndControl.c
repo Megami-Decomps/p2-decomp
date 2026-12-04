@@ -461,7 +461,7 @@ INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
 
 #ifdef NON_MATCHING
-/* 2 of 53 words differ: 2 words reloc-only (hi sndEventSeSlots/sndBankLoadedId addend form), code identical */
+/* 2 of 53 words differ: retest */
 void sndPlayEventSe(s32 id)
 {
     s32 i;
@@ -507,7 +507,7 @@ INCLUDE_ASM(sndCheckUnitSe);
 INCLUDE_ASM(sndCheckCasinoSe);
 
 #ifdef NON_MATCHING
-/* 115 of 125 words differ: nonmatch 115 of 125: target uses s0 as zero/result var set in branch delay slots and shared tails (func_08846F38/F28); tried plain returns and a zero var */
+/* 115 of 125 words differ: retest */
 s32 sndCheckEventSound(s32 id)
 {
     s32 bgm;
@@ -1488,7 +1488,7 @@ INCLUDE_ASM(sndLoadEventBanks);
 #endif
 
 #ifdef NON_MATCHING
-/* 147 of 149 words differ: functionally complete; target reads sndEventSoundOn via fldLocation base (+0x2474), ours separate lui: stack/regs shift everything */
+/* 133 of 149 words differ: retest */
 s32 sndRequestEventSound(s32 id, s32 vol)
 {
     s32 bgm;

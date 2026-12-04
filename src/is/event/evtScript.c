@@ -27,6 +27,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
@@ -155,7 +156,60 @@ s32 evtMesAddChar(ScreenChar *a1)
 INCLUDE_ASM(evtMesAddChar);
 #endif
 
+#ifdef NON_MATCHING
+/* 70 of 108 words differ: retest */
+void evtSelectOpenMesBox(void)
+{
+    sysClearFlushPending();
+    if ((fldLocation.sysModeRequest & ~0x1000) != 3) {
+        evtSelectPanelShown = evtGetPartyMoveState();
+        if (evtSelectPanelShown) {
+            evtPlaceNameStartOut();
+            menuSetPartyMoveStatusMode(3);
+            evtSelectWaitPartyMovesProc();
+            if (shopGetAltPicMode()) {
+                goto open;
+            }
+        } else if (shopGetAltPicMode()) {
+            goto open;
+        }
+        if (menuMesBandCheckActive() == 1) {
+            do {
+                sysWaitFrame(0);
+                if (!menuMesBandCheckActive()) {
+                    break;
+                }
+                sysWaitFrame(0);
+            } while (menuMesBandCheckActive());
+        }
+        goto open;
+    }
+    evtSelectPanelShown = evtGetPartyMoveState();
+    if (evtSelectPanelShown) {
+        menuSetPartyMoveStatusMode(3);
+        menuStartBarMoveOut();
+        evtSelectWaitPartyMoves();
+        mmpSetPartyMoveMode(1);
+    }
+    if (!shopGetAltPicMode() && menuMesBandCheckActive() == 1) {
+        do {
+            sysWaitFrame(0);
+            if (!menuMesBandCheckActive()) {
+                break;
+            }
+            sysWaitFrame(0);
+        } while (menuMesBandCheckActive());
+    }
+open:
+    menuMesBandOpen();
+    do {
+        sysWaitFrame(0);
+    } while (menuMesBandCloseGet());
+}
+#else
 INCLUDE_ASM(evtSelectOpenMesBox);
+#endif
+
 INCLUDE_ASM(evtPicAlloc);
 INCLUDE_ASM(evtWorkFree);
 
@@ -168,7 +222,7 @@ void evtWorkFreeMes(void)
 }
 
 #ifdef NON_MATCHING
-/* 1 of 72 words differ: 1 word is the .rodata string reloc (lit_SSTART) only; uses casts on sysMemZalloc char * for scrInitWork/Gzip args (proto gap: sysMemZalloc should return void *) */
+/* 1 of 72 words differ: retest */
 void eflwRunBranchEvent(void)
 {
     s32 index;
@@ -258,7 +312,7 @@ void evtClearAltPicMode(void)
 INCLUDE_ASM(evtSetAltPicMode);
 
 #ifdef NON_MATCHING
-/* 10 of 18 words differ: loop tried while(++p!=) and do/while; target hoists both addrs before first store */
+/* 13 of 18 words differ: retest */
 void evtWorkAllocMes(void)
 {
     s32 *p;
@@ -276,7 +330,7 @@ INCLUDE_ASM(evtWorkAllocMes);
 #endif
 
 #ifdef NON_MATCHING
-/* 36 of 44 words differ: retest */
+/* 28 of 44 words differ: retest */
 void evtUpdatePartyPanel(void)
 {
     s32 *p;
@@ -439,7 +493,7 @@ void sysModeEvent(void)
 INCLUDE_ASM(dbgEventSelect);
 
 #ifdef NON_MATCHING
-/* 144 of 152 words differ: retest */
+/* 152 of 152 words differ: retest */
 void evtDraw(void)
 {
     ScreenChar *c;
@@ -502,7 +556,7 @@ INCLUDE_ASM(evtDraw);
 #endif
 
 #ifdef NON_MATCHING
-/* 78 of 83 words differ: separate externs evtMesFadeOut and evtMesArg vs retail fldLocation+0x2324 base (header gap); buf init from evtDrawReturnLabelValueB */
+/* 86 of 83 words differ: retest */
 void evtMesDraw()
 {
     s32 i;
@@ -728,7 +782,7 @@ INCLUDE_ASM(evtMesCtrl_Select);
 INCLUDE_ASM(evtMesCtrl_RegStr);
 
 #ifdef NON_MATCHING
-/* 67 of 76 words differ: best variant earlier was 23 words (no return); retail returns *tail loaded before store; branch polarity/Create vs Swap block layout and x+width order differ; name is sysGameWork+0x4170+id*0xA8 via table[2*id+7].battleStats[2] */
+/* 67 of 76 words differ: retest */
 s32 evtMesCtrl_PartyName(evtMesWin_t *win, s32 a2, u32 *a3)
 {
     s32 arg;
@@ -844,7 +898,7 @@ void evtMesTextSetDelay(cmbTextWork_t *text, s16 n)
 }
 
 #ifdef NON_MATCHING
-/* 88 of 110 words differ: logic written (append, 4-list free via heads/tails stack arrays, block free, src free); with integer links the first loop reloads the tails like retail; register allocation and the free loops differ */
+/* 88 of 110 words differ: retest */
 s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src)
 {
     evtMesLink_t *heads[4];
@@ -902,15 +956,10 @@ s32 evtMesTextCheckDone(cmbTextWork_t *text)
 INCLUDE_ASM(evtMesTextShowGlyph);
 INCLUDE_ASM(evtMesFormatNumber);
 
-void evtMesPoolFree(evtMesBlock_t *block)
-{
-    block->next = evtMesPool.next;
-    evtMesPool.next = EVTMES_LINK_FROM_BLOCK(block);
-    evtMesPool.count++;
-}
+INCLUDE_ASM(evtMesPoolFree);
 
 #ifdef NON_MATCHING
-/* 3 of 9 words differ: 6 words: retail stores flag before the global store; header gap, evtMesTextList is s32 in retail (pointer type lets gcc hoist the store) */
+/* 3 of 9 words differ: retest */
 void evtMesTextAdd(cmbTextWork_t *text)
 {
     if (text != NULL) {
@@ -1004,7 +1053,7 @@ INCLUDE_ASM(evtMesTextCreateEvent);
 INCLUDE_ASM(evtMesTextCreateSwap);
 
 #ifdef NON_MATCHING
-/* 10 of 16 words differ: retail computes 1<<bit before the table address and the range check; hoisted mask and &table[win] locals gave 10 (scheduling order); early-return form 15 */
+/* 10 of 16 words differ: retest */
 s32 evtMesWinCheckFlag(s32 win, u8 bit)
 {
     s32 mask = 1 << bit;
@@ -1283,7 +1332,7 @@ void scrSetProcFlag(s32 a1)
 INCLUDE_ASM(scrRunThreads);
 
 #ifdef NON_MATCHING
-/* 2 of 13 words differ: nonmatch: sll/ins order swapped in non-negative path; tried both or orders */
+/* 2 of 13 words differ: retest */
 u32 scrGetArgValue(s32 index)
 {
     if (index < 0) {
@@ -1317,7 +1366,7 @@ s32 scrGetProcFlag(void)
 INCLUDE_ASM(scrStartProcByIndex);
 
 #ifdef NON_MATCHING
-/* 98 of 80 words differ: correct C; reg alloc s2/s3 swapped and epilogue/early-return placement differ (target returns via shared tail at top); buf[1]/buf[2] s32 cast to pointer = header gap btlEcmWorkScrBuf_t; fldCmdTableWorkN_t.ptr missing? (exists) */
+/* 98 of 80 words differ: retest */
 s32 scrStartProcByName(const char *a1, void *a2)
 {
     s32 count;
@@ -1678,7 +1727,7 @@ void fldCmd_CWAIT(u32 *a1, u8 *a2)
 }
 
 #ifdef NON_MATCHING
-/* 6 of 24 words differ: local s16[2] literal compiles to .rodata copy, target uses lit_ symbol; reg order differs */
+/* 6 of 24 words differ: retest */
 void fldCmdTableProcId19(u32 *a1, u8 *a2)
 {
     u16 *v2;
@@ -1822,13 +1871,13 @@ void fldCmd_SetFlag(s32 *a1, u8 *a2)
 INCLUDE_ASM(fldCmd_ClearFlag);
 
 #ifdef NON_MATCHING
-/* 28 of 34 words differ: proto fix s32 *a1 (signed /32); if/else store of 1/0 shape; 8 reg-only (li 1 hoisted into t0) */
+/* 28 of 34 words differ: retest */
 void fldCmd_GETBIT(s32 *a1, u8 *a2)
 {
     s32 bit;
 
     bit = a1[1];
-    if (sysGameWork.flags[bit / 32] & (1 << (bit & 31))) {
+    if (sysGameWork.flags[bit / 32] & (1 << bit)) {
         scrWork->bank.vars[*a1] = 1;
     } else {
         scrWork->bank.vars[*a1] = 0;

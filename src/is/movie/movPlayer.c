@@ -272,7 +272,7 @@ INCLUDE_ASM(movVblankFreeSetField4);
 INCLUDE_ASM(movMpegRingbufferAvailableSize);
 
 #ifdef NON_MATCHING
-/* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholder movPreparePlayValueD[0] */
+/* 92 of 106 words differ: retest */
 void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
 {
     sndStopStream(0);
@@ -722,7 +722,7 @@ INCLUDE_ASM(movThreadRead);
 INCLUDE_ASM(movCheckRingbufferFull);
 
 #ifdef NON_MATCHING
-/* 52 of 109 words differ: frame 0x30 vs ours 0x20 (16 unused local bytes; both range arrays at sp+0), so every sp offset differs; code matches to +0x9c, size 108 vs 109. Tried shared range, per-branch range[4] */
+/* 52 of 109 words differ: retest */
 s32 movDisplayFrame(movDisplayFrameWork_t *a1)
 {
     if (a1->syncMode == 1 || a1->syncMode == 255) {
@@ -877,7 +877,7 @@ INCLUDE_ASM(_nsMpegAudioDecode);
 #endif
 
 #ifdef NON_MATCHING
-/* 5 of 141 words differ: 5 off: mfhi/addu order before WriteBlocking and xori index reg v1 vs v0. Needed: goto loop (no loop.c hoisting), duplicated exit after the rest-sample wait, volume split (819200*cfg; /100) to stop the fold to *8192. Tried /100 in args */
+/* 5 of 141 words differ: retest */
 s32 movThreadSound(SceSize args, movThreadArgs_t **argp)
 {
     movQueueB_t *sound = (*argp)->sound;
@@ -925,7 +925,7 @@ INCLUDE_ASM(movThreadSound);
 INCLUDE_ASM(movSoundWriteQueued);
 
 #ifdef NON_MATCHING
-/* 80 of 115 words differ: 76 off; single-exit ret shape and early-return shape both tried (same asm); proto fix a2 is {stream, au} pair; movFramePtsStep read as s32 cast (gap) */
+/* 80 of 115 words differ: retest */
 SceInt32 movDecodeVideo(SceMpeg *a1, movStreamPair_t *a2, movThreadArgs_t *a3)
 {
     SceInt32 ret;
@@ -1030,7 +1030,7 @@ s32 movTermIo(void)
 }
 
 #ifdef NON_MATCHING
-/* 76 of 74 words differ: correct C; retail layout differs (shared exit blocks, ext then beql on ==1 with s3=1); 76 words off */
+/* 76 of 74 words differ: retest */
 s32 movCheckPlayEnd(movThreadArgs_t *a1, movThreadReadWork_t *a2, movEventFlags_t *a3)
 {
     SceKernelEventFlagInfo info;
@@ -1073,7 +1073,7 @@ INCLUDE_ASM(movCheckPlayEnd);
 #endif
 
 #ifdef NON_MATCHING
-/* 272 of 289 words differ: correct C restructured from goto form; 272 off (frame/reg shift); proto fix a3/a5 types (casts in draft) */
+/* 272 of 289 words differ: retest */
 s32 movPlayLoop(SceMpeg *a1, SceMpegRingbuffer *a2, movStreamPair_t *a3, movThreadReadWork_t *a4, movThreadArgs_t *a5, movEventFlags_t *a6)
 {
     SceKernelEventFlagInfo info;
@@ -1342,7 +1342,7 @@ s32 saveCheckSavePending(void)
 INCLUDE_ASM(saveCheckDir);
 
 #ifdef NON_MATCHING
-/* 345 of 346 words differ: full C; 512-byte msg copies written as memcpy (retail inlines word copy with align check, likely struct assign of 512 byte type); params cast needs gap msgDialogParams */
+/* 344 of 346 words differ: retest */
 void saveMsgDialogUpdate(s32 draw)
 {
     s32 status;

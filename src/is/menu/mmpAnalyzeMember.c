@@ -84,7 +84,7 @@ INCLUDE_ASM(mmpAnalyzeWaitMoves);
 INCLUDE_ASM(mmpAnalyzeInit);
 
 #ifdef NON_MATCHING
-/* 274 of 242 words differ: retest */
+/* 12 of 242 words differ: retest */
 void mmpAnalyzeDraw(void)
 {
     if (mmpAnalyzeDrawOn == 0) {

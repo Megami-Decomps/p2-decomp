@@ -223,7 +223,7 @@ INCLUDE_ASM(menuPartyPanelsStartEnter);
 INCLUDE_ASM(sysModeBattleInit);
 
 #ifdef NON_MATCHING
-/* 14 of 10 words differ: nonmatch: loop store placement differs from while(1) form, unresolved */
+/* 14 of 10 words differ: retest */
 void btlCmdMenuOpenTopProc(void)
 {
     s32 *v0;

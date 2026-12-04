@@ -200,7 +200,12 @@ s32 menuGetSubPanelOn(void)
 }
 
 INCLUDE_ASM(menuGetSubPanelOnUpdate);
-INCLUDE_ASM(menuGetMoneyShownSet);
+
+void menuGetMoneyShownSet(s32 a1)
+{
+    if (menuBgWork.menuMoneyShown != a1)
+        menuBgWork.menuMoneyShown = a1;
+}
 
 s32 menuGetMoneyShown(void)
 {
@@ -242,7 +247,7 @@ INCLUDE_ASM(menuSetSubPanelOn);
 #endif
 
 #ifdef NON_MATCHING
-/* 43 of 58 words differ: end pointer rematerialized as lui+addiu(8160) instead of s4+8160; tried idx loops, row ptr, end local */
+/* 43 of 58 words differ: retest */
 void menuSetBgOn(s32 on)
 {
     menuSetBgOnWork_t *row;
@@ -893,7 +898,7 @@ INCLUDE_ASM(menuCheckConfirm);
 INCLUDE_ASM(menuDialogRunYesNo);
 
 #ifdef NON_MATCHING
-/* 319 of 363 words differ: full C; needs gap menuBgCells as menuSetBgOnWork_t[510] (header u8[4700]); vertex stores field-wise vs retail word stores, loops unrolled differently */
+/* 319 of 363 words differ: retest */
 void menuDrawBackground(void)
 {
     GuVertexCV16 vtx[4];
@@ -1870,7 +1875,7 @@ INCLUDE_ASM(menuDrawMoneyWindowDraw);
 INCLUDE_ASM(menuDrawMoneyWindow);
 
 #ifdef NON_MATCHING
-/* 194 of 198 words differ: retest */
+/* 188 of 198 words differ: retest */
 void menuDrawMoney(void)
 {
     GuVertexCV16 quad[4];
@@ -1938,7 +1943,7 @@ INCLUDE_ASM(menuDrawMoney);
 #endif
 
 #ifdef NON_MATCHING
-/* 259 of 301 words differ: 259 off, 272 vs 301 words: retail addresses D_08E63F96 slots off menuSidePanelMoves (s16 view, header gap) and keeps x/y on the stack; hour digit loop is a for with started flag, retail unrolls the skip path differently */
+/* 263 of 301 words differ: retest */
 void menuDrawPlayTime(void)
 {
     menuLineRec_t quad[4];

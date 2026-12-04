@@ -1,5 +1,4 @@
 #include "common.h"
-#include "battle/btlPersona.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
@@ -253,52 +252,20 @@ INCLUDE_ASM(SetLightMatrix);
 
 INCLUDE_ASM(SetColorMatrix);
 
-#ifdef NON_MATCHING
-/* 3 of 9 words differ: retail loads a1[6] once into v0 and returns it, the store to 8 comes before jr. Reloading a1[6] for the return gives 3 words; with a result local, 6 words (register order). Try a result var in the stores order sw 0,4,8 with return last */
-s32 SetTransMatrix(u32 *a1)
+void SetTransMatrix(MATRIX *m)
 {
-    gteTrans.vx = a1[5];
-    gteTrans.vy = a1[6];
-    gteTrans.vz = a1[7];
-    return a1[6];
+    gteTrans.vx = m->t[0];
+    gteTrans.vy = m->t[1];
+    gteTrans.vz = m->t[2];
 }
-#else
-INCLUDE_ASM(SetTransMatrix);
-#endif
 
-#ifdef NON_MATCHING
-/* 73 of 95 words differ: header gap: gte*Matrix(Save) are MATRIX (struct copy loads last word first); s32[8] elementwise copy, trans last */
 void PushMatrix(void)
 {
-    gteRotMatrixSave[0] = gteRotMatrix[0];
-    gteRotMatrixSave[1] = gteRotMatrix[1];
-    gteRotMatrixSave[2] = gteRotMatrix[2];
-    gteRotMatrixSave[3] = gteRotMatrix[3];
-    gteRotMatrixSave[4] = gteRotMatrix[4];
-    gteRotMatrixSave[5] = gteRotMatrix[5];
-    gteRotMatrixSave[6] = gteRotMatrix[6];
-    gteRotMatrixSave[7] = gteRotMatrix[7];
-    gteLightMatrixSave[0] = gteLightMatrix[0];
-    gteLightMatrixSave[1] = gteLightMatrix[1];
-    gteLightMatrixSave[2] = gteLightMatrix[2];
-    gteLightMatrixSave[3] = gteLightMatrix[3];
-    gteLightMatrixSave[4] = gteLightMatrix[4];
-    gteLightMatrixSave[5] = gteLightMatrix[5];
-    gteLightMatrixSave[6] = gteLightMatrix[6];
-    gteLightMatrixSave[7] = gteLightMatrix[7];
-    gteColorMatrixSave[0] = gteColorMatrix[0];
-    gteColorMatrixSave[1] = gteColorMatrix[1];
-    gteColorMatrixSave[2] = gteColorMatrix[2];
-    gteColorMatrixSave[3] = gteColorMatrix[3];
-    gteColorMatrixSave[4] = gteColorMatrix[4];
-    gteColorMatrixSave[5] = gteColorMatrix[5];
-    gteColorMatrixSave[6] = gteColorMatrix[6];
-    gteColorMatrixSave[7] = gteColorMatrix[7];
+    gteRotMatrixSave = gteRotMatrix;
+    gteLightMatrixSave = gteLightMatrix;
+    gteColorMatrixSave = gteColorMatrix;
     gteTransSave = gteTrans;
 }
-#else
-INCLUDE_ASM(PushMatrix);
-#endif
 
 void PopMatrix(void)
 {
@@ -349,19 +316,16 @@ s32 gteGetH(void)
 }
 
 #ifdef NON_MATCHING
-/* 6 of 9 words differ: retail loads z, pos, count as lhu (unsigned locals) and stores vz first, then vx, vy; gcc keeps the lhu order differently and stores vx first (6 words, 3 register). Proto: retail returns nothing, header says s32 (proto_fixes row needed for void) */
-void gte_ldv0(fldPlayerMove_t *a1)
+/* 6 of 9 words differ: SVECTOR draft with u16 locals vz,vx,vy */
+void gte_ldv0(SVECTOR *v)
 {
-    u16 z;
-    u16 pos;
-    u16 count;
+    u16 z = v->vz;
+    u16 x = v->vx;
+    u16 y = v->vy;
 
-    z = a1->z;
-    pos = a1->pos;
-    count = a1->count;
     gteV0.vz = z;
-    gteV0.vx = pos;
-    gteV0.vy = count;
+    gteV0.vx = x;
+    gteV0.vy = y;
 }
 #else
 INCLUDE_ASM(gte_ldv0);
@@ -1338,7 +1302,7 @@ void fldSetPrimPtrNopW(void)
 }
 
 #ifdef NON_MATCHING
-/* retail copies each s16 pair with one lw/sw; field stores give lh/sh pairs */
+/* 39 of 31 words differ: retest */
 void fldSetPrimPtrNopWProc(u32 *tim, GsIMAGE *image)
 {
     u32 flags = *tim;

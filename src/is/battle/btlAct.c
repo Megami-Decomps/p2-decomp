@@ -44,7 +44,7 @@ INCLUDE_ASM(btlMenuSetTargetMark);
 INCLUDE_ASM(btlMenuDrawTargetMark);
 
 #ifdef NON_MATCHING
-/* 39 of 50 words differ: 39 words; retail loop uses bnezl on --v1 with the stride-84 load in the delay; loop rotation differs (try while (v1) form) */
+/* 39 of 50 words differ: retest */
 void btlLinkMemberTextWorks(void)
 {
     s32 v0 = 0;
@@ -286,10 +286,7 @@ s32 btlGetSkillTargetTypeRet2(void)
 
 INCLUDE_ASM(btlGetEnemyAffinity);
 
-s32 btlGetEnemyAffinityProc(s16 flags)
-{
-    return datGetEnemyRec(flags & 0x1FF)->affinity;
-}
+INCLUDE_ASM(btlGetEnemyAffinityProc);
 
 #ifdef NON_MATCHING
 /* 1 of 8 words differ: retest */
@@ -434,7 +431,7 @@ void btlSeqCmdSetEnemyHighlightProc(void)
 
     work = btlUnitWork;
     cur = work->work8E8B104P14;
-    start = work->work8E8B104P14D;
+    start = (btlActRecoverHpSpWork_t *)work->work8E8B104P14D;
     if ((s32)&cur->index >= (s32)start + work->valueC) {
         work->valueD = (s32)cur;
         cur = start;

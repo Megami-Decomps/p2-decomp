@@ -418,21 +418,25 @@ INCLUDE_ASM(btlFusionSetCount);
 INCLUDE_ASM(btlFusionCheckKnown);
 INCLUDE_ASM(btlFusionGetCount);
 INCLUDE_ASM(btlFusionCopyFlags);
-INCLUDE_ASM(btlFusionDisableFlagCopy);
-INCLUDE_ASM(btlFusionEnableFlagCopy);
+
+void btlFusionDisableFlagCopy(void)
+{
+    btlFusionFlagWork.btlFusionFlagMode &= ~2u;
+}
+
+void btlFusionEnableFlagCopy(void)
+{
+    btlFusionFlagWork.btlFusionFlagMode |= 2u;
+}
+
 INCLUDE_ASM(btlFusionAddQueue);
 INCLUDE_ASM(btlFusionRemoveQueueBySpell);
 INCLUDE_ASM(btlFusionRemoveQueue);
 
-#ifdef NON_MATCHING
-/* 6 of 6 words differ: retest */
 void btlFusionSetUsed(void)
 {
     btlFusionFlagWork.btlFusionFlagMode |= 1;
 }
-#else
-INCLUDE_ASM(btlFusionSetUsed);
-#endif
 
 INCLUDE_ASM(btlCheckIdAlias);
 

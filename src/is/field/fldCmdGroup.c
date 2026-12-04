@@ -22,7 +22,7 @@ void fldCmdTableSetId140(u32 *a1, u8 *a2)
 }
 
 #ifdef NON_MATCHING
-/* 1 of 12 words differ: HI16 addend 0x2F18 vs target 0x2F1A: target loads sysGameWork+0x2F1A as s16; flags[52]>>16 reuses the 0x2F18 hi and reorders PRX relocs */
+/* 1 of 12 words differ: retest */
 void fldCmdTableSetId141(u32 *a1, u8 *a2)
 {
     scrWork->bank.vars[*a1] = (s16)(sysGameWork.flags[52] >> 16);
@@ -45,11 +45,16 @@ void fldCmd_DELGRP(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
+#ifdef NON_MATCHING
+/* 2 of 17 words differ: proto fix fldFadeSetParams a5 s32 (lw not lb); u32 reads of a1[1] via cast pending header gap */
 void fldCmd_FADESET(fldCmdFADESETWork_t *a1, u8 *a2)
 {
-    fldFadeSetParams(a1->value, a1->valueB, a1->color, a1->valueC, a1->valueD);
+    fldFadeSetParams(a1->value, a1->valueB, a1->color, *(u32 *)&a1[1].value, *(u32 *)&a1[1].valueB);
     *a2 = 3;
 }
+#else
+INCLUDE_ASM(fldCmd_FADESET);
+#endif
 
 void fldCmdTableProcId147(fldCmdTableWorkE_t *a1, u8 *a2)
 {

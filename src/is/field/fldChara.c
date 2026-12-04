@@ -225,7 +225,7 @@ s32 fldCmdGETDISTANSGet(s32 a1, s32 a2)
 }
 
 #ifdef NON_MATCHING
-/* 158 of 188 words differ: branchy: Hex-Rays gotos (animeDirLock odd-dir flip) merged into one structure; word count 155 off, shape not tuned */
+/* 157 of 188 words differ: retest */
 void fldObjSetAnimeDir(fldDrawObjsWork_t *a1)
 {
     fldObjSprites_t *parent;
@@ -479,7 +479,7 @@ void dbgClearEditorExitId(void)
 INCLUDE_ASM(dbgEditorRequestExit);
 
 #ifdef NON_MATCHING
-/* 236 of 257 words differ: nonmatch 236: first draft is 92% off (structured rewrite of Hex-Rays gotos: box test as (a1x||a2x)&&(a1z||a2z), per-object size 32/64/128); a1,a2,a3 are s16 xyz triples (proto_fixes row, now indexed s16[0..2]) */
+/* 236 of 257 words differ: retest */
 s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     fldDrawObjsWork_t *obj;
@@ -728,7 +728,7 @@ INCLUDE_ASM(fldGetCharaBank);
 INCLUDE_ASM(fldCmdMOVEXYZProc);
 
 #ifdef NON_MATCHING
-/* 45 of 84 words differ: first draft 45/84 off; condition order and loop vs pointer compare differ; target loop bound is fldObjMoveAnimeIds pointer */
+/* 45 of 84 words differ: retest */
 s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
 {
     s32 i;
@@ -779,7 +779,7 @@ INCLUDE_ASM(fldObjSetAnime);
 INCLUDE_ASM(fldObjStartMove);
 
 #ifdef NON_MATCHING
-/* 3 of 36 words differ: local dir[5] init is .rodata copy, target copies from fldObjDirTable symbol; only symbol differs */
+/* 3 of 36 words differ: retest */
 void fldCmdKAOProc(char *a1, s32 index)
 {
     s32 dir[5] = { 4, 3, 0, 1, 2 };
@@ -1093,7 +1093,7 @@ INCLUDE_ASM(dbgEditorMoveCharaProcD);
 INCLUDE_ASM(dbgEditorMoveCharaProcE);
 
 #ifdef NON_MATCHING
-/* 2026 of 2052 words differ: 1996 vs 2052 words, block layout differs (4 float literals cannot match). Done: node in a local per section, parent and pos locals, s16 scale (spilled like target), release !hidden first, floorY<=128 first, memset vtx (12 sw zero). Open: walk-sound play and 3D-move blocks inline in ours but out of line in target (target duplicates the step code there), ProcB/C tail duplicated in ours, f25 not hoisted, rsin needs s32 arg, fldObjShadow_t.valueC likely s16 */
+/* 2031 of 2052 words differ: 1996 vs 2052 words, block layout differs (4 float literals cannot match). Done: node in a local per section, parent and pos locals, s16 scale (spilled like target), release !hidden first, floorY<=128 first, memset vtx (12 sw zero). Open: walk-sound play and 3D-move blocks inline in ours but out of line in target (target duplicates the step code there), ProcB/C tail duplicated in ours, f25 not hoisted, rsin needs s32 arg, fldObjShadow_t.valueC likely s16 */
 void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
 {
     s32 otz;

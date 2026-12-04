@@ -75,7 +75,7 @@ void evtDrawProc(void)
 INCLUDE_ASM(fldStartRaster);
 
 #ifdef NON_MATCHING
-/* 12 of 59 words differ: only the 6 float literal relocs differ (.rodata.cst4 vs lit_F*_08c128d8..ec); code matches. Needs lit decls (header_gaps) or fldBg as data unit */
+/* 12 of 59 words differ: retest */
 void mapSetProjection(void)
 {
     ScePspFVector3 scale;
