@@ -443,7 +443,7 @@ s32 SquareRoot0(s32 a)
 
 u16 rcosRaw(s16 angle)
 {
-    return rcossin_tbl[2 * (angle & 0xFFF) + 1];
+    return rcossin_tbl[angle & 0xFFF][1];
 }
 
 INCLUDE_ASM(rsinRaw);
@@ -996,7 +996,7 @@ INCLUDE_ASM(gte_stsxy3c);
 s32 rsin(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (angle & 0xFFF)];
+  v1 = rcossin_tbl[angle & 0xFFF][0];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;
@@ -1005,7 +1005,7 @@ s32 rsin(s32 angle)
 s32 rcos(s32 angle)
 {
   s32 v1;
-  v1 = rcossin_tbl[2 * (angle & 0xFFF) + 1];
+  v1 = rcossin_tbl[angle & 0xFFF][1];
   if (v1 > 0x7FFF)
     return (v1 & 0xFFF) - 4096;
   return v1;

@@ -480,7 +480,7 @@ INCLUDE_ASM(dbgEditorRequestExit);
 
 #ifdef NON_MATCHING
 /* 236 of 257 words differ: nonmatch 236: first draft is 92% off (structured rewrite of Hex-Rays gotos: box test as (a1x||a2x)&&(a1z||a2z), per-object size 32/64/128); a1,a2,a3 are s16 xyz triples (proto_fixes row, now indexed s16[0..2]) */
-s32 dbgEditorCheckPictureHit(SVECTOR *a1, SVECTOR *a2, SVECTOR *a3, u8 a4, s32 a5)
+s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     fldDrawObjsWork_t *obj;
     s32 size;
@@ -542,19 +542,19 @@ s32 dbgEditorCheckPictureHit(SVECTOR *a1, SVECTOR *a2, SVECTOR *a3, u8 a4, s32 a
             lz = (s16)(z2 - 2 * size);
             hz = (s16)(z1 + 2 * size);
         }
-        if (!((a1->vx >= lx && a1->vx <= hx) || (a2->vx >= lx && a2->vx <= hx))) {
+        if (!((a1[0] >= lx && a1[0] <= hx) || (a2[0] >= lx && a2[0] <= hx))) {
             continue;
         }
-        if (!((a1->vz >= lz && a1->vz <= hz) || (a2->vz >= lz && a2->vz <= hz))) {
+        if (!((a1[2] >= lz && a1[2] <= hz) || (a2[2] >= lz && a2[2] <= hz))) {
             continue;
         }
-        if (vy < a2->vy - 50 || a2->vy < vy - 170) {
+        if (vy < a2[1] - 50 || a2[1] < vy - 170) {
             continue;
         }
         reach = size + radius;
-        dx = vx - a2->vx;
-        dz = vz - a2->vz;
-        sq1 = SquareRoot0((vz - a1->vz) * (vz - a1->vz) + (vx - a1->vx) * (vx - a1->vx));
+        dx = vx - a2[0];
+        dz = vz - a2[2];
+        sq1 = SquareRoot0((vz - a1[2]) * (vz - a1[2]) + (vx - a1[0]) * (vx - a1[0]));
         if (sq1 >= reach - 1) {
             sq2 = SquareRoot0(dz * dz + dx * dx);
             if (sq2 >= reach - 1) {
@@ -566,9 +566,9 @@ s32 dbgEditorCheckPictureHit(SVECTOR *a1, SVECTOR *a2, SVECTOR *a3, u8 a4, s32 a
         c = rcos(ang);
         px = obj->pos.vx;
         pz = (u16)obj->pos.vz + ((reach * s) >> 12);
-        a3->vy = a1->vy;
-        a3->vx = px + ((reach * c) >> 12);
-        a3->vz = pz;
+        a3[1] = a1[1];
+        a3[0] = px + ((reach * c) >> 12);
+        a3[2] = pz;
         dbgEditorCheckPictureHitProc(&obj->charaSet.script, a4, 0);
         if (!fldLocation.sndEventSoundOn || !qstGetPictureHitType(obj->pictureId)) {
             unkWork7->hitChara = obj;

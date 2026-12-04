@@ -4705,13 +4705,6 @@ rom:0x3F166C reloc:MIPS_32 symbol:ttlQuestNetText_SendingData addend:0x0
 rom:0x3F1670 reloc:MIPS_32 symbol:ttlQuestNetText_CheckReceived addend:0x0
 rom:0x3F1674 reloc:MIPS_32 symbol:ttlQuestNetText_SelectRecvRoom addend:0x0
 rom:0x3F1678 reloc:MIPS_32 symbol:ttlQuestNetDrawBuf addend:0x0
-rom:0x3F4F40 reloc:MIPS_NONE symbol:0
-rom:0x3F4F50 reloc:MIPS_NONE symbol:0
-rom:0x3F4F54 reloc:MIPS_NONE symbol:0
-rom:0x3F4F58 reloc:MIPS_NONE symbol:0
-rom:0x3F4F5C reloc:MIPS_NONE symbol:0
-rom:0x3F4F60 reloc:MIPS_NONE symbol:0
-rom:0x3F4F64 reloc:MIPS_NONE symbol:0
 rom:0x40D57C reloc:MIPS_32 symbol:saveUtilitySavedataWork addend:0x9E4
 rom:0x40D580 reloc:MIPS_32 symbol:saveUtilitySavedataWork addend:0x9CC
 rom:0x40D584 reloc:MIPS_32 symbol:saveUtilitySavedataWork addend:0x9B4

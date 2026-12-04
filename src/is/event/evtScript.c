@@ -1815,7 +1815,7 @@ void fldCmdTableUpdateId93(s32 *a1, u8 *a2)
 
 void fldCmd_SetFlag(s32 *a1, u8 *a2)
 {
-    sysGameWork.flags[*a1 / 32] |= 1 << *a1;
+    sysGameWork.flags[*a1 / 32] |= 1 << (*a1 & 31);
     *a2 = 3;
 }
 
@@ -1828,7 +1828,7 @@ void fldCmd_GETBIT(s32 *a1, u8 *a2)
     s32 bit;
 
     bit = a1[1];
-    if (sysGameWork.flags[bit / 32] & (1 << bit)) {
+    if (sysGameWork.flags[bit / 32] & (1 << (bit & 31))) {
         scrWork->bank.vars[*a1] = 1;
     } else {
         scrWork->bank.vars[*a1] = 0;

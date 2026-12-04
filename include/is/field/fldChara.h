@@ -55,7 +55,7 @@ s32 dbgEditorMoveCharaRun(s16 *a1, s16 *a2, SVECTOR *a3, s16 *a4);
 s32 dbgGetEditorExitId(void);
 void dbgClearEditorExitId(void);
 void dbgEditorRequestExit(void);
-s32 dbgEditorCheckPictureHit(SVECTOR *a1, SVECTOR *a2, SVECTOR *a3, u8 a4, s32 a5);
+s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5);
 s32 fldInvertVramPalettes(s32 a1);
 void fldFreeWorkCopy(void);
 void evtSetCameraYawDeg(float a1);

@@ -12410,7 +12410,6 @@ data	08bf5920	stsSetStatusUnitInitB	accessor	accessor=stsSetStatusUnit;role=init
 data	08bf5948	lit_InitFuncIs08862160_08bf5948	literal	
 data	08bf5950	cmpCardSelectKindValueB	accessor	accessor=cmpCardSelectKind;role=value
 data	08bf5960	rcossin_tbl	reader	refs=rsin,rcos,rsinRaw
-data	08bf8794	rcossin_tblUnused	unused	prev=rcossin_tbl
 data	08bf9960	ratan_tbl	reader	refs=ratan2
 data	08bf9a64	lit_JtblRotMatrixOrder_08bf9a64	literal	
 data	08bf9a7c	lit_JtblGetName_08bf9a7c	literal	
