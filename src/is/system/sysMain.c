@@ -3365,17 +3365,19 @@ INCLUDE_DATA(lit_F240_08c11488);
 INCLUDE_DATA(lit_F136_08c1148c);
 
 #ifdef NON_MATCHING
-/* 160 of 194 words differ: retest */
+/* 32 aligned diffs: screen scale and coordinate scheduling, FPR assignment and data relocations */
 void drawCmdCreateSpriteRec(drawCmdCreateSpriteRecWork_t *p, u32 color, f32 x, f32 y)
 {
     drawCmd_t *cmd;
     u32 layer = p->clut;
     s32 type = p->picture;
+    f32 h = p->h;
+    f32 w = p->w;
     f32 u = p->u;
     f32 v = p->v;
-    f32 w = p->w;
-    f32 h = p->h;
-    u16 u0, v0, u1, v1;
+    u32 u0, v0, u1, v1;
+    GuVertexTV16 *second, *third, *fourth;
+    u8 scaled;
     s16 x0, y0, x1, y1;
 
     if (layer < 0x1000 && drawCmdCount < 2048) {
@@ -3401,36 +3403,49 @@ void drawCmdCreateSpriteRec(drawCmdCreateSpriteRecWork_t *p, u32 color, f32 x, f
     cmd->tv[0].u = u0;
     v0 = (u32)v;
     cmd->tv[0].v = v0;
+    second = &cmd->tv[1];
     u1 = (u32)(u + w);
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
     v1 = (u32)(v + h);
-    cmd->tv[2].v = v1;
+    scaled = drawCmdFlag[0];
+    v1 &= 0xFFFF;
+    fourth = &cmd->tv[3];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
-        w = w * drawScreenScale.x;
-        h = h * drawScreenScale.y;
-        x = 240.0f - (240.0f - x) * drawScreenScale.x;
-        y = 136.0f - (136.0f - y) * drawScreenScale.y;
+    fourth->v = v1;
+    if (scaled) {
+        f32 xCenter = 240.0f;
+        f32 yCenter = 136.0f;
+        f32 xDistance = xCenter - x;
+        f32 yDistance = yCenter - y;
+        f32 yScale = drawScreenScale.y;
+        f32 xScale = drawScreenScale.x;
+        yDistance *= yScale;
+        xDistance *= xScale;
+        h *= yScale;
+        w *= xScale;
+        y = yCenter - yDistance;
+        x = xCenter - xDistance;
     }
     x0 = x;
-    y0 = y;
     x1 = x + w;
+    y0 = y;
     y1 = y + h;
     cmd->tv[0].z = 0;
     cmd->tv[0].x = x0;
     cmd->tv[0].y = y0;
-    cmd->tv[1].y = y0;
-    cmd->tv[1].z = 0;
-    cmd->tv[1].x = x1;
-    cmd->tv[2].x = x0;
-    cmd->tv[2].z = 0;
-    cmd->tv[2].y = y1;
-    cmd->tv[3].x = x1;
-    cmd->tv[3].y = y1;
-    cmd->tv[3].z = 0;
+    second->y = y0;
+    second->z = 0;
+    second->x = x1;
+    third->x = x0;
+    third->z = 0;
+    third->y = y1;
+    fourth->x = x1;
+    fourth->y = y1;
+    fourth->z = 0;
 }
 #else
 INCLUDE_ASM(drawCmdCreateSpriteRec);
