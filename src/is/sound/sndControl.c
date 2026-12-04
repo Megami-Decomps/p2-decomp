@@ -1,11 +1,19 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "contact/comCmd.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceSas/sceSas.h"
@@ -14,7 +22,7 @@
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
 #include "lib/sceWave/sceWave.h"
 #include "quest/qstDraw.h"
-#include "quest/qstTopMenu.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "shop/shopSell.h"
@@ -1754,4 +1762,79 @@ void sndFreeSeBank()
 }
 
 INCLUDE_ASM(sndLoadEventBank);
+
+#ifdef NON_MATCHING
+/* loop-invariant addresses, register allocation and bind setup scheduling (52 words differ) */
+void sndLoadCommonEventBanks(void)
+{
+    void **slot = sndEventSeSlots;
+    s32 *loaded = &sndBankLoadedId[33];
+    void **end = sndEventSeSlots + 32;
+    s32 *ssId = &sndBankSsId[33];
+    u16 id;
+    u16 file;
+    const sndCommonEventBank_t *entry;
+    s32 (*files)[2];
+    s32 count;
+
+    do {
+        if (*slot != NULL) {
+            sceSsUnbindSoundData(*ssId);
+            if (*slot != NULL) {
+                sysMemFree_0(*slot);
+            }
+            *slot = NULL;
+            *loaded = 0;
+        }
+        slot++;
+        loaded++;
+        ssId++;
+    } while (slot != end);
+
+    id = sndCommonBankList->id;
+    file = sndCommonBankList->file;
+    if (id == 0xFFFF) {
+        return;
+    }
+    files = sndEventSeFileTable;
+    entry = sndCommonEventBanksTable;
+    count = 0;
+    do {
+        const s32 *range = files[file & 0xFFF];
+        s32 start = range[0];
+        if (start != 0) {
+            s32 length = range[1] - start;
+            s16 bank = count + 33;
+            if (count != 32) {
+                u32 size;
+                void *pack;
+                void *head;
+                void *body;
+                sceSsBindSoundDataWork_t *work;
+                u32 **buffer;
+                s32 ss;
+                do {
+                    sysWaitFrame(0);
+                } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, length) != 1);
+                packGetEntry(pack, 0, &head, sndBankHeadSize);
+                packGetEntry(pack, 1, &body, &sndBankBodySize);
+                work = &sndBankSsData[bank];
+                buffer = &sndBankBuf[bank];
+                sndBankState[bank] = NULL;
+                count++;
+                *buffer = sndBankHead[bank] = head;
+                sndBankBody[bank] = body;
+                ss = sceSsBindSoundData(work, head, body);
+                sndBankSsId[bank] = ss;
+                sndBankLoadedId[bank] = id;
+                *buffer = pack;
+            }
+        }
+        id = entry->id;
+        file = entry->file;
+        entry++;
+    } while (id != 0xFFFF);
+}
+#else
 INCLUDE_ASM(sndLoadCommonEventBanks);
+#endif

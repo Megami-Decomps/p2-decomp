@@ -111,8 +111,12 @@ extern u8 eflwBranchTable[2460];
 extern u8 eflwExitMapOverrides[30];
 extern u8 eflwExitMapOverridesEnd[2];
 extern u8 D_08C56894[8];
-extern u16 sndCommonBankList[2];
-extern u8 sndCommonEventBanksTable[8];
+typedef struct sndCommonEventBank_tag {
+    u16 id;
+    u16 file;
+} sndCommonEventBank_t;
+extern sndCommonEventBank_t sndCommonBankList[1];
+extern sndCommonEventBank_t sndCommonEventBanksTable[2];
 extern u8 sndEventBanksTable[5392];
 extern s32 evtFadeState;
 extern s32 evtStartScriptsFlagB;
