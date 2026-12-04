@@ -24,6 +24,7 @@
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "event/eflwBranchFunc.h"
+#include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
@@ -3857,7 +3858,80 @@ s32 qstSceneBattleInitRet38(void)
 INCLUDE_ASM(qstSceneBattleUpdate);
 INCLUDE_ASM(qstSceneBgmUpdate);
 INCLUDE_ASM(qstSceneSeUpdate);
+
+#ifdef NON_MATCHING
+/* Saved halfword-base registers and the picture lookup/cursor clamp schedule differ (20 aligned differences). */
+void qstScenePictureInit(void)
+{
+    s32 mode = qstSceneMode;
+    s32 cursor, top, index, fileIndex;
+    s32 picture;
+    s32 oldLabel;
+    s32 label;
+
+    qstSceneFlash = 0;
+    qstSceneSoundTop = 0;
+    qstSceneSoundCursor = 0;
+    if (mode == 1 && qstSceneType == 0x1010) {
+        s32 id = qstGetScene(qstSceneIndex)->data.value;
+        s32 row = 0;
+        const u16 *entry;
+        u32 value;
+
+        if (id == 8) {
+            goto noScroll;
+        }
+        entry = D_08C0695A;
+        do {
+            value = *entry++;
+            row++;
+            if (id == value) {
+                break;
+            }
+            if (value == 0xFFFF) {
+                goto setup;
+            }
+        } while (1);
+        if (row >= 12) {
+            qstSceneSoundTop = row - 11;
+            qstSceneSoundCursor = 11;
+            goto setup;
+        }
+        row = (s16)row;
+    noScroll:
+        qstSceneSoundCursor = row;
+        qstSceneSoundTop = 0;
+    }
+setup:
+    menuMoveStart(&qstSceneTypePanel, -210, 32, 4, 32, 1, 0, 4);
+    menuMoveStart(&qstScenePanelMove, 480, 32, 216, 32, 1, 0, 4);
+    qstSceneWidgets[0] = qstSceneUpdatePanelMoves;
+    picture = drawFindFreePictureSlot();
+    cursor = qstSceneSoundCursor;
+    top = qstSceneSoundTop;
+    qstScenePictureId = picture;
+    index = (u32)cursor + top;
+    fileIndex = index + 8;
+    qstScenePictureInitValueB = 0;
+    if (index == 0) {
+        qstScenePictureInitValueB = 1;
+    }
+    fileBnpStartLoad(6002, fldGroupBnpTable[fileIndex], (fileBnpCallback_t)qstLoadPictureCB);
+    fileBnpLoadWait();
+    oldLabel = qstHelpBarLabel;
+    label = 28;
+    qstSceneTriggerFlag = 1;
+    qstHelpTextId = 77;
+    qstHelpMode = 4;
+    qstHelpBarLabelPrev = oldLabel;
+    qstSceneSeFlag = 0;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+}
+#else
 INCLUDE_ASM(qstScenePictureInit);
+#endif
+
 INCLUDE_ASM(qstScenePictureUpdate);
 INCLUDE_ASM(qstSceneDrawSoundList);
 INCLUDE_ASM(qstLoadPictureCB);
