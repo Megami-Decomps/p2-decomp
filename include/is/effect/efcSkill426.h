@@ -13,8 +13,18 @@ s32 efcRHitMain_426(efcSys_t *);
 s32 efcRInitShard_426(efcRInitShard426Work_t *);
 s32 efcREmitParticle_426(s16, s16, s16, s16, s16, s16, s16, s16, s16, u16 *, efcField06Particle_t *, u16 *);
 s32 efcRUpdateShard_426(efcRInitShard426Work_t *);
+/* Each pool header includes the first eight bytes of its inline element storage. */
+typedef struct efcRHitPools426_tag {
+    utlPool_t model;
+    u8 modelElems[0x18];
+    utlPool_t shards;
+    u8 shardElems[0x78];
+    utlPool_t target;
+    u8 targetElems[0x18];
+} efcRHitPools426_t;
+
 extern efcRWork426_t *efcRWork_426;
-extern utlPool_t *efcRHitPool_426;
+extern efcRHitPools426_t *efcRHitPool_426;
 extern efcSlot_t *efcRSlot_426;
 extern efcSys_t *efcRSys_426;
 extern efcSlot_t *efcRSlotCopy_426;
