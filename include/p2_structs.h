@@ -14439,18 +14439,18 @@ typedef struct efcRWork409_tag {
     efcR409Work_t valueC[1];  /* 4 */
 } efcRWork409_t;  /* 0x10 */
 
-typedef struct efcR426Work_tag {  /* element of efcRWork426_t.pad_c */
+typedef struct efcR426Work_tag {  /* element of efcRWork426_t.valueC */
     u8 pad_0[0x2];
-    u16 cancelIndex;  /* 3 */
+    s16 cancelIndex;  /* 3 */
 } efcR426Work_t;  /* 0x4 */
 
 typedef struct efcRWork426_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcR426Work_t valueC[1];  /* 3 */
-} efcRWork426_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcR426Work_t valueC[16];
+} efcRWork426_t;  /* 0x4c */
 
 typedef struct efcR427Work_tag {  /* element of efcRWork427_t.pad_c */
     u8 pad_0[0x2];

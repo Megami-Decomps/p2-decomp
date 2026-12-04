@@ -25,6 +25,6 @@ extern efcSys_t *efcRSysCopy_426;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcRHitTable_426[3];
 extern u8 efcRModelColor_426[8];
-extern s32 efcRPools_426;
+extern void *efcRPools_426;
 
 #endif
