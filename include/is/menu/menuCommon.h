@@ -109,7 +109,7 @@ void j_menuDrawParamFrame(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 drawCmd_t *menuDrawSpriteGlow(s32 image, u32 layer, s32 u, s32 v, s32 w, s32 h, s32 x, s32 y);
 drawCmd_t *menuDrawSideArrow(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 s32 menuGetStrLen(u8 *str);
-s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2);
+void menuStrCat(u8 *dst, u8 *src1, u8 *src2);
 s32 menuMoveInit(menuMove_t *move, s32 x, s32 y, s32 toX, s32 toY, s32 state, s32 wait, s32 frames, s32 arg9, s32 alpha);
 s32 menuMoveUpdate(s32 unused, menuMove_t *move);
 char *menuGetCharName(s32 charId);

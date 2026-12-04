@@ -1051,7 +1051,7 @@ s32 menuGetStrLen(u8 *str)
 
 #ifdef NON_MATCHING
 /* 48 of 46 words differ: correct C; gcc makes dst a pointer IV (move t2,a0) where retail keeps dst+j each iter; 48 vs 46 words, pointer locals tried (worse) */
-s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2)
+void menuStrCat(u8 *dst, u8 *src1, u8 *src2)
 {
     s32 i = 0;
     s32 j = 0;
@@ -1083,7 +1083,6 @@ s32 menuStrCat(u8 *dst, u8 *src1, u8 *src2)
     }
     dst[j + 1] = -1;
     dst[j] = -1;
-    return -1;
 }
 #else
 INCLUDE_ASM(menuStrCat);

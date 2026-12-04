@@ -2,6 +2,8 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "camp/cmpSkill.h"
 #include "casino/bjBlackjack.h"
 #include "effect/efcOhm.h"
 #include "font/fontStrWidth.h"
@@ -156,7 +158,37 @@ INCLUDE_ASM(menuDrawItemIconNameRight);
 INCLUDE_DATA(lit_F16_08c11b3c);
 
 INCLUDE_ASM(menuDrawItemKindIconNameRight);
-INCLUDE_ASM(comFormatItemName);
+
+u8 *comFormatItemName(s16 itemId)
+{
+    s32 id = itemId;
+    s32 kind;
+    u8 *prefix;
+    u8 *name;
+
+    if (id == 74 || id < 49) {
+        kind = 0;
+    } else {
+        kind = menuItemSpecialIconIndex(id);
+    }
+    /* Callers supply valid item IDs below 0x4000. */
+    prefix = comItemCatPrefixes[kind];
+
+    if (id < 0x1000) {
+        name = (u8 *)datGetName(12, id & 0xfff);
+    } else if (id < 0x2000) {
+        name = (u8 *)datGetName(8, id & 0xfff);
+    } else if (id < 0x3000) {
+        name = (u8 *)datGetName(6, id & 0xfff);
+    } else if (id < 0x4000) {
+        name = (u8 *)datGetName(10, id & 0xfff);
+    } else {
+        name = NULL;
+    }
+    menuStrCat(comCmdCatBuf, prefix, name);
+    return comCmdCatBuf;
+}
+
 INCLUDE_DATA(lit_F16_08c11b40);
 
 INCLUDE_ASM(btlDrawItemIcon);

@@ -62,7 +62,7 @@ typedef struct cmpSkillCostScale_tag {
 extern cmpSkillCostScale_t cmpSkillTable[5];
 extern f32 D_08C11B80;
 extern u8 D_08C25C44[72];
-extern u8 comItemCatPrefixes[72];
+extern u8 comItemCatPrefixes[18][4];
 extern u8 cmpSkillListActive[4];
 extern s32 cmpSkillSetupPartyFlagC;
 extern s32 cmpSkillDrawListValueB;
