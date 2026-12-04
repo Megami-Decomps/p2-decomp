@@ -2074,12 +2074,11 @@ INCLUDE_DATA(ttlQuestNetText_Receiving);
 INCLUDE_DATA(ttlQuestNetText_Sending);
 
 #ifdef NON_MATCHING
-/* State-loop branch layout, saved registers and scheduling (73 words differ) */
+/* 20 real aligned diffs: state-loop branch layout and scheduling */
 void ttlQuestNetInit(s32 receive)
 {
     qstSceneItemWork_t *work;
     u32 previous;
-
 
     btlMoveWork = sysMemZalloc(sizeof(*btlMoveWork));
     if (adhocDisconnectRet1(0x12C000) == 0) {
@@ -2120,22 +2119,22 @@ void ttlQuestNetInit(s32 receive)
         ttlQuestNetTransferActive = 0;
     }
     menuStripInit(0);
+    work = btlMoveWork;
     do {
         u32 state;
-        work = btlMoveWork;
         state = work->questNetState;
         previous = work->questNetSearchState;
-        if (previous == state) {
-            ttlQuestNetStateTable[2 * work->questNetSearchState + 1]();
-            sysWaitFrame(0);
-        } else {
+        if (previous != state) {
             ttlQuestNetStateTable[2 * state]();
             work = btlMoveWork;
             work->questNetSearchState = work->questNetState;
             ttlQuestNetStateTable[2 * work->questNetSearchState + 1]();
-            sysWaitFrame(0);
+        } else {
+            ttlQuestNetStateTable[2 * state + 1]();
         }
-    } while (__builtin_expect(previous != 16, 1));
+        sysWaitFrame(0);
+        work = btlMoveWork;
+    } while (previous != 16);
     sysMemFree(btlMoveWork);
     sysMemFree(btlReceiveWork);
     adhocDisconnectNop();
