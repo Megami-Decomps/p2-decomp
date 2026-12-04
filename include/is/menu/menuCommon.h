@@ -215,7 +215,7 @@ s32 menuMesPicUpdateUpdateB(void);
 s32 *menuMesPicUpdate(void);
 void cmpTopStartSidePanelsOut(void);
 s32 menuMoneyWinStartClose(void);
-s32 *menuMoneyWinDraw(void);
+void menuMoneyWinDraw(void);
 s32 menuMoneyWinUpdate(void);
 void menuMoneyWinOpen(s32 a1, s64 *a2);
 void shopStartBarMoves(void);
@@ -297,7 +297,18 @@ extern u32 ttlStepTable[4][2];
 extern s32 menuMesPicAltMode;
 extern s32 menuMoneyWinFlag;
 extern s32 menuMesPicUpdateValueB[2];
-extern s32 menuMoneyWinState[2];
+typedef struct menuMoneyWinState_tag {
+    s32 state;
+    s32 phase;
+    s32 slot;
+    union {
+        char *text;
+        s64 *inputTable;
+    };
+    s32 counter;
+    s32 textDone;
+} menuMoneyWinState_t;
+extern menuMoneyWinState_t menuMoneyWinState;
 extern s32 menuMoneyWinTextDone;
 extern s32 menuMesBandCount;
 extern s32 qstNpcFlag;

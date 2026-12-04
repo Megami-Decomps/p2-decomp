@@ -5,6 +5,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "casino/bjBlackjack.h"
@@ -13,15 +14,15 @@
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
-#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceGzip/sceGzip.h"
 #include "menu/menuCommon.h"
@@ -3743,7 +3744,82 @@ INCLUDE_DATA(cmpTopHelpLabel);
 
 INCLUDE_ASM(menuMoneyWinDraw);
 INCLUDE_ASM(menuMoneyWinUpdate);
+
+#ifdef NON_MATCHING
+/* initial flag stores and quotient store scheduling (22 words differ) */
+void menuMoneyWinOpen(s32 slot, s64 *inputTable)
+{
+    menuMove_t *move = menuBarMoves;
+    s32 frames;
+    s32 dx;
+    s32 dy;
+    s32 alphaStep;
+    s32 stepX;
+    s32 stepY;
+
+    if (sysCallbackCheck(menuMoneyWinDraw)) {
+        return;
+    }
+    menuMoneyWinState.slot = slot;
+    menuMoneyWinState.inputTable = inputTable;
+    menuMoneyWinState.phase = 0;
+    menuMoneyWinState.counter = 0;
+    move->y = -0x180000;
+    move->state = 1;
+    move->toX = 0;
+    move->toY = 0;
+    menuMoneyWinState.textDone = 0;
+    move->wait = 0;
+    menuMoneyWinState.state = move->state;
+    move->x = 0;
+    frames = 8;
+    if (sysGetFrameInterval()) {
+        frames = 4;
+        move->wait /= 2;
+    }
+    move->value = 80;
+    move->alphaTarget = 50;
+    move->frames = frames;
+    move->alpha = 0;
+    dx = move->toX - move->x;
+    dy = move->toY - move->y;
+    alphaStep = (move->alphaTarget << 16) / move->frames;
+    stepX = dx / frames;
+    stepY = dy / frames;
+    move->alphaStep = alphaStep;
+    move->stepX = stepX;
+    move->stepY = stepY;
+
+    ++move;
+    move->state = 1;
+    move->x = 0;
+    move->y = 0;
+    move->toX = 0;
+    move->toY = 0;
+    move->wait = 0;
+    frames = 8;
+    if (sysGetFrameInterval()) {
+        frames = 4;
+        move->wait /= 2;
+    }
+    move->value = 80;
+    move->alphaTarget = 50;
+    move->frames = frames;
+    move->alpha = 0;
+    dx = move->toX - move->x;
+    dy = move->toY - move->y;
+    alphaStep = (move->alphaTarget << 16) / move->frames;
+    stepX = dx / move->frames;
+    stepY = dy / move->frames;
+    move->alphaStep = alphaStep;
+    move->stepX = stepX;
+    move->stepY = stepY;
+    sysCallbackAdd(menuMoneyWinDraw, 0);
+}
+#else
 INCLUDE_ASM(menuMoneyWinOpen);
+#endif
+
 INCLUDE_ASM(shopStartBarMoves);
 INCLUDE_ASM(cmpInitSidePanelMoves);
 INCLUDE_ASM(mmpModeWinInitProc);
