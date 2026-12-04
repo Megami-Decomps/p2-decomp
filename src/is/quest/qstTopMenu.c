@@ -1,10 +1,13 @@
 #include "common.h"
+#include "effect/efcSealsRaid.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "quest/qstDraw.h"
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "title/ttlMessage.h"
 
 INCLUDE_ASM(qstTopMenuRunState);
 
@@ -91,7 +94,23 @@ void qstTopMenuSubStateInitNopId1(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* Typed work header keeps one copy side aligned, omitting eight unaligned accesses and shifting 128 positional words */
+void qstTopMenuSubEditId1(void)
+{
+    memset(qstTopMenuRunWidgetsEndB, -1, sizeof(qstTopMenuRunWidgetsEndB));
+    memcpy(qstTopMenuRunWidgetsEndB, &work1411E8Ptr->sub[1], sizeof(qstTopMenuRunWidgetsEndB));
+    qstClearHelpBarShown();
+    if (ttlMessageRun(5, (u8 *)&work1411E8Ptr->sub[1], 0, 0, 0)) {
+        memcpy(&work1411E8Ptr->sub[1], qstTopMenuRunWidgetsEndB, sizeof(qstTopMenuRunWidgetsEndB));
+    }
+    menuStartBarMoveIn();
+    qstGetSaveQuestFilePtrSet();
+    qstTopMenuIndex = 4;
+}
+#else
 INCLUDE_ASM(qstTopMenuSubEditId1);
+#endif
 
 void qstTopMenuSubStateInitNopId2(void)
 {
