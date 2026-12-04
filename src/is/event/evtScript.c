@@ -2471,8 +2471,6 @@ INCLUDE_ASM(fldCmd_JumpIfNotEqual);
 INCLUDE_ASM(fldCmd_JumpIfInRange);
 INCLUDE_ASM(fldCmdTableProcId6);
 
-#ifdef NON_MATCHING
-/* 7 of 14 words differ: register-only: retail loads scrPack, scrWork, then index; local for target tried */
 void fldCmdTableSetId7(u32 *a1, u8 *a2)
 {
     scrWork_t *work;
@@ -2483,9 +2481,6 @@ void fldCmdTableSetId7(u32 *a1, u8 *a2)
     work->current->pc = (s32)target;
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmdTableSetId7);
-#endif
 
 void fldCmd_SetReg(u32 *a1, u8 *a2)
 {
