@@ -32820,6 +32820,7 @@ type	btlEcmWaitPanimeWork_t	btlEcmWaitPanimeWork_t	accessor	accessor=btlEcmWaitP
 type	btlEcmWait_t	btlEcmWait_t	layout	
 type	btlEcmWorkScrBuf_t	btlEcmWorkScrBuf_t	parent	member=btlEcmWork_t.scrBuf
 type	btlEcmWork_t	btlEcmWork_t	layout	
+type	btlEffectList_t	btlEffectList_t	layout	
 type	btlEffectNodeMatricesWorkBHead_t	btlEffectNodeMatricesWorkBHead_t	parent	member=unkRecSysRec_t.head
 type	btlEffectNodeMatrixArgB_t	btlEffectNodeMatrixArgB_t	accessor	accessor=btlEffectNodeMatrixArgProcB
 type	btlEffectNodeMatrix_t	btlEffectNodeMatrix_t	accessor	accessor=btlInitEffectTable
@@ -38208,6 +38209,12 @@ member	btlEcmWork_t+0x30	triggerType	layout
 member	btlEcmWork_t+0x34	head	layout	
 member	btlEcmWork_t+0x34	waitPool	layout	
 member	btlEcmWork_t+0x44	entry	layout	
+member	btlEffectList_t+0x0	recs	layout	
+member	btlEffectList_t+0x1640	drawBuf	layout	
+member	btlEffectList_t+0x1644	drawValueB	layout	
+member	btlEffectList_t+0x1648	count	layout	
+member	btlEffectList_t+0x164C	step	layout	
+member	btlEffectList_t+0x1650	viewMatrix	layout	
 member	btlEffectNodeMatricesWorkBHead_t+0x0	head	accessor	accessor=btlCalcEffectNodeMatrices;role=value
 member	btlEffectNodeMatricesWorkBHead_t+0x4	value	accessor	accessor=btlCalcEffectNodeMatrices;role=value
 member	btlEffectNodeMatrixArgB_t+0x4	flags	accessor	accessor=btlCalcEffectNodeMatrices;role=buf

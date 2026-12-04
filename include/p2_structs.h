@@ -43288,4 +43288,15 @@ typedef struct comReqFuncs_tag {
     s32 (*runFunc)();  /* 0xc */
 } comReqFuncs_t;  /* 0x10 */
 
+typedef struct btlEffectList_tag {
+    btlEffectWork_t recs[64];  /* 0x0 */
+    s32 (*funcs[16])(btlEffectWork_t *);  /* 0x1600 */
+    btlDrawPopupDigitsWork_t *drawBuf;  /* 0x1640 */
+    s32 drawValueB;  /* 0x1644 */
+    s32 count;  /* 0x1648 */
+    s16 step;  /* 0x164c */
+    u8 pad_164e[0x2];
+    MATRIX viewMatrix;  /* 0x1650 */
+} btlEffectList_t;  /* 0x1670 */
+
 #endif /* P2_STRUCTS_H */

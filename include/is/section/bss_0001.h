@@ -317,7 +317,7 @@ extern btlStartActionPtrD_t *btlStartActionPtrD;
 extern s32 (*btlActSkillFunc)(u32, u32, u32);
 extern btlGetActDamageKindWork_t *btlLevelWork;
 extern btlDrawOrder_t *btlDrawOrder;
-extern btlEffectWork_t *btlEffectWork;
+extern btlEffectList_t *btlEffectWork;
 extern btlWork8E921B4_t *btlEcmWork;
 extern comCmdWork_t comCmdWork;
 extern char comUnitLists[];
