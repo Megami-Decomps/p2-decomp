@@ -116,7 +116,7 @@ s32 frmCompareUnitDistCalc(char flags, u16 *a2);
 s32 frmCompareUnitDist(char *a1, char *a2);
 void frmResetShadowSlots(void);
 s32 frmCreateShadowObj(char);
-s32 frmFreeUnitEffectSprs(char a1);
+void frmFreeUnitEffectSprs(char a1);
 void *frmFreeUnitEffectSprsDraw(void);
 s32 frmCalcMoveNearPos(frmCmdArgs_t *args);
 void frmCompareUnitDistNop(void);

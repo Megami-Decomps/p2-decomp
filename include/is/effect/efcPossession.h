@@ -30,7 +30,10 @@ extern efcSys_t *efcPossessionSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcPossessionTable[6];
 extern s32 efcPossessionFrames[6];
-extern u8 efcPossessionTargetState[4];
+extern union {
+    s32 word;
+    s8 bytes[4];
+} efcPossessionTargetState;
 extern u16 efcPossessionWork[4];
 
 #endif

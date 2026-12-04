@@ -80,6 +80,7 @@ extern s32 sceGuDebugPrintCounts[2];
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C135DC;
 extern s32 sceGuStates;
+extern u8 D_08D40004[0xD54];
 extern s32 sceGuDebugBufIndex;
 extern s32 sceGuDebugPrintFlagB;
 extern u8 sceGuDebugPrintBuf[32768];
