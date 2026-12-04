@@ -1,13 +1,23 @@
 #include "common.h"
 #include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcField01.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "effect/efcSys.h"
+#include "event/eflwBranchFunc.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -15,7 +25,6 @@
 #include "lib/libc/libc.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
@@ -47,6 +56,14 @@ typedef union efcStripTexQuad_tag {
         } vertex[4];
     };
 } efcStripTexQuad_t;
+typedef struct __attribute__((packed)) efcItemEmissionData_tag {
+    efcRecPoolItemPair_t geometry;
+    efcRecPoolItemPair_t vectors[3];
+} efcItemEmissionData_t;
+typedef struct __attribute__((packed)) efcItemColorData_tag {
+    u32 rgba;
+} efcItemColorData_t;
+
 static inline __attribute__((always_inline)) void btlProjectStripColor(efcUpdateSlotsWorkB_t *work)
 {
     s16 scale = work->ptr->scale;
@@ -265,7 +282,81 @@ void efcAllocItemSet(s32 index, s16 a2)
 }
 
 INCLUDE_ASM(efcAllocItemSetB);
+
+#ifdef NON_MATCHING
+/* 98 words differ: free-slot scan and packed word-copy scheduling; compiled size matches */
+s32 efcAllocItem(s32 index, const void *motion, const void *angular, const void *color)
+{
+    const efcItemColorData_t *rgb = color;
+    const efcItemEmissionData_t *rotation = angular;
+    const efcItemEmissionData_t *linear = motion;
+    efcRecPoolItem_t *item = efcRecPool->item;
+    btlCalcEffectNodeMatricesWorkB_t *record =
+        (btlCalcEffectNodeMatricesWorkB_t *)((u32)efcRecPool->rec + (u32)index * sizeof(*record));
+    s32 count;
+    s32 i;
+    s32 result;
+    s32 ret;
+    s16 itemIndex;
+    efcRecPoolItemPair_t position, velocity, acceleration;
+
+    if (index >= efcRecPool->recCount)
+        goto full;
+    count = efcRecPool->count;
+    if (count <= 0)
+        goto full;
+
+    if (__builtin_expect(item->flags & 2, 2)) {
+        i = 1;
+        do {
+            ++item;
+            result = i;
+            if (i == count)
+                goto full;
+            ++i;
+        } while (((u32)item->flags >> 1) & 1);
+        itemIndex = result;
+    } else {
+        result = 0;
+        itemIndex = 0;
+    }
+    if (rotation == NULL)
+        rotation = (const efcItemEmissionData_t *)D_08CFB828;
+    if (rgb == NULL)
+        rgb = (const efcItemColorData_t *)efcAllocItemBuf;
+    memset(item, 0, sizeof(*item));
+    item->index = itemIndex;
+    item->counter = 0;
+    item->flags = 2;
+    item->geometry = linear->geometry;
+    position = linear->vectors[0];
+    item->motion[0] = position;
+    velocity = linear->vectors[1];
+    item->motion[1] = velocity;
+    acceleration = linear->vectors[2];
+    item->motion[2] = acceleration;
+    item->geometryExtra = rotation->geometry;
+    item->angular[0] = rotation->vectors[0];
+    item->angular[1] = rotation->vectors[1];
+    item->angular[2] = rotation->vectors[2];
+    item->color = rgb->rgba;
+    if (record->allocItemFlags & 0x2000) {
+        item->angular[0] = position;
+        item->angular[1] = velocity;
+        item->angular[2] = acceleration;
+    }
+    ret = result;
+    item->head = record->head;
+    record->head = &item->node;
+    goto done;
+full:
+    ret = -1;
+done:
+    return ret;
+}
+#else
 INCLUDE_ASM(efcAllocItem);
+#endif
 
 void efcCheckPoolBusyNop(void)
 {

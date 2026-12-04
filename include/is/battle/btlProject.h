@@ -12,7 +12,7 @@ void efcInitRecPool(efcRecPool_t *a1, s32 index, s32 a3, s32 (*a4)(u8 **a1, s32 
 s32 efcCheckPoolBusy(void);
 void efcAllocItemSet(s32 index, s16 a2);
 void efcAllocItemSetB(s32 index, s16 a2);
-s32 efcAllocItem(s32 index, u32 *a2, u32 *a3, s32 *a4);
+s32 efcAllocItem(s32 index, const void *motion, const void *angular, const void *color);
 void efcCheckPoolBusyNop(void);
 s32 efcGetActCameraId(void);
 s32 efcGetActCameraIdSet(u8 **a1, s32 index);

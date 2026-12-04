@@ -6358,12 +6358,33 @@ typedef struct btlCalcEffectNodeMatricesWorkB_tag {
     btlEffectNodeMatricesWorkBHead_t *head;  /* 24 */
     u8 pad_30[0x4c];
 } btlCalcEffectNodeMatricesWorkB_t;               /* 0x7c */
+typedef struct efcRecPoolItemPair_tag {
+    u32 words[2];
+} efcRecPoolItemPair_t;
+
 typedef struct efcRecPoolItem_tag {
-    s32 head;
-    s32 flags;
-    u8 pad_8[2];
-    s16 counter;                /* incremented each step, compared with rec.limit */
-    u8 pad_c[0x44];
+    union {
+        btlEffectNodeMatricesWorkBHead_t node;
+        struct {
+            btlEffectNodeMatricesWorkBHead_t *head;
+            s32 flags;
+            union {
+                u8 pad_8[2];
+                s16 index;
+            };
+            s16 counter;        /* incremented each step, compared with rec.limit */
+            union {
+                u8 pad_c[0x44];
+                struct {
+                    efcRecPoolItemPair_t geometry;
+                    efcRecPoolItemPair_t geometryExtra;
+                    efcRecPoolItemPair_t motion[3];
+                    efcRecPoolItemPair_t angular[3];
+                    u32 color;
+                };
+            };
+        };
+    };
 } efcRecPoolItem_t;              /* 0x50 */
 typedef struct efcRecPool_tag {
     s32 bufIndex;               /* flags & 1 */
