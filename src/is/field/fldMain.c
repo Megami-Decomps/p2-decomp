@@ -11,6 +11,7 @@
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
@@ -2624,12 +2625,15 @@ INCLUDE_DATA(fldSetupFloorBufW);
 INCLUDE_DATA(fldWarpFadePrims0);
 
 #ifdef NON_MATCHING
-/* jump-table relocation, depth-scale literal ABI, block layout and regalloc (613 words differ; 675/676 words) */
+/* 120 aligned diffs: cold-block layout, cell-loop scheduling, and retail depth-scale ABI; jump table relocation */
 void fldLoadMap(u32 mode)
 {
     u8 map;
     s32 fresh;
-    SVECTOR rot;
+    struct {
+        s16 rect[4];
+        SVECTOR rot;
+    } setup;
 
     fldLocation.field_24 = 1;
     drawFadeInit();
@@ -2639,34 +2643,53 @@ void fldLoadMap(u32 mode)
         fldWarpCount[0] = 0;
         fldUpdateSceneValueB[0] = 0;
         if (!available) {
-            cmbTileSeEnable = 0;
-            sndStopSe(0x20, 0xE);
-        } else if (initialMap == 0) {
-            if (sysGameWork.flags[8] & 0x2000) {
-                cmbTileSeEnable = 0;
-            } else if (sysGameWork.flags[8] & 0x1000) {
-                cmbTileSeEnable = 1;
-            } else {
-                cmbTileSeEnable = 0;
-            }
-        } else if (initialMap == 29 && !(sysGameWork.flags[15] & 0x40000)) {
-            cmbTileSeEnable = 0;
-        } else if (fldLocation.mapFloor == 37) {
-            cmbTileSeEnable = (sysGameWork.flags[17] & 0x20) ? 1 : 2;
-        } else if (fldLocation.mapFloor == 30) {
-            cmbTileSeEnable = (sysGameWork.flags[14] & 0x8000) ? 2 : 1;
-        } else {
-            cmbTileSeEnable = 1;
+            goto noMapSound;
         }
+        if (initialMap != 0) {
+            goto otherMapSound;
+        }
+        if (sysGameWork.flags[8] & 0x2000) {
+            cmbTileSeEnable = 0;
+            goto applyMapSound;
+        }
+        if (!(sysGameWork.flags[8] & 0x1000)) {
+            goto disableMapSound;
+        }
+    enableMapSound:
+        cmbTileSeEnable = 1;
+        goto applyMapSound;
 
-        switch (cmbTileSeEnable) {
-        case 0:
+    otherMapSound:
+        if (initialMap == 29 && !(sysGameWork.flags[15] & 0x40000)) {
+            goto disableMapSound;
+        }
+        if (fldLocation.mapFloor == 37) {
+            if (sysGameWork.flags[17] & 0x20) {
+                goto enableMapSound;
+            }
+            cmbTileSeEnable = 2;
+            goto applyMapSound;
+        }
+        if (fldLocation.mapFloor == 30 && (sysGameWork.flags[14] & 0x8000)) {
+            cmbTileSeEnable = 2;
+            goto applyMapSound;
+        }
+        goto enableMapSound;
+
+    disableMapSound:
+        cmbTileSeEnable = 0;
+        goto applyMapSound;
+
+    noMapSound:
+        cmbTileSeEnable = 0;
+        sndStopSe(0x20, 0xE);
+
+    applyMapSound:
+        if (cmbTileSeEnable == 0) {
             sysGameWork.ambientSe = -1;
             sndStopSe(0x20, 0xE);
-            break;
-        case 2:
+        } else if (cmbTileSeEnable == 2) {
             sysGameWork.ambientSe = -1;
-            break;
         }
         if (sysGameWork.ambientSe != (u32)-1) {
             cmbPlayAmbientSe(sysGameWork.ambientSe, 1, -1);
@@ -2733,8 +2756,11 @@ void fldLoadMap(u32 mode)
                 cmbPlayerSprPos.fldPlayerDir = fldLocation.field_23ec;
             }
         }
-        fldLocation.field_10a8 = fldLocation.sysModeCurrentHigh;
-        fldLocation.sysModeCurrentHigh = -1;
+        {
+            s32 previousMode = fldLocation.sysModeCurrentHigh;
+            fldLocation.sysModeCurrentHigh = -1;
+            fldLocation.field_10a8 = previousMode;
+        }
         fldLocation.field_23e4 = 0;
     }
 
@@ -2806,6 +2832,8 @@ void fldLoadMap(u32 mode)
         fldGetQuestDataWork_t *quest = fldGetQuestData();
         fldMapEvents_t *events;
         fldMapHdr_t *hdr;
+        fldMapLink_t link;
+        s32 rate;
         s32 x, y;
 
         if (!fresh) {
@@ -2819,10 +2847,12 @@ void fldLoadMap(u32 mode)
             fldMapHdrBuf = sysMemZalloc(0x400);
         }
         events = fldMapEvents;
+        link = FLD_MAP_LINK_FROM_PTR(fldMapHdrBuf);
+        rate = quest->rate;
         cmbCharaEventCount = 0;
-        events->hdr = FLD_MAP_LINK_FROM_PTR(fldMapHdrBuf);
+        events->hdr = link;
         hdr = fldMapHdr;
-        if (quest->rate != 0) {
+        if (rate != 0) {
             for (y = 0; y < fldLocation.cellHeight; y++) {
                 u16 *cells = (void *)((u8 *)hdr + events->cellInfo);
                 for (x = 0; x < fldLocation.cellWidth; x++) {
@@ -2872,7 +2902,7 @@ void fldLoadMap(u32 mode)
 
     map = fldLocation.map;
     if (map == 12 || map == 40 || map == 42 || map == 43 || map == 44) {
-        /* Retail passes this literal as two GPR words, not through the float prototype. */
+        /* Retail passes 0.5 as two GPR words, but the linked setter reads f12. */
         gteSetDepthScale(0.5f);
     }
     fldLoadMapObjs((fldMapObjPack_t *)fldMapHdr->objData);
@@ -2900,23 +2930,27 @@ void fldLoadMap(u32 mode)
     cmbClearZoom();
     if (fldLocation.sysModePrev == 1 && sysGameWork.pendingExitActive) {
         const cmbExit_t *exit;
-        s16 rect[4];
+        u8 rectX, rectZ, exitRectZ, rect3;
         if (fldLocation.mapFloor != (u16)(sysGameWork.pendingExit >> 8)) {
             for (;;) {
             }
         }
         exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[sysGameWork.pendingExitIndex];
-        rect[0] = exit->rectX;
-        rect[1] = exit->rectZ;
-        rect[2] = exit->exitRectZ;
-        rect[3] = exit->rect3;
-        cmbSetMapBitRect(rect);
+        rectX = exit->rectX;
+        rectZ = exit->rectZ;
+        exitRectZ = exit->exitRectZ;
+        rect3 = exit->rect3;
+        setup.rect[0] = rectX;
+        setup.rect[1] = rectZ;
+        setup.rect[2] = exitRectZ;
+        setup.rect[3] = rect3;
+        cmbSetMapBitRect(setup.rect);
         sysGameWork.pendingExitActive = 0;
     }
-    rot.vx = -fldInitPlayerValueB.rotation.vx;
-    rot.vy = 0;
-    rot.vz = fldInitPlayerValueB.rotation.vz;
-    gteLoadRotMatrix(&rot, &fldInitPlayerValueB.view.mat);
+    setup.rot.vx = -fldInitPlayerValueB.rotation.vx;
+    setup.rot.vy = 0;
+    setup.rot.vz = fldInitPlayerValueB.rotation.vz;
+    gteLoadRotMatrix(&setup.rot, &fldInitPlayerValueB.view.mat);
     fldInitPlayerValueB.view.mat.t[0] = 0;
     fldInitPlayerValueB.view.mat.t[2] = fldInitPlayerValueB.viewOffset.vz + fldInitPlayerValueB.viewDist;
     fldInitPlayerValueB.view.mat.t[1] = 0;
