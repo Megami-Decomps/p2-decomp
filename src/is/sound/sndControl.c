@@ -47,27 +47,21 @@ static inline s16 sndVoiceBankSlot(s16 bank, s32 pos)
 static inline s16 sndFindUnitVoiceIndex(s16 id)
 {
     s16 i;
-    s32 count;
-    s16 found;
 
-    if ((u16)(id - 1) >= 510) {
-        return 0;
-    }
-    count = sndUnitIdCount[0];
-    if (count <= 0) {
-        return 0;
-    }
-    found = 1;
-    if (sndUnitIdList[0] != id) {
-        i = 0;
-        while (++i != count && sndUnitIdList[i] != id) {
+    if ((u16)(id - 1) < 510) {
+        s32 count = sndUnitIdCount[0];
+
+        if (__builtin_expect(count > 0, 1)) {
+            for (i = 0; i != count; i++) {
+                if (sndUnitIdList[i] == id) {
+                    goto found;
+                }
+            }
         }
-        if (i == count) {
-            return 0;
-        }
-        found = i + 1;
     }
-    return found;
+    return 0;
+found:
+    return i + 1;
 }
 static inline s32 sndRegisterUnitVoiceIndex(s16 id)
 {
@@ -641,7 +635,7 @@ INCLUDE_ASM(sndApplySeVolume);
 INCLUDE_ASM(sndCheckVoice);
 
 #ifdef NON_MATCHING
-/* Unit ID scan induction and register allocation differ (32 words off) */
+/* 6 aligned differences: branch-likely count guard and first-match register assignment */
 u32 sndCheckUnitSe(s16 id, u8 note)
 {
     s32 key = note;
