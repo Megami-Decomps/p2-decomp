@@ -222,7 +222,7 @@ extern criFsBinderBindDirectoryWork_t fclPersonaMutateEffectMesWinBuf;
 extern fclSummonEffectModelParamPtr_t *fclPersonaMutateEffectModelParamPtr;
 extern fclSummonEffectFade0_t fclPersonaMutateEffectFade0;
 extern fclSummonEffectFade0_t fclPersonaMutateEffectFade1;
-extern void fclPersonaMutateEffectModelObj;
+extern s32 fclPersonaMutateEffectModelObj[64];
 extern void *fclPersonaMutateEffectBuf;
 extern void *fclPersonaMutateEffectFileBuf;
 extern fclPersonaMutateEffectEntryBuf_t *fclPersonaMutateEffectEntryBuf;
