@@ -1919,29 +1919,23 @@ void *sysMemZallocGiq(size_t size)
   return p;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: 1 word: bne operand order (v0,s0 vs s0,v0); tried a1 != *p++ and *p++ != a1 */
-void sysMemFree(void *a1)
+void sysMemFree(void *ptr)
 {
-    void **p;
-    s32 i;
+    void **entry;
+    s32 i = 0;
 
-    if (a1 != NULL) {
-        p = sysMemAllocPtrs;
-        i = 0;
-        while (a1 != *p++) {
-            if (++i == 2048) {
-                goto done;
+    if (ptr != NULL) {
+        entry = sysMemAllocPtrs;
+        do {
+            void *candidate = *entry++;
+            if (((u32)candidate ^ (u32)ptr) == 0) {
+                memset(ptr, 221, sysMemAllocSizes[i]);
+                break;
             }
-        }
-        memset(a1, 0xDD, sysMemAllocSizes[i]);
-done:
-        free(a1);
+        } while (++i != 2048);
+        free(ptr);
     }
 }
-#else
-INCLUDE_ASM(sysMemFree);
-#endif
 
 void sysMemFree_1(void *ptr)
 {
