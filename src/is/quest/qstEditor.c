@@ -2534,7 +2534,78 @@ INCLUDE_ASM(qstMsgTypeUpdate);
 INCLUDE_ASM(qstMsgTypeRunWidgets);
 INCLUDE_ASM(qstMsgTypeDraw);
 INCLUDE_ASM(qstMsgTypeSelectInit);
+
+#ifdef NON_MATCHING
+/* Tail-call RA restore not in the repeat guard delay slot (33 positional words differ) */
+void qstMsgTypeSelectUpdate(void)
+{
+    s32 jump;
+    s32 oldLabel;
+    s32 label;
+
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        qstMsgTypeNextSub = 2;
+        return;
+    }
+    if (sysPadCheckTrigger(0x2000)) {
+        s32 disabled = qstButtonDisabled[qstButtonCursor];
+        if (disabled == 0) {
+            sndPlaySe(disabled, 0);
+            qstFlashHelpBar();
+        } else {
+            sndPlaySe(0, 4);
+            return;
+        }
+        if (qstPrevScreen == 11) {
+            qstDeletePhaseWork_t *work = work1411E8Ptr;
+            qstPhaseBackup_t *phase = &work->rec[work->cur_rec];
+            qstNpc_t *npcs = phase->npc;
+            qstNpc_t *npc = npcs + qstNpcTop + qstNpcCursor;
+            if (qstButtonCursor == 0) {
+                if (npc->msgType == 1)
+                    goto confirm;
+            } else if (qstButtonCursor == 1 && npc->msgType == 0) {
+                goto confirm;
+            }
+        }
+accept:
+        qstResetMoves();
+        qstMsgTypeNextSub = 0;
+        return;
+    }
+    if (sysPadCheckRepeat(0x10)) {
+        qstMoveButtonCursor(-1);
+    } else if (sysPadCheckRepeat(0x40)) {
+        qstMoveButtonCursor(1);
+    } else {
+        if (sysPadCheckRepeat(0x80)) {
+            jump = -1;
+        } else if (sysPadCheckRepeat(0x20)) {
+            jump = 1;
+        } else {
+            menuUpdateCursorRepeat();
+            return;
+        }
+        qstJumpButtonCursor(jump);
+    }
+    oldLabel = qstHelpBarLabel;
+    label = 27;
+    qstHelpTextId = qstButtonCursor + 30;
+    qstHelpBarLabelPrev = oldLabel;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    return;
+
+confirm:
+    menuDialogInitYesNo(0);
+    if (menuDialogRunYesNo(&qstMsgTypeMsgChange, &qstMsgTypeYesNo, 0) == 1)
+        goto accept;
+}
+#else
 INCLUDE_ASM(qstMsgTypeSelectUpdate);
+#endif
 
 void qstMsgTypeExitInit(void)
 {

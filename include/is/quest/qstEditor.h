@@ -242,7 +242,7 @@ s32 qstMsgTypeUpdate(void);
 s32 qstMsgTypeRunWidgets(void);
 s32 qstMsgTypeDraw(void);
 s32 qstMsgTypeSelectInit(void);
-s32 qstMsgTypeSelectUpdate(void);
+void qstMsgTypeSelectUpdate(void);
 void qstMsgTypeExitInit(void);
 s32 qstMsgTypeExitUpdate(void);
 void qstMsgInputInit(void);

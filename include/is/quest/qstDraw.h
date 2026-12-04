@@ -36,7 +36,7 @@ s32 qstBuildSaveData(s32 write, s32 *size);
 s32 qstCalcPrice(void);
 s32 qstCalcLevel(void);
 s32 qstCountItemScenes(void);
-s32 qstFlashHelpBar(void);
+void qstFlashHelpBar(void);
 s32 qstFlashValue(s32 *value);
 void qstFreeStartImage(void);
 u8 *qstFormatNumber(s32 n);
