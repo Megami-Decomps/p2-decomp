@@ -1,10 +1,10 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
@@ -12,8 +12,11 @@
 #include "debug/dbgTransTest.h"
 #include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtScript.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
@@ -25,7 +28,6 @@
 #include "lib/sceGiq/sceGiq.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
@@ -36,6 +38,24 @@
 #include "system/sysMain.h"
 
 INCLUDE_DATA_CST4();
+static inline u8 *dbgTimIndexSprite(dbgTimSprite_t *sprite, dbgTimSprite_t **out)
+{
+    u32 frame = 0;
+    u32 frames = sprite->anim;
+    u8 *cursor = sprite->frames;
+    *out = sprite;
+    if (frames != 0) {
+        do {
+            dbgTimDrawWork_t *entry = (dbgTimDrawWork_t *)cursor;
+            cursor = (entry->flags & 0xF000) == 0
+                ? cursor + __builtin_offsetof(dbgTimDrawWork_t, pad_c)
+                : cursor + __builtin_offsetof(dbgTimDrawWork_t, width);
+            cursor += sizeof(*entry) - __builtin_offsetof(dbgTimDrawWork_t, width);
+        } while (++frame != frames);
+    }
+    return cursor;
+}
+
 static inline __attribute__((always_inline)) void dbgMmpDrawText(
     const char *text, f32 x, f32 y, s32 rightArrow, drawCmdCreateSpriteRecWork_t *glyph)
 {
@@ -1689,7 +1709,64 @@ INCLUDE_ASM(dbgTimUpdate);
 INCLUDE_ASM(dbgTimDrawSpriteDraw);
 INCLUDE_ASM(dbgTimDrawSprite);
 INCLUDE_ASM(dbgTimDrawSpriteDrawB);
+
+#ifdef NON_MATCHING
+/* Saved format/path-base registers and inner branch operands (7 words differ) */
+void dbgTimInit(void)
+{
+    char path[256];
+    char *file;
+    u32 size;
+    dbgTimWork_t *work;
+    dbgDrawUpdate_t *animation;
+    u8 *cursor;
+    s32 count;
+    s32 entryCount;
+    s32 i;
+
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    drawFreeScenePictures();
+    work = (dbgTimWork_t *)sysMemZalloc(sizeof(*work));
+    work->fileCount = 21;
+    work->fileIndex = 0;
+    dbgTimWork = work;
+    dbgTimLoadFile(dbgTimFileTable[0].firstTim, 0);
+    dbgTimLoadFile(dbgTimFileTable[dbgTimWork->fileIndex].secondTim, 1);
+    sprintf(path, lit_SSS_08c16510, dbgTimList, dbgTimFileTable[dbgTimWork->fileIndex].animation);
+    fileLoadRetry(path, &file, &size);
+
+    animation = (dbgDrawUpdate_t *)file;
+    entryCount = animation->duration;
+    count = animation->index;
+    work = dbgTimWork;
+    cursor = (u8 *)(animation->animationEntries + entryCount);
+    work->update = animation;
+    if (count > 0) {
+        dbgTimSprite_t **sprites = work->count;
+        i = 0;
+        do {
+            cursor = dbgTimIndexSprite((dbgTimSprite_t *)cursor, sprites);
+            count = animation->index;
+            ++sprites;
+        } while (++i < count);
+    }
+    work->index = count;
+    work->valueB = 0;
+    sprintf(path, lit_SSS_08c16510, dbgTimList, dbgTimFileTable[work->fileIndex].sequence);
+    fileLoadRetry(path, &file, &size);
+    work = dbgTimWork;
+    work->drawUpdate = (dbgDrawUpdate_t *)file;
+    work->drawIndex = 0;
+    work->frameTimer = work->drawUpdate->ticks * 2;
+    sysCallbackAdd(dbgTimDraw, 0);
+    drawFadeInBlack(16);
+    drawFadeWait();
+}
+#else
 INCLUDE_ASM(dbgTimInit);
+#endif
+
 INCLUDE_DATA(lit_F8_08c118dc);
 INCLUDE_DATA(lit_F360_08c118e0);
 INCLUDE_DATA(lit_F232_08c118e4);

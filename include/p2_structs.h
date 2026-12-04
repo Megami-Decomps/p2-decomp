@@ -4805,11 +4805,16 @@ typedef struct dbgTimWork_tag {  /* IS ptr 8ce38ec, alloc [1085536] */
 #else
 typedef struct dbgDrawUpdate_tag {
     u8 pad_0[0x4];
-    s16 index;
-    s16 duration;
+    u16 index;
+    union {
+        u16 duration;
+        u8 ticks;
+    };
+    u32 animationEntries[0][2];
 } dbgDrawUpdate_t;  /* 0x8 */
 typedef struct dbgTimSprite_tag {
     s32 anim;
+    u8 frames[0];
 } dbgTimSprite_t;  /* 0x4 */
 
 typedef struct dbgTimWork_tag {
@@ -4825,7 +4830,7 @@ typedef struct dbgTimWork_tag {
     u8 pad_108028[0x18];
     s32 memC;
     s32 memD;
-    dbgTimIndex_t *index;
+    s32 index;
     dbgTimSprite_t *count[0x400];
     s32 valueB;
     s32 fileIndex;
@@ -41658,7 +41663,7 @@ typedef struct sndStreamWorkPRec_tag {
 typedef struct dbgTimDrawWork_tag {
     u8 x;
     u8 pad_1[0x5];
-    s16 flags;
+    u16 flags;
     s16 width;
     s16 height;
     u8 pad_c[0x2];

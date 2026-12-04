@@ -157,7 +157,7 @@ s32 cpkCheckReopenPack(void);
 s32 packCheckSignature(u32 *a1, s32 a2, s32 a3);
 void fileWaitUmdReady(void);
 s32 fileLoad(const char *a1, char **a2, u32 *a3);
-void *fileLoadRetry(const char *path, ...);
+void fileLoadRetry(const char *path, char **file, u32 *size);
 s32 packLoad(const char *a1, char *a2, s32 a3, s32 a4);
 s32 fileOpenUmd(const char *a1, char **a2, s32 *a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
 s32 sysCheckPspFile(const char *a1, u32 **a2, s32 a3, s32 a4);

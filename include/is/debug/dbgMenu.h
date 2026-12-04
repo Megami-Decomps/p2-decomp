@@ -36,7 +36,7 @@ void dbgMenuUpdate(void);
 void dbgBattleMenuDraw(u32 a1, float f1, float f2);
 s32 dbgTimLoadFileDraw(s32 a1, float f1, float f2);
 char *dbgTimLoadFileDrawB(s32 a1, s32 a2, float f1, float f2);
-void dbgTimLoadFile(const char *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
+void dbgTimLoadFile(const char *filename, s32 slot);
 s32 dbgTimUpdate(void);
 drawCmd_t *dbgTimDrawSpriteDraw(u32 p0, s16 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8);
 void dbgTimDrawSprite(drawCmd_t *vtx);
@@ -78,6 +78,7 @@ extern s16 dbgCharViewUpdateBufB[32];
 extern u32 dbgCharViewClutTable[32];
 extern s16 dbgClipWork[4];
 extern dbgTimWork_t *dbgTimWork;
+extern const char lit_SSS_08c16510[];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 dbgBattleMenuTable[2];
