@@ -2945,7 +2945,67 @@ s32 btlFormationMoveUp(s32 index, s32 *cursor, s32 repeat)
 INCLUDE_ASM(btlFormationMoveUp);
 #endif
 
+#ifdef NON_MATCHING
+/* group-copy addressing, loop induction and scheduling (85 words differ) */
+s32 btlFormationMoveDown(s32 index, s32 *cursor, s32 repeat)
+{
+    btlFusionWork_t *fusion = &sysGameWork.fusion;
+    s32 next = index + 1;
+    s16 nextCount = fusion->order[next].count;
+
+    if (!nextCount) {
+        return 0;
+    }
+    if (repeat == 0) {
+        btlOrderGroup_t *current = &fusion->order[index];
+        btlOrderGroup_t *other = &fusion->order[next];
+        btlOrderGroup_t saved;
+        btlOrderGroup_t *group;
+        s32 row, order;
+
+        memcpy(saved.unit, current->unit, sizeof(saved.unit));
+        saved.count = current->count;
+        current->count = nextCount;
+        memcpy(current->unit, other->unit, sizeof(current->unit));
+        other->count = saved.count;
+        memcpy(other->unit, saved.unit, sizeof(saved.unit));
+
+        order = 0;
+        group = fusion->order;
+        for (row = 0; row < fusion->orderCount; row++, group++) {
+            if (group->count > 0) {
+                const u8 *unit = fusion->order[row].unit;
+                s32 pos = order;
+                s32 member = 0;
+                do {
+                    frmUnitWork->unit[*unit].order = order + member;
+                    pos++;
+                    unit++;
+                } while (++member < group->count);
+                order = pos;
+            }
+        }
+        btlUpdatePartyOrder();
+        btlRestoreActOrder();
+        btlOrderMenuBuildListArg1(0);
+        return 1;
+    }
+    if (menuGetCursorRepeat() == 0) {
+        s32 initial = *cursor;
+        while (btlFormationSwapDown(index, cursor, 0)) {
+            index = *cursor + 1;
+            *cursor = index;
+        }
+        if (initial != *cursor) {
+            sndPlaySe(0, 2);
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(btlFormationMoveDown);
+#endif
+
 INCLUDE_ASM(btlFusionCheckAnyReady);
 INCLUDE_ASM(btlFusionSetGroup);
 INCLUDE_ASM(btlFusionSetGroupProc);
