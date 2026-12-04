@@ -39,6 +39,55 @@
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
 
+static inline void btlGatherAlphaBlasterUnits(u8 *units, s32 count, s8 *out)
+{
+    if (__builtin_expect(count > 0, 0)) {
+        u8 *id = units;
+        u8 *end = units + count;
+        do {
+            frmUnit_t *unit = &frmUnitWork->unit[*id];
+            if (btlGetUnitRec(unit->index) != (btlPartyRec_t *)1 &&
+                (btlGetUnitStatus(unit->index)->flags & 8) && out != NULL) {
+                *out++ = *id;
+            }
+        } while (++id != end);
+        if (out == NULL) {
+            return;
+        }
+    }
+    *out = -1;
+}
+static inline void btlApplyAlphaBlaster(const s8 *id)
+{
+    s8 unitId;
+
+    while ((unitId = *id) != -1) {
+        frmUnit_t *unit = &frmUnitWork->unit[(u8)unitId];
+        btlPartyRec_t *record = btlGetUnitRec(unit->index);
+        btlUnitStatus_t *status = btlGetUnitStatus(unit->index);
+        status->timer[3]--;
+        btlSeqAddSetUnit(*id);
+        btlSeqAddSetAilmentTurns(3, -1);
+        if (status->timer[3] <= 0) {
+            s32 hp;
+            s16 damage;
+            status->timer[3] = 8;
+            hp = record->gameRec.hp;
+            damage = hp >> 1;
+            if (hp >= 2) {
+                record->gameRec.hp = hp - damage;
+                btlSeqAddMoveCameraProc(*id, 0x200);
+                btlSeqCmdStartHpChangeProc(damage, 0);
+                btlSeqAddWaitEffect(10);
+                btlSeqAddWait(6);
+                btlSeqAddHpSpRecover(-damage);
+            }
+            btlSeqAddSetAilmentTurns(3, 8);
+        }
+        ++id;
+    }
+}
+
 static inline s32 btlCalcAilmentSkillAttack(u8 *skill, s8 attacker, s8 target)
 {
     s32 resist = btlGetResistLevel(2, attacker, target, skill[0]);
@@ -3613,7 +3662,28 @@ INCLUDE_ASM(btlActStart_Stiti);
 INCLUDE_ASM(btlActStart_Happy7);
 INCLUDE_ASM(btlActItem_MuscleDrink);
 INCLUDE_ASM(btlAilmentApply_Mediamai);
+
+#ifdef NON_MATCHING
+/* Saved-register allocation, SetUnit load signedness, and filter exit layout differ (37 words). */
+void btlAilmentTurn_AlphaBlaster(s32 unused)
+{
+    frmCmdArgs_t args;
+    s8 affected[32];
+    u8 units[32];
+    s32 count;
+
+    args.unit = -1;
+    args.flag = 2;
+    args.skillTargetSide = -1;
+    args.list = units;
+    count = frmGetLivingUnitList(&args);
+    btlGatherAlphaBlasterUnits(units, count, affected);
+    btlApplyAlphaBlaster(affected);
+}
+#else
 INCLUDE_ASM(btlAilmentTurn_AlphaBlaster);
+#endif
+
 INCLUDE_ASM(btlAilmentTurn_OmegaCluster);
 INCLUDE_ASM(btlActUpdateAilments);
 INCLUDE_ASM(btlAilmentTurn_Mediamai);
