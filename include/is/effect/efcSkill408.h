@@ -29,7 +29,17 @@ s32 efcItemFourDEraserInitTarget(efcObj_t *);
 s32 efcItemFourDEraser(efcSys_t *);
 s32 efcItemFourDEraserUpdateTarget(efcObj_t *);
 extern efcRWork409_t *efcRWork_409;
-extern utlPool_t *efcRPools_408;
+typedef struct efcRPools408_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRPools408_t;
+
+extern efcRPools408_t *efcRPools_408;
 extern efcSlot_t *efcRSlot_408;
 extern efcSys_t *efcRSys_408;
 extern efcSlot_t *efcRSlotCopy_408;
