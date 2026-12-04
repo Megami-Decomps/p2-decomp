@@ -9,7 +9,6 @@
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -20,7 +19,7 @@
 #include "movie/movPlayer.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
 
 static inline u32 cmpGetTopOptions(u32 flags16, u32 flags24)
@@ -198,7 +197,69 @@ void cmpAnalyzeDemonWaitOpen(menuWin_t *a1)
     }
 }
 
+#ifdef NON_MATCHING
+/* Argument setup after datGetName exchanges a move and the layout LO16 add (2 words differ) */
+void cmpAnalyzeDemonDraw(menuWin_t *win)
+{
+    s32 mode;
+    char *text;
+
+    if (!win->shown)
+        return;
+
+    mode = mmpAnalyzeGetMode();
+    switch (mode) {
+    default:
+        if (mmpAnalyzeGetArcanaFocus())
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeTable);
+        else
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonMesSelect);
+        drawButtonPrompt(20, 335, 6, 9);
+        if (mmpAnalyzeCheckArcanaFocus()) {
+            drawButtonPrompt(20, 383, 6, 0);
+        endPrompt:
+            drawButtonPrompt(20, 431, 6, 1);
+            menuStripDraw();
+        } else {
+            drawButtonPrompt(20, 383, 6, 10);
+            drawButtonPrompt(20, 431, 6, 1);
+            menuStripDraw();
+        }
+        return;
+    case 4:
+        menuDrawHelpBarPlain(cmpAnalyzeDemonHelpLabel, 0, 0, cmpAnalyzeDemonSelectHelp);
+        drawButtonPrompt(20, 323, 6, 11);
+        drawButtonPrompt(20, 383, 6, 10);
+        drawButtonPrompt(20, 431, 6, 1);
+        menuStripDraw();
+        return;
+    case 5:
+        menuDrawHelpBarPlain(cmpAnalyzeDemonHelpLabel, 0, 0, cmpAnalyzeDemonSelectHelp);
+        drawButtonPrompt(20, 323, 6, 11);
+        drawButtonPrompt(20, 383, 6, 10);
+        drawButtonPrompt(20, 431, 6, 1);
+        menuStripDraw();
+        return;
+    case 6:
+        if (mmpAnalyzeGetReturnMode() != 4)
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonMesDetail);
+        else
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonContractedHelp);
+        if (stsGetFirstSkillId(0) == DAT_SKILL_NULL)
+            goto endPrompt;
+        goto skillPrompt;
+    case 7:
+        text = datGetName(21, 48);
+        menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, text);
+    skillPrompt:
+        drawButtonPrompt(20, 383, 6, 12);
+        goto endPrompt;
+    }
+}
+#else
 INCLUDE_ASM(cmpAnalyzeDemonDraw);
+#endif
+
 INCLUDE_ASM(cmpAnalyzePersonaInit);
 
 void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)

@@ -611,12 +611,12 @@ void mmpAnalyzeSetWin(s32 win)
     mmpAnalyzeBlock.mmpAnalyzeWin = win;
 }
 
-s32 mmpAnalyzeGetReturnMode(s32 unused)
+s32 mmpAnalyzeGetReturnMode(void)
 {
-  return mmpAnalyzeBlock.mmpAnalyzeReturnMode;
+    return mmpAnalyzeBlock.mmpAnalyzeReturnMode;
 }
 
-s32 mmpAnalyzeGetArcanaFocus(s32 unused)
+s32 mmpAnalyzeGetArcanaFocus(void)
 {
     return mmpAnalyzeBlock.mmpAnalyzeArcanaFocus;
 }
