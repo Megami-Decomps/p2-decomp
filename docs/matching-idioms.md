@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Interleaved matrix stores through parent, basis, and translation bases | Keep the word basis and translation arrays as named views of the typed matrix slot. Write the parent-relative words through their aliases and the remaining words through the two bound array bases. This recovered the separate translation `addiu`, mixed store displacements, and saved registers. | efcSummonGuardsInitTarget |
 | Separate flag stores before clearing the active request bit | Clear the request bit in place at the source join, rather than carrying a local copy of the flags through both arms. GCC kept the earlier close/create flag stores and forwarded the freshly stored word to the final AND. | comUpdateMesWindows |
 | Repeated `seb` on separate paths, with one `lbu` in a branch delay slot | Read and narrow the unit-index member directly at both table lookups. GCC shared the byte load but kept the two sign extensions and the separate index arithmetic. Saving the raw byte in a local instead moved index arithmetic ahead of the event guard. | btlEcmStart |
 | Shared slot register across an optional initialization block | Reload the published slot at the source join, not only at the end of the initialization arm. GCC forwarded the slot on the no-call path and reused its register for the reload after the hit allocation. | efcGnomeHitMain |

@@ -1416,9 +1416,9 @@ found:
 INCLUDE_ASM(frmAllocModelSlot);
 #endif
 
-s32 frmGetModelSlotData(char index)
+btlLoadPartyModelsWork_t *frmGetModelSlotData(char index)
 {
-  return (s32)frmModelSlotWork->slots[index].modelSlotData;
+  return frmModelSlotWork->slots[index].modelSlotData;
 }
 
 INCLUDE_ASM(frmAllocModelSlotData);

@@ -7,12 +7,16 @@
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "field/fldBg.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
@@ -150,7 +154,64 @@ s32 efcSkillExplosiveGetaway(efcSys_t *sys)
 
 INCLUDE_ASM(efcExplosiveGetawayUpdateParticle);
 INCLUDE_ASM(efcSummonGuardsDrawTarget);
-INCLUDE_ASM(efcSummonGuardsInitTarget);
+
+s32 efcSummonGuardsInitTarget(efcSummonGuardsInitTargetWork_t *target)
+{
+    union { sprVramPos_t pos; s32 signedWord; u32 word; } texture, palette, vramPos __attribute__((aligned(16)));
+    MATRIX *transform = &target->transform;
+    efcSys_t *sys;
+    s8 modelSlot;
+    btlLoadPartyModelsWork_t *animation;
+    btlLoadPartyModelsWorkB_t *texData;
+    s16 index;
+    sprObj_t *sprites;
+    sprObj_t *sprite;
+
+    target->slot = efcSummonGuardsSlot;
+    modelSlot = frmFindModelSlotByStateCalc(0x80CA);
+    vramPos.pos = frmGetModelSlotTexPos(modelSlot);
+    texture = vramPos;
+    vramPos.pos = frmGetModelSlotClutPos(modelSlot);
+    palette = vramPos;
+    animation = frmGetModelSlotData(modelSlot);
+    texData = frmGetModelSlotTex(modelSlot);
+    index = sprObjCreate(&texture.signedWord, &palette.word, animation, texData);
+    target->objIndex = index;
+    sprObjSetAnim(index, 0, 0);
+
+    sys = efcSummonGuardsSys;
+    {
+        s32 *translation = target->translation;
+        s32 *basis = target->basisWords;
+        target->matrix = 4096;
+        basis[1] = 0;
+        basis[2] = 4096;
+        target->valueD = 0;
+        basis[4] = 4096;
+        target->transX = 0;
+        translation[1] = 0;
+        translation[2] = 0;
+    }
+    SetRotMatrixY(1024, transform);
+    PushMatrix();
+    gteSetPrimBlendProc(&sys->drawMatrix, transform, transform);
+    PopMatrix();
+
+    fldCharaSprPool->drawSummonGuards = efcSummonGuardsDrawTarget;
+    efcSummonGuardsTargetState = 4;
+    DrawSync(efcSummonGuardsWork, 896, 0, 128, 128);
+    index = target->objIndex;
+    sprites = fldCharaSprPool->obj;
+    sprite = &sprites[index];
+    sprite->drawMatrix = transform;
+    sprite->funcIndex = efcSummonGuardsTargetState;
+    efcSummonGuardsBuf = target->offsets;
+    target->offsets[0] = 64;
+    target->offsets[1] = 0;
+    target->offsetZ = -64;
+    return 0;
+}
+
 INCLUDE_ASM(efcSummonGuardsInitHit);
 INCLUDE_ASM(efcSummonGuardsInitSprite);
 INCLUDE_ASM(efcSummonGuardsUpdateSprite);

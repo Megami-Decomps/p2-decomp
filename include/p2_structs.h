@@ -2298,7 +2298,15 @@ typedef struct efcSys_tag {
     s32 pool;
     s16 slotCount;
     u8 slotCountUnused[0x2];
-    efcRec44_t rec[3][16];  /* [group][index] */
+    union {
+        efcRec44_t rec[3][16];  /* [group][index] */
+        struct {  /* Summon Guards uses the first record for its draw transform. */
+            s16 drawMaster18Buf;
+            s8 drawUnit;
+            s8 drawMode;
+            MATRIX drawMatrix;
+        };
+    };
     efcRec44_t recEnd[3];  /* per group, unit -1 */
     efcSlot_t *slotCur;
     efcSlot_t *slotList;  /* = slot */
@@ -2490,8 +2498,13 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
         s32 link;  /* 4 */
         struct { s16 linkLow; s16 unitSprValue; };
     };
-    s16 hookArg;  /* 16 */
-    s16 sprObjCreateValueH;  /* 12 */
+    union {
+        struct {
+            s16 hookArg;  /* 16 */
+            s16 sprObjCreateValueH;  /* 12 */
+        };
+        MATRIX *drawMatrix;  /* Custom target draw callbacks. */
+    };
     s8 funcIndex;
     u8 sprFlag;
     s16 celFormat;
@@ -2500,6 +2513,7 @@ struct efcPossessionDrawTargetWork_tag;
 struct efcRDrawTarget144Work_tag;
 struct efcRDrawTarget156Work_tag;
 struct efcDeathsRouletteSprite_tag;
+struct efcSummonGuardsDrawTargetWork_tag;
 
 /* argument record of the sprPool_t draw callbacks, filled on the stack by cmbDrawSprObjs and btlDrawSprObjs */
 typedef struct sprDrawArgs_tag {
@@ -2532,6 +2546,7 @@ typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
         void (*drawRTarget144)(struct efcRDrawTarget144Work_tag *ctx);
         void (*drawRTarget156)(struct efcRDrawTarget156Work_tag *ctx);
         void (*drawDeathsRoulette)(struct efcDeathsRouletteSprite_tag *ctx);
+        void (*drawSummonGuards)(struct efcSummonGuardsDrawTargetWork_tag *ctx);
     };
     u8 pad_34[0xc];
     sprObj_t obj[1];
@@ -11353,20 +11368,36 @@ typedef struct efcBreikonzertShot_tag {
 
 typedef struct efcSummonGuardsInitTargetWork_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 1 */
+    efcSlot_t *slot;  /* 1 */
     u8 pad_c[0x2];
     u16 objIndex;  /* 2 */
-    s32 offset;  /* 1 */
-    u16 offsetZ;  /* 1 */
-    u8 pad_16[0x2];
-    s32 matrix;  /* 3 */
-    s32 valueB;  /* 3 */
-    s32 scale;  /* 3 */
-    s32 valueD;  /* 3 */
-    s32 scaleC;  /* 3 */
-    s32 transX;  /* 5 */
-    s32 transY;  /* 5 */
-    s32 transZ;  /* 5 */
+    union {
+        struct {
+            s32 offset;  /* 1 */
+            u16 offsetZ;  /* 1 */
+            u8 pad_16[0x2];
+        };
+        u16 offsets[3];
+    };
+    union {
+        struct {
+            s32 matrix;  /* 3 */
+            s32 valueB;  /* 3 */
+            s32 scale;  /* 3 */
+            s32 valueD;  /* 3 */
+            s32 scaleC;  /* 3 */
+            union {
+                struct {
+                    s32 transX;  /* 5 */
+                    s32 transY;  /* 5 */
+                    s32 transZ;  /* 5 */
+                };
+                s32 translation[3];
+            };
+        };
+        s32 basisWords[5];
+        MATRIX transform;
+    };
 } efcSummonGuardsInitTargetWork_t;  /* 0x38 */
 
 typedef struct efcSummonGuardsInitSpriteWork_tag {

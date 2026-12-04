@@ -164,7 +164,7 @@ void btlPlayDefeatRun(btlPlayDefeatWork_t *a1);
 u8 *frmInitModelSlots(frmModelSlotWork_t *tmWork8E8AF94, s32 a2, s32 a3, s32 a4);
 void frmInitModelSlotsNop(void);
 s32 frmAllocModelSlot(s32 a1, s32 a2, s8 a3);
-s32 frmGetModelSlotData(char index);
+btlLoadPartyModelsWork_t *frmGetModelSlotData(char index);
 s32 frmAllocModelSlotData(char, s32);
 s32 frmCreateUnitShadowGet(s16 index);
 u16 *frmGetModelSlotTexGet(s16 index, s32 frame);
