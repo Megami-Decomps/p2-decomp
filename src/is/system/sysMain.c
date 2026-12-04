@@ -4215,10 +4215,12 @@ INCLUDE_DATA(lit_F240_08c11528);
 INCLUDE_DATA(lit_F136_08c1152c);
 
 #ifdef NON_MATCHING
-/* 162 of 200 words differ: 167 off, size 201 vs 200: same body shape; madd for &drawCmdPool[count] (ours shifts) shifts the rest; p0/p2 saved regs swapped; float literals need lit_ (data unit) */
+/* 35 aligned diffs: saved registers and vertex-store scheduling; float-pool relocations also differ */
 drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p4, float p5, float p6, float p7, float p8)
 {
     drawCmd_t *cmd;
+    GuVertexTV16 *second, *third, *fourth;
+    u8 scaled;
     u32 u0, v0, u1, v1;
     s16 x0, y0, x1, y1;
 
@@ -4245,19 +4247,28 @@ drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p
     cmd->tv[0].u = u0;
     v0 = p4;
     cmd->tv[0].v = v0;
-    u1 = p3 + p5;
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second = &cmd->tv[1];
+    u1 = p5 + p3;
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
-    v1 = p4 + p6;
-    cmd->tv[2].v = v1;
+    v1 = p6 + p4;
+    v1 &= 0xFFFF;
+    scaled = drawCmdFlag[0];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
-        p5 = p5 * drawScreenScale.x;
-        p6 = p6 * drawScreenScale.y;
-        p7 = 240.0f - (240.0f - p7) * drawScreenScale.x;
-        p8 = 136.0f - (136.0f - p8) * drawScreenScale.y;
+    fourth = &cmd->tv[3];
+    fourth->v = v1;
+    if (scaled) {
+        f32 dx = 240.0f - p7;
+        f32 dy = 136.0f - p8;
+        f32 sx = drawScreenScale.x;
+        f32 sy = drawScreenScale.y;
+        p7 = 240.0f - dx * sx;
+        p8 = 136.0f - dy * sy;
+        p5 *= sx;
+        p6 *= sy;
     }
     x0 = p7;
     y0 = p8;
@@ -4266,15 +4277,15 @@ drawCmd_t *drawCmdCreateSpriteDstAlpha(s32 p0, u32 p1, s32 p2, float p3, float p
     cmd->tv[0].x = x0;
     cmd->tv[0].y = y0;
     cmd->tv[0].z = 0;
-    cmd->tv[1].x = x1;
-    cmd->tv[1].y = y0;
-    cmd->tv[1].z = 0;
-    cmd->tv[2].x = x0;
-    cmd->tv[2].y = y1;
-    cmd->tv[2].z = 0;
-    cmd->tv[3].x = x1;
-    cmd->tv[3].y = y1;
-    cmd->tv[3].z = 0;
+    second->y = y0;
+    second->z = 0;
+    second->x = x1;
+    third->x = x0;
+    third->z = 0;
+    third->y = y1;
+    fourth->x = x1;
+    fourth->y = y1;
+    fourth->z = 0;
     cmd->blend_src = 2;
     cmd->blend_dst = 5;
     cmd->blend_op = 0;
