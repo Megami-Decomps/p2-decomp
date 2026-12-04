@@ -80,7 +80,7 @@ void btlPlayCharVoiceNop(void);
 void btlClearMesNamesLoaded(void);
 void btlClearMesNamesLoadedNop(void);
 void btlRotateFormationPos(s32 turn, s16 *x, s16 *z, s16 *dir);
-s32 btlCompareId(const s16 *a, const s16 *b);
+s32 btlCompareId(const void *a, const void *b);
 void btlPlaceFormationUnits(void *pos, s32 first, s32 count, s32 flip, s32 turn, s32 wide, s32 move);
 void btlSaveMemberFlags(void);
 void btlInitScreen(void);

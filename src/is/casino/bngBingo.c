@@ -5,9 +5,9 @@
 
 INCLUDE_ASM(casRunModePrompt);
 
-s32 fldPlayEncounterTransitionArg0Arg1(void)
+void fldPlayEncounterTransitionArg0Arg1(void)
 {
-    return fldPlayEncounterTransition(0, 1);
+    fldPlayEncounterTransition(0, 1);
 }
 
 INCLUDE_ASM(casUpdateWipe);

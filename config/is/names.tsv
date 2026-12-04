@@ -50954,6 +50954,8 @@ member	fldLocation_t+0x1098	sysModeRequest	layout
 member	fldLocation_t+0x109C	sysModeCurrent	layout	
 member	fldLocation_t+0x10A0	sysModeCurrentHigh	layout	
 member	fldLocation_t+0x10A4	sysModePrev	layout	
+member	fldLocation_t+0x10AC	sysModeTransId	layout	
+member	fldLocation_t+0x10B0	sysModeTransFunc	layout	
 member	fldLocation_t+0x10CC	fldTimerRunning	layout	
 member	fldLocation_t+0x10D4	fldTimerFrames	layout	
 member	fldLocation_t+0x10F0	sysModeTitleFlagD	layout	
@@ -51732,6 +51734,7 @@ member	frmUnit_t+0x50	sp	layout
 member	frmUnit_t+0x52	spMax	layout	
 member	frmUnit_t+0x54	modelHeight	reader	
 member	frmUnit_t+0x56	modelWidth	reader	
+member	frmUnit_t+0x58	depth	layout	
 member	frmUnit_t+0x5C	playerAnimsBufIndex	reader	
 member	frmUnit_t+0x60	statusAnim	reader	
 member	frmUnit_t+0x62	personaUnit	reader	

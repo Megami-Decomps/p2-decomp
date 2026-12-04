@@ -7,8 +7,8 @@
 void fldDrawEncounterBars(void);
 void fldInitEncounterShards(s16 a1);
 s32 fldPlayEncounterTransition(s32 a1, s32 a2);
-s32 fldPlayEncounterTransitionArg0Arg0(void);
-s32 fldPlayEncounterTransitionArg1Arg0(void);
+void fldPlayEncounterTransitionArg0Arg0(void);
+void fldPlayEncounterTransitionArg1Arg0(void);
 void fldDrawEncounterTransition(void);
 s32 evtAtexUpdateGet(s32 flags, s32 flags2);
 void fldDngEfctDraw(s32 a1);
@@ -189,7 +189,7 @@ void cmbTransformPolyF4(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj)
 void cmbTransformPolyF3(u16 *prims, SVECTOR *verts, s32 count, fldMapObj_t *obj);
 void cmbDrawMatPolyFT4(cmbDrawMatPolyFT4WorkB_t *a1, s32 a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, fldMapObj_t *a8);
 void cmbDrawMatPolyFT3(cmbDrawPolyF4Work_t *a1, SVECTOR *a2, s32 a3, cmbAddPrimWork_t *a4, s32 a5, s32 a6, s32 a7, s32 a8);
-s32 cmbReloadMap(void);
+void cmbReloadMap(void);
 s32 cmbCreateSprObj(s32 *pos, u32 *attr, s16 *anim, void *data);
 s32 cmbDrawSprObj(cmbDrawSprObjWork_t *a1, cmbDrawSprObjWorkC_t *a2, u32 flags, s32 a4, char *a5, u16 *a6, cmbDrawSprObjWorkB_t *a7, btlDrawSprObjWorkB_t *a8, s32 a9);
 void cmbDrawSprObjFrame(s32 ctx, s32 obj, u32 flags, s32 scale, u8 *frame, u16 *part, u16 *uv, s32 tex);

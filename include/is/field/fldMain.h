@@ -140,7 +140,7 @@ void fldUpdateMapVisit(s32 a1);
 void sysRunRequestLoad(void);
 s32 fldSelectFloorStep(void);
 void fldBuildCurFloor(void);
-s32 fldLoadMapWait(void);
+void fldLoadMapWait(void);
 extern cmbLoadScriptProcBuf_t cmbLoadScriptProcBuf[42];
 extern u8 fldMapFloorKind[52];
 extern u8 fldMapSeTable[180];

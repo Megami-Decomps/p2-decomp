@@ -5,7 +5,7 @@
 #include "common.h"
 
 void casRunModePrompt(void);
-s32 fldPlayEncounterTransitionArg0Arg1(void);
+void fldPlayEncounterTransitionArg0Arg1(void);
 s32 casUpdateWipe(s32 kind);
 void casLoadTextures(void);
 void casFreeTextures(void);

@@ -38,7 +38,7 @@ s32 comCmdMXCNTJMPGet(void);
 s32 gwGetMoneyCalc(u16 a1);
 void fldGetLocationRun(s16 a1, u16 index);
 u8 fldGetLocation(void);
-s32 fldGetLocationCalc(u16 *a1, u16 *a2);
+s32 fldGetLocationCalc(const void *a, const void *b);
 void comAddCancelId(u16 a1);
 extern u16 stsDemonPersonality[512];
 

@@ -732,10 +732,10 @@ INCLUDE_ASM(comClearCmdWork);
 INCLUDE_ASM(comResetCmdFlags);
 INCLUDE_ASM(comCheckTargetListed);
 
-s32 comCheckTargetListedCalc(u16 *a1, u16 *a2)
+s32 comCheckTargetListedCalc(const void *a, const void *b)
 {
-    u32 v2 = *a1;
-    u32 v3 = *a2;
+    u32 v2 = *(const u16 *)a;
+    u32 v3 = *(const u16 *)b;
 
     if (v2 < v3) {
         return 1;

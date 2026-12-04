@@ -78,7 +78,7 @@ s32 mmpFadeWait(void);
 void mmpRunBranchEvent(void);
 void mmpInitInventory(s32 keepOpts);
 void mmpRestoreLocation(void);
-s32 mmpLoadDungeon(void);
+void mmpLoadDungeon(void);
 void mmpInitSpotsProc(void *a1, void *a2, mmpInitSpotsWork_t *a3);
 s32 mmpDistrictWinUpdate(menuWin_t *win);
 char *mmpGetLocationLabel(void);

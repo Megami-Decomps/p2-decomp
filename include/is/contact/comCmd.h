@@ -228,7 +228,7 @@ btlWork_t *comCmd_CONTJMP(void);
 s16 *comClearCmdWork(void);
 s32 comResetCmdFlags(void);
 s32 comCheckTargetListed(u16 a1);
-s32 comCheckTargetListedCalc(u16 *a1, u16 *a2);
+s32 comCheckTargetListedCalc(const void *a, const void *b);
 s32 comCheckTargetListedLoad(void);
 u16 *comCmdDVLANGProc(u16 a1);
 s32 comSortTargetList(u16 a1);

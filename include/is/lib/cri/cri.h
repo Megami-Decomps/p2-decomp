@@ -781,7 +781,7 @@ s32 criUtf_CompareValueStub(void);
 s32 criUtf_CreateMainProc(s32 a1, u32 a2);
 s32 criUtf_GetTypeSizeProc(u8 flags);
 s32 criUtf_CompareValue(criUtfValue_t *p0, criUtfValue_t *p1);
-s32 criUtf_CompareRows(const s32 *a, const s32 *b);
+s32 criUtf_CompareRows(const void *a, const void *b);
 s32 criUtf_CreateIndexTable(s32 *a1, u32 a2, s32 a3);
 void criUtf_DestroyIndexTable(s32 *a1, u32 a2);
 s32 criUtf_InitRetrieverProc(criUtfCreateMainWorkC_t *a1, u32 count, s32 a3);

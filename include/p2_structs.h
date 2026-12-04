@@ -2350,7 +2350,7 @@ typedef struct frmUnit_tag {  /* record of unkWork8E8AF80.field_4 */
     s16 spMax;  /* 2 */
     s16 modelHeight;  /* 5 */
     s16 modelWidth;  /* 22 */
-    u8 pad_58[0x4];
+    s32 depth;  /* draw order key, frmDrawUnits sorts by it */
     s32 playerAnimsBufIndex;  /* 5 */
     s16 statusAnim;  /* 5 */
     u8 personaUnit;  /* 33 */
@@ -33486,8 +33486,8 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     s32 sysModeCurrentHigh;  /* 0x10a0 lw4 sw10 */
     s32 sysModePrev;  /* 0x10a4 lw20 sw18 */
     s32 field_10a8;  /* 0x10a8 sw6 */
-    s32 field_10ac;  /* 0x10ac sw45 */
-    sysModeFunc_t field_10b0;  /* 0x10b0 called by sysGameMainLoop while field_10ac >= 0 */
+    s32 sysModeTransId;  /* -1 when none */
+    sysModeFunc_t sysModeTransFunc;  /* sysGameMainLoop runs it once before the requested mode */
     s32 field_10b4;  /* 0x10b4 sw10 */
     s32 field_10b8;  /* 0x10b8 sw10 */
     s32 field_10bc;  /* 0x10bc sw10 */
