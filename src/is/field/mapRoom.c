@@ -1718,7 +1718,7 @@ INCLUDE_ASM(casSlotMainLoop);
 #endif
 
 #ifdef NON_MATCHING
-/* loop layout, scheduling, and saved-register allocation (462 positional words differ; 590 vs 588 words) */
+/* 50 aligned diffs: picture-loop layout, callback/global registers, and coin/meter store scheduling */
 void casSlotMain(s32 a1)
 {
     u32 *pictureFile;
@@ -1798,10 +1798,10 @@ void casSlotMain(s32 a1)
     rate = &coins->entries[3];
     coins->entries[2].value = 0;
     coins->entries[1].value = 0;
-    win->remain = 0;
-    bet->remain = 0;
     win->shown = 0;
     bet->shown = 0;
+    win->remain = 0;
+    bet->remain = 0;
     delta = sysGameWork.delta;
     coins->entries[0].remain = 0;
     coins->entries[0].shown = delta;
@@ -1809,8 +1809,8 @@ void casSlotMain(s32 a1)
     jackpot = sysGameWork.jackpot;
     move->flag = 0;
     coins->entries[3].value = jackpot;
-    rate->remain = 0;
     rate->shown = jackpot;
+    rate->remain = 0;
     menuMoveStart(&move->countBoxMove, -105, 0, 0, 0, 1, 12, 4);
     menuMoveStart(&move->coinBoxMove, -110, 0, 0, 0, 1, 12, 4);
     menuMoveStart(&move->move, -100, 0, 0, 0, 1, 12, 4);
@@ -1826,7 +1826,7 @@ void casSlotMain(s32 a1)
         fldLocation.casTableNo = 8;
         table = 8;
     }
-    baseCountWeightRow = casSlotTableSettings[table - 1];
+    baseCountWeightRow = (casSlotTableSettings + table)[-1];
     if (table == 1 && (sysGameWork.flags[27] & 0x100000)) {
         countWeightRow = 7;
     } else {
@@ -1845,16 +1845,12 @@ void casSlotMain(s32 a1)
 
     lottery = casSlotCountLottery;
     weight = &casSlotCountWeights[casSlotSettings->countWeightRow * 9];
-    index = 0;
-    do {
-        s32 count = *weight;
-        s32 value = index++;
-        if (count != 0) {
-            j_memset(lottery, value, count);
+    for (index = 0; index != 9; ++index, ++weight) {
+        if (*weight != 0) {
+            j_memset(lottery, index, *weight);
             lottery += *weight;
         }
-        ++weight;
-    } while (index != 9);
+    }
     lottery = casSlotSymbolLottery;
     weight = &casSlotSymbolWeights[casSlotSettings->symbolWeightRow * 8];
     index = 0;
@@ -1895,14 +1891,15 @@ void casSlotMain(s32 a1)
     panel->count = -0x5A0000;
     panel->spriteY = 0x800000;
     panel->bannerSpeed = 0x120000;
+    delta = coins->entries[0].value;
     panel->extraShown = 0;
     panel->flag = 1;
     panel->bannerState = 0;
     panel->fadeState = 0;
     panel->bounceDir = 0;
-    panel->dimAlpha = 0;
     panel->spriteAlpha = 0;
-    if (coins->entries[0].value > 0 && *bngResultPanelFlag == 0) {
+    panel->dimAlpha = 0;
+    if (delta > 0 && *bngResultPanelFlag == 0) {
         *bngResultPanelFlag = 1;
     }
     call = bngCallWork;
@@ -1911,8 +1908,8 @@ void casSlotMain(s32 a1)
     call->drawValue = 0;
     call->flag = 0;
     ring = casSlotMainPtrJ;
-    call->timer = 0;
     call->owner = 0;
+    call->timer = 0;
     meter = casSlotZallocWork;
     j_memset(ring, 0, 12 * sizeof(*ring));
     node = ring;
@@ -1931,16 +1928,10 @@ void casSlotMain(s32 a1)
     meter->state = 1;
     meter->meterPos = 20;
     meter->note = 0;
-    meter->quakeData = ring;
-    meter->quake = ring;
+    meter->quakeData = meter->quake = ring;
     meter->payoutNode = NULL;
-    meter->count = 0;
-    meter->shakeY = 0;
-    meter->shakeTimer = 0;
-    meter->flags = 0;
-    meter->payoutTimer = 0;
-    meter->payoutY = 0;
-    meter->level = 0;
+    meter->level = meter->payoutY = meter->payoutTimer = meter->flags =
+        meter->shakeTimer = meter->shakeY = meter->count = 0;
     j_memcpy(bngCalledBalls, casSlotPayoutRates, sizeof(casSlotPayoutRates));
     payout = casSlotMainPtrO;
     payout->state = -1;
