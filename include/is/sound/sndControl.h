@@ -127,7 +127,7 @@ extern s32 sndCasinoFileTable[8];
 extern const char *dbgBgmArrangeNameTable[144];
 extern const char *dbgBgmNameTable[145];
 extern const char *dbgTimList;
-extern u8 sndAltUnitSlotTable[56];
+extern s16 sndAltUnitSlotTable[9][3];
 extern s16 D_08C24744[32];
 extern s32 sndInitWorkUnread;
 extern s16 sndUnitIdCount[2];

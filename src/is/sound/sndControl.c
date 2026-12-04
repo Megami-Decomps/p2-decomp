@@ -6,9 +6,9 @@
 #include "contact/comCmd.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
-#include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
@@ -21,15 +21,55 @@
 #include "lib/sceSs/sceSsKeyOffByID.h"
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
 #include "lib/sceWave/sceWave.h"
-#include "quest/qstDraw.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline s16 sndFindUnitVoiceIndex(s16 id)
+{
+    s16 i;
+    s32 count;
+    s16 found;
+
+    if ((u16)(id - 1) >= 510) {
+        return 0;
+    }
+    count = sndUnitIdCount[0];
+    if (count <= 0) {
+        return 0;
+    }
+    found = 1;
+    if (sndUnitIdList[0] != id) {
+        i = 0;
+        while (++i != count && sndUnitIdList[i] != id) {
+        }
+        if (i == count) {
+            return 0;
+        }
+        found = i + 1;
+    }
+    return found;
+}
+static inline s32 sndRegisterUnitVoiceIndex(s16 id)
+{
+    s32 index = 0;
+    if ((u16)(id - 1) < 510) {
+        s16 found = sndFindUnitVoiceIndex(id);
+        if (found != 0) {
+            index = found - 1;
+        } else {
+            sndUnitIdList[sndUnitIdCount[0]] = id;
+            index = sndUnitIdCount[0];
+            sndUnitIdCount[0]++;
+        }
+    }
+    return index;
+}
 
 static inline s32 sndFadeKeyAvailable(s32 key)
 {
@@ -169,7 +209,7 @@ s32 sndGetSeVolume(void)
     return sndSeVolume;
 }
 
-u32 sndCheckSe(s32 slot, s32 note)
+static inline u32 sndCheckSeForBank(s32 slot, s32 note)
 {
     u32 voice;
     u32 kind;
@@ -203,6 +243,11 @@ u32 sndCheckSe(s32 slot, s32 note)
         sceKernelSignalSema(sndSema, 1);
     }
     return voice;
+}
+
+u32 sndCheckSe(s32 slot, s32 note)
+{
+    return sndCheckSeForBank(slot, note);
 }
 
 INCLUDE_ASM(sndBindBankData);
@@ -565,7 +610,28 @@ INCLUDE_ASM(sndPlayUnitSe);
 INCLUDE_ASM(sndPlayVoice);
 INCLUDE_ASM(sndApplySeVolume);
 INCLUDE_ASM(sndCheckVoice);
+
+#ifdef NON_MATCHING
+/* Unit ID scan induction and register allocation differ (32 words off) */
+u32 sndCheckUnitSe(s16 id, u8 note)
+{
+    s32 key = note;
+    s16 slot;
+    s32 index;
+
+    if ((u16)(id - 160) < 59) {
+        slot = sndAltUnitSlotTable[key][1];
+    } else {
+        slot = sndUnitSlotTable[key][1];
+    }
+    index = sndRegisterUnitVoiceIndex(id);
+    slot += (s16)index;
+    return sndCheckSeForBank(slot, key);
+}
+#else
 INCLUDE_ASM(sndCheckUnitSe);
+#endif
+
 INCLUDE_ASM(sndCheckCasinoSe);
 
 #ifdef NON_MATCHING
