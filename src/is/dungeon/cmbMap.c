@@ -439,15 +439,11 @@ INCLUDE_DATA(cmbProjectionPos);
 INCLUDE_DATA(fldTexAnimTable);
 INCLUDE_DATA(fldTexAnimStepBuf);
 
-#ifdef NON_MATCHING
-/* 156 of 207 words differ: compiles against current headers; 156 words differ, not tuned */
-s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
+void cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
 {
-    s32 result;
-
-    cmbProjectionPos[2] += cmbProjectionStep[2];
-    cmbProjectionPos[1] += cmbProjectionStep[1];
     cmbProjectionPos[0] += cmbProjectionStep[0];
+    cmbProjectionPos[1] += cmbProjectionStep[1];
+    cmbProjectionPos[2] += cmbProjectionStep[2];
     if (cmbProjectionPos[0] >= 4225) {
         cmbProjectionStep[0] = -(rand() % 4) - 4;
         cmbProjectionPos[0] = 4224;
@@ -469,30 +465,28 @@ s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
         cmbProjectionStep[2] = rand() % 4 + 4;
         cmbProjectionPos[2] = 4096;
     }
-    p0->scale.vx = cmbProjectionPos[0];
-    p0->scale.vy = cmbProjectionPos[1];
-    p0->scale.vz = cmbProjectionPos[2];
-    p0->scale.pad = cmbProjectionPos[3];
+    {
+        s32 x = cmbProjectionPos[0];
+        s32 y = cmbProjectionPos[1];
+        s32 z = cmbProjectionPos[2];
+        s32 pad = cmbProjectionPos[3];
+        p0->scale.vx = x;
+        p0->scale.vy = y;
+        p0->scale.vz = z;
+        p0->scale.pad = pad;
+    }
     cmbSelectDrawPromptProc(&p0->rot, &p0->scale, &p0->coord2);
     D_08E93E08[2] += fldInitProjectionStepsValueB;
     D_08E93E08[1] = D_08E93E08[2];
     if (D_08E93E08[2] < 1024) {
         fldInitProjectionStepsValueB = rand() % 8 + 8;
-        D_08E93E08[1] = 1024;
-        D_08E93E08[2] = 1024;
+        D_08E93E08[1] = D_08E93E08[2] = 1024;
     }
-    result = D_08E93E08[1] < 2049;
     if (D_08E93E08[1] >= 2049) {
         fldInitProjectionStepsValueB = -(rand() % 8) - 8;
-        result = 2048;
-        D_08E93E08[1] = 2048;
-        D_08E93E08[2] = 2048;
+        D_08E93E08[1] = D_08E93E08[2] = 2048;
     }
-    return result;
 }
-#else
-INCLUDE_ASM(cmbDrawMapUpdate);
-#endif
 
 void cmbSetProjection(void)
 {

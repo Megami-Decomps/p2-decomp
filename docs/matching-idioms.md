@@ -510,3 +510,5 @@ the shape, and a function that shows it.
 | Stack-base output in an archive retry loop | Use a correctly typed unsigned size and a void pointer for an allocator that writes through u32 * and void **. Removing the cast on the packet double pointer let GCC use SP directly for the size output instead of keeping it in a saved register. Publishing the buffer/head before the body in source also recovered the two bank-base registers and their store schedule. | sndInitSystemSe |
 
 | Negated narrow angle in a parity branch | Select the positive or negative word angle before narrowing the selected arm to a halfword. Compared with narrowing first and then conditionally negating, this moved the next frame load after the first multiply and recovered one axis register. | efcKagutsuchiUpdateShard |
+
+| Four coordinate loads interleaved with scene-call setup | Snapshot the scale words individually before assigning the camera vector. Direct member-to-member copies paired each load with its store; a constant-size memcpy used a different address setup. Chaining each halfword clamp also recovered the two retail store orders. | cmbDrawMapUpdate |

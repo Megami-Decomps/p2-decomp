@@ -14,7 +14,7 @@ s32 evtAtexUpdateGet(s32 flags, s32 flags2);
 void fldDngEfctDraw(fldPrimList_t *params);
 void fldTexAnimStep(void);
 void fldInitProjectionSteps(void);
-s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0);
+void cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0);
 void cmbSetProjection(void);
 s32 fldFadeInsideSet(s32 a1, s32 a2, s32 a3);
 s32 fldFadeOutsideSet(s32 a1, s32 a2, s32 a3);
