@@ -28,7 +28,7 @@ void qstOverviewStateUpdateNopId2(void);
 void qstOverviewStateInitNopId3(void);
 void qstOverviewStateUpdateNopId3(void);
 s32 qstOverviewStartMapMove(void);
-s32 qstOverviewMapSelectUpdate(void);
+void qstOverviewMapSelectUpdate(void);
 s32 qstOverviewMapMoveUpdate(void);
 void qstOverviewMapMoveStart(void);
 s32 qstOverviewConfirmUpdate(void);
