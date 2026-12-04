@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
@@ -2520,8 +2521,6 @@ float *mapSetViewEye(float a1, float a2, float a3)
 INCLUDE_ASM(mapSetViewEye);
 #endif
 
-#ifdef NON_MATCHING
-/* 11 of 11 words differ: error/nonmatch: view center and eye are float[3] vectors in retail (one base, +4/+8); header has separate floats and lacks D_08CECCF0 (header_gaps.tsv) */
 void mapSetViewCenter(float f1, float f2, float f3)
 {
     mapViewCenter.x = f1;
@@ -2530,9 +2529,6 @@ void mapSetViewCenter(float f1, float f2, float f3)
         mapViewCenter.z = f3;
     }
 }
-#else
-INCLUDE_ASM(mapSetViewCenter);
-#endif
 
 INCLUDE_ASM(mapGetViewEyeSet);
 
