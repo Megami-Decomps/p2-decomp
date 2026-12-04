@@ -71,7 +71,7 @@ s32 qstPhaseEditInit(void);
 s32 qstPhaseEditUpdate(void);
 s32 qstPhaseEditRunWidgets(void);
 void qstPhaseEditSelectInit(void);
-s32 qstPhaseEditSelectUpdate(void);
+void qstPhaseEditSelectUpdate(void);
 void qstPhaseEditStartPosInit(void);
 void qstPhaseEditStartPosUpdate(void);
 void qstPhaseEditNpcInit(void);

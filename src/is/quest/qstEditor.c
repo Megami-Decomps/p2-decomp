@@ -947,7 +947,83 @@ INCLUDE_ASM(qstPhaseEditInit);
 INCLUDE_ASM(qstPhaseEditUpdate);
 INCLUDE_ASM(qstPhaseEditRunWidgets);
 INCLUDE_ASM(qstPhaseEditSelectInit);
+
+#ifdef NON_MATCHING
+/* Confirmation and reset blocks are laid out differently; idle return restores RA separately (24 aligned words). */
+void qstPhaseEditSelectUpdate(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    qstPhaseBackup_t *phase = &work->rec[work->cur_rec];
+    s32 *disabled = qstButtonDisabled;
+    s32 cursor, jump;
+
+    disabled[1] = 0;
+    disabled[2] = 0;
+    disabled[3] = 0;
+    disabled[0] = 0;
+    if (phase->buf[0].dir == 0) {
+        disabled[1] = 1;
+        disabled[2] = 1;
+    }
+    if (sysPadCheckTrigger(0x4000) != 0) {
+        sndPlaySe(0, 1);
+        qstPhaseEditNextSub = 5;
+        return;
+    }
+    if (sysPadCheckTrigger(0x2000) != 0) {
+        s32 blocked = disabled[qstButtonCursor];
+        if (blocked == 0) {
+            sndPlaySe(0, 0);
+            qstFlashHelpBar();
+            cursor = qstButtonCursor;
+            if ((u32)cursor == 3) {
+                qstSceneSelIndex[0] = 0;
+                qstPhaseEditNextSub = cursor;
+                return;
+            }
+            qstPhaseEditNextSub = cursor;
+        } else {
+            sndPlaySe(0, 4);
+        }
+        return;
+    }
+    if (sysPadCheckRepeat(0x10) != 0) {
+        s32 prevHelp, label;
+        qstMoveButtonCursor(-1);
+updateHelp:
+        prevHelp = qstHelpBarLabel;
+        label = 0x19;
+        qstHelpTextId = qstButtonCursor + 0x3A;
+        qstHelpBarLabelPrev = prevHelp;
+        qstHelpLabel = label;
+        qstHelpBarLabel = label;
+        qstHelpMode = 0;
+        return;
+    }
+    if (sysPadCheckRepeat(0x40) != 0) {
+        goto moveDown;
+    }
+    jump = -1;
+    if (sysPadCheckRepeat(0x80) == 0) {
+        if (sysPadCheckRepeat(0x20) == 0) {
+            goto idle;
+        }
+        jump = 1;
+    }
+    qstJumpButtonCursor(jump);
+    goto updateHelp;
+
+moveDown:
+    qstMoveButtonCursor(1);
+    goto updateHelp;
+
+idle:
+    menuUpdateCursorRepeat();
+}
+#else
 INCLUDE_ASM(qstPhaseEditSelectUpdate);
+#endif
+
 INCLUDE_ASM(qstPhaseEditStartPosInit);
 
 void qstPhaseEditStartPosUpdate(void)
