@@ -4440,26 +4440,16 @@ void mapInitPolyGT4(mapPrimCtx_t *ctx)
 INCLUDE_ASM(mapInitPolyGT4);
 #endif
 
-INCLUDE_DATA(lit_F1_08c1284c);
-INCLUDE_DATA(lit_F100_08c12850);
-INCLUDE_DATA(lit_F0p25_08c12854);
-INCLUDE_DATA(lit_F0p01_08c12858);
-INCLUDE_DATA(lit_F25_08c1285c);
-INCLUDE_DATA(lit_F0p5_08c12860);
-INCLUDE_DATA(lit_F50_08c12864);
-
-#ifdef NON_MATCHING
-/* 33 of 56 words differ: nonmatch 33: most words are relocs (float literals named lit_F* in retail, eflwEventId own symbol, header_gaps). Swapping the two 1.0f stores (mapVertexScale first in source) puts Unread and VertexScale where retail has them; mapPolyAlpha still 6 words early (moving it first or last in source is worse) */
 void mapInitDrawParams(void)
 {
-    mapProjW = 100.0f;
     mapVertexScale = 1.0f;
-    mapResetDrawParamsUnreadB = 0.01f;
-    mapPolyAlpha = 0x80000000;
+    mapProjW = 100.0f;
     mapDepthScale = 0.25f;
-    mapDepthOfsScale = 400;
-    mapResetDrawParamsUnreadC = 25.0f;
+    mapResetDrawParamsUnreadB = 0.01f;
     mapResetDrawParamsUnread = 1.0f;
+    mapResetDrawParamsUnreadC = 25.0f;
+    mapPolyAlpha = 0x80000000;
+    mapDepthOfsScale = 400;
     if (fldLocation.eflwEventId == 30) {
         mapDepthOfsScale = 800;
         mapDepthScale = 0.5f;
@@ -4470,9 +4460,6 @@ void mapInitDrawParams(void)
         mapResetDrawParamsUnreadC = 50.0f;
     }
 }
-#else
-INCLUDE_ASM(mapInitDrawParams);
-#endif
 
 #ifdef NON_MATCHING
 /* 14 aligned diffs: projection setup scheduling, multiply operands and depth max registers */
