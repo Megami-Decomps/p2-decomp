@@ -3763,7 +3763,7 @@ INCLUDE_ASM(fclSummonEffectInit);
 INCLUDE_ASM(fclSummonEffectDraw);
 
 #ifdef NON_MATCHING
-/* register allocation and store scheduling in primitive and work initialization (26 words differ) */
+/* 16 aligned diffs: primitive and model work store scheduling */
 void fclSummonEffectInitModel(void)
 {
     struct {
@@ -3806,14 +3806,13 @@ void fclSummonEffectInitModel(void)
         sndPlayVelvetSe(1);
     }
 
-    args.rect[1] = 472;
-    args.rect[0] = 620;
+    args.prims[1] = mapPrimWork->summonPrims[1];
+    args.prims[0] = mapPrimWork->summonPrims[0];
     fclSummonEffectDrawCountB = 30;
-    prim = mapPrimWork;
+    args.rect[0] = 620;
+    args.rect[1] = 472;
     args.rect[2] = 16;
     args.rect[3] = 16;
-    args.prims[0] = prim->summonPrims[0];
-    args.prims[1] = prim->summonPrims[1];
     args.rect[5] = 508;
     args.rect[4] = 0;
     index = fclSummonEffectInitModelProc(args.prims, args.color.rgb, args.rect, NULL, 0xDB0);
