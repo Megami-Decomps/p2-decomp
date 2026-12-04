@@ -20,6 +20,6 @@ extern efcSys_t *efcAbortiveSlashSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcAbortiveSlashSpriteTable[6];
 extern s32 efcAbortiveSlashModelTable[5];
-extern s32 efcAbortiveSlashBuf;
+extern s32 *efcAbortiveSlashBuf;
 
 #endif

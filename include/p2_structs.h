@@ -535,12 +535,6 @@ typedef struct comUpdateLoadQueueWorkB_tag {
     void *status;
 } comUpdateLoadQueueWorkB_t;  /* 0x18 */
 #ifndef P2_EP
-typedef struct efcAbortiveSlashWorkP_tag {
-    s32 flag;
-    s16 count;
-    s16 targetCount;
-    s32 hitFunc;
-} efcAbortiveSlashWorkP_t;  /* 0xc */
 typedef struct btlCalcEffectNodeMatricesWorkH_tag {
     u8 pad_0[0x6];
     s16 value;
@@ -12904,6 +12898,16 @@ typedef struct efcTargetRec_tag {
     u8 unused[0x2];
     s16 frame;
 } efcTargetRec_t;  /* 0x4 */
+
+#ifndef P2_EP
+typedef struct efcAbortiveSlashWorkP_tag {
+    s32 flag;
+    s16 count;
+    s16 targetCount;
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcAbortiveSlashWorkP_t;  /* 0x4c */
+#endif
 
 #ifdef P2_EP
 typedef struct efcTargetList_tag {  /* EP stores the caster rec before the sub (EP efcCraggyFang main 08a28f4c) */
