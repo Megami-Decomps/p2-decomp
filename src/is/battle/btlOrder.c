@@ -597,7 +597,7 @@ void sndFadeNopB(void)
 }
 
 #ifdef NON_MATCHING
-/* 43 of 191 words differ: first 0x248 bytes match; the final OR of the 16 state bytes schedules differently and is 2 words longer (tried dirs local s32/u8, result first/after [14]) */
+/* 14 aligned diffs: direction byte OR scheduling, redundant extension and final result register */
 s32 btlUpdatePadKeyState(void)
 {
     s32 rep;
@@ -674,7 +674,8 @@ s32 btlUpdatePadKeyState(void)
     trig = 0;
     if (sysPadCheckTrigger(0x1))
         trig = -128;
-    result = rep | trig | (sysPadCheckHeld(0x1) != 0);
+    result = sysPadCheckHeld(0x1) != 0;
+    result |= rep | trig;
     dirs = btlPadKeyState[2] | btlPadKeyState[3] | btlPadKeyState[4] | btlPadKeyState[5];
     btlPadKeyState[0] = dirs | btlPadKeyState[6] | btlPadKeyState[7] | btlPadKeyState[10]
         | btlPadKeyState[12] | btlPadKeyState[14] | result | btlPadKeyState[8] | btlPadKeyState[9]
