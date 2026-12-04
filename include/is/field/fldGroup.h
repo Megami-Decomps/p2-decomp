@@ -52,7 +52,7 @@ evtFadeWork_t *evtGetFadeWork(void);
 s32 evtGetFadeWorkProc(s16 *, s16 *);
 s32 evtGetFadeWorkProcB(evtInitFadeWorkB_t *seg, SVECTOR *pos);
 s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a6);
-u16 *fldObjCheckHitInRangeProcB(fldObjCheckHitInRangeWork_t *a1, s32 a2, s32 a3);
+evtInitFadeWorkE_t *fldObjCheckHitInRangeProcB(fldObjCheckHitInRangeWork_t *point, s32 unused, s32 listIndex);
 s32 fldObjCheckHitInRange(fldObjHitRange_t *range, SVECTOR *pos);
 s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3);
 void dbgEditorCheckPictureHitProc(u8 *a1, char a2, s32 a3);

@@ -36915,8 +36915,10 @@ typedef struct fldObjCheckHitInRangeWork_tag {
 } fldObjCheckHitInRangeWork_t;  /* 0x1c */
 #else
 typedef struct fldObjCheckHitInRangeWork_tag {
-    u16 value;  /* 1 */
-    u8 valueUnused[0xa];
+    u16 value;  /* X coordinate */
+    s16 y;
+    s16 z;
+    u8 valueUnused[0x6];
 } fldObjCheckHitInRangeWork_t;  /* 0xc */
 #endif
 

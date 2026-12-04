@@ -14,11 +14,13 @@
 #include "effect/efcEclipseMirror.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -36,6 +38,7 @@
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
 
 static inline void fldResetGroupImages(fldGroupWork_t *data, s16 y, s16 x)
@@ -833,7 +836,59 @@ s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a
 INCLUDE_ASM(fldObjCheckHitInRangeProc);
 #endif
 
+#ifdef NON_MATCHING
+/* Packed corner load scheduling and register allocation (11 aligned words differ) */
+evtInitFadeWorkE_t *fldObjCheckHitInRangeProcB(fldObjCheckHitInRangeWork_t *point, s32 unused, s32 listIndex)
+{
+    evtInitFadeWorkE_t *node = evtFadeWork->head4[listIndex].next;
+    s32 position = ((u32)point->z << 16) | point->value;
+
+    while (node != NULL) {
+        evtInitFadeWork_t *p0 = node->p[0];
+        evtInitFadeWork_t *p1 = node->p[1];
+        evtInitFadeWork_t *p2 = node->p[2];
+        evtInitFadeWork_t *p3 = node->p[3];
+        s32 xz[4];
+        s32 i;
+
+        s32 z0 = p0->pos.vz;
+        s32 z1 = p1->pos.vz;
+        s32 z2 = p2->pos.vz;
+        s32 z3 = p3->pos.vz;
+        u16 x0 = p0->pos.vx;
+        u16 x1 = p1->pos.vx;
+        u16 x2 = p2->pos.vx;
+        u16 x3 = p3->pos.vx;
+        s32 xz3 = ((u32)z3 << 16) | x3;
+        s32 xz0 = ((u32)z0 << 16) | x0;
+        s32 xz1 = ((u32)z1 << 16) | x1;
+        s32 xz2 = ((u32)z2 << 16) | x2;
+
+        xz[0] = xz0;
+        xz[1] = xz1;
+        xz[2] = xz2;
+        xz[3] = xz3;
+        for (i = 0; i < 4; i++) {
+            if (NormalClip(xz[(i + 1) % 4], xz[i], position) < 0)
+                break;
+        }
+        if (i == 4)
+            return node;
+        for (i = 0; i < 4; i++) {
+            if (NormalClip(xz[(i + 1) % 4], position, xz[i]) < 0)
+                goto next;
+        }
+        return node;
+
+    next:
+        node = node->next;
+    }
+    return node;
+}
+#else
 INCLUDE_ASM(fldObjCheckHitInRangeProcB);
+#endif
+
 INCLUDE_ASM(fldObjCheckHitInRange);
 
 s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
