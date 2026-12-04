@@ -3598,45 +3598,45 @@ void mapInitPolyG4(mapPrimCtx_t *ctx)
     }
 }
 
-#ifdef NON_MATCHING
-/* 13 of 84 words differ: color expr and lui/or order differ in branches, src/dst store order tried; 4 reg-only */
 void mapInitPolyFT3(mapPrimCtx_t *ctx)
 {
-    mapPrimCtxPrim_t *prim;
+    POLY_FT3 *prim;
     drawCmd_t *cmd;
     s32 blend;
     s32 id[4];
+    s32 result;
 
-    prim = ctx->prim;
-    if ((prim->ft3.poly[0].pad2 & 0x8000) == 0) {
+    prim = &ctx->prim->ft3.poly[0];
+    if ((prim->pad2 & 0x8000) == 0) {
         cmd = mapAllocPrim(id);
         if (cmd) {
             cmd->vertex_count = 3;
-            cmd->tv[0].u = prim->g4.poly[0].r1;
-            cmd->tv[0].v = prim->g4.poly[0].g1;
-            cmd->tv[1].u = prim->g4.poly[0].r2;
-            cmd->tv[1].v = prim->g4.poly[0].g2;
-            cmd->tv[2].u = prim->g4.poly[0].r3;
-            cmd->tv[2].v = prim->g4.poly[0].g3;
-            cmd->type = fldApplyTexPageFT3(cmd, prim->ft3.poly[0].tpage & 0x1F);
+            cmd->tv[0].u = prim->u0;
+            cmd->tv[0].v = prim->v0;
+            cmd->tv[1].u = prim->u1;
+            cmd->tv[1].v = prim->v1;
+            cmd->tv[2].u = prim->u2;
+            cmd->tv[2].v = prim->v2;
+            cmd->type = fldApplyTexPageFT3(cmd, prim->tpage & 0x1F);
             blend = ctx->flags & 4;
             if (blend) {
-                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
-                gteSetPrimBlend((prim->ft3.poly[0].tpage >> 5) & 3, cmd, 0);
+                u32 color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16);
+                u16 tpage = prim->tpage;
+                cmd->color = color | 0xFF000000;
+                gteSetPrimBlend((tpage >> 5) & 3, cmd, 0);
+                result = id[0];
             } else {
-                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                cmd->color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16) | 0xFF000000;
                 cmd->blend_src = 6;
+                result = id[0];
                 cmd->blend_dst = 3;
             }
-            prim->ft3.poly[0].pad2 = id[0];
+            prim->pad2 = result;
         } else {
-            prim->ft3.poly[0].pad2 = 0;
+            prim->pad2 = 0;
         }
     }
 }
-#else
-INCLUDE_ASM(mapInitPolyFT3);
-#endif
 
 #ifdef NON_MATCHING
 /* 96 of 130 words differ: ctx kept in saved reg (move s2,a0) and scheduling of li s5,3 differ; tcv1/tcv2 hoisted above null check as retail; 7 reg-only */
