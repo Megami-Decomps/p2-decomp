@@ -3182,7 +3182,7 @@ INCLUDE_ASM(drawCmdInit);
 INCLUDE_DATA(lit_InitCmdDrawAll_08c11474);
 
 #ifdef NON_MATCHING
-/* 256 of 277 words differ: 256 off, size 278 vs 277: block layout differs (retail jumps into the loop with the flags&1 tcv draw block first; ours falls into the type test); retail compares the layer pointer against drawFadeScaleY (&head[-1]), ours an index; clut table address via rodata literal both */
+/* 14 aligned diffs: untextured draw suffix and argument scheduling; data relocations */
 void drawCmdDrawAll(void)
 {
     s32 layer;
@@ -3194,11 +3194,20 @@ void drawCmdDrawAll(void)
     sceKernelDcacheWritebackAll();
     sceGuTexFilter(0, 0);
     for (layer = 4095; layer >= 0; layer--) {
-        for (cmd = drawCmdLayerHead[layer]; cmd != NULL; cmd = cmd->next) {
-            if (cmd->type >= 0) {
-                pic = (sceGiqPicture_t *)drawPictureTable[cmd->type];
+        cmd = drawCmdLayerHead[layer];
+        if (cmd == NULL)
+            continue;
+        for (;;) {
+            s32 type = cmd->type;
+            drawCmd_t *next;
+            char *frameBuf;
+            u32 frameOffset;
+            u8 frameIndex;
+
+            if (type >= 0) {
+                pic = drawPictureTable[type];
                 if (pic == NULL)
-                    continue;
+                    goto advance;
                 count = cmd->vertex_count;
                 if (cmd->blend_src == 0)
                     sceGuEnable(GU_BLEND);
@@ -3213,69 +3222,95 @@ void drawCmdDrawAll(void)
                     sceGuDrawArray(GU_TRIANGLE_STRIP, 0x80011E, count, NULL, &cmd->vtx);
                 else
                     sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, count, NULL, cmd);
-                continue;
+                goto advance;
             }
-            switch (cmd->type) {
-            case -2:
-                sceGuTexFilter(7, 1);
-                sceGuTexMode(3, 0, 0, 0);
-                sceGuTexImage(0, 512, 512, 512, sysFrameTexBuf + (movFrameIndex ? 0 : 0x88000));
-                sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xFFFFFFFF, 0);
-                sceGuEnable(GU_BLEND);
-                sceKernelDcacheWritebackAll();
-                sceGuColor(cmd->color);
-                sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
-                sceKernelDcacheWritebackAll();
-                break;
-            case -80:
-                drawCmdDrawBankTexFlat(cmd);
-                break;
-            case -84:
-                drawCmdDrawBankTexGouraud(cmd);
-                break;
-            case -81:
-                drawCmdDrawClutTex(cmd);
-                break;
-            case -82:
-                drawCmdDrawClutTexBlend(cmd);
-                break;
-            case -83:
-                drawCmdDrawPictureTex(cmd);
-                break;
-            case -90:
-                sceGuColor(cmd->color);
-                sceGuTexMode(3, 0, 0, 0);
-                sceGuTexImage(0, 512, 512, 512, cmd->tex_addr);
-                sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
-                break;
-            case -128:
-                sceGuEnable(GU_BLEND);
-                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
-                sceGuDisable(GU_TEXTURE_2D);
-                sceGuColor(0xFFFFFFFF);
-                prim = GU_TRIANGLE_STRIP;
-                count = cmd->vertex_count;
-                goto draw;
-            case -129:
-                sceGuEnable(GU_BLEND);
-                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
-                sceGuDisable(GU_TEXTURE_2D);
-                sceGuColor(0xFFFFFFFF);
-                prim = GU_LINE_STRIP;
-                count = 5;
-                goto draw;
-            case -130:
-                sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
-                sceGuEnable(GU_BLEND);
-                sceGuDisable(GU_TEXTURE_2D);
-                sceGuColor(0xFFFFFFFF);
-                prim = GU_LINES;
-                count = 2;
+            if (type == -2)
+                goto movie;
+            if (type == -80)
+                goto bankFlat;
+            if (type == -84)
+                goto bankGouraud;
+            if (type == -81)
+                goto clut;
+            if (type == -82)
+                goto clutBlend;
+            if (type == -83)
+                goto texture;
+            if (type == -90)
+                goto bufferTex;
+            if (type == -128)
+                goto strip;
+            if (type == -129)
+                goto lineStrip;
+            if (type != -130)
+            goto advance;
+            sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+            sceGuEnable(GU_BLEND);
+            sceGuDisable(GU_TEXTURE_2D);
+            sceGuColor(0xFFFFFFFF);
+            prim = GU_LINES;
+            count = 2;
             draw:
-                sceGuDrawArray(prim, 0x80011C, count, NULL, &cmd->vtx);
-                sceGuEnable(GU_TEXTURE_2D);
+            sceGuDrawArray(prim, 0x80011C, count, NULL, &cmd->vtx);
+            sceGuEnable(GU_TEXTURE_2D);
+            goto advance;
+            movie:
+            sceGuTexFilter(7, 1);
+            sceGuTexMode(3, 0, 0, 0);
+            frameOffset = 0x88000;
+            frameIndex = movFrameIndex;
+            frameBuf = sysFrameTexBuf;
+            frameOffset = frameIndex ? 0 : frameOffset;
+            sceGuTexImage(0, 512, 512, 512, frameBuf + frameOffset);
+            sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xFFFFFFFF, 0);
+            sceGuEnable(GU_BLEND);
+            sceKernelDcacheWritebackAll();
+            sceGuColor(cmd->color);
+            sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
+            sceKernelDcacheWritebackAll();
+            goto advance;
+            bankFlat:
+            drawCmdDrawBankTexFlat(cmd);
+            goto advance;
+            bankGouraud:
+            drawCmdDrawBankTexGouraud(cmd);
+            goto advance;
+            clut:
+            drawCmdDrawClutTex(cmd);
+            goto advance;
+            clutBlend:
+            drawCmdDrawClutTexBlend(cmd);
+            goto advance;
+            texture:
+            drawCmdDrawPictureTex(cmd);
+            goto advance;
+            bufferTex:
+            sceGuColor(cmd->color);
+            sceGuTexMode(3, 0, 0, 0);
+            sceGuTexImage(0, 512, 512, 512, cmd->tex_addr);
+            sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, 4, NULL, cmd);
+            goto advance;
+            strip:
+            sceGuEnable(GU_BLEND);
+            sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+            sceGuDisable(GU_TEXTURE_2D);
+            sceGuColor(0xFFFFFFFF);
+            prim = GU_TRIANGLE_STRIP;
+            count = cmd->vertex_count;
+            goto draw;
+            lineStrip:
+            sceGuEnable(GU_BLEND);
+            sceGuBlendFunc(cmd->blend_op, cmd->blend_src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+            sceGuDisable(GU_TEXTURE_2D);
+            sceGuColor(0xFFFFFFFF);
+            prim = GU_LINE_STRIP;
+            count = 5;
+            goto draw;
+advance:
+            next = cmd->next;
+            if (!next)
                 break;
-            }
+            cmd = next;
         }
     }
     sceGuScissor(0, 0, 480, 272);
