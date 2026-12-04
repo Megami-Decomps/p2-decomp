@@ -63,7 +63,7 @@ void btlGetWorkMemNopC(void);
 void btlGetWorkMemNopD(void);
 void btlGetWorkMemNopE(void);
 void btlGetWorkMemNopF(void);
-void SetSprt(s32 a1);
+void SetSprt(setDrawTPageWork_t *sprite);
 s32 btlGetWorkMemNopFSet(btlGetWorkMemWork_t *a1);
 void btlDrawEffectNodesSet(btlDrawEffectNodesWorkH_t *a1);
 void btlGetWorkMemNopFSetB(eflwBranchFuncTableWork_t *a1);

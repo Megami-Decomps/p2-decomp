@@ -16,7 +16,7 @@ s32 btlTextWorkLinkIndex(s32 a1);
 s32 btlTextWorkCloseIndex(s32 a1);
 s64 *btlTextWorkCloseIndexSet(s32 index, char a2);
 s32 btlMenuSetTargetMark(char a1);
-s32 btlMenuDrawTargetMark(s32 a1);
+void *btlMenuDrawTargetMark(void *buffer);
 void btlLinkMemberTextWorks(void);
 void btlCloseMemberTextWorks(void);
 void btlDrawActOrderUnit(s32 a1, btlDrawActOrderUnitWork_t *a2, s32 a3, s32 a4, s32 a5);
@@ -572,7 +572,18 @@ extern char btlActionBuf[64];
 extern u8 btlSeqCmdActionBuf[32];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 btlMenuDrawTargetMarkInitB[64];
+typedef struct btlTargetMarkPair_tag {
+    s16 x, y;
+} btlTargetMarkPair_t;
+
+typedef union btlTargetMarkOffsets_tag {
+    btlTargetMarkPair_t pair[4];
+    u32 words[4];
+} btlTargetMarkOffsets_t;
+
+extern const VECTOR btlMenuDrawTargetMarkInitB[4];
+extern const btlTargetMarkOffsets_t lit_InitFuncIs089394fc_08c0007c;
+extern const btlTargetMarkOffsets_t lit_InitFuncIs089394fc_08c0008c;
 extern s32 btlMenuDrawTargetMarkValueB[2];
 extern u8 btlInitWindowsInitB[48];
 extern s32 btlResultBannerUpdateNopBProcValue[3];

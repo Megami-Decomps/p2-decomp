@@ -373,7 +373,7 @@ void btlGetWorkMemNopF(void)
 {
 }
 
-void SetSprt(s32 a1)
+void SetSprt(setDrawTPageWork_t *sprite)
 {
 }
 

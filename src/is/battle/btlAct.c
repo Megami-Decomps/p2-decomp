@@ -21,13 +21,16 @@
 #include "effect/efcField01.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
+#include "effect/efcLowEnd.h"
 #include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
@@ -39,6 +42,12 @@
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
+
+static inline void btlSetTargetMarkPosition(setDrawTPageWork_t *sprite, s32 baseX, s32 x, s32 y, const btlTargetMarkPair_t *offset)
+{
+    sprite->btlMenuDrawTargetMarkValueD = (x + baseX) + (u16)offset->x;
+    sprite->btlMenuDrawTargetMarkValueE = y + (u16)offset->y;
+}
 
 static inline s32 btlActSetupNearPos(frmCmdArgs_t *calc, frmUnit_t **actor, s32 unit, s32 index, s32 target, s32 dist)
 {
@@ -213,7 +222,57 @@ s32 btlTextWorkCloseIndex(s32 a1)
 
 INCLUDE_ASM(btlTextWorkCloseIndexSet);
 INCLUDE_ASM(btlMenuSetTargetMark);
+
+#ifdef NON_MATCHING
+/* base-coordinate extension and phase shift schedule (2 words differ) */
+void *btlMenuDrawTargetMark(void *buffer)
+{
+    typedef union {
+        setDrawTPageWork_t sprite;
+        u32 words[6];
+    } SpritePacket;
+    btlTargetMarkOffsets_t offset;
+    btlTargetMarkOffsets_t amplitude;
+    VECTOR position[4];
+    SpritePacket *packet;
+    s32 index;
+    s32 frame;
+    s32 target;
+    s32 angle;
+
+    __builtin_memcpy(position, btlMenuDrawTargetMarkInitB, sizeof(position));
+    offset = lit_InitFuncIs089394fc_08c0008c;
+    amplitude = lit_InitFuncIs089394fc_08c0007c;
+    packet = buffer;
+    frame = VSync(-1);
+    target = btlMenuTargetMark;
+    if ((u32)target == (u32)-1) {
+        return buffer;
+    }
+    angle = (u32)frame << 7;
+    for (index = 0; index < 4; ++index, ++packet) {
+        s16 baseX = target * 58 + 44;
+        s16 x, y;
+        s32 sine;
+
+        SetSprt(&packet->sprite);
+        packet->sprite.btlMenuDrawTargetMarkValue = 0x80;
+        packet->sprite.btlMenuDrawTargetMarkValueB = 0x80;
+        packet->sprite.btlMenuDrawTargetMarkValueC = 0x80;
+        x = position[index].vx;
+        sine = rsinRaw(angle);
+        y = position[index].vy;
+        x += (sine * amplitude.pair[index].x) >> 12;
+        sine = rsinRaw(angle);
+        y += (sine * amplitude.pair[index].y) >> 12;
+        btlSetTargetMarkPosition(&packet->sprite, baseX, x, y + 203, &offset.pair[index]);
+    }
+    SetDrawTPage(packet, 0, 1, 31);
+    return (u8 *)packet + sizeof(u32[2]);
+}
+#else
 INCLUDE_ASM(btlMenuDrawTargetMark);
+#endif
 
 #ifdef NON_MATCHING
 /* 39 of 50 words differ: 39 words; retail loop uses bnezl on --v1 with the stride-84 load in the delay; loop rotation differs (try while (v1) form) */
