@@ -3375,8 +3375,6 @@ INCLUDE_DATA(cmbBanks);
 INCLUDE_ASM(cmbClearCharas);
 INCLUDE_ASM(cmbInitPlayerSpr);
 
-#ifdef NON_MATCHING
-/* 2 of 54 words differ: only the loop end symbol differs: &cmbMapCharaSlots[64] is named cmbBanks in retail (next global), code identical */
 void cmbFreeMapCharas(void)
 {
     cmbMapCharaSlot_t *slot;
@@ -3403,9 +3401,6 @@ void cmbFreeMapCharas(void)
         }
     }
 }
-#else
-INCLUDE_ASM(cmbFreeMapCharas);
-#endif
 
 void cmbResetPlayerSpr(void)
 {
