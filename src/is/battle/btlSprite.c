@@ -60,7 +60,79 @@ INCLUDE_ASM(btlRayEffectDrawProc);
 INCLUDE_ASM(btlRayEffectDrawDraw);
 INCLUDE_ASM(btlRayEffectDrawProcB);
 INCLUDE_ASM(btlRayEffectDraw);
+
+#ifdef NON_MATCHING
+static inline btlEffectWork_t *btlRayEffectSlot(s32 slot)
+{
+    return &btlEffectWork->recs[slot];
+}
+
+/* Redundant sign extension when saving the length argument (1 aligned word differs) */
+void btlAddRayEffect(const SVECTOR *origin, const CVECTOR *color, s16 length, s32 lengthStep)
+{
+    SVECTOR point = lit_InitAddRayEffect_08c0052c;
+    SVECTOR rotation;
+    union {
+        MATRIX matrix;
+        struct {
+            s32 basis[5];
+            s32 translation[3];
+        };
+    } transform;
+    s32 callback = btlAddEffectFunc(btlRayEffectDraw);
+    s32 slot;
+    s32 rayLength;
+    btlEffectWork_t *effect;
+
+    if (callback == -1) {
+        return;
+    }
+    rayLength = length;
+    slot = btlAllocEffect();
+    if (slot == -1) {
+        return;
+    }
+    effect = btlRayEffectSlot(slot);
+    effect->funcIndex = callback;
+    effect->rayScale = 4096;
+    effect->rayStep = -341;
+    memcpy(effect->rayOriginWords, origin, sizeof(*origin));
+    memcpy(&effect->rayColorWord, color, sizeof(*color));
+    rotation.vx = rand() & 4095;
+    rotation.vy = rand() & 4095;
+    rotation.vz = rand() & 4095;
+    PushMatrix();
+
+    transform.basis[0] = 4096;
+    transform.basis[1] = 0;
+    transform.basis[2] = 4096;
+    transform.basis[3] = 0;
+    transform.basis[4] = 4096;
+    transform.translation[0] = 0;
+    transform.translation[1] = 0;
+    transform.translation[2] = 0;
+    gteLoadRotMatrix(&rotation, &transform.matrix);
+    point.vz = rayLength;
+    effect = btlRayEffectSlot(slot);
+    ApplyMatrixSV(&transform.matrix, &point, &effect->rayDirection[0]);
+
+    transform.basis[0] = 4096;
+    transform.basis[1] = 0;
+    transform.basis[2] = 4096;
+    transform.basis[3] = 0;
+    transform.basis[4] = 4096;
+    transform.translation[0] = 0;
+    transform.translation[1] = 0;
+    transform.translation[2] = 0;
+    gteLoadRotMatrix(&rotation, &transform.matrix);
+    point.vz = rayLength + lengthStep;
+    effect = btlRayEffectSlot(slot);
+    ApplyMatrixSV(&transform.matrix, &point, &effect->rayDirection[1]);
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(btlAddRayEffect);
+#endif
 
 #ifdef NON_MATCHING
 /* Vertex packing register allocation and scheduling (29 words differ, 27 register-only) */

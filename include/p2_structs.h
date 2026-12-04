@@ -5338,19 +5338,42 @@ typedef struct btlDrawPopupDigitsWork_tag {  /* btlEffectWork_t.field_40 */
 typedef struct btlFusionLinePrim_tag btlFusionLinePrim_t;
 
 typedef struct btlEffectWork_tag {  /* record of btlWork8E921B0 / record of btlWork8E921B0 */
-    s32 flags;  /* 8 */
+    union {
+        s32 flags;  /* 8 */
+        struct {
+            s16 active;
+            s16 funcIndex;
+        };
+    };
     s32 value;  /* 2 */
     s32 valueB;  /* 2 */
     s32 valueC;  /* 2 */
-    s32 valueD;  /* 2 */
+    union {
+        s32 valueD;  /* 2 */
+        struct {
+            s16 rayScale;
+            s16 rayStep;
+        };
+    };
     s32 valueE;  /* 2 */
     u8 pad_18[0x8];
-    s32 valueF;  /* 4 */
-    s32 valueG;  /* 4 */
-    u8 pad_28[0x18];
+    union {
+        struct {
+            s32 valueF;  /* 4 */
+            s32 valueG;  /* 4 */
+        };
+        SVECTOR rayOrigin;
+        u32 rayOriginWords[2];
+    };
+    union {
+        u8 pad_28[0x18];
+        SVECTOR rayDirection[2];
+    };
     union {
         btlDrawPopupDigitsWork_t *ptr;  /* 332 */
         btlFusionLinePrim_t *fusionLinePrims;
+        CVECTOR rayColor;
+        u32 rayColorWord;
     };
     s32 valueH;  /* 1 */
     s32 count;  /* 2 */

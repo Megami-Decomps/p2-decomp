@@ -90,7 +90,7 @@ void btlClearDrawOrderNop(void);
 void btlInitEffects(btlEffectList_t *list);
 void btlSetEffectStep(s16 step);
 s32 btlFreeEffect(u16 *rec);
-s32 btlAddEffectFunc(s32 (*func)(btlAddSpriteEffectWork_t *));
+s32 btlAddEffectFunc(s32 (*func)());
 s32 btlAllocEffect(void);
 s32 btlCountEffects(void);
 s32 btlCheckEffectActive(s16 type);
