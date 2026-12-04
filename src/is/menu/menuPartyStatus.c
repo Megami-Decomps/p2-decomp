@@ -1109,7 +1109,7 @@ void cmpSkillClearDrawFlag(void)
     cmpSkillDrawFlag = 0;
 }
 
-s32 cmpSkillGetDrawFlag(s32 a1)
+s32 cmpSkillGetDrawFlag(void)
 {
     return cmpSkillDrawFlag;
 }

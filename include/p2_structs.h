@@ -14910,8 +14910,13 @@ typedef struct menuWin_tag {
     u8 pad_380[0x3c];
     s32 stepY;  /* 2 */
     u8 pad_3c0[0x3c];
-    s32 itemAlpha;  /* 8 */
-    u8 pad_400[0x3c];
+    union {
+        s32 itemAlphaList[16];
+        struct {
+            s32 itemAlpha;  /* 8 */
+            u8 pad_400[0x3c];
+        };
+    };
     s32 startAlpha;  /* 3 */
     u8 pad_440[0x3c];
     s32 alphaStep;  /* 4 */

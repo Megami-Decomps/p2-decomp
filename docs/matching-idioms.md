@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| duplicated prompt calls and panel epilogue after a mode switch | Put the default's prompts, nonempty check, and empty-panel return directly in its switch case. Let the other cases break into the second prompt pair and join at the row loop. An equivalent chain of goto dispatch tests merged both prompt pairs and both panel exits. | cmpSkillDraw |
 | one `li` feeding three scattered initialization stores | Chain the identical assignments before the independent offset and stream-number stores. Separate assignments rematerialized the sentinel twice; the chain retained one immediate across the stack-argument load and allowed the first store to precede the offset. | sndStreamOpen |
 | `lwl`/`lwr` on both sides of a large `memcpy` alignment test | Pass the named byte-array view of an encoded text record to `memcpy`. Passing the same address as a pointer to its word-aligned record omitted the unaligned accesses on that side, even with a cast to `u8 *`. | qstTopMenuSubEditId2 |
 | signed actor load in the delay slot of an animation guard | Snapshot the actor byte in a signed-byte local before filling both sentinel-terminated unit lists. Storing the byte directly into the list let GCC move the unrelated index load into the delay slot and fetch the actor unsigned later. | btlActCmd_Attack |

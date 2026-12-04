@@ -69,7 +69,7 @@ drawCmd_t *menuDrawPartyHpSp(s32 a1, s32 a2, s32 a3, s32 index, s32 a5);
 void cmpSkillClearMove(void);
 s32 cmpSkillInitMemberCursor(menuWin_t *);
 void cmpSkillClearDrawFlag(void);
-s32 cmpSkillGetDrawFlag(s32 a1);
+s32 cmpSkillGetDrawFlag(void);
 void cmpSkillStartMoveIn(void);
 s32 cmpSetSkillWinShownProc(void);
 void cmpSetSkillWinShown(s32 a1);

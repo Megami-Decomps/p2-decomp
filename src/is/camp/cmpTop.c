@@ -1,18 +1,23 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
+#include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(cmpReturnTop);
@@ -482,6 +487,67 @@ s32 cmpEquipUpdate(menuWin_t *win)
 }
 
 INCLUDE_ASM(cmpSkillUpdate);
+
+#ifdef NON_MATCHING
+/* 13 words differ: s5/s6 assignments swapped for window pointer and party slot cursor */
+void cmpSkillDraw(menuWin_t *win)
+{
+    const u8 *party = perPartyList.slot;
+    s32 mode = cmpGetSkillMode();
+
+    switch (mode) {
+    default:
+    drawSkillHelp:
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpSkillSelectHelpText);
+        drawButtonPrompt(20, 383, 6, 0);
+        drawButtonPrompt(20, 431, 6, 1);
+        if (win->state > 0) {
+            goto drawRows;
+        }
+        cmpSkillDrawPanel();
+        menuStripDraw();
+        return;
+    case 0:
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpSkillUserHelpText);
+        break;
+    case 2:
+        if (!cmpSkillGetDrawFlag()) {
+            goto drawSkillHelp;
+        }
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpTargetHelpText);
+        break;
+    }
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+    if (win->state <= 0) {
+        goto finish;
+    }
+drawRows: {
+        s32 i = 0;
+        sysGameRec_t *members = sysGameWork.member;
+        do {
+            s32 style = i == win->cursor ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            char *name;
+            u8 memberIndex;
+
+            if (win->itemDisabled[i]) {
+                style = i == win->cursor ? -1 : 0;
+            }
+            memberIndex = *party;
+            name = menuGetCharName(members[memberIndex].id);
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, win->itemAlphaList[i] >> 16);
+            ++party;
+        } while (++i < win->state);
+    }
+finish:
+    cmpSkillDrawPanel();
+    menuStripDraw();
+}
+#else
 INCLUDE_ASM(cmpSkillDraw);
+#endif
+
 INCLUDE_ASM(cmpEquipDraw);
 INCLUDE_ASM(cmpPersonaDraw);
