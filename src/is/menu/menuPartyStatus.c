@@ -80,9 +80,9 @@ INCLUDE_DATA(cmpSubCursor);
 INCLUDE_DATA(cmpCardListWait);
 INCLUDE_DATA(cmpCardTypeWait);
 
-s32 *menuGetBattlePartyStatus(s32 a1)
+menuPartyPanels_t *menuGetBattlePartyStatus(s32 index)
 {
-    return menuBattlePartyStatus[a1].words;
+    return &menuBattlePartyStatus[index].panels;
 }
 
 INCLUDE_ASM(menuResetPartyStatus);

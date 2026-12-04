@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlActTurn.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCamera.h"
@@ -8,6 +9,7 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/btlText.h"
 #include "battle/frmForm.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
@@ -23,6 +25,7 @@
 #include "effect/efcOhm.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModel.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "font/fontIconChar.h"
@@ -1915,7 +1918,69 @@ INCLUDE_ASM(btlContactEnd);
 INCLUDE_ASM(btlFusionListUpdate);
 INCLUDE_ASM(btlCmdMenuMemberUpdate);
 INCLUDE_ASM(btlCmdMenuTopUpdateInput);
+
+#ifdef NON_MATCHING
+/* paired bar-position comparison register allocation (6 words differ) */
+void btlCmdMenuFormationUpdate(menuWin_t *win)
+{
+    if (win->input != 0) {
+        s32 parent = win->index - 1;
+        if (menuWinCheckDecide(win, 1, 1)) {
+            if (win->cursor == 0) {
+                btlCmdMenuFormationUpdateValueB = 0;
+                return;
+            }
+            btlCmdMenuFormationUpdateValueB = 1;
+            return;
+        }
+        if (menuCheckCancel(win, 0, 1)) {
+            win->active = 0;
+            menuWinOpen(parent, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+            menuStartSideBarMoveIn();
+            return;
+        }
+        if (sysPadCheckTrigger(0x1000)) {
+            menuPartyPanels_t *status;
+            s32 count;
+            menuSetPartyStatusShownProc();
+            if (menuBarMoves[0].y != -24 * 65536 || menuBarMoves[0].toY != menuBarMoves[0].y) {
+                menuStartBarMoveOut();
+            }
+            while (menuUpdateBarMoves()) {
+                sysWaitFrame(0);
+            }
+            win->active = 0;
+            menuGetWin(0)->active = 0;
+            btlSetPartyHighlight(-1);
+            status = menuGetBattlePartyStatus(0);
+            count = 5;
+            do {
+                --count;
+                status->highlightPanel = 0;
+                status++;
+            } while (count != 0);
+            btlSetActTurnFlagProc(0);
+            sndPlaySe(0, 0);
+            btlInitCmdMarks();
+            btlCheckEffectSkip();
+            if (btlEffectSkipOn) {
+                btlSetEffectSeen(1);
+            } else {
+                btlClearEffectSeen(1);
+            }
+            btlCheckEffectSkip();
+            btlFreeLoadBufsProc();
+            btlQueueFree();
+            btlPhase = 1;
+            return;
+        }
+        menuWinResetCursorRepeat(win);
+    }
+}
+#else
 INCLUDE_ASM(btlCmdMenuFormationUpdate);
+#endif
+
 INCLUDE_ASM(btlCmdMenuTopUpdate);
 INCLUDE_ASM(btlEffectSkipStop);
 INCLUDE_ASM(comPselWinCloseWait);

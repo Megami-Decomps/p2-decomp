@@ -40442,15 +40442,6 @@ typedef struct menuDrawFacilityPartyStatusWork_tag {
 } menuDrawFacilityPartyStatusWork_t;  /* 0x88 */
 #ifndef P2_EP
 #endif
-typedef union menuBattlePartyStatus_tag {
-    s32 words[34];
-    struct {
-        s32 header;
-        u16 xFraction;
-        s16 xPixels;
-    };
-} menuBattlePartyStatus_t;  /* 0x88 */
-
 typedef struct menuBattlePartyStatusSlide_tag {
     s32 active;
     s32 baseX;
@@ -40485,6 +40476,16 @@ typedef struct menuPartyPanels_tag {
     u8 percent;
     u8 pad_83[0x5];
 } menuPartyPanels_t;  /* 0x88 */
+
+typedef union menuBattlePartyStatus_tag {
+    s32 words[34];
+    menuPartyPanels_t panels;
+    struct {
+        s32 header;
+        u16 xFraction;
+        s16 xPixels;
+    };
+} menuBattlePartyStatus_t;  /* 0x88 */
 #ifndef P2_EP
 #endif
 typedef struct mmpLoadMapPicEntryWorkB_tag {
