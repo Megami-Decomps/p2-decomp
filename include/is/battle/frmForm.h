@@ -262,7 +262,13 @@ extern u8 frmRankExpTable[16];
 extern u8 frmCreateShadowObjBuf[4];
 extern u8 frmCreateShadowObjBufB[4];
 extern s16 frmCalcMoveNearPosBuf[4][2];
-extern u8 frmCompareUnitDistNopProcBuf[16];
+typedef union frmNopDirections_t {
+    u32 words[2];
+    s16 axes[2][2];
+} frmNopDirections_t;
+
+extern s16 frmCompareUnitDistNopProcBuf[4][2];
+extern const frmNopDirections_t lit_InitFuncIs08911d78_08bffb7c;
 extern u8 frmShadowSlots[120];
 extern u8 frmShadowSlotsEnd[12];
 extern s32 btlEscapeFlag;

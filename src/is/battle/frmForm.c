@@ -16,6 +16,7 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
@@ -738,7 +739,74 @@ void frmCompareUnitDistNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* Initialization scheduling and multiplication operand order (14 words differ) */
+void frmCompareUnitDistNopProc(s32 index, frmUnit_t *unit)
+{
+    enum { GRID_SIZE = 5, GRID_X, GRID_Z };
+    struct {
+        frmNopDirections_t directions;
+        s16 candidate[20];
+    } work;
+    s32 attempts = 0;
+    s32 step = 0;
+    s32 axis;
+    s16 baseZ, baseX;
+    const s16 *offset, *direction;
+    s16 z, x, dz, dx;
+
+    work.directions.words[1] = lit_InitFuncIs08911d78_08bffb7c.words[1];
+    work.directions.words[0] = lit_InitFuncIs08911d78_08bffb7c.words[0];
+    axis = index & 1;
+    baseZ = unit->enablePos[1];
+    baseX = unit->enablePos[0];
+    work.candidate[GRID_SIZE] = frmGetModelWidth(unit->model) / 8;
+    offset = frmCompareUnitDistNopProcBuf[index];
+    z = baseZ;
+    direction = work.directions.axes[axis];
+    dz = direction[1];
+    dx = direction[0];
+    x = baseX;
+
+    for (;;) {
+        work.candidate[GRID_X] = x + 70;
+        work.candidate[GRID_Z] = z + 70;
+        if (axis == 0) {
+            if ((u16)(x + 40) <= 80)
+                goto findCandidate;
+        } else if ((u16)(z + 40) <= 80) {
+findCandidate:
+            if (emtFindFreePosProc(work.candidate) == 1)
+                break;
+            attempts++;
+        }
+        step++;
+        if (attempts < 80) {
+            dx = -dx;
+            dz = -dz;
+        } else {
+            if (offset[0] != 0)
+                baseX += (u32)offset[0];
+            if (offset[1] != 0)
+                baseZ += offset[1];
+            dx = -dx;
+            dz = -dz;
+            z = baseZ;
+            x = baseX;
+            attempts = 0;
+            step = 0;
+        }
+        s32 dxStep = step * dx;
+        s32 dzStep = step * dz;
+        x += dxStep;
+        z += dzStep;
+    }
+    unit->enablePos[0] = x;
+    unit->enablePos[1] = z;
+}
+#else
 INCLUDE_ASM(frmCompareUnitDistNopProc);
+#endif
 
 #ifdef NON_MATCHING
 /* 9 words off: saved sort count and global work address use swapped registers. */
