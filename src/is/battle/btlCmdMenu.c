@@ -41,6 +41,17 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline void btlCmdMenuAnalyzeInitMove(struct btlSelMove_tag *move, s32 x)
+{
+    s32 y = move->y;
+    s32 dy = move->dstY - y;
+    s32 dx = move->dstX - x;
+
+    move->state = 2;
+    move->stepX = dx / 5;
+    move->stepY = dy / 5;
+}
+
 INCLUDE_ASM(fontDrawStrChars);
 
 void fontDrawStrDraw(char *a1, s16 a2, s16 a3, s16 a4, s16 a5, u32 a6, u32 a7, s16 a8, s32 a9)
@@ -1689,7 +1700,88 @@ clampY:
 INCLUDE_ASM(comEselWinDecideConfigRun);
 #endif
 
+#ifdef NON_MATCHING
+/* Fixed-point step scheduling and register allocation (62 words differ) */
+void btlCmdMenuAnalyzeUpdate(menuWin_t *win)
+{
+    btlWork_t *work = btlWork;
+    struct btlSelMove_tag *move = &work->selMove;
+
+    switch (move->state) {
+    case 1:
+        btlCmdMenuAnalyzeInitMove(move, work->selX);
+        break;
+    case 2: {
+        s32 delay = move->delay;
+        s32 x, y, dstX, dstY;
+        u32 done = 0;
+
+        if (delay != 0) {
+            move->delay = delay - 1;
+            break;
+        }
+        x = work->selX;
+        dstX = move->dstX;
+        if ((dstX >> 16) == (x >> 16)) {
+            done++;
+        } else {
+            s32 step = move->stepX;
+            s32 next = x + step;
+
+            work->selX = next;
+            if (step > 0) {
+                if (next > dstX)
+                    goto snapX;
+            } else if (step != 0 && next < dstX) {
+            snapX:
+                done++;
+                move->x = dstX;
+            }
+        }
+        y = move->y;
+        dstY = move->dstY;
+        if ((dstY >> 16) == (y >> 16)) {
+            done++;
+        } else {
+            s32 step = move->stepY;
+            s32 next = y + step;
+
+            move->y = next;
+            if (step > 0) {
+                if (next > dstY)
+                    goto snapY;
+            } else if (step != 0 && next < dstY) {
+            snapY:
+                done++;
+                move->y = dstY;
+            }
+        }
+        if (done == 2) {
+            move->x = dstX;
+            move->y = dstY;
+            move->state = 0;
+        }
+        break;
+    }
+    }
+
+    btlAnalyzeUpdateUnit();
+    if (menuWinCheckDecide(win, 0, 1)) {
+        btlAnalyzeEnd(0);
+        menuWinOpen(win->index, btlCmdMenuAnalyzeInfoInit, btlCmdMenuAnalyzeInfoWaitOpen, btlCmdMenuAnalyzeInfoDraw);
+    } else if (menuCheckCancel(NULL, 0, 1)) {
+        win->active = 0;
+        menuPartyPanelsStartMoveIn();
+        menuWinOpen(win->index - 1, btlCmdMenuTopInit, btlCmdMenuTopWaitOpen, btlCmdMenuTopDraw);
+        btlOrderMenuRebuild();
+        btlCmdMenuAnalyzeFreeBuf();
+        menuStartSideBarMoveIn();
+    }
+}
+#else
 INCLUDE_ASM(btlCmdMenuAnalyzeUpdate);
+#endif
+
 INCLUDE_ASM(btlFusionListWinUpdate);
 INCLUDE_ASM(btlCmdMenuSkillTargetUpdate);
 INCLUDE_ASM(btlCmdMenuAttackTargetUpdate);
