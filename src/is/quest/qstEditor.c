@@ -17,7 +17,6 @@
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
-#include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
@@ -42,7 +41,6 @@
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1004,7 +1002,77 @@ INCLUDE_ASM(qstStartEditInit);
 INCLUDE_ASM(qstStartEditUpdate);
 INCLUDE_ASM(qstStartEditRunWidgets);
 INCLUDE_ASM(qstStartEditSelectUpdate);
-INCLUDE_ASM(qstStartEditFloorUpdate);
+
+void qstStartEditFloorUpdate(void)
+{
+    if (sysPadCheckTrigger(0x2000)) {
+        sndPlaySe(0, 0);
+        menuRunFlashSync(&qstCursorFlash);
+        menuStripStart(0);
+        drawFadeOutBlack(16);
+        drawFadeWait();
+        qstStartEditNextSub = 3;
+        return;
+    }
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        qstStartEditNextSub = 0;
+        return;
+    }
+    if (sysPadCheckRepeat(0x10)) {
+        if (--qstFloorCursor >= 0) {
+        playMove:
+            sndPlaySe(0, 2);
+            goto repeat;
+        }
+        if (menuGetCursorRepeat()) {
+            qstFloorCursor = 0;
+        } else {
+            goto wrapUp;
+        }
+        goto repeat;
+    }
+    if (sysPadCheckRepeat(0x40)) {
+        if (qstStartEditFloorCount > ++qstFloorCursor) {
+            goto playMove;
+        }
+        if (__builtin_expect(!menuGetCursorRepeat(), 0)) {
+            goto wrapDown;
+        }
+        qstFloorCursor = qstStartEditFloorCount - 1;
+        goto repeat;
+    }
+    goto checkRight;
+wrapUp:
+    sndPlaySe(0, 2);
+    qstFloorCursor = qstStartEditFloorCount - 1;
+    goto repeat;
+checkRight:
+    if (__builtin_expect(sysPadCheckRepeat(0x80), 1)) {
+        if (qstFloorCursor != 0) {
+            sndPlaySe(0, 2);
+            qstFloorCursor = 0;
+        }
+        goto repeat;
+    }
+    goto checkLeft;
+wrapDown:
+    sndPlaySe(0, 2);
+    qstFloorCursor = 0;
+    goto repeat;
+checkLeft:
+    if (sysPadCheckRepeat(0x20)) {
+        if (qstStartEditFloorCount - 1 != qstFloorCursor) {
+            sndPlaySe(0, 2);
+            qstFloorCursor = qstStartEditFloorCount - 1;
+        }
+        goto repeat;
+    }
+    menuUpdateCursorRepeat();
+    return;
+repeat:
+    menuSetCursorRepeat(1);
+}
 
 void qstStartEditSubInitNopId2(void)
 {

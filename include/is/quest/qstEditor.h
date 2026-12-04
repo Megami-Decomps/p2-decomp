@@ -88,7 +88,7 @@ s32 qstStartEditInit(void);
 s32 qstStartEditUpdate(void);
 s32 qstStartEditRunWidgets(void);
 s32 qstStartEditSelectUpdate(void);
-s32 qstStartEditFloorUpdate(void);
+void qstStartEditFloorUpdate(void);
 void qstStartEditSubInitNopId2(void);
 void qstStartEditSubUpdateNopId2(void);
 void qstStartEditPosInit(void);
