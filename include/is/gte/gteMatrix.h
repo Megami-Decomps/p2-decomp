@@ -11,7 +11,7 @@ s16 *cmpGetItemListBuf(void);
 s32 sysGetCardCount(s16);
 void cmpConsumableToggleMode(void);
 s32 cmpGetConsumableMode_0(void);
-void cmpCardSelectKind(char a1);
+void cmpCardSelectKind(u8 a1);
 void cmpCardBuildList(void);
 void cmpConsumableToggleModeNop(void);
 void stsSetupDemonPreNop(void);

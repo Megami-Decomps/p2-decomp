@@ -59,7 +59,16 @@ extern u8 sysGameResetUnitsValueBEnd[454];
 extern u8 D_08C61A37[69];
 extern u8 itemFindArcanaByIndexBuf[2];
 extern u8 D_08C61A7F[69];
-extern u8 cmpCardTable[644];
+typedef struct cmpCardRec_tag {
+    u8 kind;
+    u8 variant;
+    u16 id;
+    u32 flags[5];
+    u32 value;
+} cmpCardRec_t;
+
+/* The later card records continue at the cmpCardBuildListEndB label. */
+extern cmpCardRec_t cmpCardTable[124];
 extern u8 cmpCardBuildListEndB[2824];
 extern u8 cmpConsumableDefs[1256];
 extern s32 btlAreaPackLoadEntryValueB;

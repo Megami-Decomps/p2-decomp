@@ -4,16 +4,18 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
+#include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
-#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
-#include "quest/qstTopMenu.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 
 static inline u32 gteBlendAlpha(u32 color, u32 alphaShift)
@@ -47,7 +49,80 @@ s16 *cmpGetItemListBuf(void)
 INCLUDE_ASM(sysGetCardCount);
 INCLUDE_ASM(cmpConsumableToggleMode);
 INCLUDE_ASM(cmpGetConsumableMode_0);
+
+#ifdef NON_MATCHING
+/* Loop induction, setup scheduling and register allocation (101 words differ; 132 vs 131 words) */
+void cmpCardSelectKind(u8 kind)
+{
+    u32 limits[4];
+    u8 selected;
+    u32 count;
+    cmpCardRec_t *card;
+    s16 *owned;
+    s16 *list;
+    u32 i;
+
+    cmpCardBuf[0] = kind;
+    memset(cmpItemListBuf, -1, sizeof(cmpItemListBuf));
+    selected = cmpCardBuf[0];
+    memcpy(limits, cmpCardSelectKindValueB, sizeof(limits));
+    count = limits[selected];
+    if (count >= 2) {
+        card = cmpCardTable;
+        owned = &sysGameWork.cardCount[1];
+        list = cmpItemListBuf + 1;
+        i = 1;
+        for (; i < count; ++i, ++card, ++owned) {
+            cmpItemListBuf[0] = 0;
+            switch (selected) {
+            case 0:
+                if (card->kind != 0x60 || !sysGameWork.cardSeen[i - 1])
+                    break;
+                if (i == 0x16) {
+                    if (sysGameWork.flags[0x31] & 1)
+                        *list++ = 0x2016;
+                } else {
+                    *list++ = i | 0x2000;
+                }
+                break;
+            case 1: {
+                s16 quantity = *owned;
+                if (quantity != 0 && card->kind == 0x61) {
+                    *list++ = i | 0x2000;
+                    if (quantity >= 100)
+                        *owned = 99;
+                }
+                break;
+            }
+            case 2: {
+                s16 quantity = *owned;
+                if (quantity != 0 && card->kind == 0x62) {
+                    *list++ = i | 0x2000;
+                    if (quantity >= 100)
+                        *owned = 99;
+                }
+                break;
+            }
+            case 3: {
+                s16 specialQuantity = *owned;
+                if (specialQuantity != 0) {
+                    u8 flavor = card->kind;
+                    if (flavor == 0x63) {
+                        *list++ = i | 0x2000;
+                        if (specialQuantity >= 100)
+                            *owned = flavor;
+                    }
+                }
+                break;
+            }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmpCardSelectKind);
+#endif
+
 INCLUDE_ASM(cmpCardBuildList);
 
 void cmpConsumableToggleModeNop(void)
