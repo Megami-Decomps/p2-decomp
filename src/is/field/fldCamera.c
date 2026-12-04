@@ -5,6 +5,8 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "effect/efcOhm.h"
+#include "effect/efcSummonGuards.h"
+#include "facility/fclPersona.h"
 #include "field/fldCamera.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
@@ -123,7 +125,65 @@ void fldCameraFocus(s32 a1, s32 a2, s32 a3, s16 a4, s32 a5, u8 *a6)
 INCLUDE_ASM(fldCameraStartZoom);
 INCLUDE_ASM(fldCameraUpdateZoom);
 INCLUDE_ASM(fldSetCameraView);
+
+#ifdef NON_MATCHING
+/* 37 aligned diffs: saved arguments and scheduling of fixed-point divisions and stores */
+void fldCameraStartMove(s32 dx, s32 dy, s32 dz, s32 frames, fldCameraSetCenterWork_t *status)
+{
+    fldCameraMove_t *move = &fldCameraSetCenterValueB;
+    fldCameraSetCenterWork_t *previous = move->work;
+    s32 distance;
+    s32 stepX, stepY, stepZ, stepDistance;
+    s32 x, y, z;
+    s16 speed;
+    fldCameraSetCenterWork_t *active;
+
+    if (previous != NULL) {
+        previous->value = 3;
+    }
+    move->work = status;
+    if ((dx | dy | dz) == 0) {
+        status->value = 3;
+        return;
+    }
+    if (frames < 0) {
+        return;
+    }
+    if (frames == 0) {
+        dbgCameraMode.dbgPadMoveVec[0] = dx;
+        dbgCameraMode.dbgPadMoveVec[1] = dy;
+        dbgCameraMode.dbgPadMoveVec[2] = dz;
+        return;
+    }
+
+    distance = (u32)SquareRoot0(dx * dx + dy * dy + dz * dz) << 12;
+    stepZ = (s32)((u32)dz << 12) / frames;
+    move->dist = distance;
+    speed = move->speed;
+    x = dbgCameraMode.dbgHitEditMenuWork[0];
+    y = dbgCameraMode.dbgHitEditMenuWork[1];
+    z = dbgCameraMode.dbgHitEditMenuWork[2];
+    active = move->work;
+    move->pos[0] = (u32)x << 12;
+    move->pos[1] = (u32)y << 12;
+    move->pos[2] = (u32)z << 12;
+    move->to[0] = dx + x;
+    move->to[1] = dy + y;
+    move->to[2] = dz + z;
+    stepDistance = distance / frames;
+    stepX = (s32)((u32)dx << 12) / frames;
+    stepY = (s32)((u32)dy << 12) / frames;
+    move->step[2] = stepZ * speed;
+    move->distStep = stepDistance * speed;
+    move->step[0] = stepX * speed;
+    move->step[1] = stepY * speed;
+    active->value = 2;
+    dbgCameraMode.procA = fldCameraStepMove;
+}
+#else
 INCLUDE_ASM(fldCameraStartMove);
+#endif
+
 INCLUDE_ASM(fldCameraStartRotate);
 INCLUDE_ASM(fldCameraStepRotate);
 
