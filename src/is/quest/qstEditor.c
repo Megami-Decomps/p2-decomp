@@ -806,8 +806,6 @@ void qstPhaseCreateStartUpdate(void)
 
 INCLUDE_ASM(qstPhaseCreateMapUpdate);
 
-#ifdef NON_MATCHING
-/* 10 register-only words differ: cursor and count base address registers are exchanged on down and right repeats */
 void qstPhaseCreateFloorUpdate(void)
 {
     if (sysPadCheckTrigger(0x2000)) {
@@ -842,14 +840,15 @@ void qstPhaseCreateFloorUpdate(void)
             goto playMove;
         }
         if (__builtin_expect(!menuGetCursorRepeat(), 0)) {
-            goto firstFloor;
+            qstFloorCursor = 0;
+            sndPlaySe(0, 2);
+            goto repeat;
         }
         qstFloorCursor = qstPhaseCreateFloorCount - 1;
         goto repeat;
     }
     if (__builtin_expect(sysPadCheckRepeat(0x80), 1)) {
         if (qstFloorCursor != 0 && !menuGetCursorRepeat()) {
-firstFloor:
             qstFloorCursor = 0;
             sndPlaySe(0, 2);
         }
@@ -873,9 +872,6 @@ checkLeft:
 repeat:
     menuSetCursorRepeat(1);
 }
-#else
-INCLUDE_ASM(qstPhaseCreateFloorUpdate);
-#endif
 
 void qstPhaseCreateSubInitNopId3(void)
 {
