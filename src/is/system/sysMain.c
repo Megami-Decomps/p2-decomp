@@ -403,8 +403,6 @@ void sysFinishFrame(void)
 
 INCLUDE_DATA(lit_SPackDatapackBin_08c136b4);
 
-#ifdef NON_MATCHING
-/* 63 of 127 words differ: proto per proof row */
 void sysInit(void)
 {
   sysRunning = 1;
@@ -427,10 +425,10 @@ void sysInit(void)
   sysFlushFrameEnd = 64;
   sysLoadMigPicturesFlagB[0] = 1;
   sysFlushPending = 0;
-  sysLoadMigPicturesCountB = 0;
   sysFlushFramePos = 0;
-  drawLoadPicture(3, "MIG.00.1PSP", 0);
-  drawLoadPicture(4, "MIG.00.1PSP", 0);
+  sysLoadMigPicturesCountB = 0;
+  drawLoadPicture(3, lit_SMIG001PSP_08b977c8, 0);
+  drawLoadPicture(4, lit_SMIG001PSP_08b971c8, 0);
   sysGuBeginFrame();
   drawCmdClearLayers();
   drawCmdDrawAll();
@@ -441,15 +439,17 @@ void sysInit(void)
   sndInitWork();
   sndInitStreams();
   sysInitPlayClock();
-  while ( sysCheckPspFile("pack/datapack.bin", &sysDataPack, 2, 75440) != 1 )
+  for (;;) {
+    s32 status = sysCheckPspFile(lit_SPackDatapackBin_08c136b4, &sysDataPack, 2, 75440);
+    if (status == 1) {
+      break;
+    }
     sceKernelDelayThreadCB(200000);
+  }
   drawLoadPictureFile(sysDataPack, 0, 0);
   drawLoadPictureFile(sysDataPack, 2, 1);
   fileFreeBuf(sysDataPack);
 }
-#else
-INCLUDE_ASM(sysInit);
-#endif
 
 INCLUDE_DATA(dbgCharViewMode);
 INCLUDE_DATA(mainValueB);
