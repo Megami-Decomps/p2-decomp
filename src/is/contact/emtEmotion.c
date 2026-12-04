@@ -180,7 +180,7 @@ static inline __attribute__((always_inline)) s32 emtCheckTask1(emtTask_t *task)
     EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask2)
 }
 
-static inline void emtPlaceESpot(s32 x, s32 z, emtSpot_t *spot)
+static inline void emtPlaceESpot(s16 z, s16 x, emtSpot_t *spot)
 {
     emtStage_t *stage = &emtStage;
     s16 centerZ = stage->centerZ;
@@ -416,7 +416,7 @@ INCLUDE_ASM(emtSetFSpot);
 #endif
 
 #ifdef NON_MATCHING
-/* 41 words differ: entry and dispatch register allocation, matrix and parameter store schedule */
+/* 36 aligned diffs: matrix store schedule and coordinate re-extension */
 void emtSetESpot(s16 kind, s16 x, s16 z, s16 p6, s16 p8, s16 frames)
 {
     emtSpot_t *spot = &emtSpot;
@@ -439,7 +439,7 @@ void emtSetESpot(s16 kind, s16 x, s16 z, s16 p6, s16 p8, s16 frames)
     spot->matrix.t[1] = 0;
     spot->matrix.t[2] = 0;
     SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, &matrix->matrix);
-    emtPlaceESpot(x, z, spot);
+    emtPlaceESpot(z, x, spot);
 }
 #else
 INCLUDE_ASM(emtSetESpot);
