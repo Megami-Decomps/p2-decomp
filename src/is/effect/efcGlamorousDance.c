@@ -36,6 +36,11 @@ static inline void efcGlamorousDancePrepare(void)
     } while (++i != 16);
     work->value = i;
 }
+static inline s32 efcGlamorousDanceFrameIsDue(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+
 static inline s32 efcGlamorousDanceCheck(s32 *buf, s16 frame)
 {
     efcGlamorousDanceWork_t *work;
@@ -46,8 +51,9 @@ static inline s32 efcGlamorousDanceCheck(s32 *buf, s16 frame)
     work = efcGlamorousDanceWork;
     entry = work->rec;
     while (i < work->value) {
-        s16 targetFrame = (entry++)->frame;
-        if (targetFrame == frame) {
+        s32 due = efcGlamorousDanceFrameIsDue(entry, &frame);
+        ++entry;
+        if (due) {
             efcSys_t *sys = efcGlamorousDanceSys;
             efcRec44_t *target = sys->rec[2] + i;
             if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
@@ -65,8 +71,6 @@ static inline s32 efcGlamorousDanceCheck(s32 *buf, s16 frame)
     return *efcGlamorousDanceBuf;
 }
 
-#ifdef NON_MATCHING
-/* Frame comparison branch operands reversed (1 word differs). */
 s32 efcSkillGlamorousDance(efcSys_t *sys)
 {
     efcGlamorousDanceSysCopy = sys;
@@ -79,9 +83,6 @@ s32 efcSkillGlamorousDance(efcSys_t *sys)
     }
     return efcGlamorousDanceCheck(efcGlamorousDanceSlot->pool, efcGlamorousDanceSlot->frame);
 }
-#else
-INCLUDE_ASM(efcSkillGlamorousDance);
-#endif
 
 INCLUDE_ASM(efcGlamorousDanceInitHit);
 INCLUDE_ASM(efcGlamorousDanceHitMain);
