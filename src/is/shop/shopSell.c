@@ -2,15 +2,17 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "camp/cmpStatus.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtScript.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
@@ -23,7 +25,51 @@
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
+static inline s32 shopSellCollectRange(const shopSellInputRange_t *table, s32 index, s16 *out, s32 count)
+{
+    u32 i = 0;
+    do {
+        u16 offset = i++;
+        if (sysGetItemCount((s16)(offset + table[index].first)) > 0) {
+            ++out;
+            ++count;
+            *out = offset + table[index].first;
+        }
+    } while (i < table[index].count);
+    return count;
+}
+
+#ifdef NON_MATCHING
+/* Block layout and register allocation (124 words differ; 132/134 words) */
+shopSellList_t *shopSellBuildList(s32 index)
+{
+    s32 count = 0;
+    shopSellInputRange_t *range;
+    shopSellList_t *list;
+
+    memset(fldLocation.itemSelectWork, -1, sizeof(s16) * 2);
+    range = shopSellInputPosTable + index;
+    if (range->count != 0) {
+        count = shopSellCollectRange(range, 0, fldLocation.itemSelectWork, count);
+    }
+    if (index == 1) {
+        if (shopSellInputPosTable[2].count != 0) {
+            count = shopSellCollectRange(shopSellInputPosTable, 2, &fldLocation.itemSelectWork[count], count);
+        }
+        if (shopSellInputPosTable[3].count != 0) {
+            count = shopSellCollectRange(shopSellInputPosTable, 3, &fldLocation.itemSelectWork[count], count);
+        }
+    }
+    list = &shopSellList;
+    list->count = count;
+    list->top = 1;
+    list->cursor = 0;
+    return list;
+}
+#else
 INCLUDE_ASM(shopSellBuildList);
+#endif
+
 INCLUDE_ASM(shopSellRunState);
 
 void shopSellStartInit(void)

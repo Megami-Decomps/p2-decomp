@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-u32 *shopSellBuildList(s32 index);
+shopSellList_t *shopSellBuildList(s32 index);
 s32 shopSellRunState(void);
 void shopSellStartInit(void);
 void shopSellStartUpdate(void);
@@ -72,8 +72,12 @@ typedef struct shopSellTotalWork_tag {
 extern shopSellEquipSlots_t shopDrawSellInitB;
 extern shopSellStatNames_t shopSellTotalTable;
 
-/* no IDA type: inferred from the load and store widths in the asm */
-extern u8 shopSellInputPosTable[24];
+typedef struct shopSellInputRange_tag {
+    u16 first;
+    u16 count;
+} shopSellInputRange_t;
+
+extern shopSellInputRange_t shopSellInputPosTable[6];
 extern s32 shopSellListId;
 extern s32 shopSellFlags;
 extern s32 shopSellOpenFlags;
