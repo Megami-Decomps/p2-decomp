@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| one `li` feeding three scattered initialization stores | Chain the identical assignments before the independent offset and stream-number stores. Separate assignments rematerialized the sentinel twice; the chain retained one immediate across the stack-argument load and allowed the first store to precede the offset. | sndStreamOpen |
 | `lwl`/`lwr` on both sides of a large `memcpy` alignment test | Pass the named byte-array view of an encoded text record to `memcpy`. Passing the same address as a pointer to its word-aligned record omitted the unaligned accesses on that side, even with a cast to `u8 *`. | qstTopMenuSubEditId2 |
 | conditional zero forwarded in an argument register | Place the call using the zero-valued local inside the positive `if (value == 0)` arm, with the rejection call and return in `else`. An early rejection guard followed by the success call emitted an explicit zero move where the positive arm reused the loaded argument. | qstMsgTypeSelectUpdate |
 | byte-offset bound in a move initialization loop | Step a byte view of the typed move array by `sizeof(menuMove_t)` and advance the offset in the `do ... while` test. This keeps the move-array size as the bound and schedules the stride in the call delay slot; the indexed `for` loop instead tested the animation delay cursor. | ttlQuestNetInit |

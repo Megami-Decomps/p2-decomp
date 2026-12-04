@@ -1,11 +1,16 @@
 #include "common.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
@@ -4696,7 +4701,100 @@ INCLUDE_ASM(sndStreamRequestWait);
 
 INCLUDE_DATA(lit_SStatusflag_08c14164);
 
-INCLUDE_ASM(sndStreamOpen);
+s32 sndStreamOpen(const char *path, SceOff offset, void *data, SceSize dataSize, u8 *secondBuffer, SceSize secondBufferSize, s32 streamNo, sndAtrac_t *work)
+{
+    s32 loopStart;
+    s32 loopEnd;
+    u32 position;
+    u32 dataBytes;
+    s32 result;
+    s32 bytesRead;
+    s32 flag;
+
+    work->fd = work->atracId = work->eventFlag = -1;
+    work->offset = offset;
+    work->streamNo = streamNo;
+    fileWaitUmdReady();
+    result = fileOpen(path, 1, 0);
+    work->fd = result;
+    if (result < 0) {
+        goto fail;
+    }
+    if (work->offset != 0) {
+        result = (s32)sceIoLseek(result, work->offset, 0);
+        if (result < 0) {
+            goto fail;
+        }
+    }
+    bytesRead = sceIoRead(work->fd, data, dataSize);
+    if (bytesRead < 0) {
+        goto readFailed;
+    }
+    result = sceAtracSetDataAndGetID(data, bytesRead);
+    work->atracId = result;
+    if (result < 0) {
+        goto closeFile;
+    }
+    result = sceAtracGetSecondBufferInfo(result, &position, &dataBytes);
+    if (result != (s32)0x80630022) {
+        if (result < 0) {
+            goto fail;
+        }
+        result = (s32)sceIoLseek(work->fd, position + work->offset, 0);
+        if (result < 0) {
+            goto fail;
+        }
+        bytesRead = sceIoRead(work->fd, secondBuffer, secondBufferSize);
+        result = sceAtracSetSecondBuffer(work->atracId, secondBuffer, bytesRead);
+        if (result < 0) {
+            goto fail;
+        }
+    }
+    result = sceKernelCreateEventFlag(lit_SStatusflag_08c14164, 0, 0, NULL);
+    work->eventFlag = result;
+    if (result < 0) {
+        goto fail;
+    }
+    result = sceAtracGetSoundSample(work->atracId, &work->totalSamples, &loopStart, &loopEnd);
+    if (result < 0) {
+        goto fail;
+    }
+    sceAtracSetLoopNum(work->atracId, -1);
+    result = 0;
+    goto done;
+
+fail:
+    if (work->atracId >= 0) {
+        sceAtracReleaseAtracID(work->atracId);
+    }
+closeFile:
+    if (work->fd > 0) {
+        sceIoClose(work->fd);
+    }
+    flag = work->eventFlag;
+    if (flag < 0) {
+        goto done;
+    }
+deleteFlag:
+    sceKernelDeleteEventFlag(flag);
+done:
+    return result;
+
+readFailed:
+    if (work->atracId >= 0) {
+        sceAtracReleaseAtracID(work->atracId);
+    }
+    if (work->fd > 0) {
+        sceIoClose(work->fd);
+    }
+    flag = work->eventFlag;
+    result = bytesRead;
+    if (flag >= 0) {
+        goto deleteFlag;
+    }
+    goto done;
+}
+
 INCLUDE_DATA(sndStreamTable);
 INCLUDE_DATA(sndStreamFuncTable);
 INCLUDE_DATA(saveGzipData);
