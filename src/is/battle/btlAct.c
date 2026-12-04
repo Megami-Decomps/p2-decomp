@@ -33,6 +33,24 @@
 #include "sound/sndControl.h"
 #include "title/ttlScreen.h"
 
+static inline s32 btlSumActiveEn(s8 *members, s32 count, s32 member)
+{
+    s32 totalEn = 0;
+
+    if (count > 0) {
+        u32 i = 0;
+        do {
+            frmUnit_t *units = frmUnitWork->unit;
+            totalEn += btlGetUnitEn(units[(u8)member].index);
+            ++members;
+            if (++i == (u32)count)
+                break;
+            member = *members & 0xFF;
+        } while (1);
+    }
+    return totalEn;
+}
+
 static inline s32 btlActSkillUsesNearApproach(s16 spell)
 {
     return spell == 0xD2 || spell == 0xDA || spell == 0xDB || spell == 0xE3;
@@ -3359,7 +3377,53 @@ INCLUDE_ASM(btlAilmentTurn_LonginusCopy);
 INCLUDE_ASM(btlCalcPhysSkillAttack);
 INCLUDE_ASM(btlCalcNormalAttack);
 INCLUDE_ASM(btlCalcSkillAttack);
+
+#ifdef NON_MATCHING
+/* Resistance argument widths, summation-loop layout and register allocation differ (141 positional words differ; 143 vs 142 words). */
+s32 btlActCalcSkillDamage(s32 scale, u8 *skill, s8 attacker, s8 target)
+{
+    s32 totalEn = 0;
+    s32 count = 0;
+    s32 resist = btlGetResistLevel(2, attacker, target, skill[0]);
+    s8 *members = btlStartActionPtrC;
+    s32 member = *members & 0xFF;
+    s8 *scan = members;
+    s16 type;
+    u8 rate;
+    s32 damage;
+    s32 result;
+    u8 *ailment;
+
+    if ((s8)member != -1) {
+        do {
+            count++;
+        } while (*++scan != -1);
+        totalEn = btlSumActiveEn(members, count, member);
+    }
+
+    if (resist == 6) {
+        type = 31;
+    } else {
+        type = ((u8)(resist - 11) < 2) ? 30 : 3;
+    }
+    rate = btlGetResistDamageRate(resist);
+    damage = (totalEn / count) * scale;
+    damage = damage > 1 ? damage : 1;
+    result = btlAddActResult(2, skill, attacker, target, type, btlRollDamage(damage, rate));
+    if (result != 1)
+        return 1;
+    if (frmCheckUnitSpecial(target) == result && ((btlValueWork[btlActSkillId].castFlags >> 4) & 2))
+        return 1;
+    ailment = &skill[3];
+    if (*ailment == 0)
+        return 1;
+    if (btlCalcAilmentHit(btlGetActDamageKind((btlGetActDamageKindWork_t *)ailment), ailment, attacker, target) == 1)
+        btlCalcSkillAttack(btlGetActDamageKind((btlGetActDamageKindWork_t *)ailment), ailment, attacker, target);
+    return 1;
+}
+#else
 INCLUDE_ASM(btlActCalcSkillDamage);
+#endif
 
 s32 btlActStart_LastQuake(u8 *a1, s8 a2, s8 a3)
 {
