@@ -8,16 +8,16 @@
 #include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
-#include "debug/dbgModelMenu.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
-#include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldMain.h"
 #include "field/fldQuest.h"
-#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "lib/sceDisplay/sceDisplay.h"
 #include "lib/sceGu/sceGuSetCallback2.h"
@@ -26,11 +26,9 @@
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1018,12 +1016,12 @@ INCLUDE_ASM(movDisplayFrame);
 #endif
 
 #ifdef NON_MATCHING
-/* 144 of 164 words differ: nonmatch ~144 of 164: Hex-Rays gotos written as structured C (do-while, break out for count==0). Retail lays the term-flag exit tail (SetEventFlag 0x10, ExitThread) right after the entry test (beqz into loop) and duplicates it; ours puts it after the loop. while(!term), if/else both tried */
+/* 39 aligned diffs: initial stop block is outlined instead of preceding the loop */
 s32 movThreadDisplay(SceSize args, void *argp)
 {
     movThreadArgs_t **threadArg = argp;
-    movThreadArgs_t *thread;
-    movDisplayFrameWork_t *display;
+    movThreadArgs_t *thread = *threadArg;
+    movDisplayFrameWork_t *display = thread->display;
     movQueueB_t *sound;
     movEventFlags_t *eventFlag;
     SceKernelEventFlagInfo info;
@@ -1031,63 +1029,64 @@ s32 movThreadDisplay(SceSize args, void *argp)
     s32 mode;
     s32 diff;
 
-    thread = *threadArg;
-    display = thread->display;
     sceKernelWaitEventFlag(display->eventFlag->control, 1, 0, NULL, NULL);
-    if (movTermFlag) {
-        eventFlag = display->eventFlag;
-    } else {
-        eventFlag = display->eventFlag;
-        do {
-            info.size = 52;
-            sceKernelReferEventFlagStatus(eventFlag->control, &info);
-            if (info.currentPattern & 8) {
-                count = display->threadDisplayCount;
-                display->syncMode = 255;
-                if (!count) {
-                    sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
-                    eventFlag = display->eventFlag;
-                    break;
-                }
+    if (!movTermFlag)
+        goto run;
+stop:
+    sceKernelSetEventFlag(display->eventFlag->control, 0x10);
+    sceKernelExitThread(0);
+    return 0;
+
+run:
+    eventFlag = display->eventFlag;
+    do {
+        info.size = sizeof(info);
+        sceKernelReferEventFlagStatus(eventFlag->control, &info);
+        if (info.currentPattern & 8) {
+            count = display->threadDisplayCount;
+            display->syncMode = 255;
+            if (!count) {
+                sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
+                goto stop;
             }
-            info.size = 52;
-            sceKernelReferEventFlagStatus(display->event, &info);
-            if (info.currentPattern == 1) {
-                sceKernelDelayThread(1000000);
-                sceKernelClearEventFlag(display->event, 0);
-            }
-            mode = 1;
-            sound = thread->sound;
-            if (sound && sound->count && thread->display->threadDisplayCount) {
-                diff = sound->bufferPts[sound->index]
-                     - thread->display->framePts[thread->display->threadDisplayPtrIndex];
-                if (diff < -2 * movFramePtsStep) {
-                    mode = 4;
-                    if (2 * movFramePtsStep < diff) {
-                        mode = 2;
-                    }
-                } else {
+        }
+        info.size = sizeof(info);
+        sceKernelReferEventFlagStatus(display->event, &info);
+        if (info.currentPattern == 1) {
+            sceKernelDelayThread(1000000);
+            sceKernelClearEventFlag(display->event, 0);
+        }
+        mode = 1;
+        sound = thread->sound;
+        if (sound && sound->count && thread->display->threadDisplayCount) {
+            diff = sound->bufferPts[sound->index]
+                 - thread->display->framePts[thread->display->threadDisplayPtrIndex];
+            if (diff < -2 * movFramePtsStep) {
+                mode = 4;
+                if (2 * movFramePtsStep < diff) {
                     mode = 2;
-                    if (2 * movFramePtsStep >= diff) {
-                        mode = 1;
-                    }
+                }
+            } else {
+                mode = 2;
+                if (2 * movFramePtsStep >= diff) {
+                    mode = 1;
                 }
             }
-            display->syncMode = mode;
-            if (display->threadDisplayCount <= 0) {
-                movFrameCount++;
-            } else if (mode != 4) {
-                movDisplayFrame(display);
-                sceKernelWaitSema(display->semaid, 1, NULL);
-                display->threadDisplayCount--;
-                sceKernelSignalSema(display->semaid, 1);
-                movFrame++;
-            }
-            sceKernelSetEventFlag(display->eventFlag->control, 2);
-            sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
-            eventFlag = display->eventFlag;
-        } while (!movTermFlag);
-    }
+        }
+        display->syncMode = mode;
+        if (display->threadDisplayCount <= 0) {
+            movFrameCount++;
+        } else if (mode != 4) {
+            movDisplayFrame(display);
+            sceKernelWaitSema(display->semaid, 1, NULL);
+            display->threadDisplayCount--;
+            sceKernelSignalSema(display->semaid, 1);
+            movFrame++;
+        }
+        sceKernelSetEventFlag(display->eventFlag->control, 2);
+        sceKernelWaitEventFlag(display->eventFlag->wait, 1, 0x21, NULL, NULL);
+        eventFlag = display->eventFlag;
+    } while (!movTermFlag);
     sceKernelSetEventFlag(eventFlag->control, 0x10);
     sceKernelExitThread(0);
     return 0;
