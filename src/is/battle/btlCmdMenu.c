@@ -40,6 +40,99 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline s32 comPselWinCloseMove(btlWork_t *work)
+{
+    struct btlSelMove_tag *move = &work->selMove;
+    s32 x, y, dstX, dstY;
+    s32 stepX, stepY;
+    s32 newX, newY;
+    s32 done;
+    s32 delay;
+
+    switch (move->state) {
+    case 1: {
+        s32 initY = move->y;
+        s32 initX = work->selX;
+        move->stepX = (move->dstX - initX) / 5;
+        move->stepY = (move->dstY - initY) / 5;
+        move->state = 2;
+        return 1;
+    }
+    case 2:
+        break;
+    default:
+        return 0;
+    }
+
+    delay = move->delay;
+    if (delay != 0) {
+        goto waitDelay;
+    }
+    x = work->selX;
+    dstX = move->dstX;
+    if ((dstX >> 16) == (x >> 16)) {
+        done = 1;
+        goto stepY;
+    }
+    stepX = move->stepX;
+    newX = x + stepX;
+    work->selX = newX;
+    if (stepX <= 0) {
+        goto nonpositiveX;
+    }
+    done = 0;
+    if (newX > dstX) {
+        goto clampX;
+    }
+stepY:
+    y = move->y;
+    dstY = move->dstY;
+    if ((dstY >> 16) == (y >> 16)) {
+        done++;
+        goto finish;
+    }
+    stepY = move->stepY;
+    newY = y + stepY;
+    move->y = newY;
+    if (stepY > 0) {
+        if (dstY < newY) {
+            goto clampY;
+        }
+    } else {
+        goto nonpositiveY;
+    }
+finish:
+    if (done == 2) {
+        move->x = dstX;
+        move->y = dstY;
+        move->state = 0;
+    }
+    return 1;
+
+waitDelay:
+    move->delay = delay - 1;
+    return 1;
+
+nonpositiveX:
+    done = 0;
+    if (stepX == 0 || newX >= dstX) {
+        goto stepY;
+    }
+clampX:
+    done = 1;
+    move->x = dstX;
+    goto stepY;
+
+nonpositiveY:
+    if (stepY == 0 || newY >= dstY) {
+        goto finish;
+    }
+clampY:
+    done++;
+    move->y = dstY;
+    goto finish;
+}
+
 static inline void btlCmdMenuAnalyzeInitMove(struct btlSelMove_tag *move, s32 x)
 {
     s32 y = move->y;
@@ -1694,7 +1787,33 @@ INCLUDE_ASM(btlCmdMenuFormationUpdate);
 INCLUDE_ASM(btlCmdMenuTopUpdate);
 INCLUDE_ASM(btlEffectSkipStop);
 INCLUDE_ASM(comPselWinCloseWait);
+
+#ifdef NON_MATCHING
+/* Movement register allocation, paired division scheduling, and the zero-step branch differ (56 words). */
+void comPselWinCloseWaitProc(menuWin_t *win)
+{
+    s32 busy = comPselWinCloseMove(btlWork);
+    btlWork_t *work;
+
+    busy |= menuUpdateBarMoves();
+    busy |= drawButtonPromptProc(menuGetWin(0), -90);
+    work = btlWork;
+    if (work->panelAlpha != 0) {
+        work->panelAlpha -= 64;
+        if (work->panelAlpha < 0) {
+            work->panelAlpha = 0;
+        }
+    } else {
+        work->partyPanelFadeFlag = 0;
+        if (!busy) {
+            menuWinSetUpdate(win->index, btlWinUpdateNop);
+        }
+    }
+}
+#else
 INCLUDE_ASM(comPselWinCloseWaitProc);
+#endif
+
 INCLUDE_ASM(comOpenPartyChoiceWinWait);
 INCLUDE_ASM(comOpenPartyChoiceWinProc);
 INCLUDE_ASM(comOpenPartyChoiceWin);
