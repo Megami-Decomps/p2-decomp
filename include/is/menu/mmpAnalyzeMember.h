@@ -29,7 +29,7 @@ void mmpAnalyzeFreePicture(void);
 u32 mmpAnalyzeDrawContractList(void);
 void mmpAnalyzeInitBattle(void);
 s32 mmpAnalyzeBattleMain(void);
-s32 mmpAnalyzeDrawBattleHelp(menuWin_t *win);
+void mmpAnalyzeDrawBattleHelp(menuWin_t *win);
 void mmpAnalyzeWaitMoves(void);
 void mmpAnalyzeInit(void);
 void mmpAnalyzeDraw(void);

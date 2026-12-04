@@ -15,13 +15,15 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -39,7 +41,6 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysBoot.h"
@@ -700,7 +701,40 @@ INCLUDE_ASM(mmpAnalyzeFreePicture);
 INCLUDE_ASM(mmpAnalyzeDrawContractList);
 INCLUDE_ASM(mmpAnalyzeInitBattle);
 INCLUDE_ASM(mmpAnalyzeBattleMain);
-INCLUDE_ASM(mmpAnalyzeDrawBattleHelp);
+
+void mmpAnalyzeDrawBattleHelp(menuWin_t *win)
+{
+    if (win->shown == 0) {
+        return;
+    }
+    if (mmpAnalyzeTargetSwitchOn != 0) {
+        if (++mmpAnalyzeArrowTimer >= 61) {
+            mmpAnalyzeArrowTimer = 0;
+        }
+        menuDrawSideArrow(24, 0, 356, 24, mmpAnalyzeArrowTimer, mmpAnalyzeArrowLeft);
+        menuDrawSideArrow(24, 1, 454, 24, mmpAnalyzeArrowTimer, mmpAnalyzeArrowRight);
+        mmpAnalyzeArrowLeft = 0;
+        mmpAnalyzeArrowRight = 0;
+    }
+    switch (mmpAnalyzeBlock.mmpAnalyzeMode) {
+    case 7:
+    case 9:
+        mmpAnalyzeDrawBattleHelpDraw(btlCmdMenuAnalyzeHelpLabel, 0, 0, mmpAnalyzeBattleHelpTable, 38);
+        drawButtonPrompt(33, 383, 6, 12);
+        break;
+    case 6:
+    case 8:
+        mmpAnalyzeDrawBattleHelpDraw(btlCmdMenuAnalyzeHelpLabel, 0, 0, mmpAnalyzeBattleHelpTable, 38);
+        if (stsGetFirstSkillId(0) != DAT_SKILL_NULL) {
+            drawButtonPrompt(33, 383, 6, 12);
+        }
+        break;
+    default:
+        return;
+    }
+    drawButtonPrompt(33, 431, 6, 1);
+}
+
 INCLUDE_ASM(mmpAnalyzeWaitMoves);
 INCLUDE_ASM(mmpAnalyzeInit);
 
