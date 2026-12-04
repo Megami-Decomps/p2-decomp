@@ -36,7 +36,12 @@ static inline void efcAbortiveSlashPrepare(void)
     } while (++i != 16);
     work->targetCount = i;
 }
-static inline s32 efcAbortiveSlashCheck(s32 *buf, s32 frame)
+static inline s32 efcAbortiveSlashFrameIsDue(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+
+static inline s32 efcAbortiveSlashCheck(s32 *buf, s16 frame)
 {
     efcAbortiveSlashWorkP_t *work;
     efcTargetRec_t *entry;
@@ -46,7 +51,9 @@ static inline s32 efcAbortiveSlashCheck(s32 *buf, s32 frame)
     work = efcAbortiveSlashWork;
     entry = work->rec;
     while (i < work->targetCount) {
-        if ((entry++)->frame == frame) {
+        s32 due = efcAbortiveSlashFrameIsDue(entry, &frame);
+        ++entry;
+        if (due) {
             efcSys_t *sys = efcAbortiveSlashSys;
             efcRec44_t *target = sys->rec[2] + i;
             if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
@@ -64,8 +71,6 @@ static inline s32 efcAbortiveSlashCheck(s32 *buf, s32 frame)
     return *efcAbortiveSlashBuf;
 }
 
-#ifdef NON_MATCHING
-/* Frame comparison branch operands reversed (1 word differs). */
 s32 efcSkillAbortiveSlash(efcSys_t *sys)
 {
     efcAbortiveSlashSysCopy = sys;
@@ -78,9 +83,6 @@ s32 efcSkillAbortiveSlash(efcSys_t *sys)
     }
     return efcAbortiveSlashCheck(efcAbortiveSlashSlot->pool, efcAbortiveSlashSlot->frame);
 }
-#else
-INCLUDE_ASM(efcSkillAbortiveSlash);
-#endif
 
 INCLUDE_ASM(efcAbortiveSlashInitModel);
 INCLUDE_ASM(efcAbortiveSlashInitSprite);
