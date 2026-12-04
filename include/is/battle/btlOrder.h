@@ -298,7 +298,7 @@ s32 btlGetFusionWorkGetB(s32);
 btlFusionWork_t *btlGetFusionWork(s32 a1);
 s32 btlFormationSwapDown(s32 a1, s32 *a2, s32 a3);
 s32 btlFormationSwapUp(s32 a1, s32 *a2, s32 a3);
-void btlFormationMoveUp(s32 a1, s32 *a2, s32 a3);
+s32 btlFormationMoveUp(s32 index, s32 *cursor, s32 repeat);
 void btlFormationMoveDown(s32 a1, s32 *a2, s32 a3);
 s32 btlFusionCheckAnyReady(void);
 s32 btlFusionSetGroup(s16 a1, s32 a2, char *a3);

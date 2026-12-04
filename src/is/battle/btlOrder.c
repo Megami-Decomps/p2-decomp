@@ -15,12 +15,15 @@
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
-#include "effect/efcKamikaze.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
@@ -2798,7 +2801,66 @@ INCLUDE_ASM(btlFormationSwapDown);
 #endif
 
 INCLUDE_ASM(btlFormationSwapUp);
+
+#ifdef NON_MATCHING
+/* Group-copy addressing/scheduling and loop register allocation (69 words differ, 28 register-only; size exact) */
+s32 btlFormationMoveUp(s32 index, s32 *cursor, s32 repeat)
+{
+    s32 previous = index - 1;
+    if (index == 0) {
+        return 0;
+    }
+    if (repeat == 0) {
+        btlFusionWork_t *fusion = &sysGameWork.fusion;
+        btlOrderGroup_t *current = &fusion->order[index];
+        btlOrderGroup_t *other = &fusion->order[previous];
+        btlOrderGroup_t saved;
+        btlOrderGroup_t *group;
+        s32 row, order;
+
+        memcpy(saved.unit, current->unit, sizeof(saved.unit));
+        saved.count = current->count;
+        current->count = other->count;
+        memcpy(current->unit, other->unit, sizeof(current->unit));
+        other->count = saved.count;
+        memcpy(other->unit, saved.unit, sizeof(saved.unit));
+
+        order = 0;
+        group = fusion->order;
+        for (row = 0; row < fusion->orderCount; row++, group++) {
+            if (group->count > 0) {
+                const u8 *unit = fusion->order[row].unit;
+                s32 start = order;
+                s32 member = 0;
+                do {
+                    frmUnitWork->unit[*unit].order = start + member;
+                    order++;
+                    unit++;
+                } while (++member < group->count);
+            }
+        }
+        btlUpdatePartyOrder();
+        btlRestoreActOrder();
+        btlOrderMenuBuildListArg1(0);
+        return 1;
+    }
+    if (menuGetCursorRepeat() == 0) {
+        s32 initial = *cursor;
+        while (*cursor != 0) {
+            if (btlFormationSwapUp(index, cursor, 0)) {
+                *cursor = index = *cursor - 1;
+            }
+        }
+        if (initial != 0) {
+            sndPlaySe(0, 2);
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(btlFormationMoveUp);
+#endif
+
 INCLUDE_ASM(btlFormationMoveDown);
 INCLUDE_ASM(btlFusionCheckAnyReady);
 INCLUDE_ASM(btlFusionSetGroup);
