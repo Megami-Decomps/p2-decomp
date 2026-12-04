@@ -107,7 +107,7 @@ extern s32 efcItemBacchusDrinkUpdateModelValueB[6];
 extern s32 efcItemSpiritRibTable[6];
 extern s32 efcRHitTable_427[3];
 extern u8 efcRModelColor_427[8];
-extern s32 efcRPools_427;
+extern void *efcRPools_427;
 extern u8 efcItemMiracleSodaTargetState[4];
 extern u16 efcItemMiracleSodaWork[4];
 extern u8 efcItemSomaTargetState[4];

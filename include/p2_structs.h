@@ -14460,10 +14460,13 @@ typedef struct efcR427Work_tag {  /* element of efcRWork427_t.pad_c */
 typedef struct efcRWork427_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcR427Work_t valueC[1];  /* 3 */
-} efcRWork427_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcR427Work_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcRWork427_t;  /* 0x4c */
 
 typedef struct efcR437Work_tag {  /* element of efcRWork437_t.pad_c */
     u8 pad_0[0x2];
