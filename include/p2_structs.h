@@ -5280,15 +5280,15 @@ typedef struct btlLoadPartyPersonaModelsWork_tag {
 } btlLoadPartyPersonaModelsWork_t;  /* 0xcc */
 #else
 typedef struct btlLoadPartyPersonaModelsWork_tag {
-    u8 modelSlotsFlags;
+    s8 modelSlotsFlags;
     u8 indexD;
     u8 modelTableIndex;
     u8 state;
     u8 pad_4[0x2];
     s16 flags;
     s16 allocModelSlotFlags;
-    s16 modelSlotsValue;
-    s16 modelSlotsValueB;
+    u16 modelSlotsValue;
+    u16 modelSlotsValueB;
     u8 pad_e[0x2];
     union {
         btlLoadPartyModelsWork_t *modelSlotData;  /* 24 */
@@ -5298,11 +5298,11 @@ typedef struct btlLoadPartyPersonaModelsWork_tag {
         } *modelSpriteData;
     };
     btlLoadPartyModelsWorkB_t *modelSlotTex;  /* 14 */
-    s32 allocModelSlotValue;
-    s32 allocModelSlotValueB;
+    btlLoadPartyModelsWork_t *allocModelSlotValue;
+    btlLoadPartyModelsWorkB_t *allocModelSlotValueB;
     u8 pad_20[0x24];
     s32 count;
-    s32 allocModelSlotBufC;
+    btlLoadPartyModelsWork_t *allocModelSlotBufC;
     u8 pad_4c[0x7c];
 } btlLoadPartyPersonaModelsWork_t;  /* 0xc8 */
 #endif
@@ -5321,7 +5321,7 @@ typedef struct frmModelSlotWork_tag {  /* EP ptr 8f1d288 */
 } frmModelSlotWork_t;  /* 0xec */
 #else
 typedef struct frmModelSlotWork_tag {  /* IS ptr 8e8af94 */
-    s32 heap;  /* 3 */
+    u8 *heap;  /* 3 */
     s32 heapSize;  /* 1 */
     s32 heapUsed;  /* 1 */
     s32 slotCount;  /* 17 */

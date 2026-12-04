@@ -26,6 +26,7 @@
 #include "effect/efcSummonGuards.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
+#include "field/fldChara.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
@@ -1094,7 +1095,109 @@ void frmInitModelSlotsNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 16 aligned differences: redundant halfword masks and scan register allocation */
+s32 frmAllocModelSlot(s32 dataSize, s32 texSize, s8 modelIndex)
+{
+    s32 dataCapacity, texCapacity;
+    s32 count;
+    s32 i;
+    s32 space, needed;
+    s32 candidate = modelIndex;
+    s8 index;
+    frmModelSlotWork_t *work = frmModelSlotWork;
+    btlLoadPartyPersonaModelsWork_t *slot = work->slots;
+
+    space = work->heapSize;
+    needed = work->heapUsed + (dataSize + texSize);
+    if (space >= needed) {
+        count = work->slotCount;
+        for (i = 0; i < count; i++, slot++) {
+            if (!slot->modelSlotsFlags)
+                break;
+        }
+        dataCapacity = slot->modelSlotsValue;
+        texCapacity = slot->modelSlotsValueB;
+    } else {
+        count = work->slotCount;
+        if (count > 0) {
+            u32 checked = 0;
+            do {
+                checked++;
+                if (!slot->modelSlotsFlags) {
+                    dataCapacity = slot->modelSlotsValue;
+                    if ((u16)dataCapacity >= dataSize) {
+                        texCapacity = slot->modelSlotsValueB;
+                        if ((u16)texCapacity >= texSize)
+                            goto found;
+                    }
+                }
+                slot++;
+            } while (count != (s32)checked);
+        }
+        dataCapacity = slot->modelSlotsValue;
+        texCapacity = slot->modelSlotsValueB;
+    }
+found:
+    slot->modelSlotsFlags = 1;
+    slot->allocModelSlotFlags = 0;
+    slot->state = 1;
+    index = slot->indexD;
+    if ((u16)dataCapacity == 0) {
+        frmModelSlotWork_t *alloc = frmModelSlotWork;
+        s32 used;
+        btlLoadPartyModelsWork_t *data;
+
+        slot->modelSlotsValue = dataSize;
+        used = alloc->heapUsed;
+        data = (btlLoadPartyModelsWork_t *)(alloc->heap + used);
+        alloc->heapUsed = dataSize + used;
+        slot->allocModelSlotValue = data;
+        slot->modelSlotData = data;
+    } else {
+        slot->modelSlotData = slot->allocModelSlotValue;
+    }
+    if ((u16)texCapacity == 0) {
+        frmModelSlotWork_t *alloc = frmModelSlotWork;
+        s32 used;
+        btlLoadPartyModelsWorkB_t *tex;
+
+        slot->modelSlotsValueB = texSize;
+        used = alloc->heapUsed;
+        tex = (btlLoadPartyModelsWorkB_t *)(alloc->heap + used);
+        slot->modelSlotTex = tex;
+        slot->allocModelSlotValueB = tex;
+        alloc->heapUsed = texSize + used;
+    } else {
+        slot->modelSlotTex = slot->allocModelSlotValueB;
+    }
+    if (candidate != -1) {
+        slot->modelTableIndex = candidate;
+    } else if ((s8)slot->modelTableIndex == candidate) {
+        btlLoadPartyPersonaModelsWork_t *base = frmModelSlotWork->slots;
+
+        count = frmModelSlotWork->slotCount;
+        candidate = 0;
+        do {
+            btlLoadPartyPersonaModelsWork_t *other = base;
+            for (i = 0; i < count; i++, other++) {
+                if ((other->modelSlotsFlags & 1) && (s8)other->indexD != index &&
+                    (u32)(s8)other->modelTableIndex == (u32)candidate)
+                    break;
+            }
+            if (count == i) {
+                slot->modelTableIndex = candidate;
+                break;
+            }
+        } while (++candidate != 14);
+    }
+    slot->count = 0;
+    slot->allocModelSlotBufC = slot->modelSlotData;
+    return index;
+}
+#else
 INCLUDE_ASM(frmAllocModelSlot);
+#endif
 
 s32 frmGetModelSlotData(char index)
 {
