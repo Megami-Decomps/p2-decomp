@@ -12594,8 +12594,8 @@ typedef struct bjPlayer_tag {
 typedef struct evtQuakeMove_tag {  /* one 0x3C block: evtQuakeInit stores a0 to evtQuakeWork and evtQuakeMove */
     s32 level;
     struct evtQuakeData_tag *data;
-    u8 targetTimer;  /* 6 */
-    u8 bounceTimer;  /* 12 */
+    s8 targetTimer;  /* 6 */
+    s8 bounceTimer;  /* 12 */
     u8 pad_a[0x2];
     s32 offsetX;  /* 6 */
     s32 count;  /* 6 */

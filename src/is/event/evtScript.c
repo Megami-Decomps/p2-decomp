@@ -9,7 +9,6 @@
 #include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
 #include "casino/bngBingo.h"
-#include "contact/comCmd.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
@@ -104,13 +103,12 @@ MATRIX *evtQuakeGetCamera(void)
 INCLUDE_ASM(evtQuakeSetTarget);
 INCLUDE_ASM(evtQuakeSetLevel);
 
-#ifdef NON_MATCHING
-/* 83 of 96 words differ: header gaps: evtQuakeData_t MATRIX at 0x4 (x/y/z are mat.t[]), timers s8; move loaded before the level test */
 void evtQuakeUpdate(void)
 {
     evtQuakeWork_t *work = evtQuakeWork;
     evtQuakeMove_t *move = evtQuakeMove;
     evtQuakeData_t *data;
+    MATRIX *camera;
     s32 level;
     s32 range;
     s32 r;
@@ -123,9 +121,10 @@ void evtQuakeUpdate(void)
     move->count += move->speed;
     move->offsetZ += move->velZ;
     data = work->data;
-    data->x = move->baseX + (move->offsetX >> 16);
-    data->y = move->baseY + (s16)(move->count >> 16);
-    data->z = move->baseZ + (s16)(move->offsetZ >> 16);
+    camera = &data->camera;
+    camera->t[0] = move->baseX + (move->offsetX >> 16);
+    camera->t[1] = move->baseY + (s16)(move->count >> 16);
+    camera->t[2] = move->baseZ + (s16)(move->offsetZ >> 16);
     data->value = 0;
     if (--move->targetTimer == 0) {
         evtQuakeSetTarget(work->level);
@@ -143,9 +142,6 @@ void evtQuakeUpdate(void)
         move->speed = (target - move->count) / 3;
     }
 }
-#else
-INCLUDE_ASM(evtQuakeUpdate);
-#endif
 
 INCLUDE_ASM(evtAtexStop);
 INCLUDE_ASM(evtAtexStart);
