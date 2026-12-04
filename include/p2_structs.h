@@ -375,8 +375,9 @@ typedef struct efcHieroglyphein_tag {
     s32 flag;
     s16 count;
     s16 targetCount;
-    s32 hitFunc;
-} efcHieroglyphein_t;  /* 0xc */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcHieroglyphein_t;  /* 0x4c */
 typedef struct efcDarkVerdict_tag {
     s32 flag;
     s16 count;

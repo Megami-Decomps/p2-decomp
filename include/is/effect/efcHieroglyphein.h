@@ -16,6 +16,6 @@ extern efcSys_t *efcHieroglypheinSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcHieroglypheinTable[6];
-extern s32 efcHieroglypheinPools;
+extern void *efcHieroglypheinPools;
 
 #endif
