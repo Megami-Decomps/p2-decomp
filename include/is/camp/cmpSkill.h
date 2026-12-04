@@ -31,7 +31,7 @@ void cmpSkillInitCursor(void);
 void cmpSkillDrawList(u32 a1, s32 a2, s32 a3, s32 a4);
 void cmpPlayFlashWipe(s32 a1);
 s32 cmpSkillSetupParty(void);
-s32 cmpSkillUpdateList(void);
+void cmpSkillUpdateList(void);
 void cmpSkillUpdateCast(void);
 void cmpSkillUpdateTarget(void);
 void cmpConsumableClearBuf(void);
@@ -43,7 +43,7 @@ extern cmpConsumablePair_t cmpConsumablePairTable[2];
 extern u8 evtMesBuf[32];
 extern s32 cmpSkillUserId[3];
 extern datSkill cmpSkillCastSkill;
-extern cmpSkillStatsWork_t *cmpSkillStatsLast;
+extern s32 cmpSkillStatsLast;
 extern u32 cmpSkillSetupPartyValueB;
 extern s32 cmpSkillPartyBuf[4];
 extern s32 cmpSkillCount;
@@ -71,7 +71,8 @@ extern s32 cmpSkillUpdateCastFlagE;
 extern s32 cmpSkillUpdateCastFlagF;
 extern f32 cmpSkillWipeWork[12];
 extern u8 cmpSkillMode[4];
-extern u8 cmpSkillInitCursorBuf[88];
+/* Halfword view starting at cmpSkillEntries[0].value. */
+extern u16 cmpSkillInitCursorBuf[44];
 extern s32 cmpSkillSetupPartyUnread;
 
 #endif

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
@@ -7,6 +8,7 @@
 #include "camp/cmpSkill.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
@@ -24,6 +26,27 @@
 #include "system/sysMain.h"
 
 INCLUDE_DATA_CST4();
+static inline s32 cmpSkillListCost(s32 user, s32 persona, s32 cost)
+{
+    cmpSkillCostScale_t scales[5];
+    s32 memberId;
+    s32 compatibility;
+    s32 shift;
+    s32 scaledCost;
+
+    memcpy(scales, cmpSkillTable, sizeof(scales));
+    memberId = sysGameWork.member[perPartyList.slot[user]].id - 1;
+    shift = memberId & 1;
+    compatibility = datCharTable[persona].compat[memberId >> 1];
+    shift *= 4;
+    compatibility >>= shift;
+    compatibility &= 15;
+    cost *= 4096;
+    scaledCost = 999;
+    if (compatibility != 4)
+        scaledCost = ((cost / scales[compatibility].denominator) * scales[compatibility].numerator) >> 12;
+    return scaledCost;
+}
 
 static inline s32 mmpDrawPortraitStatus(u8 flags, u32 layer, s32 x, s32 y)
 {
@@ -4857,7 +4880,35 @@ INCLUDE_DATA(cmpSkillSetupPartyUnread);
 INCLUDE_DATA(cmpSkillGameRecBuf);
 
 INCLUDE_ASM(cmpSkillSetupParty);
+
+#ifdef NON_MATCHING
+/* Shift and final table load are scheduled in reverse order (2 words differ) */
+void cmpSkillUpdateList(void)
+{
+    if (cmpSkillStatsWork != cmpSkillStatsLast) {
+        s32 i;
+        s32 user;
+        s32 persona;
+
+        cmpSkillStatsLast = cmpSkillStatsWork;
+        cmpSkillCount = 0;
+        for (i = 0; i != 8; i++)
+            cmpSkillInitCursorBuf[i * (sizeof(cmpSkillEntry_t) / sizeof(cmpSkillInitCursorBuf[0]))] =
+                cmpCheckSkillUsable((u16)cmpSkillGameRecBuf[cmpSkillStatsWork].skill[i]);
+
+        user = cmpSkillStatsWork;
+        persona = sysGameWork.table[sysGameWork.member[perPartyList.slot[user]].persona].id & 0xFFF;
+        cmpSkillSetupPartyValueB = cmpSkillListCost(user, persona, datCharTable[persona].cost);
+    }
+
+    if (sysPadCheckTrigger(0x4000)) {
+        sndPlaySe(0, 1);
+        cmpSkillListActive[0] = 1;
+    }
+}
+#else
 INCLUDE_ASM(cmpSkillUpdateList);
+#endif
 
 INCLUDE_DATA(lit_F480_08c11bac);
 INCLUDE_DATA(lit_F136_08c11bb0);
