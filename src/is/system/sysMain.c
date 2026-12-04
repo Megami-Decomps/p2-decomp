@@ -303,11 +303,9 @@ INCLUDE_DATA(lit_SSleepCBack_08c136a8);
 
 INCLUDE_ASM(sysRegisterPowerCallback);
 
-#ifdef NON_MATCHING
-/* 1 of 152 words differ: 1 word: lh vs lhu; saveUpdate status param should be s16* (proto_fixes) */
 void sysUpdateFrame(s32 a1)
 {
-    u16 status;
+    s16 status;
     s32 done;
     s32 draw;
 
@@ -354,9 +352,6 @@ void sysUpdateFrame(s32 a1)
     sysUpdateVcount();
     sysRand();
 }
-#else
-INCLUDE_ASM(sysUpdateFrame);
-#endif
 
 void sysFinishFrame(void)
 {
@@ -3226,7 +3221,7 @@ void drawCmdDrawAll(void)
             case -2:
                 sceGuTexFilter(7, 1);
                 sceGuTexMode(3, 0, 0, 0);
-                sceGuTexImage(0, 512, 512, 512, sysFrameTexBuf[movFrameIndex[0] ? 0 : 1]);
+                sceGuTexImage(0, 512, 512, 512, sysFrameTexBuf + (movFrameIndex ? 0 : 0x88000));
                 sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xFFFFFFFF, 0);
                 sceGuEnable(GU_BLEND);
                 sceKernelDcacheWritebackAll();
@@ -4290,9 +4285,9 @@ INCLUDE_ASM(drawFreeAllPicturesProc);
 
 #ifdef NON_MATCHING
 /* 1 of 2 words differ: nonmatch: retail passes char p3 in a3 without seb; s32 p3 and char p3 both differ, header is char */
-s32 drawFreeAllPicturesProcB(s32 p0, u32 p1, u32 p2, s32 p3, float p4, float p5, float p6, float p7, float p8, float p9)
+void drawFreeAllPicturesProcB(s32 p0, u32 p1, u32 p2, s32 p3, float p4, float p5, float p6, float p7, float p8, float p9)
 {
-    return drawCmdCreateSpriteDstAlphaInit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+    drawCmdCreateSpriteDstAlphaInit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
 }
 #else
 INCLUDE_ASM(drawFreeAllPicturesProcB);

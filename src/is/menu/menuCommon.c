@@ -857,9 +857,9 @@ void evtLoadPic(s32 a1, s32 index)
     }
 }
 
-s32 menuCheckMesPicActiveProc(u32 p0, s32 p1, s32 p2, s32 p3, u32 p4, s32 p5)
+void menuCheckMesPicActiveProc(u32 p0, s32 p1, s32 p2, s32 p3, u32 p4, s32 p5)
 {
-    return drawFreeAllPicturesProcB(p1, p0, p4, p5, (float)p2, (float)p3, 192.0f, 192.0f, 0.0f, 0.0f);
+    drawFreeAllPicturesProcB(p1, p0, p4, p5, (float)p2, (float)p3, 192.0f, 192.0f, 0.0f, 0.0f);
 }
 
 s32 menuCheckMesPicActive(void)
