@@ -2364,7 +2364,58 @@ void btlActMoveUnitToFreePos(s8 dir, s8 unit)
     }
 }
 
+#ifdef NON_MATCHING
+/* Zero-result epilogue placement, loop layout, and saved registers (56 aligned words differ) */
+s8 btlActPickRandomUnit(s32 side, s8 unit, s32 flag)
+{
+    frmUnit_t *candidates[12];
+    s32 source = (s32)((u32)unit << 24) >> 24;
+    s32 count;
+    frmUnit_t *entry;
+
+    if (source != -1) {
+        count = btlActResetFreePosProcC(candidates, side, source, flag);
+    } else {
+        entry = frmUnitWork->unit;
+        if (frmUnitWork->count <= 0)
+            return 0;
+        count = 0;
+        if (side != source) {
+            s32 i = 0;
+            frmUnit_t **out = candidates;
+            do {
+                if (!(entry->unitsFlags & 1))
+                    continue;
+                if (flag != (s32)(btlGetUnitRec((s8)entry->index)->gameRec.flags & 0x10000))
+                    continue;
+                if (side != (entry->unitsFlags & 0x1e))
+                    continue;
+                *out = entry;
+                count++;
+                out++;
+            } while (entry++, ++i < frmUnitWork->count);
+        } else {
+            s32 i = 0;
+            frmUnit_t **out = candidates;
+            do {
+                i++;
+                if (entry->unitsFlags & 1) {
+                    if (flag != (s32)(btlGetUnitRec((s8)entry->index)->gameRec.flags & 0x10000))
+                        continue;
+                    *out = entry;
+                    count++;
+                    out++;
+                }
+            } while (entry++, i < frmUnitWork->count);
+        }
+    }
+    if (count != 0)
+        return candidates[sysRand() % count]->unit;
+    return 0;
+}
+#else
 INCLUDE_ASM(btlActPickRandomUnit);
+#endif
 
 INCLUDE_DATA(btlActTargetPos);
 INCLUDE_DATA(btlActFreePosFound);
