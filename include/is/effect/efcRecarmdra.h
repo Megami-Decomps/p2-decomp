@@ -28,7 +28,17 @@ s32 efcTrafuriInitMove(efcTrafuriMove_t *);
 s32 efcTrafuriUpdateMove(efcTrafuriMove_t *a1);
 s32 efcSkillTrafuri(efcSys_t *);
 s32 efcTrafuriInitShardSlow(efcTrafuriShardSlow_t *a1);
-extern struct utlPool_tag *efcRecarmdraMainPool;
+typedef struct efcRecarmdraMainPools_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRecarmdraMainPools_t;
+
+extern efcRecarmdraMainPools_t *efcRecarmdraMainPool;
 extern efcRecarmdraWork_t *efcRecarmdraPool;
 extern s32 efcRecarmdraFuncIndex;
 extern s16 efcRecarmdraRectX;
