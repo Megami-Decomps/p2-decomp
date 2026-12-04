@@ -1675,25 +1675,21 @@ INCLUDE_ASM(btlSeqAddSkill);
 INCLUDE_ASM(btlSeqAddHpSpRecoverProc);
 
 #ifdef NON_MATCHING
-/* 8 of 26 words differ: 8 of 26: same family issue, index store and flag load scheduled differently */
-void btlSeqAddHpSpRecover(s16 a1)
+/* 3 aligned diffs: command byte and field-store scheduling */
+void btlSeqAddHpSpRecover(s16 amount)
 {
-    btlUnitWork_t *unit;
-    btlActRecoverHpSpWork_t *work;
-    btlActRecoverHpSpWork_t *workD;
+    btlActRecoverHpSpWork_t *work = btlUnitWork->work8E8B104P14;
+    s32 mode = amount >> 8;
 
-    unit = btlUnitWork;
-    work = unit->work8E8B104P14;
-    workD = unit->work8E8B104P14D;
-    if ((s32)&work->count >= (s32)workD + unit->valueC) {
-        unit->valueD = work;
-        work = workD;
-        unit->work8E8B104P14 = workD;
+    if ((s32)&work->count >= (s32)btlUnitWork->work8E8B104P14D + btlUnitWork->valueC) {
+        btlUnitWork->valueD = work;
+        work = btlUnitWork->work8E8B104P14D;
+        btlUnitWork->work8E8B104P14 = work;
     }
-    work->mode = a1 >> 8;
+    work->mode = mode;
     work->seqCmdTableIndex = btlActRecoverHpSpFlag;
     work->seqValue = 2;
-    work->index = a1;
+    work->index = amount;
     btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->count;
 }
 #else
