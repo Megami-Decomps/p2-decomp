@@ -572,7 +572,58 @@ void cmpAnalyzeUpdate(menuWin_t *win)
     }
 }
 
-INCLUDE_ASM(cmpTacticsUpdate);
+void cmpTacticsUpdate(menuWin_t *win)
+{
+    if (!win->input)
+        return;
+
+    if (menuCheckConfirm(win, 1, 1)) {
+        s32 index = win->index + 1;
+        s32 cursor;
+
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        menuSetBgOn(1);
+        menuSetSubPanelOn(0);
+        menuGetMoneyShownSet(0);
+        menuSetPartyMoveStatusMode(0);
+        menuStartBarMoveIn();
+        cursor = win->cursor;
+        cmpSubCursor = cursor;
+        if (cursor == 1)
+            menuWinOpen(index, cmpCondInit, cmpCondWaitOpen, cmpCondDraw);
+        else
+            menuWinOpen(index, cmpOrderInit, cmpOrderWaitOpen, cmpOrderDraw);
+        menuWinSetActive(win->index, 0, 0);
+        drawFadeInBlack(32);
+        drawFadeWait();
+    } else if (menuCheckCancel(win, 0, 1)) {
+        menuWin_t *top;
+        s32 moving;
+
+        menuStartSideBarMoveOut();
+        do {
+            moving = drawButtonPromptProc(win, -92);
+        } while ((moving | menuUpdateBarMoves()) != 0);
+        win->active = 0;
+        menuWinSetActive(0, 1, 1);
+        top = menuGetWin(0);
+        top->list.topFlag = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpTacticsSavedCursor = win->cursor;
+        } else {
+            u32 flags24 = sysGameWork.flags[24];
+            u32 flags16 = sysGameWork.flags[16];
+
+            top->cursor = 0;
+            if (cmpGetTopOptions(flags16, flags24) & 1)
+                top->cursor = 7;
+        }
+    } else {
+        menuWinResetCursorRepeat(win);
+    }
+}
+
 INCLUDE_ASM(cmpSystemInit);
 INCLUDE_ASM(cmpTopInit);
 INCLUDE_ASM(cmpTopInitBarsIn);

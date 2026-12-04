@@ -70,7 +70,7 @@ void cmpRetireDraw(menuWin_t *menuWin);
 s32 cmpStatusDraw(menuWin_t *win);
 void cmpItemUpdate(menuWin_t *win);
 void cmpAnalyzeUpdate(menuWin_t *win);
-s32 cmpTacticsUpdate(menuWin_t *win);
+void cmpTacticsUpdate(menuWin_t *win);
 s32 cmpSystemInit(menuWin_t *);
 void cmpTopInit(menuWin_t *win);
 s32 cmpTopInitBarsIn(menuWin_t *win);
