@@ -143,7 +143,7 @@ s32 frmCheckTaskFunc(s32 a1);
 void frmInitTaskList(frmTaskList_t *tmWork8E8AF90, s32 a2);
 void frmInitTaskListRun(frmInitEnableMapWork_t *a1);
 void btlUpdateFrameRun(void);
-s32 frmInitTaskListProc(btlVoiceLoadFuncsWork_t *a1);
+void frmInitTaskListProc(btlVoiceLoadFuncsWork_t *a1);
 s32 frmUpdateHpChangeRun(frmUpdateHpChangeWork_t *a1);
 s32 frmUpdateHpChangeRunB(frmUpdateHpChangeWorkC_t *a1);
 s32 frmUpdateHpChangeRunC(frmUpdateHpChangeWorkB_t *a1);

@@ -936,7 +936,107 @@ INCLUDE_ASM(frmCheckTaskFunc);
 INCLUDE_ASM(frmInitTaskList);
 INCLUDE_ASM(frmInitTaskListRun);
 INCLUDE_ASM(btlUpdateFrameRun);
+
+#ifdef NON_MATCHING
+/* 66 aligned differences: loop/append block layout, register allocation and scheduling */
+void frmInitTaskListProc(btlVoiceLoadFuncsWork_t *work)
+{
+    frmTaskList_t *list = frmTaskList;
+    frmInitEnableMapWork_t *node = &list->nodes[1];
+    frmInitEnableMapWork_t *last;
+    s32 count = list->count;
+    u32 i;
+
+    for (i = 0; (s32)i < count; ++i, ++node) {
+        u8 index = node->voice.fusionUnits;
+        void *task;
+
+        if (index == 0xFF || work->fusionUnits != index)
+            continue;
+        task = node->voice.task;
+        if (task != work->task)
+            continue;
+        if (list->flag == 1)
+            return;
+        node = list->nodes[0].next;
+        if (node != NULL) {
+            if (task == frmUpdateHpChangeRunC) {
+                s32 (*hpTask)(frmUpdateHpChangeWorkB_t *) = task;
+
+                for (; node != NULL; node = node->next) {
+                    if (node->payload.index != index)
+                        continue;
+                    if (node->payload.hpChangeFunc != hpTask)
+                        continue;
+                    if (&node->voice != work)
+                        continue;
+                    goto remove;
+                }
+            } else {
+                do {
+                    if (node->voice.fusionUnits == index && node->voice.task == task)
+                        goto remove;
+                    node = node->next;
+                } while (node != NULL);
+                frmTaskList->flag = 1;
+                list = frmTaskList;
+                goto insert;
+            }
+        }
+        goto replacing;
+    }
+    if (count > 0)
+        goto exhausted;
+
+insert:
+    count = list->count;
+    last = list->tail;
+    node = &list->nodes[1];
+    if (count > 0) {
+    scanFree:
+        for (i = 0; (s32)i < count; ++i, ++node) {
+            if (node->voice.fusionUnits == 0xFF)
+                break;
+        }
+    }
+    list = frmTaskList;
+    node->next = NULL;
+append:
+    node->unitTaskNop = last;
+    last->next = node;
+    list->tail = node;
+    node->voice = *work;
+    return;
+
+exhausted:
+    list = frmTaskList;
+    count = list->count;
+    last = list->tail;
+    node = &list->nodes[1];
+    if (count > 0)
+        goto scanFree;
+    node->next = NULL;
+    goto append;
+
+remove:
+    if (__builtin_expect(node == list->tail, 0))
+        list->tail = node->unitTaskNop;
+    {
+        frmInitEnableMapWork_t *next = node->next;
+        node->voice.fusionUnits = 0xFF;
+        if (next != NULL)
+            next->unitTaskNop = node->unitTaskNop;
+        node->unitTaskNop->next = next;
+    }
+replacing:
+    list = frmTaskList;
+    list->flag = 1;
+    goto insert;
+}
+#else
 INCLUDE_ASM(frmInitTaskListProc);
+#endif
+
 INCLUDE_ASM(frmUpdateHpChangeRun);
 INCLUDE_ASM(frmUpdateHpChangeRunB);
 INCLUDE_ASM(frmUpdateHpChangeRunC);

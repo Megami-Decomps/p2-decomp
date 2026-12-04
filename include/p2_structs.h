@@ -3552,6 +3552,44 @@ typedef struct frmTaskPayload_tag {
     s32 (*hpChangeFunc)(frmUpdateHpChangeWorkB_t *);
 } frmTaskPayload_t;  /* 0x28, copied as a block */
 
+typedef struct btlVoiceLoadFuncsWork_tag {
+    u8 fusionUnits;  /* 32 */
+    union {
+        u8 pad_1[0x1];
+        u8 targetIndex;
+    };
+    u8 count;  /* 7 */
+    u8 pad_3[0x1];
+    union {
+        void *scale;  /* 16 */
+        s32 moveFrames;
+        struct {
+            s16 effectFrame;
+            s16 effectStep;
+        };
+    };
+    union {
+        void * flags;  /* 8 */
+        u32 fieldFlags;
+        struct {
+            u16 effectFlags;
+            s16 effectMode;
+        };
+    };
+    u16 value;  /* 15 */
+    u8 valueUnused[0xe];
+    union {
+        struct {
+            s16 valueB;  /* 4 */
+            s16 valueC;  /* 4 */
+            s16 buf;  /* 4 */
+            u8 pad_22[0x2];
+        };
+        SVECTOR movePosition;
+    };
+    void * task;  /* 8 */
+} btlVoiceLoadFuncsWork_t;  /* 0x28, merged 4 */
+
 typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 / target of tmWork8E8AF90.field_10 */
     struct frmInitEnableMapWork_tag * unitTaskNop;  /* 122 */
     struct frmInitEnableMapWork_tag *next;  /* 439 */
@@ -3565,6 +3603,7 @@ typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 /
             s32 (*taskListFunc)(void *data);
         };
         frmTaskPayload_t payload;
+        btlVoiceLoadFuncsWork_t voice;
     };
     u8 taskListFuncUnused[0x4];
 } frmInitEnableMapWork_t;  /* 0x34, merged 5 */
@@ -15385,44 +15424,6 @@ typedef struct btlFusionUnit_tag {
     u8 pad_22[0x2];
     void * updateDraw;  /* 17 */
 } btlFusionUnit_t;  /* 0x28 */
-
-typedef struct btlVoiceLoadFuncsWork_tag {
-    u8 fusionUnits;  /* 32 */
-    union {
-        u8 pad_1[0x1];
-        u8 targetIndex;
-    };
-    u8 count;  /* 7 */
-    u8 pad_3[0x1];
-    union {
-        void *scale;  /* 16 */
-        s32 moveFrames;
-        struct {
-            s16 effectFrame;
-            s16 effectStep;
-        };
-    };
-    union {
-        void * flags;  /* 8 */
-        u32 fieldFlags;
-        struct {
-            u16 effectFlags;
-            s16 effectMode;
-        };
-    };
-    u16 value;  /* 15 */
-    u8 valueUnused[0xe];
-    union {
-        struct {
-            s16 valueB;  /* 4 */
-            s16 valueC;  /* 4 */
-            s16 buf;  /* 4 */
-            u8 pad_22[0x2];
-        };
-        SVECTOR movePosition;
-    };
-    void * task;  /* 8 */
-} btlVoiceLoadFuncsWork_t;  /* 0x28, merged 4 */
 
 #ifdef P2_EP
 typedef struct bjSplitDealFirstWork_tag {
