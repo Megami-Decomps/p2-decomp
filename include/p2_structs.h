@@ -3597,13 +3597,27 @@ typedef struct frmUpdateHpChangeWorkB_tag {
     u8 pad_e[0x2];
 } frmUpdateHpChangeWorkB_t;  /* 0x10 */
 
+typedef struct frmUpdateSpChangeWork_tag {
+    u8 index;  /* 4 */
+    u8 pad_1[0x3];
+    u16 value;  /* 6 */
+    u8 pad_6[0x2];
+    s16 time;  /* 6 */
+    s16 delta;  /* 2 */
+    u8 pad_c[0x4];
+} frmUpdateSpChangeWork_t;  /* 0x10 */
+
 typedef struct frmTaskPayload_tag {
     union {
         frmUpdateHpChangeWorkB_t hpChange;
+        frmUpdateSpChangeWork_t spChange;
         u8 index;
         u32 words[9];
     };
-    s32 (*hpChangeFunc)(frmUpdateHpChangeWorkB_t *);
+    union {
+        s32 (*hpChangeFunc)(frmUpdateHpChangeWorkB_t *);
+        s32 (*spChangeFunc)(frmUpdateSpChangeWork_t *);
+    };
 } frmTaskPayload_t;  /* 0x28, copied as a block */
 
 typedef struct btlVoiceLoadFuncsWork_tag {
@@ -19992,16 +20006,6 @@ typedef struct frmUpdateHpChangeWorkD_tag {
     u8 valueUnused[0x1a];
     frmUpdateHpChangeWorkE_t *func;  /* 2 */
 } frmUpdateHpChangeWorkD_t;  /* 0x28 */
-
-typedef struct frmUpdateSpChangeWork_tag {
-    u8 index;  /* 4 */
-    u8 pad_1[0x3];
-    u16 value;  /* 6 */
-    u8 pad_6[0x2];
-    s16 time;  /* 6 */
-    s16 delta;  /* 2 */
-    u8 pad_c[0x4];
-} frmUpdateSpChangeWork_t;  /* 0x10 */
 
 typedef struct frmUpdateSpChangeWorkB_tag {
     u8 index;  /* 4 */

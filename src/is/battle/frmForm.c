@@ -27,6 +27,7 @@
 #include "field/fldBg.h"
 #include "field/fldChara.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
@@ -35,7 +36,6 @@
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -1203,7 +1203,106 @@ INCLUDE_ASM(frmStartHpChangeRun);
 #endif
 
 INCLUDE_ASM(frmStartHpChange);
+
+#ifdef NON_MATCHING
+/* 46 aligned diffs: callback materialization, duplicate allocation paths and register scheduling */
+void frmStartSpChange(s8 index, s16 delta)
+{
+    frmTaskPayload_t payload;
+    u8 unitId = index;
+    frmUnit_t *unit = &frmUnitWork->unit[unitId];
+    frmTaskList_t *list;
+    frmTaskList_t *allocList;
+    frmInitEnableMapWork_t *node, *last;
+    frmInitEnableMapWork_t *freeNode;
+    s32 count;
+    s32 freeIndex;
+    u32 i;
+
+    unit->spSp = unit->sp;
+    list = frmTaskList;
+    node = &list->nodes[1];
+    payload.spChange.delta = delta;
+    payload.spChange.time = 0;
+    payload.spChangeFunc = frmUpdateSpChange;
+    count = list->count;
+    if (count > 0) {
+        i = 0;
+        do {
+            u8 occupied = node->payload.index;
+            ++i;
+            if (occupied != 0xFF && unitId == occupied && node->payload.spChangeFunc == payload.spChangeFunc) {
+                if (list->flag == 1)
+                    return;
+
+                for (node = list->nodes[0].next; node != NULL; node = node->next) {
+                    if (node->payload.index == unitId && node->payload.spChangeFunc == frmUpdateSpChange) {
+                        frmInitEnableMapWork_t *next;
+                        if (node == list->tail)
+                            list->tail = node->unitTaskNop;
+                        next = node->next;
+                        node->payload.index = 0xFF;
+                        if (next != NULL)
+                            next->unitTaskNop = node->unitTaskNop;
+                        node->unitTaskNop->next = next;
+                        break;
+                    }
+                }
+                frmTaskList->flag = 1;
+                break;
+            }
+            ++node;
+            if (i == (u32)count)
+                goto exhausted;
+        } while (1);
+    }
+
+    allocList = frmTaskList;
+    count = allocList->count;
+    last = allocList->tail;
+    freeNode = &allocList->nodes[1];
+    if (count > 0) {
+scan:
+        ;
+        u8 *next = (u8 *)allocList->nodes + 2 * sizeof(*freeNode) +
+            __builtin_offsetof(frmInitEnableMapWork_t, payload.index);
+        freeIndex = 1;
+        if (freeNode->payload.index != 0xFF) {
+            u8 occupied;
+            do {
+                ++freeNode;
+                if (freeIndex == count)
+                    break;
+                occupied = *next;
+                next += sizeof(*freeNode);
+                ++freeIndex;
+            } while (occupied != 0xFF);
+        }
+    }
+    allocList = frmTaskList;
+append:
+    freeNode->next = NULL;
+    freeNode->unitTaskNop = last;
+    last->next = freeNode;
+    allocList->tail = freeNode;
+    payload.spChange.index = unitId;
+    freeNode->payload = payload;
+    return;
+
+exhausted:
+    allocList = frmTaskList;
+    count = allocList->count;
+    last = allocList->tail;
+    freeNode = &allocList->nodes[1];
+    if (count > 0)
+        goto scan;
+    allocList = frmTaskList;
+    goto append;
+}
+#else
 INCLUDE_ASM(frmStartSpChange);
+#endif
+
 INCLUDE_ASM(frmStartSpChangeRun);
 INCLUDE_ASM(frmInitModelSlotsRun);
 INCLUDE_ASM(btlPlayDefeatRun);
