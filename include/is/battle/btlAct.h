@@ -496,7 +496,7 @@ s32 btlActStart_MegaBlaze(u8 *, u8, u8);
 s32 btlActStart_IceCrush(u8 *a1, u8 a2, u8 a3);
 s32 btlActStart_Stiti(u8 *, u8, u8);
 s32 btlActStart_Happy7(u8 *, u8, u8);
-s32 btlActItem_MuscleDrink(u8 *a1, u8 a2, u8 index);
+s32 btlActItem_MuscleDrink(u8 *a1, s8 a2, s8 index);
 s32 *btlAilmentApply_Mediamai(btlAilmentApplyTableWork_t *a1);
 void btlAilmentTurn_AlphaBlaster(s32 a1);
 void btlAilmentTurn_OmegaCluster(s32 a1);

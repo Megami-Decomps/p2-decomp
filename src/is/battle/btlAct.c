@@ -19,15 +19,16 @@
 #include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcField01.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
-#include "effect/efcLowEnd.h"
 #include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
@@ -45,6 +46,20 @@
 #include "sound/sndControl.h"
 #include "system/sysPartyLeader.h"
 #include "title/ttlScreen.h"
+
+static inline void btlMuscleDrinkHeal(u8 *skill, s8 user, s8 index)
+{
+    btlPartyRec_t *target = btlGetUnitRec(frmUnitWork->unit[(u8)index].index);
+    s32 amount;
+    s16 missing = target->gameRec.hpMax - target->gameRec.hp;
+
+    if (target->gameRec.cmdMaskTableIndex == 1) {
+        amount = -1;
+    } else {
+        amount = missing < 0 ? 0 : missing;
+    }
+    btlAddActResult(2, skill, user, index, 7, amount);
+}
 
 static inline __attribute__((always_inline)) s32 btlCalcAilmentHitCore(s8 index, s8 index2, u8 *skill, s32 kind)
 {
@@ -4298,7 +4313,35 @@ INCLUDE_DATA(D_08C79B8E);
 
 INCLUDE_ASM(btlActStart_Stiti);
 INCLUDE_ASM(btlActStart_Happy7);
-INCLUDE_ASM(btlActItem_MuscleDrink);
+
+s32 btlActItem_MuscleDrink(u8 *skill, s8 user, s8 index)
+{
+    s16 original = -1;
+    frmUnit_t *unit = &frmUnitWork->unit[(u8)index];
+    btlPartyRec_t *target = btlGetUnitRec(unit->index);
+    btlUnitStatus_t *status = btlGetUnitStatus(unit->index);
+
+    if (!(status->flags & 0x8000)) {
+        s16 oldMax = target->gameRec.hpMax;
+        s32 scaled = oldMax * 120 / 100;
+        s32 newMax = scaled < 999 ? scaled : 999;
+        s16 gain = newMax - oldMax;
+
+        if (oldMax != newMax) {
+            target->gameRec.hpMax = oldMax + gain;
+            btlAddActResult(2, skill, user, index, 8, gain);
+            btlAddActResult(0, skill, user, index, 22, 15);
+            original = oldMax;
+            status->flags |= 0x80;
+        }
+    }
+    btlMuscleDrinkHeal(skill, user, index);
+    if (original != -1) {
+        target->gameRec.hpMax = original;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(btlAilmentApply_Mediamai);
 
 #ifdef NON_MATCHING
