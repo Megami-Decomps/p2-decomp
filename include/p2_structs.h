@@ -381,8 +381,9 @@ typedef struct efcDarkVerdict_tag {
     s32 flag;
     s16 count;
     s16 targetCount;
-    s32 hitFunc;
-} efcDarkVerdict_t;  /* 0xc */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcDarkVerdict_t;  /* 0x4c */
 typedef struct efcSkillRWork_144P_tag {
     s32 flag;
     s16 count;
