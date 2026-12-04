@@ -130,7 +130,72 @@ INCLUDE_ASM(sysScreenShotStart);
 INCLUDE_ASM(menuStaffCreditSpawnParticle);
 INCLUDE_ASM(menuStaffCreditDrawEntry);
 INCLUDE_ASM(menuStaffCreditDraw);
+
+#ifdef NON_MATCHING
+/* 25 aligned diffs: fade-state register allocation and store schedule; local float literals */
+void menuStaffCreditDrawCallback(void)
+{
+    menuStaffCreditWork_t *work = menuStaffCreditWork;
+    u32 image;
+
+    switch (work->imageState) {
+    case 0: {
+        s32 fadingOut = 1;
+        s32 alpha = work->prevAlpha - 9;
+
+        work->prevAlpha = alpha;
+        if (alpha < 0) {
+            work->prevAlpha = 0;
+            fadingOut = 0;
+        }
+        work = menuStaffCreditWork;
+        alpha = work->imageAlpha + 9;
+        work->imageAlpha = alpha;
+        if (alpha >= 256) {
+            work->imageAlpha = 255;
+            if (!fadingOut) {
+                s32 state = work->imageState;
+                s32 next = work->image;
+                s32 done = next >= 7;
+
+                work->prevAlpha = 255;
+                work->imageState = state + 1;
+                work->imageTimer = 0x541;
+                work->prevImage = next;
+                work->imageAlpha = 0;
+                if (done) {
+                    sysCallbackRemove(menuStaffCreditDrawCallback);
+                }
+            }
+        }
+        break;
+    }
+    case 1:
+        if (work->imageTimer == 0) {
+            work->imageState = 0;
+            work->image = work->prevImage + 1;
+        } else {
+            work->imageTimer--;
+        }
+        break;
+    }
+
+    work = menuStaffCreditWork;
+    image = work->prevImage - 1;
+    if (image < 6) {
+        drawCmdCreateSpriteDstAlpha(work->pictures[image], 47, ((u32)(u8)work->prevAlpha << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 192.0f, 256.0f, 1.0f, 16.0f);
+    }
+    work = menuStaffCreditWork;
+    image = work->image - 1;
+    if (image < 6) {
+        drawCmdCreateSpriteDstAlpha(work->pictures[image], 47, ((u32)(u8)work->imageAlpha << 24) | 0xFFFFFF,
+                                    0.0f, 0.0f, 192.0f, 256.0f, 1.0f, 16.0f);
+    }
+}
+#else
 INCLUDE_ASM(menuStaffCreditDrawCallback);
+#endif
 
 #ifdef NON_MATCHING
 /* 190 aligned diffs: particle and alpha loop layout; generated state table */
