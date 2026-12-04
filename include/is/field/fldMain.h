@@ -86,7 +86,7 @@ void fldMarkPlayerCell(void);
 void cmbDrawMap(s32 p0);
 void fldSwapPrimBuf(void);
 void fldMapViewDraw(void);
-s32 fldDraw(void);
+void fldDraw(void);
 char *fldDebugPosSelectCalc(s32, s32);
 u32 *fldLoadMapTextureCalc(s32, s32, s32);
 fldUpdateMapVisitWork_t *fldLoadMapTextureCalcB(s32, s32);

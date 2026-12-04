@@ -27302,11 +27302,6 @@ typedef struct sprObjFuncTablePtr_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtr_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWork_tag {
-    sprObjFuncTablePtr_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWork_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrB_tag {
     u32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -27318,11 +27313,6 @@ typedef struct sprObjFuncTablePtrB_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrB_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWorkB_tag {
-    sprObjFuncTablePtrB_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkB_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrC_tag {
     s32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -27331,11 +27321,6 @@ typedef struct sprObjFuncTablePtrC_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 12 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrC_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkC_tag {
-    sprObjFuncTablePtrC_t * obj;  /* 22 */
-    s32 * frameEntry;  /* 4 */
-} sprObjFuncTableWorkC_t;  /* 0x8 */
 
 typedef struct sprObjFuncTableValueB_tag {
     u16 sprObjFuncTableFlags;  /* 6 */
@@ -27354,11 +27339,6 @@ typedef struct sprObjFuncTablePtrD_tag {
     u8 pad_40[0x64];
     u8 sprObjFuncTableBufBUnused[0x1c];
 } sprObjFuncTablePtrD_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkD_tag {
-    sprObjFuncTablePtrD_t * obj;  /* 12 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkD_t;  /* 0x8 */
 
 typedef struct btlRetLayoutArgAddProcWorkB_tag {
     s32 procFlags;  /* 2 */
@@ -27392,11 +27372,6 @@ typedef struct sprObjFuncTablePtrF_tag {
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrF_t;  /* 0xc0 */
 
-typedef struct sprObjFuncTableWorkF_tag {
-    sprObjFuncTablePtrF_t * obj;  /* 10 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkF_t;  /* 0x8 */
-
 typedef struct sprObjFuncTablePtrG_tag {
     u32 flags;  /* 4 */
     u8 pad_4[0x4];
@@ -27405,11 +27380,6 @@ typedef struct sprObjFuncTablePtrG_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 4 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrG_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkG_tag {
-    sprObjFuncTablePtrG_t * obj;  /* 6 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkG_t;  /* 0x8 */
 
 typedef struct btlTextWorkUpdateWorkH_tag {
     s32 flags;  /* 2 */
@@ -27492,10 +27462,6 @@ typedef struct sprObjFuncTableValue_tag {
     u8 sprObjFuncTableValueUnused[0x4];
 } sprObjFuncTableValue_t;  /* 0x1c */
 
-typedef struct sprObjFuncTableWorkH_tag {
-    sprObj_t * obj;
-} sprObjFuncTableWorkH_t;  /* 0x4, merged 2 */
-
 typedef struct btlWork88FD3CCP0_tag {
     u8 unused[0x1c];
 } btlWork88FD3CCP0_t;  /* 0x1c */
@@ -27508,11 +27474,6 @@ typedef struct sprObjFuncTablePtrH_tag {
     sprAnimEntry_t *sprAnimEntry;  /* 4 */
     u8 sprAnimEntryUnused[0x88];
 } sprObjFuncTablePtrH_t;  /* 0xc0 */
-
-typedef struct sprObjFuncTableWorkI_tag {
-    sprObjFuncTablePtrH_t * obj;  /* 8 */
-    void * frameEntry;  /* 2 */
-} sprObjFuncTableWorkI_t;  /* 0x8 */
 
 typedef struct btlCloseTextWorkF_tag {
     s32 flags;  /* 4 */

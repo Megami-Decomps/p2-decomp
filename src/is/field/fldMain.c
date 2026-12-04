@@ -847,18 +847,15 @@ void fldMapViewDraw(void)
 
 #ifdef NON_MATCHING
 /* 149 of 158 words differ: no gap now; size 157 vs 158, early-return/branch order differs (first draft, not tuned); fldTexAnimApply is returned by Hex-Rays (result tail) */
-s32 fldDraw(void)
+void fldDraw(void)
 {
     ScePspFMatrix4 saved;
     GuVertexCV16 v[3];
-    s32 result;
 
-    result = menuGetBgOn();
-    if (result)
-        return result;
-    result = menuGetWinMode();
-    if (result == 2)
-        return result;
+    if (menuGetBgOn())
+        return;
+    if (menuGetWinMode() == 2)
+        return;
     saved = sysGuProjMatrix;
     if (fldLocation.map == 12 || fldLocation.map == 40 || fldLocation.map == 42 || fldLocation.map == 43
         || fldLocation.map == 44)
@@ -887,15 +884,12 @@ s32 fldDraw(void)
     }
     if (fldLoadMapValueF[0])
         fldDngEfctDraw((s32)&fldWarpFadeParams[fldWarpFadeIndex]);
-    result = cmbRunMemberScriptFlagB[0];
-    if (!result) {
+    if (!cmbRunMemberScriptFlagB[0]) {
         if (!(fldLoadMapValueE && cmbPlayerBusy[0]))
             fldTexAnimStep();
-        result = fldLoadMapValueE;
         if (!fldLoadMapValueE || !cmbPlayerBusy[0])
             fldTexAnimApply();
     }
-    return result;
 }
 #else
 INCLUDE_ASM(fldDraw);

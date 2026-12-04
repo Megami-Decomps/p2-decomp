@@ -6,7 +6,7 @@
 
 void movTestInit(void);
 void movTestDrawProc(s32 *a1, s32 a2);
-s32 movTestDraw(void);
+void movTestDraw(void);
 s32 movTestMenuUpdate(void);
 s32 *movTestSetMovieEntryValue(s32 a1, s32 a2);
 void movTestUpdateBlink(void);

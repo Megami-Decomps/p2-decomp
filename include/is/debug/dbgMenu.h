@@ -13,7 +13,7 @@ s32 *btlCmdMenuFusionWaitOpen(btlCmdMenuFusionWaitOpenWork_t *a1);
 void btlCmdMenuOrderWaitOpen(btlCmdMenuOrderWaitOpenWork_t *);
 void btlCmdMenuFormationWaitOpen(s32 *a1);
 s32 comCmdPADJMPProc(void);
-s32 dbgGetMenuShowFlagProc(void);
+void dbgGetMenuShowFlagProc(void);
 s32 dbgGetMenuShowFlag(void);
 void *fileLoadPackRetry(const char *path, s32 size, s32 sig);
 s32 btlLoadPictureFile(u32 *a1, s32 index, s32 a3);

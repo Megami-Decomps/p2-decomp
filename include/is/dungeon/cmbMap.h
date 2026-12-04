@@ -4,12 +4,12 @@
 
 #include "common.h"
 
-drawCmd_t *fldDrawEncounterBars(void);
+void fldDrawEncounterBars(void);
 void fldInitEncounterShards(s16 a1);
 s32 fldPlayEncounterTransition(s32 a1, s32 a2);
 s32 fldPlayEncounterTransitionArg0Arg0(void);
 s32 fldPlayEncounterTransitionArg1Arg0(void);
-void fldDrawEncounterTransition(s32, s32, s32, s32, s32);
+void fldDrawEncounterTransition(void);
 s32 evtAtexUpdateGet(s32 flags, s32 flags2);
 void fldDngEfctDraw(s32 a1);
 void fldTexAnimStep(void);

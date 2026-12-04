@@ -425,7 +425,7 @@ INCLUDE_ASM(sysCallbackRunPost);
 
 #ifdef NON_MATCHING
 /* 32 of 28 words differ: a2 is u16 (andi 0xffff) not s16 header; loop shapes (two cursors, single cursor, for) all 27+ words off, gcc unrolls/hoists table end differently */
-char *sysCallbackAddPreCount(s32 a1, u16 a2)
+char *sysCallbackAddPreCount(void (*a1)(void), u16 a2)
 {
     crtCallback_t *v2;
     s32 v3;
@@ -446,7 +446,7 @@ char *sysCallbackAddPreCount(s32 a1, u16 a2)
         return NULL;
     i->phase = 1;
     i->count = a2;
-    i->func = (void (*)())a1;
+    i->func = a1;
     i->group = 0;
     i->args[0] = 0;
     i->args[1] = 0;

@@ -35952,15 +35952,7 @@ type	sprObjFuncTablePtrH_t	sprObjFuncTablePtrH_t	parent	member=btlWork88FDDA0_t.
 type	sprObjFuncTablePtr_t	sprObjFuncTablePtr_t	parent	member=btlWork88FE108_t.sprObjFuncTablePtr
 type	sprObjFuncTableValueB_t	sprObjFuncTableValueB_t	parent	member=btlWork88FDEA0P0_t.sprObjFuncTableValueB
 type	sprObjFuncTableValue_t	sprObjFuncTableValue_t	parent	member=btlWork88FC3A4_t.sprObjFuncTableValue
-type	sprObjFuncTableWorkB_t	sprObjFuncTableWorkB_t	accessor	accessor=sprObjFuncTableUpdateId13;table=sprObjFuncTable
-type	sprObjFuncTableWorkC_t	sprObjFuncTableWorkC_t	accessor	accessor=sprObjFuncTableProcId15;table=sprObjFuncTable
-type	sprObjFuncTableWorkD_t	sprObjFuncTableWorkD_t	accessor	accessor=sprObjFuncTableInitId11;table=sprObjFuncTable
 type	sprObjFuncTableWorkE_t	sprObjFuncTableWorkE_t	accessor	accessor=sprObjFuncTableUpdateId0;table=sprObjFuncTable
-type	sprObjFuncTableWorkF_t	sprObjFuncTableWorkF_t	accessor	accessor=sprObjFuncTableUpdateId6;table=sprObjFuncTable
-type	sprObjFuncTableWorkG_t	sprObjFuncTableWorkG_t	accessor	accessor=sprObjFuncTableUpdateId14;table=sprObjFuncTable
-type	sprObjFuncTableWorkH_t	sprObjFuncTableWorkH_t	accessor	accessor=sprObjFuncTableProcId9;table=sprObjFuncTable
-type	sprObjFuncTableWorkI_t	sprObjFuncTableWorkI_t	accessor	accessor=sprObjFuncTableUpdateId10;table=sprObjFuncTable
-type	sprObjFuncTableWork_t	sprObjFuncTableWork_t	accessor	accessor=sprObjFuncTableUpdateId12;table=sprObjFuncTable
 type	sprObj_t	sprObj_t	layout	
 type	sprPoolUpdateObjsWork_t	sprPoolUpdateObjsWork_t	accessor	accessor=sprPoolUpdateObjs
 type	sprPool_t	sprPool_t	layout	
@@ -53516,23 +53508,8 @@ member	sprObjFuncTablePtr_t+0x38	sprAnimEntryUnused	unused
 member	sprObjFuncTableValueB_t+0x0	sprObjFuncTableFlags	accessor	accessor=sprObjFuncTable;role=flags
 member	sprObjFuncTableValue_t+0x0	flags	accessor	accessor=sprObjFuncTable;role=value
 member	sprObjFuncTableValue_t+0x18	sprObjFuncTableValueUnused	unused	
-member	sprObjFuncTableWorkB_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkB_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkC_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkC_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkD_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkD_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
 member	sprObjFuncTableWorkE_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
 member	sprObjFuncTableWorkE_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkF_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkF_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkG_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkG_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkH_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWorkI_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWorkI_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
-member	sprObjFuncTableWork_t+0x0	obj	accessor	accessor=sprObjFuncTable;role=ptr
-member	sprObjFuncTableWork_t+0x4	frameEntry	accessor	accessor=sprObjFuncTable;role=value
 member	sprObj_t+0x0	flags	layout	
 member	sprObj_t+0x4	id	layout	
 member	sprObj_t+0x6	sprObjCreateState	accessor	accessor=sprObjCreate;role=state

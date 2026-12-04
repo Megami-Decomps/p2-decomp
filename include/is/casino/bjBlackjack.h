@@ -34,7 +34,7 @@ s32 bjUpdateHit(void);
 s32 bjUpdateSplit(void);
 s32 bjUpdateDealer(void);
 s32 bjUpdateRoundEnd(void);
-drawCmd_t *bjDraw(void);
+void bjDraw(void);
 s32 bjStartRound(void);
 s32 bjUpdateDeal(void);
 void bjApplyAction(s32 a1, bjPlayerB_t *a2);

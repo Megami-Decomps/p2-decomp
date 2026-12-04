@@ -1058,7 +1058,7 @@ INCLUDE_ASM(sprObjFree);
 
 #ifdef NON_MATCHING
 /* 8 of 7 words differ: retail keeps obj in v1 (lw v1,0(a0)) and returns it by move v0,v1 after the stores; gcc keeps it in v0 and loads flags via v0. Draft has (s32 *) return cast. Tried 2 shapes (result local, flags via result) */
-s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
+s32 sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
 {
     sprObjFuncTablePtrE_t *result;
     u32 flags;
@@ -1067,7 +1067,7 @@ s32 *sprObjFuncTableSetId1(sprObjFuncTableWorkE_t *a1)
     flags = result->flags;
     result->flagsUnused[2] = 3;
     result->flags = flags | 4;
-    return (s32 *)result;
+    return (s32)result;
 }
 #else
 INCLUDE_ASM(sprObjFuncTableSetId1);
@@ -1282,7 +1282,7 @@ INCLUDE_ASM(sprObjFuncTableProcId3);
 
 #ifdef NON_MATCHING
 /* 2 of 16 words differ: retest */
-s32 sprObjFuncTableProcId8(sprObjFuncTableWorkH_t *a1)
+s32 sprObjFuncTableProcId8(sprObjFuncTableWorkE_t *a1)
 {
     sprObj_t *obj = a1->obj;
     s16 fade;

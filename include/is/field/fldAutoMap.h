@@ -88,7 +88,7 @@ s32 fldDebugPosSelect(void);
 s32 fldGetMapTileKind(s32 a1, s32 a2);
 void menuDrawAutoMapCells(s32 p0, s32 p1);
 void menuDrawAreaMap(s32 a1, s32 a2, s32 a3);
-s32 fldDrawAutoMap(void);
+void fldDrawAutoMap(void);
 void menuDrawAreaInfo(void);
 extern menuAreaInfoLayout_t menuAreaInfoLayout;
 extern s32 menuAreaInfoTitleLayout[18];

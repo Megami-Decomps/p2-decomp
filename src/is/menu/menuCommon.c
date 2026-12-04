@@ -1768,7 +1768,7 @@ INCLUDE_ASM(evtSelectDrawList);
 
 #ifdef NON_MATCHING
 /* 186 of 186 words differ: correct C; stack frame 112 vs 96 and block order differ; menuMesBandWork[3]/[4] stand for menuMesBandCount/qstNpcFlag (header gap row); menuLineRec used as GuVertexCV16 array */
-s32 menuMesBandUpdate(void)
+void menuMesBandUpdate(void)
 {
     GuVertexCV16 v[4];
     s32 alpha;
@@ -1801,7 +1801,7 @@ s32 menuMesBandUpdate(void)
             menuMesBandWork[0] = 0;
             sysCallbackRemove((void (*)())menuMesBandUpdate);
             evtClearMesBandActive();
-            return 0;
+            return;
         }
     }
     if (menuMesBandWork[3]) {
@@ -1843,7 +1843,7 @@ s32 menuMesBandUpdate(void)
     if (menuMesBandWork[4]) {
         menuDrawWaitIcon(0x1B, 428, 260, 0xFF06074F, 0xFF1010D8);
     }
-    return evtSelectDrawList(27);
+    evtSelectDrawList(27);
 }
 #else
 INCLUDE_ASM(menuMesBandUpdate);
