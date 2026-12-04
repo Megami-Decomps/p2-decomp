@@ -17,6 +17,7 @@ casino/casCommon data
 casino/bngBingo data
 casino/pkrPoker data
 field/fldAutoMap data
+field/fldCamera data
 debug/dbgMenu data
 field/fldGroup data
 field/mapRoom data

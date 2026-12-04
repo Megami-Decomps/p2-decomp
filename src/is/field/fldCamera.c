@@ -4,11 +4,14 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcBufu.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "field/fldCamera.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
@@ -32,9 +35,60 @@ void fldCameraUpdateSet(s32 *a1)
 INCLUDE_ASM(fldCameraUpdateSet);
 #endif
 
+INCLUDE_DATA(lit_F100_08c12868);
+INCLUDE_DATA(lit_Fm100_08c1286c);
+INCLUDE_DATA(lit_F1em06_08c12870);
 INCLUDE_ASM(fldCameraUpdate);
-INCLUDE_ASM(fldCameraCalcRotY);
+
+void fldCameraCalcRotY(void)
+{
+    fldCameraWork_t *cam = &dbgCameraMode;
+    s32 value = cam->fldCameraInitFlagD;
+    s32 x = cam->eye[0];
+    s32 y = -cam->eye[1];
+    s32 z = cam->eye[2];
+    s32 targetX = cam->eyeB[0];
+    s32 targetY = -cam->eyeB[1];
+    s32 targetZ = cam->eyeB[2];
+    f32 eyeX = (f32)x / 100.0f;
+    f32 eyeY = (f32)y / 100.0f;
+    f32 eyeZ = (f32)z / -100.0f;
+    f32 centerX = (f32)targetX / 100.0f;
+    f32 centerY = (f32)targetY / 100.0f;
+    f32 centerZ = (f32)targetZ / -100.0f;
+    s32 dx, dy, dz;
+    s32 dist;
+    s32 angle, view;
+
+    cam->center[0] = x;
+    cam->val = value;
+    cam->center[1] = y;
+    cam->center[2] = z;
+    cam->centerB[0] = targetX;
+    cam->centerB[1] = targetY;
+    cam->centerB[2] = targetZ;
+    if (eyeZ == centerZ) {
+        eyeZ += 0.000001f;
+    }
+    mapSetViewEye(eyeX, eyeY, eyeZ);
+    mapSetViewCenter(centerX, centerY, centerZ);
+    dy = cam->centerB[1] - cam->center[1];
+    dx = cam->centerB[0] - cam->center[0];
+    dz = cam->centerB[2] - cam->center[2];
+    dist = SquareRoot0(dx * dx + dy * dy + dz * dz);
+    cam->fldCameraUpdateValueB = (s32)((u32)cam->zoomDist << 12) / dist;
+    angle = ratan2((u32)(cam->center[0] - cam->centerB[0]) << 12,
+                   (u32)(cam->center[2] - cam->centerB[2]) << 12);
+    if (angle < 0) {
+        angle += 4096;
+    }
+    view = (angle + 256) / 512 + 4;
+    cam->fldCameraRotY = (angle + 2048) % 4096;
+    fldCameraView[0] = view % 8;
+}
+
 INCLUDE_ASM(fldGetCameraRotY);
+INCLUDE_DATA(dbgEventBgTable);
 INCLUDE_ASM(fldCameraWaitView);
 INCLUDE_ASM(fldCameraStepTurn);
 
@@ -294,4 +348,6 @@ void dbgClearCameraMode()
 
 INCLUDE_ASM(dbgGetPadMoveVec);
 INCLUDE_ASM(fldCameraGetZoom);
+INCLUDE_DATA(dbgEventBgFlag);
+INCLUDE_DATA(cmbFocusOffsetTable);
 INCLUDE_ASM(dbgEventBgRotateCamera);
