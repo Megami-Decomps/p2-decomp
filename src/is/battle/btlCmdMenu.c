@@ -23,7 +23,9 @@
 #include "field/fldQuest.h"
 #include "font/fontIconChar.h"
 #include "font/fontStrWidth.h"
+#include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libm/libm.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
@@ -568,7 +570,75 @@ void btlCmdMenuOrderInit(s32 a1)
 INCLUDE_ASM(btlCmdMenuOrderDraw);
 INCLUDE_ASM(btlResultGetItemTypeIcon);
 INCLUDE_ASM(btlGetInfoBarAlias);
+
+#ifdef NON_MATCHING
+/* Integer and float temporary allocation/scheduling, plus the generated 1/4096 literal relocation (47 positional words differ, 45 excluding literal relocations). */
+void btlDrawTargetCursorDraw(u32 layer, s32 x, s32 y, s32 angle, u32 color, f32 scale)
+{
+    GuVertexCV16 quad[4];
+    u16 rawSin = rsinRaw(angle);
+    u16 rawCos = rcosRaw(angle);
+    s32 sin = (s16)rawSin;
+    s32 cos = (s16)rawCos;
+    s32 outerSin = 16 * sin;
+    s32 innerSin = 12 * sin;
+    s32 negCos = -cos;
+    s32 negSin = -sin;
+    s32 innerCos = -12 * cos;
+    s32 outerCos = -16 * cos;
+    const f32 invScale = 1.0f / 4096.0f;
+    s32 x0 = (f32)(outerCos + negSin) * scale * invScale;
+    s32 y0 = scale * (f32)(outerSin + negCos) * invScale;
+    s32 x1 = scale * (f32)(negCos - outerSin) * invScale;
+    s32 y1 = scale * (f32)(outerCos + sin) * invScale;
+    s32 x2 = scale * (f32)(negSin + innerCos) * invScale;
+    s32 y2 = scale * (f32)(negCos + innerSin) * invScale;
+    s32 x3 = scale * (f32)(negCos - innerSin) * invScale;
+    s32 y3 = scale * (f32)(sin + innerCos) * invScale;
+
+    if (angle == 0x800)
+        goto adjustHalfTurn;
+    if (angle == 0xC00)
+        goto adjustThreeQuarterTurn;
+
+draw:
+    quad[3].color = color;
+    quad[2].color = color;
+    quad[1].color = color;
+    quad[0].color = color;
+    quad[0].x = (s16)x + x0;
+    quad[0].y = (s16)y + y0;
+    quad[1].x = (s16)x + x1;
+    quad[1].y = (s16)y + y1;
+    quad[2].x = (s16)x + x2;
+    quad[2].y = (s16)y + y2;
+    quad[3].x = (s16)x + x3;
+    quad[3].y = (s16)y + y3;
+    quad[0].z = 0;
+    quad[1].z = 0;
+    quad[2].z = 0;
+    quad[3].z = 0;
+    drawCmdAllocLayer(layer, quad);
+    return;
+
+adjustThreeQuarterTurn:
+    y0--;
+    x1++;
+    y2--;
+    x3++;
+    goto draw;
+
+adjustHalfTurn:
+    x0++;
+    y1++;
+    x2++;
+    y3++;
+    goto draw;
+}
+#else
 INCLUDE_ASM(btlDrawTargetCursorDraw);
+#endif
+
 INCLUDE_ASM(btlCalcTargetCursorPosWait);
 INCLUDE_ASM(btlCalcTargetCursorPosSet);
 INCLUDE_ASM(btlCalcTargetCursorPosInitB);

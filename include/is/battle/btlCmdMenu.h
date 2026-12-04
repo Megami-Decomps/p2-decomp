@@ -35,7 +35,7 @@ void btlCmdMenuOrderInit(s32 a1);
 void btlCmdMenuOrderDraw(s32 a1);
 s32 btlResultGetItemTypeIcon(s16 flags);
 s32 btlGetInfoBarAlias(s16);
-void btlDrawTargetCursorDraw(u32 index, s16 a2, s16 a3, s32 flags, u32 a5, float a6);
+void btlDrawTargetCursorDraw(u32 layer, s32 x, s32 y, s32 angle, u32 color, f32 scale);
 s32 *btlCalcTargetCursorPosWait(s16 a1);
 s32 btlCalcTargetCursorPosSet(void);
 s32 btlCalcTargetCursorPosInitB(s32 a1);

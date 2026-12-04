@@ -495,7 +495,7 @@ s32 SquareRoot0(s32 a)
     return sqrt(a);
 }
 
-u16 rcosRaw(s16 angle)
+u16 rcosRaw(s32 angle)
 {
     return rcossin_tbl[2 * (angle & 0xFFF) + 1];
 }
