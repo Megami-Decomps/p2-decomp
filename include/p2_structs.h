@@ -3520,15 +3520,40 @@ typedef struct btlDrawWork_tag {  /* IS ptr 8e88948 / 8f1ad6c */
     s32 modeBattleValueG;  /* 2 */
 } btlDrawWork_t;  /* 0x22c */
 
+typedef struct frmUpdateHpChangeWorkB_tag {
+    u8 index;  /* 4 */
+    u8 pad_1[0x3];
+    s16 value;  /* 2 */
+    u16 scaleAmp;  /* 2 */
+    s16 baseScale;  /* 2 */
+    s16 time;  /* 4 */
+    s16 show;  /* 2 */
+    u8 pad_e[0x2];
+} frmUpdateHpChangeWorkB_t;  /* 0x10 */
+
+typedef struct frmTaskPayload_tag {
+    union {
+        frmUpdateHpChangeWorkB_t hpChange;
+        u8 index;
+        u32 words[9];
+    };
+    s32 (*hpChangeFunc)(frmUpdateHpChangeWorkB_t *);
+} frmTaskPayload_t;  /* 0x28, copied as a block */
+
 typedef struct frmInitEnableMapWork_tag {  /* target of tmWork8E8AF90.field_10 / target of tmWork8E8AF90.field_10 */
     struct frmInitEnableMapWork_tag * unitTaskNop;  /* 122 */
     struct frmInitEnableMapWork_tag *next;  /* 439 */
-    void *data;  /* 101 */
-    u8 findUnitTaskBufUnused[0x4];
-    s16 time;  /* 4 */
-    s16 delta;  /* 4 */
-    u8 pad_14[0x18];
-    s32 (*taskListFunc)(void *data);
+    union {
+        struct {
+            void *data;  /* 101 */
+            u8 findUnitTaskBufUnused[0x4];
+            s16 time;  /* 4 */
+            s16 delta;  /* 4 */
+            u8 pad_14[0x18];
+            s32 (*taskListFunc)(void *data);
+        };
+        frmTaskPayload_t payload;
+    };
     u8 taskListFuncUnused[0x4];
 } frmInitEnableMapWork_t;  /* 0x34, merged 5 */
 typedef struct tmWork8E8AF90PCRec_tag {  /* element of frmTaskList_t.pad_c */
@@ -3539,8 +3564,8 @@ typedef struct frmTaskList_tag {  /* IS ptr 8e8af90 / 8f1d284 */
     s32 count;  /* 34 */
     s32 flag;  /* 20 */
     frmInitEnableMapWork_t *tail;  /* 79 */
-    frmInitEnableMapWork_t nodes[2];
-} frmTaskList_t;  /* 0x74 */
+    frmInitEnableMapWork_t nodes[];  /* sentinel, followed by pool entries */
+} frmTaskList_t;
 
 typedef union btlEffectMatrixWord_tag {
     u32 word;
@@ -19097,17 +19122,6 @@ typedef struct frmUpdateHpChangeWork_tag {
     u8 valueBUnused[0x1a];
     void * func;  /* 2 */
 } frmUpdateHpChangeWork_t;  /* 0x28 */
-
-typedef struct frmUpdateHpChangeWorkB_tag {
-    u8 index;  /* 4 */
-    u8 pad_1[0x3];
-    s16 value;  /* 2 */
-    u16 scaleAmp;  /* 2 */
-    s16 baseScale;  /* 2 */
-    s16 time;  /* 4 */
-    s16 show;  /* 2 */
-    u8 pad_e[0x2];
-} frmUpdateHpChangeWorkB_t;  /* 0x10 */
 
 typedef struct btlSetEffectPoolTableWork_tag {
     u8 pad_0[0x2];

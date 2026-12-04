@@ -18,6 +18,7 @@
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
@@ -812,7 +813,77 @@ INCLUDE_ASM(frmUpdateSpChangeUpdate);
 INCLUDE_ASM(frmStartHpChangeLoad);
 INCLUDE_ASM(btlPlayEscapeProc);
 INCLUDE_ASM(frmStartHpChangeProc);
+
+#ifdef NON_MATCHING
+/* Free-slot scan scheduling and merged exhaustion path (32 words differ; 126 vs 131 words) */
+void frmStartHpChangeRun(u8 unitId, s16 targetScale, s16 show)
+{
+    frmTaskPayload_t payload;
+    frmUnit_t *unit = &frmUnitWork->unit[unitId];
+    frmInitEnableMapWork_t *node, *last;
+    frmTaskList_t *list;
+    s32 count;
+    u32 i;
+    s32 freeIndex;
+
+    if (unit->scale == targetScale)
+        return;
+
+    list = frmTaskList;
+    list->flag = 0;
+    payload.hpChange.index = unitId;
+    payload.hpChange.time = 0;
+    payload.hpChange.baseScale = unit->scale;
+    payload.hpChange.scaleAmp = targetScale - unit->scale;
+    payload.hpChangeFunc = frmUpdateHpChangeRunC;
+    payload.hpChange.show = show;
+
+    count = list->count;
+    node = &list->nodes[1];
+    for (i = 0; (s32)i < count; ++i, ++node) {
+        u8 index = node->payload.index;
+        if (index != 0xFF && index == payload.index && node->payload.hpChangeFunc == payload.hpChangeFunc) {
+            if (list->flag == 1)
+                return;
+
+            for (node = list->nodes[0].next; node != NULL; node = node->next) {
+                if (node->payload.index == payload.index && node->payload.hpChangeFunc == frmUpdateHpChangeRunC && &node->payload == &payload) {
+                    frmInitEnableMapWork_t *next;
+                    if (list->tail == node)
+                        list->tail = node->unitTaskNop;
+                    next = node->next;
+                    node->payload.index = 0xFF;
+                    if (next != NULL)
+                        next->unitTaskNop = node->unitTaskNop;
+                    node->unitTaskNop->next = next;
+                    break;
+                }
+            }
+            frmTaskList->flag = 1;
+            break;
+        }
+    }
+
+    list = frmTaskList;
+    count = list->count;
+    last = list->tail;
+    node = &list->nodes[1];
+    if (count > 0) {
+        for (freeIndex = 0; freeIndex < count; ++freeIndex, ++node) {
+            if (node->payload.index == 0xFF)
+                break;
+        }
+    }
+    node->next = NULL;
+    node->unitTaskNop = last;
+    last->next = node;
+    frmTaskList->tail = node;
+    node->payload = payload;
+}
+#else
 INCLUDE_ASM(frmStartHpChangeRun);
+#endif
+
 INCLUDE_ASM(frmStartHpChange);
 INCLUDE_ASM(frmStartSpChange);
 INCLUDE_ASM(frmStartSpChangeRun);
