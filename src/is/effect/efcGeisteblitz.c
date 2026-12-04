@@ -5,12 +5,17 @@
 #include "debug/dbgHit.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGeisteblitz.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
-#include "shop/shopSell.h"
+#include "section/bss_0001.h"
 
 static inline void efcRPrepare_156(void)
 {
@@ -88,7 +93,65 @@ s32 efcSkillR_156(efcSys_t *sys)
 
 INCLUDE_ASM(efcRDrawTarget_156);
 INCLUDE_ASM(efcRInitModel_156);
-INCLUDE_ASM(efcRInitTarget_156);
+
+s32 efcRInitTarget_156(efcObj_t *obj)
+{
+    efcSlot_t *slot;
+    efcRec44_t (*records)[16];
+    efcRec44_t *record;
+    frmUnit_t *unit;
+    frmSprObj_t *sprite;
+    frmSprObj_t *sub;
+    sprObj_t *sprites;
+    sprObj_t *entry;
+    s8 mode;
+    s32 i = 0;
+
+    u16 *rect = efcRTargetWork_156;
+
+    slot = efcRSlot_156;
+    fldCharaSprPool->drawRTarget156 = efcRDrawTarget_156;
+    obj->slot = slot;
+    efcRTargetState_156.word = 4;
+    DrawSync(rect, 896, 0, 128, 128);
+    slot = obj->slot;
+    records = efcRSys_156->rec;
+    record = (efcRec44_t *)((u8 *)records + (slot->index * sizeof(**records) + slot->group * sizeof(*records)));
+    unit = &frmUnitWork->unit[(u8)record->unit];
+    mode = efcRTargetState_156.bytes[0];
+    sprite = unit->sprObj[0].sprObj;
+    do {
+        ++i;
+        sprite->drawMode = mode;
+        sprite->scale = 0;
+        sprite->scaleStep = 256;
+        if (i == 2)
+            break;
+        if (i == 1) {
+            sprite = unit->sprObj[0].subSprObj;
+            if (sprite == (frmSprObj_t *)-1)
+                break;
+        }
+    } while (1);
+
+    slot = obj->slot;
+    sprites = fldCharaSprPool->obj;
+    record = (efcRec44_t *)((u8 *)records + (slot->index * sizeof(**records) + slot->group * sizeof(*records)));
+    unit = &frmUnitWork->unit[(u8)record->unit];
+    sprite = unit->sprObj[0].sprObj;
+    sub = unit->sprObj[0].subSprObj;
+    entry = sprites + sprite->index;
+    sprite->flags |= 2;
+    entry->flags = (entry->flags & ~0x300) | 0x180;
+    if (sub != (frmSprObj_t *)-1) {
+        s16 index = sub->index;
+        sub->flags |= 2;
+        entry = sprites + index;
+        entry->flags = (entry->flags & ~0x300) | 0x180;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(efcRUpdateTarget_156);
 INCLUDE_ASM(efcRHitMain_156);
 INCLUDE_ASM(efcRUpdateModel_156);

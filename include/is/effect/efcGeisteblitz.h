@@ -37,7 +37,10 @@ extern efcSys_t *efcGeisteblitzSysCopy;
 extern s32 efcRTable_156[6];
 extern u8 efcSkillGeisteblitzTable[8];
 extern s32 efcGeisteblitzHitTable[3];
-extern u8 efcRTargetState_156[4];
+extern union {
+    s32 word;
+    s8 bytes[4];
+} efcRTargetState_156;
 extern u16 efcRTargetWork_156[4];
 extern void *efcRPools_156;
 
