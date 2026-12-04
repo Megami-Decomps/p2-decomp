@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `lwl`/`lwr` on both sides of a large `memcpy` alignment test | Pass the named byte-array view of an encoded text record to `memcpy`. Passing the same address as a pointer to its word-aligned record omitted the unaligned accesses on that side, even with a cast to `u8 *`. | qstTopMenuSubEditId2 |
 | byte-offset bound in a move initialization loop | Step a byte view of the typed move array by `sizeof(menuMove_t)` and advance the offset in the `do ... while` test. This keeps the move-array size as the bound and schedules the stride in the call delay slot; the indexed `for` loop instead tested the animation delay cursor. | ttlQuestNetInit |
 | separate cursor and count in a bounded lookup | Use an increasing `for (i = 0; i < count; i++)` with a break on a match, and test `i == count` after the loop before resetting the list position. An equivalent equality back edge with an unconditional reset on exhaustion let GCC replace the count with the cursor's end address. | qstSceneBattleInit |
 | 32-byte frame and one saved destination in alternate archive loads | Take a pointer to the individual union slot before choosing whether to store a picture ID or an allocated buffer. Indexing the two array views separately made GCC carry a second destination across the calls and spill another register. | mmpLoadDistrictEntry |

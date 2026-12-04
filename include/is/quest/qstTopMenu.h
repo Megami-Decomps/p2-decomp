@@ -30,7 +30,7 @@ s32 qstTopMenuSubEditId0(void);
 void qstTopMenuSubStateInitNopId1(void);
 void qstTopMenuSubEditId1(void);
 void qstTopMenuSubStateInitNopId2(void);
-s32 qstTopMenuSubEditId2(void);
+void qstTopMenuSubEditId2(void);
 s32 qstTopMenuSubInitEdit(void);
 s32 qstTopMenuSubStartConfirm(void);
 s32 qstTopMenuMapChange(void);

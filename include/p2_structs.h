@@ -758,15 +758,20 @@ typedef struct qstScanSavesWork_t {
 } qstScanSavesWork_t;  /* 0x100, merged 2 */
 #else
 typedef struct qstScanSavesWork_t {
-    u32 dir;  /* also read as bytes +1..+3 */
-    u32 dirB;
-    u32 x;
-    u32 dirC;
-    u32 buf;
-    u8 bufUnused[0xe0];
-    u32 value;
-    u32 valueB;
-    u32 valueC;
+    union {
+        u8 text[0x100];
+        struct {
+            u32 dir;  /* also read as bytes +1..+3 */
+            u32 dirB;
+            u32 x;
+            u32 dirC;
+            u32 buf;
+            u8 bufUnused[0xe0];
+            u32 value;
+            u32 valueB;
+            u32 valueC;
+        };
+    };
 } qstScanSavesWork_t;  /* 0x100, merged 1 */
 #endif
 

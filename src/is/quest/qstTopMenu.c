@@ -1,5 +1,6 @@
 #include "common.h"
 #include "effect/efcSealsRaid.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
@@ -116,7 +117,19 @@ void qstTopMenuSubStateInitNopId2(void)
 {
 }
 
-INCLUDE_ASM(qstTopMenuSubEditId2);
+void qstTopMenuSubEditId2(void)
+{
+    memset(qstTopMenuRunWidgetsEndB, -1, sizeof(qstTopMenuRunWidgetsEndB));
+    memcpy(qstTopMenuRunWidgetsEndB, work1411E8Ptr->sub[2].text, sizeof(qstTopMenuRunWidgetsEndB));
+    qstClearHelpBarShown();
+    if (ttlMessageRun(6, work1411E8Ptr->sub[2].text, 0, 0, 0)) {
+        memcpy(work1411E8Ptr->sub[2].text, qstTopMenuRunWidgetsEndB, sizeof(qstTopMenuRunWidgetsEndB));
+    }
+    menuStartBarMoveIn();
+    qstGetSaveQuestFilePtrSet();
+    qstTopMenuIndex = 4;
+}
+
 INCLUDE_ASM(qstTopMenuSubInitEdit);
 INCLUDE_ASM(qstTopMenuSubStartConfirm);
 INCLUDE_ASM(qstTopMenuMapChange);
