@@ -357,12 +357,20 @@ typedef struct btlOrderMenuRec_tag {
     void *ptrB;
 } btlOrderMenuRec_t;  /* 0x38 */
 #ifndef P2_EP
+/* Effect skill target-list entry. */
+typedef struct efcTargetRec_tag {
+    u8 unused[0x2];
+    s16 frame;
+} efcTargetRec_t;  /* 0x4 */
+
+struct efcSys_tag;
 typedef struct efcAlphaBlaster_tag {
     s32 flag;
     s16 count;
     s16 targetCount;
-    s32 hitFunc;
-} efcAlphaBlaster_t;  /* 0xc */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcTargetRec_t rec[16];
+} efcAlphaBlaster_t;  /* 0x4c */
 typedef struct efcHieroglyphein_tag {
     s32 flag;
     s16 count;
@@ -441,13 +449,6 @@ typedef struct efcUnderDrill_tag {
     s16 targetCount;
     s32 hitFunc;
 } efcUnderDrill_t;  /* 0xc */
-/* Effect skill target-list entry. */
-typedef struct efcTargetRec_tag {
-    u8 unused[0x2];
-    s16 frame;
-} efcTargetRec_t;  /* 0x4 */
-
-struct efcSys_tag;
 typedef struct efcSealsRaid_tag {
     s32 flag;
     s16 count;

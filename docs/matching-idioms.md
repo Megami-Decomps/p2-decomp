@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `bne` operand order comparing two effect frames | Use an inline predicate taking pointers to the target entry and the captured signed halfword frame. Save its result, then advance the entry before testing. Passing the frame by value kept the branch operands reversed (or added `seh`); passing `entry++` to the predicate advanced the cursor before the load instead of in the branch delay slot. | efcSkillAlphaBlaster |
 | `beql` exhaustion and `lbu 1(cursor)` in a byte scan | Keep the halfword byte count separate from a word-sized array index. GCC strength-reduced the index to a pointer, but left its advance in the back-edge delay slot; walking a source pointer directly moved its advance into the exhaustion branch's delay slot and loaded at offset zero. | saveApplyLoadData |
 | branch-likely into a fallback matrix copy | Put the identity mode and the optional source search in cold labeled blocks, with the fallback aggregate copy as the common continuation. A switch with separately spelled-out aggregate copies moved the source search ahead of both the copy and identity cases. | btlCalcEffectNodeMatrix |
 | retained sibling jumps for three texture paths | Give the no-CLUT and missing-CLUT branches their own complete default draws, and outline the indexed path. GCC merged the two default draws but preserved their separate sibling jump from the indexed path. Sharing the default draw in source made GCC merge the sibling jump as well. | drawCmdDrawPictureTex |

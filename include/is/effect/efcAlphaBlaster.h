@@ -17,6 +17,6 @@ extern efcSlot_t *efcAlphaBlasterSlotCopy;
 extern efcSys_t *efcAlphaBlasterSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcAlphaBlasterPools;
+extern void *efcAlphaBlasterPools;
 
 #endif
