@@ -69,7 +69,7 @@ void ReadGeomOffset(u32 *a1, u32 *a2);
 s32 gteGetH(void);
 void gte_ldv0(SVECTOR *v);
 void gte_rtps(void);
-s16 *gte_stsxy(s16 *);
+void gte_stsxy(s16 *);
 void gte_stsz(u32 *a1);
 s32 RotTrans(s16 *a1, s32 *a2, u32 *a3);
 s32 RotTransSV(s16 *a1, u16 *a2, u32 *a3);

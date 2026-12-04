@@ -425,14 +425,13 @@ INCLUDE_ASM(gte_rtps);
 
 #ifdef NON_MATCHING
 /* 5 of 7 words differ: retail loads [1] then [0] as lhu (unsigned, gteSxy2 header is s16: needs u16 local) and stores [1] after the [0] load. Draft with u16 v2 reaches lhu; store/load order still off (5 words). header s16 vs lhu is the open part */
-s16 *gte_stsxy(s16 *a1)
+void gte_stsxy(s16 *a1)
 {
-    u16 v2;
+    u16 x = gteSxy2[0];
+    u16 y = gteSxy2[1];
 
-    a1[1] = gteSxy2[1];
-    v2 = gteSxy2[0];
-    *a1 = v2;
-    return gteSxy2;
+    a1[0] = x;
+    a1[1] = y;
 }
 #else
 INCLUDE_ASM(gte_stsxy);

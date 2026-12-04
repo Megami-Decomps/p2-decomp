@@ -11,6 +11,7 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcKamikaze.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
@@ -40,6 +41,13 @@
 #include "system/sysBoot.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+
+static inline void cmbSetOffsetPosition(SVECTOR *offset, u16 y, u16 x, u16 z)
+{
+    offset->vx = x;
+    offset->vy = y - 256;
+    offset->vz = z;
+}
 
 static inline s8 cmbHitCellX(s32 center, s32 edge)
 {
@@ -3041,7 +3049,55 @@ void cmbFreeMapCharas(void)
 INCLUDE_ASM(cmbFreeMapCharas);
 #endif
 
-INCLUDE_ASM(cmbResetPlayerSpr);
+void cmbResetPlayerSpr(void)
+{
+    struct {
+        s16 screen[2];
+        SVECTOR offset;
+    } projected;
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    u32 flags;
+    s16 screenX;
+    u16 screenY;
+    s32 depth;
+
+    if (fldLoadMapValueE == 0) {
+        cmbSetPlayerAnim(cmbPlayerAnimTable[player->cmbPlayerSprDir]);
+        flags = player->cmbPlayerSprFlags;
+        player->cmbPlayerSprFlags &= 0x7FFFFCFFU;
+        player->field_48 = flags;
+        gte_ldv0(&player->worldPos);
+        gteRtpsGum();
+        gte_stsxy(projected.screen);
+        cmbSetOffsetPosition(&projected.offset, player->y, cmbPlayerSprPos.x, player->z);
+        gte_ldv0(&projected.offset);
+        gteRtpsGum();
+        gte_stsz(&cmbPlayerSprPos.cmbPlayerSprScreen);
+        gte_stszotz(&cmbPlayerSprPos.otz);
+
+        screenX = projected.screen[0];
+        screenY = projected.screen[1];
+        player->screenX = screenX;
+        fldCharaSprPool->obj[player->sprIndex].x = screenX;
+        player->screenY = screenY;
+        fldCharaSprPool->obj[player->sprIndex].y = (u16)projected.screen[1];
+        depth = player->otz + player->otzBias;
+        player->depth = depth;
+        if (player->field_4e != -1) {
+            fldObjShadowSetPos(player->field_4e, &player->worldPos);
+            fldObjShadowSetParam(player->field_4e, &cmbPlayerSprPos.depth, 0);
+        }
+
+        if (cmbPoisonSprAnim.active) {
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = player->screenX;
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = player->screenY;
+        }
+        if (cmbAilmentSprAnim.active) {
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = player->screenX;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = player->screenY;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */

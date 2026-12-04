@@ -25117,10 +25117,15 @@ typedef struct fldPlayerMove_tag {
 #endif
 /* player mark sprite (IS cmbPlayerSprPos 08e9232c): world position, depth, screen position */
 typedef struct cmbPlayerSpr_tag {  /* IS cmbPlayerSprPos 08e9232c: player sprite work */
-    s16 x;  /* 0x0 lh6 lhu8 sh8 */
-    s16 y;  /* 0x2 lhu8 sh9 */
-    s16 z;  /* 0x4 lh4 lhu6 sh8 */
-    u8 pad_6[0x2];
+    union {
+        SVECTOR worldPos;
+        struct {
+            s16 x;  /* 0x0 lh6 lhu8 sh8 */
+            s16 y;  /* 0x2 lhu8 sh9 */
+            s16 z;  /* 0x4 lh4 lhu6 sh8 */
+            u8 pad_6[0x2];
+        };
+    };
     s32 depth;  /* 0x8 lw16 sw2 */
     s32 otz;  /* 0xc lw2 */
     s32 otzBias;  /* 0x10 lw4 sw2 */
