@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Saved argument registers across a group of global stores | After the calls, store the preparation argument before the width and the height before the X coordinate. GCC interleaved the two pairs into retail order and recovered the timer, mode, and height argument registers. | movPreparePlay |
 | Ordered command comparisons and a shared next-node test | Use explicit tests for spaced command IDs and snapshot `cmd->next` at a shared continuation before assigning it to the cursor. The signed switch reordered the handlers, and assigning the next node in a `for` increment let GCC use the cursor register for the null test and fold it into the outer loop. | drawCmdDrawAll |
 | Ordered products in a three-axis effect offset | Snapshot the three velocities, calculate each full product, then shift and publish the components. Using unsigned word products for Y and Z and interpreting the low words as signed before shifting restored the two `mult` operand orders without changing the X product. | efcCrescentMirrorUpdateShardFast |
 | Repeated UV and scale blocks across sprite flips | Keep separate flip arms, bind each vertex base across the scale guard, and explicitly narrow bottom V as a word before its two stores. Scale the origin before the extents and initialize the command to the dummy ahead of the allocation guard. This recovered all four UV/scale shapes and their shared saved GPR/FPR assignments. | drawCmdCreateSpriteDstAlphaInit |

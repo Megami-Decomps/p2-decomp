@@ -543,7 +543,7 @@ INCLUDE_DATA(cmpConfigMesNoMemoryStick);
 INCLUDE_DATA(cmpConfigMesInstallDataBroken);
 
 #ifdef NON_MATCHING
-/* 92 of 106 words differ: 92 words: header movPosX/movPosY f32 forces cvt, retail stores raw ints (header_gaps); placeholder movPreparePlayValueD[0] */
+/* 5 aligned diffs: sentinel constant register and memset argument scheduling */
 void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
 {
     sndStopStream(0);
@@ -552,10 +552,10 @@ void movPreparePlay(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6, u32 a7)
     sndWaitStream(1);
     sceKernelPowerTick(0);
     movPlayTimer = a1;
-    movWidth = a6;
     movPreparePlayValueC = a3;
-    movPosX = a4;
+    movWidth = a6;
     movHeight = a7;
+    movPosX = a4;
     movPlayActive = 1;
     movPosY = a5;
     movEndFrame = 0xFFFF;
