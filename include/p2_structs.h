@@ -16773,11 +16773,11 @@ typedef struct efcMirrorShardSlow_tag {
 typedef struct efcMirrorShardFast_tag {
     utlPoolElem_t hdr;
     s32 crescentMirrorSlotCur;  /* 2 */
-    u16 valueB;  /* 2 */
+    s16 valueB;  /* 2 */
     u16 valueC;  /* 2 */
-    u16 vx;  /* 6 */
-    u16 vy;  /* 6 */
-    u16 vz;  /* 6 */
+    s16 vx;  /* 6 */
+    s16 vy;  /* 6 */
+    s16 vz;  /* 6 */
     u8 pad_16[0x2];
 } efcMirrorShardFast_t;  /* 0x18 */
 

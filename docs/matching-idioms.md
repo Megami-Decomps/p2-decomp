@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Ordered products in a three-axis effect offset | Snapshot the three velocities, calculate each full product, then shift and publish the components. Using unsigned word products for Y and Z and interpreting the low words as signed before shifting restored the two `mult` operand orders without changing the X product. | efcCrescentMirrorUpdateShardFast |
 | Repeated UV and scale blocks across sprite flips | Keep separate flip arms, bind each vertex base across the scale guard, and explicitly narrow bottom V as a word before its two stores. Scale the origin before the extents and initialize the command to the dummy ahead of the allocation guard. This recovered all four UV/scale shapes and their shared saved GPR/FPR assignments. | drawCmdCreateSpriteDstAlphaInit |
 | `bltz` on the high word of a file seek result | Compare the signed 64-bit result with zero. Extracting its high word with a shift and mask produced extra word operations before the branch; GCC lowers the signed comparison directly to a sign test on the high result register. | fileOpenUmd |
 | Alternate range guard around a jump-table dispatch | Outline the alternate range test behind the default release, and hint the early skip and the alternate jump back to dispatch as unlikely. This retained the default release before the skip release, while the label table kept the five handler blocks in retail order. | cmbLoadMapTexCb |
