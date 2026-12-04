@@ -1,14 +1,21 @@
 #include "common.h"
-#include "battle/btlOrder.h"
-#include "dungeon/cmbMap.h"
+#include "battle/btlActEffect.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSys.h"
 #include "event/evtAtex.h"
 #include "event/evtModel.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "event/evtTkEffect.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
+#include "facility/fclPersona.h"
 #include "field/fldChara.h"
 #include "field/fldCityMap.h"
 #include "field/fldCmdEffect.h"
@@ -117,7 +124,50 @@ void fldCmd_EFCT_TK_LD(s32 *a1, u8 *a2)
 }
 
 INCLUDE_ASM(fldCmdTableProcId207);
-INCLUDE_ASM(fldCmd_CHARASET_0x52);
+
+void fldCmd_CHARASET_0x52(fldCmdCHARASET0x52Work_t *args, u8 *status)
+{
+    s32 id = args->id;
+    s32 charaId = args->charaId;
+    fldDrawObjsWork_t *obj = fldCreateCharaObj(id, charaId, scrGetArgValue(args->index),
+        scrGetArgValue(args->y), scrGetArgValue(args->z), args->dir, 1);
+    s32 mode = args->appearMode;
+    sprObj_t *sprites;
+    s32 spriteOffset;
+    sprObj_t *spr;
+    s16 index;
+
+    switch (mode) {
+    default:
+        return;
+    case 0:
+        *status = 3;
+        return;
+    case 1:
+        index = obj->objIndex;
+        sprites = fldCharaSprPool->obj;
+        spr = &sprites[index];
+        spr->tintR = 0;
+        spr->tintG = 0;
+        spr->tintB = 0;
+        fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, status);
+        return;
+    case 2:
+        index = obj->objIndex;
+        sprites = fldCharaSprPool->obj;
+        spriteOffset = index * (s32)sizeof(*sprites);
+        spr = (sprObj_t *)((u8 *)sprites + spriteOffset);
+        spr->flags = (spr->flags & ~0x300u) | 0x180;
+        obj->blend = mode;
+        sprites = fldCharaSprPool->obj;
+        spr = &sprites[index];
+        spr->tintR = 0;
+        spr->tintG = 0;
+        spr->tintB = 0;
+        fldObjLoadBankTaskProcB(obj, 0x808080, 0, 32, status);
+        return;
+    }
+}
 
 void fldCmdTableProcId209(s32 *a1, u8 *a2)
 {

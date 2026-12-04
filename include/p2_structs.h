@@ -18478,10 +18478,10 @@ typedef struct btlCmdMenuFormation_tag {
 typedef struct fldCmdCHARASET0x52Work_tag {
     s32 id;  /* 2 */
     s32 charaId;  /* 2 */
-    void * index;  /* 2 */
-    void * y;  /* 2 */
-    void * z;  /* 2 */
-    u16 dir;  /* 1 */
+    s32 index;  /* 2 */
+    s32 y;  /* 2 */
+    s32 z;  /* 2 */
+    s16 dir;  /* 1 */
     u8 pad_16[0x2];
     s32 appearMode;  /* 2 */
     u8 valueCUnused[0x10];

@@ -30,7 +30,7 @@ void fldCmd_EFCT_TK_C(s32 *a1, u8 *a2);
 void fldCmd_EFCT_TK_OFF(s32 *a1, u8 *a2);
 void fldCmd_EFCT_TK_LD(s32 *a1, u8 *a2);
 void fldCmdTableProcId207(fldCmdTableWork_t *a1, u8 *a2);
-s32 fldCmd_CHARASET_0x52(fldCmdCHARASET0x52Work_t *, u8 *);
+void fldCmd_CHARASET_0x52(fldCmdCHARASET0x52Work_t *, u8 *);
 void fldCmdTableProcId209(s32 *a1, u8 *a2);
 void fldCmd_MOVEXYZ(fldCmdMOVEXYZWork_t *a1, u8 *a2);
 void fldCmd_SAVE(s32 a1, u8 *a2);
