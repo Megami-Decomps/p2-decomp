@@ -81,7 +81,10 @@ extern u16 efcAllOneVramRect[4];
 extern void *efcAllOneWork;
 extern s32 efcLowEndBreakerFirstHit;
 extern s32 efcHighEndCrusherFirstHit;
-extern u8 efcDeathsRouletteDrawMode[4];
+extern union {
+    s32 word;
+    s8 bytes[4];
+} efcDeathsRouletteDrawMode;
 extern u16 efcDeathsRouletteVramRect[4];
 
 #endif

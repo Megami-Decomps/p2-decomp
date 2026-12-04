@@ -8,14 +8,17 @@
 #include "battle/btlPreload.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcLowEnd.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
+#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
+#include "section/bss_0001.h"
 
 #ifdef NON_MATCHING
 /* loop and allocation delay slots, register allocation (92 words differ, 24 register-only) */
@@ -169,7 +172,66 @@ INCLUDE_ASM(efcHighEndCrusherUpdateCaster);
 INCLUDE_ASM(efcDeathsRouletteDrawSprite);
 INCLUDE_ASM(efcDeathsRouletteInitWheel);
 INCLUDE_ASM(efcDeathsRouletteUpdateWheel);
-INCLUDE_ASM(efcDeathsRouletteInitDeath);
+
+s32 efcDeathsRouletteInitDeath(efcDeathsRouletteDeath_t *death)
+{
+    efcSlot_t *slot = efcDeathsRouletteSlot;
+    frmUnit_t *unit;
+    frmSprObj_t *sub;
+    s16 sprite;
+    s32 i;
+    s8 mode;
+
+    death->slot = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    death->valueB = sprite;
+    sprObjSetAnim(sprite, 0, 0);
+    death->scale = 4096;
+    unit = &frmUnitWork->unit[(u8)efcDeathsRouletteSys->rec[2][efcDeathsRoulettePools->targetIndex].unit];
+    i = 0;
+    do {
+        death->targetSprites[i] = -1;
+    } while (++i != 2);
+
+    fldCharaSprPool->drawDeathsRoulette = efcDeathsRouletteDrawSprite;
+    efcDeathsRouletteDrawMode.word = 4;
+    DrawSync(efcDeathsRouletteVramRect, 896, 0, 128, 128);
+    sprite = btlDrawSprObjsProc(unit->sprObj[0].sprObj->index);
+    sub = unit->sprObj[0].subSprObj;
+    death->targetSprites[0] = sprite;
+    if (sub != (frmSprObj_t *)-1) {
+        death->targetSprites[1] = btlDrawSprObjsProc(sub->index);
+    }
+    mode = efcDeathsRouletteDrawMode.bytes[0];
+
+    i = 0;
+    do {
+        s16 index = death->targetSprites[i];
+        if (index != -1) {
+            sprPool_t *pool;
+            sprObj_t *sprites;
+            sprObj_t *entry;
+            s16 *fade;
+            s32 flags;
+
+            fldCharaSprPool->obj[(s8)index].funcIndex = mode;
+            index = death->targetSprites[i];
+            pool = fldCharaSprPool;
+            sprites = pool->obj;
+            entry = sprites + index;
+            flags = entry->flags;
+            fade = (s16 *)((u8 *)pool + index * sizeof(*sprites) + __builtin_offsetof(sprPool_t, obj[0].fade));
+            *fade = 0;
+            flags &= ~2;
+            flags |= 0x80;
+            flags &= ~0x300;
+            flags |= 0x100;
+            entry->flags = flags;
+        }
+    } while (++i != 2);
+    return 0;
+}
+
 INCLUDE_ASM(efcDeathsRouletteUpdateDeath);
 
 s32 efcSkillDeathsRoulette(efcSys_t *sys)

@@ -2499,6 +2499,7 @@ typedef struct sprObj_tag {  /* record of sprPool / record of sprPool */
 struct efcPossessionDrawTargetWork_tag;
 struct efcRDrawTarget144Work_tag;
 struct efcRDrawTarget156Work_tag;
+struct efcDeathsRouletteSprite_tag;
 
 /* argument record of the sprPool_t draw callbacks, filled on the stack by cmbDrawSprObjs and btlDrawSprObjs */
 typedef struct sprDrawArgs_tag {
@@ -2530,6 +2531,7 @@ typedef struct sprPool_tag {  /* IS ptr 8e66ca8 / 8ef90cc */
         void (*drawPossessionTarget)(struct efcPossessionDrawTargetWork_tag *ctx);
         void (*drawRTarget144)(struct efcRDrawTarget144Work_tag *ctx);
         void (*drawRTarget156)(struct efcRDrawTarget156Work_tag *ctx);
+        void (*drawDeathsRoulette)(struct efcDeathsRouletteSprite_tag *ctx);
     };
     u8 pad_34[0xc];
     sprObj_t obj[1];
@@ -21518,11 +21520,16 @@ typedef struct efcKagutsuchiUpdateSpriteWork_tag {
 
 typedef struct efcDeathsRouletteDeath_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
+    efcSlot_t *slot;
     u16 scale;  /* 2 */
     u16 valueB;  /* 2 */
-    u16 sprObj;  /* 8 */
-    u16 valueD;  /* 2 */
+    union {
+        struct {
+            u16 sprObj;  /* 8 */
+            u16 valueD;  /* 2 */
+        };
+        s16 targetSprites[2];
+    };
 } efcDeathsRouletteDeath_t;  /* 0x14 */
 
 typedef struct efcLowEndBreakerInitCasterWork_tag {
