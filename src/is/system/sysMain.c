@@ -53,6 +53,20 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline void drawCopyInvertedClut16(s32 count, u16 *out, sceGiqPicture_t *picture)
+{
+    const u16 *in = sceGiqPictureGetPalettePixels(picture, 0, 0);
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            u16 color = in[i];
+            out[i] = color;
+            if (color != 0)
+                out[i] = color ^ 0xFFF;
+        } while (count != ++i);
+    }
+}
+
 #ifdef NON_MATCHING
 static inline __attribute__((always_inline)) void drawFadeDrawQuad(u32 layer, s32 level, f32 x, f32 y)
 {
@@ -3098,7 +3112,64 @@ drawCmd_t *drawGetCmdDummy_3(void)
 
 INCLUDE_ASM(drawGetCmdDummySetB);
 INCLUDE_ASM(drawCreateInvertClutSet);
+
+#ifdef NON_MATCHING
+/* 4 aligned diffs: three loop-branch operand orders and the 32-bit exit delay slot */
+void drawCreateInvertClut(s32 pic)
+{
+    void **slot = &drawInvertClutBuf[pic];
+    sceGiqPicture_t *picture;
+    sceGiqImage_t *palette;
+    s32 width, height, format;
+
+    if (*slot != NULL)
+        return;
+    picture = drawPictureTable[pic];
+    if (picture == NULL)
+        return;
+
+    palette = sceGiqPictureGetPalette(picture);
+    width = sceGiqImageGetWidth(palette, 0);
+    height = sceGiqImageGetHeight(palette, 0);
+    format = sceGiqImageGetFormat(palette);
+    if (format == 3)
+        goto clut32;
+    {
+        u16 *out;
+        height = width * height;
+        out = sysMemZalloc(height * sizeof(*out));
+        *slot = out;
+        if (format == 2)
+            goto clut16;
+        if (format == 1)
+            drawCopyInvertedClut16(height, out, picture);
+        return;
+
+clut16:
+        drawCopyInvertedClut16(height, out, picture);
+        return;
+    }
+clut32:
+    {
+        s32 count = width * height;
+        u32 *out = sysMemZalloc(count * sizeof(*out));
+        const u32 *pixels;
+        *slot = out;
+        pixels = sceGiqPictureGetPalettePixels(picture, 0, 0);
+        if (count > 0) {
+            s32 i;
+            for (i = 0; i < count; ++i) {
+                u32 color = *pixels++;
+                out[i] = color;
+                if (color != 0)
+                    out[i] = color ^ 0xFFFFFF;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(drawCreateInvertClut);
+#endif
 
 void drawInvertPicturePalette(s32 index)
 {
