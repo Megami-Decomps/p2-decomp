@@ -15061,14 +15061,20 @@ typedef struct btlFusionUnit_tag {
 
 typedef struct btlVoiceLoadFuncsWork_tag {
     u8 fusionUnits;  /* 32 */
-    u8 pad_1[0x1];
+    union {
+        u8 pad_1[0x1];
+        u8 targetIndex;
+    };
     u8 count;  /* 7 */
     u8 pad_3[0x1];
     union {
         void *scale;  /* 16 */
         s32 moveFrames;
     };
-    void * flags;  /* 8 */
+    union {
+        void * flags;  /* 8 */
+        u32 fieldFlags;
+    };
     u16 value;  /* 15 */
     u8 valueUnused[0xe];
     union {

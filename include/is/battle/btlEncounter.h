@@ -23,7 +23,7 @@ s32 btlVoiceLoadFuncsProcId3(btlVoiceLoadFuncsWork_t *);
 s32 btlFreeEncounterResSetFieldBUpdate(btlResSetFieldBUpdateWork_t *a1);
 void btlSelectTargetProc(u16 *a1, char *a2);
 s32 btlFreeEncounterResClearFieldCDraw(btlResClearFieldCDrawWork_t *a1);
-void btlFreeEncounterResClearFieldCProc(void **a1);
+void btlFreeEncounterResClearFieldCProc(btlVoiceLoadFuncsWork_t *a1);
 void btlFreeEncounterResClearField2C(btlEncounterResClearField2CWork_t *a1);
 void btlFreeEncounterResSetField2C(btlEncounterResSetField2CWork_t *a1);
 

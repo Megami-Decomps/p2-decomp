@@ -609,7 +609,7 @@ extern u8 btlActFlag;
 extern u8 D_08C7932F;
 extern s16 btlSeqCmdTableRunId16Value[4];
 extern s16 btlSeqCmdEffectIdList[108];
-extern u8 btlSeqCmdTableProcId26Buf[32];
+extern SVECTOR btlSeqCmdTableProcId26Buf[4] __attribute__((aligned(4)));
 extern u8 btlActCameraTable[416];
 extern s16 btlActSkillMotionTable[48];
 extern s16 btlActDirOffsets[4][2];

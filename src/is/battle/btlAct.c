@@ -6,6 +6,7 @@
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
+#include "battle/btlEncounter.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -14,14 +15,20 @@
 #include "battle/btlSprite.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
-#include "casino/bngBingo.h"
+#include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSkill142.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
@@ -1505,7 +1512,62 @@ s32 btlSeqCmd_Ret1Id12(void)
 INCLUDE_ASM(btlSeqCmd_PlayVoiceLoad);
 INCLUDE_ASM(btlSeqCmd_StartEffect);
 INCLUDE_ASM(btlSeqCmd_PlayEffect);
-INCLUDE_ASM(btlSeqCmdTableProcId26);
+
+s32 btlSeqCmdTableProcId26(void)
+{
+    btlVoiceLoadFuncsWork_t work;
+    btlActRecoverHpSpWork_t *cmd = btlUnitWork->work8E8B104P14C;
+    frmUnit_t *target = &frmUnitWork->unit[cmd->index];
+    frmUnit_t *actor;
+    btlPartyRec_t *rec;
+    s32 flags;
+    s32 direction;
+    s32 mode;
+
+    btlGetUnitRec(target->index);
+    if (btlCheckEffectSkip() == 1)
+        return 1;
+
+    actor = &frmUnitWork->unit[(u8)btlUnitWork->index];
+    work.fusionUnits = actor->unit;
+    work.targetIndex = cmd->index;
+    direction = actor->drawFlags;
+    direction += (sysRand() & 1) * 2 + 1;
+    work.movePosition = btlSeqCmdTableProcId26Buf[direction & 3];
+    rec = btlGetUnitRec(target->index);
+    if ((target->unitsFlags & 0x1E) == 2) {
+        flags = btlSeqCmdTableRunId16Buf[rec->gameRec.id];
+    } else {
+        s16 *entry;
+        s32 i;
+        s16 id;
+
+        for (i = 0, entry = btlSeqCmdTableRunId16Value; (id = *entry) != -1; ++entry, ++i) {
+            if (rec->gameRec.id == id) {
+                flags = btlSeqBuf[i];
+                goto dispatch;
+            }
+        }
+        flags = 0;
+    }
+dispatch:
+    work.fieldFlags = flags;
+    work.count = cmd->count;
+    mode = cmd->mode;
+    switch (mode) {
+    case 1:
+        btlFreeEncounterResClearFieldBProc(&work);
+        return 1;
+    case 0:
+        btlFreeEncounterResClearFieldProc(&work);
+        return 1;
+    case 2:
+        btlFreeEncounterResClearFieldCProc(&work);
+        break;
+    }
+    return 1;
+}
+
 INCLUDE_ASM(btlSeqCmdTableRunId27);
 INCLUDE_ASM(btlSeqCmd_KillUnit);
 INCLUDE_ASM(btlSeqCmd_RemoveUnit);
