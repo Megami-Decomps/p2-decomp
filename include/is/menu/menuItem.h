@@ -12,7 +12,7 @@ s32 sysHealParty(s16 hp, s16 sp, u8 slot);
 s32 menuGetItemIconId(s32 a1);
 s32 menuDrawItemNameByKind(s16 id, s32 kind, u32 color, s16 x, s16 y, u32 a6);
 s32 menuDrawItemName(s32 itemId, u32 color, s32 x, s32 y, u32 alpha);
-s32 menuDrawItemKindName(s32, u32, s16, s16, u32);
+s32 menuDrawItemKindName(s32 itemId, u32 layer, s32 x, s32 y, u32 color);
 s32 *comCatNameProc(s16 flags);
 u8 *comCatName(s16);
 s32 menuDrawItemNameWithIcon(s16 a1, s32 index, u32 a3, s32 a4, s32 a5, u32 a6);
@@ -31,6 +31,7 @@ extern btlPoint_t *btlPoint;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C11B28;
 extern btlPoint_t menuIconPointTable[17];
+extern const f32 lit_F16_08c11b30;
 extern u8 sysHealPartyBuf[12];
 extern u8 sysHealPartyBufB[12];
 extern u8 cmpConsumableUseProcBuf[20];

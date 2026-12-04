@@ -2,6 +2,8 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "casino/bjBlackjack.h"
+#include "effect/efcOhm.h"
 #include "font/fontStrWidth.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
@@ -9,10 +11,8 @@
 #include "quest/qstEditor.h"
 #include "system/sysMain.h"
 
-static inline s32 qstItemIconIndex(s32 itemId)
+static inline s32 menuItemSpecialIconIndex(s32 itemId)
 {
-    if (itemId == 74 || itemId < 49)
-        return 0;
     if (itemId < 76)
         return 1;
     if (itemId < 95)
@@ -44,6 +44,13 @@ static inline s32 qstItemIconIndex(s32 itemId)
     if (itemId < 0x3000)
         return 3;
     return itemId < 0x4000 ? 16 : -1;
+}
+
+static inline s32 qstItemIconIndex(s32 itemId)
+{
+    if (itemId == 74 || itemId < 49)
+        return 0;
+    return menuItemSpecialIconIndex(itemId);
 }
 
 INCLUDE_ASM(cmpConsumableUseProc);
@@ -109,7 +116,37 @@ INCLUDE_DATA(lit_F16_08c11b2c);
 INCLUDE_ASM(menuDrawItemIcon);
 INCLUDE_DATA(lit_F16_08c11b30);
 
-INCLUDE_ASM(menuDrawItemTypeIconColor);
+s32 menuDrawItemTypeIconColor(s32 itemId, u32 layer, s32 x, s32 y, u32 color)
+{
+    u32 iconColor = color;
+    s32 icon;
+    f32 size, left, top;
+
+    iconColor &= 0xFF000000;
+    iconColor |= 0x00FFFFFF;
+    if (__builtin_expect(itemId == 74, 0)) {
+        goto ordinaryIcon;
+    }
+    if (__builtin_expect(itemId < 49, 0)) {
+        goto ordinaryIcon;
+    }
+    icon = menuItemSpecialIconIndex(itemId);
+
+drawIcon:
+    size = lit_F16_08c11b30;
+    left = x;
+    top = y;
+    btlPoint = &menuIconPointTable[icon];
+    drawCmdCreateSprite(10, layer, iconColor, 0.0f, 0.0f, size, size, left, top);
+    drawCmdCreateSprite(9, layer - 1, iconColor, (f32)btlPoint->x, (f32)btlPoint->y,
+                        size, size, left, top);
+    return menuDrawItemKindName(itemId, layer, x + 20, y, color) + 20;
+
+ordinaryIcon:
+    icon = 0;
+    goto drawIcon;
+}
+
 INCLUDE_DATA(lit_F16_08c11b34);
 
 INCLUDE_ASM(menuDrawItemTypeIcon);
