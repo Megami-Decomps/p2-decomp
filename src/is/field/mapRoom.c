@@ -3335,17 +3335,15 @@ INCLUDE_ASM(mapTransPers);
 INCLUDE_ASM(mapRotTransPers3);
 INCLUDE_ASM(mapRotTransPers);
 
-#ifdef NON_MATCHING
-/* 2 of 144 words differ: 2 words off are only branch targets into retail split piece func_088CC594; code identical */
 void mapInitPolyG4(mapPrimCtx_t *ctx)
 {
     mapPrimCtxPrim_t *prim;
     drawCmd_t *cmd;
-    u32 id[4];
+    s32 id[4];
 
     prim = ctx->prim;
     if ((((prim->g4.poly[0].pad1 << 8) + prim->g4.poly[0].pad2) & 0x8000) == 0) {
-        cmd = mapAllocPrim((s32 *)id);
+        cmd = mapAllocPrim(id);
         if (cmd) {
             cmd->vertex_count = 4;
             drawCmdGetVertex(cmd, 0)->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16);
@@ -3367,17 +3365,14 @@ void mapInitPolyG4(mapPrimCtx_t *ctx)
             cmd->blend_dst = 3;
             cmd->blend_src = 6;
             cmd->blend_op = 0;
-            prim->g4.poly[0].pad1 = id[0] >> 8;
+            prim->g4.poly[0].pad1 = (u32)id[0] >> 8;
             prim->g4.poly[0].pad2 = id[0];
         } else {
-            prim->g4.poly[0].pad2 = 0;
             prim->g4.poly[0].pad1 = 0;
+            prim->g4.poly[0].pad2 = 0;
         }
     }
 }
-#else
-INCLUDE_ASM(mapInitPolyG4);
-#endif
 
 #ifdef NON_MATCHING
 /* 13 of 84 words differ: color expr and lui/or order differ in branches, src/dst store order tried; 4 reg-only */
