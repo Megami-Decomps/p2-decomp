@@ -1,14 +1,16 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
-#include "battle/btlOrder.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
-#include "casino/bngBingo.h"
 #include "debug/dbgEditSave.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "event/evtScript.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
@@ -18,7 +20,6 @@
 #include "lib/libc/libc.h"
 #include "lib/sceGu/sceGuCallback.h"
 #include "menu/menuCommon.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
@@ -42,9 +43,17 @@ static inline void menuStaffCreditStartPictures(menuStaffCreditWork_t *work)
     sysCallbackRemove(menuStaffCreditDrawCallback);
     sysCallbackAdd(menuStaffCreditDrawCallback, 0);
 }
-static inline __attribute__((always_inline)) s32 menuStaffCreditFadeIn(menuStaffCreditWork_t *work, s32 page, s32 step)
+static inline const u32 *menuStaffCreditPageEntries(s32 page)
 {
-    const u32 *entry = (menuStaffCreditTable + page - 1)->entries;
+    s32 bytes = page * (s32)sizeof(menuStaffCreditPage_t) - (s32)sizeof(menuStaffCreditPage_t);
+    const menuStaffCreditPage_t *record = (const void *)((const u8 *)&menuStaffCreditTable + bytes);
+    return record->entries;
+}
+
+static inline __attribute__((always_inline)) s32 menuStaffCreditFadeIn(s32 page, s32 step)
+{
+    const u32 *entry = menuStaffCreditPageEntries(page);
+    menuStaffCreditWork_t *work = menuStaffCreditWork;
     s32 i = 0;
     s32 busy = 0;
 
@@ -70,9 +79,10 @@ static inline __attribute__((always_inline)) s32 menuStaffCreditFadeIn(menuStaff
     } while (++i != 14);
     return busy;
 }
-static inline __attribute__((always_inline)) s32 menuStaffCreditFadeOut(menuStaffCreditWork_t *work, s32 page, s32 step)
+static inline __attribute__((always_inline)) s32 menuStaffCreditFadeOut(s32 page, s32 step)
 {
-    const u32 *entry = (menuStaffCreditTable + page - 1)->entries;
+    const u32 *entry = menuStaffCreditPageEntries(page);
+    menuStaffCreditWork_t *work = menuStaffCreditWork;
     s32 i = 0;
     s32 busy = 0;
 
@@ -123,7 +133,7 @@ INCLUDE_ASM(menuStaffCreditDraw);
 INCLUDE_ASM(menuStaffCreditDrawCallback);
 
 #ifdef NON_MATCHING
-/* Particle and alpha loop layout, scheduling and registers differ; generated state jump table needs a data unit (479 positional words differ; 538 vs 549 words). */
+/* 190 aligned diffs: particle and alpha loop layout; generated state table */
 void menuStaffCreditMain(void)
 {
     void *file;
@@ -216,7 +226,7 @@ void menuStaffCreditMain(void)
 
         case 2:
             page = work->drawCmd;
-            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 64)) {
+            if (page && menuStaffCreditFadeIn(page, 64)) {
                 goto checkSkip;
             }
             work = menuStaffCreditWork;
@@ -229,7 +239,7 @@ void menuStaffCreditMain(void)
 
         case 4:
             page = work->drawCmd;
-            if (page && menuStaffCreditFadeOut(menuStaffCreditWork, page, 32)) {
+            if (page && menuStaffCreditFadeOut(page, 32)) {
                 goto checkSkip;
             }
             work = menuStaffCreditWork;
@@ -274,7 +284,7 @@ void menuStaffCreditMain(void)
 
         case 7:
             page = work->drawCmd;
-            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 2)) {
+            if (page && menuStaffCreditFadeIn(page, 2)) {
                 goto checkSkip;
             }
             work = menuStaffCreditWork;
@@ -292,7 +302,7 @@ void menuStaffCreditMain(void)
 
         case 10:
             page = work->drawCmd;
-            if (page && menuStaffCreditFadeIn(menuStaffCreditWork, page, 2)) {
+            if (page && menuStaffCreditFadeIn(page, 2)) {
                 goto checkSkip;
             }
             work = menuStaffCreditWork;
@@ -327,7 +337,7 @@ void menuStaffCreditMain(void)
 
         case 9:
             page = work->drawCmd;
-            if (page && menuStaffCreditFadeOut(menuStaffCreditWork, page, 2)) {
+            if (page && menuStaffCreditFadeOut(page, 2)) {
                 goto checkSkip;
             }
             work = menuStaffCreditWork;
