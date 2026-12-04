@@ -41,6 +41,11 @@ static inline void efcSealsRaidPrepare(void)
     } while (++i != 16);
     work->targetCount = i;
 }
+static inline s32 efcSealsRaidFrameIsDue(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+
 static inline s32 efcSealsRaidCheck(s32 *buf, s16 frame)
 {
     efcSealsRaid_t *work;
@@ -51,7 +56,9 @@ static inline s32 efcSealsRaidCheck(s32 *buf, s16 frame)
     work = efcSealsRaidWork;
     entry = work->rec;
     while (i < work->targetCount) {
-        if ((entry++)->frame == frame) {
+        s32 due = efcSealsRaidFrameIsDue(entry, &frame);
+        ++entry;
+        if (due) {
             efcSys_t *sys = efcSealsRaidSys;
             efcRec44_t *target = sys->rec[2] + i;
             if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
@@ -68,8 +75,6 @@ static inline s32 efcSealsRaidCheck(s32 *buf, s16 frame)
     return work->count < work->targetCount;
 }
 
-#ifdef NON_MATCHING
-/* Frame comparison branch operands reversed (1 word differs). */
 s32 efcSkillSealsRaid(efcSys_t *sys)
 {
     efcSealsRaidSysCopy = sys;
@@ -82,9 +87,6 @@ s32 efcSkillSealsRaid(efcSys_t *sys)
     }
     return efcSealsRaidCheck(efcSealsRaidSlot->pool, efcSealsRaidSlot->frame);
 }
-#else
-INCLUDE_ASM(efcSkillSealsRaid);
-#endif
 
 INCLUDE_ASM(efcSealsRaidInitShard);
 INCLUDE_ASM(efcSealsRaidUpdateShard);
