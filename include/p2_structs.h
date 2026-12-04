@@ -4113,13 +4113,18 @@ typedef struct casHelpWork_tag {  /* IS ptr 8cecce4, alloc [416] / 8d7c8a0, allo
     s32 bgPercent;  /* 2 */
     s32 panelPercent;  /* 8 */
     s32 blinkTimer;  /* 4 */
-    s32 pictures;  /* 2 */
-    s32 valueC;  /* 4 */
-    s32 valueD;  /* 4 */
-    s32 valueE;  /* 2 */
-    s32 valueF;  /* 2 */
-    s32 valueG;  /* 2 */
-    s32 valueH;  /* 6 */
+    union {
+        struct {
+            s32 pictures;  /* 2 */
+            s32 valueC;  /* 4 */
+            s32 valueD;  /* 4 */
+            s32 valueE;  /* 2 */
+            s32 valueF;  /* 2 */
+            s32 valueG;  /* 2 */
+            s32 valueH;  /* 6 */
+        };
+        s32 pictureSlots[7];
+    };
     s32 count;  /* 10 */
     u8 pad_44[0x4];
     s32 cursor;  /* 20 */

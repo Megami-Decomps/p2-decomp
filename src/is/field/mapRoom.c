@@ -6,23 +6,23 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
-#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcKamikaze.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
+#include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldGroup.h"
@@ -39,7 +39,6 @@
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -1999,7 +1998,81 @@ INCLUDE_ASM(casSlotMain);
 #endif
 
 INCLUDE_ASM(casHelpFree);
+
+#ifdef NON_MATCHING
+/* two initial stores exchange order; a2/a3 register swap (25 words differ) */
+void casHelpInit(s32 index, s32 layer)
+{
+    void *pack;
+    u32 size;
+    casHelpWork_t *help = sysMemZalloc(sizeof(*help));
+    casHelpInit_t *pages = casHelpPageTable[index];
+    casHelpInit_t *page = pages;
+    casHelpInitTable_t *tab;
+    s32 i = 0;
+
+    help->layer = layer;
+    casHelpWork = help;
+    help->index = index;
+    help->blinkTimer = 0;
+    help->percent = 0;
+    help->bgPercent = 0;
+    help->panelPercent = 0;
+    help->state = 0;
+    help->init = pages;
+    help->arrowTimer[0] = 0;
+    help->arrowTimer[1] = 0;
+    do {
+        if ((page++)->title == NULL) {
+            break;
+        }
+    } while (++i != 8);
+    help->count = i;
+    tab = help->initTable;
+    if (i > 0) {
+        f32 y = lit_F51_08c12740;
+        f32 x = lit_Fm255_08c12744;
+        f32 targetX = lit_F40_08c12748;
+        f32 speed = lit_F15_08c1274c;
+        f32 gap = lit_F25_08c12750;
+        page = help->init;
+        i = 0;
+        do {
+            tab->delay = i++;
+            tab->x = y;
+            tab->targetY = y;
+            y += gap;
+            tab->text = (page++)->title;
+            tab->posX = x;
+            tab->targetX = targetX;
+            tab->speed = speed;
+            tab++;
+        } while (i < help->count);
+    }
+    help->cursor = -1;
+    help->panelX = lit_F480_08c12754;
+    help->panelY = lit_F83_08c12758;
+    for (i = 0; i < 7; i++) {
+        if (casHelpWork->pictureSlots[i] != 0) {
+            drawFreePicture(casHelpWork->pictureSlots[i]);
+            casHelpWork->pictureSlots[i] = 0;
+        }
+    }
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(0x7D5, &pack, &size, 0, 0x100B0) != 1);
+    i = 0;
+    do {
+        casHelpWork_t *work = casHelpWork;
+        work->pictureSlots[i] = drawFindFreePictureSlot();
+        drawLoadPictureFile(pack, casHelpWork->pictureSlots[i], i);
+    } while (++i != 7);
+    fileFreeBuf(pack);
+    sysWaitFrame(7);
+}
+#else
 INCLUDE_ASM(casHelpInit);
+#endif
 
 #ifdef NON_MATCHING
 /* literal pools in asm-backed unit and draw/branch scheduling (825 positional words differ; 911 vs 909 words) */

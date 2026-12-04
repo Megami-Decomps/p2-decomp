@@ -194,7 +194,14 @@ extern const s16 *lit_InitFuncIs088c3e50_08c1273c;
 extern s32 casSlotMainLoopBufD[23];
 extern s32 casSlotMainLoopBufE[19];
 extern char *casHelpTitleTable[4];
-extern u8 casHelpPageTable[16];
+extern casHelpInit_t *casHelpPageTable[4];
+extern const f32 lit_F51_08c12740;
+extern const f32 lit_Fm255_08c12744;
+extern const f32 lit_F40_08c12748;
+extern const f32 lit_F15_08c1274c;
+extern const f32 lit_F25_08c12750;
+extern const f32 lit_F480_08c12754;
+extern const f32 lit_F83_08c12758;
 extern f32 mapInitViewValueB[3];
 extern u8 mapBgFileTable[280];
 typedef struct mapBgmKeepEntry_tag {
