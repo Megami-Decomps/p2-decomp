@@ -3494,10 +3494,12 @@ INCLUDE_DATA(lit_F136_08c1149c);
 INCLUDE_DATA(lit_F100_08c114a0);
 
 #ifdef NON_MATCHING
-/* 248 of 273 words differ: retest */
+/* 39 aligned diffs: width/height and rotation FPR assignment; float literal relocations also differ */
 drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, float w, float h, float u, float v, float px, float py, float sx, float sy, float angle)
 {
-    drawCmd_t *cmd;
+    drawCmd_t *cmd = &drawCmdDummy;
+    GuVertexTV16 *second, *third, *fourth;
+    u8 scaled;
     u32 u0;
     u32 v0;
     u32 u1;
@@ -3523,8 +3525,6 @@ drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, f
         cmd->blend_src = 2;
         cmd->blend_dst = 3;
         cmd->blend_op = 0;
-    } else {
-        cmd = &drawCmdDummy;
     }
     cmd->layer = layer;
     cmd->type = type;
@@ -3533,19 +3533,24 @@ drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, f
     cmd->tv[0].u = u0;
     v0 = v;
     cmd->tv[0].v = v0;
+    second = &cmd->tv[1];
     u1 = u + w;
-    cmd->tv[1].u = u1;
-    cmd->tv[1].v = v0;
+    second->u = u1;
+    third = &cmd->tv[2];
+    second->v = v0;
     cmd->tv[2].u = u0;
     v1 = v + h;
-    cmd->tv[2].v = v1;
+    v1 &= 0xFFFF;
+    scaled = drawCmdFlag[0];
+    third->v = v1;
     cmd->tv[3].u = u1;
-    cmd->tv[3].v = v1;
-    if (drawCmdFlag[0]) {
-        h = h * (float)drawScreenScalePctY / 100.0f;
-        w = w * (float)drawScreenScalePctX / 100.0f;
+    fourth = &cmd->tv[3];
+    fourth->v = v1;
+    if (scaled) {
         x = (240.0f - x) * (float)drawScreenScalePctX / -100.0f + 240.0f;
         y = (136.0f - y) * (float)drawScreenScalePctY / -100.0f + 136.0f;
+        w = w * (float)drawScreenScalePctX / 100.0f;
+        h = h * (float)drawScreenScalePctY / 100.0f;
     }
     right = sx * (w - px);
     left = -px * sx;
@@ -3558,15 +3563,15 @@ drawCmd_t *drawCmdCreateQuad(s32 type, u32 layer, s32 color, float x, float y, f
     cmd->tv[0].x = x + (left * c + top * s);
     cmd->tv[0].y = y + (left * -s + top * c);
     cmd->tv[0].z = 0;
-    cmd->tv[1].x = x + (right * c + top * s);
-    cmd->tv[1].y = y + (right * -s + top * c);
-    cmd->tv[1].z = 0;
-    cmd->tv[2].x = x + (left * c + bottom * s);
-    cmd->tv[2].y = y + (left * -s + bottom * c);
-    cmd->tv[2].z = 0;
-    cmd->tv[3].x = x + (right * c + bottom * s);
-    cmd->tv[3].y = y + (right * -s + bottom * c);
-    cmd->tv[3].z = 0;
+    second->x = x + (right * c + top * s);
+    second->y = y + (right * -s + top * c);
+    second->z = 0;
+    third->x = x + (left * c + bottom * s);
+    third->y = y + (left * -s + bottom * c);
+    third->z = 0;
+    fourth->x = x + (right * c + bottom * s);
+    fourth->y = y + (right * -s + bottom * c);
+    fourth->z = 0;
     return cmd;
 }
 #else
