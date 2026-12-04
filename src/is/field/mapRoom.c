@@ -14,6 +14,7 @@
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcCursedName.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -25,7 +26,6 @@
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
@@ -4347,46 +4347,46 @@ void mapInitPolyGT3(mapPrimCtx_t *ctx)
 INCLUDE_ASM(mapInitPolyGT3);
 #endif
 
-#ifdef NON_MATCHING
-/* 17 of 85 words differ: as FT3, 11 reg-only */
 void mapInitPolyFT4(mapPrimCtx_t *ctx)
 {
-    mapPrimCtxPrim_t *prim;
+    POLY_FT4 *prim;
     drawCmd_t *cmd;
     s32 blend;
     s32 id[4];
+    s32 result;
 
-    prim = ctx->prim;
-    if ((prim->gt3.poly[0].pad2 & 0x8000) == 0) {
+    prim = &ctx->prim->ft4.poly[0];
+    if ((prim->pad3 & 0x8000) == 0) {
         cmd = mapAllocPrim(id);
         if (cmd) {
-            cmd->tv[0].u = prim->g4.poly[0].r1;
-            cmd->tv[0].v = prim->g4.poly[0].g1;
-            cmd->tv[1].u = prim->g4.poly[0].r2;
-            cmd->tv[1].v = prim->g4.poly[0].g2;
-            cmd->tv[2].u = prim->g4.poly[0].r3;
-            cmd->tv[2].v = prim->g4.poly[0].g3;
-            cmd->tv[3].u = prim->ft3.poly[1].r0;
-            cmd->tv[3].v = prim->ft3.poly[1].g0;
-            cmd->type = fldApplyTexPageFT4(cmd, prim->ft3.poly[0].tpage & 0x1F);
+            cmd->tv[0].u = prim->u0;
+            cmd->tv[0].v = prim->v0;
+            cmd->tv[1].u = prim->u1;
+            cmd->tv[1].v = prim->v1;
+            cmd->tv[2].u = prim->u2;
+            cmd->tv[2].v = prim->v2;
+            cmd->tv[3].u = prim->u3;
+            cmd->tv[3].v = prim->v3;
+            cmd->type = fldApplyTexPageFT4(cmd, prim->tpage & 0x1F);
             blend = ctx->flags & 4;
             if (blend) {
-                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
-                gteSetPrimBlend((prim->ft3.poly[0].tpage >> 5) & 3, cmd, 0);
+                u32 color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16);
+                u16 tpage = prim->tpage;
+                cmd->color = color | 0xFF000000;
+                gteSetPrimBlend((tpage >> 5) & 3, cmd, 0);
+                result = id[0];
             } else {
-                cmd->color = prim->g4.poly[0].r0 | (prim->g4.poly[0].g0 << 8) | (prim->g4.poly[0].b0 << 16) | 0xFF000000;
+                cmd->color = prim->r0 | (prim->g0 << 8) | (prim->b0 << 16) | 0xFF000000;
                 cmd->blend_src = 6;
+                result = id[0];
                 cmd->blend_dst = 3;
             }
-            prim->gt3.poly[0].pad2 = id[0];
+            prim->pad3 = result;
         } else {
-            prim->gt3.poly[0].pad2 = 0;
+            prim->pad3 = 0;
         }
     }
 }
-#else
-INCLUDE_ASM(mapInitPolyFT4);
-#endif
 
 #ifdef NON_MATCHING
 /* 147 of 152 words differ: tcv1..3 pointers hoisted above null check as GT3, still 147 off; frame/regs differ */
