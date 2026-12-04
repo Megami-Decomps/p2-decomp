@@ -1,9 +1,17 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcLastQuake.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
 #include "lib/crt/crt0.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillMaxiTempest);
 INCLUDE_ASM(efcMaxiTempestInitSprite);
@@ -93,7 +101,79 @@ INCLUDE_ASM(efcBoulderSmashRotateVec);
 INCLUDE_ASM(efcBoulderSmashInitRock);
 INCLUDE_ASM(efcBoulderSmashInitShard);
 INCLUDE_ASM(efcBoulderSmashUpdateShard);
+
+#ifdef NON_MATCHING
+/* shared return and pool-count block layout shifts subsequent instructions (94 positional words differ) */
+s32 efcSkillBoulderSmash(efcSys_t *sys)
+{
+    efcBoulderSmashPools_t *pools;
+    efcSlot_t *slot;
+    s32 *frames;
+    s32 frame;
+    s32 first;
+    s32 i;
+
+    efcBoulderSmashSysCopy = sys;
+    efcBoulderSmashSlotCopy = sys->slotCur;
+    efcBoulderSmashSys = sys;
+    slot = efcBoulderSmashSlot = sys->slotCur;
+    if (slot->frame == 0) {
+        u32 position[3];
+        efcRec44_t *source;
+        s16 *offset = efcBoulderSmashCameraOfs;
+
+        sys->alloc(sizeof(*pools));
+        pools = efcBoulderSmashSlot->pool;
+        efcBoulderSmashPools = pools;
+        utlPoolInit(&pools->rock, 1, sizeof(efcObj_t),
+                    (s32 (*)(void *))efcBoulderSmashInitRock,
+                    (s32 (*)(void *))efcBoulderSmashUpdateRock);
+        utlPoolInit(&efcBoulderSmashPools->shards, 16, sizeof(efcBoulderSmashInitShardWork_t),
+                    (s32 (*)(void *))efcBoulderSmashInitShard,
+                    (s32 (*)(void *))efcBoulderSmashUpdateShard);
+        source = &efcBoulderSmashSys->recEnd[2];
+        position[0] = source->obj + offset[0];
+        position[1] = source->countB + offset[1];
+        position[2] = source->serialB + offset[2];
+        btlCameraMoveTo(position, 512);
+    }
+
+    frames = efcBoulderSmashFrames;
+    pools = efcBoulderSmashSlot->pool;
+    efcBoulderSmashPools = pools;
+    if (efcBoulderSmashSlot->frame == frames[1])
+        utlPoolAlloc(&pools->rock);
+    frame = efcBoulderSmashSlot->frame;
+    first = frames[0];
+    if (frame >= first) {
+        if (frame < frames[2]) {
+            if (((frame - first) ^ 1) & 1) {
+                i = 3;
+                do {
+                    --i;
+                    utlPoolAlloc(&efcBoulderSmashPools->shards);
+                } while (i != 0);
+                utlPoolUpdate(&efcBoulderSmashPools->rock);
+                utlPoolUpdate(&efcBoulderSmashPools->shards);
+                if (__builtin_expect(utlPoolCount(&efcBoulderSmashPools->rock) == 0, 0))
+                    goto countShards;
+                return 1;
+            }
+        }
+    }
+    utlPoolUpdate(&efcBoulderSmashPools->rock);
+    utlPoolUpdate(&efcBoulderSmashPools->shards);
+    if (utlPoolCount(&efcBoulderSmashPools->rock))
+        return 1;
+countShards:
+    if (utlPoolCount(&efcBoulderSmashPools->shards))
+        return 1;
+    return 0;
+}
+#else
 INCLUDE_ASM(efcSkillBoulderSmash);
+#endif
+
 INCLUDE_ASM(efcBoulderSmashUpdateRock);
 INCLUDE_ASM(efcCraggyFangRotateVec);
 INCLUDE_ASM(efcCraggyFangInitRock);
