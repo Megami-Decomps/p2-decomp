@@ -543,7 +543,7 @@ extern u32 btlMesTextTable[108];
 extern u32 btlMenuMesTable[401];
 extern u32 btlResultMesTable[9];
 extern u32 btlCharMesNameTable[5];
-extern u32 btlMemberListTable[9];
+extern btlMemberList_t btlMemberListTable;
 extern s32 btlAffinityTable[20];
 extern btlSeqCmdFn btlSeqCmdTable[71];
 extern u8 btlSeqBuf[4];

@@ -116,7 +116,7 @@ s32 cmbUpdatePlayerMove(void);
 s32 cmbUpdatePlayerFrame(void);
 void sysModeFieldInit(s32 a1);
 void dbgMenuUpdateProc(void);
-void sysModeField(s32 a1);
+void sysModeField(void);
 void fldUpdateTurnInput(void);
 void fldBuildMapTiles(s32 a1);
 void fldSaveFloorState(void);

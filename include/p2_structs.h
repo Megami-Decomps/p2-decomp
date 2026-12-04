@@ -1841,6 +1841,13 @@ typedef s32 (*saveProcFunc)(void);
 /* sysGameMainLoop calls the function with no arguments and ignores the result */
 typedef void (*sysModeFunc_t)(void);
 
+/* count, then byte offsets of the names from the table start */
+typedef struct btlMemberList_tag {
+    u32 count;
+    u32 offsets[128];
+    u8 names[1316];
+} btlMemberList_t;
+
 typedef struct sysModeEntry_tag {
     s32 id;
     sysModeFunc_t run;

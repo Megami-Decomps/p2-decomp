@@ -73,7 +73,7 @@ s32 _printf_r(struct _reent *, const char *, ...);
 s32 printf(const char *, ...);
 s32 _puts_r(struct _reent *, criFsBinderBindDirectoryWork_t *);
 s32 puts(const char *s);
-s32 qsort(char *flags, u32 a2, u32 index, s32 (*a4)(char *, char *));
+void qsort(void *base, u32 n, u32 size, s32 (*compare)(const void *, const void *));
 void srand(u32 seed);
 s32 rand(void);
 void cleanup_glue(struct _reent *ptr, struct _glue *glue);

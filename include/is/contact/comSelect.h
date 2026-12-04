@@ -38,8 +38,7 @@ extern void *fldMapHdrBuf;
 extern u8 *fldQuestMapData;
 extern menuMove_t fldTimerMove;
 extern u8 fldItemTaken[512];
-extern u32 fldTextureTable[5];
-extern s32 fldMapTexturePicture;
+extern u32 fldTextureTable[64];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 comSelWinDefault[92];

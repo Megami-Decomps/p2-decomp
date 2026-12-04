@@ -1040,7 +1040,7 @@ void dbgMenuUpdateProc(void)
     fldFreeMapWork();
 }
 
-void sysModeField(s32 a1)
+void sysModeField(void)
 {
     sysModeFieldInit(0);
     fldFreeMapWork();

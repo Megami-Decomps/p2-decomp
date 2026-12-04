@@ -20,7 +20,7 @@ s32 sceVfpuMatrix4Translate(s32 a1, s32 a2, s32 a3);
 ScePspFMatrix4 *sceVfpuMatrix4RotZ(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, float rz);
 ScePspFMatrix4 *sceVfpuMatrix4RotY(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, float ry);
 ScePspFMatrix4 *sceVfpuMatrix4RotX(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, float rx);
-void sceVfpuMatrix4RotZYX(s32 a1, s32 a2, float *a3);
+ScePspFMatrix4 *sceVfpuMatrix4RotZYX(ScePspFMatrix4 *pm0, const ScePspFMatrix4 *pm1, const ScePspFVector3 *rot);
 SceBool sceVfpuMatrix4IsUnit(const ScePspFMatrix4 *pm);
 float sceVfpuMatrix4Trace(float *a1);
 float sceVfpuMatrix4Determinant(s32 a1);

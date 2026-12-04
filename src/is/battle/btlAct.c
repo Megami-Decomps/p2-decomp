@@ -227,7 +227,7 @@ INCLUDE_ASM(btlGetCharMesName);
 INCLUDE_ASM(btlGetUnitName);
 
 char *btlGetMemberListName(s16 id) {
-    return (char *)btlMemberListTable + btlMemberListTable[id + 1];
+    return (char *)&btlMemberListTable + btlMemberListTable.offsets[id];
 }
 
 char *btlSetEscapeMesProc(s16 a1)

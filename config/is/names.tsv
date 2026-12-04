@@ -23753,7 +23753,6 @@ data	08c78200	btlMenuMesTable	reader	refs=btlGetMenuMes
 data	08c78844	btlResultMesTable	reader	refs=btlGetResultMes,sysModeBattle,btlResultGiveExp
 data	08c789b0	btlCharMesNameTable	table	refs=btlGetCharMesName
 data	08c78a24	btlMemberListTable	table	refs=btlMemberListSetRows
-data	08c78b9c	btlGetEnemyAffinityCalcBuf	accessor	accessor=btlGetEnemyAffinityCalc;role=buf
 data	08c7914c	btlAffinityTable	unrecorded	
 data	08c7919c	btlSeqCmdTable	reader	
 data	08c792b8	btlSeqFirstCmds	reader	
@@ -28001,7 +28000,6 @@ data	08cfcc64	fldTimerMode	accessor	accessor=fldTimerDraw,fldTimerStart;role=mod
 data	08cfcc68	fldItemTaken	reader	refs=floor,fldCheckItemTaken,fldSetItemTaken
 data	08cfce68	fldTextureBackup	reader	refs=fldTextureTable,fldSaveTexPages,fldRestoreTexPages
 data	08cfcf68	fldTextureTable	reader	refs=fldGetTexture,fldSetTexture,fldClearTexPages
-data	08cfcf7c	fldMapTexturePicture	reader	refs=fldLoadMapTexture,drawDuplicatePicture
 data	08cfd068	fldTempMapBuf	reader	
 data	08d00468	fldMapWorkSize	reader	refs=fldMapWork
 data	08d0046c	fldMapWorkMode	reader	refs=fldAllocMapWork
@@ -32903,6 +32901,7 @@ type	btlMemWork_t	btlMemWork_t	global	global=btlMemWork
 type	btlMemberListClearHighlightWork_t	btlMemberListClearHighlightWork_t	accessor	accessor=btlMemberListClearHighlight
 type	btlMemberListSetEndLabelsWork_t	btlMemberListSetEndLabelsWork_t	accessor	accessor=btlMemberListSetEndLabels
 type	btlMemberListWork_t	btlMemberListWork_t	global	global=btlMemberListWork
+type	btlMemberList_t	btlMemberList_t	layout	
 type	btlMenuAnalyzeInfoWaitOpenWork_t	btlMenuAnalyzeInfoWaitOpenWork_t	accessor	accessor=btlCmdMenuAnalyzeInfoWaitOpen
 type	btlMenuAttackTargetWaitOpenWorkB_t	btlMenuAttackTargetWaitOpenWorkB_t	accessor	accessor=btlCmdMenuAttackTargetWaitOpen
 type	btlMenuAttackTargetWaitOpenWork_t	btlMenuAttackTargetWaitOpenWork_t	accessor	accessor=btlCmdMenuAttackTargetWaitOpenWait
@@ -38761,6 +38760,9 @@ member	btlMemberListWork_t+0x284	flags4	layout
 member	btlMemberListWork_t+0x286	cmdVisible	accessor	accessor=btlCmdListSetCursor;role=value
 member	btlMemberListWork_t+0x28A	cmdCursorY	accessor	accessor=btlCmdListSetCursor;role=value
 member	btlMemberListWork_t+0x290	cmdRows	layout	
+member	btlMemberList_t+0x0	count	layout	
+member	btlMemberList_t+0x4	offsets	layout	
+member	btlMemberList_t+0x204	names	layout	
 member	btlMenuAnalyzeInfoWaitOpenWork_t+0x4	state	flow	param=index
 member	btlMenuAttackTargetWaitOpenWorkB_t+0x4	state	flow	param=index
 member	btlMenuAttackTargetWaitOpenWork_t+0x0	value	accessor	accessor=btlMenuAttackTargetWaitOpen;role=value
