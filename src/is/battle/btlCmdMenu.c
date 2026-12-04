@@ -12,6 +12,7 @@
 #include "camp/cmpPersona.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
@@ -1651,7 +1652,65 @@ void btlCmdMenuAttackTargetDraw(void)
 INCLUDE_ASM(btlCmdMenuFusionTargetDraw);
 INCLUDE_ASM(btlFusionUpdateListProc);
 INCLUDE_ASM(btlInfoBarDraw);
+
+#ifdef NON_MATCHING
+/* Y-step store scheduled before the second division in both frame-rate paths (8 words differ) */
+void comPartyChoiceWinInit(menuWin_t *win)
+{
+    s32 targetX = 4 * 65536;
+    s32 startX = -98 * 65536;
+    s32 slideState = 1;
+    s32 duration = 8 * 65536;
+    s32 distance = 102;
+    s32 y = 33;
+    s32 i = 0;
+    s32 cursor = (s8)btlGetPartyBuf()->cursor;
+
+    win->state = 4;
+    win->cursor = cursor;
+    do {
+        s32 posY = y << 16;
+        s32 stepY, stepX;
+        s32 dy, dx;
+        s32 row = i;
+        win->itemTargetX[i] = targetX;
+        win->itemTargetY[i] = posY;
+        win->itemCurrentY[i] = posY;
+        win->itemSlideDelay[i] = i * 2;
+        win->itemCurrentX[i] = startX;
+        win->itemSlideState[i] = slideState;
+        win->itemSlideDuration[i] = duration;
+        if (sysGetFrameInterval() != 0) {
+            win->itemSlideDelay[i] /= 2;
+        }
+        win->itemFrames[i] = 8;
+        win->itemSlideDistanceX[i] = distance;
+        if (sysGetFrameInterval() != 0) {
+            win->itemFrames[i] /= 2;
+        }
+        dy = win->itemTargetY[i] - win->itemCurrentY[i];
+        dx = win->itemTargetX[i] - win->itemCurrentX[i];
+        stepY = dy / win->itemFrames[i];
+        stepX = dx / win->itemFrames[i];
+        ++i;
+        y += 20;
+        win->itemStepY[row] = stepY;
+        win->itemStepX[row] = stepX;
+    } while (i < win->state);
+
+    if (menuBarMoves[0].y != 0 || menuBarMoves[0].toY != 0) {
+        menuStartBarMoveIn();
+    }
+    btlWork->selMove.dstY = 25 << 16;
+    btlWork->selMove.dstX = 277 << 16;
+    btlWork->selMove.state = 1;
+    btlWork->selMove.delay = 0;
+    btlWork->selWinState = 0;
+}
+#else
 INCLUDE_ASM(comPartyChoiceWinInit);
+#endif
+
 INCLUDE_ASM(btlPartySelWinInit);
 INCLUDE_ASM(btlCmdMenuOpenTop);
 INCLUDE_ASM(btlFusionListOpenWin);

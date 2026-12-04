@@ -229,7 +229,7 @@ s32 btlEcmCheckCameraBusy(void *args)
 }
 
 #ifdef NON_MATCHING
-/* occurrence-scan register allocation and cursor increment scheduling (11 words differ) */
+/* occurrence-scan and flag-update register allocation and cursor increment scheduling (12 words differ) */
 void btlEcmCmdCharatoumei(s32 charId, s32 mode)
 {
     union {

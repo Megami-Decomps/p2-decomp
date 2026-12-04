@@ -15224,12 +15224,27 @@ typedef struct menuWin_tag {
     s32 blink;
     s32 pressAnimOn;
     s32 pressAnim;
-    s32 frames;  /* 10 */
-    u8 pad_340[0x3c];
-    s32 stepX;  /* 2 */
-    u8 pad_380[0x3c];
-    s32 stepY;  /* 2 */
-    u8 pad_3c0[0x3c];
+    union {
+        s32 itemFrames[16];
+        struct {
+            s32 frames;  /* 10 */
+            u8 pad_340[0x3c];
+        };
+    };
+    union {
+        s32 itemStepX[16];
+        struct {
+            s32 stepX;  /* 2 */
+            u8 pad_380[0x3c];
+        };
+    };
+    union {
+        s32 itemStepY[16];
+        struct {
+            s32 stepY;  /* 2 */
+            u8 pad_3c0[0x3c];
+        };
+    };
     union {
         s32 itemAlphaList[16];
         struct {

@@ -161,7 +161,7 @@ void btlCmdMenuAttackTargetDraw(void);
 void btlCmdMenuFusionTargetDraw(menuWin_t *menuWin);
 void btlFusionUpdateListProc(u8 *a1);
 void btlInfoBarDraw(void);
-s32 comPartyChoiceWinInit(u32 *a1);
+void comPartyChoiceWinInit(menuWin_t *win);
 void btlPartySelWinInit(menuWin_t *win);
 void btlCmdMenuOpenTop(void);
 void btlFusionListOpenWin(void);
