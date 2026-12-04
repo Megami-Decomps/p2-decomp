@@ -21,6 +21,7 @@
 #include "effect/efcPegasusStrike.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -3781,7 +3782,84 @@ void menuDrawSkillListFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
     menuDrawSkillListFrame(a1, a2, a3, a4, 100);
 }
 
+#ifdef NON_MATCHING
+/* 23 aligned diffs: saved color and width registers, coordinate and edge vertex store scheduling */
+void menuDrawShadedPanel(u32 layer, s16 x, s16 y, s16 width, s16 height, s32 opacity)
+{
+    GuVertexCV16 vertices[4];
+    u8 alpha = (u32)(opacity * 229) / 100;
+    u32 shade = (u32)alpha << 24;
+    u32 border = shade | 0x1E1AB9;
+    s16 top = y + 1;
+    s16 left;
+    s32 right, bottom;
+    u32 heightInset, widthInset;
+
+    menuDrawFrameLines(layer, x, y, width, height, border, 0);
+    left = x + 1;
+    heightInset = (u32)height - 1;
+    widthInset = (u32)width - 4;
+    bottom = (s16)(heightInset + top);
+    right = (s16)(widthInset + left);
+    x += width;
+    y += height;
+    vertices[0].color = shade;
+    vertices[1].color = shade;
+    vertices[2].color = shade;
+    vertices[3].color = shade;
+    vertices[0].x = left;
+    vertices[0].y = bottom;
+    vertices[0].z = 0;
+    vertices[1].x = left;
+    vertices[1].y = top;
+    vertices[1].z = 0;
+    vertices[2].x = right;
+    vertices[2].y = bottom;
+    vertices[2].z = 0;
+    vertices[3].x = right;
+    vertices[3].y = top;
+    vertices[3].z = 0;
+    drawCmdCreatePolyG4(layer, vertices);
+
+    {
+        s16 inner;
+        s32 clipped = (s32)((u32)(x - 2) << 16) >> 16;
+        right = (s16)(clipped + 2);
+        inner = clipped;
+        x -= 3;
+        vertices[0].color = shade;
+        vertices[1].color = shade;
+        vertices[2].color = shade;
+        vertices[3].color = shade;
+        vertices[0].y = bottom;
+        vertices[1].y = top;
+        vertices[2].x = right;
+        vertices[2].y = bottom;
+        vertices[3].x = right;
+        vertices[3].y = top;
+        vertices[0].x = inner;
+        vertices[0].z = 0;
+        vertices[1].x = inner;
+        vertices[1].z = 0;
+        vertices[2].z = 0;
+        vertices[3].z = 0;
+        drawCmdCreatePolyG4(layer, vertices);
+    }
+
+    menuLineRec[0].color = border;
+    menuLineRec[1].color = border;
+    menuLineRec[0].x = x;
+    menuLineRec[0].y = top;
+    menuLineRec[0].z = 0;
+    menuLineRec[1].x = x;
+    menuLineRec[1].y = y;
+    menuLineRec[1].z = 0;
+    drawCmdCreateLineG2(layer, menuLineRec);
+}
+#else
 INCLUDE_ASM(menuDrawShadedPanel);
+#endif
+
 INCLUDE_DATA(lit_F8_08c11db0);
 INCLUDE_DATA(lit_F12_08c11db4);
 
