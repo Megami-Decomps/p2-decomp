@@ -111,7 +111,7 @@ extern qstWidgetFn qstTopMenuFuncList[3];
 extern menuMove_t qstTopMenuSubMove;
 extern qstWidgetFn qstTopMenuSubWidgets[3];
 extern menuRunFlashSyncWork_t qstPhaseListCopyFlash;
-extern qstWidgetFn qstPhaseListWidgets[1];
+extern qstWidgetFn qstPhaseListWidgets[3];
 extern s32 qstPhaseCreatePosSet;
 extern qstPhaseBackup_t qstPhaseBackup;
 

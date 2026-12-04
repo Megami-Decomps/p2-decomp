@@ -9,9 +9,14 @@
 #include "camp/cmpEquip.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcKamikaze.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
@@ -338,7 +343,60 @@ s32 qstPhaseListUpdatePanels(void)
 
 INCLUDE_ASM(qstPhaseListUpdateSlide);
 INCLUDE_ASM(qstPhaseListDrawPanels);
-INCLUDE_ASM(qstPhaseListInit);
+
+void qstPhaseListInit(void)
+{
+    qstWidgetFn *widget = qstPhaseListWidgets;
+    qstDeletePhaseWork_t *work;
+    s32 count;
+    s32 previousLabel;
+
+    qstPhaseListNextSub = qstPhaseListCurSub = 5;
+    do {
+        *widget = NULL;
+    } while (++widget != &qstPhaseListWidgets[3]);
+
+    qstInitButtonMoves();
+    work = work1411E8Ptr;
+    count = work->recCount;
+    if (count > 0) {
+        if (count == 64) {
+            qstButtonDisabled[2] = qstButtonDisabled[0] = 1;
+        } else if (count < 64) {
+            qstButtonDisabled[2] = qstButtonDisabled[0] = 0;
+        }
+    } else {
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 1;
+        qstButtonDisabled[3] = 1;
+        qstButtonCursor = 0;
+    }
+    if (qstPrevScreen != 7) {
+        s32 phase;
+
+        work->cur_rec = 0;
+        phase = work1411E8Ptr->cur_rec;
+        menuMoveStart(&qstPhaseListTitlePanel, -222, 28, 113, 28, 1, 0, 4);
+        menuMoveStart(&qstPhaseListPanels[0], -356, 69, 111, 69, 1, 0, 4);
+        menuMoveStart(&qstPhaseListPanels[1], -356, 69, -356, 69, 1, 0, 4);
+        qstPhaseListPanelPhase[1] = phase + 1;
+        qstPhaseListPanelPhase[0] = phase;
+    }
+    qstPhaseListWidgets[0] = qstPhaseListUpdatePanels;
+    qstPhaseIndex = work1411E8Ptr->cur_rec;
+    qstHelpTextId = qstPhaseListHelpIds[qstButtonCursor];
+    qstPhaseListTitleFade = 0;
+    qstPhaseListPanelFade = 0;
+    qstPhaseListNextFade = 0;
+    qstHelpLabel = 25;
+    qstHelpMode = 0;
+    previousLabel = qstHelpBarLabel;
+    qstHelpBarLabelPrev = previousLabel;
+    qstHelpBarLabel = 25;
+    if (previousLabel != 25)
+        menuStartSideBarMoveIn();
+}
+
 INCLUDE_ASM(qstPhaseListSaveUpdate);
 INCLUDE_ASM(qstPhaseListSelectInit);
 

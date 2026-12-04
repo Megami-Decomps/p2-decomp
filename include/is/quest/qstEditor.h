@@ -24,7 +24,7 @@ void qstPhaseListResetPanels(void);
 s32 qstPhaseListUpdatePanels(void);
 s32 qstPhaseListUpdateSlide(void);
 void qstPhaseListDrawPanels(void);
-s32 qstPhaseListInit(void);
+void qstPhaseListInit(void);
 s32 qstPhaseListSaveUpdate(void);
 void qstPhaseListSelectInit(void);
 void qstPhaseListCopyUpdate(void);
