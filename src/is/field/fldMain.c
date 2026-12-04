@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
@@ -21,8 +22,8 @@
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
-#include "effect/efcUnderDrill.h"
 #include "encount/encRoll.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
@@ -2548,7 +2549,54 @@ loadTim:
     goto finish;
 }
 
-INCLUDE_ASM(fldMapViewInit);
+void fldMapViewInit(s32 installDraw)
+{
+    s32 map;
+    fldLocation_t *location;
+    fldMapHdr_t *hdr;
+    s32 i;
+    const u32 textureOffset = __builtin_offsetof(fldMapHdr_t, texPageData);
+
+    fldSetupFloor(0);
+    fldUpdateSceneUpdate();
+    fldLoadMapObjs((fldMapObjPack_t *)fldMapHdr->objData);
+    cmbInitPlayerSpr(cmbPrimsWork, &fldSprBuf);
+    map = fldLocation.map;
+    if (map == 0x28) goto project;
+    if (map == 0x2A) goto project;
+    if (map == 0x2B) goto project;
+    if (map == 0x2C) {
+project:
+        fldInitProjectionSteps();
+    }
+    btlWaitOneFrame(0);
+    if (cmbGetMapFileFlag() == 0) {
+        fldTexPage_t *page = fldTexPageTable;
+        u32 *texture = fldTextureTable;
+
+        cmbPrimUvMask[0] = 0x1F;
+        do {
+            page->ent[0].mem = 0;
+            page->ent[1].mem = 0;
+            page->ent[2].mem = 0;
+            page->ent[3].mem = 0;
+            page++;
+            *texture++ = 0;
+        } while (page != &fldTexPageTable[64]);
+    } else {
+        cmbPrimUvMask[0] = 0x3F;
+    }
+    location = &fldLocation;
+    for (i = 0; i < location->field_28[2]; i++) {
+        hdr = fldMapHdr;
+        s32 offset = hdr->texPageOffsets[i];
+        fldLoadTexPage((sysTim_t *)((u8 *)hdr + offset + textureOffset), i);
+    }
+    btlWaitOneFrame(0);
+    if (installDraw) {
+        sysCallbackAdd(fldMapViewDraw, 0);
+    }
+}
 
 void fldAllocMapWorkLarge(void)
 {
