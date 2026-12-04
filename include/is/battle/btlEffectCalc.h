@@ -38,7 +38,7 @@ s32 btlEffectNodeDrawFuncsGetId0(s32 a1, char a2);
 s32 btlEffectNodeDrawFuncsCalcId1(s32 count);
 s32 btlEffectNodeDrawFuncsCalcId2(s32 a1, char a2);
 void efcModelSetMatrixProc(s16 *a1, MATRIX *a2);
-u32 *efcModelSetMatrix(btlEffectNodeMatrix_t *p0);
+MATRIX *efcModelSetMatrix(btlEffectNodeMatrix_t *p0);
 void btlUpdateEffectsSet(s32 a1, s32 a2);
 void efcSetEffectId(s16 a1);
 void btlSetEffectTable(fclSummonEffectMdlTable_t *unkTable54);

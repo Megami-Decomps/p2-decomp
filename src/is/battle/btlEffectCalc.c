@@ -12,26 +12,27 @@
 #include "casino/bngBingo.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcField01.h"
-#include "effect/efcKamikaze.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill154.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
 #include "effect/efcUnderDrill.h"
+#include "event/evtModel.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -896,7 +897,76 @@ s32 btlEffectNodeDrawFuncsGetId0(s32 a1, char a2)
 INCLUDE_ASM(btlEffectNodeDrawFuncsCalcId1);
 INCLUDE_ASM(btlEffectNodeDrawFuncsCalcId2);
 INCLUDE_ASM(efcModelSetMatrixProc);
+
+#ifdef NON_MATCHING
+/* Prologue aggregate-copy loads and two cold-path loads are reordered (11 words differ) */
+MATRIX *efcModelSetMatrix(btlEffectNodeMatrix_t *node)
+{
+    SVECTOR rotation;
+    VECTOR scale;
+    VECTOR translation;
+    s32 mode = btlProjMode;
+    MATRIX *matrix;
+    MATRIX *result;
+
+    rotation = node->nodeRotation;
+    scale = node->nodeScale;
+    translation = node->nodeTranslation;
+
+    if (mode == 1) {
+        s32 cameraFlag = btlGetActCameraFlagCalc();
+        if (efcGetActCameraId() == 0xdc && (cameraFlag == mode || cameraFlag == 3)) {
+            s32 rotationX = rotation.vx;
+            s32 rotationZ = rotation.vz;
+            s32 scaleX = scale.vx;
+            rotation.vz = rotationX;
+            rotation.vx = rotationZ;
+            scale.vx = scale.vz;
+            scale.vz = scaleX;
+        }
+        if (efcGetActCameraId() == 0xaf || efcGetActCameraId() == 0x11a) {
+            /* Scale the new X and Y axes by 1.25 in 12-bit fixed point. */
+            u32 oldZ = scale.vz;
+            s32 rotationY = rotation.vy;
+            u32 oldX = scale.vx;
+            u32 quarterX = oldX << 10;
+            u32 quarterZ = oldZ << 10;
+            u32 wholeZ = oldZ << 12;
+            u32 wholeX = oldX << 12;
+            s32 oldY;
+
+            rotation.vz = rotationY;
+            oldY = scale.vy;
+            scale.vx = (s32)(wholeX + quarterX) >> 12;
+            scale.vy = (s32)(wholeZ + quarterZ) >> 12;
+            scale.vz = oldY;
+            rotation.vy = 0;
+        }
+        if (efcGetActCameraId() == 0x139) {
+            s32 offset = node->effectNodeMatricesBuf + 2;
+            translation.vx += offset;
+            node->effectNodeMatricesBuf = offset;
+        }
+        if (efcGetActCameraId() == 0x15b && (u16)(node->value - 2) < 7) {
+            matrix = &node->scaledMatrix;
+            rotation.vy = 0xc00;
+            rotation.vz = 0x200;
+            rotation.vx = 0;
+            gteLoadRotMatrixZYX(&rotation.vx, matrix);
+            goto finish;
+        }
+    }
+    matrix = &node->scaledMatrix;
+    gteLoadRotMatrix(&rotation, matrix);
+finish:
+    ScaleMatrix(matrix, &scale);
+    result = TransMatrix(matrix, &translation);
+    node->flags &= ~1;
+    return result;
+}
+#else
 INCLUDE_ASM(efcModelSetMatrix);
+#endif
 
 void btlUpdateEffectsSet(s32 a1, s32 a2)
 {
