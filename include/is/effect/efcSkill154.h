@@ -21,6 +21,6 @@ typedef union efcRMoveAngles154_tag {
 extern const efcRMoveAngles154_t lit_InitRInitMove154_08c0effc;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcRPools_154;
+extern void *efcRPools_154;
 
 #endif

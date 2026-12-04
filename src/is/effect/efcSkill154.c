@@ -1,8 +1,83 @@
 #include "common.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "effect/efcSkill154.h"
+#include "effect/efcStagnantAir.h"
+#include "facility/fclPersona.h"
+#include "field/fldAutoMap.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopSell.h"
+
+static inline void efcRPrepare_154(void)
+{
+    void *buf = efcRSlot_154->pool;
+    efcRWork_154P_t *work;
+    efcTargetRec_t *entry;
+    const s8 *units;
+    s32 i;
+
+    efcRPools_154 = buf;
+    work = efcRWork_154;
+    entry = work->rec;
+    work->hitFunc = efcRHitMain_154;
+    work->flag = 0;
+    work->count = 0;
+    work->targetCount = 0;
+    for (i = 0; i < 16; i++) {
+        entry[i].frame = -1;
+    }
+    units = (const s8 *)efcRSys_154 + __builtin_offsetof(efcSys_t, rec[2][0].unit);
+    i = 0;
+    do {
+        if (units[i * sizeof(efcRec44_t)] == -1) {
+            break;
+        }
+        (entry++)->frame = 2 * i;
+    } while (++i != 16);
+    work->targetCount = i;
+}
+static inline s32 efcRFrameIsDue_154(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+static inline s32 efcRCheck_154(void *buf, s16 frame)
+{
+    efcRWork_154P_t *work;
+    efcTargetRec_t *entry;
+    s32 i = 0;
+
+    efcRPools_154 = buf;
+    work = efcRWork_154;
+    entry = work->rec;
+    while (i < work->targetCount) {
+        s32 due = efcRFrameIsDue_154(entry, &frame);
+        ++entry;
+        if (due) {
+            efcSys_t *sys = efcRSys_154;
+            efcRec44_t *target = sys->rec[2] + i;
+            if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
+                s32 hitSlot = sys->initPoolsProcB(0, work->hitFunc);
+                if (hitSlot != -1) {
+                    efcRSys_154->slotList[hitSlot].index = i;
+                }
+            }
+            efcRWork_154->count++;
+        }
+        work = efcRWork_154;
+        ++i;
+    }
+    return work->count < work->targetCount;
+}
 
 static inline efcRec44_t *efcRMoveRecord(efcRec44_t (*records)[16], efcSlot_t *slot)
 {
@@ -12,7 +87,18 @@ static inline efcRec44_t *efcRMoveRecord(efcRec44_t (*records)[16], efcSlot_t *s
     return (efcRec44_t *)((u8 *)records + offset);
 }
 
-INCLUDE_ASM(efcSkillR_154);
+s32 efcSkillR_154(efcSys_t *sys)
+{
+    efcRSysCopy_154 = sys;
+    efcRSlotCopy_154 = sys->slotCur;
+    efcRSys_154 = sys;
+    efcRSlot_154 = sys->slotCur;
+    if (!efcRSlot_154->frame) {
+        sys->alloc(4);
+        efcRPrepare_154();
+    }
+    return efcRCheck_154(efcRSlot_154->pool, efcRSlot_154->frame);
+}
 
 #ifdef NON_MATCHING
 /* One fewer record-base adjustment; angle and position scheduling (78 positional words differ) */
