@@ -1073,8 +1073,6 @@ void btlOrderMenuStoreCursor(void)
     btlStoreCursorSlot(2, btlOrderMenuCursor[0]);
 }
 
-#ifdef NON_MATCHING
-/* 14 of 25 words differ: target addresses btlOrderMenuCount as 8(&btlOrderMenuCursor); header has separate externs so gcc uses two lui; layout/def order issue */
 s32 btlOrderMenuCheckEnd(void)
 {
     if (btlOrderMenuSwapSel != -1 || btlOrderMenuCursor[2] - 1 != btlOrderMenuCursor[0])
@@ -1082,9 +1080,6 @@ s32 btlOrderMenuCheckEnd(void)
     btlMenuSetEnd();
     return 1;
 }
-#else
-INCLUDE_ASM(btlOrderMenuCheckEnd);
-#endif
 
 s32 btlOrderMenuGetSwapSel(void)
 {
