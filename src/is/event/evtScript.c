@@ -2037,7 +2037,94 @@ void scrSetProcFlag(s32 a1)
     scrProcFlag = a1;
 }
 
+#ifdef NON_MATCHING
+/* Dispatch layout, saved status constant, and scheduling (120 words differ) */
+s32 scrRunThreads(void)
+{
+    scrWork_t *list = scrWork;
+    scrThread_t *prev = &list->threadHead;
+    scrThread_t *cur = list->scrThread;
+    scrThread_t *thread;
+    s32 result = 0;
+
+    if (cur == NULL)
+        return result;
+    result = 1;
+    thread = cur;
+    if ((list->flags ^ 1) & 1)
+        return result;
+    list->currentThread = cur;
+    do {
+        scrWork_t *work = scrWork;
+        fldCmdTable_t **pcp = &thread->pc;
+        fldCmdTable_t *pc = *pcp;
+        fldCmdEntry_t *table = work->fldCmdEntry;
+        fldCmdEntry_t *entry;
+        s32 (*func)(btlEcmWorkScrBuf_t *, u16 *);
+        btlEcmWorkScrBuf_t *args;
+        fldCmdTable_t *next;
+
+    decode:
+        args = (btlEcmWorkScrBuf_t *)((u8 *)scrPack + pc->cmdPicValue);
+        entry = &table[(u16)pc->cmdEntryIndex];
+        func = entry->func;
+        next = pc + 1;
+        if (func == NULL)
+            goto skip;
+    dispatch:
+        switch (entry->kind) {
+        case 0:
+            func(args, &pc->operand);
+            ++*pcp;
+            /* fall through */
+        default:
+            if (*thread->status != 3)
+                goto readNext;
+            break;
+        case 1:
+            func(args, &pc->operand);
+            if ((*pcp)->cmdCWAITValue == 3) {
+                ++*pcp;
+                if (*thread->status != 3)
+                    goto readNext;
+            }
+            break;
+        case 2:
+            func(args, &pc->operand);
+            ++*pcp;
+            if (*cur->status != 3)
+                goto advance;
+            goto freeThread;
+        }
+        if (*cur->status == 3) {
+        freeThread:
+            cur->proc->ptr = NULL;
+            evtPoolFree(&cur, &list->tail, &list->free, prev, sizeof(*cur));
+        }
+    advance:
+        thread = cur->scrThread;
+        prev = cur;
+        cur = thread;
+        list->currentThread = thread;
+        continue;
+    readNext:
+        pc = *pcp;
+        table = work->fldCmdEntry;
+        args = (btlEcmWorkScrBuf_t *)((u8 *)scrPack + pc->cmdPicValue);
+        next = pc + 1;
+        entry = &table[(u16)pc->cmdEntryIndex];
+        func = entry->func;
+        if (func != NULL)
+            goto dispatch;
+    skip:
+        *pcp = pc = next;
+        goto decode;
+    } while (thread != NULL);
+    return result;
+}
+#else
 INCLUDE_ASM(scrRunThreads);
+#endif
 
 #ifdef NON_MATCHING
 /* 0 real diffs in this function: exposing its body changes three register words in the matched fldCmd_SetReg caller */

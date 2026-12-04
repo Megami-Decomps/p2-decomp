@@ -3845,8 +3845,8 @@ typedef struct sceGuCurContext_tag {  /* IS ptr 8d3cb78 / 8dc6b74 */
 } sceGuCurContext_t;  /* 0xf8 */
 
 typedef struct scrThread_tag {  /* node of the scrWork_t lists at 0x1c / 0x20 */
-    void *proc;  /* 0x0 thread slot, its word 0x44 cleared on free */
-    u8 *pc;  /* 0x4 */
+    struct fldCmdTableWorkN_tag *proc;  /* 0x0 thread slot, its link is cleared on free */
+    struct fldCmdTable_tag *pc;  /* 0x4 */
     u8 *status;  /* 0x8 */
     u8 pad_c[0x4];
     s32 field_10;  /* 0x10 */
@@ -3892,11 +3892,19 @@ typedef struct scrVarBank_tag {
 
 typedef struct scrWork_tag {  /* IS ptr 8e65dfc / 8d7daf0 */
     fldCmdEntry_t *fldCmdEntry;  /* 6 */
-    u8 pad_4[0x18];
-    scrThread_t *scrThread;  /* 10 */
+    union {
+        scrThread_t threadHead;  /* Sentinel whose next link is scrThread. */
+        struct {
+            u8 pad_4[0x18];
+            scrThread_t *scrThread;  /* 10 */
+        };
+    };
     fldCmdTableWorkL_t *tail;  /* 8 */
     scrThread_t *free;  /* thread pool free list */
-    fldCmdJumpIfTrueWork_t *current;  /* 24 */
+    union {
+        fldCmdJumpIfTrueWork_t *current;  /* 24 */
+        scrThread_t *currentThread;
+    };
     scrThread_t threadPool[32];
     scrVarBank_t bank;
     u8 cmdPUSHPtrUnused[0x4];
@@ -5838,8 +5846,13 @@ typedef struct cmpSkillStatsWork_tag {  /* IS ptr 8ce57cc / 8d75370 */
 
 typedef struct fldCmdTable_tag {  /* record of unkWork8E65DF8.field_c / record of unkWork8E65DF8.field_c */
     s16 cmdEntryIndex;  /* 2 */
-    u8 cmdCWAITValue;  /* 4 */
-    u8 pad_3[0x1];
+    union {
+        struct {
+            u8 cmdCWAITValue;  /* 4 */
+            u8 pad_3[0x1];
+        };
+        u16 operand;
+    };
     s32 cmdPicValue;  /* 15 */
 } fldCmdTable_t;  /* 0x8 */
 
