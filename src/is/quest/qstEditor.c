@@ -1155,11 +1155,12 @@ void qstStartEditSubUpdateNopId2(void)
 }
 
 #ifdef NON_MATCHING
-/* Map-entry load scheduling and cold branch layout (102 words differ; one word shorter) */
+/* 28 aligned differences: map-entry load schedule and cold position branches */
 void qstStartEditPosInit(void)
 {
     qstDeletePhaseWork_t *work;
     qstMapEntry_t *entry;
+    qstPhaseBackup_t *phase;
     fldUpdateMapVisitWork_t *visit;
     s32 map, floor;
     s32 record, packed, posX, posZ, posDir, room;
@@ -1182,12 +1183,11 @@ void qstStartEditPosInit(void)
     posX = packed & 255;
     entry = qstGetMapEntry(qstMapCursor, qstFloorCursor);
     work = work1411E8Ptr;
-    selectedMap = entry->map;
+    map = selectedMap = entry->map;
     record = work->cur_rec;
-    map = selectedMap;
-    selectedFloor = entry->floor;
-    floor = selectedFloor;
-    room = work->rec[record].buf[0].roomId;
+    floor = selectedFloor = entry->floor;
+    phase = &work->rec[record];
+    room = phase->buf[0].roomId;
     dir = entry->c;
     x = entry->a;
     z = entry->b;
@@ -1219,28 +1219,28 @@ enter:
 checkMap:
     if (posZ == selectedMap) {
         if (posX == selectedFloor) {
-            dir = work->rec[record].buf[1].dir;
-            x = work->rec[record].buf[0].x;
-            z = work->rec[record].buf[0].z;
+            dir = phase->buf[1].dir;
+            x = phase->buf[0].x;
+            z = phase->buf[0].z;
             room = -1;
             goto enter;
         }
     }
     if (qstButtonCursor != 1)
         goto useMap;
-    record = work->cur_rec;
+    phase = &work->rec[work->cur_rec];
     map = posZ;
     room = -1;
     floor = posX;
-    dir = work->rec[record].buf[1].dir;
-    x = work->rec[record].buf[0].x;
-    z = work->rec[record].buf[0].z;
+    dir = phase->buf[1].dir;
+    x = phase->buf[0].x;
+    z = phase->buf[0].z;
     goto enter;
 
 loadPosition:
-    posX = work->rec[record].buf[0].x;
-    posZ = work->rec[record].buf[0].z;
-    posDir = work->rec[record].buf[1].dir;
+    posX = phase->buf[0].x;
+    posZ = phase->buf[0].z;
+    posDir = phase->buf[1].dir;
     goto enter;
 }
 #else
