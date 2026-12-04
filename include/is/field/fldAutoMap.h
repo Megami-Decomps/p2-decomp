@@ -42,7 +42,17 @@ void fldDebugMoveCursor(void);
 void fldSetEditPosMode(s32 a1);
 void qstGetMapCursor(s32 *a1, s32 *a2);
 s32 fldGetMapReady(void);
-s32 *qstGetEditPos(void);
+typedef struct qstEditPos_tag {
+    s32 hasRoom;
+    s32 map, floor;
+    s32 cursorX, cursorY;
+    s32 dir;
+    s32 roomId;
+    s32 positionX, positionZ;
+    s32 reserved;
+} qstEditPos_t;
+
+qstEditPos_t *qstGetEditPos(void);
 void fldSetCursorDrawMode(s32 a1);
 void qstDrawInfoPanelDraw(u32 a1, u32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 void qstSetMapCursor(s32 x, s32 y);
@@ -143,7 +153,7 @@ extern s32 menuResetWinModesCountB;
 extern s32 fldDebugWarpFlagC[1];
 extern s32 menuWinFlag;
 extern s32 fldMapReady;
-extern s32 qstEditPos[10];
+extern qstEditPos_t qstEditPos;
 extern f32 fldDebugWarpZ;
 extern f32 fldDebugWarpY;
 extern f32 fldDebugWarpX;

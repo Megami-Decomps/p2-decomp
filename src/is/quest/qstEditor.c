@@ -3828,7 +3828,58 @@ INCLUDE_ASM(qstGetRoomName);
 
 INCLUDE_ASM(qstTriggerRoomUpdate);
 INCLUDE_ASM(qstTriggerDraw);
-INCLUDE_ASM(qstTriggerRoomInit);
+
+void qstTriggerRoomInit(void)
+{
+    u16 other;
+    u16 room;
+    s32 count;
+    qstEditPos_t *position;
+    u8 floor, map;
+    s32 limit;
+    s32 row;
+    fldUpdateMapVisitWork_t *tile;
+
+    qstTriggerRoomTop.word = 0;
+    qstTriggerRoomCursor.word = 0;
+    position = qstGetEditPos();
+    floor = fldLocation.floor;
+    map = fldLocation.map;
+    qstGetRoomName(map, floor, 0, &count, &room, &other);
+    limit = count;
+    row = 0;
+    for (; row < limit; row++) {
+        qstGetRoomName(map, floor, row, &count, &room, &other);
+        if (room == position->roomId) {
+            goto found;
+        }
+    }
+    goto setup;
+setup:
+    floor = fldLocation.floor;
+    qstGetRoomName(fldLocation.map, floor, qstTriggerRoomTop.word + qstTriggerRoomCursor.word, &count, &other, &room);
+    tile = fldLoadMapTextureCalcB(floor, room);
+    if (tile != NULL) {
+        qstSetMapCursor(tile->gridX * 2 + tile->offsetX, tile->gridY * 2 + tile->offsetY);
+    }
+    menuSetCursorRepeat(1);
+    menuMoveStart(&qstTriggerRoomPanel, -140, 48, 4, 48, 1, 0, 4);
+    qstTriggerWidgets[0] = qstTriggerUpdateRoomPanel;
+    return;
+
+found:
+    if (__builtin_expect(row > 0, 0)) {
+        s32 cursorAddr = (s32)&qstTriggerRoomCursor;
+        s32 topAddr = (s32)&qstTriggerRoomTop;
+        s32 i = 0;
+        do {
+            i++;
+            menuListMove(11, count, &((qstSceneBattleListPos_t *)cursorAddr)->listPos, &((qstSceneBattleListPos_t *)topAddr)->listPos, 1);
+        } while (i != row);
+    }
+    goto setup;
+}
+
 INCLUDE_ASM(qstSceneInit);
 INCLUDE_ASM(qstSceneUpdate);
 INCLUDE_ASM(qstSceneRunWidgets);

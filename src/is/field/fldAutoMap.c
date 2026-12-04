@@ -440,7 +440,7 @@ s32 fldGetMapReady(void)
     return fldMapReady;
 }
 
-s32 *qstGetEditPos(void)
+qstEditPos_t *qstGetEditPos(void)
 {
     return &qstEditPos;
 }
@@ -1185,8 +1185,8 @@ s32 fldDebugPosSelect(void)
                     s32 room;
                     fldMapReady = 1;
                     room = fldGetCellRoom(fldLocation.floor, menuWinModes.cursorX, menuWinModes.cursorY) - 1;
-                    qstEditPos[6] = room;
-                    qstEditPos[6] = room + mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+                    qstEditPos.roomId = room;
+                    qstEditPos.roomId = room + mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
                     return 0;
                 }
                 goto reject;
@@ -1340,18 +1340,18 @@ savePosition:
         menuWinModes.cursorY = fldLocation.y;
         menuWinModes.cursorX = fldLocation.x;
     }
-    qstEditPos[1] = fldLocation.map;
-    qstEditPos[2] = fldLocation.floor;
-    qstEditPos[3] = menuWinModes.cursorX;
-    qstEditPos[4] = menuWinModes.cursorY;
-    qstEditPos[5] = fldLocation.dir;
-    qstEditPos[0] = 0;
+    qstEditPos.map = fldLocation.map;
+    qstEditPos.floor = fldLocation.floor;
+    qstEditPos.cursorX = menuWinModes.cursorX;
+    qstEditPos.cursorY = menuWinModes.cursorY;
+    qstEditPos.dir = fldLocation.dir;
+    qstEditPos.hasRoom = 0;
     if (fldMapReady == 2) {
-        qstEditPos[0] = 1;
-        qstEditPos[6] = fldTriggerWork.mapId;
-        qstEditPos[7] = fldTriggerWork.positionWords[0];
-        qstEditPos[8] = fldTriggerWork.positionWords[1];
-        qstEditPos[9] = 0;
+        qstEditPos.hasRoom = 1;
+        qstEditPos.roomId = fldTriggerWork.mapId;
+        qstEditPos.positionX = fldTriggerWork.positionWords[0];
+        qstEditPos.positionZ = fldTriggerWork.positionWords[1];
+        qstEditPos.reserved = 0;
     }
     return 0;
 }

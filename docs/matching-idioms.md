@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Saved halfword argument addresses in a cold list-scroll loop | Snapshot the cursor and scroll globals' PSP word addresses before stepping the list. Deriving their named halfword views from those snapshots kept the low address adjustments before the loop and register moves at the call; direct member pointers rematerialized the addresses in each pass. | qstTriggerRoomInit |
 | Shared return with duplicated event-state stores | Join the event button setup paths at one pair of state stores. GCC duplicated that pair but shared the return epilogue; spelling out the state changes and returns in each arm produced extra epilogues. | qstEventSaveUpdate |
 | `sra` ahead of the other axis's `negu` in a rounded coordinate scan | Write the X division before the negated Z division. GCC still scheduled the Z bias and first shift ahead of X, but placed the Z negation after the X shift. Separating the Z negation into a later assignment also worked. | qstDrawPlaceMarks |
 | `subu` and `slti` result registers before a clipped-strip draw | Put the partial draw and its return within the loop's short-width guard. GCC still outlined the draw, but reused the stride register for the width and the loaded full-width register for the predicate. An explicit jump to the same draw outside the loop used a third register for the predicate. | movPlayDiscFile |
