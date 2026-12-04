@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| duplicated table lookup and epilogue after clamping an index | Assign the saturated value to the shared index, then jump to one source return that performs the lookup. GCC duplicates the return for the maximum path but preserves a scaled index in that copy; an explicit `return table[max]` would fold the index into the relocation. | encRollEncounter |
 | two global `lui` instructions in the noninitial path | An address setup order in the noninitial path also depends on the first uses in a cold initialization arm. Publishing the buffer pointer before reading the target work pointer in that arm reversed the adjacent address setups in the noninitial path without changing the initialization's store schedule. | efcSkillAbortiveSlash |
 | peeled frame scan with an `lbu` in the back-edge delay slot | Walk a typed frame pointer and increment a word-sized unsigned frame index. Walking only the embedded attribute byte by the frame stride biased the initial pointer too early; the typed cursor kept a separate first-frame test and let GCC put the next attribute load in the back-edge delay slot. | sprObjFuncTableProcId15 |
 | repeated `seh` and a spilled edge coordinate | Pass each line's endpoints to a single inline drawing helper with halfword coordinate parameters. Direct member stores skipped the repeated extensions and combined coordinate snapshots; inlining retained the extensions and the stack slot for the bottom edge. | menuDrawFrameLines |

@@ -1,7 +1,9 @@
 #include "common.h"
+#include "battle/btlPreload.h"
 #include "encount/encRoll.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "title/ttlScreen.h"
 
@@ -60,7 +62,64 @@ s32 encGetAreaSet(s32 a1, s32 index, s32 a3)
 INCLUDE_ASM(encGetAreaSet);
 #endif
 
-INCLUDE_ASM(encRollEncounter);
+s32 encRollEncounter(s32 kind)
+{
+    u32 index = 0;
+    u8 set;
+    u8 rate;
+    s32 count;
+    u32 baseRate;
+    s32 scale;
+    u32 scaledRate;
+
+    if ((u32)(fldLocation.sysModePrev + 2) >= 2 && !(sysGameWork.flags[24] & 0x400)) {
+        goto done;
+    }
+    encGetAreaSet(fldLocation.encCount / 512, fldLocation.sysBattleArea, fldLocation.encAreaSetIndex);
+    if (fldLocation.encAreaSetIndex != -1) {
+        set = encAreaSetWork.set[fldLocation.encAreaSetIndex];
+    } else {
+        s32 flagA = encAreaSetWork.flagA;
+        s32 flagB = encAreaSetWork.flagB;
+        u32 bitsA = sysGameWork.flags[flagA / 32];
+        u32 bitsB = sysGameWork.flags[flagB / 32];
+        u32 testA = bitsA & (1U << (flagA & 31));
+        u32 testB = bitsB & (1U << (flagB & 31));
+        set = encAreaSetWork.set[(testB ? 2 : 0) | (testA != 0)];
+    }
+    if (!set) {
+        goto zero;
+    }
+    rate = encAreaSetWork.rate;
+    if (!rate) {
+        goto zero;
+    }
+    count = fldLocation.encCount;
+    if (!count) {
+        goto zero;
+    }
+    baseRate = encRateTable[rate] / 10;
+    scale = count / 512;
+    scaledRate = baseRate * (scale * scale);
+    if ((u8)(rate - 7) < 2) {
+        goto max;
+    }
+    index = scaledRate * 100 / (25600 / baseRate);
+    if (index != 0) {
+        index = index / 25 + 1;
+    }
+    if (index < 5) {
+        goto done;
+    }
+max:
+    index = 4;
+    goto done;
+zero:
+    index = 0;
+done:
+    return encRollEncounterTable[index] | ((u32)kind << 24);
+}
+
 INCLUDE_ASM(encGetArea);
 INCLUDE_ASM(encGetSet);
 INCLUDE_ASM(encGetFormation);
