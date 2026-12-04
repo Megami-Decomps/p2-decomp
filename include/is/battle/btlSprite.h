@@ -24,7 +24,7 @@ s32 btlRayEffectDrawDraw(fldPlayerMove_t *unkWork8991C84A1);
 btlAddEffectFuncWork_t *btlRayEffectDrawProcB(s16 *, s32);
 s32 btlRayEffectDraw(btlRayEffect_t *a1);
 void btlAddRayEffect(u32 *a1, s32 *a2, s16 a3, s32 a4);
-s32 btlAddRayEffectDraw(s16 *a1);
+s32 btlAddRayEffectDraw(btlFusionAddLineEffectWork_t *effect);
 s32 btlAddRayEffectDrawB(btlFusionAddLineEffectWork_t *a1);
 s32 btlFusionAddLineEffectDraw(btlFusionAddLineEffectWork_t *a1);
 s32 btlFusionAddLineEffectDrawB(btlFusionAddLineEffectWorkB_t *a1);
@@ -58,7 +58,8 @@ extern u8 btlActRunTurnSetCUnread[4];
 extern s32 btlActRunTurnSetCUnreadB;
 extern s32 btlActRunTurnSetCUnreadC;
 extern s32 btlActRunTurnSetCUnreadD;
-extern s32 btlAddRayEffectDrawValue[6];
+extern GuVertexCV16 btlAddRayEffectDrawValue[2];
+extern const btlEffectDrawRgb_t lit_InitFuncIs089553c0_08c00534[2];
 extern u16 btlAddSpriteEffectRunValue;
 extern u16 btlFusionCreateUnitsTaskRunValue;
 

@@ -1,16 +1,27 @@
 #include "common.h"
 #include "battle/btlAttack.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/btlSprite.h"
-#include "camp/cmpEquip.h"
+#include "casino/bjBlackjack.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcField01.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill154.h"
+#include "effect/efcStagnantAir.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "lib/libc/libc.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "system/sysMain.h"
 
 INCLUDE_ASM(btlActRunTurnSetC);
@@ -50,7 +61,78 @@ INCLUDE_ASM(btlRayEffectDrawDraw);
 INCLUDE_ASM(btlRayEffectDrawProcB);
 INCLUDE_ASM(btlRayEffectDraw);
 INCLUDE_ASM(btlAddRayEffect);
+
+#ifdef NON_MATCHING
+/* Vertex packing register allocation and scheduling (29 words differ, 27 register-only) */
+s32 btlAddRayEffectDraw(btlFusionAddLineEffectWork_t *effect)
+{
+    struct {
+        u32 depth;
+        SVECTOR end;
+        btlEffectDrawRgb_t colors[2];
+    } draw;
+    btlFusionLinePrim_t *prim = btlEffectWork[64].fusionLinePrims;
+    s16 y;
+    GuVertexCV16 *verts;
+    u32 color0, color1;
+    s32 layer;
+    u16 coord, endY;
+    u32 g0, b0, g1, b1;
+
+    memcpy(draw.colors, lit_InitFuncIs089553c0_08c00534, sizeof(draw.colors));
+    btlScaleEffectColor(effect, &draw.colors[0].r, &prim->vertex[0].rgb.word);
+    btlScaleEffectColor(effect, &draw.colors[1].r, &prim->vertex[1].rgb.word);
+    prim->vertex[0].rgb.code |= 2;
+    effect->center.vy -= effect->state >> 1;
+    gte_ldv0(&effect->center);
+    gte_rtps();
+    gte_stsxy(prim->vertex[0].xy.axis);
+    prim->vertex[1].xy.axis[0] = prim->vertex[0].xy.axis[0];
+    draw.end.vx = effect->center.vx;
+    y = effect->center.vy;
+    if (y >= y - ((rsin(effect->state * 102) * 52) >> 12)) {
+        y = effect->center.vy - ((rsin(effect->state * 102) * 52) >> 12);
+    } else {
+        y = effect->center.vy;
+    }
+    draw.end.vy = y;
+    draw.end.vz = effect->center.vz;
+    gte_ldv0(&draw.end);
+    gte_rtps();
+    gte_stsxy(prim->vertex[1].xy.axis);
+    gte_stsz(&draw.depth);
+
+    coord = prim->vertex[0].xy.axis[0];
+    verts = btlAddRayEffectDrawValue;
+    color1 = prim->vertex[1].rgb.r;
+    g1 = prim->vertex[1].rgb.g;
+    b1 = prim->vertex[1].rgb.b;
+    color0 = prim->vertex[0].rgb.r;
+    g0 = prim->vertex[0].rgb.g;
+    b0 = prim->vertex[0].rgb.b;
+    verts[0].x = coord;
+    color1 |= g1 << 8;
+    coord = prim->vertex[0].xy.axis[1];
+    verts[0].z = 0;
+    verts[0].y = coord;
+    color0 |= g0 << 8;
+    color1 |= b1 << 16;
+    color0 |= b0 << 16;
+    coord = prim->vertex[1].xy.axis[0];
+    verts[1].x = coord;
+    layer = (s32)draw.depth / 4 + 0xE0;
+    endY = prim->vertex[1].xy.axis[1];
+    verts[0].color = color0 | 0xFF000000;
+    verts[1].color = color1 | 0xFF000000;
+    verts[1].y = endY;
+    verts[1].z = 0;
+    drawCmdSetSemiTrans(1, drawCmdCreateLineG2(layer, verts));
+    return effect->state < 20;
+}
+#else
 INCLUDE_ASM(btlAddRayEffectDraw);
+#endif
+
 INCLUDE_ASM(btlAddRayEffectDrawB);
 
 #ifdef NON_MATCHING
