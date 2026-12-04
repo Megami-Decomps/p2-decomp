@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
@@ -6,11 +7,11 @@
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "facility/fclPersona.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "system/sysMain.h"
@@ -121,7 +122,37 @@ s32 shopUpdatePictureMove(void)
 
 INCLUDE_ASM(shopDrawPicture);
 INCLUDE_ASM(shopDrawBlinkSprite);
-INCLUDE_ASM(shopDrawListArrows);
+
+void shopDrawListArrows(u32 layer, s32 x, s32 y, s32 wide)
+{
+    s32 pic = shopArrowPhase_1;
+    s32 rightPic = pic;
+    f32 arrowY;
+    s32 right;
+    s32 up;
+
+    if (pic == 0) {
+        rightPic = shopArrowPhase_0[0];
+        pic = rightPic;
+    }
+    up = shopListArrowUp;
+    if (up != 0) {
+        arrowY = y - 1;
+        drawCmdCreateSprite(pic, layer, -1, 0.0f, 0.0f, lit_F16_08c12d00, lit_F14_08c12d04, x - 5, arrowY);
+        shopListArrowUp = 0;
+    } else {
+        arrowY = y - 1;
+        drawCmdCreateSprite(pic, layer, -1, 0.0f, 0.0f, lit_F16_08c12d00, lit_F14_08c12d04, x - 3, arrowY);
+    }
+    right = wide == 0 ? x + 32 : x + 36;
+    if (shopListArrowDown) {
+        drawCmdCreateSprite(rightPic, layer, -1, lit_F16_08c12d00, 0.0f, lit_F16_08c12d00, lit_F14_08c12d04, right + 1, arrowY);
+        shopListArrowDown = 0;
+    } else {
+        drawCmdCreateSprite(rightPic, layer, -1, lit_F16_08c12d00, 0.0f, lit_F16_08c12d00, lit_F14_08c12d04, right - 1, arrowY);
+    }
+}
+
 INCLUDE_ASM(shopDrawCountArrows);
 INCLUDE_ASM(shopGetPendingItemCount);
 INCLUDE_ASM(shopCheckAddPendingItem);

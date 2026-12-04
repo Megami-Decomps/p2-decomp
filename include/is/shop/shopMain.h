@@ -129,6 +129,8 @@ extern s32 shopCountArrowDown;
 extern s32 shopCountArrowUp;
 extern s32 shopListArrowDown;
 extern s32 shopListArrowUp;
+extern const f32 lit_F16_08c12d00;
+extern const f32 lit_F14_08c12d04;
 extern s32 shopArrowPhase_0[12];
 extern s32 shopInitWorkFlagB[1];
 extern s32 shopStockIndex[2];
