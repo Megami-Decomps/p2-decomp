@@ -4,6 +4,7 @@
 #include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcOhm.h"
@@ -1040,7 +1041,7 @@ void sndLoadFieldBank(s32 id)
 }
 
 #ifdef NON_MATCHING
-/* file-table address register and cold-path delay slot (5 words differ) */
+/* 3 aligned register diffs: table base uses v0 instead of v1 */
 void sndLoadVoiceBank(s16 pos, s32 kind)
 {
     enum { filesPerPosition = 9 };
@@ -1048,7 +1049,6 @@ void sndLoadVoiceBank(s16 pos, s32 kind)
     s32 bank = voice->bank;
     s16 slot;
     s16 fileIndex = voice->fileIndex;
-    s32 loadedId;
     s32 stopSlot;
     const sndVoiceFileSpan_t *span;
     const sndVoiceFileSpan_t *fileTable = sndVoiceFileTable;
@@ -1057,13 +1057,9 @@ void sndLoadVoiceBank(s16 pos, s32 kind)
     void *buf;
 
     slot = sndVoiceBankSlot(bank, pos);
-    if (sndBankBuf[slot] == NULL) {
-        loadedId = fileIndex + 1;
-    } else {
-        loadedId = fileIndex + 1;
-        if ((u32)sndBankLoadedId[slot] == (u32)loadedId) {
-            return;
-        }
+    if (sndBankBuf[slot] != NULL &&
+        (u32)sndBankLoadedId[slot] == (u32)(fileIndex + 1)) {
+        return;
     }
     if (slot == 0 && bank >= 256) {
         bank -= 256;
@@ -1074,14 +1070,14 @@ void sndLoadVoiceBank(s16 pos, s32 kind)
     sndFadeStopNote(stopSlot, bank);
 
     /* Voice positions are one-based. */
-    span = fileTable + (pos * filesPerPosition + fileIndex);
-    start = span[-filesPerPosition].start;
-    size = span[-filesPerPosition].end - start;
+    span = &fileTable[(pos - 1) * filesPerPosition + fileIndex];
+    start = span->start;
+    size = span->end - start;
     do {
         sysWaitFrame(0);
     } while (fileUpdateLoadByIdAlloc(0x3F0, &buf, &loaded, start, size) != 1);
     sndBindSeBank(slot, buf);
-    sndBankLoadedId[slot] = loadedId;
+    sndBankLoadedId[slot] = fileIndex + 1;
 }
 #else
 INCLUDE_ASM(sndLoadVoiceBank);
