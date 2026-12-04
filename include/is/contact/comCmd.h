@@ -284,7 +284,7 @@ void comGetSelWinResultNopSet(s16 flags);
 void comGetSelWinResultNop(s32 a1);
 void btlDrawTargetPersonalityPreNop(s32 a1);
 void comGetSelWinResultNopB(s32 a1, s32 a2, s32 a3);
-void btlDrawTargetPersonality(s32 a1, s32 a2, s16 a3, s16 flags, u32 a5, u32 a6);
+void btlDrawTargetPersonality(s32 shown, s32 x, s32 y, s16 id, u32 layer, u32 color);
 s32 comEselWinFuncIdSet(s16 a1);
 void *comResetSelWin_0(void);
 s32 comOpenSelWin(comCurSelWin_t *a1, u8 *a2);

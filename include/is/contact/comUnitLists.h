@@ -40,7 +40,7 @@ void fldGetLocationRun(s16 a1, u16 index);
 u8 fldGetLocation(void);
 s32 fldGetLocationCalc(const void *a, const void *b);
 void comAddCancelId(u16 a1);
-extern u16 stsDemonPersonality[512];
+extern stsDemonPersonalityRec_t stsDemonPersonality[256];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 comUnitCmdLists[28];

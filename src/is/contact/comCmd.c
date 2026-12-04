@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
@@ -10,7 +11,8 @@
 #include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
@@ -20,11 +22,13 @@
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
+#include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
+#include "system/sysMain.h"
 
 static inline void comCmdNeutralizeSpot(comCmdScriptWork_t *script)
 {
@@ -1137,7 +1141,60 @@ void comGetSelWinResultNopB(s32 a1, s32 a2, s32 a3)
 {
 }
 
+#ifdef NON_MATCHING
+/* personality flag loads and counted-loop scheduling (18 aligned differences) */
+void btlDrawTargetPersonality(s32 shown, s32 x, s32 y, s16 id, u32 layer, u32 color)
+{
+    u16 index = id;
+    stsDemonPersonalityRec_t *demon;
+    u16 flags;
+    char *name;
+    s16 drawX;
+
+    if (shown == 0) {
+        goto hidden;
+    }
+    demon = &stsDemonPersonality[index & 0x7FFF];
+    flags = demon->value;
+    if ((s16)flags < 0) {
+        goto special;
+    }
+    if (flags == 0) {
+        goto empty;
+    }
+    {
+        s32 i = 0;
+        s32 count = 8;
+        s32 limit = 255;
+        do {
+            s32 which = i++;
+            if (((s32)demon->value >> which) & 1) {
+                s32 width = fontDrawMesStr(datGetName(22, which + 61), x, y, 14, 19, layer, color, -1, limit);
+                x = x + width * 14 + 14;
+            }
+        } while (i != count);
+    }
+    return;
+
+hidden:
+    name = datGetName(21, 11);
+    drawX = x + 63;
+drawPlain:
+    fontDrawStr(name, drawX, y, 14, 19, layer, color, -1, 255);
+    return;
+
+empty:
+    name = datGetName(22, 100);
+    drawX = x;
+    goto drawPlain;
+
+special:
+    name = datGetName(22, ((flags >> 8) & 0x7F) + 113);
+    fontDrawMesStr(name, x, y, 14, 19, layer, color, -1, 255);
+}
+#else
 INCLUDE_ASM(btlDrawTargetPersonality);
+#endif
 
 s32 comEselWinFuncIdSet(s16 a1)
 {

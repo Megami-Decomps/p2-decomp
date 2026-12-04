@@ -41139,7 +41139,7 @@ typedef struct comResetSceneWork_tag {
 #ifndef P2_EP
 #endif
 typedef struct stsDemonPersonalityRec_tag {
-    s16 value;
+    u16 value;
     u8 valueB;
     u8 pad_3[0x1];
 } stsDemonPersonalityRec_t;  /* 0x4 */
