@@ -1024,17 +1024,12 @@ s32 comSelWinUndo(void)
 INCLUDE_ASM(comSelWinUndo);
 #endif
 
-#ifdef NON_MATCHING
-/* 5 of 11 words differ: nonmatch 5: globals at 0x8CFC9F0 are one struct in retail (one base, sb 2(base), lw 8(base)); header has separate externs (header_gaps.tsv) */
 s32 comSelWinCancel(void)
 {
     comSelWinState.result = 3;
     comSelWinState.cur->flags |= 0x40;
     return sndPlaySe(0, 1);
 }
-#else
-INCLUDE_ASM(comSelWinCancel);
-#endif
 
 void comSelWinDecideNop(void)
 {
