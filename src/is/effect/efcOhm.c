@@ -11,8 +11,6 @@
 
 INCLUDE_ASM(efcSkillMeteorCrushRun);
 
-#ifdef NON_MATCHING
-/* Final stop branch reloads the pool pointer before its running flag store instead of forwarding it afterward (2 words differ). */
 s32 efcSkillMeteorCrush(efcSys_t *sys)
 {
     efcMeteorCrushPool_t *pool;
@@ -62,20 +60,15 @@ s32 efcSkillMeteorCrush(efcSys_t *sys)
         if (pool->work.spawning)
             goto done;
     }
-    if (utlPoolCount(&pool->pool) == 0)
-        goto stop;
+    if (utlPoolCount(&pool->pool) == 0) {
+        s32 *running;
+        efcMeteorCrushSys->checkRunningNopBB(0);
+        running = &efcMeteorCrushPools->work.running;
+        *running = 0;
+    }
 done:
     return efcMeteorCrushPools->work.running;
-
-stop:
-    efcMeteorCrushSys->checkRunningNopBB(0);
-    pool = efcMeteorCrushPools;
-    pool->work.running = 0;
-    goto done;
 }
-#else
-INCLUDE_ASM(efcSkillMeteorCrush);
-#endif
 
 INCLUDE_ASM(efcMeteorCrushInitModel);
 

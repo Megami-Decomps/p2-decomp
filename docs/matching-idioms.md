@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `sw` then `move` of an effect-pool base at a shared return | Clear the running flag through a local typed pointer to that member, then read the flag through the global pool pointer at the source join. GCC forwarded the pool base after the clear in its duplicated stop epilogue; a direct member assignment instead reloaded the pool pointer before the store. | efcSkillMeteorCrush |
 | pointer reload around an allocating slot lookup | Snapshot the work pointer before the lookup and store into the snapshot's indexed slot, then read the same slot through the global work pointer for the load call. This kept the retail second base load, shared index scaling, and loop increment in the call delay slot. | btlResultInit |
 | duplicated `lhu`/`seh` before an update call in both branches | Assign the unsigned ID locally in both mode arms, before edits to the record in the rank-up arm. Put the signed conversion and rest of the update at the common source join. GCC duplicated the complete update and kept both unsigned loads; separate source calls narrowed the ordinary arm to `lh`. | frmApplyPersonaRankUp |
 | `mult` in two branch delay slots before a sum of squares | Test the nonzero duration and each component separately, jumping to one move setup. Put the X square before the Y square in the sum: GCC emits and duplicates the Y `mult` in the earlier delay slots, then accumulates X and Z with `madd`. A combined all-zero test instead ORed the components. | fldCmdMOVEXYZProc |
