@@ -39,7 +39,7 @@ s32 qstPhaseCreateMapUpdate(void);
 void qstPhaseCreateFloorUpdate(void);
 void qstPhaseCreateSubInitNopId3(void);
 void qstPhaseCreateSubUpdateNopId3(void);
-s32 qstPhaseCreatePosUpdate(void);
+void qstPhaseCreatePosUpdate(void);
 void qstDrawMapCenterMarker(void);
 void qstPhaseCreateSubInitNopId5(void);
 void qstPhaseCreateSubUpdateNopId5(void);

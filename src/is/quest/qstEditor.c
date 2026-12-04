@@ -964,7 +964,49 @@ void qstPhaseCreateSubUpdateNopId3(void)
 {
 }
 
-INCLUDE_ASM(qstPhaseCreatePosUpdate);
+void qstPhaseCreatePosUpdate(void)
+{
+    qstDeletePhaseWork_t *work = work1411E8Ptr;
+    qstPhaseBackup_t *phase = &work->rec[work->cur_rec];
+    s32 x, y, z;
+    s32 prevLabel, label;
+    s32 textId = 13;
+    s32 nextSub = 2;
+
+    mapSetCursor(1, -1, -1, -1, -1, -1);
+    fldSetFreeStaListEnd();
+    if (fldDebugPosSelect()) {
+        return;
+    }
+    if (fldGetMapReady()) {
+        qstGetEditPosXyz(&x, &y, &z);
+        if (qstCheckCellOccupied(x, y, z, -1, -1, -1, -1, -1)) {
+            sndPlaySe(0, 4);
+        } else {
+            sndPlaySe(0, 0);
+            qstPhaseCreatePosSet = 1;
+            qstPhaseCreateNextSub = 6;
+            qstPhaseCreateDirShown = 0;
+        }
+        return;
+    }
+    fldLeaveMap(1);
+    *phase = qstPhaseBackup;
+    menuStripInit(0);
+    menuSetBgOn(1);
+    prevLabel = qstHelpBarLabel;
+    label = 25;
+    qstPhaseCreateNextSub = nextSub;
+    qstHelpTextId = textId;
+    qstHelpBarLabelPrev = prevLabel;
+    qstPhaseCreateListShown = 0;
+    qstHelpLabel = label;
+    qstHelpBarLabel = label;
+    qstHelpMode = 0;
+    drawFadeInBlack(16);
+    drawFadeWait();
+}
+
 INCLUDE_ASM(qstDrawMapCenterMarker);
 
 void qstPhaseCreateSubInitNopId5(void)
