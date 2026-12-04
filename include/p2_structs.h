@@ -14052,18 +14052,18 @@ typedef struct efcThunderInfernoWork_tag {
     u8 skillValueUnused[0x6];
 } efcThunderInfernoWork_t;  /* 0x14 */
 #else
-typedef struct efcThunderInferno_tag {  /* element of efcThunderInfernoWork_t.pad_c */
+typedef struct efcThunderInferno_tag {  /* element of efcThunderInfernoWork_t.valueC */
     u8 pad_0[0x2];
-    u16 cancelIndex;  /* 3 */
+    s16 cancelIndex;  /* 3 */
 } efcThunderInferno_t;  /* 0x4 */
 
 typedef struct efcThunderInfernoWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcThunderInferno_t valueC[1];  /* 3 */
-} efcThunderInfernoWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    efcThunderInferno_t valueC[16];
+} efcThunderInfernoWork_t;  /* 0x4c */
 #endif
 
 #ifdef P2_EP
