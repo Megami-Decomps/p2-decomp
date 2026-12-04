@@ -16,7 +16,19 @@ s32 efcMeltdownInitSprite(efcMeltdownSprite_t *a1);
 s32 efcMeltdownInitHit(efcObj_t *a1);
 s32 efcMeltdownUpdateUnit(efcObj_t *);
 s32 efcMeltdownHitMain(efcSys_t *);
-void efcMeltdownEmitParticle(s16 a1, s16 flags, s16 a3, s16 flags2, s16 a5, s16 a6, s16 a7, s16 a8, s16 a9, u16 *a10, efcMeltdownParticle_t *a11, u16 *a12);
+void efcMeltdownEmitParticle(s16 a1, s16 flags, s16 a3, s16 flags2, s16 a5, s16 a6, s16 a7, s16 a8, s16 a9, const SVECTOR *a10, const void *a11, const SVECTOR *a12);
+
+typedef union efcMeltdownColor_tag {
+    struct __attribute__((packed)) {
+        u32 firstTwo;
+        u16 last;
+    } words;
+    u16 channels[3];
+} efcMeltdownColor_t;
+
+extern const efcMeltdownColor_t lit_InitMeltdownUpdateModel_08c0ff50 __attribute__((aligned(4)));
+extern const SVECTOR lit_InitMeltdownUpdateModel_08c0ff58 __attribute__((aligned(4)));
+extern const SVECTOR lit_InitMeltdownUpdateModel_08c0ff60 __attribute__((aligned(4)));
 s32 efcMeltdownUpdateSprite(efcObj_t *);
 s32 efcMeltdownUpdateModel(efcMeltdownModel_t *a1);
 s32 efcTidalWaveInitModel(efcTidalWaveModel_t *p0);

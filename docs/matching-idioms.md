@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Paired `addiu` offsets before emitter rectangle stores | Calculate the Y offset in its word-sized declaration, but load the X coordinate into a halfword before applying its offset later. Separate late updates scheduled the X addition first regardless of their source order. | efcMeltdownUpdateModel |
 | Reversed `lw`/`sw` pairs for a local dispatch table | Read and assign the two entries in reverse index order as separate locals. The const table kept the early address materialization, and scalar copies retained the high-entry-first schedule that an aggregate assignment reversed. | bjUpdateSplit |
 | Interleaved reset stores and BNP call arguments | Check the return type through a final sibling jump too. The load starter tail-jumps to a void busy setter, and declaring it void restored the interleaved stores and immediate load even though the caller ignored the purported result. | sysUpdatePartyList (`fileBnpStartLoadAlloc`) |
 | `lh` and `addu` register choices for camera offsets | Snapshot the three signed halfword offsets in `s16` locals before filling the word position vector. Word-sized snapshots emitted the same loads but put the source pointer and Y offset in each other's registers and reversed the later additions. | efcSkillDeathsRoulette |
