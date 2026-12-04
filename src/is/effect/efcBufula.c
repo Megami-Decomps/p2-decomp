@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "effect/efcBufu.h"
 #include "effect/efcBufula.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
@@ -14,8 +15,6 @@ INCLUDE_ASM(efcBufulaUpdateHit);
 INCLUDE_ASM(efcBufulaInitShard);
 INCLUDE_ASM(efcBufulaUpdateShard);
 
-#ifdef NON_MATCHING
-/* 1 aligned diff: extra hit-pool pointer reload after frame parity guard */
 s32 efcSkillBufula(efcSys_t *sys)
 {
     enum { ELEM_SIZE = 24, SHARD_COUNT = 20 };
@@ -51,13 +50,14 @@ s32 efcSkillBufula(efcSys_t *sys)
         utlPoolAlloc(efcBufulaPool.hit);
     frame = efcBufulaShardSlotCur->frame;
     if ((u16)(frame - 1) < 15) {
-        if (frame >= 4 || (frame & 1))
+        if (frame < 4) {
+            if (frame & 1)
+                utlPoolAlloc(efcBufulaPool.shards);
+        } else {
             utlPoolAlloc(efcBufulaPool.shards);
+        }
     }
     utlPoolUpdate(efcBufulaPool.hit);
     utlPoolUpdate(efcBufulaPool.shards);
     return utlPoolCount(efcBufulaPool.hit) || utlPoolCount(efcBufulaPool.shards);
 }
-#else
-INCLUDE_ASM(efcSkillBufula);
-#endif
