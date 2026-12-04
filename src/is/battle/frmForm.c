@@ -24,7 +24,6 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldChara.h"
 #include "field/fldQuest.h"
@@ -1118,7 +1117,7 @@ INCLUDE_ASM(btlPlayEscapeProc);
 INCLUDE_ASM(frmStartHpChangeProc);
 
 #ifdef NON_MATCHING
-/* Free-slot scan scheduling and merged exhaustion path (32 words differ; 126 vs 131 words) */
+/* 18 aligned diffs: merged exhausted scan and remaining free-slot cursor scheduling */
 void frmStartHpChangeRun(u8 unitId, s16 targetScale, s16 show)
 {
     frmTaskPayload_t payload;
@@ -1143,14 +1142,17 @@ void frmStartHpChangeRun(u8 unitId, s16 targetScale, s16 show)
 
     count = list->count;
     node = &list->nodes[1];
-    for (i = 0; (s32)i < count; ++i, ++node) {
+    i = 0;
+    while (count > (s32)i) {
         u8 index = node->payload.index;
         if (index != 0xFF && index == payload.index && node->payload.hpChangeFunc == payload.hpChangeFunc) {
             if (list->flag == 1)
                 return;
 
             for (node = list->nodes[0].next; node != NULL; node = node->next) {
-                if (node->payload.index == payload.index && node->payload.hpChangeFunc == frmUpdateHpChangeRunC && &node->payload == &payload) {
+                if (node->payload.index == payload.index &&
+                    node->payload.hpChangeFunc == frmUpdateHpChangeRunC &&
+                    ((u32)&node->payload ^ (u32)&payload) == 0) {
                     frmInitEnableMapWork_t *next;
                     if (list->tail == node)
                         list->tail = node->unitTaskNop;
@@ -1165,6 +1167,8 @@ void frmStartHpChangeRun(u8 unitId, s16 targetScale, s16 show)
             frmTaskList->flag = 1;
             break;
         }
+        ++node;
+        ++i;
     }
 
     list = frmTaskList;
@@ -1172,9 +1176,17 @@ void frmStartHpChangeRun(u8 unitId, s16 targetScale, s16 show)
     last = list->tail;
     node = &list->nodes[1];
     if (count > 0) {
-        for (freeIndex = 0; freeIndex < count; ++freeIndex, ++node) {
-            if (node->payload.index == 0xFF)
-                break;
+        frmInitEnableMapWork_t *next = &list->nodes[2];
+        freeIndex = 1;
+        if (node->payload.index != 0xFF) {
+            u8 index;
+            do {
+                ++node;
+                if (count == freeIndex)
+                    break;
+                index = next++->payload.index;
+                ++freeIndex;
+            } while (index != 0xFF);
         }
     }
     node->next = NULL;
