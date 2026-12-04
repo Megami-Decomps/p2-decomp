@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `sra` ahead of the other axis's `negu` in a rounded coordinate scan | Write the X division before the negated Z division. GCC still scheduled the Z bias and first shift ahead of X, but placed the Z negation after the X shift. Separating the Z negation into a later assignment also worked. | qstDrawPlaceMarks |
 | `subu` and `slti` result registers before a clipped-strip draw | Put the partial draw and its return within the loop's short-width guard. GCC still outlined the draw, but reused the stride register for the width and the loaded full-width register for the predicate. An explicit jump to the same draw outside the loop used a third register for the predicate. | movPlayDiscFile |
 | Interleaved matrix stores through parent, basis, and translation bases | Keep the word basis and translation arrays as named views of the typed matrix slot. Write the parent-relative words through their aliases and the remaining words through the two bound array bases. This recovered the separate translation `addiu`, mixed store displacements, and saved registers. | efcSummonGuardsInitTarget |
 | Separate flag stores before clearing the active request bit | Clear the request bit in place at the source join, rather than carrying a local copy of the flags through both arms. GCC kept the earlier close/create flag stores and forwarded the freshly stored word to the final AND. | comUpdateMesWindows |

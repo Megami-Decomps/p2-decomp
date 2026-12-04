@@ -196,7 +196,7 @@ s32 qstNpcPlaceCopyUpdate(void);
 s32 qstNpcPlacePosUpdate(void);
 void qstNpcPlacePickAtCursor(void);
 void qstNpcPlaceTargetUpdate(void);
-s32 qstDrawPlaceMarks(void);
+void qstDrawPlaceMarks(void);
 s32 qstGetPictureHitType(s32 pictureId);
 s32 qstCheckPictureLarge(s32 pictureId);
 void qstSetPictureStartId(s32 pictureId);

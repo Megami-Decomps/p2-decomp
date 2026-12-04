@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
@@ -46,6 +47,41 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline s32 qstFindPlaceMark(s32 x, s32 z)
+{
+    s32 map, floor;
+    qstDeletePhaseWork_t *work;
+    qstPhaseBackup_t *records;
+    qstPlace_t *place;
+    s32 i;
+
+    fldGetMapRoom(&map, &floor);
+    work = work1411E8Ptr;
+    records = work->rec;
+    place = records[work->cur_rec].place;
+    for (i = 0; i != 32; i++, place++) {
+        if (place->used && place->room < 0) {
+            u32 floorCode;
+            s32 placeX, placeZ;
+            s32 cellX, cellZ, placeFloor;
+
+            placeZ = place->z;
+            placeX = place->x;
+            floorCode = place->floor;
+            cellX = (s32)((u32)placeX + 255) / 256;
+            cellZ = -((s32)((u32)placeZ - 255) / 256);
+            placeFloor = floorCode & 255;
+            if ((s32)((floorCode >> 8) & 255) != map) {
+                continue;
+            }
+            if (placeFloor == floor && x == cellX && z == cellZ) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
 
 static inline u32 qstRoomAdvance(u32 *index)
 {
@@ -2229,7 +2265,37 @@ initialHelp:
 INCLUDE_ASM(qstNpcPlaceTargetUpdate);
 #endif
 
-INCLUDE_ASM(qstDrawPlaceMarks);
+void qstDrawPlaceMarks(void)
+{
+    s32 originX, originY;
+    u32 width, height;
+    s32 row = 0;
+    s32 screenY = 28;
+
+    qstGetMapCursor(&originX, &originY);
+    originX -= 16;
+    originY -= 8;
+    fldGetMapGridSize(&width, &height);
+    do {
+        s32 y = (u32)originY + row;
+
+        if (y >= 0 && y < (s32)height) {
+            s32 column = 0;
+            s32 screenX = 7;
+
+            do {
+                s32 x = (u32)originX + column;
+
+                if (x >= 0 && x <= (s32)width && qstFindPlaceMark(x, (u32)originY + row) != -1) {
+                    menuDrawAreaMark(11, screenX, screenY, 138);
+                }
+                screenX += 14;
+            } while (++column != 33);
+        }
+        screenY += 14;
+    } while (++row != 17);
+}
+
 INCLUDE_ASM(qstGetPictureHitType);
 INCLUDE_ASM(qstCheckPictureLarge);
 
