@@ -4,10 +4,11 @@
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
-#include "dungeon/cmbMap.h"
+#include "effect/efcSealsRaid.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -2085,5 +2086,39 @@ INCLUDE_ASM(qstDrawSceneList);
 
 INCLUDE_ASM(qstDrawSpriteDecimal);
 INCLUDE_ASM(qstDrawSpriteFraction);
+
+#ifdef NON_MATCHING
+/* Loop placement, float load hoisting and literal pool relocations (134 positional words differ) */
+drawCmd_t *qstDrawSpriteNumUnit(s32 number, u32 layer, s32 x, s32 y, s32 color)
+{
+    s32 digitX = x - 10;
+
+    if (number != 0) {
+        f32 drawY;
+        if (number >= 10) {
+            drawY = y;
+            do {
+                s32 next = number / 10;
+                drawCmdCreateSprite(45, layer, color, (f32)((number % 10) * 8), 0.0f, 8.0f, 12.0f,
+                                    (f32)digitX, drawY);
+                number = next;
+                digitX -= 8;
+            } while (number >= 10);
+            if (number == 0)
+                return drawCmdCreateSprite(45, layer, color, 136.0f, 0.0f, 8.0f, 12.0f, (f32)x, drawY);
+        } else {
+            drawY = y;
+        }
+        drawCmdCreateSprite(45, layer, color, (f32)(number * 8), 0.0f, 8.0f, 12.0f, (f32)digitX, drawY);
+        return drawCmdCreateSprite(45, layer, color, 136.0f, 0.0f, 8.0f, 12.0f, (f32)x, drawY);
+    } else {
+        f32 drawY = y;
+        drawCmdCreateSprite(45, layer, color, 0.0f, 0.0f, 8.0f, 12.0f, (f32)digitX, drawY);
+        return drawCmdCreateSprite(45, layer, color, 136.0f, 0.0f, 8.0f, 12.0f, (f32)x, drawY);
+    }
+}
+#else
 INCLUDE_ASM(qstDrawSpriteNumUnit);
+#endif
+
 INCLUDE_ASM(qstGetWork);
