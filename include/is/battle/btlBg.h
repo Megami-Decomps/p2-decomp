@@ -80,7 +80,7 @@ extern btlBgTable_t btlBgTable[32];
 extern u8 btlBgIndexTable[64];
 extern char btlGiveExpBuf[64];
 extern u16 btlMesBuf;
-extern u16 *btlSkipWinPersona;
+extern sysGameRec_t *btlSkipWinPersona;
 extern sysGameRec_t *sysGameRec;
 extern s32 btlBgFileAddrs[];
 

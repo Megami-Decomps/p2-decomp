@@ -60,7 +60,7 @@ s32 frmGetUnitModelType(frmCmdArgs_t *args);
 s32 frmCheckPersonaCompat(frmCmdArgs_t *args);
 void frmSaveUnitCmd(frmCmdArgs_t *args);
 void frmRestoreUnitCmd(frmCmdArgs_t *args);
-s32 frmApplyPersonaRankUp(sysGameRec_t *, u16 *, sysGameRec_t *, s32);
+void frmApplyPersonaRankUp(sysGameRec_t *unit, sysGameRec_t *saved, sysGameRec_t *persona, s32 rankUp);
 s32 frmCheckUnitSkill(frmCmdArgs_t *args);
 s32 frmGetPersonaSkillRank(frmCmdArgs_t *args);
 u8 frmGetPersonaRankExp(s16 personaId, s32 rank);

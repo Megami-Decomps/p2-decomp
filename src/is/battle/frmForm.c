@@ -1,14 +1,18 @@
 #include "common.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBg.h"
+#include "battle/btlBgTable22.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
@@ -19,6 +23,31 @@
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
 #include "system/sysMain.h"
+
+static inline u8 frmPersonaRankGain(const datChar_t *data, s32 rank, s32 byte)
+{
+    return frmApplyPersonaRankUpBufB[((data->sysHalfBytesB.b[1] >> 3) * 7 + rank) * 4 + byte - 8];
+}
+static inline s32 frmClampPersonaStat(s32 stat)
+{
+    return stat < 99 ? stat : 99;
+}
+static inline void frmApplyRankUpStats(sysGameRec_t *unit, sysGameRec_t *saved, sysGameRec_t *persona, u16 id, s16 hp, s16 sp)
+{
+    u16 atk, def, hit, evade;
+    datSetupPersona((s16)id, persona, 1);
+    datSetupUnitStats(unit->id, unit, 1);
+    atk = unit->battleStats[0];
+    def = unit->battleStats[1];
+    hit = unit->battleStats[2];
+    evade = unit->battleStats[3];
+    saved->battleStats[0] = atk;
+    saved->battleStats[1] = def;
+    saved->battleStats[2] = hit;
+    saved->battleStats[3] = evade;
+    unit->hp = hp;
+    unit->sp = sp;
+}
 
 INCLUDE_ASM(frmGetModelWidth);
 INCLUDE_ASM(frmGetModelHeight);
@@ -106,7 +135,35 @@ void frmRestoreUnitCmd(frmCmdArgs_t *args)
     unit->skillId = unit->skillIdPrev;
 }
 
+#ifdef NON_MATCHING
+/* 8 words differ: the four battle-stat loads rotate in both update copies */
+void frmApplyPersonaRankUp(sysGameRec_t *unit, sysGameRec_t *saved, sysGameRec_t *persona, s32 rankUp)
+{
+    s16 sp, hp;
+    u16 id;
+
+    hp = unit->hp;
+    sp = unit->sp;
+    if (rankUp == 1) {
+        s32 rank;
+        const datChar_t *data;
+        id = persona->id;
+        rank = (s8)persona->statusUnitFlags;
+        data = &datCharTable[id & 0xFFF];
+        persona->stats[0] = frmClampPersonaStat((s8)persona->stats[0] + (frmPersonaRankGain(data, rank, 1) & 0xF));
+        persona->stats[1] = frmClampPersonaStat((s8)persona->stats[1] + (frmPersonaRankGain(data, rank, 1) >> 4));
+        persona->stats[2] = frmClampPersonaStat((s8)persona->stats[2] + (frmPersonaRankGain(data, rank, 2) & 0xF));
+        persona->stats[3] = frmClampPersonaStat((s8)persona->stats[3] + (frmPersonaRankGain(data, rank, 2) >> 4));
+        persona->stats[4] = frmClampPersonaStat((s8)persona->stats[4] + (frmPersonaRankGain(data, rank, 3) & 0xF));
+    } else {
+        id = persona->id;
+    }
+    frmApplyRankUpStats(unit, saved, persona, id, hp, sp);
+}
+#else
 INCLUDE_ASM(frmApplyPersonaRankUp);
+#endif
+
 INCLUDE_ASM(frmCheckUnitSkill);
 INCLUDE_ASM(frmGetPersonaSkillRank);
 INCLUDE_ASM(frmGetPersonaRankExp);
