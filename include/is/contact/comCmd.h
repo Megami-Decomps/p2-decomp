@@ -262,7 +262,7 @@ void comUnitMoveStartId4(btlEncounterResClearField2Work_t *work);
 s32 comUpdateUnitWalkStep(comUpdateUnitWalkStepWork_t *a1);
 s32 comEndUnitWalk(comEndUnitWalkWork_t *a1);
 void comClearUnitMoves(void);
-s32 comAddSpotEffect(s16 a1, s16 a2, s16 a3, s16 a4, s32 a5, s16 a6);
+s32 comAddSpotEffect(s16 a1, s16 a2, s16 a3, s16 a4, MATRIX *a5, s16 a6);
 s32 comResetSelWinProc(s32 a1, s16 a2);
 void comResetSelWin(void);
 s32 comClearSelWin(void);

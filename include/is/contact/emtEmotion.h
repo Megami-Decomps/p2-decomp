@@ -79,12 +79,22 @@ extern emtPartyCaseTableP_t *emtPartyCaseTable;
 extern emtTask_t emtTaskPool[8];
 extern char emtEmotionEnabled[];
 extern u8 emtEmotions;
+typedef struct emtFSpot_tag {
+    u32 flags;
+    s32 effect;
+    emtStageMatrix_t transform;
+} emtFSpot_t;
+
 typedef struct emtStage_tag {
     u8 direction;
     union {
         struct {
             s16 centerX;
             s16 centerZ;
+        };
+        struct {
+            s32 centerData[10];
+            emtFSpot_t fieldSpots[1];
         };
         s32 center[20];
     };
