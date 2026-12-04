@@ -32,7 +32,15 @@ s32 efcSkillLonginusCopy(efcSys_t *);
 s32 efcLonginusCopyUpdateHit(efcObj_t *);
 extern efcDarkFieryFuryWork_t *efcDarkFieryFuryWork;
 extern efcUnderDrill_t *efcUnderDrillWork;
-extern utlPool_t *efcDarkFieryFuryPool;
+typedef union efcDarkFieryFuryVectorInit_tag {
+    SVECTOR vector;
+    s16 angles[4];
+    u32 words[2];
+} efcDarkFieryFuryVectorInit_t;
+
+extern efcModelHitPools_t *efcDarkFieryFuryPool;
+extern const efcDarkFieryFuryVectorInit_t lit_InitDarkFieryFuryInitModel_08c0fa28;
+extern const efcDarkFieryFuryVectorInit_t lit_InitDarkFieryFuryInitModel_08c0fa30;
 extern efcSlot_t *efcDarkFieryFurySlot;
 extern efcSys_t *efcDarkFieryFurySys;
 extern efcSlot_t *efcDarkFieryFurySlotCopy;

@@ -2110,6 +2110,16 @@ typedef struct utlPool_tag {
     utlPoolElem_t elem[1];  /* count elements of size bytes */
 } utlPool_t;  /* 0x18 */
 
+/* Two pools of one 16-byte element, followed by the selected target. */
+typedef struct efcModelHitPools_tag {
+    utlPool_t model;
+    u8 modelElemTail[8];
+    utlPool_t hit;
+    u8 hitElemTail[8];
+    s16 pad_40;
+    s16 targetIndex;
+} efcModelHitPools_t;  /* 0x44 */
+
 /* Each header includes the first eight bytes of its inline element storage. */
 typedef struct efcRHitPools_tag {
     utlPool_t model;
