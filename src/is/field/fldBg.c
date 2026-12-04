@@ -2,23 +2,38 @@
 #include "battle/btlCmdMenu.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcOhm.h"
 #include "encount/encRoll.h"
 #include "event/evtModelList.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
+#include "lib/sceGiq/sceGiq.h"
+#include "lib/sceGu/sceGuDrawBuffer2.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
 INCLUDE_DATA(evtInitBgWorkUnread);
 INCLUDE_DATA(evtBgWork);
+static inline void drawPictureTexSetBlend(drawCmd_t *cmd, s32 src)
+{
+    sceGuBlendFunc(cmd->blend_op, (s16)src, cmd->blend_dst, cmd->blend_srcfix, cmd->blend_dstfix);
+}
+static inline void drawPictureTexVertices(drawCmd_t *cmd, s16 count)
+{
+    sceGuColor(cmd->color);
+    sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, count, NULL, cmd);
+}
 
 void evtInitBgWork(evtBgWork_t *a1)
 {
@@ -414,5 +429,71 @@ s32 drawCmdDrawBankTexGouraud(drawCmd_t *a1)
     return drawCmdDrawBankTex(a1, 0);
 }
 
+#ifdef NON_MATCHING
+/* blend and invert halfword scheduling shifts the draw tails (105 positional words differ) */
+void drawCmdDrawPictureTex(drawCmd_t *cmd)
+{
+    u32 flags = cmd->flags;
+    s32 id = drawTexBankTable[flags & 0xff].texAddr + ((flags >> 16) & 0xff);
+    sceGiqPicture_t *picture = drawGetPictureEntry(id);
+    s32 invert, src;
+    s16 count;
+
+    if (picture == NULL)
+        return;
+    src = (u16)cmd->blend_src;
+    count = cmd->vertex_count;
+    if (__builtin_expect(src == 0, 0))
+        goto enableBlend;
+    drawPictureTexSetBlend(cmd, src);
+    invert = cmd->invert;
+    if ((s16)invert == 2)
+        goto freeInvert;
+checkInvert:
+    if ((s16)invert == 1) {
+        drawCreateInvertClut(id);
+        drawSetPictureTexInvert(cmd, id);
+        drawPictureTexVertices(cmd, count);
+        return;
+    }
+checkClut:
+    if (cmd->clutIndex != 0)
+        goto tryClut;
+    sceGuTexMode(3, 0, 0, 1);
+    sceGiqPictureActivate(picture);
+    drawPictureTexVertices(cmd, count);
+    return;
+
+tryClut:
+    if (drawGetPictureClut(id)) {
+        drawSetPictureTexClut(cmd, id);
+        sceGuColor(cmd->color);
+        sceGuDrawArray(GU_TRIANGLE_STRIP, 0x800102, count, NULL, cmd->tv);
+    } else {
+        sceGuTexMode(3, 0, 0, 1);
+        sceGiqPictureActivate(picture);
+        drawPictureTexVertices(cmd, count);
+    }
+    return;
+
+enableBlend:
+    sceGuEnable(GU_BLEND);
+    drawPictureTexSetBlend(cmd, (u16)cmd->blend_src);
+    invert = cmd->invert;
+    if ((s16)invert != 2)
+        goto checkInvert;
+freeInvert:
+    cmd->invert = 0;
+    drawFreeInvertClut(id);
+    invert = cmd->invert;
+    if ((s16)invert != 1)
+        goto checkClut;
+    drawCreateInvertClut(id);
+    drawSetPictureTexInvert(cmd, id);
+    drawPictureTexVertices(cmd, count);
+}
+#else
 INCLUDE_ASM(drawCmdDrawPictureTex);
+#endif
+
 INCLUDE_ASM(btlFreeBnpEntryCalc);

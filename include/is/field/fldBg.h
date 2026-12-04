@@ -43,7 +43,7 @@ void frmLoadModelEntryProc(s32 a1);
 s32 drawCmdDrawBankTex(drawCmd_t *, s32);
 s32 drawCmdDrawBankTexFlat(drawCmd_t *a1);
 s32 drawCmdDrawBankTexGouraud(drawCmd_t *a1);
-s32 drawCmdDrawPictureTex(drawCmd_t *);
+void drawCmdDrawPictureTex(drawCmd_t *cmd);
 s32 btlFreeBnpEntryCalc(s32);
 extern const f32 lit_F0p00024414062_08c128d8;
 extern const f32 lit_F3p1415927_08c128dc;
