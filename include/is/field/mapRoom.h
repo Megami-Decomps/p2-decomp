@@ -116,7 +116,7 @@ void mapInitPolyGT3(mapPrimCtx_t *ctx);
 void mapInitPolyFT4(mapPrimCtx_t *ctx);
 void mapInitPolyGT4(mapPrimCtx_t *ctx);
 void mapInitDrawParams(void);
-s32 mapDrawPolyFT3(mapPrimCtx_t *ctx);
+void mapDrawPolyFT3(mapPrimCtx_t *ctx);
 s32 mapDrawPolyGT3(mapPrimCtx_t *ctx);
 s32 mapDrawPolyG4(mapPrimCtx_t *ctx);
 s32 mapDrawPolyFT4(mapPrimCtx_t *ctx);
