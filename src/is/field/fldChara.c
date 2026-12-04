@@ -868,23 +868,18 @@ INCLUDE_ASM(fclSummonEffectStartAnimeCalc);
 INCLUDE_ASM(fldObjSetAnime);
 INCLUDE_ASM(fldObjStartMove);
 
-#ifdef NON_MATCHING
-/* 3 of 36 words differ: local dir[5] init is .rodata copy, target copies from fldObjDirTable symbol; only symbol differs */
-void fldCmdKAOProc(char *a1, s32 index)
+void fldCmdKAOProc(fldDrawObjsWork_t *obj, s32 index)
 {
-    s32 dir[5] = { 4, 3, 0, 1, 2 };
-    s32 v;
+    fldObjDirTable_t dir = fldObjDirTable;
+    s32 value;
 
-    if (a1) {
-        v = dir[index];
-        fldObjSetAnime((fldDrawObjsWork_t *)a1, v, 1);
-        a1[1] = v;
-        fldObjSetAnimeDir((fldDrawObjsWork_t *)a1);
+    if (obj) {
+        value = dir.directions[index];
+        fldObjSetAnime(obj, value, 1);
+        obj->animeDirLock = value;
+        fldObjSetAnimeDir(obj);
     }
 }
-#else
-INCLUDE_ASM(fldCmdKAOProc);
-#endif
 
 INCLUDE_ASM(fldCmdCHARAProc);
 INCLUDE_ASM(fldLoadCharaBank);

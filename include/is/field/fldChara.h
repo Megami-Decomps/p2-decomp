@@ -78,7 +78,7 @@ void fclSummonEffectStartAnimeCalc(fclSummonEffectStartAnimeWork_t *);
 void func_089AED3C(fldDrawObjsWork_t *obj, s16 loops, s16 frames, u8 *status);
 void fldObjSetAnime(fldDrawObjsWork_t *a1, s16 a2, s32 a3);
 void fldObjStartMove(fldDrawObjsWork_t *unkWork89AF69C, s16 p1, s16 p2, s16 p3, s32 p4, u8 *p5);
-void fldCmdKAOProc(char *a1, s32 index);
+void fldCmdKAOProc(fldDrawObjsWork_t *obj, s32 index);
 void fldCmdCHARAProc(fldDrawObjsWork_t *a1, s32 a2);
 void fldLoadCharaBank(fldDrawObjsWork_t *a1, s32 a2);
 void fldObjCreateSprite(s32);
@@ -126,7 +126,11 @@ extern fldDrawObjsWork_t *dbgEditorWork;
 extern u32 dbgEditorInitWorkValueB;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 fldObjDirTable[5];
+typedef struct fldObjDirTable_tag {
+    s32 directions[5];
+} fldObjDirTable_t;
+
+extern const fldObjDirTable_t fldObjDirTable;
 extern u8 fldCharaBank_0[1964];
 extern u8 fldCharaBank_1[2244];
 extern u8 fldObjCreateSpriteBuf[580];

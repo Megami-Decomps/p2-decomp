@@ -390,7 +390,7 @@ void fldCmd_KAO(s32 *a1, u8 *a2)
   fldDrawObjsWork_t *CharaObj;
 
   CharaObj = fldFindCharaObj(*a1);
-  fldCmdKAOProc((fldObjTurnDirWork_t *)CharaObj, a1[1]);
+  fldCmdKAOProc(CharaObj, a1[1]);
   *a2 = 3;
 }
 
