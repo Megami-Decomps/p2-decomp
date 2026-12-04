@@ -5,7 +5,50 @@
 #include "facility/fclVelvetRoom.h"
 #include "shop/shopSell.h"
 
-INCLUDE_ASM(efcSkillR_142);
+s32 efcSkillR_142(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+    u32 *pool;
+
+    efcRSysCopy_142 = sys;
+    efcRSlotCopy_142 = sys->slotCur;
+    efcRSys_142 = sys;
+    efcRSlot_142 = sys->slotCur;
+    if (efcRSlot_142->frame == 0) {
+        sys->alloc(sizeof(*pool));
+        pool = efcRSlot_142->pool;
+        *pool = 1;
+        efcRBuf_142 = pool;
+    }
+    slot = efcRSlot_142;
+    pool = slot->pool;
+    efcRBuf_142 = pool;
+    if (*pool != 0) {
+        s16 frame = slot->frame;
+        s32 index = frame / 2;
+        s32 displacement = index * sizeof(efcRec44_t);
+        if ((frame ^ 1) & 1) {
+            efcSys_t *current = efcRSys_142;
+            s32 hit;
+            efcRec44_t *first = current->rec[0];
+            if (((efcRec44_t *)((u8 *)first + displacement))->unit != -1) {
+                hit = current->initPoolsProcB(0, efcRHitMain_142);
+                efcRSys_142->slotList[hit].group = 0;
+                efcRSys_142->slotList[hit].index = index;
+            }
+            current = efcRSys_142;
+            efcRec44_t *second = current->rec[2];
+            if (((efcRec44_t *)((u8 *)second + displacement))->unit != -1) {
+                hit = current->initPoolsProcB(0, efcRHitMain_142);
+                efcRSys_142->slotList[hit].group = 2;
+                efcRSys_142->slotList[hit].index = index;
+            }
+            *efcRBuf_142 = 0;
+        }
+    }
+    return *efcRBuf_142;
+}
+
 INCLUDE_ASM(efcRInitModel_142);
 
 s32 efcRUpdateModel_142(void *elem)

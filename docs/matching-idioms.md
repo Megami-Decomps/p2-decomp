@@ -628,3 +628,5 @@ the shape, and a function that shows it.
 | Retained first zero store and owner reload after an inline clear | For a 32-byte movement record, pass the owner’s byte pointer plus the named member offset to memset, then reread the owner for the new position. The byte displacement kept the full clear; direct member addressing folded away the first zero and reload, and the word-address cast lost alignment and called memset. | btlFusionOrderStart |
 
 | Shared CLUT load with the palette pointer in a branch delay slot | Write one CLUT load in each format arm. GCC tail-merged the calls but kept a branch and the palette-pointer load in its delay slot. A ternary block count emitted movn and changed the saved table and index registers. | drawSetPictureTexInvert |
+
+| Interleaved parity and record stride arithmetic | Compute the signed frame-derived byte displacement before the parity guard and add it to each typed record array’s byte view. This moved xori below the frame division and recovered its in-place register; deriving the displacement inside the guard or indexing both arrays directly kept xori earlier in a separate register. | efcSkillR_142 |
