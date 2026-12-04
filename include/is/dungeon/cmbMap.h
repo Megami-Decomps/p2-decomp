@@ -150,7 +150,7 @@ void cmbLoadMapBanks(void);
 s32 cmbLoadBank(s32 id, u8 *status);
 void cmbSetChara(s32 index, s16 id, s16 x, s16 z, s32 dir, s32 bank, s16 pal, s32 anim);
 s32 cmbGetChara(s32 id, s32 mode);
-s32 cmbMoveChara(s32 id, s32 x, s32 z, s32 speed, s32 kind);
+void cmbMoveChara(s32 id, s32 x, s32 z, s32 speed, s32 kind);
 s32 cmbSetCharaPal(s32 id, s16 pal);
 s32 cmbDeleteChara(s32 id, s32 mode);
 s32 cmbPurgeBank(s32 id);

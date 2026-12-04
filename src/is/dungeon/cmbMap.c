@@ -47,6 +47,22 @@
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
 
+static inline void cmbCharaSetMoveAnime(cmbChara_t *chara, s32 kind, s32 moveKind)
+{
+    s32 step = cmbCharaMoveSpeeds[moveKind] >> 12;
+    chara->step = step * 2;
+    if ((kind & 16) != 0) {
+        return;
+    }
+    chara->anim = fldObjMoveAnimeIds[kind];
+    chara->animFlags = 0x80000000;
+    if (kind == 3) {
+        s32 dir = chara->dir;
+        chara->prevDir = dir;
+        chara->dir = (dir + 4) & 7;
+    }
+}
+
 static inline void cmbSetOffsetPosition(SVECTOR *offset, u16 y, u16 x, u16 z)
 {
     offset->vx = x;
@@ -3639,7 +3655,43 @@ INCLUDE_ASM(cmbLoadMapBanks);
 INCLUDE_ASM(cmbLoadBank);
 INCLUDE_ASM(cmbSetChara);
 INCLUDE_ASM(cmbGetChara);
+
+#ifdef NON_MATCHING
+/* order and register assignment of the initial work address (3 words differ) */
+void cmbMoveChara(s32 id, s32 x, s32 z, s32 speed, s32 kind)
+{
+    s32 moveKind = kind & 15;
+    s32 i = cmbGetChara(id, 0);
+    cmbChara_t *chara;
+    s32 offset;
+    s32 angle;
+
+    if (moveKind != 2) {
+        cmbCharas[i].state = 11;
+    } else {
+        cmbCharas[i].state = 12;
+        cmbCharas[i].count = 0;
+    }
+    offset = i * (s32)sizeof(*chara);
+    chara = (cmbChara_t *)((u8 *)cmbCharas + offset);
+    chara->prevDir = chara->dir;
+    angle = ratan2(z - chara->z, chara->x - x);
+    chara->dir = ((angle + 4096) / 512 + 2) & 7;
+    chara->targetX = x;
+    chara->targetZ = z;
+    if (speed < 4) {
+        chara->speed = speed * 16;
+    } else if (speed == 4) {
+        chara->speed = 1;
+    } else if (speed == 5) {
+        chara->speed = 2;
+    }
+    cmbCharaSetMoveAnime((cmbChara_t *)(i * sizeof(*chara) + (u32)cmbCharas), kind, moveKind);
+}
+#else
 INCLUDE_ASM(cmbMoveChara);
+#endif
+
 INCLUDE_ASM(cmbSetCharaPal);
 INCLUDE_ASM(cmbDeleteChara);
 INCLUDE_ASM(cmbPurgeBank);
