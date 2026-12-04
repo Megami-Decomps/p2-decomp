@@ -6,6 +6,7 @@
 #include "casino/bngBingo.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
@@ -254,7 +255,7 @@ INCLUDE_ASM(shopBuyOneEatInit);
 INCLUDE_ASM(shopBuyOneEatUpdate);
 
 #ifdef NON_MATCHING
-/* Visible empty shopHit2UpdateNop is optimized out (131 positional word diffs; opaque diagnostic: 32) */
+/* 18 aligned diffs: visible empty call elided; slot store scheduling and callback address reuse */
 crtCallback_t *shopBuyOneInit(void)
 {
     shopBuyOneStatusFlags_t flags;
@@ -263,8 +264,11 @@ crtCallback_t *shopBuyOneInit(void)
     s32 i;
     s32 *buf;
     s32 *bufB;
+    s32 input = (s32)shopBuyOneInputWork;
+    s32 dataOffset = __builtin_offsetof(shopBuyOneInputBank_t, data);
 
-    shopHit2UpdateNop(shopBuyOneInputWork[0].data, shopBuyOneInputWork[1].data);
+    shopHit2UpdateNop((u8 *)(input + dataOffset),
+                      (u8 *)(input + dataOffset + (s32)sizeof(shopBuyOneInputBank_t)));
     shopBuyOneCurState = 9;
     shopOneTimeListId = shopOneTimeListParam;
     member = sysGameWork.member;
@@ -279,12 +283,20 @@ crtCallback_t *shopBuyOneInit(void)
             s16 id = member->id;
             u32 flag = flags.flag[id];
             s32 row = party->count;
-            party->partyIndex[row] = i;
             party->unitId[row] = id;
+            party->partyIndex[row] = i;
             if ((s32)sysGameWork.flags[flag >> 5] & (s32)(1U << (flag & 31))) {
-                s32 status = member->statusUnitBuf[0];
-                party->statusHi[row] = (status >> 4) & 15;
-                party->statusLo[row] = status & 15;
+                union {
+                    u8 raw;
+                    struct {
+                        u8 lo : 4;
+                        u8 hi : 4;
+                    } status;
+                } packed;
+
+                packed.raw = member->statusUnitBuf[0];
+                party->statusHi[row] = packed.status.hi;
+                party->statusLo[row] = packed.status.lo;
             } else {
                 party->statusHi[row] = 0;
                 party->statusLo[row] = 0;
@@ -311,10 +323,13 @@ crtCallback_t *shopBuyOneInit(void)
         if (shopDrawOneTimeListBufB.statusHi[0] != 0) {
             s32 count = shopDrawOneTimeListBufB.count;
             s32 *status = &shopDrawOneTimeListBufB.statusHi[1];
-            do {
-                if (count == ++i)
+            for (i = 0; ; status++) {
+                ++i;
+                if (__builtin_expect(count == i, 0))
                     goto draw;
-            } while (*status++ != 0);
+                if (*status == 0)
+                    break;
+            }
         }
         shopBuyOneMember = i;
         shopBuyOneExitUpdateFlagE[0] = 0;
