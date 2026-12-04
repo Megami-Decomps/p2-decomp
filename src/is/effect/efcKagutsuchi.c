@@ -38,7 +38,7 @@ INCLUDE_ASM(efcKagutsuchiInitSprite2);
 INCLUDE_ASM(efcKagutsuchiUpdateSprite2);
 
 #ifdef NON_MATCHING
-/* Vector preparation scheduling and rotator register choice (23 words differ) */
+/* 17 aligned edits: vector-preparation schedule and yaw register allocation */
 s32 efcKagutsuchiUpdateShard(efcKagutsuchiShard_t *shard)
 {
     s32 color;
@@ -89,9 +89,7 @@ s32 efcKagutsuchiUpdateShard(efcKagutsuchiShard_t *shard)
     rotation.vx = rotX;
     rotation.vz = rotZ;
     rotation.vy = rotY;
-    angle = (s16)frameAngle;
-    if (shard->hdr.serial & 1)
-        angle = (s16)-angle;
+    angle = (shard->hdr.serial & 1) ? (s16)-frameAngle : (s16)frameAngle;
     rotation.vy += angle;
 
     transform.words.basis[0] = 4096;
