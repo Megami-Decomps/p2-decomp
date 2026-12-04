@@ -992,8 +992,6 @@ void sysTaskSetMain(sysTaskFunc_t task)
     sysMainTask = task;
 }
 
-#ifdef NON_MATCHING
-/* 3 of 30 words differ: 3 register-only: sysMainTask call uses v1 for lui and v0 for lw, retail swapped; local fn pointer no change */
 void sysTaskRunFrame(s32 a1)
 {
     sysTaskRunning = 1;
@@ -1007,9 +1005,6 @@ void sysTaskRunFrame(s32 a1)
     sysTaskRunning = 0;
     sysTaskFrameCount++;
 }
-#else
-INCLUDE_ASM(sysTaskRunFrame);
-#endif
 
 void sysRunPostFrame(void)
 {
