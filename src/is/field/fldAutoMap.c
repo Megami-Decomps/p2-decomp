@@ -1,17 +1,23 @@
 #include "common.h"
-#include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "contact/comSelect.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcGry.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
 #include "field/fldMain.h"
@@ -392,9 +398,69 @@ INCLUDE_ASM(qstGetPos_0);
 INCLUDE_ASM(qstStartAutoMap);
 INCLUDE_ASM(fldExitMap);
 INCLUDE_ASM(qstGetDebugWarpPos);
-INCLUDE_DATA(lit_JtblFuncIs089a4bb0_08c00ccc);
 
-INCLUDE_ASM(qstGetDebugWarpPosRun);
+s32 qstGetDebugWarpPosRun(void)
+{
+    fldGetFloorInfoWork_t *work = cmbGetMapWork();
+    s32 x = menuWinModes.cursorX;
+    s32 y = menuWinModes.cursorY;
+    const u16 *attrs = work->cellAttrs;
+    u32 room = (u16)(fldGetCellRoom(fldLocation.floor, x, y) - 1);
+    s32 baseRoom = mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+    s32 index;
+
+    s32 kind;
+    u32 tile;
+    u32 attr;
+    s32 mode;
+    const u16 *tiles;
+
+    room += baseRoom;
+    room &= 0xFFFF;
+    if (!mapGetBgGridSizeCalc(room)) {
+        if (!qstGetRoomNameGet(room)) {
+            return 0;
+        }
+    }
+    index = x + y * work->width;
+    attr = attrs[index];
+    tiles = work->cellTiles;
+    tile = tiles[index] & 0x3F;
+    mode = (attr >> 13) & 3;
+    if (mode == 0) {
+        switch (attr & 0xFFF) {
+        default: kind = -1; break;
+        case 1: kind = 3; break;
+        case 2: kind = 3; break;
+        case 3: kind = 9; break;
+        case 4: kind = 9; break;
+        case 5: kind = 4; break;
+        case 6: kind = 15; break;
+        }
+    } else if (mode == 1) {
+        switch (attr & 0x1C00) {
+        default: kind = -1; break;
+        case 0x400: kind = 12; break;
+        case 0x800: kind = 1; break;
+        case 0xC00: kind = 11; break;
+        case 0x1000: kind = 13; break;
+        case 0x1400: kind = 10; break;
+        case 0x1800: kind = 16; break;
+        }
+    } else if (mode == 2) {
+        kind = 6;
+        if ((attr & 0x1800) != 0x800) {
+            kind = -1;
+        }
+    } else {
+        kind = -1;
+    }
+    if (tile != 0x3D && tile != 0x33 && tile != 0x34 && kind != 6) {
+        return 0;
+    }
+    return 1;
+}
+
 INCLUDE_DATA(lit_F15_08c12c0c);
 
 INCLUDE_ASM(fldWaitDebugWarpDraw);

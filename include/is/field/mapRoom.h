@@ -65,7 +65,7 @@ s32 fldMdlGetWaitState(mapGetModelRecWork_t *a1);
 void fldMdlGetWaitStateUpdate(evtDrawWork_t *a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void fldMdlGetWaitStateProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
 s32 mapGetBgGridSizeProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
-s32 mapGetBgGridSizeCalc(cmbExit_t *);
+s32 mapGetBgGridSizeCalc(u16 room);
 s32 qstGetRoomNameGet(u16 a1);
 s32 mapGetBgGridSizeGet(s32 a1, s32 a2);
 void mapGetBgGridSize(s32 bgId, s32 *width, s32 *depth);
