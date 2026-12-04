@@ -218,10 +218,13 @@ s32 sysGetFlushPending(void)
 }
 
 #ifdef NON_MATCHING
-/* 76 of 78 words differ: nonmatch 76: ours saves s0 (frame 48, ra at 36), target has no s0 and ra at 32; pseudocode shape and early-return both tried */
+/* 17 aligned diffs: fallback ID specialization, saved register and shared validation scheduling */
 void sysFlushStart(void)
 {
-    s32 id;
+    s32 id = 1;
+    s32 count;
+    sysGameRec_t *members;
+    s32 slot;
     u8 *end;
     u8 *src;
     u32 *dst;
@@ -229,11 +232,12 @@ void sysFlushStart(void)
     u32 v5[8];
 
     if (!sysFlushPending) {
-        sysFlushPending = 1;
-        if ((void (*)())sysTaskGetMain() == sysGameMainLoop && (fldLocation.sysModeRequest & 0xFFFFEFFF) < 4) {
+        sysFlushPending = id;
+        if (sysTaskGetMain() == sysGameMainLoop && (fldLocation.sysModeRequest & 0xFFFFEFFF) < 4) {
+            count = perPartyList.count;
             memset(v5, 0, sizeof(v5));
-            if (perPartyList.count) {
-                end = perPartyList.slot + perPartyList.count;
+            if (count > 0) {
+                end = perPartyList.slot + count;
                 src = perPartyList.slot;
                 dst = v5;
                 do {
@@ -242,13 +246,12 @@ void sysFlushStart(void)
                     *dst++ = v;
                 } while (src != end);
             }
-            id = sysGameWork.member[v5[j_rand() & 7]].id;
-            sysFlushBufId = id;
-        } else {
-            sysFlushBufId = 1;
-            id = 1;
+            slot = v5[j_rand() & 7];
+            members = sysGameWork.member;
+            id = members[slot].id;
         }
-        if ((u32)(id - 1) >= 6) {
+        sysFlushBufId = id;
+        if ((u32)(sysFlushBufId - 1) >= 6) {
             sysFlushBufId = 1;
         }
         sysFlushStartFlagB = 0;
