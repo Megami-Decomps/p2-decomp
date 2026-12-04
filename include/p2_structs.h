@@ -30003,7 +30003,7 @@ typedef struct btlDrawEffectNodesWorkE_tag {  /* IS 8ceec38 view of function 892
     s32 shadeR;  /* 1 */
     s32 shadeG;  /* 1 */
     s32 shadeB;  /* 1 */
-    s32 func;  /* 1 */
+    s32 (*func)(s32, s8);  /* 1 */
     s32 valueF;  /* 1 */
     u8 pad_44[0x4];
     s32 valueG;  /* 4 */
@@ -30205,7 +30205,7 @@ typedef struct fclEffectModelTris_tag {  /* IS 8ceec38 view of function 89ec4a0 
     s32 tintR;  /* 1 */
     s32 tintG;  /* 1 */
     s32 tintB;  /* 1 */
-    s32 drawFunc;  /* 1 */
+    s32 (*drawFunc)(s32, s8);  /* 1 */
     s32 cullBack;  /* 1 */
     u8 pad_44[0x4];
     struct btlCalcEffectNodeMatrixWork_tag * matrix;  /* 3 */
