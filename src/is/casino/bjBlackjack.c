@@ -4,14 +4,22 @@
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
-#include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
@@ -20,9 +28,7 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -632,8 +638,10 @@ static inline __attribute__((always_inline)) void bjFreePictureSlots(s32 *slot, 
         }
     }
 }
+#endif
 
-/* Register allocation, scheduling, and one-past-array relocations (1108 words differ; 13 words shorter). */
+#ifdef NON_MATCHING
+/* 271 aligned diffs: texture-end relocations, nested-loop allocation and scheduling, and cold camera layout */
 void bjMain(void)
 {
     u32 *imageFile;
@@ -660,6 +668,7 @@ void bjMain(void)
     s32 accum, frames, steps;
     bjDealerHand_t *dealer;
     bjBetCursor_t *cursor;
+    bjSeatMarkers_t *markers;
     u16 *seatX;
     s8 *seatShade;
     bjDimRect_t *dim;
@@ -812,30 +821,43 @@ void bjMain(void)
     coins->counter.shown = 0;
     coins->betTarget = 0;
     coins->counter.target = 0;
-    coins->betsCount = 0;
-    coins->coinsShown = sysGameWork.delta;
-    coins->count = sysGameWork.delta;
-    deck->rank = -1;
-    coins->percent = sysGameWork.jackpot;
-    coins->percentShown = sysGameWork.jackpot;
-    coins->percentFramesLeft = 0;
-    deck->suit = -1;
+    {
+        s32 delta = sysGameWork.delta;
+        s32 jackpot;
+        coins->betsCount = 0;
+        coins->coinsShown = delta;
+        coins->count = delta;
+        jackpot = sysGameWork.jackpot;
+        deck->rank = -1;
+        coins->percent = jackpot;
+        coins->percentShown = jackpot;
+        coins->percentFramesLeft = 0;
+        deck->suit = -1;
+    }
     j_memset(bjPayouts, 0, 0x28);
     shoe = bjShoe;
     *bjBetTotal = 0;
-    for (j = 0; j != 3; j++) {
-        for (card = shoe; card != shoe + 208; card++) {
+    j = 0;
+    do {
+        card = shoe;
+        do {
+            s16 swapRank, swapSuit;
             swap = &shoe[sysRand() % 208];
             oldRank = card->rank;
             oldSuit = card->suit;
-            card->suit = swap->suit;
-            card->rank = swap->rank;
+            swapRank = swap->rank;
+            swapSuit = swap->suit;
+            card->suit = swapSuit;
+            card->rank = swapRank;
             swap->suit = oldSuit;
             swap->rank = oldRank;
-        }
+        } while (++card != shoe + 208);
+    } while (++j != 3);
+    {
+        u8 *reshuffle = bjReshuffleFlag;
+        bjShoePos = shoe;
+        *reshuffle = 0;
     }
-    bjShoePos = shoe;
-    *bjReshuffleFlag = 0;
     j_memset(bjResultPanel, 0, 0x10);
     dealer = bjDealerHand;
     j_memset(dealer, 0, 0x1E8);
@@ -871,27 +893,28 @@ void bjMain(void)
     bjPanelScroll->pos = 61;
     if (bjPanelScroll->flag == 0)
         bjPanelScroll->flag = 1;
+    markers = bjSeatMarkers;
+    player = bjPlayers;
     bjInfoBoxX[0] = -96;
     bjInfoBoxX[1] = 136;
     bjBetPanelX[0] = 336;
     bjInfoBoxX[2] = -96;
     bjInfoBoxX[3] = 136;
-    seatX = bjSeatMarkers->x;
+    seatX = markers->x;
+    seatShade = markers->shade;
     {
-        u16 x = 65;
+        s16 x = 65;
         do {
             *seatX++ = x;
             x -= 11;
         } while (x != 10);
     }
-    player = bjPlayers;
-    seatShade = bjSeatMarkers->shade;
     for (i = 0; i < bjMemberCount; i++, player++, seatShade++)
         *seatShade = player->hands == 0 ? 64 : 128;
-    bjSeatMarkers->pulseStep = -8;
-    bjSeatMarkers->arrows = bjPlayerCount >= 2;
-    bjSeatMarkers->cursorX = bjSeatMarkers->x[0] - 1;
-    bjSeatMarkers->pulseAlpha = 128;
+    markers->pulseStep = -8;
+    markers->arrows = bjPlayerCount >= 2;
+    markers->cursorX = markers->x[0] - 1;
+    markers->pulseAlpha = 128;
     bjInitBets();
     j_memset(bjCardScatter, 0, 0x528);
     bjHandLabelSlide->flag = 0;
@@ -927,24 +950,28 @@ void bjMain(void)
                 camera->settleHigh++;
                 cameraMask = 3;
             }
-            if (camera->settleHigh >= 0 && !(bjFrameCount & cameraMask)) {
-                if (camera->panBack) {
-                    cameraX = camera->high - 1;
-                    camera->high = cameraX;
-                    if (cameraX < 0) {
-                        camera->settleHigh = -600;
-                        camera->high = 0;
-                        camera->panBack = 0;
-                    }
-                } else {
-                    cameraX = camera->high + 1;
-                    camera->high = cameraX;
-                    if (cameraX > bjPlayerCount * 480 - 480) {
-                        camera->settleHigh = -600;
-                        camera->high = bjPlayerCount * 480 - 480;
-                        camera->panBack = 1;
-                    }
-                }
+            if (camera->settleHigh < 0 || (cameraMask & bjFrameCount)) {
+                goto moveCards;
+            }
+            if (camera->panBack) {
+                goto panBack;
+            }
+            cameraX = camera->high + 1;
+            camera->high = cameraX;
+            if (cameraX <= bjPlayerCount * 480 - 480) {
+                goto moveCards;
+            }
+            camera->settleHigh = -600;
+            camera->high = bjPlayerCount * 480 - 480;
+            camera->panBack = 1;
+            goto moveCards;
+        panBack:
+            cameraX = camera->high - 1;
+            camera->high = cameraX;
+            if (cameraX < 0) {
+                camera->settleHigh = -600;
+                camera->high = 0;
+                camera->panBack = 0;
             }
         } else {
             cameraX = camera->high;
@@ -991,6 +1018,7 @@ void bjMain(void)
             }
         }
 
+    moveCards:
         move = bjCardMoves;
         for (i = 0; i != 28; i++, move++) {
             framesLeft = move->framesLeft;
