@@ -20,6 +20,6 @@ extern efcSlot_t *efcSuperMegidoSlotCopy_390;
 extern efcSys_t *efcSuperMegidoSysCopy_390;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcSuperMegidoPools_390;
+extern void *efcSuperMegidoPools_390;
 
 #endif
