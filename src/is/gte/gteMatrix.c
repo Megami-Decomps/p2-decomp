@@ -9,12 +9,14 @@
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "event/evtModel.h"
 #include "field/fldAutoMap.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 
@@ -1284,7 +1286,52 @@ void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
 INCLUDE_ASM(gteSetPrimBlend);
 #endif
 
+#ifdef NON_MATCHING
+/* basis copy, multiply accumulator scheduling and register allocation (126 words differ; 128 vs 125 words) */
+s32 gteRotTransPers(const SVECTOR *vertex, s16 *screen, u32 *depthCue, u32 *flag)
+{
+    MATRIX rotation;
+    s16 x, y, z;
+    s32 tx, ty, tz;
+    s32 h, offsetX, offsetY;
+    s32 sx, sy, depth;
+    s16 depthQuarter;
+
+    __builtin_memcpy(&rotation, &gteRotMatrix, __builtin_offsetof(MATRIX, t));
+    y = vertex->vy;
+    x = vertex->vx;
+    z = vertex->vz;
+    tx = ((rotation.m[0][1] * y + rotation.m[0][0] * x + rotation.m[0][2] * z) >> 12) + gteTrans.vx;
+    ty = ((y * rotation.m[1][1] + x * rotation.m[1][0] + z * rotation.m[1][2]) >> 12) + gteTrans.vy;
+    tz = ((y * rotation.m[2][1] + x * rotation.m[2][0] + z * rotation.m[2][2]) >> 12) + gteTrans.vz;
+    h = gteH;
+    offsetX = gteOfx;
+    offsetY = gteOfy;
+    gteV0.vz = z;
+    gteV0.vy = y;
+    if (tz == 0) {
+        tz = 1;
+    }
+    gteFlag = 0;
+    sx = (tx * h) / tz;
+    gteV0.vx = x;
+    *flag = 0;
+    *depthCue = 0;
+    sy = (ty * h) / tz;
+    depth = tz > -tz ? tz : -tz;
+    gteSz3[0] = depth;
+    gteSz0 = depth;
+    depthQuarter = depth / 4;
+    gteOtz[0] = depthQuarter;
+    gteSxy2[0] = sx + offsetX;
+    screen[0] = sx + offsetX;
+    gteSxy2[1] = sy + offsetY;
+    screen[1] = sy + offsetY;
+    return depthQuarter;
+}
+#else
 INCLUDE_ASM(gteRotTransPers);
+#endif
 
 void gteRotTransPersNop(void)
 {

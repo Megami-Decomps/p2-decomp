@@ -148,7 +148,7 @@ void gte_SetRotMatrix(MATRIX *m);
 void drawCmdSetSemiTransProc(s32 *a1);
 MATRIX *gteSetPrimBlendProc(MATRIX *a1, MATRIX *a2, MATRIX *a3);
 void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count);
-s32 gteRotTransPers(s16 *a1, u16 *a2, u32 *a3, u32 *a4);
+s32 gteRotTransPers(const SVECTOR *vertex, s16 *screen, u32 *depthCue, u32 *flag);
 void gteRotTransPersNop(void);
 void gteSetProjectionPreNop(void);
 void gteSetProjectionPreNopUpdate(u32 *a1);
