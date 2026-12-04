@@ -3101,14 +3101,19 @@ typedef struct btlResultExpTextWork_tag {
 } btlResultExpTextWork_t;  /* 0x28 */
 
 typedef struct btlResultWork_tag {  /* IS ptr 8e66938, alloc [1004] */
-    s32 pics;  /* 1 */
-    s32 resultStatWinValue;  /* 2 */
-    s32 resultStatWinValueB;  /* 2 */
-    s32 resultExpWinValue;  /* 4 */
-    s32 resultStatWinValueC;  /* 2 */
-    s32 resultStatWinValueD;  /* 1 */
-    s32 resultStatWinValueE;  /* 3 */
-    s32 resultStatWinValueF;  /* 1 */
+    union {
+        s32 pictureSlots[8];
+        struct {
+            s32 pics;  /* 1 */
+            s32 resultStatWinValue;  /* 2 */
+            s32 resultStatWinValueB;  /* 2 */
+            s32 resultExpWinValue;  /* 4 */
+            s32 resultStatWinValueC;  /* 2 */
+            s32 resultStatWinValueD;  /* 1 */
+            s32 resultStatWinValueE;  /* 3 */
+            s32 resultStatWinValueF;  /* 1 */
+        };
+    };
     s32 totalExp;  /* 2 */
     s32 totalMoney;  /* 1 */
     s32 flags;  /* 8 */

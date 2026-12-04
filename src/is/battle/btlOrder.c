@@ -17,6 +17,7 @@
 #include "casino/bngBingo.h"
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
+#include "effect/efcKamikaze.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -1031,7 +1032,104 @@ s32 btlOrderMenuApply(void)
 INCLUDE_ASM(btlFormationMenuUpdate);
 INCLUDE_ASM(btlResultExpWinOpen);
 INCLUDE_ASM(btlResultExpWinClose);
+
+#ifdef NON_MATCHING
+/* 102 positional words differ: loop counters strength-reduced to Y/count values and later unit/row loops scheduled differently */
+void btlResultInit(s32 arg)
+{
+    u32 *archive;
+    u32 archiveSize;
+    btlResultWork_t *work;
+    s32 i, y;
+    s32 totalY;
+    s32 line;
+    frmUnitWork_t *unitWork;
+    frmUnit_t *unit;
+    btlSlide_t *slide;
+    s32 delay;
+
+    i = 0;
+    work = (btlResultWork_t *)sysMemZalloc(sizeof(btlResultWork_t));
+    btlCmdMenuPersonaWork->valueF = 0xC0;
+    btlResultWork = work;
+    fileLoadByIdWait(0x3F4, &archive, &archiveSize, 0, 0x7260);
+    do {
+        work = btlResultWork;
+        work->pictureSlots[i] = drawFindFreePictureSlot();
+        drawLoadPictureFile(archive, btlResultWork->pictureSlots[i], i);
+    } while (++i != 8);
+    fileFreeBuf(archive);
+
+    work = btlResultWork;
+    line = 0;
+    totalY = 33;
+    do {
+        s32 fixedY = (u32)totalY << 16;
+        work->totalSlides[line].x = 0;
+        work->totalSlides[line].y = fixedY;
+        work->totalSlides[line].dstX = 0;
+        work->totalSlides[line].state = 0;
+        work->totalSlides[line].delay = 0;
+        work->totalSlides[line].dstY = fixedY;
+        totalY += 17;
+    } while (++line != 3);
+
+    work->rowCount = 0;
+    work->percent = 0;
+    unitWork = frmUnitWork;
+    unit = unitWork->unit;
+    if (unitWork->count > 0) {
+        btlResultWork_t *results = btlResultWork;
+        i = 0;
+        do {
+        scanUnit:
+            if ((unit->unitsFlags & 31) == 3) {
+                s32 rowIndex = results->rowCount;
+                results->memberBattleIndex[rowIndex] = i++;
+                results->rowCount = rowIndex + 1;
+                results->members[rowIndex] = &btlPartyRec[(s8)unit->index];
+                ++unit;
+                if (i < unitWork->count) {
+                    goto scanUnit;
+                }
+                break;
+            }
+            ++unit;
+        } while (++i < unitWork->count);
+    }
+
+    work = btlResultWork;
+    y = 92;
+    delay = 0;
+    for (i = 0; i < work->rowCount; ++i) {
+        s32 fixedY = y << 16;
+        slide = &work->rowSlides[i];
+        slide->delay = delay;
+        btlResultWork->rowSlides[i].x = 480 << 16;
+        slide->dstY = fixedY;
+        slide->y = fixedY;
+        slide->dstX = 39 << 16;
+        slide->state = 1;
+        y += 36;
+        delay += 3;
+    }
+
+    work = btlResultWork;
+    {
+        btlResultRow_t *row = work->row;
+        s32 spacing = 0;
+        line = 0;
+        do {
+            row->count = spacing;
+            ++row;
+            spacing += 24;
+        } while (++line != 5);
+    }
+    work->drawCmd = 1;
+}
+#else
 INCLUDE_ASM(btlResultInit);
+#endif
 
 s32 menuStartBarMoveInIfMovedThunk(void)
 {
