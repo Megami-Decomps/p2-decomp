@@ -1048,8 +1048,6 @@ void btlActCmdAttackProc(char a1)
   btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 3);
 }
 
-#ifdef NON_MATCHING
-/* 6 of 26 words differ: 6 of 26 words; store order and reg differ */
 void btlSeqAddStartEffect(s16 a1)
 {
     btlUnitWork_t *unit;
@@ -1058,22 +1056,19 @@ void btlSeqAddStartEffect(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = unit->work8E8B104P14D;
-    if ((s32)&work->skillId >= (s32)workD + unit->valueC) {
+    if ((s32)&work->skillId >= (s32)((u8 *)unit->work8E8B104P14D + unit->valueC)) {
+        workD = unit->work8E8B104P14D;
         unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
     work->seqCmdTableIndex = 20;
-    work->seqValue = 3;
-    work->mode = (u8)(a1 >> 8);
-    work->count = 0;
     work->index = a1;
-    btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)((char *)btlUnitWork->work8E8B104P14 + 5);
+    work->seqValue = 3;
+    work->mode = a1 >> 8;
+    work->count = 0;
+    btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)&btlUnitWork->work8E8B104P14->skillId;
 }
-#else
-INCLUDE_ASM(btlSeqAddStartEffect);
-#endif
 
 INCLUDE_ASM(btlActStartSkillProc);
 INCLUDE_ASM(btlActReviveUnitsProc);
