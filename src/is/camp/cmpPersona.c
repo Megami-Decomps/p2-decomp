@@ -1,22 +1,24 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlMenuOp.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
 #include "camp/cmpStatus.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
-#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "status/stsStatus.h"
-#include "system/sysBoot.h"
 #include "system/sysMain.h"
 
 static inline __attribute__((always_inline)) void cmpPersonaApplyChange(sysGameRec_t *member, s32 index)
@@ -156,7 +158,35 @@ static inline __attribute__((always_inline)) void cmpPersonaOpenCardHelp(void)
 #endif
 
 INCLUDE_ASM(cmpPersonaSetCompatText);
-INCLUDE_ASM(cmpPersonaInitMoves);
+
+void cmpPersonaInitMoves(void)
+{
+    cmpPersonaWork_t *work = &cmpPersonaWork;
+
+    switch (work->state) {
+    default:
+        menuMoveStart(&cmpPersonaWork.move, 480, 26, 128, 26, 1, 0, 4);
+        return;
+    case 2:
+        menuMoveStart(&cmpPersonaWork.leftPanelMove, -352, 124, 4, 124, 1, 0, 4);
+        menuMoveStart(&cmpPersonaWork.bottomPanelMove, 4, 272, 4, 213, 1, 0, 4);
+        menuMoveStart(&cmpPersonaWork.rightPanelMove, 480, 168, 306, 168, 1, 0, 4);
+        menuMoveStart(&cmpPersonaWork.cardMove, 480, 34, 376, 34, 1, 0, 4);
+        work->slot = drawFindFreePictureSlot();
+        cmpPersonaMoveResult[0] = 1;
+        cmpPersonaInitMovesFlagB = 0;
+        /* fall through */
+    case 3:
+        return;
+    case 1:
+        menuMoveStart(&cmpPersonaWork.move, 128, 26, 4, 26, 1, 0, 4);
+        menuMoveStart(&cmpPersonaWork.titleMove, 480, 16, 352, 16, 1, 0, 8);
+        menuMoveStart(&work->menuMove, -348, 125, 4, 125, 1, 0, 4);
+        menuMoveStart(&cmpPersonaWork.scrollMove, 0, -224, 0, 292, 1, 0, 30);
+        return;
+    }
+}
+
 INCLUDE_ASM(btlCmdMenuPersonaInitSet);
 INCLUDE_ASM(cmpPersonaWinMoveUpdate);
 INCLUDE_ASM(cmpPersonaWaitMoves);
