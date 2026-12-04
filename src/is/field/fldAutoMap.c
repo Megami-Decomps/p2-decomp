@@ -116,37 +116,37 @@ INCLUDE_ASM(fldSetNpcPlaceModeSet);
 
 void qstTriggerMapInitSet(void)
 {
-    fldDebugPosSelectValueD = 1;
+    fldTriggerWork.posSelectValueD = 1;
 }
 
 void fldSetNpcPlaceMode(s32 a1)
 {
-    fldNpcPlaceMode = a1;
+    fldTriggerWork.npcPlaceMode = a1;
 }
 
 void qstNpcPlaceTargetInitSet(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6)
 {
-    fldMapEntered = 1;
+    fldTriggerWork.mapEntered = 1;
 }
 
 void fldSetFreeStaListEndSet(void)
 {
-    fldDebugPosSelectFlagD = 1;
+    fldTriggerWork.posSelectFlagD = 1;
 }
 
 void fldSetFreeStaListEnd()
 {
-  fldFreeStaListEnd = 1;
+  fldTriggerWork.freeStaListEnd = 1;
 }
 
 void fldSetFreeStaListEndSetB(void)
 {
-    fldObjReload = 1;
+    fldTriggerWork.objReload = 1;
 }
 
 void fldClearObjReload(void)
 {
-    fldObjReload = 0;
+    fldTriggerWork.objReload = 0;
 }
 
 INCLUDE_ASM(mapSetCursor);
@@ -154,12 +154,12 @@ INCLUDE_ASM(mapGetCursor);
 
 void mapClearCursor(s32 a1)
 {
-  mapCursor = 0;
+  fldTriggerWork.mapCursor = 0;
 }
 
 void qstNpcPlaceTargetUpdateSet(void)
 {
-    fldDebugPosSelectFlagC = 1;
+    fldTriggerWork.posSelectFlagC = 1;
 }
 
 INCLUDE_ASM(fldResumeMapDraw);
@@ -167,7 +167,7 @@ INCLUDE_ASM(fldPauseMapDraw);
 
 s32 fldGetMapDrawPaused(void)
 {
-    return fldMapDrawPaused;
+    return fldTriggerWork.mapDrawPaused;
 }
 
 INCLUDE_ASM(fldSelectFloorInput);
@@ -176,7 +176,7 @@ INCLUDE_ASM(fldDebugMoveCursor);
 
 void fldSetEditPosMode(s32 a1)
 {
-    fldEditPosMode = a1;
+    fldTriggerWork.editPosMode = a1;
 }
 
 INCLUDE_ASM(qstGetMapCursor);
@@ -206,14 +206,14 @@ INCLUDE_ASM(fldGetMapRoom);
 
 s32 fldGetMapId(void)
 {
-    return fldMapId;
+    return fldTriggerWork.mapId;
 }
 
 INCLUDE_ASM(fldGetCameraView);
 
 s32 fldGetTriggerWork()
 {
-  return fldTriggerWork;
+  return fldTriggerWork.trigger;
 }
 
 INCLUDE_ASM(fldSetFloor);

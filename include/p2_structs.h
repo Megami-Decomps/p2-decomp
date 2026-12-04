@@ -43247,4 +43247,38 @@ typedef struct comCmdEntry_tag {
     s32 (*func)(void);
 } comCmdEntry_t;  /* 0x1c */
 
+typedef struct fldTriggerWork_tag {
+    s32 trigger;  /* 0x0 */
+    s32 field_04;  /* 0x4 */
+    s32 field_08;  /* 0x8 */
+    s32 charasEndB;  /* 0xc */
+    s32 posSelectValueC;  /* 0x10 */
+    s32 posSelectValueD;  /* 0x14 */
+    s32 npcPlaceMode;  /* 0x18 */
+    s32 mapDrawPaused;  /* 0x1c */
+    s32 editPosMode;  /* 0x20 */
+    s32 mapEntered;  /* 0x24 */
+    s32 posSelectFlagC;  /* 0x28 */
+    s32 posSelectFlagD;  /* 0x2c */
+    s32 objReload;  /* 0x30 */
+    s32 freeStaListEnd;  /* 0x34 */
+    s32 mapCursor;  /* 0x38 */
+    s32 field_3C;  /* 0x3c */
+    s32 field_40;  /* 0x40 */
+    s32 map0;  /* 0x44 */
+    s32 skipPlace;  /* 0x48 */
+    s32 skipMob;  /* 0x4c */
+    void (*warpFunc)(void);  /* 0x50 */
+    void (*drawFunc)(void);  /* 0x54 */
+    s32 (*leaveMapFunc)(void);  /* 0x58 */
+    s32 field_5C;  /* 0x5c */
+    s32 mapId;  /* 0x60 */
+    s16 qstPos[3];  /* 0x64 */
+    u8 pad_6a[2];  /* 0x6a */
+    s32 field_6C;  /* 0x6c */
+    s32 field_70;  /* 0x70 */
+    s32 field_74;  /* 0x74 */
+    s32 field_78;  /* 0x78 */
+} fldTriggerWork_t;  /* 0x7c */
+
 #endif /* P2_STRUCTS_H */

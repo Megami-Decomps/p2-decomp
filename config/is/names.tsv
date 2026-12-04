@@ -6389,38 +6389,38 @@ func	089a3b54	fldGetDebugWarpFlagProc	neighbour	neighbour=fldGetDebugWarpFlag;ro
 func	089a3c04	fldGetDebugWarpFlag	reader	refs=cmbUpdatePlayerMove,cmbWaitFade
 func	089a3c10	fldBuildVisitGrid	reader	refs=fldEnterMap,fldSetFloor,fldStepFloor
 func	089a3e24	fldEnterMap	reader	refs=floor,dbgMenuUpdate,qstTriggerMapInit
-func	089a40a0	fldStartAutoMapDraw	reader	refs=dbgMenuUpdate,fldDebugPosSelectValueC,sysCallbackAdd
+func	089a40a0	fldStartAutoMapDraw	reader	refs=dbgMenuUpdate,sysCallbackAdd,fldDrawAutoMap
 func	089a40dc	fldSetNpcPlaceModeSet	neighbour	neighbour=fldSetNpcPlaceMode;role=set
 func	089a40f4	qstTriggerMapInitSet	caller	caller=qstTriggerMapInit;role=set
-func	089a4104	fldSetNpcPlaceMode	stub	refs=fldNpcPlaceMode,qstNpcPlacePosInit
+func	089a4104	fldSetNpcPlaceMode	stub	refs=qstNpcPlacePosInit
 func	089a4110	qstNpcPlaceTargetInitSet	caller	caller=qstNpcPlaceTargetInit;role=set
 func	089a4120	fldSetFreeStaListEndSet	neighbour	neighbour=fldSetFreeStaListEnd;role=set
-func	089a4130	fldSetFreeStaListEnd	reader	refs=fldFreeStaListEnd,qstPhaseCreatePosUpdate,qstStartEditPosUpdate
+func	089a4130	fldSetFreeStaListEnd	reader	refs=qstPhaseCreatePosUpdate,qstStartEditPosUpdate
 func	089a4140	fldSetFreeStaListEndSetB	neighbour	neighbour=fldSetFreeStaListEnd;role=set
-func	089a4150	fldClearObjReload	stub	refs=fldObjReload,qstNpcPlaceDeleteUpdate
-func	089a415c	mapSetCursor	reader	refs=map0,skipPlace,skipMob
+func	089a4150	fldClearObjReload	stub	refs=qstNpcPlaceDeleteUpdate
+func	089a415c	mapSetCursor	reader	
 func	089a4180	mapGetCursor	reader	refs=mapSetCursor,mapDrawCursor
-func	089a41b8	mapClearCursor	reader	refs=mapCursor,mapDrawCursor
+func	089a41b8	mapClearCursor	reader	refs=mapDrawCursor
 func	089a41c4	qstNpcPlaceTargetUpdateSet	caller	caller=qstNpcPlaceTargetUpdate;role=set
 func	089a41d4	fldResumeMapDraw	reader	refs=mapStartDraw,fldTriggerWork
 func	089a41fc	fldPauseMapDraw	reader	refs=mapStopDraw,fldTriggerWork
-func	089a4228	fldGetMapDrawPaused	stub	refs=fldMapDrawPaused
+func	089a4228	fldGetMapDrawPaused	stub	
 func	089a4234	fldSelectFloorInput	reader	refs=floor
 func	089a4340	fldTriggerMapFree	reader	refs=fldTriggerWork,drawFadeOutBlack,mapFreeAll
 func	089a43d0	fldDebugMoveCursor	reader	refs=fldDebugPosSelect,qstPictureWaitConfirm,mapGetBgGridSize
-func	089a4678	fldSetEditPosMode	stub	refs=fldEditPosMode
+func	089a4678	fldSetEditPosMode	stub	
 func	089a4684	qstGetMapCursor	reader	refs=qstDrawPlaceInfo,qstNpcPlacePosUpdate,qstNpcPlacePickAtCursor
 func	089a46a0	fldGetMapReady	stub	refs=fldMapReady,fldEnterMap
 func	089a46ac	qstGetEditPos	reader	refs=qstSetEditStartPos,qstPhaseCreateSetPosInit,qstNpcPlaceDirUpdate
 func	089a46b8	fldSetCursorDrawMode	stub	refs=fldCursorDrawMode,qstNpcPlaceDrawCursorNpc
 func	089a46c4	qstDrawInfoPanelDraw	caller	caller=qstDrawInfoPanel;role=draw
 func	089a4870	qstSetMapCursor	reader	refs=qstGetMapCursor,qstStartEditPosInit,qstTriggerMapInit
-func	089a4884	qstGetPos	reader	refs=qstPosCount,qstDrawPlaceInfo
-func	089a48a0	qstSetPos	reader	refs=qstPosCount
+func	089a4884	qstGetPos	reader	refs=qstDrawPlaceInfo
+func	089a48a0	qstSetPos	reader	
 func	089a48b8	qstSetPosSet	neighbour	neighbour=qstSetPos;role=set
 func	089a48d4	fldGetMapGridSize	reader	refs=width,height,qstDrawPlaceMarks
 func	089a4914	fldGetMapRoom	reader	refs=fldLocation,qstDrawPlaceInfo,qstFindPlaceAtCell
-func	089a4930	fldGetMapId	stub	refs=fldMapId
+func	089a4930	fldGetMapId	stub	
 func	089a493c	fldGetCameraView	reader	refs=qstDrawMapObjects,fldSetCameraView
 func	089a4948	fldGetTriggerWork	stub	refs=fldTriggerWork
 func	089a4954	fldSetFloor	reader	refs=floor,fldChangeFloor
@@ -6457,7 +6457,7 @@ func	089a7b30	fldDebugPosSelect	reader	refs=dbgMenuUpdate,qstPhaseCreatePosUpdat
 func	089a8630	fldGetMapTileKind	reader	refs=cmbGetMapWork,mapTileAttrBase
 func	089a8bb8	menuDrawAutoMapCells	reader	refs=fldDrawAutoMap,menuDrawAreaInfo,floor
 func	089a8fe4	menuDrawAreaMap	reader	refs=menuDrawAreaInfo,cmbGetMapWork,fldLocation
-func	089aa58c	fldDrawAutoMap	reader	refs=fldMapDrawPaused,menuDrawAreaFloor,menuDrawAreaMap
+func	089aa58c	fldDrawAutoMap	reader	refs=menuDrawAreaFloor,menuDrawAreaMap,sysSplitDigits
 func	089ab2dc	menuDrawAreaInfo	reader	refs=menuDrawAll
 func	089abd38	fldDrawObjsProc	neighbour	neighbour=fldDrawObjs;role=proc
 func	089abd78	fldDrawObjsSet	neighbour	neighbour=fldDrawObjs;role=set
@@ -28153,24 +28153,6 @@ data	08d03d28	menuWinFlag	accessor	accessor=menuWinUpdateAll;role=flag
 data	08d03d2c	fldMapReady	accessor	accessor=fldEnterMap
 data	08d03d30	qstEditPos	reader	refs=qstGetEditPos
 data	08d03d58	fldTriggerWork	accessor	accessor=fldDebugWarp,fldEnterMap;role=work
-data	08d03d64	cmbClearCharasEndB	accessor	accessor=cmbClearCharas;role=end
-data	08d03d68	fldDebugPosSelectValueC	accessor	accessor=fldDebugPosSelect;role=value
-data	08d03d6c	fldDebugPosSelectValueD	accessor	accessor=fldDebugPosSelect;role=value
-data	08d03d70	fldNpcPlaceMode	accessor	accessor=fldSetNpcPlaceMode
-data	08d03d74	fldMapDrawPaused	reader	refs=fldPauseMapDraw,fldResumeMapDraw
-data	08d03d78	fldEditPosMode	accessor	accessor=fldSetEditPosMode
-data	08d03d7c	fldMapEntered	reader	refs=fldEnterMap
-data	08d03d80	fldDebugPosSelectFlagC	accessor	accessor=fldDebugPosSelect;role=flag
-data	08d03d84	fldDebugPosSelectFlagD	accessor	accessor=fldDebugPosSelect;role=flag
-data	08d03d88	fldObjReload	accessor	accessor=fldClearObjReload
-data	08d03d8c	fldFreeStaListEnd	reader	refs=fldCmd_FREESTA_t2,cmbClearCharas
-data	08d03d90	mapCursor	reader	refs=mapSetCursor,mapGetCursor
-data	08d03d9c	map0	unrecorded	
-data	08d03da0	skipPlace	unrecorded	
-data	08d03da4	skipMob	unrecorded	
-data	08d03db0	fldLeaveMapFunc	reader	refs=fldLeaveMap
-data	08d03db8	fldMapId	accessor	accessor=fldGetMapId
-data	08d03dbc	qstPosCount	reader	refs=qstDrawPlaceInfo,qstFindPlaceInRoom,qstNpcPlaceCopyUpdate
 data	08d03dd4	fldDebugWarpZ	reader	refs=fldDebugWarp
 data	08d03dd8	fldDebugWarpY	reader	refs=fldDebugWarp
 data	08d03ddc	fldDebugWarpX	reader	refs=fldDebugWarp
@@ -35493,6 +35475,7 @@ type	fldTexPageBackup_t	fldTexPageBackup_t	layout
 type	fldTexPageEnt_t	fldTexPageEnt_t	layout	
 type	fldTexPageTableRec_t	fldTexPageTableRec_t	layout	
 type	fldTexPage_t	fldTexPage_t	layout	
+type	fldTriggerWork_t	fldTriggerWork_t	layout	
 type	fldUpdateFloorVisitedWork_t	fldUpdateFloorVisitedWork_t	accessor	accessor=fldUpdateFloorVisited
 type	fldUpdateMapVisitWorkB_t	fldUpdateMapVisitWorkB_t	accessor	accessor=fldLoadMapTextureCalcB
 type	fldUpdateMapVisitWork_t	fldUpdateMapVisitWork_t	accessor	accessor=fldLoadMapTextureCalcB
@@ -51422,6 +51405,27 @@ member	fldTexPageTableRec_t+0x1E	valueC	accessor	accessor=fldSetTexPage;role=val
 member	fldTexPageTableRec_t+0x28	valueD	accessor	accessor=fldLoadTexPage;role=value
 member	fldTexPageTableRec_t+0x2A	valueE	accessor	accessor=fldLoadTexPage;role=value
 member	fldTexPage_t+0x0	ent	layout	
+member	fldTriggerWork_t+0x0	trigger	layout	
+member	fldTriggerWork_t+0xC	charasEndB	layout	
+member	fldTriggerWork_t+0x10	posSelectValueC	layout	
+member	fldTriggerWork_t+0x14	posSelectValueD	layout	
+member	fldTriggerWork_t+0x18	npcPlaceMode	layout	
+member	fldTriggerWork_t+0x1C	mapDrawPaused	layout	
+member	fldTriggerWork_t+0x20	editPosMode	layout	
+member	fldTriggerWork_t+0x24	mapEntered	layout	
+member	fldTriggerWork_t+0x28	posSelectFlagC	layout	
+member	fldTriggerWork_t+0x2C	posSelectFlagD	layout	
+member	fldTriggerWork_t+0x30	objReload	layout	
+member	fldTriggerWork_t+0x34	freeStaListEnd	layout	
+member	fldTriggerWork_t+0x38	mapCursor	layout	
+member	fldTriggerWork_t+0x44	map0	layout	
+member	fldTriggerWork_t+0x48	skipPlace	layout	
+member	fldTriggerWork_t+0x4C	skipMob	layout	
+member	fldTriggerWork_t+0x50	warpFunc	layout	
+member	fldTriggerWork_t+0x54	drawFunc	layout	
+member	fldTriggerWork_t+0x58	leaveMapFunc	layout	
+member	fldTriggerWork_t+0x60	mapId	layout	
+member	fldTriggerWork_t+0x64	qstPos	layout	
 member	fldUpdateFloorVisitedWork_t+0x4	flag	accessor	accessor=fldUpdateFloorVisited;role=value
 member	fldUpdateFloorVisitedWork_t+0x6	nextFloor	accessor	accessor=fldUpdateFloorVisited;role=value
 member	fldUpdateMapVisitWorkB_t+0x8	value	accessor	accessor=cmbRunExit;role=value
