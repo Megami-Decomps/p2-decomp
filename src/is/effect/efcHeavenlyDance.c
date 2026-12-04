@@ -39,6 +39,11 @@ static inline void efcHeavenlyDancePrepare(void)
     } while (++i != 16);
     work->value = i;
 }
+static inline s32 efcHeavenlyDanceFrameIsDue(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+
 static inline s32 efcHeavenlyDanceCheck(s32 *buf, s16 frame)
 {
     efcHeavenlyDanceWork_t *work;
@@ -49,8 +54,9 @@ static inline s32 efcHeavenlyDanceCheck(s32 *buf, s16 frame)
     work = efcHeavenlyDanceWork;
     entry = work->rec;
     while (i < work->value) {
-        s16 targetFrame = (entry++)->frame;
-        if (targetFrame == frame) {
+        s32 due = efcHeavenlyDanceFrameIsDue(entry, &frame);
+        ++entry;
+        if (due) {
             efcSys_t *sys = efcHeavenlyDanceSys;
             efcRec44_t *target = sys->rec[2] + i;
             if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
@@ -68,8 +74,6 @@ static inline s32 efcHeavenlyDanceCheck(s32 *buf, s16 frame)
     return *efcHeavenlyDanceBuf;
 }
 
-#ifdef NON_MATCHING
-/* Frame comparison branch operands reversed (1 word differs). */
 s32 efcSkillHeavenlyDance(efcSys_t *sys)
 {
     efcHeavenlyDanceSysCopy = sys;
@@ -82,9 +86,6 @@ s32 efcSkillHeavenlyDance(efcSys_t *sys)
     }
     return efcHeavenlyDanceCheck(efcHeavenlyDanceSlot->pool, efcHeavenlyDanceSlot->frame);
 }
-#else
-INCLUDE_ASM(efcSkillHeavenlyDance);
-#endif
 
 #ifdef NON_MATCHING
 /* 1 of 27 words differ: x/attr closed; 3 off, only the two protos (s16 sprObjCreate, s32 sprObjSetAnim), proto_fixes; offsets stored X,Y,Z in source */
