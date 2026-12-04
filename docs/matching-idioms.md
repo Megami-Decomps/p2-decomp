@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Separate counter and amount in the second of two ramps | Carry the amount through the first loop's less-than bound into the second loop. GCC still emits an equality back edge and reloads the known terminal amount, but retains a separate increasing counter in the second ramp. Explicitly setting the amount to the terminal constant instead made GCC use it as the second loop counter. | menuWinCheckDecideFlash |
 | `lw` and `seb` for signed cursor coordinates | Use unsigned left shifts and signed right shifts for low-byte sign extension of word snapshots reused by byte stores. Casting each word to `s8` instead let GCC replace the full loads and extensions with byte loads. | fldDebugWarp |
 | Paired `addiu` offsets before emitter rectangle stores | Calculate the Y offset in its word-sized declaration, but load the X coordinate into a halfword before applying its offset later. Separate late updates scheduled the X addition first regardless of their source order. | efcMeltdownUpdateModel |
 | `addu` offset-first in a counted byte walk | Keep the byte displacement signed and add it to the table pointer's signed word address. The signed addition let GCC keep the displacement first in `addu`; byte-pointer addition and unsigned word addition both put the record base first. | efcFieldPoolInit |

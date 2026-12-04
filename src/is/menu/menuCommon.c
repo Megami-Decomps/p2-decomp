@@ -11,6 +11,7 @@
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgMenu.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
@@ -33,6 +34,7 @@
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "sound/sndControl.h"
 #include "status/stsStatus.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
@@ -1573,7 +1575,66 @@ INCLUDE_DATA(lit_F16_08c11d50);
 INCLUDE_ASM(menuDrawSegmentGauge);
 INCLUDE_ASM(menuDialogDrawMessage);
 INCLUDE_ASM(menuWinCheckDecide);
-INCLUDE_ASM(menuWinCheckDecideFlash);
+
+s32 menuWinCheckDecideFlash(menuWin_t *win, s32 animate, s32 playSound, s32 flash, menuWinCheckDecideFlashWork_t *work)
+{
+    if (!sysPadCheckTrigger(0x2000)) {
+        return 0;
+    }
+    if (win == NULL) {
+        sndPlaySe(0, 0);
+        return 1;
+    }
+    if (win->disabled[win->cursor] != 0) {
+        if (playSound) {
+            sndPlaySe(0, 4);
+        }
+        return 0;
+    }
+    if (playSound) {
+        sndPlaySe(0, 0);
+    }
+    if (!animate) {
+        return 1;
+    }
+    if (flash) {
+        s32 amount = 0;
+        s32 i = 0;
+        win->pressAnimOn = 1;
+        win->pressAnim = 50;
+        do {
+            sysWaitFrame(0);
+            amount += 10;
+            win->pressAnim += 10;
+            work->anim = (u16)work->anim | ((u32)amount << 16);
+        } while (amount < 50);
+        do {
+            sysWaitFrame(0);
+            amount -= 10;
+            win->pressAnim -= 20;
+            ++i;
+            work->anim = (u16)work->anim | ((u32)amount << 16);
+        } while (i != 5);
+    } else {
+        s32 i = 5;
+        win->pressAnimOn = 1;
+        win->pressAnim = 50;
+        do {
+            sysWaitFrame(0);
+            --i;
+            win->pressAnim += 10;
+        } while (i != 0);
+        i = 5;
+        do {
+            sysWaitFrame(0);
+            --i;
+            win->pressAnim -= 20;
+        } while (i != 0);
+    }
+    win->pressAnim = 0;
+    win->pressAnimOn = 0;
+    return 1;
+}
 
 drawCmd_t *menuDrawFrameLines(u32 layer, s16 x, s16 y, s16 width, s16 height, s32 color, s32 dstAlpha)
 {

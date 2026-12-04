@@ -160,7 +160,7 @@ s32 menuDrawWaitIcon(u32 layer, s32 x, s32 y, u32 colorOn, u32 colorOff);
 void menuDrawSegmentGauge(u32 layer, s32 x, s32 y, s32 column);
 drawCmd_t *menuDialogDrawMessage(u32 a1);
 s32 menuWinCheckDecide(menuWin_t *a1, s32 a2, s32 a3);
-s32 menuWinCheckDecideFlash(u32 *, s32, s32, s32, menuWinCheckDecideFlashWork_t *);
+s32 menuWinCheckDecideFlash(menuWin_t *win, s32 animate, s32 playSound, s32 flash, menuWinCheckDecideFlashWork_t *work);
 drawCmd_t *menuDrawFrameLines(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7);
 void menuDrawFrameDstAlpha(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6);
 drawCmd_t *menuDrawFrame(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6);
