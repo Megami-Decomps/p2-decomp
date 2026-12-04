@@ -2271,25 +2271,23 @@ INCLUDE_ASM(fileInitCri);
 
 INCLUDE_DATA(lit_SDisc0_08c14130);
 
-#ifdef NON_MATCHING
-/* 11 of 47 words differ: header protos now fit; remaining: store scheduling of cfg[] vs fileBnpBusy and the string literal reloc (lit_SDisc0_08c14130 vs .rodata) */
 void fileInit(void)
 {
     char *buf;
     u32 size;
     s32 cfg[11];
 
-    while (sceUmdActivate(1, "disc0:") < 0) {
+    while (sceUmdActivate(1, lit_SDisc0_08c14130) < 0) {
         sceKernelDelayThreadCB(200000);
     }
     fileUmdState = 0;
-    cfg[3] = 2;
     fileBnpBusy = 0;
-    cfg[7] = 16;
+    cfg[3] = 2;
     cfg[1] = 16;
     cfg[2] = 16;
     cfg[4] = 16;
     cfg[6] = 16;
+    cfg[7] = 16;
     cfg[8] = 256;
     cfg[0] = 0;
     cfg[5] = 0;
@@ -2298,9 +2296,6 @@ void fileInit(void)
     criFs_Initialize(cfg, buf, size);
     fileInitCri();
 }
-#else
-INCLUDE_ASM(fileInit);
-#endif
 
 #ifdef NON_MATCHING
 /* 2 of 39 words differ: 2 reg-only: cpkBinderHn lui into v1 (ours v0); decl order swap worse */
