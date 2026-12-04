@@ -3,8 +3,10 @@
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpSkill.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
@@ -16,7 +18,6 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
@@ -26,7 +27,6 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -344,26 +344,22 @@ INCLUDE_ASM(menuSetPartyStatusShownSetD);
 INCLUDE_DATA(lit_F50_08c11e4c);
 
 #ifdef NON_MATCHING
-/* Scan lowered to a pointer-bound loop (29 code words differ, plus 2 literal relocations) */
+/* 2 aligned diffs: adjacent load order, plus 2 literal relocations */
 void menuUpdatePartyStatusSlideProc(s32 index, s32 mode)
 {
     menuBattlePartyStatus_t *status = &menuBattlePartyStatus[index];
     menuBattlePartyStatusSlide_t *slide = menuBattlePartyStatusBuf;
     s32 i = 0;
 
-    while (1) {
-        s32 occupied = slide->active;
-        ++i;
-        if (occupied == 0) {
-            goto startSlide;
-        }
-        ++slide;
-        if (i == 8) {
-            return;
+    for (; i < 8; ++i, ++slide) {
+        if (slide->active == 0) {
+            break;
         }
     }
+    if (i == 8) {
+        return;
+    }
 
-startSlide:
     {
         s32 currentMode = fldLocation.sysModeCurrent;
         s32 x = status->xPixels;
