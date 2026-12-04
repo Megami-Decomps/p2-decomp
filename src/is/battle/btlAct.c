@@ -30,6 +30,7 @@
 #include "effect/efcSummonGuards.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
@@ -1736,8 +1737,6 @@ INCLUDE_ASM(btlSeqAddHpSpCost);
 INCLUDE_ASM(btlSeqCmdTableProcId36);
 INCLUDE_ASM(btlSeqCmdStartHpChangeProc);
 
-#ifdef NON_MATCHING
-/* 6 of 28 words differ: 6 of 28 words; reg and store order differ */
 u8 *btlSeqCmdStartHpChangeProcB(s16 a1)
 {
     btlUnitWork_t *unit;
@@ -1747,25 +1746,22 @@ u8 *btlSeqCmdStartHpChangeProcB(s16 a1)
 
     unit = btlUnitWork;
     work = unit->work8E8B104P14;
-    workD = unit->work8E8B104P14D;
-    if ((s32)&work->seqBuf >= (s32)workD + unit->valueC) {
+    if ((s32)&work->seqBuf >= (s32)((u8 *)unit->work8E8B104P14D + unit->valueC)) {
+        workD = unit->work8E8B104P14D;
         unit->valueD = work;
         work = workD;
         unit->work8E8B104P14 = workD;
     }
     work->seqCmdTableIndex = 63;
+    work->index = a1;
     work->seqValue = 4;
     work->mode = (u8)(a1 >> 8);
     work->count = 1;
     work->skillId = 0;
-    work->index = a1;
     result = &btlUnitWork->work8E8B104P14->seqBuf;
     btlUnitWork->work8E8B104P14 = (btlActRecoverHpSpWork_t *)result;
     return result;
 }
-#else
-INCLUDE_ASM(btlSeqCmdStartHpChangeProcB);
-#endif
 
 #ifdef NON_MATCHING
 /* 6 of 28 words differ: 6 of 28: same as btlSeqAddPlayEffect, retail stores index last, addu operand order swapped */
