@@ -4,7 +4,8 @@
 
 #include "common.h"
 
-shopSellList_t *shopSellBuildList(s32 index);
+struct shopSellList_tag;
+struct shopSellList_tag *shopSellBuildList(s32 index);
 s32 shopSellRunState(void);
 void shopSellStartInit(void);
 void shopSellStartUpdate(void);
