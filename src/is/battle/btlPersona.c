@@ -14,17 +14,36 @@
 #include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
+#include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/libc/libc.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "shop/shopSell.h"
+#include "system/sysItemCount.h"
 #include "title/ttlScreen.h"
+
+static inline void btlItemReserveFromMenu(s32 item)
+{
+    s32 i = 0;
+    s16 *scan = btlItemReserved;
+    s16 id = item;
+
+    do {
+        if (*scan++ == 0) {
+            btlItemReserved[i] = id;
+            return;
+        }
+    } while (++i != sizeof(btlItemReserved) / sizeof(btlItemReserved[0]));
+}
 
 static inline __attribute__((always_inline)) s32 btlFusionComboHasDistinctUnits(u8 *units, s32 count)
 {
@@ -317,7 +336,67 @@ INCLUDE_ASM(btlItemGetCursorItem);
 INCLUDE_ASM(btlItemReserveCollect);
 INCLUDE_ASM(btlItemMenuEnd);
 INCLUDE_ASM(btlItemTargetEnd);
+
+#ifdef NON_MATCHING
+/* 24 words differ: reservation clear register allocation and unit-scan loop branch/layout */
+void btlItemMenuInit(void)
+{
+    frmUnit_t *selected = &frmUnitWork->unit[(u8)btlCmdMenuWork.order[btlCmdMenuWork.orderPos]];
+    frmUnit_t *unit;
+    s16 *slot, *end;
+    s32 i;
+    btlItemMenuWork_t *menu;
+
+    btlSetPadMoveSe(0);
+    if (selected->cmd == 2 && selected->skillId != 0) {
+        btlItemUnitItem = selected->skillId;
+        selected->skillId = 0;
+    } else {
+        btlItemUnitItem = 0;
+    }
+    btlItemMenuItem = btlItemUnitItem;
+    btlItemCursorItem = btlItemUnitItem;
+    btlItemMenuBuildList(0);
+
+    end = btlItemReserved + sizeof(btlItemReserved) / sizeof(btlItemReserved[0]);
+    slot = btlItemReserved;
+    do {
+        *slot = 0;
+    } while ((u32)++slot != (u32)end);
+
+    unit = frmUnitWork->unit;
+    for (i = 0; i < frmUnitWork->count; i++) {
+        frmUnit_t *rec = &unit[i];
+        u16 flags = rec->unitsFlags;
+        s32 item;
+
+        if ((flags & 0x1F) != 3 || (flags & 0x20) || rec->cmd != 2)
+            continue;
+        item = rec->skillId;
+        if (item != 0)
+            btlItemReserveFromMenu(item);
+    }
+
+    slot = btlItemReserved;
+    do {
+        s16 item = *slot++;
+        if (item != 0)
+            sysAddItemCount(item, -1);
+    } while ((u32)slot != (u32)end);
+
+    menu = btlItemMenuWork;
+    if (menu->list == 0) {
+        menu->cursor = -1;
+    } else {
+        menu->cursor = 0;
+    }
+    menu->top = 0;
+    /* The empty cursor (-1) reads the halfword immediately before the list. */
+    btlItemCursorItem = *(const u16 *)((u32)btlItemList + (u32)menu->cursor * sizeof(btlItemList[0]));
+}
+#else
 INCLUDE_ASM(btlItemMenuInit);
+#endif
 
 void btlItemMenuInitNop(void)
 {
