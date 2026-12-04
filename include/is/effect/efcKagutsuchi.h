@@ -37,9 +37,20 @@ extern efcTargetList_t *efcKagutsuchiTargetList;
 extern efcTargetList_t *efcHachimanTargetList;
 extern efcMegaBlaze_t *efcMegaBlazeWork;
 extern utlPool_t *efcKagutsuchiHitPool;
-extern utlPool_t *efcKagutsuchiPools;
+typedef struct efcKagutsuchiPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x1C];
+    utlPool_t caster;
+    u8 casterElems[0x1C];
+    utlPool_t shards;
+    u8 shardElems[0x478];
+    utlPool_t sprites;
+    u8 spriteElems[0x478];
+} efcKagutsuchiPools_t;
+
+extern efcKagutsuchiPools_t *efcKagutsuchiPools;
 extern efcSlot_t *efcKagutsuchiSlot;
-extern efcKagutsuchiData_t *efcKagutsuchiData;
+extern efcSys_t *efcKagutsuchiData;
 extern efcSlot_t *efcKagutsuchiSlotCopy;
 extern efcSys_t *efcKagutsuchiSys;
 extern utlPool_t *efcHachimanHitPool;
@@ -65,5 +76,6 @@ extern u8 efcHachimanTable[8];
 extern s16 efcSkillMegaBlazeTable[4];
 extern s32 efcKagutsuchiFlag;
 extern u8 efcKagutsuchiWork[8];
+extern const s32 lit_InitKagutsuchiUpdateShard_08c0fdd8;
 
 #endif
