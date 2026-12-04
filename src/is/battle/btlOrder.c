@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlBgm.h"
@@ -44,6 +45,7 @@
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopMain.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
@@ -2855,7 +2857,145 @@ void btlOrderMenuSetRecWork(frmUnit_t *unkWork8E8AF80P4)
   btlOrderMenuRecWork = (btlOrderMenuRec_t *)unkWork8E8AF80P4;
 }
 
+#ifdef NON_MATCHING
+/* Four scan block layouts and register scheduling (85 aligned diffs) */
+void sprPoolUpdateObjsCore(void)
+{
+    btlOrderMenuRec_t *work = btlOrderMenuRecWork;
+    sprPool_t *pool;
+    sprObj_t *obj;
+    s32 count;
+    s16 first;
+    frmDrawUnitsWorkB_t *second;
+    u8 encounter;
+    s32 i;
+    s16 id, other, priority;
+    s32 best;
+
+    if (work == NULL) {
+        return;
+    }
+    pool = fldCharaSprPool;
+    count = pool->count;
+    obj = pool->obj;
+    sprPoolUpdateObjsValueB = 4096;
+    if (count <= 0) {
+        return;
+    }
+    first = work->drawPrimary->spriteIndex;
+    second = work->drawSecondary;
+    encounter = fldLocation.encGroupUnits[1];
+    if (__builtin_expect(second != (frmDrawUnitsWorkB_t *)-1, 0)) {
+        goto two;
+    }
+    if (__builtin_expect(encounter == 0x31, 0)) {
+        goto oneSpecial;
+    }
+    best = 4096;
+    for (i = 0; i < count; obj++, i++) {
+        if (obj->id == first && obj->prio < best) {
+            best = obj->prio;
+        }
+    }
+    sprPoolUpdateObjsValueB = best;
+    return;
+
+two:
+    best = 4096;
+    if (__builtin_expect(encounter == 0x31, 0)) {
+        goto twoSpecial;
+    }
+    other = second->spriteIndex;
+    i = 0;
+    do {
+        id = obj->id;
+        if (__builtin_expect(first == id, 0)) {
+            priority = obj->prio;
+            if (priority < best) {
+                best = priority;
+            }
+        }
+        if (__builtin_expect(other == id, 0)) {
+            priority = obj->prio;
+            if (priority < best) {
+                best = priority;
+                obj++;
+                ++i;
+                continue;
+            }
+        }
+        ++i;
+        obj++;
+    } while (count != i);
+    sprPoolUpdateObjsValueB = best;
+    return;
+
+oneSpecial:
+    i = 0;
+    best = 4096;
+    do {
+        id = obj->id;
+        if (first == id || (work->value == 5 && id == 0x1D)) {
+            goto oneSpecialPriority;
+        }
+nextOneSpecial:
+        ++i;
+nextOneSpecialObj:
+        obj++;
+    } while (count != i);
+    sprPoolUpdateObjsValueB = best;
+    return;
+
+oneSpecialPriority:
+    priority = obj->prio;
+    if (priority < best) {
+        best = priority;
+        goto nextOneSpecial;
+    }
+    ++i;
+    goto nextOneSpecialObj;
+
+twoSpecial:
+    other = second->spriteIndex;
+    i = 0;
+    do {
+        id = obj->id;
+        if (first == id) {
+            goto twoSpecialPriority;
+        }
+        if (work->value == 5) {
+            goto twoSpecialTest;
+        }
+secondSpecialTest:
+        ++i;
+        if (other == id) {
+            s32 prio = obj->prio;
+            best = prio < best ? prio : best;
+        }
+        obj++;
+    } while (i != count);
+    sprPoolUpdateObjsValueB = best;
+    return;
+
+twoSpecialTest:
+    if (id == 0x1D) {
+        s32 prio = obj->prio;
+        best = prio < best ? prio : best;
+    }
+    goto secondSpecialTest;
+
+twoSpecialPriority:
+    priority = obj->prio;
+    if (priority < best) {
+        best = priority;
+        goto secondSpecialTest;
+    }
+    goto secondSpecialTest;
+}
+#else
 INCLUDE_ASM(sprPoolUpdateObjsCore);
+#endif
+
 INCLUDE_ASM(btlCheckOrderUnitSpecial);
 INCLUDE_ASM(stsCheckUnitValid);
 INCLUDE_ASM(btlFusionCondCreate);

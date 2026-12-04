@@ -353,8 +353,14 @@ typedef struct btlOrderMenuRec_tag {
     u8 pad_0[0x4];
     s8 value;
     u8 pad_5[0x2b];
-    s16 *ptr;
-    void *ptrB;
+    union {
+        s16 *ptr;
+        struct frmDrawUnitsWorkB_tag *drawPrimary;
+    };
+    union {
+        void *ptrB;
+        struct frmDrawUnitsWorkB_tag *drawSecondary;
+    };
 } btlOrderMenuRec_t;  /* 0x38 */
 #ifndef P2_EP
 /* Effect skill target-list entry. */

@@ -283,7 +283,7 @@ void btlCmdMenuAnalyzeFreeBuf(void);
 s32 btlOrderMenuAdjustSprYGet(s32 a1);
 s32 btlOrderMenuAdjustSprY(s16 a1, s32 a2);
 void btlOrderMenuSetRecWork(frmUnit_t *unkWork8E8AF80P4);
-s32 sprPoolUpdateObjsCore(void);
+void sprPoolUpdateObjsCore(void);
 void btlCheckOrderUnitSpecial(void);
 s32 stsCheckUnitValid(u8 a1);
 s16 *btlFusionCondCreate(void);
