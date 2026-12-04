@@ -118,7 +118,13 @@ extern s32 btlPersonaViewSpBarColors[4];
 extern u8 btlOptionLabelMes[14];
 extern btlResistMesHdr_t btlResistMesTable;
 extern s32 btlFusionComboCursor;
-extern s32 btlPersonaChangeStock;
+typedef struct btlPersonaChangeStock_tag {
+    s32 index;
+    s32 scroll;
+    s32 maxIndex;
+} btlPersonaChangeStock_t;
+
+extern btlPersonaChangeStock_t btlPersonaChangeStock;
 extern s32 pos;
 extern u32 btlPersonaPicTexWords;
 extern s16 btlPersonaPicClutPos[2];

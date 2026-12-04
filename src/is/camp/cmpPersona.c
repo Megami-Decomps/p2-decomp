@@ -62,12 +62,12 @@ nextPersona:
     }
     btlClearCursorMemory(1, member->id);
     cmpSetStatusPersona(cmpPersonaWork.menuWin->cursor);
-    btlPersonaChangeStock = cmpPersonaWork.count[index];
+    btlPersonaChangeStock.index = cmpPersonaWork.count[index];
     btlPersonaChangeApply();
     cmpPersonaWork.blinkSync = 0;
     cmpPersonaWork.flag = 1;
     cmpPersonaWork.blink = 0;
-    btlPersonaChangeNewId = fldLocation.btlGameRecs[btlPersonaChangeStock].personaChangeOldId;
+    btlPersonaChangeNewId = fldLocation.btlGameRecs[btlPersonaChangeStock.index].personaChangeOldId;
     cmpPersonaWaitMoves();
     cmpPersonaWork.flag = 0;
     cmpPersonaWork.blink = 0;

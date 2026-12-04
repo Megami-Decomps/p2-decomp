@@ -721,6 +721,55 @@ s32 j_btlDrawResetPrimPtr(void)
 
 INCLUDE_ASM(btlPersonaViewRedraw);
 INCLUDE_ASM(btlPersonaGetFreeStock);
-INCLUDE_ASM(btlPersonaChangeInit);
+
+void btlPersonaChangeInit(void)
+{
+    s8 actor = btlCmdMenuWork.order[btlCmdMenuWork.orderPos];
+    sysGameRec_t *persona = fldLocation.btlGameRecs;
+    sysGameRec_t *members = fldLocation.btlMemberRecTable;
+    s32 i = 0;
+    sysGameRec_t *personas;
+    btlPartyRec_t *unit;
+    s16 id;
+
+    btlPersonaChangeCount = 0;
+    do {
+        if (persona->flags & 1) {
+            sysGameRec_t *member = members;
+            s32 left = 6;
+
+            do {
+                u32 flags = member->flags;
+                if ((flags & 1) && !(flags & 0x10) && (u32)member->persona == (u32)i) {
+                    if (member->id != -1)
+                        goto next;
+                    break;
+                }
+                member++;
+            } while (--left != 0);
+            btlPersonaChangeCount++;
+        }
+    next:
+        persona++;
+    } while (++i != 20);
+
+    btlPersonaChangeStock.maxIndex = btlPersonaChangeCount - 1;
+    if (btlPersonaChangeStock.index == -1) {
+        s32 selected = btlGetCursorMemory(2);
+
+        btlPersonaChangeStock.index = selected;
+        if (selected > btlPersonaChangeStock.maxIndex) {
+            btlPersonaChangeStock.index = btlPersonaChangeStock.maxIndex;
+            btlSetCursorMemory(2, btlPersonaChangeStock.maxIndex);
+        }
+    }
+    btlPersonaChangeStock.scroll = 0;
+    personas = fldLocation.btlGameRecs;
+    unit = btlGetUnitRec(frmUnitWork->unit[(u8)actor].index);
+    id = personas[unit->gameRec.persona].personaChangeOldId;
+    btlPersonaChangeNewId = id;
+    btlPersonaChangeOldId = id;
+}
+
 INCLUDE_ASM(btlPersonaChangeShowStock);
 INCLUDE_ASM(btlPersonaChangeApply);
