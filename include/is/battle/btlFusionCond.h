@@ -12,7 +12,7 @@ void btlCloseFusionCondTextSet(void);
 void btlCloseFusionCondTextGet(void);
 void btlFusionCondInitListSet(u16 a1);
 s32 btlCloseFusionCondTextProc(void);
-s32 btlCloseFusionCondTextProcB(u8 *a1, s32 a2, btlCloseFusionCondTextWork_t *a3, s32 a4, s32 a5, u16 *a6);
+btlCloseFusionCondTextWork_t *btlCloseFusionCondTextProcB(btlFusionPart_t *part, s32 row, btlCloseFusionCondTextWork_t *text, s32 show, s32 hasNext, u16 *flags);
 void btlFusionCondUpdatePreviewProc(s16 index, s16 a2, s32 a3);
 void btlFusionCondUpdatePreviewProcB(void);
 s32 btlFusionBuildSpellListProc(s16 a1, btlFusionCondSpellList_t *a2);

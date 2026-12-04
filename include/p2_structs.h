@@ -6852,6 +6852,47 @@ typedef struct btlCmdWindow_tag {
     u8 pad_115[9];
     u16 valueC;
 } btlCmdWindow_t;             /* 0x120 */
+typedef struct btlCloseFusionCondTextWorkB_tag {
+    s32 flags;
+    u8 pad_4[0xa];
+    s16 value;
+    u8 pad_10[0xc];
+    s32 flagsB;
+    u8 flagsC;
+    u8 pad_21[0x3];
+    s32 valueB;
+    u8 pad_28[0x10];
+} btlCloseFusionCondTextWorkB_t;  /* 0x38 */
+
+typedef struct btlCloseFusionCondTextWork_tag {
+    u8 pad_0[0x6];
+    u16 value;  /* 2 */
+    s32 flags;  /* 4 */
+    u8 valueB;  /* 8 */
+    u8 pad_d[0x9];
+    u16 valueC;  /* 4 */
+    u8 pad_18[0xc];
+    s32 flagsB;  /* 4 */
+    u8 pad_28[0x6];
+    u16 valueD;  /* 4 */
+    u8 pad_30[0x2];
+    u16 valueE;  /* 4 */
+    s32 flags3;  /* 4 */
+    u8 pad_38[0xa];
+    u16 valueF;  /* 2 */
+    s32 flagsC;  /* 4 */
+    u8 pad_48[0xa];
+    u16 valueG;  /* 2 */
+    u8 pad_54[0x4];
+    btlCloseFusionCondTextWorkB_t buf[2];
+    s32 flagsD;  /* 8 */
+    u8 pad_cc[0xa];
+    u16 valueH;  /* 2 */
+    u8 pad_d8[0x6];
+    u16 valueI;  /* 2 */
+    u8 layoutTail[4];
+} btlCloseFusionCondTextWork_t;  /* 0xe4 */
+
 typedef struct btlFusionCondCur_tag {
     u8 pad_0[0x1c];
     u8 flags;                   /* |= 1 */
@@ -6873,13 +6914,15 @@ typedef struct btlFusionCondCur_tag {
     s32 flagsC;
     u8 pad_c4[0x4c];
     u8 flags4;
-    u8 pad_111[0x1b];
+    u8 pad_111[3];
+    const void *spellName;
+    u8 pad_118[0x14];
     u8 flagsD;                 /* |= 1 */
     u8 pad_12d[0x3];
-    s32 memberListName;  /* 2 */
+    const char *memberListName;
     u8 pad_134[0x2c];
-    u8 valueG[4];              /* address taken */
-} btlFusionCondCur_t;             /* 0x164 */
+    btlCloseFusionCondTextWork_t valueG[5];
+} btlFusionCondCur_t;
 
 /* Field map block header, IS 08d00478 (alloc 0x109378) and its copy 08e9231c. */
 typedef struct fldMapHdrP3CRec_tag {  /* element of fldMapHdr_t.field_3c */
@@ -8288,46 +8331,6 @@ typedef struct btlDrawSprObjsWork_tag {
     s32 value;
     s32 valueB;
 } btlDrawSprObjsWork_t;  /* 0x8 */
-
-typedef struct btlCloseFusionCondTextWorkB_tag {
-    s32 flags;
-    u8 pad_4[0xa];
-    s16 value;
-    u8 pad_10[0xc];
-    s32 flagsB;
-    u8 flagsC;
-    u8 pad_21[0x3];
-    s32 valueB;
-    u8 pad_28[0x10];
-} btlCloseFusionCondTextWorkB_t;  /* 0x38 */
-
-typedef struct btlCloseFusionCondTextWork_tag {
-    u8 pad_0[0x6];
-    u16 value;  /* 2 */
-    s32 flags;  /* 4 */
-    u8 valueB;  /* 8 */
-    u8 pad_d[0x9];
-    u16 valueC;  /* 4 */
-    u8 pad_18[0xc];
-    s32 flagsB;  /* 4 */
-    u8 pad_28[0x6];
-    u16 valueD;  /* 4 */
-    u8 pad_30[0x2];
-    u16 valueE;  /* 4 */
-    s32 flags3;  /* 4 */
-    u8 pad_38[0xa];
-    u16 valueF;  /* 2 */
-    s32 flagsC;  /* 4 */
-    u8 pad_48[0xa];
-    u16 valueG;  /* 2 */
-    u8 pad_54[0x4];
-    btlCloseFusionCondTextWorkB_t buf[2];
-    s32 flagsD;  /* 8 */
-    u8 pad_cc[0xa];
-    u16 valueH;  /* 2 */
-    u8 pad_d8[0x6];
-    u16 valueI;  /* 2 */
-} btlCloseFusionCondTextWork_t;  /* 0xe0 */
 
 #ifdef P2_EP
 typedef struct btlCmdMenuTopWork_tag {
