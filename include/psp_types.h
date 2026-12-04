@@ -1091,6 +1091,8 @@ struct _sce_pspnet_adhoc_prp_param { u_int echo_req_int; u_int rexmt_int; u_int 
 typedef enum { CLASS_SNAN = 0, CLASS_QNAN = 1, CLASS_ZERO = 2, CLASS_NUMBER = 3, CLASS_INFINITY = 4 } fp_class_type;
 typedef USItype halffractype;
 typedef struct { fp_class_type class_; unsigned int sign; int normal_exp; union { fractype ll; halffractype l[2]; } fraction; } fp_number_type;
+typedef struct { fp_class_type class_; unsigned int sign; int normal_exp; union { USItype ll; unsigned short l[2]; } fraction; } sf_fp_number_type;
+typedef union { SFtype value; USItype value_raw; struct { USItype fraction : 23; unsigned int exp : 8; unsigned int sign : 1; } bits; } sf_FLO_union_type;
 struct log_info { struct ScePspDateTime start; struct ScePspDateTime finish; int error_code; };
 typedef ScePspFMatrix4 mat4;
 struct request_message { SceKernelMsgPacket msgpkt; struct SceNetEtherAddr peer; int flag; };
