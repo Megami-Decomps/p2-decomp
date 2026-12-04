@@ -3418,19 +3418,16 @@ void cmbResetPlayerSpr(void)
     }
 }
 
-INCLUDE_DATA(lit_F24_08c12bd8);
-
-#ifdef NON_MATCHING
-/* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */
 void cmbDrawPlayerMark(void)
 {
     SVECTOR a;
     SVECTOR b;
     s32 otz;
-    f32 x;
     f32 y;
+    f32 x;
     s32 layer;
-    s32 alpha;
+    s32 bias;
+    u32 alpha;
 
     if (cmbPlayerMarkOn) {
         a.vx = cmbPlayerSprPos.x;
@@ -3445,8 +3442,10 @@ void cmbDrawPlayerMark(void)
         gteRtpsGum();
         gte_stszotz(&otz);
         x = cmbPlayerSprPos.screenX - 12;
+        bias = cmbPlayerSprPos.otzBias;
         y = cmbPlayerSprPos.screenY - 80;
-        otz += cmbPlayerSprPos.otzBias;
+        bias += otz;
+        otz = bias;
         layer = otz / 4;
         alpha = 255 - 4 * (sysTaskFrameCount & 0x3F);
         drawCmdCreateSprite(195, layer + 255, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
@@ -3454,9 +3453,6 @@ void cmbDrawPlayerMark(void)
     }
     cmbPlayerMarkOn = 0;
 }
-#else
-INCLUDE_ASM(cmbDrawPlayerMark);
-#endif
 
 INCLUDE_ASM(cmbUpdatePlayerSpr);
 
