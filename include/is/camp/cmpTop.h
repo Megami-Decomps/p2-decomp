@@ -139,9 +139,15 @@ extern char cmpAnalyzeTable[28];
 extern char cmpAnalyzePersonaMesSelect[36];
 extern char cmpAnalyzeDemonMesSelect[52];
 
+typedef union cmpTopLabelSet_tag {
+    char *items[8];
+    struct { u32 words[8]; } encoded;
+} cmpTopLabelSet_t;
+
+extern const cmpTopLabelSet_t cmpTopItemTexts;
+extern const cmpTopLabelSet_t cmpTopHelpTexts;
+
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 cmpTopItemTexts[8];
-extern s32 cmpTopHelpTexts[8];
 extern s32 cmpItemTexts[3];
 extern s32 cmpItemHelpTexts[3];
 extern s32 cmpCardTexts[4];

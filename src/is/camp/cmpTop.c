@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
@@ -10,7 +11,6 @@
 #include "casino/bjBlackjack.h"
 #include "debug/dbgHit.h"
 #include "dungeon/cmbMap.h"
-#include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
@@ -100,7 +100,49 @@ void cmpTopWaitOpenBarsIn(menuWin_t *win)
 }
 
 INCLUDE_ASM(cmpTopUpdate);
-INCLUDE_ASM(cmpTopDraw);
+
+void cmpTopDraw(menuWin_t *win)
+{
+    struct {
+        cmpTopLabelSet_t text;
+        cmpTopLabelSet_t help;
+    } labels;
+    s32 cursor;
+    s32 count;
+
+    if (!win->shown)
+        return;
+
+    cursor = win->cursor;
+    labels.help.encoded = cmpTopHelpTexts.encoded;
+    menuDrawHelpBarPlain(cmpTopHelpLabel, 0, 0, labels.help.items[cursor]);
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+
+    count = win->state;
+    labels.text.encoded = cmpTopItemTexts.encoded;
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            s32 disabled = win->itemDisabled[i];
+            s32 unfocused = i ^ win->cursor;
+            s32 style = (unfocused == 0) ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            s16 alpha;
+            char *name;
+
+            if (disabled)
+                style = (unfocused == 0) ? -1 : 0;
+            name = labels.text.items[i];
+            alpha = win->itemAlphaList[i] >> 16;
+            ++i;
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, alpha);
+        } while (i < win->state);
+    }
+    menuStripDraw();
+}
+
 INCLUDE_ASM(cmpSkillWaitOpen);
 INCLUDE_ASM(cmpItemInit);
 
