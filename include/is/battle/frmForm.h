@@ -149,7 +149,7 @@ s32 frmUpdateHpChangeRunB(frmUpdateHpChangeWorkC_t *a1);
 s32 frmUpdateHpChangeRunC(frmUpdateHpChangeWorkB_t *a1);
 s32 *frmUpdateHpChange(frmUpdateHpChangeWorkD_t *a1);
 s32 frmUpdateSpChange(frmUpdateSpChangeWork_t *);
-frmInitEnableMapWork_t *frmUpdateSpChangeProc(frmUpdateSpChangeWorkB_t *a1);
+void frmUpdateSpChangeProc(frmUpdateSpChangeWorkB_t *a1);
 s32 frmUpdateSpChangeRun(frmUpdateSpChangeWorkD_t *);
 frmInitEnableMapWork_t *frmUpdateSpChangeUpdate(frmUpdateSpChangeWorkC_t *a1);
 s32 frmStartHpChangeLoad(s8 index, s32 a2, s32 a3, s32 *a4, s32 a5);

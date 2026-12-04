@@ -31,8 +31,14 @@
 #include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
+#include "shop/shopMain.h"
 #include "shop/shopSell.h"
 #include "system/sysMain.h"
+
+static inline s32 frmSpPulseColor(s16 pulse, s32 angle)
+{
+    return ((pulse * rsinRaw(angle)) >> 12) - 128;
+}
 
 static inline u8 frmPersonaRankGain(const datChar_t *data, s32 rank, s32 byte)
 {
@@ -807,7 +813,72 @@ INCLUDE_ASM(frmUpdateHpChangeRunB);
 INCLUDE_ASM(frmUpdateHpChangeRunC);
 INCLUDE_ASM(frmUpdateHpChange);
 INCLUDE_ASM(frmUpdateSpChange);
+
+#ifdef NON_MATCHING
+/* Saved-register allocation, address scheduling and reset back-edge relocation (27 words differ) */
+void frmUpdateSpChangeProc(frmUpdateSpChangeWorkB_t *work)
+{
+    s32 i = 0;
+    s32 j;
+    frmUnit_t *unit = &frmUnitWork->unit[work->index];
+    s32 time = work->time + 256;
+    frmSprObj_t *sprite;
+    s32 angle;
+    frmTaskList_t *list;
+    frmInitEnableMapWork_t *node;
+
+    time = time < 4096 ? time : 4096;
+    work->time = time;
+    angle = time >> 1;
+    sprite = unit->sprObj[0].sprObj;
+    do {
+        ++i;
+        if (sprite != (frmSprObj_t *)-1) {
+            sprite->pulseR = frmSpPulseColor(work->pulseR, angle);
+            sprite->pulseG = frmSpPulseColor(work->pulseG, angle);
+            sprite->pulseB = frmSpPulseColor(work->pulseB, angle);
+        }
+        if (__builtin_expect(i == 2, 1))
+            break;
+        if (i == 1)
+            sprite = unit->sprObj[0].subSprObj;
+    } while (1);
+
+    if (work->time < 4096)
+        return;
+
+    sprite = unit->sprObj[0].sprObj;
+    j = 0;
+    do {
+        ++j;
+        if (sprite != (frmSprObj_t *)-1)
+            sprite->pulseR = sprite->pulseG = sprite->pulseB = -128;
+        if (__builtin_expect(j == 2, 1))
+            break;
+        if (j == 1)
+            sprite = unit->sprObj[0].subSprObj;
+    } while (1);
+
+    list = frmTaskList;
+    for (node = list->nodes[0].next; node != NULL; node = node->next) {
+        if (node->payload.index == work->index && node->taskListFunc == work->func &&
+            (node->payload.hpChangeFunc != frmUpdateHpChangeRunC || (void *)&node->payload == (void *)work)) {
+            frmInitEnableMapWork_t *next;
+            if (list->tail == node)
+                list->tail = node->unitTaskNop;
+            next = node->next;
+            node->payload.index = 0xFF;
+            if (next != NULL)
+                next->unitTaskNop = node->unitTaskNop;
+            node->unitTaskNop->next = next;
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM(frmUpdateSpChangeProc);
+#endif
+
 INCLUDE_ASM(frmUpdateSpChangeRun);
 INCLUDE_ASM(frmUpdateSpChangeUpdate);
 INCLUDE_ASM(frmStartHpChangeLoad);

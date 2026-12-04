@@ -2502,7 +2502,15 @@ typedef struct frmSprObj_tag {  /* frmUnitSprObj_t.field_0 */
     s32 flags;  /* 32 */
     s16 index;  /* 37 */
     u8 ecmState;  /* 21 */
-    u8 pad_7[0x7];
+    union {
+        u8 pad_7[0x7];
+        struct {
+            u8 pulseReserved;
+            s8 pulseR;
+            s8 pulseG;
+            s8 pulseB;
+        };
+    };
     u16 blackHoleValue;  /* 1 */
     s16 ecmValue;  /* 1 */
     u8 pad_12[0x2];
@@ -19757,13 +19765,13 @@ typedef struct frmUpdateSpChangeWork_tag {
 typedef struct frmUpdateSpChangeWorkB_tag {
     u8 index;  /* 4 */
     u8 pad_1[0x3];
-    void * time;  /* 6 */
+    s32 time;  /* 6 */
     u8 pad_8[0x14];
     s16 pulseR;  /* 2 */
     s16 pulseG;  /* 2 */
     s16 pulseB;  /* 2 */
     u8 pad_22[0x2];
-    struct frmInitEnableMapWork_tag * func;  /* 2 */
+    s32 (*func)(void *data);
     u8 ptrBUnused[0x1c];
 } frmUpdateSpChangeWorkB_t;  /* 0x44 */
 
