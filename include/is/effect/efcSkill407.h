@@ -12,7 +12,7 @@ s32 efcSkillR_407(efcSys_t *);
 s32 efcRInitShard_407(efcRInitShard407Work_t *a1);
 void efcREmitParticle_407(s16 a1, s16 flags, s16 a3, s16 flags2, s16 a5, s16 a6, s16 a7, s16 a8, s16 a9, u16 *a10, efcField06Particle_t *a11, u16 *a12);
 s32 efcRUpdateShard_407(efcRInitShard407Work_t *);
-extern utlPool_t *efcRPools_407;
+extern efcRHitPools_t *efcRPools_407;
 extern efcSlot_t *efcRSlot_407;
 extern efcSys_t *efcRSys_407;
 extern efcSlot_t *efcRSlotCopy_407;

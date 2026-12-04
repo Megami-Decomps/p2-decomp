@@ -2101,6 +2101,16 @@ typedef struct utlPool_tag {
     utlPoolElem_t elem[1];  /* count elements of size bytes */
 } utlPool_t;  /* 0x18 */
 
+/* Each header includes the first eight bytes of its inline element storage. */
+typedef struct efcRHitPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x18];
+    utlPool_t shards;
+    u8 shardElems[0x78];
+    utlPool_t target;
+    u8 targetElems[0x18];
+} efcRHitPools_t;  /* 0xF0 */
+
 /* {init, update} state table entry (casStateTable, fclSummonStateTable, qst*SubTable ...): the state main
    calls init once when the state changes, then update every frame. */
 typedef struct utlState_tag {
