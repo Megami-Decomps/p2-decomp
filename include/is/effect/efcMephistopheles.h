@@ -12,7 +12,17 @@ s32 efcMephistophelesUpdateSprite(efcObj_t *);
 s32 efcMephistophelesInitShard(efcMephistophelesShard_t *a1);
 s32 efcMephistophelesUpdateShard(efcMephistophelesShard_t *a1);
 s32 efcMephistophelesHitMain(efcSys_t *);
-extern utlPool_t *efcMephistophelesHitPool;
+/* Pool headers followed by their inline elements (one model, one sprite, six shards). */
+typedef struct efcMephistophelesPools_tag {
+    utlPool_t model;
+    u8 modelElems[0x10];
+    utlPool_t sprite;
+    u8 spriteElems[0x10];
+    utlPool_t shard;
+    u8 shardElems[0x88];
+} efcMephistophelesPools_t;
+
+extern efcMephistophelesPools_t *efcMephistophelesHitPool;
 extern u32 *efcMephistophelesBuf;
 extern efcSlot_t *efcMephistophelesSlot;
 extern efcSys_t *efcMephistophelesSys;
