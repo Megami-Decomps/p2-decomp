@@ -2649,16 +2649,11 @@ void drawSetCmdFlag(char a1)
 INCLUDE_DATA(drawScreenScalePctY);
 INCLUDE_DATA(drawScreenScalePctX);
 
-#ifdef NON_MATCHING
-/* 2 of 5 words differ: nonmatch: asm stores words (sw) to drawScreenScalePctX/Y; header declares u8[4] (sysMain.h:367-368). Needs s32 header type, a header fix, not a cast */
 void drawSetScreenScalePct(s32 a1, s32 a2)
 {
     drawScreenScalePctX = a1;
     drawScreenScalePctY = a2;
 }
-#else
-INCLUDE_ASM(drawSetScreenScalePct);
-#endif
 
 INCLUDE_ASM(drawGetScreenScalePct);
 INCLUDE_DATA(drawScreenScale);
