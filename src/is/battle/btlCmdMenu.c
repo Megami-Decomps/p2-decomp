@@ -760,7 +760,7 @@ INCLUDE_ASM(btlResultGetItemTypeIcon);
 INCLUDE_ASM(btlGetInfoBarAlias);
 
 #ifdef NON_MATCHING
-/* Integer and float temporary allocation/scheduling, plus the generated 1/4096 literal relocation (47 positional words differ, 45 excluding literal relocations). */
+/* 37 aligned diffs: trig arithmetic and conversion register schedule; literal relocation */
 void btlDrawTargetCursorDraw(u32 layer, s32 x, s32 y, s32 angle, u32 color, f32 scale)
 {
     GuVertexCV16 quad[4];
@@ -772,8 +772,9 @@ void btlDrawTargetCursorDraw(u32 layer, s32 x, s32 y, s32 angle, u32 color, f32 
     s32 innerSin = 12 * sin;
     s32 negCos = -cos;
     s32 negSin = -sin;
-    s32 innerCos = -12 * cos;
-    s32 outerCos = -16 * cos;
+    s32 shiftedCos = 16 * cos;
+    s32 innerCos = 4 * cos - shiftedCos;
+    s32 outerCos = -shiftedCos;
     const f32 invScale = 1.0f / 4096.0f;
     s32 x0 = (f32)(outerCos + negSin) * scale * invScale;
     s32 y0 = scale * (f32)(outerSin + negCos) * invScale;
