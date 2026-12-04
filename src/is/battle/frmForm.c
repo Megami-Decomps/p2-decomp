@@ -3,6 +3,7 @@
 #include "battle/btlBg.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlEcm.h"
 #include "battle/btlMain.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -675,7 +676,78 @@ INCLUDE_ASM(frmAddUnitArg1Arg0);
 INCLUDE_ASM(frmAddUnitArg0Arg0);
 INCLUDE_ASM(frmAddPersonaRankExp);
 INCLUDE_ASM(btlInitPartyWorkProc);
+
+#ifdef NON_MATCHING
+static inline btlPartyRec_t *btlInitPartyWriteVitals(btlPartyRec_t *party, s16 *memberHP, s16 *memberSP,
+                                                   s32 hp, s16 sp)
+{
+    s16 spValue = sp;
+    party->gameRec.sp = spValue;
+    ++party;
+    *memberHP = hp;
+    *memberSP = spValue;
+    return party;
+}
+
+/* Vital-stat halfword extensions, address materialization, and saved-register assignment (22 aligned words differ) */
+void btlInitPartyWork(void)
+{
+    btlPartyRec_t *party = btlPartyRec;
+    sysGameRec_t *member;
+    u8 *slots;
+    u8 *modelData;
+    s32 remaining = 6;
+
+    do {
+        party->gameRec.flags = 0;
+    } while ((void *)++party != D_08E89990);
+    btlInitAllUnitStatus();
+    party = btlPartyRec;
+
+    frmInitUnitWork((frmUnitWork_t *)(btlGetWorkBase() + BTL_PARTY_ARENA_UNITS), 16);
+    btlInitDrawOrder((s32 *)(btlGetWorkBase() + BTL_PARTY_ARENA_DRAW_ORDER), 16, 256, 8);
+    frmInitEnableMap(0, (u32 *)(btlGetWorkBase() + BTL_PARTY_ARENA_ENABLE_MAP), 141, 141);
+    frmInitTaskList((frmTaskList_t *)(btlGetWorkBase() + BTL_PARTY_ARENA_TASK_LIST), 80);
+    slots = btlGetWorkBase();
+    modelData = btlGetWorkBase();
+    frmInitModelSlots((frmModelSlotWork_t *)(slots + BTL_PARTY_ARENA_MODEL_SLOTS), 14,
+                      modelData + BTL_PARTY_ARENA_MODEL_DATA, 0x2bc00);
+
+    member = fldLocation.btlMemberRecTable;
+    do {
+        if (member->flags & 1) {
+            u32 flags;
+            btlUpdateEquipByFlag(member);
+            flags = member->flags;
+            if ((flags & 1) && (flags & 0x10)) {
+                if (btlEcmCheckGuestUnit(member) == 1) {
+                    s16 hp = member->hp;
+                    s16 sp = member->sp;
+                    s16 *memberHP;
+                    s16 *memberSP;
+
+                    datSetupUnitStats(member->id, &party->gameRec, 0);
+                    member->battleStats[0] = party->gameRec.battleStats[0];
+                    memberHP = &member->hp;
+                    memberSP = &member->sp;
+                    if (hp == 0) {
+                        party->gameRec.hp = party->gameRec.hpMax;
+                        party = btlInitPartyWriteVitals(party, memberHP, memberSP, 0, sp);
+                    } else {
+                        party->gameRec.hp = hp;
+                        party = btlInitPartyWriteVitals(party, memberHP, memberSP, hp, sp);
+                    }
+                }
+            }
+        }
+        ++member;
+    } while (--remaining != 0);
+    btlInitFormationPositions();
+}
+#else
 INCLUDE_ASM(btlInitPartyWork);
+#endif
+
 INCLUDE_ASM(frmSetUnitAnim);
 INCLUDE_ASM(frmCompareUnitDistCalc);
 INCLUDE_ASM(frmCompareUnitDist);

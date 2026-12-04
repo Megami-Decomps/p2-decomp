@@ -35,7 +35,7 @@ void btlEcmGetEventEnemyNop(void);
 void btlEcmFreeEventObjs(void);
 void btlEcmFreeEventObjsNop(void);
 s32 btlEcmGetBossIndex(s16 enemyId);
-s32 btlEcmCheckGuestUnit(btlEcmCheckGuestUnitWork_t *unit);
+s32 btlEcmCheckGuestUnit(sysGameRec_t *unit);
 void btlEcmAddGuestUnits(void);
 s32 btlEcmCheckGuestEvent(u8 *event);
 s32 btlEcmCheckTriggerEnemy(u8 enemyId);

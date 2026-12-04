@@ -161,7 +161,7 @@ void frmStartSpChange(s8 index, s16 a2);
 void frmStartSpChangeRun(s8 unitId, const u8 *color);
 s32 frmInitModelSlotsRun(u8 a1);
 void btlPlayDefeatRun(btlPlayDefeatWork_t *a1);
-u8 *frmInitModelSlots(frmModelSlotWork_t *tmWork8E8AF94, s32 a2, s32 a3, s32 a4);
+void frmInitModelSlots(frmModelSlotWork_t *tmWork8E8AF94, s32 count, u8 *modelData, s32 slotSize);
 void frmInitModelSlotsNop(void);
 s32 frmAllocModelSlot(s32 a1, s32 a2, s8 a3);
 btlLoadPartyModelsWork_t *frmGetModelSlotData(char index);

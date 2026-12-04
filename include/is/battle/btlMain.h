@@ -89,7 +89,16 @@ void btlSetQuoteUnitNext(s8 unit);
 void btlSelectQuoteUnit(s8 unit);
 s32 btlGetWinQuoteUnit(void);
 void btlUpdateQuote(void);
-s32 btlGetWorkBase(void);
+/* Byte offsets of the formation allocations in the battle work arena. */
+enum {
+    BTL_PARTY_ARENA_UNITS = 0x98b0,
+    BTL_PARTY_ARENA_MODEL_SLOTS = 0xaeb8,
+    BTL_PARTY_ARENA_MODEL_DATA = 0xbb48,
+    BTL_PARTY_ARENA_TASK_LIST = 0x390b0,
+    BTL_PARTY_ARENA_DRAW_ORDER = 0x3e714,
+    BTL_PARTY_ARENA_ENABLE_MAP = 0x3fdd8,
+};
+u8 *btlGetWorkBase(void);
 void btlGetWorkBaseNop(void);
 void btlPlayEventIntro(void);
 void btlLoadLastCmds(void);

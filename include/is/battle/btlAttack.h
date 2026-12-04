@@ -81,7 +81,7 @@ void btlDisableLocalItemCounts(void);
 void btlEnableLocalItemCounts(void);
 s32 btlGetItemCount(s16 itemId);
 s32 btlCheckItemPersona(s32 id, s16 itemId);
-void btlUpdateEquipByFlag(s16 *rec);
+void btlUpdateEquipByFlag(sysGameRec_t *rec);
 void btlAddItemCount(s16 itemId, s8 count);
 void btlInitDrawOrder(s32 *buf, s32 count, s32 a3, s32 a4);
 void btlSetDrawOrder(s32 index, s32 value);
