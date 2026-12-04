@@ -18,6 +18,7 @@
 #include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgMenu.h"
+#include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcField01.h"
 #include "effect/efcGry.h"
@@ -3917,7 +3918,87 @@ s32 btlActItem_MiracleSoda(u8 *a1, s8 a2, s8 a3)
 INCLUDE_DATA(lit_InitFuncIs0894d7b0_08c004b4);
 INCLUDE_DATA(lit_InitFuncIs0894d7b0_08c004b8);
 
+#ifdef NON_MATCHING
+/* Different percentage loop layout, stack frame and register allocation (104 aligned words). */
+void btlActCalcItemEffect(u8 *skill, s8 user, s8 index, s32 mode)
+{
+    struct {
+        union {
+            u32 word;
+            s16 value[2];
+        } kinds, amounts;
+        const s16 *itemAmounts[2];
+    } effect;
+    itemRec_t *item = datGetItemRec((u16)btlActSkillId & 0x7FF);
+    btlPartyRec_t *unit;
+    s32 i, offset;
+
+    {
+        u8 slot = index;
+        frmUnit_t *target = &frmUnitWork->unit[slot];
+        effect.kinds.word = lit_InitFuncIs0894d7b0_08c004b8;
+        effect.amounts.word = lit_InitFuncIs0894d7b0_08c004b4;
+        effect.itemAmounts[0] = &item->statAdd0;
+        effect.itemAmounts[1] = &item->statAdd2;
+        unit = btlGetUnitRec(target->index);
+    }
+    if (mode == 0) {
+        goto direct;
+    }
+    if (mode == 1) {
+        goto scaled;
+    }
+apply:
+    offset = 0;
+    do {
+        s16 *amounts = (s16 *)((u8 *)effect.amounts.value + offset);
+        s16 *kinds = (s16 *)((u8 *)effect.kinds.value + offset);
+        s16 amount = *amounts;
+        offset += sizeof(s16);
+        if (amount != 0) {
+            btlAddActResult(2, skill, user, index, *kinds, amount);
+        }
+    } while (offset != sizeof(effect.kinds.value));
+    return;
+
+direct:
+    {
+        const s16 **source = effect.itemAmounts;
+        const s16 *value = *source;
+        s16 *amount = effect.amounts.value;
+        for (;;) {
+            source++;
+            *amount++ = *value;
+            if (source == effect.itemAmounts + 2) {
+                goto apply;
+            }
+            value = *source;
+        }
+    }
+scaled:
+    i = 0;
+    do {
+        s16 amount = *effect.itemAmounts[i];
+        s32 product;
+        if (amount == 0) {
+            continue;
+        }
+        if (i == 0) {
+            product = unit->gameRec.hpMax * amount;
+        } else {
+            product = unit->gameRec.spMax * amount;
+        }
+        {
+            s16 restored = product / 100;
+            effect.amounts.value[i] = restored < 1 ? 1 : restored;
+        }
+    } while (++i < 2);
+    goto apply;
+}
+#else
 INCLUDE_ASM(btlActCalcItemEffect);
+#endif
+
 INCLUDE_ASM(btlActUseItemProc);
 INCLUDE_ASM(btlActUseItemProcB);
 INCLUDE_ASM(btlActUseItem);
