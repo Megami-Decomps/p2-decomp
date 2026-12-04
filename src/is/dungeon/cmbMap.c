@@ -914,8 +914,6 @@ void cmbUpdateMemberTimers(s32 a1)
 INCLUDE_ASM(cmbUpdateMemberTimers);
 #endif
 
-#ifdef NON_MATCHING
-/* 5 of 34 words differ: loop matches; lbu vs lb at +8 is a header gap (s8 member); tail if/else block order: found-first form 8 off, !found-first 6 off (branch senses swapped) */
 void cmbRefreshAilmentSpr(void)
 {
     sysGameRec_t *member;
@@ -926,17 +924,19 @@ void cmbRefreshAilmentSpr(void)
             found = 1;
         }
     }
-    if (!found) {
-        if (cmbAilmentSprAnim.active) {
-            cmbFreeAilmentSpr();
+    if (found) {
+        if (__builtin_expect(cmbAilmentSprAnim.active == 0, 0)) {
+            goto start;
         }
-    } else if (!cmbAilmentSprAnim.active) {
-        cmbStartAilmentSpr();
+        return;
     }
+    if (__builtin_expect(cmbAilmentSprAnim.active != 0, 1)) {
+        cmbFreeAilmentSpr();
+    }
+    return;
+start:
+    cmbStartAilmentSpr();
 }
-#else
-INCLUDE_ASM(cmbRefreshAilmentSpr);
-#endif
 
 INCLUDE_DATA(fldEndEncTable);
 INCLUDE_DATA(fldEndEncAvoidTable);
