@@ -11273,7 +11273,10 @@ typedef struct frmCmdArgs_tag {
         s16 targetIndex;
     };
     s16 mode;
-    s16 skillTargetSide;
+    union {
+        s16 skillTargetSide;
+        s16 cmdMaskTableIndex;
+    };
     s16 flag;
     u8 pad_a[0x2];
     s16 x;
@@ -15579,7 +15582,10 @@ typedef struct frmAddUnitWork_tag {
     s16 modelSlotByStateCalc;  /* 2 */
     s16 value;  /* 4 */
     u8 valueUnused[0x6];
-} frmAddUnitWork_t;  /* 0xc */
+    s16 x;
+    s16 dir;
+    s16 z;
+} frmAddUnitWork_t;  /* 0x12 */
 
 typedef struct evtTkEffectNode_tag {  /* evtTkEffectPool_t node, evtPoolInit size 0x18 */
     u8 flags;  /* 0x0 bit 1 = done */

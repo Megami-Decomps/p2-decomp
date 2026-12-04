@@ -25,7 +25,9 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcFadeEntry.h"
-#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcSummonGuards.h"
 #include "encount/encRoll.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -82,6 +84,22 @@ enum {
     BTL_ARENA_PRIMITIVES = 0x168000,
     BTL_ARENA_PRIM_SIZE = 0x7800,
 };
+static inline void btlPlaceFormationStatus(s32 unit, frmCmdArgs_t *status)
+{
+    if (btlGetUnitRec(frmUnitWork->unit[(u8)unit].index)->gameRec.cmdMaskTableIndex != 0) {
+        status->unit = unit;
+        status->cmdMaskTableIndex = btlGetUnitRec(frmUnitWork->unit[(u8)unit].index)->gameRec.cmdMaskTableIndex;
+        status->mode = 0;
+        frmRollUnitSpeedNopProcC(status);
+    }
+}
+static inline void btlUnpackFormationPos(u32 packed, s16 *x, s16 *z, s16 *dir)
+{
+    *z = packed & 0x3F;
+    *x = (packed >> 6) & 0x3F;
+    *dir = (packed >> 12) & 3;
+}
+
 static inline btlBattleArena_t *btlBattleArenaAt(s32 offset)
 {
     return (void *)((u8 *)btlGetWorkMem() + offset);
@@ -623,7 +641,68 @@ void btlClearMesNamesLoadedNop(void)
 
 INCLUDE_ASM(btlRotateFormationPos);
 INCLUDE_ASM(btlCompareId);
+
+#ifdef NON_MATCHING
+/* Branch layout, packed coordinate extensions, and regalloc (113 words differ; 143 vs 145) */
+void btlPlaceFormationUnits(void *pos, s32 first, s32 count, s32 flip, s32 turn, s32 wide, s32 move)
+{
+    union {
+        frmAddUnitWork_t add;
+        frmCmdArgs_t cmd;
+    } args;
+    frmCmdArgs_t status;
+    btlPartyRec_t *party = &btlPartyRec[first];
+    s32 end = first + count;
+
+    if (first < end) {
+        const u32 *widePos = pos;
+        s32 limit = end - first;
+        s32 i = 0;
+        const u16 *shortPos = pos;
+        do {
+            s32 chr = i + first;
+            if (party->gameRec.flags & 1) {
+                s16 z, x, dir;
+                if (wide) {
+                    btlUnpackFormationPos(*widePos, &x, &z, &dir);
+                } else {
+                    btlUnpackFormationPos(*shortPos, &x, &z, &dir);
+                }
+                args.add.x = (x & 0x20 ? -0x40 : 0) | x;
+                args.add.index = chr;
+                args.add.dir = dir;
+                if (flip != 0) {
+                    args.add.dir = (dir + 2) & 3;
+                }
+                args.add.z = (z & 0x20 ? -0x40 : 0) | z;
+                btlRotateFormationPos((fldLocation.field_1120 + (turn != 0 ? 4 : 0)) & 7,
+                                      &args.add.x, &args.add.z, &args.add.dir);
+                if (!move) {
+                    s32 unit;
+                    args.add.modelSlotByStateCalc = frmFindModelSlotByStateCalc(party->gameRec.personaChangeOldId);
+                    unit = frmAddUnitArg0Arg0(&args.add);
+                    if (!mmpCondInitFlagB[0]) {
+                        btlPlaceFormationStatus(unit, &status);
+                    }
+                } else {
+                    s32 unit = frmFindUnitByChar(chr);
+                    if (unit != -1) {
+                        args.cmd.unit = unit;
+                        frmSetUnitPos(&args.cmd);
+                    }
+                }
+                shortPos++;
+                widePos++;
+            }
+            i++;
+            party++;
+        } while (limit != i);
+    }
+}
+#else
 INCLUDE_ASM(btlPlaceFormationUnits);
+#endif
+
 INCLUDE_ASM(btlSaveMemberFlags);
 INCLUDE_ASM(btlInitScreen);
 INCLUDE_ASM(btlSetQuoteUnitFirst);
