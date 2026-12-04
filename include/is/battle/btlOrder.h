@@ -283,7 +283,7 @@ s32 stsCheckUnitValid(u8 a1);
 s16 *btlFusionCondCreate(void);
 s32 btlFusionCondInitWinProc(void);
 s16 *btlFusionCondInitWin(void);
-s16 *btlFusionCondReset(void);
+void btlFusionCondReset(void);
 void btlFusionCondWorkFree(void);
 btlFusionCondWork_t *btlFusionCondDraw(menuWin_t *a1);
 u32 btlFusionCondResetLayoutProc(char flags);

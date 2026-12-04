@@ -765,13 +765,10 @@ s32 btlCmdMenuFusionInitProc(btlCmdMenuFusionInitWork_t *a1)
 
 INCLUDE_ASM(btlCmdMenuFusionInitProcB);
 
-s16 *btlCmdMenuFusionDrawProc(btlCmdMenuFusionDrawWork_t *a1)
+void btlCmdMenuFusionDrawProc(menuWin_t *win)
 {
-    s16 *result;
-
-    result = btlFusionCondReset();
-    a1->value = 0;
-    return result;
+    btlFusionCondReset();
+    win->list.pressAnim = 0;
 }
 
 void btlCmdMenuFusionDraw(menuWin_t *menuWin)
@@ -1550,7 +1547,101 @@ INCLUDE_ASM(btlCmdMenuNextMember);
 INCLUDE_ASM(btlCmdMenuOrderUpdate);
 INCLUDE_ASM(btlFusionMenuUpdate);
 INCLUDE_ASM(btlContactEndProc);
+
+#ifdef NON_MATCHING
+/* Fusion loop induction/address hoisting, register saves and repeat-arm scheduling (132 positional words differ) */
+void btlContactEndLoad(menuWin_t *win)
+{
+    btlWork_t *work;
+    u32 flags;
+    s32 mode;
+    s32 i;
+    u8 groupIndex;
+    s32 menuIndex;
+    btlCmdMenuPersonaWork_t *personaWork;
+    u8 *member;
+    btlFusionGroup_t *group;
+    u8 memberIndex;
+    btlWork_t *memberWork;
+
+    if (menuWinCheckDecide(win, 0, 1)) {
+        menuGetBlinkColorWait(win);
+        work = btlWork;
+        flags = work->pos | 0x80;
+        work->pos = flags;
+        mode = flags & 0xF;
+        if (mode == 0)
+            goto openFusion;
+        if (mode == 1)
+            goto nextMember;
+clearHighlight:
+        personaWork = btlCmdMenuPersonaWork;
+        i = 0;
+        do {
+            personaWork->recs[i].bufC = 0;
+        } while (++i != 11);
+        return;
+    }
+    if (!sysPadGetRepeatBits(0x10))
+        goto moveDown;
+    sndPlaySe(0, 2);
+    btlWork->pos = (btlWork->pos + 1) & 1;
+    return;
+
+moveDown:
+    if (!sysPadGetRepeatBits(0x40))
+        return;
+    sndPlaySe(0, 2);
+    btlWork->pos = (btlWork->pos + 1) & 1;
+    return;
+
+openFusion:
+    win->active = 0;
+    menuWinOpen(win->index - 1, btlCmdMenuFusionDrawProc, btlCmdMenuFusionWaitOpen, btlCmdMenuFusionDraw);
+    goto clearHighlight;
+
+nextMember:
+    btlCmdMenuNextMember(win, 0, 1);
+    groupIndex = 0;
+testGroup:
+    if (__builtin_expect(btlGetFusionWorkGet(groupIndex) != 0, 0))
+        goto useGroup;
+nextGroup:
+    if (++groupIndex != 2)
+        goto testGroup;
+    btlFusionCondWorkFree();
+    goto clearHighlight;
+
+useGroup:
+    menuIndex = btlGetFusionWorkGetB(groupIndex);
+    if (((sysGameWork.fusionMenuBuf[menuIndex] >> 1) & 3) != 2)
+        goto nextGroup;
+    group = &sysGameWork.fusion.group[groupIndex];
+    member = group->member;
+    i = 0;
+    if (group->count > 0)
+        goto checkMember;
+    goto resetGroup;
+
+nextMemberInGroup:
+    if (i >= group->count)
+        goto resetGroup;
+checkMember:
+    memberIndex = *member++;
+    memberWork = btlWork;
+    i++;
+    if (memberWork->memberState[memberIndex] == 5)
+        memberWork->memberState[memberIndex] = 1;
+    goto nextMemberInGroup;
+
+resetGroup:
+    btlGetFusionWork(groupIndex);
+    goto nextGroup;
+}
+#else
 INCLUDE_ASM(btlContactEndLoad);
+#endif
+
 INCLUDE_ASM(btlContactEnd);
 INCLUDE_ASM(btlFusionListUpdate);
 INCLUDE_ASM(btlCmdMenuMemberUpdate);

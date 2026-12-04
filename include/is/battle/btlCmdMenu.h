@@ -70,7 +70,7 @@ void btlResultDrawNumber(char *a1, u32 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a
 s16 *btlCmdMenuFusionInit(btlCmdMenuFusionInitWorkB_t *a1);
 s32 btlCmdMenuFusionInitProc(btlCmdMenuFusionInitWork_t *a1);
 s32 btlCmdMenuFusionInitProcB(menuWin_t *menuWin);
-s16 *btlCmdMenuFusionDrawProc(btlCmdMenuFusionDrawWork_t *a1);
+void btlCmdMenuFusionDrawProc(menuWin_t *win);
 void btlCmdMenuFusionDraw(menuWin_t *menuWin);
 u8 *j_btlFusionCondResetLayout(void);
 void btlCmdMenuFusionDrawHelp(menuWin_t *menuWin);
@@ -191,7 +191,7 @@ s32 btlCmdMenuSkillInit(menuWin_t *menuWin);
 s32 *btlItemMenuUpdate(u32 *a1);
 s32 btlCmdMenuInitUnitList(void);
 s32 btlCmdMenuAnalyzeInit(void);
-s32 btlCmdMenuNextMember(u32 *a1, s32 a2, s32 a3);
+s32 btlCmdMenuNextMember(menuWin_t *win, s32 a2, s32 a3);
 void btlCmdMenuOrderUpdate(menuWin_t *menuWin);
 void btlFusionMenuUpdate(menuWin_t *menuWin);
 void btlContactEndProc(menuWin_t *);
