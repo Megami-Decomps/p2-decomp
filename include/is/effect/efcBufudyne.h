@@ -19,8 +19,21 @@ s32 efcZiodyneInitHit(efcZiodyneHit_t *);
 s32 efcSkillZiodyne(efcSys_t *);
 s32 efcZiodyneUpdateHit(efcObj_t *);
 extern u16 efcBufudyneHitScales[6];
-extern s32 efcBufudynePool;
-extern s32 efcBufudyneElem;
+typedef struct efcBufudynePoolRefs_tag {
+    utlPool_t *hit;
+    utlPool_t *shards;
+} efcBufudynePoolRefs_t;
+extern efcBufudynePoolRefs_t efcBufudynePool;
+extern utlPool_t *efcBufudyneElem; /* Alias of efcBufudynePool.shards. */
+
+typedef union efcBufudyneFrames_tag {
+    struct {
+        s32 hitFrame;
+        s32 otherFrames[4];
+    };
+    s32 words[5];
+} efcBufudyneFrames_t;
+extern const efcBufudyneFrames_t lit_InitSkillBufudyne_08c0e77c;
 extern efcSlot_t *efcBufudyneSlotCur;
 extern efcSys_t *efcBufudyneHitSys;
 extern efcSlot_t *efcBufudyneShardSlotCur;
