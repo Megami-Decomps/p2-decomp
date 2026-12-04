@@ -1961,34 +1961,23 @@ void sysMemFree_1(void *ptr)
     }
 }
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: bne operand order only; tried while/for/goto, *p++ != a1, cur==a1 */
-void sysMemFree_2(void *a1)
+void sysMemFree_2(void *ptr)
 {
-    void **p;
-    void *cur;
-    s32 i;
+    void **entry;
+    s32 i = 0;
 
-    if (a1) {
-        p = sysMemAllocPtrs;
-        i = 0;
-        for (;;) {
-            cur = *p++;
-            if (cur == a1) {
+    if (ptr != NULL) {
+        entry = sysMemAllocPtrs;
+        do {
+            void *candidate = *entry++;
+            if (((u32)candidate ^ (u32)ptr) == 0) {
+                memset(ptr, 221, sysMemAllocSizes[i]);
                 break;
             }
-            if (++i == 2048) {
-                goto done;
-            }
-        }
-        memset(a1, 221, sysMemAllocSizes[i]);
-done:
-        free(a1);
+        } while (++i != 2048);
+        free(ptr);
     }
 }
-#else
-INCLUDE_ASM(sysMemFree_2);
-#endif
 
 s32 fileGetBnpBusy()
 {
