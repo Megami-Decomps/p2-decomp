@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Alternate range guard around a jump-table dispatch | Outline the alternate range test behind the default release, and hint the early skip and the alternate jump back to dispatch as unlikely. This retained the default release before the skip release, while the label table kept the five handler blocks in retail order. | cmbLoadMapTexCb |
 | `and` operand order in paired mask tests | Convert the mask to the signed word type of the first held-state read, but keep the second mask test unsigned. This swapped the inputs of only the first `and`; reversing its operands in C left the instruction unchanged. | sysPadCheckTrigger |
 | Base-pointer copy in an alignment branch delay slot | Compute the aligned header size separately, then assign the entry offset after publishing the requested entry size. Reusing one offset from the start placed it in the incoming pointer register, forcing an early base copy and putting the index shift in the branch delay slot. | packGetEntry |
 | `bnel` with next-record load and two exit epilogues | Read the flags at the top of a post-tested countdown loop, and keep the following call loop as a signed `i < count` test without a separate guard. This put the peeled next load in the branch-likely delay slot and let GCC duplicate the empty and nonempty exit epilogues. A local base snapshot also recovered base-first address addition in the call delay slot. | btlLinkMemberTextWorks |

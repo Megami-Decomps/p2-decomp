@@ -2978,72 +2978,71 @@ void cmbFreeEffectTex(void)
     }
 }
 
-INCLUDE_DATA(lit_JtblLoadMapTexCb_08c00ba0);
-
-#ifdef NON_MATCHING
-/* 86 of 117 words differ: nonmatch (see result): retail checks cmbMapAltFiles with bnez to an out of line v2<6 test and the raw index (addiu -7) for the non-alt test; retail lays out the free+return 0 block before the free+return 1 block and the case blocks in order 5/8, 6/9, 10, 1-4, 7 (gcc sorts them); ?: and goto forms for the head were worse (107, 109 words). No header gap: fldMapHdr_t data107A78/data108A78 exist now */
 s32 cmbLoadMapTexCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
+    static void *const sectionTable[10] = {
+        &&texture, &&texture, &&texture, &&texture, &&section4,
+        &&section5, &&extraTexture, &&section4, &&section5, &&effectTexture,
+    };
     s32 raw = req->index;
     s32 index = raw - 1;
     s32 slot;
     void *dst;
     void *entry;
 
-    if (cmbMapAltFiles != 0) {
-        if ((u32)index < 6) {
-            fileBnpFreeEntry(index);
-            return 1;
-        }
-    } else if ((u32)(raw - 7) < 3) {
-        fileBnpFreeEntry(index);
-        return 1;
-    }
-    switch (index) {
-    case 4:
-    case 7:
-        dst = fldGetMapHdr()->data107A78;
-        if (dst != NULL) {
-            entry = fileBnpGetEntry(index);
-            memcpy(dst, entry, fileBnpGetEntrySize(index));
-        }
-        break;
-    case 5:
-    case 8:
-        dst = fldGetMapHdr()->data108A78;
-        if (dst != NULL) {
-            entry = fileBnpGetEntry(index);
-            memcpy(dst, entry, fileBnpGetEntrySize(index));
-        }
-        break;
-    case 9:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(9);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(9));
-        cmbEffectTex = slot;
-        break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(index);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(index));
-        fldSetTexture(index + 5, slot);
-        break;
-    case 6:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(6);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(6));
-        fldSetTexture(5, slot);
-        break;
-    }
+    if (cmbMapAltFiles != 0)
+        goto alternate;
+    if (__builtin_expect((u32)(raw - 7) < 3, 0))
+        goto skip;
+
+dispatch:
+    if ((u32)index < 10)
+        goto *sectionTable[index];
+release:
     fileBnpFreeEntry(index);
     return 0;
+
+alternate:
+    if (__builtin_expect((u32)index >= 6, 0))
+        goto dispatch;
+skip:
+    fileBnpFreeEntry(index);
+    return 1;
+
+section4:
+    dst = fldGetMapHdr()->data107A78;
+copy:
+    if (dst != NULL) {
+        entry = fileBnpGetEntry(index);
+        memcpy(dst, entry, fileBnpGetEntrySize(index));
+    }
+    goto release;
+
+section5:
+    dst = fldGetMapHdr()->data108A78;
+    goto copy;
+
+effectTexture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(9);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(9));
+    cmbEffectTex = slot;
+    goto release;
+
+texture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(index);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(index));
+    fldSetTexture(index + 5, slot);
+    goto release;
+
+extraTexture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(6);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(6));
+    fldSetTexture(5, slot);
+    goto release;
 }
-#else
-INCLUDE_ASM(cmbLoadMapTexCb);
-#endif
 
 s32 cmbLoadMapTexCbRet0(void)
 {
