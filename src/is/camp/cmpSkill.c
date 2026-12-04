@@ -4849,16 +4849,7 @@ INCLUDE_ASM(cmpSkillInitCursor);
 INCLUDE_DATA(lit_F11_08c11b8c);
 
 INCLUDE_ASM(cmpSkillDrawList);
-INCLUDE_DATA(lit_F480_08c11b90);
-INCLUDE_DATA(lit_F136_08c11b94);
-INCLUDE_DATA(lit_F38p75_08c11b98);
-INCLUDE_DATA(lit_F25p5_08c11b9c);
-INCLUDE_DATA(lit_F155_08c11ba0);
-INCLUDE_DATA(lit_F8p5_08c11ba4);
-INCLUDE_DATA(lit_F255_08c11ba8);
 
-#ifdef NON_MATCHING
-/* Two sub.s instructions are swapped; literal pool relocation/order not verified (9 words differ, 2 real) */
 void cmpPlayFlashWipe(s32 adjustMoney)
 {
     s32 frame = 0;
@@ -4879,21 +4870,18 @@ void cmpPlayFlashWipe(s32 adjustMoney)
     sndPlaySe(0, 0x102);
     do {
         f32 step = 38.75f;
-        f32 topLeft = cmpSkillWipeWork[1] - step;
-        f32 topRight = cmpSkillWipeWork[4];
-        f32 alpha = (f32)frame * 25.5f;
-        f32 bottomLeft = cmpSkillWipeWork[7];
-        f32 bottomRight = cmpSkillWipeWork[10];
+        f32 alpha;
         u32 color;
-        cmpSkillWipeWork[1] = topLeft;
-        cmpSkillWipeWork[4] = topRight - step;
-        cmpSkillWipeWork[7] = bottomLeft + step;
-        cmpSkillWipeWork[10] = bottomRight + step;
+        cmpSkillWipeWork[1] -= step;
+        alpha = (f32)frame++ * 25.5f;
+        cmpSkillWipeWork[4] -= step;
+        cmpSkillWipeWork[7] += step;
+        cmpSkillWipeWork[10] += step;
         color = ((u32)(s32)alpha << 24) | 0xffffff;
         drawGetCmdDummySetB(drawCmdCreateSpriteScaled(106, 2, color, cmpSkillWipeWork,
                                                      480.0f, 155.0f, 0.0f, 0.0f));
         sysWaitFrame(0);
-    } while (++frame != 10);
+    } while (frame != 10);
     if (adjustMoney != 0) {
         menuApplyMoneyDelta(1);
     }
@@ -4907,9 +4895,6 @@ void cmpPlayFlashWipe(s32 adjustMoney)
         sysWaitFrame(0);
     } while (++fadeFrame != 30);
 }
-#else
-INCLUDE_ASM(cmpPlayFlashWipe);
-#endif
 
 INCLUDE_DATA(cmpSkillSetupPartyFlagC);
 INCLUDE_DATA(cmpSkillDrawListValueB);
