@@ -982,32 +982,10 @@ void gte_SetTransMatrix(MATRIX *m)
     gteTrans.vz = m->t[2];
 }
 
-#ifdef NON_MATCHING
-/* 10 of 19 words differ: loads a[7] first then a[0..6]; ordered locals fix the order but the 7th and 8th locals take t4/a1 swapped; declaration order did not change it */
-void gte_SetRotMatrix(s32 *a1)
+void gte_SetRotMatrix(MATRIX *m)
 {
-    s32 v0, v1, v2, v3, v4, v5, v7, v6;
-
-    v7 = a1[7];
-    v0 = a1[0];
-    v1 = a1[1];
-    v2 = a1[2];
-    v3 = a1[3];
-    v4 = a1[4];
-    v5 = a1[5];
-    v6 = a1[6];
-    gteRotMatrix[7] = v7;
-    gteRotMatrix[0] = v0;
-    gteRotMatrix[1] = v1;
-    gteRotMatrix[2] = v2;
-    gteRotMatrix[3] = v3;
-    gteRotMatrix[4] = v4;
-    gteRotMatrix[5] = v5;
-    gteRotMatrix[6] = v6;
+    gteRotMatrix = *m;
 }
-#else
-INCLUDE_ASM(gte_SetRotMatrix);
-#endif
 
 INCLUDE_ASM(drawCmdSetSemiTransProc);
 
