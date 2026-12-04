@@ -251,9 +251,34 @@ wait:
 
 INCLUDE_ASM(fldDrawEncounterBars);
 INCLUDE_ASM(fldInitEncounterShards);
+INCLUDE_DATA(fldPlayEncounterTransitionUnread);
+INCLUDE_DATA(D_08D00D49);
+INCLUDE_DATA(fldPlayEncounterTransitionCountC);
+INCLUDE_DATA(D_08D00D50);
+INCLUDE_DATA(fldPlayEncounterTransitionUnreadB);
+INCLUDE_DATA(fldPlayEncounterTransitionUnreadC);
+INCLUDE_DATA(fldEncounterBarsOn);
+INCLUDE_DATA(fldPlayEncounterTransitionFlagF);
+INCLUDE_DATA(fldPlayEncounterTransitionValueG);
+INCLUDE_DATA(fldPlayEncounterTransitionValueH);
+INCLUDE_DATA(fldPlayEncounterTransitionValueI);
+INCLUDE_DATA(fldEncounterTransitionTime);
+INCLUDE_DATA(fldInitEncounterShardsValueB);
+INCLUDE_DATA(fldEncounterShards);
+INCLUDE_DATA(fldEncounterBars);
+INCLUDE_DATA(fldInitEncounterShardsEndB);
+INCLUDE_DATA(D_08D01B94);
+INCLUDE_DATA(fldDrawEncounterBarsEndB);
+INCLUDE_DATA(D_08D01ECC);
+INCLUDE_DATA(fldPlayEncounterTransitionValueJ);
+INCLUDE_DATA(fldInitEncounterShardsBuf);
+INCLUDE_DATA(fldPlayEncounterTransitionCountD);
+
 INCLUDE_ASM(fldPlayEncounterTransition);
 INCLUDE_ASM(fldPlayEncounterTransitionArg0Arg0);
 INCLUDE_ASM(fldPlayEncounterTransitionArg1Arg0);
+INCLUDE_DATA(fldEncounterTransitionSteps);
+
 INCLUDE_ASM(fldDrawEncounterTransition);
 INCLUDE_ASM(evtAtexUpdateGet);
 
@@ -322,6 +347,8 @@ void fldDngEfctDraw(fldPrimList_t *params)
         }
     }
 }
+
+INCLUDE_DATA(fldTexAnimLists);
 
 #ifdef NON_MATCHING
 /* 130 of 135 words differ: retest */
@@ -408,6 +435,10 @@ void fldInitProjectionSteps(void)
     fldInitProjectionStepsValueB = -(rand() % 8) - 8;
 }
 
+INCLUDE_DATA(cmbProjectionPos);
+INCLUDE_DATA(fldTexAnimTable);
+INCLUDE_DATA(fldTexAnimStepBuf);
+
 #ifdef NON_MATCHING
 /* 156 of 207 words differ: compiles against current headers; 156 words differ, not tuned */
 s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
@@ -463,6 +494,13 @@ s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
 INCLUDE_ASM(cmbDrawMapUpdate);
 #endif
 
+INCLUDE_DATA(lit_F0p00024414062_08c12b94);
+INCLUDE_DATA(lit_F3p1415927_08c12b98);
+INCLUDE_DATA(lit_F180_08c12b9c);
+INCLUDE_DATA(lit_F1p7647059_08c12ba0);
+INCLUDE_DATA(lit_F1_08c12ba4);
+INCLUDE_DATA(lit_F1000000_08c12ba8);
+
 #ifdef NON_MATCHING
 /* 6 of 52 words differ: nonmatch 6: only float literal reloc symbol names differ (lit_F* vs .rodata.cst4); code identical */
 void cmbSetProjection(void)
@@ -488,6 +526,13 @@ INCLUDE_ASM(cmbSetProjection);
 
 INCLUDE_ASM(func_0898DED8);
 INCLUDE_ASM(fldFadeInsideSet);
+INCLUDE_DATA(fldFadeFrames);
+INCLUDE_DATA(fldFadeMode);
+INCLUDE_DATA(D_08D01FF8);
+INCLUDE_DATA(fldLastMapId);
+INCLUDE_DATA(fldInitProjectionStepsValueB);
+INCLUDE_DATA(cmbProjectionStep);
+
 INCLUDE_ASM(fldFadeOutsideSet);
 INCLUDE_ASM(fldFadeInsideWait);
 
@@ -500,6 +545,16 @@ void fldDngEfctStartPreNop(void)
 }
 
 INCLUDE_ASM(fldDngEfctStart);
+
+INCLUDE_DATA(fldTexAnimInitBuf);
+INCLUDE_DATA(fldTexAnimInitBufB);
+INCLUDE_DATA(fldTexAnimStepBufB);
+INCLUDE_DATA(fldTexAnimStepBufC);
+INCLUDE_DATA(fldTexAnimStepBufD);
+INCLUDE_DATA(fldTexAnimStepEndB);
+INCLUDE_DATA(fldTexAnimStepBufE);
+INCLUDE_DATA(fldDngEfctDrawBuf);
+INCLUDE_DATA(fldDngEfctPolys);
 
 #ifdef NON_MATCHING
 /* 341 of 348 words differ: nonmatch 341 (shifted layout, 16 reg-only): compiles on current headers, no new header gap beyond fldTexAnim_t.mode u8 (lbu, andi 0x40, seb; header_gaps.tsv). Retail walks 6 parallel pointers (InitBufB, InitBuf, StepBufB..E) and does not peel the first slot; the indexed for(;;i++) form peels it (first id check reused) and uses sll/addu. Next: pointer walk form or while(1) with the counter in a local stored after the body */
@@ -736,6 +791,8 @@ void fldUpdateWarpFade(fldPrimList_t *a1)
 INCLUDE_ASM(fldUpdateWarpFade);
 #endif
 
+INCLUDE_DATA(fldDngEfctTable);
+
 INCLUDE_ASM(fldDngEfctInit);
 
 #ifdef NON_MATCHING
@@ -834,6 +891,8 @@ void cmbUpdatePoison(void)
     }
 }
 
+INCLUDE_DATA(cmbRunMemberScriptBuf);
+
 INCLUDE_ASM(cmbRunMemberScript);
 
 #ifdef NON_MATCHING
@@ -897,9 +956,74 @@ void cmbRefreshAilmentSpr(void)
 INCLUDE_ASM(cmbRefreshAilmentSpr);
 #endif
 
+INCLUDE_DATA(fldEndEncTable);
+INCLUDE_DATA(fldEndEncAvoidTable);
+INCLUDE_DATA(cmbWarpDestTable);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB4FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB4F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId19);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId19);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently5FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo5F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId17);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId17);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently3FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo3F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently2FChooseFloorId15);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo2FId15);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently1FChooseFloorId14);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo1FId14);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB8FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB8F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB5FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB5F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId11);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId11);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId10);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId10);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId9);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId9);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently2FChooseFloorId8);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo2FId8);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently1FChooseFloorId7);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo1FId7);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId6);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId6);
+INCLUDE_DATA(cmbWarpDestLabel_3FId5);
+INCLUDE_DATA(cmbWarpDestLabel_3FId4);
+INCLUDE_DATA(cmbWarpDestLabel_3FId3);
+INCLUDE_DATA(cmbWarpDestLabel_3FId2);
+INCLUDE_DATA(cmbWarpDestLabel_2F);
+INCLUDE_DATA(cmbWarpDestLabel_1F);
+INCLUDE_DATA(cmbWarpSelectTable);
+INCLUDE_DATA(cmbWarpSelectRecs);
+INCLUDE_DATA(cmbWarpText_StopRiding);
+INCLUDE_DATA(cmbDamagePartyTable);
+INCLUDE_DATA(cmbDrainPartySpTable);
+INCLUDE_DATA(cmbScriptTable);
+INCLUDE_DATA(cmbUpdateMemberTimersBuf);
+INCLUDE_DATA(cmbUpdateMemberTimersBufB);
+
 INCLUDE_ASM(fldEndEncAvoid);
 INCLUDE_ASM(fldEndEncRate);
+INCLUDE_DATA(cmbGetMemberTimerLeftBufC);
+INCLUDE_DATA(cmbGetMemberTimerLeftBufD);
+
 INCLUDE_ASM(cmbGetMemberTimerLeft);
+INCLUDE_DATA(cmbRunWarpSelectUnread);
+INCLUDE_DATA(fldEndEncCurTable);
+INCLUDE_DATA(cmbWarpEntry);
+INCLUDE_DATA(cmbWarpWork);
+INCLUDE_DATA(cmbRunWarpSelectUnreadB);
+INCLUDE_DATA(cmbRunWarpSelectUnreadC);
+INCLUDE_DATA(cmbWarpRow);
+INCLUDE_DATA(cmbWarpCol);
+INCLUDE_DATA(cmbWarpSelectCursor);
+INCLUDE_DATA(cmbWarpCursor);
+INCLUDE_DATA(cmbRunWarpSelectValueF);
+INCLUDE_DATA(cmbWarpSelectId);
+INCLUDE_DATA(cmbRoomIndex);
+
 INCLUDE_ASM(cmbRunWarpSelect);
 
 #ifdef NON_MATCHING
@@ -941,6 +1065,11 @@ void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, GsCOORDINATE2 *a2, VECTOR *a3,
 INCLUDE_ASM(fldObjCalcMatrix);
 #endif
 
+INCLUDE_DATA(cmbRoomNameFlag);
+INCLUDE_DATA(cmbSetRoomNameValueC);
+INCLUDE_DATA(cmbSetRoomNameValueD);
+INCLUDE_DATA(cmbTextWork);
+
 INCLUDE_ASM(cmbSetRoomName);
 
 void fldInitMes(fldPrimList_t *a1)
@@ -948,6 +1077,8 @@ void fldInitMes(fldPrimList_t *a1)
     evtMesInit(fldGetMapWork()->mem, 0x15000, 0x130, 496);
     evtMesWinInit(a1[0].buf, a1[1].buf, 2);
 }
+
+INCLUDE_DATA(cmbScriptSpecial);
 
 void cmbInitScript(void *ctx, u8 *script)
 {
@@ -963,6 +1094,8 @@ void cmbInitScript(void *ctx, u8 *script)
 }
 
 INCLUDE_ASM(cmbSaveMesArg);
+
+INCLUDE_DATA(cmbScriptFileTable);
 
 #ifdef NON_MATCHING
 /* 125 of 129 words differ: target tests mode==0 before id==cmbScriptId and keeps state stores in a different order; switch of mode/id branch shapes not matched (1 check) */
@@ -1131,6 +1264,11 @@ INCLUDE_ASM(cmbUpdateScript);
 
 INCLUDE_ASM(cmbStartScriptProc);
 
+INCLUDE_DATA(lit_SSTART_08c16abc);
+INCLUDE_DATA(lit_SNOMONEY_08c16ac4);
+INCLUDE_DATA(lit_SDECIDEROHA_08c16acc);
+INCLUDE_DATA(lit_SDECIDE_08c16ad8);
+
 #ifdef NON_MATCHING
 /* 45 of 106 words differ: retest */
 s32 cmbStartScript(btlEcmWorkScrBuf_t *a1, s32 a2)
@@ -1217,6 +1355,17 @@ void cmbRequestEvent(void)
     cmbEventReq = 1;
 }
 
+INCLUDE_DATA(cmbZoom);
+INCLUDE_DATA(cmbZoomStatus);
+INCLUDE_DATA(cmbZoomFrames);
+INCLUDE_DATA(cmbMesArgSave);
+INCLUDE_DATA(cmbMesArgSaved);
+INCLUDE_DATA(D_08D0247C);
+INCLUDE_DATA(cmbScriptId);
+INCLUDE_DATA(cmbScriptFirstRun);
+INCLUDE_DATA(cmbScriptCtx);
+INCLUDE_DATA(cmbScriptProcStatus);
+
 INCLUDE_ASM(cmbStartZoom);
 
 void cmbClearZoom(void)
@@ -1225,6 +1374,13 @@ void cmbClearZoom(void)
     cmbZoomFrames = 0;
     cmbZoomStatus = 0;
 }
+
+INCLUDE_DATA(lit_F0p00024414062_08c12bac);
+INCLUDE_DATA(lit_F3p1415927_08c12bb0);
+INCLUDE_DATA(lit_F180_08c12bb4);
+INCLUDE_DATA(lit_F1p7647059_08c12bb8);
+INCLUDE_DATA(lit_F1_08c12bbc);
+INCLUDE_DATA(lit_F1000000_08c12bc0);
 
 #ifdef NON_MATCHING
 /* 20 of 67 words differ: 6 float literal relocs (lit_F* vs .rodata.cst4) and 4096 - cmbZoom gives li/subu, retail negu/addiu (tried -cmbZoom + 4096) */
@@ -1352,10 +1508,14 @@ void cmbSetExitReturn(s32 value)
     cmbExitReturn = value;
 }
 
+INCLUDE_DATA(cmbExitEvent);
+
 s32 cmbGetExitEvent(void)
 {
     return cmbExitEvent;
 }
+
+INCLUDE_DATA(cmbExitTarget);
 
 void cmbClearExitEvent(void)
 {
@@ -1759,6 +1919,9 @@ INCLUDE_ASM(cmbMovePlayerHit);
 INCLUDE_ASM(cmbRunExit);
 INCLUDE_ASM(cmbRunExitEntry);
 
+INCLUDE_DATA(lit_JtblCheckWallExit_08c00b18);
+INCLUDE_DATA(lit_JtblCheckWallExit_08c00b38);
+
 #ifdef NON_MATCHING
 /* 331 of 344 words differ: nonmatch 331 (15 reg-only): compiles on current headers but fldPlayerMove writes use a separate base: header gap proposal 31 (fldInitPlayerValueB members); cmbHitWork.w/h/areaA hold flags/area words (proposal 21 renames). Retail tests corner[3] with blez (<= 0), keeps dir as s8 plus an s32 index, and the kind 0x800 branch calls cmbGetMapWork twice; layout of the first dir decision differs (retail beqz vz with li s0,2 in the delay slot, ours bnez) */
 void cmbCheckWallExit(fldPlayerMove_t *a1)
@@ -1946,6 +2109,11 @@ void cmbCheckWallExit(fldPlayerMove_t *a1)
 #else
 INCLUDE_ASM(cmbCheckWallExit);
 #endif
+
+INCLUDE_DATA(lit_InitCheckFloorEvent_08c00b58);
+INCLUDE_DATA(cmbSlideSpeed);
+INCLUDE_DATA(cmbExitReturn);
+INCLUDE_DATA(cmbFrontTile);
 
 #ifdef NON_MATCHING
 /* slide tail merging, stack/register scheduling and local initializer relocation (1032 words differ; 1048/1103 words) */
@@ -2175,6 +2343,84 @@ void cmbCheckFloorEvent(void)
 #else
 INCLUDE_ASM(cmbCheckFloorEvent);
 #endif
+
+INCLUDE_DATA(cmbItemTakenScript);
+INCLUDE_DATA(cmbDirHitCorners);
+INCLUDE_DATA(cmbHitShapeTable);
+INCLUDE_DATA(cmbRandomItemTable);
+INCLUDE_DATA(D_08C9B04E);
+INCLUDE_DATA(cmbItemFullScripts_2);
+INCLUDE_DATA(cmbItemFullScripts_1);
+INCLUDE_DATA(cmbItemFullScripts_0);
+INCLUDE_DATA(cmbGetItemScripts_2);
+INCLUDE_DATA(cmbGetItemScripts_1);
+INCLUDE_DATA(cmbGetItemScripts_0);
+INCLUDE_DATA(cmbMoneyFullScript);
+INCLUDE_DATA(cmbGetMoneyScript);
+INCLUDE_DATA(cmbNothingScript);
+INCLUDE_DATA(cmbChestTable);
+INCLUDE_DATA(D_08C9C0BA);
+INCLUDE_DATA(cmbFloorEventTable);
+INCLUDE_DATA(cmbFallDestTable);
+INCLUDE_DATA(cmbPlayerHitTable);
+INCLUDE_DATA(cmbMapBitMask);
+INCLUDE_DATA(cmbMapBitMaskRect);
+INCLUDE_DATA(D_08C9D501);
+INCLUDE_DATA(cmbMapBitMaskCell);
+INCLUDE_DATA(cmbFloorTrapKinds);
+INCLUDE_DATA(cmbSlideDirTable);
+INCLUDE_DATA(cmbSlideStepTable);
+INCLUDE_DATA(cmbGetItemScripts);
+INCLUDE_DATA(cmbItemFullScripts);
+INCLUDE_DATA(cmbDirOffsets);
+INCLUDE_DATA(fldMapTextureBnpTable);
+INCLUDE_DATA(cmbMapFileTable_45);
+INCLUDE_DATA(cmbMapFileTable_44);
+INCLUDE_DATA(cmbMapFileTable_43);
+INCLUDE_DATA(cmbMapFileTable_42);
+INCLUDE_DATA(cmbMapFileTable_41);
+INCLUDE_DATA(cmbMapFileTable_40);
+INCLUDE_DATA(cmbMapFileTable_39);
+INCLUDE_DATA(cmbMapFileTable_38);
+INCLUDE_DATA(cmbMapFileTable_37);
+INCLUDE_DATA(cmbMapFileTable_36);
+INCLUDE_DATA(cmbMapFileTable_35);
+INCLUDE_DATA(cmbMapFileTable_34);
+INCLUDE_DATA(cmbMapFileTable_33);
+INCLUDE_DATA(cmbMapFileTable_32);
+INCLUDE_DATA(cmbMapFileTable_31);
+INCLUDE_DATA(cmbMapFileTable_30);
+INCLUDE_DATA(cmbMapFileTable_29);
+INCLUDE_DATA(cmbMapFileTable_28);
+INCLUDE_DATA(cmbMapFileTable_27);
+INCLUDE_DATA(cmbMapFileTable_26);
+INCLUDE_DATA(cmbMapFileTable_25);
+INCLUDE_DATA(cmbMapFileTable_24);
+INCLUDE_DATA(cmbMapFileTable_23);
+INCLUDE_DATA(cmbMapFileTable_22);
+INCLUDE_DATA(cmbMapFileTable_21);
+INCLUDE_DATA(cmbMapFileTable_20);
+INCLUDE_DATA(cmbMapFileTable_19);
+INCLUDE_DATA(cmbMapFileTable_18);
+INCLUDE_DATA(cmbMapFileTable_17);
+INCLUDE_DATA(cmbMapFileTable_16);
+INCLUDE_DATA(cmbMapFileTable_15);
+INCLUDE_DATA(cmbMapFileTable_14);
+INCLUDE_DATA(cmbMapFileTable_13);
+INCLUDE_DATA(cmbMapFileTable_12);
+INCLUDE_DATA(cmbMapFileTable_11);
+INCLUDE_DATA(cmbMapFileTable_10);
+INCLUDE_DATA(cmbMapFileTable_9);
+INCLUDE_DATA(cmbMapFileTable_8);
+INCLUDE_DATA(cmbMapFileTable_7);
+INCLUDE_DATA(cmbMapFileTable_6);
+INCLUDE_DATA(cmbMapFileTable_5);
+INCLUDE_DATA(cmbMapFileTable_4);
+INCLUDE_DATA(cmbMapFileTable_3);
+INCLUDE_DATA(cmbMapFileTable_2);
+INCLUDE_DATA(cmbMapFileTable_1);
+INCLUDE_DATA(cmbMapFileTable_0);
+INCLUDE_DATA(lit_JtblCheckFrontEvent_08c00b60);
 
 #ifdef NON_MATCHING
 /* branch layout, tail merging, register allocation and chest jump table in a non-data unit (1396 words differ; size 1449 vs 1501) */
@@ -2618,6 +2864,8 @@ s32 cmbGetMapFileFlag(void)
     return cmbMapFileFlag;
 }
 
+INCLUDE_DATA(cmbMapFileTable);
+
 void cmbLoadMapFiles(void)
 {
     cmbMapFile_t *file;
@@ -2648,6 +2896,8 @@ s32 cmbLoadMapFilesRet0(void)
 }
 
 INCLUDE_ASM(cmbLoadFloorFiles);
+
+INCLUDE_DATA(lit_JtblLoadMapDataCb_08c00b7c);
 
 #ifdef NON_MATCHING
 /* 41 of 100 words differ: nonmatch 41 words (4 reg-only, 2 jump table hi/lo): retail lays the case blocks out in the order 4/7, 5/8, 2, 1, 0, 6 with the null check and memcpy tail after the first block; gcc sorts them 0,1,2,4.. whatever the source order. kind switch with case 2 and 3 free+return, u8 slot local reproduce the head. No header gap */
@@ -2720,6 +2970,10 @@ s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 INCLUDE_ASM(cmbLoadMapDataCb);
 #endif
 
+INCLUDE_DATA(cmbEffectTex);
+INCLUDE_DATA(cmbMapFileFlag);
+INCLUDE_DATA(cmbMapAltFiles);
+
 s32 cmbGetEffectTex(void)
 {
     return cmbEffectTex;
@@ -2737,6 +2991,8 @@ void cmbFreeEffectTex(void)
         cmbEffectTex = 0;
     }
 }
+
+INCLUDE_DATA(lit_JtblLoadMapTexCb_08c00ba0);
 
 #ifdef NON_MATCHING
 /* 86 of 117 words differ: nonmatch (see result): retail checks cmbMapAltFiles with bnez to an out of line v2<6 test and the raw index (addiu -7) for the non-alt test; retail lays out the free+return 0 block before the free+return 1 block and the case blocks in order 5/8, 6/9, 10, 1-4, 7 (gcc sorts them); ?: and goto forms for the head were worse (107, 109 words). No header gap: fldMapHdr_t data107A78/data108A78 exist now */
@@ -2808,8 +3064,6 @@ s32 cmbLoadMapTexCbRet0(void)
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 79 words differ: retest */
 s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
@@ -2880,9 +3134,6 @@ s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadMapEntry);
-#endif
 
 INCLUDE_ASM(cmbLoadFloorDataCb);
 INCLUDE_ASM(func_08997054);
@@ -2952,6 +3203,9 @@ s32 cmbGetEventStatus(s32 index)
 
 INCLUDE_ASM(cmbSetCharaEventScript);
 
+INCLUDE_DATA(cmbBankTex);
+INCLUDE_DATA(cmbEventStatus);
+
 #ifdef NON_MATCHING
 /* 17 of 121 words differ: retest */
 s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
@@ -2995,6 +3249,8 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 INCLUDE_ASM(cmbLoadBankCb);
 #endif
 
+INCLUDE_DATA(lit_JtblLoadBankExCb_08c00c48);
+
 INCLUDE_ASM(cmbLoadBankExCb);
 INCLUDE_ASM(cmbStartSpinEffect);
 INCLUDE_ASM(cmbStartAilmentSpr);
@@ -3008,8 +3264,18 @@ void cmbFreeAilmentSpr(void)
 }
 
 INCLUDE_ASM(cmbCreateMapEffect);
+INCLUDE_DATA(lit_F64_08c12bc4);
+INCLUDE_DATA(lit_F128_08c12bc8);
+
 INCLUDE_ASM(cmbDrawCharas);
+INCLUDE_DATA(cmbEffectParts);
+INCLUDE_DATA(cmbEffectObj);
+INCLUDE_DATA(lit_InitStartFallEffect_08c12bcc);
+
 INCLUDE_ASM(cmbStartFallEffect);
+INCLUDE_DATA(lit_InitStartTrapEffect_08c12bd0);
+INCLUDE_DATA(lit_InitStartTrapEffect_08c12bd4);
+
 INCLUDE_ASM(cmbStartTrapEffect);
 
 void cmbCreatePoisonSpr(void)
@@ -3100,6 +3366,12 @@ void cmbSetPlayerAnim(s32 index)
 INCLUDE_ASM(cmbSetPlayerAnim);
 #endif
 
+INCLUDE_DATA(cmbViewDir);
+INCLUDE_DATA(cmbViewDirPrev);
+INCLUDE_DATA(cmbPlayerCharaIndex);
+INCLUDE_DATA(cmbMapCharaSlots);
+INCLUDE_DATA(cmbBanks);
+
 INCLUDE_ASM(cmbClearCharas);
 INCLUDE_ASM(cmbInitPlayerSpr);
 
@@ -3185,6 +3457,8 @@ void cmbResetPlayerSpr(void)
     }
 }
 
+INCLUDE_DATA(lit_F24_08c12bd8);
+
 #ifdef NON_MATCHING
 /* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */
 void cmbDrawPlayerMark(void)
@@ -3224,6 +3498,9 @@ INCLUDE_ASM(cmbDrawPlayerMark);
 #endif
 
 INCLUDE_ASM(cmbUpdatePlayerSpr);
+
+INCLUDE_DATA(lit_JtblUpdateSprites_08c00c5c);
+INCLUDE_DATA(lit_JtblUpdateSprites_08c00c84);
 
 #ifdef NON_MATCHING
 /* Jump-table data relocations, scheduling and register allocation (1280 words differ) */
@@ -3577,6 +3854,17 @@ void cmbUpdateSprites(s32 arg)
 INCLUDE_ASM(cmbUpdateSprites);
 #endif
 
+INCLUDE_DATA(cmbBankFiles);
+INCLUDE_DATA(cmbMapBanksBuf);
+INCLUDE_DATA(cmbCharas);
+INCLUDE_DATA(D_08D02E19);
+INCLUDE_DATA(D_08D02E64);
+INCLUDE_DATA(D_08D02E6A);
+INCLUDE_DATA(D_08D02E88);
+INCLUDE_DATA(D_08D02E8C);
+INCLUDE_DATA(D_08D038C7);
+INCLUDE_DATA(cmbPlayerSprArg);
+
 #ifdef NON_MATCHING
 /* 180 of 182 words differ: restructured loops; target clears cmbBanks by pointer up to &cmbCharas and walks cmbMapBanksBuf(u8[62]) as u16 = &cmbBanks[1]; goto-style control flow */
 void cmbLoadMapBanks(void)
@@ -3653,6 +3941,21 @@ INCLUDE_ASM(cmbLoadMapBanks);
 #endif
 
 INCLUDE_ASM(cmbLoadBank);
+INCLUDE_DATA(cmbCharaFuncTable);
+INCLUDE_DATA(cmbMapEffectTable);
+INCLUDE_DATA(cmbEffectSprAttr);
+INCLUDE_DATA(cmbEffectSprPos);
+INCLUDE_DATA(cmbEffectSprData);
+INCLUDE_DATA(cmbEffectSprAnim);
+INCLUDE_DATA(cmbCharaDirAnims);
+INCLUDE_DATA(cmbPlayerAnimTable);
+INCLUDE_DATA(cmbPlayerAnimDefs);
+INCLUDE_DATA(cmbTrapSeTable);
+INCLUDE_DATA(cmbTrapTimeTable);
+INCLUDE_DATA(cmbTrapParamTable);
+INCLUDE_DATA(cmbTrapOffsetYTable);
+INCLUDE_DATA(cmbTrapAnimTable);
+
 INCLUDE_ASM(cmbSetChara);
 INCLUDE_ASM(cmbGetChara);
 
@@ -3700,6 +4003,9 @@ INCLUDE_ASM(cmbWaitChara);
 INCLUDE_ASM(cmbStopCharaAnime);
 INCLUDE_ASM(cmbSetCharaPanime);
 INCLUDE_ASM(cmbTurnChara);
+INCLUDE_DATA(D_08C00CAC);
+INCLUDE_DATA(D_08C00CB4);
+
 INCLUDE_ASM(cmbSetCharaFace);
 INCLUDE_ASM(cmbSetCharaAnime);
 INCLUDE_ASM(cmbTurnCharaToChara);
@@ -4231,4 +4537,6 @@ INCLUDE_ASM(cmbCreateSprObj);
 INCLUDE_ASM(cmbDrawSprObj);
 INCLUDE_ASM(cmbDrawSprObjFrame);
 INCLUDE_ASM(cmbDrawSprObjFrameDraw);
+INCLUDE_DATA(cmbSprDrawMatrix);
+
 INCLUDE_ASM(cmbDrawSprObjs);
