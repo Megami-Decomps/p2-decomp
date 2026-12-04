@@ -38,7 +38,7 @@ void fclSummonExitUpdate(void);
 void fclSummonStateInitNopId9(void);
 void fclSummonItemStepUpdate(void);
 void fclSummonItemPickInit(void);
-u32 fclSummonStatusUpdate(void);
+void fclSummonStatusUpdate(void);
 s32 fclSummonDecideUpdate(void);
 void fclSummonPersonaListUpdate(void);
 void fclSummonSetPreview(s16 persona, void *src, s32 item, s32 statItem, s32 level);

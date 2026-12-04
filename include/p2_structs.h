@@ -22928,6 +22928,14 @@ typedef struct fclSummonPanelsWork_tag {
     s32 statItemCursor;
     menuRunFlashSyncWork_t itemBlink;
     menuMove_t titleMove;
+    u8 titleMoveGap[0x34]; /* Between the title and status animations. */
+    menuMove_t statusMove;
+    menuMove_t paramMove;
+    menuMove_t helpMove;
+    menuMove_t skillMove;
+    menuMove_t leftMove;
+    menuMove_t rightMove;
+    s32 skillHelpOpen;
 } fclSummonPanelsWork_t;
 
 /* Equipment menu work of the cmp menu (IS 8cebd10); the code reaches every member from one base. */

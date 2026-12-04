@@ -17,6 +17,7 @@
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcField01.h"
+#include "effect/efcKamikaze.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
@@ -44,6 +45,7 @@
 #include "status/stsStatus.h"
 #include "system/sysItemCount.h"
 #include "system/sysMain.h"
+#include "title/ttlScreen.h"
 
 typedef struct fclSummonIcon_tag {
     s32 slot;
@@ -1474,7 +1476,66 @@ void fclSummonItemPickInit(void)
 {
 }
 
-INCLUDE_ASM(fclSummonStatusUpdate);
+void fclSummonStatusUpdate(void)
+{
+    s32 statusMoving, paramMoving, helpMoving, skillMoving;
+    fclSummonPanelsWork_t *panels;
+
+    if (fclSummonModelWait == 8)
+        goto updatePicture;
+    if (fclSummonModelWait == 9)
+        goto updatePictureMove;
+updateMoves:
+    statusMoving = menuMoveUpdate(5, &fclSummonStatusMove);
+    paramMoving = menuMoveUpdate(5, &fclSummonParamMove);
+    helpMoving = menuMoveUpdate(5, &fclSummonHelpMove);
+    skillMoving = menuMoveUpdate(5, &fclSummonSkillMove);
+    if (skillMoving | (helpMoving | (statusMoving | paramMoving)))
+        return;
+
+    menuGaugeAnimStep();
+    if (++fclSummonModelWait >= 10)
+        fclSummonModelWait = 9;
+
+    panels = &fclSummonSetPanelsFlagB;
+    if (panels->skillHelpOpen == 0) {
+        if (sysPadCheckTrigger(0x4000)) {
+            sndPlaySe(0, 1);
+            fclSummonNextState = 2;
+            shopPictureMoveStart(0);
+        } else if (sysPadCheckTrigger(0x1000)) {
+            panels->skillHelpOpen = 1;
+            stsSetSkillHelpOpen(1);
+            sndPlaySe(0, 0);
+        } else {
+            stsUpdateSkillCursor(0);
+        }
+    } else {
+        if (sysPadCheckTrigger(0x4000) || sysPadCheckTrigger(0x1000)) {
+            sndPlaySe(0, 1);
+            stsSetSkillHelpOpen(0);
+            panels->skillHelpOpen = 0;
+        } else {
+            stsUpdateSkillCursor(0);
+        }
+    }
+
+    if (fclSummonNextState == 2) {
+        menuMoveStart(&fclSummonTitleMove, -391, 26, 4, 26, 1, 0, 4);
+        shopPictureMoveStart(0);
+        menuSetFacilityPartyStatusMode(1);
+    }
+    return;
+
+updatePicture:
+    shopUpdatePicture(fclSummonPersonaList[fclSummonSetPanelsFlagB.personaTop + fclSummonSetPanelsFlagB.personaCursor], 0, 1);
+    goto updateMoves;
+
+updatePictureMove:
+    shopUpdatePictureMove();
+    goto updateMoves;
+}
+
 INCLUDE_ASM(fclSummonDecideUpdate);
 
 #ifdef NON_MATCHING
