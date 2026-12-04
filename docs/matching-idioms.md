@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `or` followed by a shared busy branch | Give the one-panel and two-panel paths the same positive return label and let the idle result fall through. Returning `(primary \| secondary) != 0` directly let GCC fold the test into the OR and omit the branch; sharing the return retained the OR and the conditional result setup. | menuUpdateSidePanels |
 | Scheduled `lhu`/`addu` chains in a vector sum | Update the signed `SVECTOR` members in place. The unsigned halfword overlay emitted the same loads and adds but moved the second stack load ahead of both destination loads and the first add. | efcBreikonzertInitShot |
 | Ordered cold blocks in a menu input dispatch | Give preview dismissal its own label after the early return. For the first repeat direction, keep the repeat arm likely but its movement handler unlikely; this places the cancel handler and the first movement handler together before the second repeat test. | cmpValuableUpdate |
 | Separate counter and amount in the second of two ramps | Carry the amount through the first loop's less-than bound into the second loop. GCC still emits an equality back edge and reloads the known terminal amount, but retains a separate increasing counter in the second ramp. Explicitly setting the amount to the terminal constant instead made GCC use it as the second loop counter. | menuWinCheckDecideFlash |

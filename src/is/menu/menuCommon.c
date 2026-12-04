@@ -39,6 +39,52 @@
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
 
+static inline s32 menuUpdateSidePanelMove(menuMove_t *move, s32 standalone)
+{
+    s32 state = move->state;
+
+    if ((u32)state != 1)
+        return 0;
+    if (__builtin_expect(move->wait != 0, 0))
+        goto waiting;
+    if (__builtin_expect(move->frames != 0, 1)) {
+        if (standalone) {
+            s32 y = move->y + move->stepY;
+            s32 alpha = move->alpha - move->alphaStep;
+
+            move->x += move->stepX;
+            move->frames--;
+            move->y = y;
+            move->alpha = alpha;
+        } else {
+            s32 x = move->x;
+            s32 y = move->y;
+            s32 alpha = move->alpha;
+
+            x += move->stepX;
+            y += move->stepY;
+            alpha -= move->alphaStep;
+            move->frames--;
+            move->x = x;
+            move->y = y;
+            move->alpha = alpha;
+        }
+        return 1;
+    }
+    s32 x = move->toX;
+    s32 y = move->toY;
+
+    move->alpha = 0;
+    move->x = x;
+    move->y = y;
+    move->state = 0;
+    return 1;
+
+waiting:
+    move->wait--;
+    return 1;
+}
+
 static inline drawCmd_t *menuDrawFrameEdge(u32 layer, s16 x0, s16 y0, s16 x1, s16 y1, u32 color, s32 dstAlpha)
 {
     menuLineRec[0].color = color;
@@ -1288,7 +1334,27 @@ void menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8
     drawCmdCreatePolyG4(a1, v);
 }
 
+#ifdef NON_MATCHING
+/* 26 aligned differences: motion scheduling and outlined wait blocks */
+s32 menuUpdateSidePanels(void)
+{
+    if (menuBgWork.menuSubPanelOn) {
+        s32 primary = menuUpdateSidePanelMove(&menuSidePanelMoves[0], 0);
+        s32 secondary = menuUpdateSidePanelMove(&menuSidePanelMoves[1], 0);
+
+        if (__builtin_expect((primary | secondary) != 0, 0))
+            goto moving;
+    } else if (menuUpdateSidePanelMove(&menuSidePanelMoves[0], 1)) {
+        goto moving;
+    }
+    return 0;
+moving:
+    return 1;
+}
+#else
 INCLUDE_ASM(menuUpdateSidePanels);
+#endif
+
 INCLUDE_DATA(lit_F8_08c11d0c);
 INCLUDE_DATA(lit_F16_08c11d10);
 
