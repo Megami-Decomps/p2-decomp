@@ -158,7 +158,7 @@ void fldCmd_TkEffectLoadId220Set0(s32 *a1, u8 *a2)
     evtTkEffectLoad(*a1, a2);
 }
 
-s32 fldCmd_TK_EFECT(fldCmdTKEFECTWork_t *a1, u8 *a2)
+evtTkEffectNode_t *fldCmd_TK_EFECT(fldCmdTKEFECTWork_t *a1, u8 *a2)
 {
     return evtTkEffectStart(a1->id, a1->dstX, a1->dstZ, a1->mode, a1->speed, a2);
 }

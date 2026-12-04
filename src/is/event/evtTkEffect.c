@@ -2,6 +2,7 @@
 #include "battle/btlOrder.h"
 #include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
+#include "dungeon/cmbMap.h"
 #include "event/evtModelList.h"
 #include "event/evtTkEffect.h"
 #include "facility/fclVelvetRoom.h"
@@ -13,6 +14,15 @@
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+
+static inline evtTkEffectNode_t *evtTkEffectFindNode(evtTkEffectNode_t *node, s16 id)
+{
+    for (; node != NULL; node = node->next) {
+        if (node->id == id)
+            return node;
+    }
+    return NULL;
+}
 
 void evtTkEffectPoolInit(evtTkEffectPool_t *a1)
 {
@@ -144,7 +154,58 @@ INCLUDE_ASM(evtTkEffectLoadFile);
 #endif
 
 INCLUDE_ASM(evtTkEffectStartLoad);
-INCLUDE_ASM(evtTkEffectStart);
+
+evtTkEffectNode_t *evtTkEffectStart(s32 id, s16 x, s16 y, s16 z, s32 state, u8 *owner)
+{
+    evtTkEffectPool_t *pool = evtTkEffectPool;
+    evtTkEffectNode_t *node;
+    evtTkEffectNode_t **tail = &pool->tail;
+    sprPool_t *sprites;
+    s32 texX, texY, slot;
+    s16 *anim;
+    s32 shortId = (s16)id;
+
+    node = evtTkEffectFindNode(pool->head, shortId);
+    if (node != NULL) {
+        *node->owner = 3;
+        *owner = 2;
+        node->owner = owner;
+        node->x = x;
+        node->y = y;
+        node->z = z;
+        node->state = state;
+        node->flags = 0;
+        return node;
+    }
+
+    node = *tail;
+    node->next = evtPoolAlloc(1, &pool->pool, sizeof(*node));
+    *tail = (*tail)->next;
+    (*tail)->next = NULL;
+    node = *tail;
+    node->state = state;
+    node->y = y;
+    (*tail)->flags = 0;
+    node->z = z;
+    node->id = shortId;
+    node->x = x;
+    *owner = 2;
+    node = *tail;
+    anim = pool->valueI;
+    node->owner = owner;
+    node->sprIndex = cmbCreateSprObj(&pool->spritePos, &pool->spriteAttr, anim, pool->valueH);
+    node = *tail;
+    texY = pool->valueE;
+    texX = pool->valueD;
+    slot = texY / 256 * 16 + texX / 64 + 242;
+    sprites = fldCharaSprPool;
+    sprites->obj[node->sprIndex].slot = slot;
+    sprites->obj[node->sprIndex].x = 512;
+    sprites->obj[node->sprIndex].y = 0;
+    sprObjSetAnim(node->sprIndex, 0, 0);
+    return *tail;
+}
+
 INCLUDE_ASM(evtTkEffectStop);
 
 void evtTkEffectLoad(s32 index, u8 *a2)

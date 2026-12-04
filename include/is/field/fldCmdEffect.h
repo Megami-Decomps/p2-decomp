@@ -38,7 +38,7 @@ void fldCmd_TODSTOP(s16 *a1, u8 *a2);
 void fldCmd_PEFECT(s32 *a1, u8 *a2);
 void fldCmd_QUAKE(s32 *a1, u8 *a2);
 void fldCmd_TkEffectLoadId220Set0(s32 *a1, u8 *a2);
-s32 fldCmd_TK_EFECT(fldCmdTKEFECTWork_t *a1, u8 *a2);
+evtTkEffectNode_t *fldCmd_TK_EFECT(fldCmdTKEFECTWork_t *a1, u8 *a2);
 s32 fldCmdTableProcId222(u32 *, u8 *);
 void fldCmd_StopTkEffect(s16 *a1, u8 *a2);
 void fldCmd_WaitTkEffect(s16 *a1, u8 *a2);

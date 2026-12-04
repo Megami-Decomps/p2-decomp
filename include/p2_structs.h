@@ -15683,7 +15683,7 @@ typedef struct evtTkEffectNode_tag {  /* evtTkEffectPool_t node, evtPoolInit siz
     s8 state;  /* 0x1 */
     u8 pad_2[0x2];
     s16 sprIndex;  /* 0x4 */
-    u8 pad_6[0x2];
+    s16 id;  /* 0x6 */
     s16 x;  /* 0x8 */
     s16 y;  /* 0xa */
     s16 z;  /* 0xc */
@@ -15703,17 +15703,27 @@ typedef struct evtTkEffectPool_tag {  /* evtWork+0x18E8 = sysMemZalloc(0xF3C), s
     evtTkEffectNode_t *tail;  /* 0x18 starts at the sentinel */
     evtTkEffectNode_t *pool;  /* 0x1c free list from evtPoolInit */
     u8 pad_20[0x8];
-    s16 valueD;  /* 0x28 */
-    s16 valueE;  /* 0x2a */
-    u16 valueF;  /* 0x2c */
-    s16 valueG;  /* 0x2e */
-    u8 *valueH;  /* 0x30 = bufH */
-    u8 *valueI;  /* 0x34 = bufI */
+    union {
+        s32 spritePos;
+        struct {
+            s16 valueD;  /* 0x28 */
+            s16 valueE;  /* 0x2a */
+        };
+    };
+    union {
+        u32 spriteAttr;
+        struct {
+            u16 valueF;  /* 0x2c */
+            s16 valueG;  /* 0x2e */
+        };
+    };
+    void *valueH;  /* 0x30 = bufH */
+    s16 *valueI;  /* 0x34 = bufI */
     s16 valueJ;  /* 0x38 */
     u8 pad_3a[0x2];
     evtTkEffectNode_t nodes[32];  /* 0x3c evtPoolInit storage, 0x300 bytes */
     u8 bufH[0x400];  /* 0x33c */
-    u8 bufI[0x800];  /* 0x73c */
+    s16 bufI[0x400];  /* 0x73c */
 } evtTkEffectPool_t;  /* 0xf3c */
 
 typedef struct criUtfCreateMainWork_tag {
