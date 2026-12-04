@@ -2197,8 +2197,13 @@ typedef struct efcRec44S24_tag {  /* embedded in efcRec44_t at 0x24 */
     s32 scale;  /* 15 */
     s32 serialB;  /* 15 */
     s32 modelScale;  /* 15 */
-    u16 serial;  /* 134 */
-    u8 pad_16[0x2];
+    union {
+        struct {
+            u16 serial;  /* 134 */
+            u8 pad_16[0x2];
+        };
+        s32 positionX;
+    };
     s32 count;  /* 134 */
     s32 posumudiValue;  /* 134 */
 } efcRec44S24_t;  /* 0x20 */
