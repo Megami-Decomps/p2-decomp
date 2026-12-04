@@ -1,6 +1,7 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
+#include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
@@ -9,17 +10,16 @@
 #include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
-#include "debug/dbgModelMenu.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "quest/qstEditor.h"
 #include "quest/qstTopMenu.h"
@@ -696,8 +696,6 @@ s32 comCmd_SPRSET(void)
 INCLUDE_ASM(comCmd_SPRSET);
 #endif
 
-#ifdef NON_MATCHING
-/* 12 of 17 words differ: nonmatch: 13 words, comCmdScriptWork base register order */
 s32 comCmd_DIALOGUE(void)
 {
   s32 result;
@@ -709,9 +707,6 @@ s32 comCmd_DIALOGUE(void)
   emtTask->script = (u8 *)result;
   return result;
 }
-#else
-INCLUDE_ASM(comCmd_DIALOGUE);
-#endif
 
 INCLUDE_ASM(comCmd_PADJMP);
 
