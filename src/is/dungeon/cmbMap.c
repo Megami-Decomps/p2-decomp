@@ -1271,24 +1271,16 @@ INCLUDE_DATA(lit_SDECIDEROHA_08c16acc);
 INCLUDE_DATA(lit_SDECIDE_08c16ad8);
 
 #ifdef NON_MATCHING
-/* 45 of 106 words differ: retest */
+/* 29 aligned diffs: saved-register allocation and wait delay slots */
 s32 cmbStartScript(btlEcmWorkScrBuf_t *a1, s32 a2)
 {
     s32 i;
 
-    if (cmbScriptState == 4) {
-        while (1) {
-        }
-    }
-    while (cmbScriptState == 2) {
-        cmbUpdateScript(0);
-        VSync(0);
-        if (cmbScriptState != 2) {
-            break;
-        }
-        cmbUpdateScript(0);
-        VSync(0);
-    }
+    if (cmbScriptState == 4)
+        goto hung;
+    if (cmbScriptState == 2)
+        goto wait;
+start:
     cmbScriptMode = a2;
     evtInitScriptWork(fldGetMapHdr()->startScriptBuf, cmbScriptCtx->state, 4, a1, 2, cmbScriptFirstRun, 960, 0, 0, 506, 2, 1);
     if (cmbScriptFirstRun == 1) {
@@ -1305,6 +1297,21 @@ s32 cmbStartScript(btlEcmWorkScrBuf_t *a1, s32 a2)
     scrStartProcByName("START", cmbScriptProcStatus);
     cmbScriptState = 4;
     return cmbWaitFade();
+
+wait:
+    cmbUpdateScript(0);
+    VSync(0);
+    if (cmbScriptState != 2)
+        goto start;
+    cmbUpdateScript(0);
+    VSync(0);
+    if (cmbScriptState == 2)
+        goto wait;
+    goto start;
+
+hung:
+    for (;;) {
+    }
 }
 #else
 INCLUDE_ASM(cmbStartScript);
