@@ -818,7 +818,95 @@ void btlInitPartyWork(void)
 INCLUDE_ASM(btlInitPartyWork);
 #endif
 
+#ifdef NON_MATCHING
+/* Loop layout, argument scheduling and register allocation (62 aligned words differ) */
+void frmSetUnitAnim(frmCmdArgs_t *args)
+{
+    enum { SHADOW_COUNT = 6 };
+    frmUnit_t *unit = &frmUnitWork->unit[args->unit];
+    frmDrawUnitsWorkB_t **shadow = frmShadowObjs;
+    s32 i = 0;
+    s32 count;
+    s32 anim;
+    frmSprObj_t *sprite;
+    frmSprObj_t *sub;
+    frmDrawUnitsWorkB_t *shadowSprite;
+    s32 facing;
+    s32 baseAnim;
+    s32 subAnim;
+
+    for (i = 0; i < SHADOW_COUNT; ++i) {
+        shadowSprite = *shadow++;
+        if (shadowSprite == (frmDrawUnitsWorkB_t *)-1)
+            continue;
+        if (shadowSprite == unit->primary)
+            break;
+    }
+    count = i == SHADOW_COUNT ? 1 : SHADOW_COUNT;
+
+    shadow = frmShadowObjs;
+    i = 0;
+    anim = args->animId;
+    if (count <= 1)
+        goto primary;
+    goto shadowUpdate;
+
+shadowHide:
+    sub->flags = (sub->flags & ~2) | 4;
+shadowNext:
+    ++i;
+    ++shadow;
+    if (i == count)
+        goto done;
+shadowUpdate:
+    baseAnim = (s16)anim * 2;
+    shadowSprite = *shadow;
+    if (shadowSprite == (frmDrawUnitsWorkB_t *)-1)
+        goto shadowNext;
+    facing = shadowSprite->valueL & 1;
+    sprObjSetAnim(shadowSprite->spriteIndex, facing + baseAnim, 0);
+    sub = unit->sprObj[0].subSprObj;
+    anim = args->animId;
+    if (sub == (frmSprObj_t *)-1)
+        goto shadowNext;
+    subAnim = (s16)anim * 2 + facing;
+    if ((s16)anim >= 26)
+        goto shadowHide;
+    sprObjSetAnim(sub->index, subAnim, 0);
+    anim = args->animId;
+    goto shadowNext;
+done:
+    unit->drawState = anim;
+    frmGetUnitPartsProc((s8)args->unit);
+    return;
+
+primaryHide:
+    sub->flags = (sub->flags & ~2) | 4;
+primaryNext:
+    i++;
+    if (i == count)
+        goto done;
+primary:
+    baseAnim = (s16)anim * 2;
+    sprite = unit->sprObj[0].sprObj;
+    if (sprite == (frmSprObj_t *)-1)
+        goto primaryNext;
+    facing = sprite->unitAnimFlags & 1;
+    sprObjSetAnim(sprite->index, facing + baseAnim, 0);
+    sub = unit->sprObj[0].subSprObj;
+    anim = args->animId;
+    if (sub == (frmSprObj_t *)-1)
+        goto primaryNext;
+    if ((s16)anim >= 26)
+        goto primaryHide;
+    sprObjSetAnim(sub->index, facing + (s16)anim * 2, 0);
+    anim = args->animId;
+    goto primaryNext;
+}
+#else
 INCLUDE_ASM(frmSetUnitAnim);
+#endif
+
 INCLUDE_ASM(frmCompareUnitDistCalc);
 INCLUDE_ASM(frmCompareUnitDist);
 INCLUDE_ASM(frmResetShadowSlots);

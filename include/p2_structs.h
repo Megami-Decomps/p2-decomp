@@ -11761,6 +11761,7 @@ typedef struct frmCmdArgs_tag {
     union {
         s16 skillTargetSide;
         s16 cmdMaskTableIndex;
+        u16 animId;
     };
     s16 flag;
     union {
