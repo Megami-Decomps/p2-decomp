@@ -657,61 +657,65 @@ INCLUDE_ASM(sndCheckUnitSe);
 
 INCLUDE_ASM(sndCheckCasinoSe);
 
-#ifdef NON_MATCHING
-/* 115 of 125 words differ: nonmatch 115 of 125: target uses s0 as zero/result var set in branch delay slots and shared tails (func_08846F38/F28); tried plain returns and a zero var */
 s32 sndCheckEventSound(s32 id)
 {
     s32 bgm;
+    s32 config;
     s32 next;
-    s32 cur;
     s32 v;
     s32 i;
     s32 slot;
     u32 voice;
     s32 result;
-    s32 none = 0;
 
     if (fldLocation.sndEventSoundOn) {
-        return none;
+        result = 0;
+        goto done;
     }
-    if (id < 0) {
-        return none;
+    if (id >= 0) {
+        if ((u32)(id - 4096) < 0x803) {
+            result = 0;
+            goto done;
+        }
+        if ((id & 0x1FF) < 0x171) {
+            goto getTrack;
+        }
     }
-    if ((u32)(id - 4096) < 0x803) {
-        return none;
-    }
-    if ((id & 0x1FF) >= 0x171) {
-        return none;
-    }
+    goto idle;
+getTrack:
     bgm = sndEventBgmTable[id & 0x1FF];
     if (bgm >= 0) {
         next = sndStreamGetNextIndex(0);
-        if (sysGetConfig(1)) {
-            v = bgm + 144;
-            if ((u32)bgm >= 0x90) {
-                v = bgm;
-            }
-        } else {
-            v = bgm - 144;
-            if ((u32)(bgm - 144) >= 0x90) {
-                v = bgm;
-            }
+        if (sysGetConfig(1) != 0) {
+            goto nextAlternate;
         }
+        v = bgm - 144;
+        if ((u32)v >= 0x90) {
+            v = bgm;
+        }
+    compareNext:
+        result = 1;
         if (v == next) {
-            return 1;
+            goto done;
         }
-        cur = sndStreamGetIndex(0);
-        if (sysGetConfig(1)) {
-            if ((u32)bgm < 0x90) {
-                bgm += 144;
-            }
-        } else if ((u32)(bgm - 144) < 0x90) {
-            bgm -= 144;
+        result = sndStreamGetIndex(0);
+        config = sysGetConfig(1);
+        if (config != 0) {
+            goto currentAlternate;
         }
-        if (bgm == cur) {
+        v = bgm - 144;
+        if ((u32)v >= 0x90) {
+            goto compareCurrent;
+        }
+        bgm = v;
+        goto compareCurrent;
+    currentAlternate:
+        bgm = (u32)bgm < 0x90 ? bgm + 144 : bgm;
+    compareCurrent:
+        if (bgm == result) {
             return sndStreamCheckActive(0);
         }
-        return none;
+        goto idle;
     }
     for (i = 0; i < 32; i++) {
         if (sndEventSeSlots[i] != NULL && id == sndBankLoadedId[33 + i]) {
@@ -719,11 +723,11 @@ s32 sndCheckEventSound(s32 id)
         }
     }
     if (i == 32) {
-        return none;
+        goto idle;
     }
     slot = i + 33;
     if (slot < 0) {
-        return none;
+        goto idle;
     }
     sndNoteKey = slot << 8;
     sceKernelWaitSemaCB(sndSema, 1, NULL);
@@ -742,11 +746,21 @@ s32 sndCheckEventSound(s32 id)
     }
     result = sceSsGetVoice(voice, sndNoteKey);
     sceKernelSignalSema(sndSema, 1);
+    goto done;
+
+nextAlternate:
+    if ((u32)bgm >= 0x90) {
+        v = bgm;
+        goto compareNext;
+    }
+    v = bgm + 144;
+    goto compareNext;
+
+idle:
+    result = 0;
+done:
     return result;
 }
-#else
-INCLUDE_ASM(sndCheckEventSound);
-#endif
 
 #ifdef NON_MATCHING
 /* 173 of 187 words differ: retest */
