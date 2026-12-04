@@ -49,8 +49,8 @@ static inline s32 menuUpdateSidePanelMove(menuMove_t *move, s32 standalone)
         goto waiting;
     if (__builtin_expect(move->frames != 0, 1)) {
         if (standalone) {
-            s32 y = move->y + move->stepY;
             s32 alpha = move->alpha - move->alphaStep;
+            s32 y = move->y + move->stepY;
 
             move->x += move->stepX;
             move->frames--;
@@ -1335,7 +1335,7 @@ void menuDrawRect(u32 a1, s16 a2, s16 a3, s16 a4, s16 a5, s32 a6, s32 a7, s32 a8
 }
 
 #ifdef NON_MATCHING
-/* 26 aligned differences: motion scheduling and outlined wait blocks */
+/* 23 real aligned diffs: one-panel scheduling and outlined wait blocks */
 s32 menuUpdateSidePanels(void)
 {
     if (menuBgWork.menuSubPanelOn) {
