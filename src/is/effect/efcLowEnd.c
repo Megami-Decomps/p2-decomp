@@ -1,15 +1,21 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcLowEnd.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
+#include "field/fldBg.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
-#include "shop/shopSell.h"
 
 #ifdef NON_MATCHING
 /* loop and allocation delay slots, register allocation (92 words differ, 24 register-only) */
@@ -165,4 +171,73 @@ INCLUDE_ASM(efcDeathsRouletteInitWheel);
 INCLUDE_ASM(efcDeathsRouletteUpdateWheel);
 INCLUDE_ASM(efcDeathsRouletteInitDeath);
 INCLUDE_ASM(efcDeathsRouletteUpdateDeath);
-INCLUDE_ASM(efcSkillDeathsRoulette);
+
+s32 efcSkillDeathsRoulette(efcSys_t *sys)
+{
+    efcDeathsRoulettePools_t *pools;
+    s32 active;
+
+    efcDeathsRouletteSysCopy = sys;
+    efcDeathsRouletteSlotCopy = sys->slotCur;
+    efcDeathsRouletteSys = sys;
+    efcDeathsRouletteSlot = sys->slotCur;
+    if (efcDeathsRouletteSlot->frame == 0) {
+        s32 i;
+        s8 *target;
+        u32 position[3];
+        efcRec44_t *source;
+        s16 (*offsets)[4];
+        s32 x;
+        s16 xOffset, yOffset, zOffset;
+
+        sys->alloc(sizeof(*pools));
+        pools = efcDeathsRouletteSlot->pool;
+        efcDeathsRoulettePools = pools;
+        target = (s8 *)efcDeathsRouletteSys + __builtin_offsetof(efcSys_t, rec[2][0].unit);
+        pools->targetIndex = 0;
+        for (i = 0; i < 16; i++, target += sizeof(efcRec44_t)) {
+            s8 mode;
+            if (*target == -1)
+                continue;
+            mode = target[__builtin_offsetof(efcRec44_t, mode) - __builtin_offsetof(efcRec44_t, unit)];
+            if (mode == 0)
+                continue;
+            if (mode != 127)
+                goto found;
+        }
+        return 0;
+
+found:
+        pools->targetIndex = i;
+        utlPoolInit(&pools->wheel, 1, sizeof(efcDeathsRouletteInitWheelWork_t),
+                    (s32 (*)(void *))efcDeathsRouletteInitWheel,
+                    (s32 (*)(void *))efcDeathsRouletteUpdateWheel);
+        utlPoolAlloc(&efcDeathsRoulettePools->wheel);
+        utlPoolInit(&efcDeathsRoulettePools->death, 1, sizeof(efcDeathsRouletteDeath_t),
+                    (s32 (*)(void *))efcDeathsRouletteInitDeath,
+                    (s32 (*)(void *))efcDeathsRouletteUpdateDeath);
+        source = &efcDeathsRouletteSys->recEnd[2];
+        offsets = efcDeathsRouletteOfs;
+        x = source->obj;
+        xOffset = offsets[1][0];
+        yOffset = offsets[1][1];
+        zOffset = offsets[1][2];
+        position[0] = x + xOffset;
+        position[1] = source->countB + yOffset;
+        position[2] = source->serialB + zOffset;
+        btlCameraMoveTo(position, 512);
+        btlCloseMemberTextWorks();
+    }
+    pools = efcDeathsRouletteSlot->pool;
+    efcDeathsRoulettePools = pools;
+    utlPoolUpdate(&pools->wheel);
+    utlPoolUpdate(&efcDeathsRoulettePools->death);
+    active = utlPoolCount(&efcDeathsRoulettePools->wheel) != 0;
+    if (utlPoolCount(&efcDeathsRoulettePools->death) != 0)
+        active = 1;
+    else if (!active) {
+        btlLinkMemberTextWorks();
+        efcSetEffectId(4096);
+    }
+    return active;
+}
