@@ -35,6 +35,16 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 
+static inline void fldDebugWarpSetPlayerPosition(s32 y, s32 z, s32 x)
+{
+    fldDebugWarpX = x;
+    cmbPlayerSprPos.worldPos.vx = x;
+    cmbPlayerSprPos.worldPos.vy = y;
+    cmbPlayerSprPos.worldPos.vz = z;
+    fldDebugWarpY = y;
+    fldDebugWarpZ = z;
+}
+
 static inline __attribute__((always_inline)) void fldDrawPlaceNameCompassGlyphs(s32 x, s32 y, s32 yaw)
 {
     s32 index = (-(u32)yaw >> 5) & 127;
@@ -733,7 +743,89 @@ INCLUDE_DATA(qstEditPos);
 INCLUDE_DATA(fldTriggerWork);
 INCLUDE_DATA(D_08D03D5C);
 
+#ifdef NON_MATCHING
+/* cursor comparison order and camera conversion register allocation (13 words differ) */
+void fldDebugWarp(s32 findPlace)
+{
+    s32 cursorX, cursorY;
+    s32 x, y, scaledY;
+    s32 xBias, zBias;
+    s32 fadeIn;
+    menuPlaceName_t *banner = &menuPlaceNameShown;
+    void (*loadRoom)(void);
+
+    drawFadeOutBlack(16);
+    drawFadeWait();
+    fldTriggerWork.mode = 1;
+    sysFlushStart();
+    sysReopenPack();
+    loadRoom = fldTriggerWork.loadRoomCallback;
+    if (loadRoom != NULL) {
+        loadRoom();
+    }
+    sysFlushPendingFrames();
+    cursorX = menuWinModes.cursorX;
+    cursorY = menuWinModes.cursorY;
+    y = (s32)((u32)cursorY << 24) >> 24;
+    scaledY = y * 256;
+    x = (s32)((u32)cursorX << 24) >> 24;
+    xBias = zBias = 127;
+    if (x > 0) xBias = 128;
+    if (y < 0) zBias = 128;
+    fldDebugWarpFlagC[0] = 0;
+    fldCursorDrawMode = 0;
+    fldLocation.x = cursorX;
+    fldLocation.y = cursorY;
+    fldLocation.dir = 0;
+    fldInitPlayer(x * 256 - xBias, 0, zBias - scaledY);
+
+    fldDebugWarpSetPlayerPosition(fldInitPlayerValueB.camOffset[1], fldInitPlayerValueB.camOffset[2],
+                                 fldInitPlayerValueB.camOffset[0]);
+    fldInitCoords();
+    fldUpdatePlayerTile(1);
+    if (findPlace != 0) {
+        goto place;
+    }
+    fadeIn = 1;
+
+showName:
+    fldLocation.fldTimerRunning = 0;
+    banner->value = 0;
+    banner->valueB = 1;
+    banner->shown = 1;
+    if (banner->debugWarpFlag == 0) {
+        if (banner->x < -299) {
+            banner->debugWarpFlag = 1;
+        }
+    }
+    fldTimerStartMove(3);
+    if (fadeIn != 0) {
+        goto fade;
+    }
+
+wait:
+    do {
+        sysWaitFrame(0);
+    } while (banner->debugWarpFlag != 0);
+    return;
+
+place:
+    if (qstFindPlaceAtCursor() < 0) {
+        fadeIn = 1;
+        goto showName;
+    }
+    fadeIn = 0;
+    qstNpcPlacePickAtCursor();
+    goto showName;
+
+fade:
+    drawFadeInBlack(16);
+    drawFadeWait();
+    goto wait;
+}
+#else
 INCLUDE_ASM(fldDebugWarp);
+#endif
 
 void evtPlaceNameStartOut(void)
 {
