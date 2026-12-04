@@ -36,6 +36,7 @@
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
@@ -502,7 +503,33 @@ INCLUDE_ASM(btlSetLayoutMemberTextProc);
 INCLUDE_DATA(lit_SSym_08c16a0c);
 INCLUDE_DATA(lit_SD_08c16a10);
 
+#ifdef NON_MATCHING
+/* entry register allocation and initial text call stack argument scheduling (24 aligned differences) */
+void btlSetLayoutMemberText(btlMemberTextLayout_t *layout, s32 index, s32 value, s32 x, s32 y, s32 keep)
+{
+    btlTextWorkUpdateWorkF_t *text = &layout->name;
+    btlTextWorkUpdateWorkF_t *valueText;
+    if (!keep) {
+        text = btlInitTextWorkSetB(0, 0, 0, NULL, x, y, 13, 128, 128, 128, 0, text);
+    }
+    layout->name.updateFlags |= 5;
+    layout->name.text = btlGetMemberListName(btlMemberListNameIds[index]);
+    if (value == -1) {
+        memcpy(btlSetLayoutMemberTextPtrB->layoutMemberText[index], lit_SSym_08c16a0c, sizeof(lit_SSym_08c16a0c));
+    } else {
+        sprintf(btlSetLayoutMemberTextPtrB->layoutMemberText[index], lit_SD_08c16a10, value);
+    }
+    if (!keep) {
+        btlInitTextWorkSetB(0, 0, 1, NULL, x, y, 1, 128, 128, 128, 0, text);
+    }
+    valueText = &layout->value;
+    valueText->updateFlags |= 5;
+    valueText->text = *(btlSetLayoutMemberTextPtrB->layoutMemberText + index);
+}
+#else
 INCLUDE_ASM(btlSetLayoutMemberText);
+#endif
+
 INCLUDE_ASM(btlSetLayoutMemberTextProcB);
 INCLUDE_ASM(btlPersonaViewDrawStatProc);
 INCLUDE_ASM(btlPersonaViewDrawStat);

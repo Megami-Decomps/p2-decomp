@@ -64,7 +64,7 @@ s32 btlRetLayoutArgAddSetJ(s32 a1, char a2, char a3, char a4, s16 a5, s16 a6, s1
 s32 btlRetLayoutArgAddSetK(s32 a1, s16 a2, char a3, char a4, s16 a5, s16 a6, u8 *a7, btlAnalyzeOpenStatsPageWork_t *a8);
 s32 btlRetLayoutArgAddProcF(s32 a1, u16 *a2, s32 *a3, POLY_G4 *a4);
 void *btlInitTextWorkSet(s32 a1, s16 a2, s16 a3, btlInitCmdWindowWork_t *a4);
-btlTextWorkUpdateWorkF_t *btlInitTextWorkSetB(s32 a1, char a2, char a3, char *a4, s16 a5, s16 a6, u8 a7, u8 a8, u8 a9, u8 a10, s32 a11, btlTextWorkUpdateWorkF_t *a12);
+btlTextWorkUpdateWorkF_t *btlInitTextWorkSetB(s32 a1, char a2, char a3, char *a4, s32 a5, s32 a6, u8 a7, u8 a8, u8 a9, u8 a10, s32 a11, btlTextWorkUpdateWorkF_t *a12);
 void btlInitTextWork(btlTextWork_t *a1, s32 a2, s32 a3, s32 a4);
 void btlInitTextWorkRetProc(void);
 s32 btlInitTextWorkRetCalc(s32 a1);

@@ -51,7 +51,14 @@ s32 btlItemCheckMenuUsable(s16 index);
 s32 btlItemCheckHeld(void);
 s32 btlItemCheckHeldProc(s32 a1, s32 a2, s32 a3, s16 a4, s16 a5);
 s32 btlSetLayoutMemberTextProc(s32 a1, s32 index, s32 a3, s16 a4, s16 a5);
-void btlSetLayoutMemberText(btlFusionCondInitLayoutWorkC_t *a1, s32 index, s32 a3, s16 a4, s16 a5, s32 a6);
+typedef struct btlMemberTextLayout_tag {
+    btlTextWorkUpdateWorkF_t name;
+    btlTextWorkUpdateWorkF_t value;
+} btlMemberTextLayout_t;
+
+void btlSetLayoutMemberText(btlMemberTextLayout_t *layout, s32 index, s32 value, s32 x, s32 y, s32 keep);
+extern const char lit_SSym_08c16a0c[4];
+extern const char lit_SD_08c16a10[4];
 s32 btlSetLayoutMemberTextProcB(s16 a1, s16 a2, btlPersonaViewInitLayoutWorkB_t *a3, s32 index, s32 a5, s32 a6);
 s32 btlPersonaViewDrawStatProc(s32 *a1, s32 a2, s32 a3);
 void btlPersonaViewDrawStat(s32 a1, s32 index, s32 a3, s16 a4, s16 a5, s16 a6, s32 a7, s32 a8, s32 a9);

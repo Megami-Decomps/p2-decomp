@@ -12539,7 +12539,10 @@ typedef struct btlTextWorkUpdateWorkF_tag {
     u8 pad_5[0x1];
     s8 index;  /* 4 */
     u8 pad_7[0x1];
-    s32 value;  /* 4 */
+    union {
+        s32 value;  /* 4 */
+        char *text;
+    };
     s16 valueB;  /* 4 */
     s16 valueC;  /* 4 */
     u8 valueD;  /* 4 */
@@ -13453,7 +13456,13 @@ typedef struct btlSetLayoutMemberTextPtrB_tag {
     s32 index;  /* 2 */
     s32 listLayoutItemValue;  /* 2 */
     btlSetLayoutMemberValuesPtr_t *layoutMemberValuesPtr;  /* 2 */
-    u8 layoutMemberValuesPtrUnused[0x54];
+    union {
+        u8 layoutMemberValuesPtrUnused[0x54];
+        struct {
+            u8 layoutMemberNames[0x1c];
+            char layoutMemberText[7][8];
+        };
+    };
     s32 layoutMemberRowFlags;  /* 6 */
     u8 layoutMemberRowLayoutFlags;  /* 4 */
     u8 pad_9d[0x3];
