@@ -2047,7 +2047,7 @@ INCLUDE_ASM(qstFindPicture);
 INCLUDE_ASM(qstPictureDraw);
 
 #ifdef NON_MATCHING
-/* search loop layout, register scheduling and float literal pool (620 words differ; 657 vs 654) */
+/* 30 aligned diffs: lookup loops use end pointers instead of the retail counters and byte displacements; float literal relocations also differ */
 void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 depth, s32 spriteArg)
 {
     SVECTOR pos;
@@ -2062,11 +2062,8 @@ void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 
     s32 atCursor;
 
     /* The map marker IDs use a projected quad unless the caller requests a sprite. */
-    if (pictureId == 0x198) {
-        if (x == 0x9000)
-            goto checkZ;
-        goto drawProjected;
-    }
+    if (pictureId == 0x198)
+        goto checkX;
     if (pictureId == 0x199)
         goto checkX;
     if (pictureId == 0x19A)
@@ -2075,23 +2072,44 @@ void qstDrawPictureOnMap(s32 pictureId, s32 x, s32 z, sysFlushWork_t *work, u32 
         goto checkX;
 
 drawSprite:
-    for (i = 0, pic = qstPictureHuman; i < 209; i++, pic++) {
-        if (pictureId == ((pic->idHi << 8) | pic->idLo))
-            goto found;
+    i = 0;
+    pic = qstPictureHuman;
+    while (pictureId != ((pic->idHi << 8) | pic->idLo)) {
+        ++pic;
+        if (++i == 209)
+            goto searchDemon;
     }
+    goto found;
+
+searchDemon:
     /* Both secondary tables select the attributes at the same index in the human table. */
-    for (i = 0, pic = qstPictureDemon; i < 45; i++, pic++) {
-        if (pictureId == ((pic->idHi << 8) | pic->idLo)) {
-            pic = &qstPictureHuman[i];
-            goto found;
+    {
+        const qstPicture_t *human = qstPictureHuman;
+        i = 0;
+        pic = qstPictureDemon;
+        while (pictureId != ((pic->idHi << 8) | pic->idLo)) {
+            ++pic;
+            ++human;
+            if (++i == 45)
+                goto searchOther;
         }
-    }
-    for (i = 0, pic = qstPictureOther; i < 31; i++, pic++) {
-        if (pictureId == ((pic->idHi << 8) | pic->idLo)) {
-            pic = &qstPictureHuman[i];
-            goto found;
+        pic = human;
+        goto found;
+
+searchOther:
+        human = qstPictureHuman;
+        i = 0;
+        pic = qstPictureOther;
+        while (pictureId != ((pic->idHi << 8) | pic->idLo)) {
+            ++pic;
+            ++human;
+            if (++i == 31)
+                goto notFound;
         }
+        pic = human;
+        goto found;
     }
+notFound:
     attr = 0;
     goto setAttr;
 found:
@@ -2105,12 +2123,8 @@ setAttr:
     return;
 
 checkX:
-    if (x != 0x9000)
-        goto drawProjected;
-checkZ:
-    if (z == x)
+    if (x == 0x9000 && z == x)
         goto drawSprite;
-drawProjected:
     memset(quad, 0, sizeof(quad));
     if (pictureId == 0x198)
         goto dimColor;
@@ -2127,7 +2141,7 @@ dimColor:
     if (fldGetTriggerWork() == 1) {
         if (x == 0x8000 && z == x)
             qstGetDebugWarpPos(&x, &z);
-        halfWidth = pictureId == 0x198 ? 256 : 128;
+        halfWidth = pictureId != 0x198 ? 128 : 256;
         setVector(&pos, x - halfWidth, 0, z - halfWidth);
         gte_ldv0(&pos);
         gteRtpsGum();
