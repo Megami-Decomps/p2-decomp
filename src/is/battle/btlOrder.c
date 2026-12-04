@@ -45,6 +45,11 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline s16 btlOrderListCoord(s32 coord, s32 offset)
+{
+    return coord + offset;
+}
+
 static inline u8 btlBoostPopupTint(u8 channel)
 {
     s32 value = channel * 2;
@@ -1917,7 +1922,7 @@ INCLUDE_ASM(btlSetEnemyHighlight);
 INCLUDE_ASM(btlClearEnemyHighlight);
 
 #ifdef NON_MATCHING
-/* Scanline and row loop scheduling, register allocation, and literal relocations (564 words differ; 606 vs 608 words) */
+/* 226 aligned diffs: row loop register allocation, block layout, and literal references */
 void btlOrderMenuDrawList(void)
 {
     s32 group;
@@ -1941,33 +1946,40 @@ void btlOrderMenuDrawList(void)
     index = btlCmdMenuPersonaWork->recsIndex;
     group = 0x80;
     if (index != 0x80) {
-        rec = &btlCmdMenuPersonaWork->recs[index];
-        if (rec->buf != 0 && rec->buf != 6) {
-            slot = rec->ptr;
-            if (slot != NULL && (slot->partySlotParamFlags & 0x1F) == 3 && slot->fusionIcon == 3)
-                group = btlFusionFindGroup(NULL, (s8)slot->enemyHighlightValue);
-        }
+        if (btlCmdMenuPersonaWork->recs[index].buf == 0)
+            goto rows;
+        if (btlCmdMenuPersonaWork->recs[index].buf == 6)
+            goto rows;
+        slot = btlCmdMenuPersonaWork->recs[index].ptr;
+        if (slot != NULL && (slot->partySlotParamFlags & 0x1F) == 3 && slot->fusionIcon == 3)
+            group = btlFusionFindGroup(NULL, (s8)slot->enemyHighlightValue);
     }
 
+rows:
     i = 0;
     do {
         const btlOrderMenuListSprite_t *sprite;
         s32 color, rowGroup, highlight, flags;
         s32 percent, rest;
         s32 width, height, dx, dy;
+        s32 spriteWidth, spriteHeight;
 
-        rec = &btlCmdMenuPersonaWork->recs[i];
-        if (rec->buf == 0 || rec->buf == 6)
+        if (btlCmdMenuPersonaWork->recs[i].buf == 0) {
+            ++i;
+            continue;
+        }
+        if (btlCmdMenuPersonaWork->recs[i].buf == 6)
             goto nextRow;
+        rec = &btlCmdMenuPersonaWork->recs[i];
         slot = rec->ptr;
         color = (slot->orderMenuValue ^ 2) == 0 ? 0xFF808080 : -1;
         rowGroup = btlFusionFindGroup(NULL, (s8)slot->enemyHighlightValue);
         if (rowGroup == 0) {
             if (((sysGameWork.fusionMenuBuf[btlGetFusionWorkGetB(0)] >> 1) & 3) != 2)
-                menuDrawRect(26, rec->x + 33, rec->y, 2, 12, -0xF3, -1, -0xF3, -1);
+                menuDrawRect(26, btlOrderListCoord(rec->x, 33), rec->y, 2, 12, -0xF3, -1, -0xF3, -1);
         } else if (rowGroup == 1) {
             if (((sysGameWork.fusionMenuBuf[btlGetFusionWorkGetB(1)] >> 1) & 3) != 2)
-                menuDrawRect(26, rec->x + 33, rec->y, 2, 12, 0xFF2A93FA, -1, 0xFF2A93FA, -1);
+                menuDrawRect(26, btlOrderListCoord(rec->x, 33), rec->y, 2, 12, 0xFF2A93FA, -1, 0xFF2A93FA, -1);
         }
 
         if (group != -1 && group == rowGroup)
@@ -1979,11 +1991,13 @@ markHighlight:
         }
         percent = rec->percent;
         rest = 100 - percent;
+        spriteHeight = btlOrderMenuListPos[7].height;
+        spriteWidth = btlOrderMenuListPos[7].width;
+        dy = spriteHeight * rest / 200;
+        width = spriteWidth * percent / 100;
+        height = percent * spriteHeight / 100;
+        dx = spriteWidth * rest / 200;
         flags = rec->flags;
-        width = btlOrderMenuListPos[7].width * percent / 100;
-        height = btlOrderMenuListPos[7].height * percent / 100;
-        dx = btlOrderMenuListPos[7].width * rest / 200;
-        dy = btlOrderMenuListPos[7].height * rest / 200;
         if (!(flags & 0x8000)) {
             if (flags >= 8)
                 flags = 7;
@@ -2013,7 +2027,7 @@ markHighlight:
         }
         if (slot->partySlotParamFlags & 0x20) {
             i++;
-            menuDrawLineDstAlphaDraw(26, rec->x + dx, rec->y + dy, width, height,
+            menuDrawLineDstAlphaDraw(26, btlOrderListCoord(rec->x, dx), btlOrderListCoord(rec->y, dy), width, height,
                                     0xFF2900F5, 0xFF2900F5, 0xFF2900F5, 0xFF2900F5);
             continue;
         }
@@ -2044,7 +2058,7 @@ nextRow:
                                    btlCmdMenuPersonaWork->recs[index].y + 3);
         if (btlCmdMenuPersonaWork->orderMenuRebuildCount % 40 < 20) {
             rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->recsIndex];
-            menuDrawFrame(25, rec->x - 1, rec->y - 1, 33, 13, 0xCC27E072);
+            menuDrawFrame(25, btlOrderListCoord(rec->x, -1), btlOrderListCoord(rec->y, -1), 33, 13, 0xCC27E072);
             rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->recsIndex];
             menuDrawFrame(25, rec->x, rec->y, 31, 11, 0xCC157B35);
         }
@@ -2057,7 +2071,7 @@ nextRow:
     index = btlCmdMenuPersonaWork->index;
     if (index != -1 && btlCmdMenuPersonaWork->orderMenuRebuildCount % 40 < 20) {
         rec = &btlCmdMenuPersonaWork->recs[index];
-        menuDrawFrame(25, rec->x - 1, rec->y - 1, 33, 13, 0xCC27E072);
+        menuDrawFrame(25, btlOrderListCoord(rec->x, -1), btlOrderListCoord(rec->y, -1), 33, 13, 0xCC27E072);
         rec = &btlCmdMenuPersonaWork->recs[btlCmdMenuPersonaWork->index];
         menuDrawFrame(25, rec->x, rec->y, 31, 11, 0xCC157B35);
     }
