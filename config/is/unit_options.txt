@@ -24,3 +24,6 @@ menu/menuPartyStatus data
 camp/cmpSkill data
 
 system/sysMain data
+
+# Inline item-count glyph and icon dimensions.
+menu/menuItem data

@@ -23,14 +23,14 @@ s32 menuDrawItemIconNameRight(s32 id, u32 color, s32 x, s32 y, u32 a5);
 s32 menuDrawItemKindIconNameRight(s32, u32, s32, s32, u32);
 u8 *comFormatItemName(s16 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
 void btlDrawItemIcon(s32 a1, u32 a2, s32 a3, s32 a4, s32 a5);
-void qstDrawItemCount(s32 a1, s32 a2, u32 a3, s32 a4, s32 a5, u32 a6);
+s32 qstDrawItemCount(s32 itemId, s32 count, u32 layer, s32 x, s32 y, u32 color);
 char *comGetItemCatPrefix(s16);
 extern u8 comCmdCatBuf[64];
 extern btlPoint_t *btlPoint;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C11B28;
-extern u8 menuIconPointTable[136];
+extern btlPoint_t menuIconPointTable[17];
 extern u8 sysHealPartyBuf[12];
 extern u8 sysHealPartyBufB[12];
 extern u8 cmpConsumableUseProcBuf[20];

@@ -1,8 +1,50 @@
 #include "common.h"
 #include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
 #include "font/fontStrWidth.h"
+#include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
+#include "quest/qstEditor.h"
+#include "system/sysMain.h"
+
+static inline s32 qstItemIconIndex(s32 itemId)
+{
+    if (itemId == 74 || itemId < 49)
+        return 0;
+    if (itemId < 76)
+        return 1;
+    if (itemId < 95)
+        return 4;
+    if (itemId < 116)
+        return 5;
+    if (itemId < 210)
+        return 6;
+    if (itemId < 271)
+        return 7;
+    if (itemId < 327)
+        return 9;
+    if (itemId < 386)
+        return 10;
+    if (itemId < 444)
+        return 8;
+    if (itemId < 474)
+        return 11;
+    if (itemId < 504)
+        return 12;
+    if (itemId < 571)
+        return 13;
+    if (itemId < 645)
+        return 14;
+    if (itemId < 0x1000)
+        return 15;
+    if (itemId < 0x2000)
+        return 2;
+    if (itemId < 0x3000)
+        return 3;
+    return itemId < 0x4000 ? 16 : -1;
+}
 
 INCLUDE_ASM(cmpConsumableUseProc);
 INCLUDE_ASM(perBuildPartyListNopCalc);
@@ -15,8 +57,17 @@ void sysHealPartyPreNopB(void)
 {
 }
 
+INCLUDE_DATA(sysHealPartyBuf);
+INCLUDE_DATA(sysHealPartyBufB);
+INCLUDE_DATA(cmpConsumableUseProcBuf);
+INCLUDE_DATA(cmpConsumableUseProcBufB);
+INCLUDE_DATA(sysHealPartyBufC);
+INCLUDE_DATA(sysHealPartyBufD);
+
 INCLUDE_ASM(sysHealParty);
 INCLUDE_ASM(menuGetItemIconId);
+INCLUDE_DATA(menuIconPointTable);
+
 INCLUDE_ASM(func_08858250);
 INCLUDE_ASM(menuDrawItemNameByKind);
 
@@ -45,14 +96,66 @@ s32 menuDrawItemName(s32 itemId, u32 color, s32 x, s32 y, u32 alpha)
 
 INCLUDE_ASM(menuDrawItemKindName);
 INCLUDE_ASM(comCatNameProc);
+INCLUDE_DATA(lit_InitCatName_08bf5748);
+INCLUDE_DATA(comCmdCatBuf);
+INCLUDE_DATA(btlPoint);
+
 INCLUDE_ASM(comCatName);
+INCLUDE_DATA(D_08C11B28);
+
 INCLUDE_ASM(menuDrawItemNameWithIcon);
+INCLUDE_DATA(lit_F16_08c11b2c);
+
 INCLUDE_ASM(menuDrawItemIcon);
+INCLUDE_DATA(lit_F16_08c11b30);
+
 INCLUDE_ASM(menuDrawItemTypeIconColor);
+INCLUDE_DATA(lit_F16_08c11b34);
+
 INCLUDE_ASM(menuDrawItemTypeIcon);
+INCLUDE_DATA(lit_F16_08c11b38);
+
 INCLUDE_ASM(menuDrawItemIconNameRight);
+INCLUDE_DATA(lit_F16_08c11b3c);
+
 INCLUDE_ASM(menuDrawItemKindIconNameRight);
 INCLUDE_ASM(comFormatItemName);
+INCLUDE_DATA(lit_F16_08c11b40);
+
 INCLUDE_ASM(btlDrawItemIcon);
-INCLUDE_ASM(qstDrawItemCount);
+
+s32 qstDrawItemCount(s32 itemId, s32 count, u32 layer, s32 x, s32 y, u32 color)
+{
+    s32 icon = qstItemIconIndex(itemId);
+    btlPoint_t *point = &menuIconPointTable[icon];
+    s32 v = point->y;
+    s32 vOffset, u;
+    s32 endX, nameWidth, width, countX;
+
+    btlPoint = point;
+    vOffset = v + 64;
+    u = 48;
+    if (vOffset < 112) {
+        v = vOffset;
+        u = 0;
+    }
+    u += point->x;
+    drawCmdCreateSprite(9, layer - 1, color, (f32)u, (f32)v, 16.0f, 16.0f, (f32)x, (f32)y);
+    endX = x + 16;
+    nameWidth = menuDrawItemName(itemId, layer, endX, y, color);
+    endX += nameWidth;
+    {
+        u16 glyph[2] = { 0x3E00, 0xFFFF };
+        width = nameWidth + 44;
+        fontDrawStr((char *)glyph, endX, y, 14, 14, layer, color, -1, 1);
+    }
+    countX = endX + 14;
+    if (count >= 10) {
+        countX = endX + 28;
+        width = nameWidth + 58;
+    }
+    fontDrawNumber(count, layer, countX, y, color);
+    return width;
+}
+
 INCLUDE_ASM(comGetItemCatPrefix);
