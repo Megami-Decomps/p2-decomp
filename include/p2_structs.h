@@ -13600,7 +13600,7 @@ typedef struct bngZallocWork_tag {
 } bngZallocWork_t;  /* 0xc */
 
 typedef struct pkrDealAnim_tag {
-    u16 flag;  /* 6 */
+    s16 flag;  /* 6 */
     u16 flipAngle;  /* 10 */
     s32 slideSpeed;  /* 8 */
 } pkrDealAnim_t;  /* 0x8 */

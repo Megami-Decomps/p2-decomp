@@ -5,24 +5,26 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
-#include "contact/comCmd.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
+#include "field/fldGroup.h"
 #include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
-#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -132,7 +134,98 @@ INCLUDE_ASM(pkrStepCardFlip);
 INCLUDE_ASM(pkrInitCardFlip);
 INCLUDE_DATA(lit_InitStepDeal_08bfd588);
 
+#ifdef NON_MATCHING
+/* 17 aligned diffs: flip-angle register assignment, loop scheduling and final mask (121 vs 122 words) */
+void pkrStepDeal(void)
+{
+    pkrDealAnim_t *anim = pkrDealAnim;
+    s32 positions[5] = { 48 << 16, 128 << 16, 208 << 16, 288 << 16, 368 << 16 };
+    u8 *held = pkrHeld;
+    pkrCardSlot_t *card;
+    s16 flag = anim->flag;
+
+    if (flag == 0) {
+        goto slide;
+    }
+    if (flag == 1) {
+        goto flip;
+    }
+finish:
+    return;
+
+slide: {
+        s32 *position = positions;
+        card = pkrCards;
+        do {
+            if (!*held++) {
+                s32 x = card->draw.xFixed - anim->slideSpeed;
+                s32 limit = *position;
+                card->draw.xFixed = x;
+                if (x < limit) {
+                    card->draw.xFixed = limit;
+                }
+            }
+            ++card;
+            ++position;
+        } while ((void *)card != (void *)pkrState); /* pkrState follows the five card slots. */
+        if ((anim->slideSpeed -= 0x6000) > 0) {
+            return;
+        }
+        anim->flag = 1;
+        return;
+    }
+
+flip: {
+        pkrJoker_t *joker = pkrJoker;
+        u32 angle = anim->flipAngle;
+        u32 i = 4;
+
+        angle += 0x80;
+        anim->flipAngle = angle;
+        if (__builtin_expect(joker->state == 0, 0)) {
+            goto rotate;
+        }
+        if ((u16)angle == (u16)((s16)joker->slot * 512 + 0x800)) {
+            goto sound;
+        }
+rotate:
+        card = pkrCards;
+        do {
+            u8 keep = *held;
+            u32 elapsed = (u16)(angle - ((u32)(s16)i << 9));
+            --i;
+            ++held;
+            if (!keep) {
+                s16 rotation = 0x800;
+                if (elapsed >= 0x800) {
+                    rotation = elapsed <= 0x1000 ? elapsed & 0xFFF : 0;
+                }
+                card->draw.valueD = rotation;
+                angle = anim->flipAngle;
+            }
+            ++card;
+        } while ((s32)i >= 0);
+        if ((u16)angle < 0x1800) {
+            goto finish;
+        }
+        *pkrAnimFlags &= ~0x10;
+        if (joker->state == 0) {
+            goto finish;
+        }
+
+mark:
+        pkrHeld[5 - (s16)joker->slot] = 1;
+        goto finish;
+
+sound:
+        sndPlayCasinoSe(0x5002);
+        angle = anim->flipAngle;
+        goto rotate;
+    }
+}
+#else
 INCLUDE_ASM(pkrStepDeal);
+#endif
 
 #ifdef NON_MATCHING
 /* Joker exchange register allocation, load/store scheduling, and shuffle back-edge operands (18 words differ) */
