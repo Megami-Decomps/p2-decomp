@@ -70,7 +70,7 @@ extern s16 efcHighEndCrusherHitFrame[2];
 extern u8 efcDeathsRouletteOfs[16];
 extern u8 efcAllOneDrawMode[4];
 extern u16 efcAllOneVramRect[4];
-extern s32 efcAllOneWork;
+extern void *efcAllOneWork;
 extern s32 efcLowEndBreakerFirstHit;
 extern s32 efcHighEndCrusherFirstHit;
 extern u8 efcDeathsRouletteDrawMode[4];
