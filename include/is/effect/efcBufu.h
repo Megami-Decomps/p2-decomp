@@ -15,7 +15,11 @@ typedef struct efcBufuPools_tag {
     utlPool_t *shards;
 } efcBufuPools_t;
 
-typedef struct efcBufuFrames_tag {
+typedef union efcBufuFrames_tag {
+    struct {
+        s32 hitFrame;
+        s32 otherFrames[4];
+    };
     s32 frames[5];
 } efcBufuFrames_t;
 
