@@ -18,6 +18,7 @@
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcSummonGuards.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
@@ -28,6 +29,7 @@
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "quest/qstDraw.h"
 #include "quest/qstScreen.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
@@ -960,10 +962,39 @@ s32 menuRunFlashSyncUpdate(stsDrawSkillHelpWork_t *a1, s32 *a2)
 }
 
 INCLUDE_DATA(menuDrawParamFrameInitB);
-INCLUDE_DATA(lit_F272_08c11cc8);
-INCLUDE_DATA(lit_F86_08c11ccc);
 
-INCLUDE_ASM(menuDrawParamFrame);
+drawCmd_t *menuDrawParamFrame(u32 layer, s32 x, s32 y, s32 mode, s32 opacity)
+{
+    menuParamFrameTiles_t tiles = menuDrawParamFrameInitB;
+    menuParamFrameTile_t *tile;
+    drawCmd_t *sprite;
+    s32 leftY;
+    s32 rightY;
+    f32 columnX;
+    u32 trim;
+
+    drawCmdCreateSprite(126, layer, ((u32)(opacity * 229 / 100) << 24) | 0xFFFFFF,
+                        0.0f, 0.0f, 272.0f, 86.0f, (f32)x, (f32)y);
+
+    rightY = y + 1;
+    trim = ((u32)(opacity * 255 / 100) << 24) | 0xA0E2A;
+    columnX = (f32)(x + 1);
+    leftY = rightY;
+    tile = tiles.tile;
+    do {
+        drawCmdCreateSprite(tile->image, layer - 4, trim, (f32)tile->u, (f32)tile->v,
+                            (f32)tile->w, (f32)tile->h, columnX, (f32)leftY);
+        leftY += 17;
+    } while (++tile != tiles.tile + 5);
+
+    columnX = (f32)(x + 184);
+    do {
+        sprite = drawCmdCreateSprite(tile->image, layer - 1, trim, (f32)tile->u, (f32)tile->v,
+                                     (f32)tile->w, (f32)tile->h, columnX, (f32)rightY);
+        rightY += 17;
+    } while (++tile != tiles.tile + 9);
+    return sprite;
+}
 
 void menuDrawParamFrameArg100(u32 a1, s32 a2, s32 a3, s32 a4)
 {

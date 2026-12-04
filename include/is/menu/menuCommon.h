@@ -270,7 +270,16 @@ extern u8 menuDialogDrawTextInitF[256];
 extern u8 menuDialogDrawTextInitG[256];
 extern u8 menuDialogDrawTextInitH[256];
 extern s32 fontDrawNumberValueB[6];
-extern u8 menuDrawParamFrameInitB[180];
+typedef struct menuParamFrameTile_tag {
+    s32 image;
+    s32 u, v, w, h;
+} menuParamFrameTile_t;
+
+typedef struct menuParamFrameTiles_tag {
+    menuParamFrameTile_t tile[9];
+} menuParamFrameTiles_t;
+
+extern const menuParamFrameTiles_t menuDrawParamFrameInitB;
 extern u8 menuSideArrowSprites[112];
 typedef struct menuWaitIconOffsets_tag {
     s32 cell[4];
