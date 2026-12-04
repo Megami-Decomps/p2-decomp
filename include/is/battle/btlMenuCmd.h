@@ -36,7 +36,8 @@ void btlCmdListHide(void);
 void btlMemberListSetRows(void);
 void btlCmdListInitRows(void);
 void btlMemberListSetCursor(s32 inactive, s32 pos);
-extern btlCmdListCheckFn btlCmdListCheckTable[5];
+/* The sixth word is used by both row loops; the split places it in D_08C75A84. */
+extern btlCmdListCheckFn btlCmdListCheckTable[6];
 extern s32 btlMenuSkillCursorTable[5][3];
 extern s16 btlMenuTargetSkill;
 extern s32 *btlMenuTargetDest;

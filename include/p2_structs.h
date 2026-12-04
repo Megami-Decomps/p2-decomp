@@ -4641,7 +4641,13 @@ typedef struct btlMemberListClearHighlightWork_tag {
     u8 flags;
     u8 pad_5[0x9];
     s16 value;
-    u8 pad_10[0xc];
+    union {
+        u8 pad_10[0xc];
+        struct {
+            u8 unk10;
+            u8 r, g, b;
+        };
+    };
 } btlMemberListClearHighlightWork_t;  /* 0x1c */
 
 typedef struct btlMemberListSetEndLabelsWork_tag {
@@ -4689,7 +4695,9 @@ typedef struct btlMemberListWork_tag {  /* IS ptr 8e8b8dc / 8f2dde8 */
     s16 cmdCursorY;  /* 4 */
     u8 pad_28c[0x4];
     btlMemberListClearHighlightWork_t cmdRows[0x6];
-} btlMemberListWork_t;  /* 0x338 */
+    u8 pad_338[4];
+    u8 cmdFlags;  /* 0x33c */
+} btlMemberListWork_t;  /* 0x340 */
 
 typedef struct bngIdleReelBalls_tag {
     union {
