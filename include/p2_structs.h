@@ -43225,6 +43225,7 @@ typedef s32 (*btlSeqCmdFn)(void);
 typedef s32 (*bjStateFn)(void);
 typedef void (*emtSpotUpdateFn)(emtSpot_t *spot);
 typedef void (*emtSpotFreeFn)(emtSpot_t *spot);
+typedef void (*emtSpotInitFn)(emtSpot_t *spot);
 typedef s32 (*qstWidgetFn)(void);
 typedef void (*btlAilmentTurnFn)(btlAilmentTurnDiamaiWork_t *work);
 typedef struct efcDevilsReelsStep_tag {

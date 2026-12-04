@@ -68,6 +68,7 @@ s32 emtGetItemParamRet0(void);
 void emtFindPartyCasePreNop(void);
 s32 emtFindPartyCase(s8 party, u8 *out1, u8 *out2);
 extern emtSpotFreeFn emtSpotFreeTable[5];
+extern emtSpotInitFn emtSpotInitTable[5];
 extern u16 emtDirAngleTable[4];
 extern emtSpotUpdateFn emtSpotUpdateTable[5];
 extern emtPartyCaseTableP_t *emtPartyCaseTable;
