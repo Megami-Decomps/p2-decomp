@@ -881,7 +881,13 @@ extern s32 *D_08E9F910[3]; /* aliases movTestMoviePictures[20..22] */
 extern movTestBgmCursor_t movTestBgmCursor;
 extern s32 dbgAdhocTestWork;
 extern s32 dbgTransTestWork[2];
-extern s32 adhocTransferWork[1];
+typedef struct adhocTransferWork_tag {
+    s32 previousState;
+    s32 state;
+    s32 transferParameters[2];
+    SceUID sema;
+} adhocTransferWork_t;
+extern adhocTransferWork_t adhocTransferWork;
 extern s32 D_08E9F9F8[2];
 extern s32 adhocChildRequest[3];
 extern u8 D_08E9FA94[6];

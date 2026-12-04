@@ -1,7 +1,36 @@
 #include "common.h"
+#include "effect/efcOhm.h"
+#include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "store/storeNet.h"
+
+static inline void adhocSetTransferState(adhocTransferWork_t *work, s32 state)
+{
+    s32 previous = work->state;
+    work->state = state;
+    work->previousState = previous;
+}
+static inline void adhocReportTransferError(adhocTransferWork_t *work, s32 error)
+{
+    s32 result = adhocStartMsgDialog(error);
+    printf(lit_SStartErrorDiarogXN_08c16fa8, result);
+    if (result >= 0) {
+        adhocSetTransferState(work, 9);
+    } else {
+        adhocTermTransfer();
+        if (work->sema >= 0) {
+            sceKernelDeleteSema(work->sema);
+            work->sema = -1;
+        }
+        if (adhocDisconnect() >= 0) {
+            adhocSetTransferState(work, 8);
+        } else {
+            adhocSetTransferState(work, 0);
+        }
+    }
+}
 
 INCLUDE_ASM(dbgTransTestUpdate);
 INCLUDE_ASM(func_08A51E6C);
@@ -19,7 +48,46 @@ s32 adhocGetSendSize(void)
 INCLUDE_ASM(adhocUpdateTransferInputProc);
 INCLUDE_ASM(adhocStopTransfer);
 INCLUDE_ASM(adhocInitTransfer);
+
+#ifdef NON_MATCHING
+/* Duplicated poll and error blocks are laid out in a different order, and transfer-work registers differ (113 positional words; size +1). */
+s32 adhocUpdateTransfer(void)
+{
+    adhocTransferWork_t *work = &adhocTransferWork;
+    s32 result;
+
+    switch (work->state) {
+    case 3:
+        result = adhocCheckChildRequest();
+        if (result < 0) {
+            adhocReportTransferError(work, result);
+        } else if (result == 0) {
+            goto delay;
+        } else if (result == 1) {
+            adhocSetTransferState(work, 10);
+        }
+        break;
+    case 5:
+        result = adhocGetParentList();
+        if (result < 0) {
+            adhocReportTransferError(work, result);
+        } else if (result == 0) {
+            goto delay;
+        } else if (result == 1) {
+            adhocTransferInitChild();
+        }
+        break;
+    }
+    return work->state == 0;
+
+delay:
+    sceKernelDelayThread(100000);
+    return work->state == 0;
+}
+#else
 INCLUDE_ASM(adhocUpdateTransfer);
+#endif
+
 INCLUDE_ASM(adhocStartSend);
 INCLUDE_ASM(adhocStartReceive);
 INCLUDE_ASM(adhocRunNetconf);
