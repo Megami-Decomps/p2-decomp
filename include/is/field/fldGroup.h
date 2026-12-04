@@ -36,7 +36,7 @@ void fldGroupDrawPictures(s32 a1);
 void fldSpriteInitWork(fldSpriteList_t *list);
 void fldSpriteDrawAll(void);
 char *fldSpriteFind(s16 a1);
-void fldSpriteSet(s16 a1, s16 a2, s16 a3, s16 a4, s16 a5, char a6, char a7, s16 a8, s16 a9, s32 a10, char a11, s16 a12);
+fldSpriteAllLocal_t *fldSpriteSet(s32 id, s16 x, s16 y, s16 a4, s16 a5, s16 a6, s16 a7, u16 a8, u16 a9, u32 color, s32 a11, s32 a12);
 s32 fldSpriteStartBlink(s16 a1, s16 a2);
 void fldSpriteStopBlink(s16 a1);
 void evtInitFadeWork(evtFadeWork_t *fadeWork8CEDF28);

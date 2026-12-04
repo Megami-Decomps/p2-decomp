@@ -5,12 +5,16 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "contact/comCmd.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
 #include "effect/efcRecarmdra.h"
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
@@ -506,7 +510,53 @@ void fldSpriteDrawAll(void)
 }
 
 INCLUDE_ASM(fldSpriteFind);
+
+#ifdef NON_MATCHING
+/* load/store scheduling in both initialization paths (28 aligned differences) */
+fldSpriteAllLocal_t *fldSpriteSet(s32 id, s16 x, s16 y, s16 width, s16 height,
+                                  s16 u, s16 v, u16 a8, u16 a9, u32 color, s32 a11, s32 a12)
+{
+    s16 key = id;
+    fldSpriteList_t *list = fldSpriteWork;
+    fldSpriteAllLocal_t **tail = &list->tail;
+    fldSpriteAllLocal_t *cur;
+    fldSpriteAllLocal_t *last;
+
+    for (cur = list->head; cur != NULL; cur = cur->local) {
+        if ((s8)cur->set.value == key) {
+            goto setup;
+        }
+    }
+
+    last = *tail;
+    last->local = evtPoolAlloc(1, &list->free, sizeof(*cur));
+    cur = (*tail)->local;
+    *tail = cur;
+    cur->local = NULL;
+    cur = *tail;
+
+setup:
+    cur->set.value = id;
+    cur->set.flag = 1;
+    cur->set.valueC = a12;
+    cur->set.valueB = a11;
+    cur->set.valueH = color;
+    cur->set.valueI = color >> 8;
+    cur->set.valueJ = color >> 16;
+    cur->set.valueE = y;
+    cur->set.valueF = width;
+    cur->set.valueG = height;
+    cur->set.valueN = a8;
+    cur->set.valueM = a9;
+    cur->set.valueD = x;
+    cur->set.valueK = u;
+    cur->set.valueL = v;
+    return cur;
+}
+#else
 INCLUDE_ASM(fldSpriteSet);
+#endif
+
 INCLUDE_ASM(fldSpriteStartBlink);
 INCLUDE_ASM(fldSpriteStopBlink);
 

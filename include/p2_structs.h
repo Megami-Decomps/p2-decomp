@@ -39469,13 +39469,37 @@ typedef struct scrRunThreadsLocal_tag {
     u8 unused[0x8];
 } scrRunThreadsLocal_t;  /* 0x8 */
 #endif
+typedef struct fldSpriteSetWork_tag {
+    u8 value;
+    u8 valueB;
+    s16 valueC;
+    s16 valueD;
+    s16 valueE;
+    s16 valueF;
+    s16 valueG;
+    u8 valueH;
+    u8 valueI;
+    u8 valueJ;
+    u8 flag;
+    u8 valueK;
+    u8 valueL;
+    u8 pad_12[0x2];
+    s16 valueM;
+    s16 valueN;
+} fldSpriteSetWork_t;  /* 0x18 */
+
 typedef struct fldSpriteAllLocal_tag {
-    u8 pad_0[0x4];
-    s16 x;
-    s16 y;
-    u8 pad_8[0x7];
-    u8 flags;
-    u8 pad_10[0x8];
+    union {
+        fldSpriteSetWork_t set;
+        struct {
+            u8 pad_0[0x4];
+            s16 x;
+            s16 y;
+            u8 pad_8[0x7];
+            u8 flags;
+            u8 pad_10[0x8];
+        };
+    };
     s16 alpha;
     s16 alphaStep;
     struct fldSpriteAllLocal_tag *local;
@@ -42361,26 +42385,6 @@ typedef struct fldGroupBlitWorkB_tag {
 typedef struct fldGroupBlitWorkC_tag {
     u8 unit;
 } fldGroupBlitWorkC_t;  /* 0x1 */
-#ifndef P2_EP
-#endif
-typedef struct fldSpriteSetWork_tag {
-    u8 value;
-    u8 valueB;
-    s16 valueC;
-    s16 valueD;
-    s16 valueE;
-    s16 valueF;
-    s16 valueG;
-    u8 valueH;
-    u8 valueI;
-    u8 valueJ;
-    u8 flag;
-    u8 valueK;
-    u8 valueL;
-    u8 pad_12[0x2];
-    s16 valueM;
-    s16 valueN;
-} fldSpriteSetWork_t;  /* 0x18 */
 #ifndef P2_EP
 #endif
 typedef struct evtFadeLoadListsWork_tag {
