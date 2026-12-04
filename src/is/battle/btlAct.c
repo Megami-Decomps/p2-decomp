@@ -2742,7 +2742,95 @@ INCLUDE_ASM(btlActRunTurn);
 #endif
 
 INCLUDE_ASM(btlActCheckEffectPlay);
+
+#ifdef NON_MATCHING
+/* Initial search-loop register allocation and scheduling (45 words differ; size exact) */
+void btlActMoveNearUnit(s8 target, s8 unit, s32 dist, s32 anim, s32 flags)
+{
+    struct {
+        s16 grid[2];
+        union {
+            s32 words[2];
+            SVECTOR vec;
+        } position;
+        frmCmdArgs_t calc;
+        frmCmdArgs_t model;
+    } work;
+    s32 unitIndex = (u8)unit;
+    s32 targetIndex = (u8)target;
+    s32 attempts = 0;
+    s32 dir, found, radius;
+    const s32 success = 1;
+    frmUnit_t *actor;
+    s32 xy, depth;
+    u16 x;
+    s16 z, gridX;
+
+    dir = btlActSetupNearPos(&work.calc, &actor, unit, unitIndex, target, dist);
+    radius = dist;
+    if (__builtin_expect((flags & 4) != 0, 0)) {
+        goto search;
+    }
+    do {
+        s32 first = attempts == 0;
+        found = frmFindPosNearUnit(targetIndex, unitIndex, dir, dist++, work.grid, first);
+        ++attempts;
+    } while (found != success);
+
+apply:
+    if (flags & 1) {
+        goto mark;
+    }
+animate:
+    if (!(flags & 2)) {
+        return;
+    }
+    btlActSetupNearVector(&work.position.vec, &work.grid[0], &work.grid[1]);
+    work.model.unit = actor->unit;
+    btlSeqAddReviveUnitUpdate(&work.position.vec, 128, (u8)frmGetUnitModelType(&work.model), (u8)anim);
+    btlSeqAddWaitUnitSignal();
+    xy = work.position.words[0];
+    depth = work.position.words[1];
+    actor->homePos = xy;
+    actor->homePosZ = depth;
+    actor->pos = xy;
+    actor->posZWord = depth;
+    frmCopyUnitPosToParts(actor->unit);
+    return;
+
+mark:
+    frmUnmarkEnableArea(actor->enablePos[0], actor->enablePos[1], actor->modelWidth);
+    x = work.grid[0];
+    z = work.grid[1];
+    actor->enablePos[0] = x;
+    gridX = work.grid[0];
+    actor->enablePos[1] = z;
+    if (gridX == 0x7FFF) {
+        goto invalidX;
+    }
+    if (work.grid[1] == 0x7FFF) {
+        for (;;) {
+        }
+    }
+    frmMarkEnableArea((s16)x, z, actor->modelWidth);
+    btlSeqAddSetUnitPos(work.grid[0], work.grid[1]);
+    goto animate;
+
+invalidX:
+    for (;;) {
+    }
+
+search:
+    do {
+        found = frmFindPosNearUnit(targetIndex, unitIndex, dir, radius, work.grid, 0);
+        radius = ++dist;
+    } while (found != 1);
+    goto apply;
+}
+#else
 INCLUDE_ASM(btlActMoveNearUnit);
+#endif
+
 INCLUDE_ASM(btlActMoveToUnit);
 
 #ifdef NON_MATCHING
