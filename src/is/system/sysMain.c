@@ -1050,15 +1050,13 @@ INCLUDE_DATA(sysGameBuf);
 
 INCLUDE_ASM(sysGetGameBufEntryLoad);
 
-#ifdef NON_MATCHING
-/* 112 of 127 words differ: pseudocode shape; delay slot after memset (retail li a2 in slot, ours lui s0) and block1 store order shift everything by one word */
 void sysGameInit(void)
 {
   menuResetWork();
   memset(sysGameBuf, 0, sizeof(sysGameBuf));
+  sysGameLoadSlot = 1;
   sysGameLoadCount = 1;
   sysGameLoadFileBase = 277;
-  sysGameLoadSlot = 1;
   fileBnpStartLoad(7000, cmbCharaTable, sysGetGameBufEntryLoad);
   fileBnpLoadWait();
   sysFlushStart();
@@ -1099,9 +1097,6 @@ void sysGameInit(void)
   sysMainTask = sysTaskBoot;
   sysFlushPendingFrames();
 }
-#else
-INCLUDE_ASM(sysGameInit);
-#endif
 
 void sysInitPlayClock(void)
 {
