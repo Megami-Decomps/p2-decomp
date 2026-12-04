@@ -8,6 +8,7 @@
 #include "dungeon/cmbMap.h"
 #include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRecarmdra.h"
@@ -1211,10 +1212,12 @@ INCLUDE_ASM(fldCmdMOVEXYZProcB);
 INCLUDE_ASM(fldSetFreeInit);
 
 #ifdef NON_MATCHING
-/* register allocation, branch scheduling and zero vector literal relocation (474 words differ, size matches) */
+/* 93 aligned instruction differences: rotation and speed scheduling, cold audio branches and the zero-vector literal relocation */
 s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
 {
-    sprObj_t *sprite = &fldCharaSprPool->obj[chara->objIndex];
+    s16 objIndex = chara->objIndex;
+    sprObj_t *sprites = fldCharaSprPool->obj;
+    sprObj_t *sprite;
     s32 idleTimer = chara->idleTimer;
     fldWork_t *work = unkWork7;
     s32 oldDir;
@@ -1224,6 +1227,7 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
 
     dbgEditorWork = chara;
     oldDir = work->editorValue;
+    sprite = sprites + objIndex;
     walkSe = chara->walkSe;
     if (idleTimer >= 181) {
         objFlags = work->objFlags;
@@ -1300,15 +1304,18 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
         if (rotated[0] != 0 || rotated[2] != 0) {
             s32 direction = (u8)fldGetDirFromVector(motion[0], motion[2]);
             chara->dir = (direction + unkWork7->editorValue) % 8;
-            dbgEditorMoveCharaValueB[2] = rotated[2];
             dbgEditorMoveCharaValueB[0] = rotated[0];
+            dbgEditorMoveCharaValueB[2] = rotated[2];
         }
         if (speed != 3) {
-            motion[0] *= speed;
+            motion[0] = (s32)((u32)motion[0] * speed);
             motion[2] *= speed;
         } else {
-            motion[2] = motion[2] * 250 / 100;
-            motion[0] = motion[0] * 250 / 100;
+            s32 z = motion[2] * 250;
+            s32 x = motion[0] * 250;
+
+            motion[2] = z / 100;
+            motion[0] = x / 100;
         }
         dbgRotVecY(motion, rotated, rotation);
         if (motion[0] != 0 || motion[2] != 0) {
@@ -1335,9 +1342,9 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
             SVECTOR grounded __attribute__((aligned(4)));
             SVECTOR target;
             s16 y;
-            target.vz = pos->vz + rotated[2];
-            target.vy = pos->vy;
             target.vx = pos->vx + rotated[0];
+            target.vy = pos->vy;
+            target.vz = pos->vz + rotated[2];
             target.pad = pos->pad;
             dbgEditorMoveCharaRun(&pos->vx, &target.vx, &resolved, &pos->vx);
             grounded = resolved;
@@ -1347,11 +1354,11 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
             *pos = resolved;
             if (!(moveWork->objFlags & 4)) {
                 SVECTOR probe __attribute__((aligned(4)));
-                SVECTOR hit;
+                u16 hit[4];
                 probe = *pos;
                 probe.vx += dbgEditorMoveCharaValueB[0] * 10;
                 probe.vz += dbgEditorMoveCharaValueB[2] * 10;
-                if (!dbgEditorCheckPictureHit(pos, &probe, &hit, dir, 0) &&
+                if (!dbgEditorCheckPictureHit(&pos->vx, &probe.vx, hit, dir, 0) &&
                     fldObjCheckHitInRangeProcC(&probe.vx, dir, 1) == NULL &&
                     fldObjCheckHitInRangeProcC(&probe.vx, dir, 0) == NULL &&
                     !dbgEditorMoveCharaProc(&probe, dir, 1) &&
@@ -1364,7 +1371,7 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
         floorY = sysRequestClearProc(&pos->vx, dir, 1);
         chara->floorY = floorY;
         if (!(chara->cmdCHARADELFlags & 4)) {
-            chara->pos.vy += floorY;
+            pos->vy += floorY;
         }
         dbgEditorMoveCharaProcB(pos, dir, 1, 0);
         dbgEditorMoveCharaProcC(pos, dir, 1, 0);
@@ -1373,20 +1380,20 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
         if (fldLocation.sndEventSoundOn != 0) {
             mapAreaData_t *areas = mapGetAreaData();
             if (areas != NULL) {
-                s32 packedPos = ((u32)(u16)pos->vz << 16) | (u16)pos->vx;
+                s32 packedPos = ((u32)pos->vz << 16) | (u16)pos->vx;
                 s32 count = areas->count;
                 mapArea_t *area = areas->entries;
                 if (count != 0) {
                     u32 dirMask = 1u << (dir & 31);
-                    s32 i = 0;
+                    u32 i = 0;
                     do {
-                        if (mapCheckInArea(area->rect, &packedPos) && (area->dirMask & dirMask)) {
+                        if (mapCheckInArea(area->rect, &packedPos) && ((s32)area->dirMask & (s32)dirMask)) {
                             dbgEditorExitId = i + 1;
                             break;
                         }
                         ++area;
                         ++i;
-                    } while (i != count);
+                    } while ((s32)i != count);
                 }
             }
         }
@@ -1394,12 +1401,18 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
         if (parent != NULL) {
             s32 sine = rsin(parent->flags);
             s32 cosine = rcos(parent->flags);
-            s16 dz = chara->pos.vz - parent->valueC;
-            s16 dx = chara->pos.vx - parent->value;
+            s32 parentZ = parent->valueC;
+            s32 parentX = parent->value;
+            s16 dz = chara->pos.vz - parentZ;
+            s16 dx = chara->pos.vx - parentX;
             s32 cosZ = (cosine * dz) >> 12;
+            s32 sinX = (sine * dx) >> 12;
+            s32 cosX = (cosine * dx) >> 12;
+            s32 sinZ = (sine * dz) >> 12;
+
             chara->localPos.vy = chara->pos.vy - parent->valueB;
-            chara->localPos.vz = cosZ + ((sine * dx) >> 12);
-            chara->localPos.vx = ((cosine * dx) >> 12) - ((sine * dz) >> 12);
+            chara->localPos.vz = cosZ + sinX;
+            chara->localPos.vx = cosX - sinZ;
         } else {
             chara->localPos = chara->pos;
         }
@@ -1435,7 +1448,11 @@ s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
             sprite->pictureAttr = chara->pictureAttr;
         }
         bank = work->playerBankSlot[animation[0]];
-        sprite->sprAnimEntry = bank != NULL ? bank->entries : chara->bank;
+        if (bank != NULL) {
+            sprite->sprAnimEntry = bank->entries;
+        } else {
+            sprite->sprAnimEntry = chara->bank;
+        }
         if (work->value != work->objValue) {
             sprObjSetAnim(chara->objIndex, 0, 2);
         }
