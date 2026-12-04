@@ -38,6 +38,8 @@ void sysGetCardCountPreNop(void)
 {
 }
 
+INCLUDE_DATA(cmpItemListBuf);
+
 void sysGetCardCountPreNopInit(void)
 {
     memset(cmpItemListBuf, -1, 0x200);
@@ -51,6 +53,8 @@ s16 *cmpGetItemListBuf(void)
 INCLUDE_ASM(sysGetCardCount);
 INCLUDE_ASM(cmpConsumableToggleMode);
 INCLUDE_ASM(cmpGetConsumableMode_0);
+
+INCLUDE_DATA(cmpCardSelectKindValueB);
 
 #ifdef NON_MATCHING
 /* Loop induction, setup scheduling and register allocation (101 words differ; 132 vs 131 words) */
@@ -146,10 +150,28 @@ s32 cmpGetAnalyzeEntryCount(void)
 }
 
 INCLUDE_ASM(itemFindArcanaByIndex);
+INCLUDE_DATA(mmpAnalyzeFlag);
+INCLUDE_DATA(mmpAnalyzeWork);
+INCLUDE_DATA(D_08CE5E4C);
+INCLUDE_DATA(mmpAnalyzeEnemyBufA);
+INCLUDE_DATA(mmpAnalyzeEnemyBufB);
+INCLUDE_DATA(D_08CE8458);
+INCLUDE_DATA(D_08CE8F08);
+INCLUDE_DATA(mmpAnalyzeEnemyId);
+INCLUDE_DATA(cmpAnalyzeEntryCount);
+
 INCLUDE_ASM(mmpAnalyzeLoadEnemy);
+INCLUDE_DATA(mmpAnalyzeFreeBufB);
+
 INCLUDE_ASM(mmpAnalyzeFree);
 INCLUDE_ASM(mmpAnalyzeDrawPicture);
 INCLUDE_ASM(mmpAnalyzeCountAnalyzed);
+INCLUDE_DATA(mmpAnalyzeSprObjId);
+INCLUDE_DATA(mmpAnalyzeInitListValueB);
+INCLUDE_DATA(D_08CE907D);
+INCLUDE_DATA(mmpAnalyzeInitListBufD);
+INCLUDE_DATA(mmpAnalyzeListMode);
+
 INCLUDE_ASM(mmpAnalyzeInitList);
 
 void mmpAnalyzeFreeNop(void)
@@ -566,13 +588,20 @@ s32 SquareRoot0(s32 a)
     return sqrt(a);
 }
 
+INCLUDE_DATA(rcossin_tbl);
+INCLUDE_DATA(rcossin_tblUnused);
+
 u16 rcosRaw(s32 angle)
 {
     return rcossin_tbl[2 * (angle & 0xFFF) + 1];
 }
 
 INCLUDE_ASM(rsinRaw);
+INCLUDE_DATA(lit_F4096_08c11bf0);
+
 INCLUDE_ASM(csqrt);
+
+INCLUDE_DATA(ratan_tbl);
 
 #ifdef NON_MATCHING
 /* 126 of 126 words differ: full C from pseudocode with goto fold; target branch order differs (compares a1<=0 via copy), all words shifted */
@@ -965,20 +994,23 @@ void gte_strgb(CVECTOR *c)
     *c = gteRgb;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 5 words differ: only literal symbol name differs (lit_F0p275 vs .rodata.cst4); words same */
+INCLUDE_DATA(gteDepthScale);
+
 void gteInitDepthScale(void)
 {
     gteDepthScale = 0.275f;
 }
-#else
-INCLUDE_ASM(gteInitDepthScale);
-#endif
 
 void gteSetDepthScale(f32 scale)
 {
     gteDepthScale = scale;
 }
+
+INCLUDE_DATA(lit_F240_08c11bf8);
+INCLUDE_DATA(lit_F2048_08c11bfc);
+INCLUDE_DATA(lit_F1808_08c11c00);
+INCLUDE_DATA(D_08C11C04);
+INCLUDE_DATA(lit_F1912_08c11c08);
 
 #ifdef NON_MATCHING
 /* 110 of 156 words differ: px/py hoisted before the w/z test helped (150->110); left: proj load order, tail branch shape (bc1tl), lit_F* relocs (header_gaps) */
@@ -1049,6 +1081,12 @@ void gteRtpsGumQuad(void)
     gteFlag = 0;
     gteTransPersGum(gteSxy2, gteSz3, gteV0.vx, gteV0.vy, gteV0.vz);
 }
+
+INCLUDE_DATA(lit_F240_08c11c0c);
+INCLUDE_DATA(lit_F2048_08c11c10);
+INCLUDE_DATA(lit_F1808_08c11c14);
+INCLUDE_DATA(D_08C11C18);
+INCLUDE_DATA(gteTransPersMapTable);
 
 #ifdef NON_MATCHING
 /* 116 of 152 words differ: same as mapTransPers: FPU reg allocation (f2/f3, f6/f7/f8) in view/proj sums; lit_F240/2048/1808 relocs (header_gaps) */
@@ -1624,6 +1662,8 @@ void fldSetPrimPtrNopAQ(void)
 {
 }
 
+INCLUDE_DATA(fldSetPrimPtrNopAQProcValue);
+
 INCLUDE_ASM(fldSetPrimPtrNopAQProc);
 
 s32 fldSetPrimPtrRet0E(void)
@@ -1747,7 +1787,15 @@ void fldGetPrimPtrNopH(void)
 {
 }
 
+INCLUDE_DATA(D_08C11C20);
+
 INCLUDE_ASM(fldGetPrimPtrNopHGet);
+INCLUDE_DATA(gteDegToRad);
+INCLUDE_DATA(gteAngleUnit);
+
 INCLUDE_ASM(gteSinDeg);
+INCLUDE_DATA(D_08C11C2C);
+INCLUDE_DATA(D_08C11C30);
+
 INCLUDE_ASM(gteCosDeg);
 INCLUDE_ASM(gteCosDegProc);
