@@ -1,7 +1,11 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
 #include "casino/bngBingo.h"
 #include "dungeon/cmbMap.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
+#include "system/sysMain.h"
 
 INCLUDE_DATA(casMesBackToTown);
 INCLUDE_DATA(casMesQuestPlay);
@@ -35,15 +39,31 @@ INCLUDE_DATA(lit_F40_08c1219c);
 INCLUDE_DATA(lit_F8_08c121a0);
 
 INCLUDE_ASM(casDrawCountBox);
-INCLUDE_DATA(lit_F96_08c121a4);
-INCLUDE_DATA(lit_F32_08c121a8);
-INCLUDE_DATA(lit_F40_08c121ac);
-INCLUDE_DATA(lit_F72_08c121b0);
-INCLUDE_DATA(lit_F8_08c121b4);
-INCLUDE_DATA(lit_F80_08c121b8);
-INCLUDE_DATA(lit_F16_08c121bc);
 
-INCLUDE_ASM(casDrawRateBox);
+void casDrawRateBox(s32 value, s32 x, s32 y)
+{
+    s16 rectY = y + 1;
+    s16 rectX = x + 3;
+    s32 digitY = y + 11;
+    s32 decimalTexture = casTextures[4];
+    s32 labelTexture = casTextures[0];
+    f32 spriteY = y;
+    s32 boxTexture = casTextures[10];
+    s32 fraction;
+
+    menuDrawRect(16, rectX, rectY, 89, 27, 0xCC000000, 0xCC000000, 0xCC000000, 0xCC000000);
+    menuDrawRect(16, rectX, rectY, 89, 8, 0xFF686868, 0xFF686868, 0x5C000000, 0x5C000000);
+    drawCmdCreateSprite(boxTexture, 16, -1, 0.0f, 0.0f, 96.0f, 32.0f, (f32)x, spriteY);
+    drawCmdCreateSprite(labelTexture, 16, -1, 40.0f, 0.0f, 72.0f, 8.0f, (f32)(x + 8), spriteY);
+    casDrawNumber(value / 100, x + 52, digitY);
+    drawCmdCreateSprite(decimalTexture, 16, -1, 80.0f, 0.0f, 8.0f, 16.0f, (f32)(x + 61), (f32)digitY);
+    fraction = value % 100;
+    if (fraction < 10) {
+        casDrawNumber(0, x + 70, digitY);
+    }
+    casDrawNumber(fraction, x + 79, digitY);
+}
+
 INCLUDE_DATA(lit_F96_08c121c0);
 INCLUDE_DATA(lit_F32_08c121c4);
 INCLUDE_DATA(lit_F80_08c121c8);
