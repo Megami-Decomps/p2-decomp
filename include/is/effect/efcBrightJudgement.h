@@ -18,6 +18,6 @@ extern efcSys_t *efcBrightJudgementSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcBrightJudgementTable[6];
-extern s32 efcBrightJudgementPools;
+extern void *efcBrightJudgementPools;
 
 #endif

@@ -14100,10 +14100,13 @@ typedef struct efcBrightJudgement_tag {  /* element of efcBrightJudgementWork_t.
 typedef struct efcBrightJudgementWork_tag {
     s32 flag;  /* 2 */
     s16 count;  /* 5 */
-    u16 countB;  /* 3 */
-    s32 hitFunc;  /* 2 */
-    efcBrightJudgement_t valueC[1];  /* 3 */
-} efcBrightJudgementWork_t;  /* 0x10 */
+    s16 countB;  /* 3 */
+    s32 (*hitFunc)(struct efcSys_tag *sys);
+    union {
+        efcBrightJudgement_t valueC[16];
+        efcTargetRec_t rec[16];
+    };
+} efcBrightJudgementWork_t;  /* 0x4c */
 #endif
 
 #ifdef P2_EP
