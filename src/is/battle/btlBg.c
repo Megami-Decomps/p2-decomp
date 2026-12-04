@@ -10,6 +10,8 @@
 #include "battle/btlProject.h"
 #include "battle/btlText.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
 #include "debug/dbgModelMenu.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
@@ -17,12 +19,23 @@
 #include "facility/fclPersona.h"
 #include "field/fldQuest.h"
 #include "lib/libc/libc.h"
+#include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+
+static inline void btlBgScalePaletteChannel(u32 *result, u32 channel, s32 scale)
+{
+    s32 value = (s32)(channel * (u32)scale) >> 12;
+    s32 clamped = value - 1;
+
+    if (value > 0) {
+        *result = (u8)(clamped < 255 ? clamped : 255);
+    }
+}
 
 static inline __attribute__((always_inline)) s32 btlExpMin(s32 lhs, s32 rhs)
 {
@@ -477,7 +490,64 @@ INCLUDE_ASM(btlBgFreeEffectProc);
 INCLUDE_ASM(btlBgFreeEffectGetB);
 INCLUDE_ASM(btlBgFreeEffect);
 INCLUDE_ASM(btlBgFreeEffectProcB);
+
+#ifdef NON_MATCHING
+/* Palette scale loop and channel math use different scheduling and registers (61 aligned words differ). */
+void btlBgUpdatePalette(void)
+{
+    union {
+        btlBgFreeEffectWorkB_t blocks[64];
+        u32 colors[256];
+    } *copy = (void *)sysMemZalloc(sizeof(*copy));
+    btlBgWork_t *bg = btlBgWork;
+    s32 i = 0;
+    s32 progress = bg->valueJ + bg->valueK;
+    u32 *palette;
+
+    bg->valueJ = progress < 4096 ? progress : 4096;
+    progress = btlBgWork->valueJ;
+    do {
+        bg->paletteScale[i] = bg->paletteBaseScale[i] + ((s32)((u32)bg->paletteScaleAmp[i] * (u32)progress) >> 12);
+    } while (++i != 3);
+
+    if (btlBgWork->valueD == 0) {
+        memcpy(copy->blocks, btlBgWork->buf, sizeof(copy->blocks));
+    } else {
+        memcpy(copy->blocks, btlBgWork->bufB, sizeof(copy->blocks));
+    }
+
+    palette = (u32 *)drawGetPicturePalette(0x110);
+    if (palette != NULL) {
+        const u32 *src = copy->colors;
+        s32 left = 256;
+        do {
+            u32 color;
+            u32 red = 0;
+            u32 green = 0;
+            u32 rawRed, rawBlue, rawGreen;
+            *palette = 0;
+            color = *src++;
+            rawRed = (u8)color + 1;
+            rawBlue = (color & 0xFF0000) >> 16;
+            rawGreen = (color & 0xFF00) >> 8;
+            if (color != 0) {
+                u32 blue = 0;
+                u32 alpha = color >> 24;
+
+                btlBgScalePaletteChannel(&red, rawRed, btlBgWork->scale);
+                btlBgScalePaletteChannel(&green, rawGreen + 1, btlBgWork->valueF);
+                btlBgScalePaletteChannel(&blue, rawBlue + 1, btlBgWork->valueG);
+                *palette = ((red | (green << 8)) | (blue << 16)) | (alpha << 24);
+            }
+            palette++;
+        } while (--left != 0);
+    }
+    sysMemFree(copy);
+}
+#else
 INCLUDE_ASM(btlBgUpdatePalette);
+#endif
+
 INCLUDE_ASM(btlResultMainNopProc);
 
 void btlResultMainNop(void)

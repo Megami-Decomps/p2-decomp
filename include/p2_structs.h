@@ -4456,13 +4456,28 @@ typedef struct btlBgWork_tag {  /* IS ptr 8e915ac */
     s32 valueB;  /* 3 */
     s32 valueC;  /* 2 */
     s32 valueD;  /* 4 */
-    s32 scale;  /* 2 */
-    s32 valueF;  /* 1 */
-    s32 valueG;  /* 1 */
-    s32 scaleAmp;  /* 5 */
-    u8 pad_2c[0x8];
-    s32 baseScale;  /* 5 */
-    u8 pad_38[0x8];
+    union {
+        struct {
+            s32 scale;  /* 2 */
+            s32 valueF;  /* 1 */
+            s32 valueG;  /* 1 */
+        };
+        s32 paletteScale[3];
+    };
+    union {
+        struct {
+            s32 scaleAmp;  /* 5 */
+            u8 pad_2c[0x8];
+        };
+        s32 paletteScaleAmp[3];
+    };
+    union {
+        struct {
+            s32 baseScale;  /* 5 */
+            u8 pad_38[0x8];
+        };
+        s32 paletteBaseScale[3];
+    };
     s32 valueJ;  /* 1 */
     s32 valueK;  /* 4 */
     btlBgFreeEffectWorkB_t buf[64];
