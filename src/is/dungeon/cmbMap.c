@@ -878,20 +878,26 @@ INCLUDE_DATA(cmbRunMemberScriptBuf);
 INCLUDE_ASM(cmbRunMemberScript);
 
 #ifdef NON_MATCHING
-/* 35 of 100 words differ: retest */
-void cmbUpdateMemberTimers(s32 a1)
+/* 4 aligned diffs: swapped count and script ID base materialization in prologue */
+void cmbUpdateMemberTimers(s32 delta)
 {
-    u32 *count = sysGameWork.count;
-    s32 *flag = cmbUpdateMemberTimersBufB;
-    s32 *limit = cmbUpdateMemberTimersBuf;
-    s32 *id = cmbRunMemberScriptBuf;
+    sysGameWork_t *game = &sysGameWork;
+    const s32 *flag = cmbUpdateMemberTimersBufB;
+    const s32 *id = cmbRunMemberScriptBuf;
+    const s32 *limit = cmbUpdateMemberTimersBuf;
+    u32 *count = game->count;
     s32 i;
     s32 j;
-    s32 t;
+    s32 time;
 
-    for (i = 0; i != 6; i++, flag++, count++, limit++, id++) {
-        if (!(sysGameWork.flags[*flag / 32] & (1 << (*flag & 31)))) {
-            continue;
+    i = 0;
+    do {
+        s32 bit = *flag;
+        s32 wordOffset = (bit / 32) * (s32)sizeof(game->flags[0]);
+        const u32 *word = (const u32 *)((s32)game + wordOffset
+                                       + (s32)__builtin_offsetof(sysGameWork_t, flags));
+        if (!(*word & (1 << (bit & 31)))) {
+            goto advance;
         }
         for (j = 0; j != 6; j++) {
             if (sysGameWork.member[j].id == *id) {
@@ -899,16 +905,22 @@ void cmbUpdateMemberTimers(s32 a1)
             }
         }
         if (j == 6 || (sysGameWork.member[j].flags & 0x11) != 0x11) {
-            continue;
+            goto advance;
         }
-        t = *count + a1;
-        *count = t;
-        if (t >= *limit) {
+        time = *count + delta;
+        *count = time;
+        if (time >= *limit) {
             cmbRunMemberScript(i);
             *count = 0;
-            sysGameWork.flags[*flag / 32] &= ~(1 << (*flag & 31));
+            game->flags[*flag / 32] &= ~(1U << (*flag & 31));
         }
-    }
+advance:
+        ++i;
+        ++flag;
+        ++count;
+        ++limit;
+        ++id;
+    } while (i != 6);
 }
 #else
 INCLUDE_ASM(cmbUpdateMemberTimers);
