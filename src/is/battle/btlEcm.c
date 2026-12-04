@@ -8,7 +8,7 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
 #include "effect/efcOhm.h"
@@ -66,8 +66,6 @@ static inline s8 btlEcmFindOccurrence(frmUnit_t *unit, frmUnitWork_t *work, s16 
 
 INCLUDE_ASM(btlEcmInit);
 
-#ifdef NON_MATCHING
-/* 16 aligned diffs: event guard and signed party-index address scheduling */
 s32 btlEcmStart(void)
 {
     frmUnitWork_t *units = frmUnitWork;
@@ -75,7 +73,6 @@ s32 btlEcmStart(void)
     btlEcmWork_t *ecm;
     s32 result;
     s32 i;
-    u8 index;
 
     if (!(btlEcmWork->flags & 1)) {
         for (i = 0; i < units->count; ++i, ++unit) {
@@ -84,10 +81,9 @@ s32 btlEcmStart(void)
                 if (side == 2) {
                     s16 event = btlEcmWork->eventIndex;
                     s16 charId;
-                    index = unit->index;
                     if (event != 9)
                         goto clearSlot;
-                    charId = btlPartyRec[(s8)index].gameRec.id;
+                    charId = btlPartyRec[(s8)unit->index].gameRec.id;
                     if (charId != side && charId != 6)
                         goto clearSlot;
                 }
@@ -106,15 +102,12 @@ nextUnit:
 
 clearSlot:
     {
-        s8 persona = btlPartyRec[(s8)index].gameRec.persona;
+        s8 persona = btlPartyRec[(s8)unit->index].gameRec.persona;
         s16 modelId = fldLocation.btlGameRecs[persona].personaChangeOldId;
         frmGetModelSlot(frmFindModelSlotByStateCalc(modelId | 0xC000))->modelSlotsFlags = 0;
     }
     goto nextUnit;
 }
-#else
-INCLUDE_ASM(btlEcmStart);
-#endif
 
 INCLUDE_ASM(btlEcmStop);
 INCLUDE_ASM(btlEcmGetStageId);

@@ -6,6 +6,8 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Repeated `seb` on separate paths, with one `lbu` in a branch delay slot | Read and narrow the unit-index member directly at both table lookups. GCC shared the byte load but kept the two sign extensions and the separate index arithmetic. Saving the raw byte in a local instead moved index arithmetic ahead of the event guard. | btlEcmStart |
+| Shared slot register across an optional initialization block | Reload the published slot at the source join, not only at the end of the initialization arm. GCC forwarded the slot on the no-call path and reused its register for the reload after the hit allocation. | efcGnomeHitMain |
 | `bnez` above duplicated setup calls | In a widget setup with two copies of an initialization call, write the hidden-list arm first. GCC placed the visible-list animation and widget stores after the scan body, rather than moving them into the main path ahead of both scans. | qstNpcPlaceSelectInit |
 | One destination base for `swl`/`swr` and the byte tail | Snapshot the packed source pointer and the destination array's PSP word address before the five-byte `memcpy`. Passing the global member address directly folded the zero-displacement `swr` into a second relocation; the word snapshot let all three stores use the same base. | btlCmdMenuFusionUpdate |
 | `mult`/`madd` order for three squared deltas | With Y, X, and Z snapshots in that declaration order, write the sum of squares in X/Y/Z order. GCC started the accumulator with Y, then added X and Z, and assigned the X and Z snapshots to the retail saved registers. | efcMaelstromInitTarget |
