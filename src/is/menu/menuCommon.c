@@ -1288,7 +1288,101 @@ INCLUDE_DATA(lit_F84_08c11d08);
 
 INCLUDE_ASM(menuDrawVBar);
 INCLUDE_ASM(menuListMoveWrap);
+
+#ifdef NON_MATCHING
+/* 19 aligned diffs: branch delay slots and repeat flag return tails */
+s32 menuListMoveWrapPress(s32 visible, s32 total, s16 *cursor, s16 *scroll, s32 down)
+{
+    s32 moved = 0;
+    s32 previous;
+    s16 row, offset;
+
+    if (total < 2)
+        goto done;
+    previous = *(const u16 *)cursor;
+    switch (down) {
+    default:
+        row = previous + 1;
+        *cursor = row;
+        if (row >= total) {
+            s32 held = fldLocation.menuCursorRepeat;
+            if (!held) {
+                moved = 1;
+                *cursor = 0;
+                fldLocation.menuCursorRepeat = 1;
+                *scroll = 0;
+                goto done;
+            }
+            *cursor = total - 1;
+            moved = 0;
+            break;
+        }
+        moved = 1;
+        if (row < visible)
+            break;
+        row = visible - 1;
+        *cursor = row;
+        if (visible >= total)
+            break;
+        offset = *scroll;
+        if (row + offset + 1 < total) {
+            *scroll = offset + 1;
+            break;
+        }
+        moved = 0;
+        if (fldLocation.menuCursorRepeat)
+            break;
+        moved = 1;
+        *scroll = 0;
+        fldLocation.menuCursorRepeat = 1;
+        *cursor = 0;
+        goto done;
+    case 0:
+        offset = *scroll;
+        if (offset <= 0)
+            goto previousRow;
+        if (previous == 0) {
+            *scroll = offset - 1;
+            moved = 1;
+            break;
+        }
+previousRow:
+        row = previous - 1;
+        *cursor = row;
+        if (row >= 0) {
+            moved = 1;
+            break;
+        }
+        if (total < visible) {
+            if (fldLocation.menuCursorRepeat)
+                goto clampUp;
+            *cursor = total - 1;
+            moved = 1;
+            *scroll = 0;
+        } else {
+            if (fldLocation.menuCursorRepeat)
+                goto clampUp;
+            row = visible - 1;
+            *cursor = row;
+            moved = 1;
+            *scroll = total - row - 1;
+        }
+        break;
+    }
+repeat:
+    fldLocation.menuCursorRepeat = 1;
+done:
+    return moved;
+
+clampUp:
+    *cursor = 0;
+    moved = 0;
+    goto repeat;
+}
+#else
 INCLUDE_ASM(menuListMoveWrapPress);
+#endif
+
 INCLUDE_ASM(menuListMoveWrapPress2);
 INCLUDE_ASM(menuWinOpen);
 
