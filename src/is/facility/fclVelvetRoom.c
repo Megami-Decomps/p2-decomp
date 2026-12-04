@@ -27,6 +27,7 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
 #include "facility/fclVelvetRoom.h"
@@ -3765,7 +3766,46 @@ INCLUDE_ASM(fclSummonEffectWaitInput);
 INCLUDE_ASM(fclSummonEffectWaitAtex);
 INCLUDE_ASM(fclPersonaStockSetupPicks);
 INCLUDE_ASM(fclPersonaStockDrawPrompts);
-INCLUDE_ASM(fclPersonaStockClearWork);
+
+void fclPersonaStockClearWork(void)
+{
+    s32 *flag;
+
+    fclPersonaStockClearWorkUnreadF = 0;
+    fclPersonaStockCarryIdPtr = NULL;
+    fclPersonaStockStoredIdPtr = NULL;
+    fclPersonaStockClearWorkUnreadE = 0;
+    fclPersonaStockMesWin = 0;
+    flag = fclPersonaStockClearWorkFlagT;
+    do {
+        *flag = 0;
+    } while (++flag != fclPersonaStockClearWorkFlagT + 2);
+    fclPersonaStockClearWorkUnreadD = 0;
+    fclPersonaStockClearWorkUnreadC = 0;
+    fclPersonaStockClearWorkFlagQ[0] = 0;
+    flag = fclPersonaStockClearWorkFlagP;
+    do {
+        *flag = 0;
+    } while (++flag != fclPersonaStockClearWorkFlagP + 2);
+    fclPersonaStockClearWorkFlagO[0] = 0;
+    flag = fclPersonaStockClearWorkFlagN;
+    do {
+        *flag = 0;
+    } while (++flag != fclPersonaStockClearWorkFlagN + 2);
+    fclPersonaStockClearWorkUnreadB = 0;
+    fclPersonaStockClearWorkUnread = 0;
+    menuMoveStart(&fclPersonaStockStatusMove, -352, 26, 4, 26, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockParamsMove, -352, 124, 4, 124, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockPersonalityMove, 4, 272, 4, 213, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockPanelMove, 480, 168, 306, 168, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockLeftListMove, -259, 125, 4, 125, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockRightListMove, 657, 125, 299, 125, 1, 0, 4);
+    menuMoveStart(&fclPersonaStockPartyMove, 558, 32, 376, 32, 1, 0, 4);
+    fclPersonaStockMoneyWinTextPtr = fclPersonaStockMoneyWinText;
+    menuMoneyWinSetText(fclPersonaStockMoneyWinText);
+    shopSetPicture(0, 1, 0);
+}
+
 INCLUDE_ASM(fclPersonaStockInit);
 
 s32 fclPersonaStockRunState(void)
