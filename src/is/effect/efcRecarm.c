@@ -1,7 +1,13 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "contact/comCmd.h"
+#include "effect/efcDekaja.h"
+#include "effect/efcOhm.h"
 #include "effect/efcRecarm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
 #include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldQuest.h"
@@ -65,7 +71,59 @@ s32 efcRecarmInitTarget(efcRecarmTarget_t *a1)
 }
 
 INCLUDE_ASM(efcRecarmUpdateTarget);
-INCLUDE_ASM(efcSkillRecarm);
+
+s32 efcSkillRecarm(efcSys_t *sys)
+{
+    efcRecarmPools_t *pools;
+    efcSlot_t *slot;
+    s32 *frames;
+    s32 frame;
+    s32 start;
+    enum { RECARM_ELEM_SIZE = 0x20 };
+
+    efcRecarmSysB = sys;
+    efcRecarmSlotCur = sys->slotCur;
+    efcRecarmSys = sys;
+    efcRecarmSlot = sys->slotCur;
+    if (efcRecarmSlot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcRecarmSlot->pool;
+        efcRecarmPool = pools;
+        utlPoolInit(&pools->model, 1, RECARM_ELEM_SIZE,
+                    (s32 (*)(void *))efcRecarmInitModel, (s32 (*)(void *))efcRecarmUpdateModel);
+        utlPoolInit(&efcRecarmPool->shard, 4, RECARM_ELEM_SIZE,
+                    (s32 (*)(void *))efcRecarmInitShard, (s32 (*)(void *))efcRecarmUpdateShard);
+        utlPoolInit(&efcRecarmPool->hit, 1, RECARM_ELEM_SIZE,
+                    (s32 (*)(void *))efcRecarmInitTarget, (s32 (*)(void *))efcRecarmUpdateTarget);
+        efcRecarmSys->playSe(NULL);
+    }
+
+    slot = efcRecarmSlot;
+    pools = slot->pool;
+    efcRecarmPool = pools;
+    frames = efcSkillRecarmTable;
+    if (slot->frame == frames[0]) {
+        utlPoolAlloc(&pools->model);
+    }
+    if (efcRecarmSlot->frame == frames[1]) {
+        utlPoolAlloc(&efcRecarmPool->hit);
+    }
+    frame = efcRecarmSlot->frame;
+    start = frames[0];
+    if (frame >= start) {
+        if (frame < frames[2]) {
+            if (!(frame & 7)) {
+                utlPoolAlloc(&efcRecarmPool->shard);
+            }
+        }
+    }
+    utlPoolUpdate(&efcRecarmPool->model);
+    utlPoolUpdate(&efcRecarmPool->shard);
+    utlPoolUpdate(&efcRecarmPool->hit);
+    return utlPoolCount(&efcRecarmPool->model) ||
+           utlPoolCount(&efcRecarmPool->shard) ||
+           utlPoolCount(&efcRecarmPool->hit);
+}
 
 s32 efcRecarmInitShard(efcRecarmShard_t *a1)
 {

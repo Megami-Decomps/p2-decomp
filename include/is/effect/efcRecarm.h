@@ -12,7 +12,17 @@ s32 efcSkillRecarm(efcSys_t *);
 s32 efcRecarmInitShard(efcRecarmShard_t *a1);
 void efcRecarmEmitParticle(s16 a1, s16 flags, s16 a3, s16 flags2, s16 a5, s16 a6, s16 a7, s16 a8, s16 a9, u16 *a10, efcField06Particle_t *a11, u16 *a12);
 s32 efcRecarmUpdateShard(efcRecarmShard_t *);
-extern struct utlPool_tag *efcRecarmPool;
+typedef struct efcRecarmPools_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRecarmPools_t;
+
+extern efcRecarmPools_t *efcRecarmPool;
 extern struct efcSlot_tag *efcRecarmSlot;
 extern struct efcSys_tag *efcRecarmSys;
 extern struct efcSlot_tag *efcRecarmSlotCur;
