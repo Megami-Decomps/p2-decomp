@@ -56,7 +56,18 @@ extern efcSlot_t *efcExplosiveGetawaySlot;
 extern efcSys_t *efcExplosiveGetawaySys;
 extern efcSlot_t *efcExplosiveGetawaySlotCopy;
 extern efcSys_t *efcExplosiveGetawaySysCopy;
-extern utlPool_t *efcSummonGuardsPools;
+typedef struct efcSummonGuardsPools_tag {
+    utlPool_t target;
+    u8 targetElemData[0x30];  /* 1 * 0x38 minus the first 8 bytes in utlPool_t */
+    utlPool_t sprite;
+    u8 spriteElemData[0x238];  /* 24 * 0x18 minus 8 */
+    utlPool_t shard;
+    u8 shardElemData[0xb8];  /* 8 * 0x18 minus 8 */
+    utlPool_t hit;
+    u8 hitElemData[0xb8];  /* 8 * 0x18 minus 8 */
+} efcSummonGuardsPools_t;  /* 0x438 */
+
+extern efcSummonGuardsPools_t *efcSummonGuardsPools;
 extern u16 *efcSummonGuardsBuf;
 extern efcSlot_t *efcSummonGuardsSlot;
 extern efcSys_t *efcSummonGuardsSys;
