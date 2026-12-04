@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Swapped saved coordinates without disturbing color spills | Pass Z before X to the initialization helper and keep those coordinates halfword-sized, but give already-widened color and frame values word-sized helper parameters. Keeping every helper parameter narrow also reordered the color and frame spill slots. | emtSetFSpot |
 | `lui` before a cold jump with an `addiu` in its delay slot | Compute the next ID separately in the cache-hit comparison and the final store. An explicit local assigned on both entry paths reversed the order of the ID arithmetic and the cache-table address setup on the empty-cache path. | sndLoadVoiceBank |
 | Saved coordinate registers and `lh`/`seh` interleaving after a rotation call | Pass X then Z to the inline translation helper, snapshot the Z center before X, and update X before Z within each compass case. This assigned the narrow argument and center pairs to their retail registers across all copies of the translation. | emtSetStageMatrix |
 | Shared position divisions after frame-rate adjustment | Snapshot the duration once after the interval call, halve the local on the adjusted path and write it back there. Dividing by a member reread after the join made GCC duplicate both position divisions. | btlPartySelWinInit |

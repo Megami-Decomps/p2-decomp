@@ -11,7 +11,6 @@
 #include "effect/efcSealsRaid.h"
 #include "effect/efcStagnantAir.h"
 #include "gte/gteMatrix.h"
-#include "lib/libc/libc.h"
 #include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "status/stsStatus.h"
@@ -35,6 +34,59 @@
         }                                                                     \
     }                                                                         \
     return active;
+
+static inline void emtSetFSpotImpl(s32 ix, s16 z, s16 x, s16 model, s16 r, s32 green, s32 blue, s32 frames)
+{
+    emtStage_t *stage = &emtStage;
+    s32 slotOffset = ix * (s32)sizeof(emtFSpot_t);
+    u8 *slotBase = (u8 *)stage + slotOffset;
+    emtFSpot_t *spot = (emtFSpot_t *)(slotBase + __builtin_offsetof(emtStage_t, fieldSpots));
+    emtStageMatrix_t *transform;
+    MATRIX *matrix;
+    s16 centerX, centerZ;
+    s32 *translation;
+
+    if (spot->flags & 1) {
+        return;
+    }
+    transform = &stage->fieldSpots[ix].transform;
+    matrix = &transform->matrix;
+    translation = matrix->t;
+    spot->flags |= 1;
+    transform->basis[0] = 4096;
+    transform->basis[2] = 4096;
+    transform->basis[4] = 4096;
+    transform->basis[1] = 0;
+    transform->basis[3] = 0;
+    matrix->t[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+    SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, matrix);
+    centerZ = stage->centerZ;
+    centerX = stage->centerX;
+    switch (emtStage.direction) {
+    case 0:
+        centerX = (s16)(x + centerX);
+        centerZ = (s16)(z + centerZ);
+        break;
+    case 1:
+        centerX = (s16)(centerX - z);
+        centerZ = (s16)(centerZ - x);
+        break;
+    case 2:
+        centerX = (s16)(centerX - x);
+        centerZ = (s16)(centerZ - z);
+        break;
+    case 3:
+        centerX = (s16)(z + centerX);
+        centerZ = (s16)(x + centerZ);
+        break;
+    }
+    matrix->t[0] = centerX * 8;
+    matrix->t[2] = -(centerZ * 8);
+    matrix->t[1] = 0;
+    emtStage.fieldSpots[ix].effect = comAddSpotEffect(model * 8, r, green, blue, matrix, frames);
+}
 
 static inline void emtStageTranslateMatrix(MATRIX *mat, s16 x, s16 z)
 {
@@ -354,63 +406,10 @@ void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z)
 }
 
 #ifdef NON_MATCHING
-/* Different intermediate matrix base and coordinate register allocation (14 aligned words). */
-void emtSetFSpot(s32 idx, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 frames)
+/* 8 aligned diffs: matrix initialization uses a different biased base address */
+void emtSetFSpot(s32 ix, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 frames)
 {
-    emtStage_t *stage = &emtStage;
-    s32 slotOffset = idx * (s32)sizeof(emtFSpot_t);
-    u8 *slotBase = (u8 *)stage + slotOffset;
-    emtFSpot_t *spot = (emtFSpot_t *)(slotBase + __builtin_offsetof(emtStage_t, fieldSpots));
-    emtStageMatrix_t *transform;
-    MATRIX *matrix;
-    s16 centerX, centerZ;
-    s16 dx = x;
-    s16 dz = z;
-    s32 green = g;
-    s32 blue = b;
-    s32 time = frames;
-    s32 *translation;
-
-    if (spot->flags & 1) {
-        return;
-    }
-    transform = &stage->fieldSpots[idx].transform;
-    matrix = &transform->matrix;
-    translation = matrix->t;
-    spot->flags |= 1;
-    transform->basis[0] = 4096;
-    transform->basis[2] = 4096;
-    transform->basis[4] = 4096;
-    transform->basis[1] = 0;
-    transform->basis[3] = 0;
-    matrix->t[0] = 0;
-    translation[1] = 0;
-    translation[2] = 0;
-    SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, matrix);
-    centerX = stage->centerX;
-    centerZ = stage->centerZ;
-    switch (emtStage.direction) {
-    case 0:
-        centerZ = (s16)(dz + centerZ);
-        centerX = (s16)(dx + centerX);
-        break;
-    case 1:
-        centerZ = (s16)(centerZ - dx);
-        centerX = (s16)(centerX - dz);
-        break;
-    case 2:
-        centerZ = (s16)(centerZ - dz);
-        centerX = (s16)(centerX - dx);
-        break;
-    case 3:
-        centerZ = (s16)(dx + centerZ);
-        centerX = (s16)(dz + centerX);
-        break;
-    }
-    matrix->t[0] = centerX * 8;
-    matrix->t[2] = -(centerZ * 8);
-    matrix->t[1] = 0;
-    emtStage.fieldSpots[idx].effect = comAddSpotEffect(model * 8, r, green, blue, matrix, time);
+    emtSetFSpotImpl(ix, z, x, model, r, g, b, frames);
 }
 #else
 INCLUDE_ASM(emtSetFSpot);
