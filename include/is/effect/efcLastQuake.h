@@ -72,7 +72,7 @@ extern efcSys_t *efcDragonFlightSys;
 extern efcSlot_t *efcDragonFlightSlotCopy;
 extern efcSys_t *efcDragonFlightSysCopy;
 extern utlPool_t *efcNightmareStormHitPool;
-extern s32 efcNightmareStormCenter;
+extern MATRIX efcNightmareStormCenter;
 extern utlPool_t *efcNightmareStormPools;
 extern efcTargetList_t efcNightmareStormTargets;
 extern efcSlot_t *efcNightmareStormSlot;
