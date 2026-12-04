@@ -206,8 +206,6 @@ INCLUDE_ASM(efcWhateverDrillInitHit);
 INCLUDE_ASM(efcWhateverDrillInitFade);
 INCLUDE_ASM(efcWhateverDrillUpdateFade);
 
-#ifdef NON_MATCHING
-/* slot and frame snapshots across the initialization and sound branches (30 words differ) */
 s32 efcSkillWhateverDrill(efcSys_t *sys)
 {
     efcSlot_t *slot;
@@ -230,14 +228,12 @@ s32 efcSkillWhateverDrill(efcSys_t *sys)
         utlPoolAlloc(&efcWhateverDrillPools->fade);
     }
     slot = efcWhateverDrillSlot;
-    start = efcSkillWhateverDrillTable[1];
     efcWhateverDrillPools = slot->pool;
-    if (slot->frame == start) {
+    if (slot->frame == efcSkillWhateverDrillTable[1]) {
         efcWhateverDrillSys->playSe(NULL);
-        slot = efcWhateverDrillSlot;
-        start = efcSkillWhateverDrillTable[1];
     }
-    frame = slot->frame;
+    start = efcSkillWhateverDrillTable[1];
+    frame = efcWhateverDrillSlot->frame;
     if (frame >= start) {
         if (frame < efcSkillWhateverDrillTable[2]) {
             if (!(frame & 3)) {
@@ -257,9 +253,6 @@ s32 efcSkillWhateverDrill(efcSys_t *sys)
     }
     return 1;
 }
-#else
-INCLUDE_ASM(efcSkillWhateverDrill);
-#endif
 
 INCLUDE_ASM(efcWhateverDrillUpdateHit);
 

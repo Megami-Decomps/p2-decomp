@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| Two `lh` loads around the sound trigger for a timed effect | Compare the local slot's frame to the table at the sound guard, then read the frame through the published slot and read the table again for the allocation guard. GCC forwards the pointer and table value on the no-sound edge while preserving the split frame loads. Carrying a local frame across the sound join created unsigned loads and extra sign extensions. | efcSkillWhateverDrill |
 | `bne` operand order in a pointer lookup | Compare the XOR of the two PSP word addresses against zero. GCC folded this to a direct branch on the two operands in the stated order; simply reversing a pointer-equality comparison still put the invariant pointer first. | sysMemFree_0 |
 | Swapped saved coordinates without disturbing color spills | Pass Z before X to the initialization helper and keep those coordinates halfword-sized, but give already-widened color and frame values word-sized helper parameters. Keeping every helper parameter narrow also reordered the color and frame spill slots. | emtSetFSpot |
 | `lui` before a cold jump with an `addiu` in its delay slot | Compute the next ID separately in the cache-hit comparison and the final store. An explicit local assigned on both entry paths reversed the order of the ID arithmetic and the cache-table address setup on the empty-cache path. | sndLoadVoiceBank |
