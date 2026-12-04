@@ -34,6 +34,47 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline void fldResetGroupImages(fldGroupWork_t *data, s16 y, s16 x)
+{
+    fldGroupPictures_t *pic;
+    fldGroupClut_t *clut;
+    fldGroupBlitWork_t *fade;
+    s32 i;
+    s16 baseY = y;
+    s16 baseX = x;
+    u16 picX;
+
+    picX = baseX;
+    pic = data->pictures;
+    i = 2;
+    do {
+        i--;
+        pic->x = picX;
+        picX += 160;
+        pic->id = -1;
+        pic->value = 0;
+        pic->y = baseY;
+        pic++;
+    } while (i);
+    clut = data->cluts;
+    i = 0;
+    do {
+        clut->x = baseX + ((i / 8) << 8);
+        clut->y = baseY + i % 8 + 240;
+        clut->id = -1;
+        clut->state = 0;
+        clut++;
+        i++;
+    } while (i != 2);
+    fade = data->fades;
+    i = 2;
+    do {
+        i--;
+        fade->flags = 0;
+        fade++;
+    } while (i);
+}
+
 static inline void evtRunFadeSetSlot(evtRunFadeWork_t *fade, fldFadeSetTargetWork_t *target, s32 slot)
 {
     target->r[slot] = fade->colorR;
@@ -274,16 +315,9 @@ void evtRunFade(s32 a1)
 INCLUDE_DATA(fldGroupData);
 INCLUDE_DATA(fldGroupWork);
 
-#ifdef NON_MATCHING
-/* 74 of 83 words differ: compiles, loops do-while match; retail has double seh on x,y (seh r,a; seh r,r) and different s0-s3 allocation/prologue order; not tuned */
 void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y)
 {
-    fldGroupPictures_t *pic;
-    fldGroupClut_t *clut;
-    fldGroupBlitWork_t *fade;
     fldGroupWork_t *data;
-    s32 i;
-    u16 picX;
 
     fldGroupData = work;
     fldGroupWork = work;
@@ -291,41 +325,10 @@ void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y)
     data = fldGroupData;
     work->head = NULL;
     work->tail = (fldGroupDeleteWork_t *)work;
-    picX = x;
-    pic = data->pictures;
-    i = 2;
-    do {
-        i--;
-        pic->x = picX;
-        picX += 160;
-        pic->id = -1;
-        pic->value = 0;
-        pic->y = y;
-        pic++;
-    } while (i);
-    clut = data->cluts;
-    i = 0;
-    do {
-        clut->x = x + ((i / 8) << 8);
-        clut->y = y + i % 8 + 240;
-        clut->id = -1;
-        clut->state = 0;
-        clut++;
-        i++;
-    } while (i != 2);
-    fade = data->fades;
-    i = 2;
-    do {
-        i--;
-        fade->flags = 0;
-        fade++;
-    } while (i);
-    work->otEnd = &ot[depth];
+    fldResetGroupImages(data, (s32)y, (s32)x);
     work->ot = ot;
+    work->otEnd = &ot[depth];
 }
-#else
-INCLUDE_ASM(fldInitGroupWork);
-#endif
 
 INCLUDE_ASM(fldGroupFind);
 INCLUDE_ASM(fldGroupLoad);
