@@ -10,7 +10,6 @@
 #include "contact/comSelect.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
-#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
 #include "effect/efcGry.h"
 #include "effect/efcOhm.h"
@@ -277,7 +276,82 @@ s32 fldGetDebugWarpFlag(void)
     return menuPlaceNameShown.debugWarpFlag;
 }
 
+#ifdef NON_MATCHING
+/* Loop-invariant clipping/address calculation and register allocation (60 words differ; size exact) */
+void fldBuildVisitGrid(void)
+{
+    fldGetFloorInfoWork_t *work = cmbGetMapWork();
+    u8 *grid = (u8 *)&fldVisitGrid;
+    u32 y;
+    u8 *row;
+
+    memset(grid, 0, 0x3400);
+    if (work->height == 0) {
+        return;
+    }
+
+    row = grid;
+    y = 0;
+    do {
+        s32 width = work->width;
+        if (width > 0) {
+            s32 x = 0;
+            u8 *cell = row;
+            do {
+                s32 tile = work->cellTiles[y * width + x] & 0x3F;
+                if (tile != 0) {
+                    if (tile == 0x3D || tile == 0x33 || tile == 0x34) {
+                        *cell |= 1;
+                    }
+                }
+                cell++;
+            } while (++x < (width = work->width));
+        }
+        row += sizeof(fldVisitGrid[0]);
+    } while ((s32)++y < work->height);
+
+    for (y = 0; (s32)y < work->height; y++) {
+        u32 x;
+        u8 *base = grid;
+        for (x = 0; (s32)x < work->width; x++) {
+            s32 top, bottom, left, right;
+            s32 height, width;
+            u8 *scanRow;
+
+            if ((work->cellTiles[y * work->width + x] & 0x3F) == 0x3D) {
+                continue;
+            }
+            height = work->height;
+            width = work->width;
+            bottom = y + 4;
+            top = (s32)((u32)y - 4);
+            if (bottom >= height) {
+                bottom = height - 1;
+            }
+            right = x + 4;
+            top = top < 0 ? 0 : top;
+            left = (s32)((u32)x - 4);
+            if (right >= width) {
+                right = width - 1;
+            }
+            left = left < 0 ? 0 : left;
+            if (top <= bottom) {
+                scanRow = base + (top * sizeof(fldVisitGrid[0]) + left);
+                for (; top <= bottom; ++top, scanRow += sizeof(fldVisitGrid[0])) {
+                    s32 col;
+                    u8 *cell = scanRow;
+                    for (col = left; col <= right; col++, cell++) {
+                        *cell |= 2;
+                    }
+                }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(fldBuildVisitGrid);
+#endif
+
 INCLUDE_ASM(fldEnterMap);
 INCLUDE_ASM(fldStartAutoMapDraw);
 INCLUDE_ASM(fldSetNpcPlaceModeSet);
