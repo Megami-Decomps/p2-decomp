@@ -22782,11 +22782,16 @@ typedef struct efcFoamyLoverShard_tag {
 
 typedef struct efcHighPressureInitShardWork_tag {
     utlPoolElem_t hdr;
-    s32 slotCur;  /* 1 */
+    efcSlot_t *slotCur;  /* 1 */
     u16 valueB;  /* 1 */
     u16 valueC;  /* 1 */
-    u16 offset;  /* 1 */
-    u8 bufUnused[0x6];
+    union {
+        SVECTOR offsetVector;
+        struct {
+            s16 offset;  /* 1 */
+            u8 bufUnused[0x6];
+        };
+    };
 } efcHighPressureInitShardWork_t;  /* 0x18 */
 
 typedef struct efcNovaKaiserHit_tag {

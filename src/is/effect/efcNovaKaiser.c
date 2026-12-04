@@ -1,15 +1,23 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
-#include "camp/cmpEquip.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "casino/bngBingo.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcNovaKaiser.h"
-#include "facility/fclVelvetRoom.h"
-#include "field/fldAutoMap.h"
-#include "field/fldQuest.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "event/evtModel.h"
+#include "field/fldMain.h"
+#include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
+#include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcSkillHighPressure);
 INCLUDE_ASM(efcHighPressureInitModel);
@@ -31,7 +39,77 @@ INCLUDE_ASM(efcHighPressureUpdateHitShard);
 INCLUDE_ASM(efcHighPressureUpdateShard);
 INCLUDE_ASM(efcHighPressureInitHit);
 INCLUDE_ASM(efcHighPressureHitMain);
+
+#ifdef NON_MATCHING
+/* The final Z halfword load is scheduled early and uses a different temporary (3 aligned differences). */
+s32 efcHighPressureInitShard(efcHighPressureInitShardWork_t *shard)
+{
+    SVECTOR offset;
+    union {
+        MATRIX matrix;
+        s32 words[8];
+    } rot;
+    SVECTOR *shardOffset = &shard->offsetVector;
+    efcSlot_t *slot = efcHighPressureSlotCur;
+    s16 sprite;
+    s32 serial;
+    s32 jitter;
+    s16 angle;
+
+    shard->slotCur = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    shard->valueB = sprite;
+    sprObjSetAnim(sprite, 1, 0);
+    shard->valueC = sysRand() % 1024 + 0xE00;
+    serial = shard->hdr.serial;
+    jitter = sysRand();
+    PushMatrix();
+    angle = (u32)serial << 10;
+    offset.vx = 0;
+    offset.vy = 0;
+    offset.vz = 32;
+    rot.words[0] = 4096;
+    rot.words[1] = 0;
+    rot.words[2] = 4096;
+    rot.words[3] = 0;
+    rot.words[4] = 4096;
+    rot.words[5] = 0;
+    rot.words[6] = 0;
+    rot.words[7] = 0;
+    SetRotMatrixX(0, rot.words);
+    ApplyMatrixSV(&rot.matrix, &offset, &offset);
+
+    rot.words[0] = 4096;
+    rot.words[1] = 0;
+    rot.words[2] = 4096;
+    rot.words[3] = 0;
+    rot.words[4] = 4096;
+    rot.words[5] = 0;
+    rot.words[6] = 0;
+    rot.words[7] = 0;
+    SetRotMatrixY((angle + jitter % 1024 - 512) & 0xFFF, &rot.matrix);
+    ApplyMatrixSV(&rot.matrix, &offset, &offset);
+
+    rot.words[0] = 4096;
+    rot.words[1] = 0;
+    rot.words[2] = 4096;
+    rot.words[3] = 0;
+    rot.words[4] = 4096;
+    rot.words[5] = 0;
+    rot.words[6] = 0;
+    rot.words[7] = 0;
+    SetRotMatrixZ(0, rot.words);
+    ApplyMatrixSV(&rot.matrix, &offset, &offset);
+    shardOffset->vy = (offset.vy * 3072) >> 12;
+    shard->offset = offset.vx;
+    shardOffset->vz = offset.vz;
+    PopMatrix();
+    return 0;
+}
+#else
 INCLUDE_ASM(efcHighPressureInitShard);
+#endif
+
 INCLUDE_ASM(efcHighPressureUpdateHit);
 
 #ifdef NON_MATCHING
