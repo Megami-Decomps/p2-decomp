@@ -35695,7 +35695,7 @@ typedef struct fldLocation_tag {  /* IS fldLocation 08e56e2c: game block, one ba
     u8 pad_1076[0x2];
     fldMapHdr_t *mapHdr;  /* 0x1078 fldUpdateMapVisit: copied to fldCurMapHdr.hdr */
     u8 pad_107c[0x4];
-    btlEcmWorkScrBuf_t *cmbScriptBuf;  /* 0x1080 lw4 sw4 */
+    void *cmbScriptBuf;  /* 0x1080 lw4 sw4 */
     s32 id;  /* 0x1084 lw6 sw8 */
     u16 cmbBankLoadIndex[5];  /* 0x1088 */
     u8 pad_1092[0x2];

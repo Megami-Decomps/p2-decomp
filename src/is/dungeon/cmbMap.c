@@ -1417,18 +1417,16 @@ s32 cmbGetZoom(void)
 
 INCLUDE_ASM(cmbRequestBattle);
 
-#ifdef NON_MATCHING
-/* 12 of 42 words differ: nonmatch 12 words: retail loads fldLocation.cmbScriptBuf twice before the call (store to msg->data void* does not alias btlEcmWorkScrBuf_t * so gcc CSEs/hoists the base to s0); cmbScriptBuf is likely void * in retail (header gap, no proposal covers fldLocation.cmbScriptBuf type; 01-fldLocation.h not checked). Tried: kind==1 early-return form for layout, load order swaps */
 s32 cmbLoadScriptCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
-    btlEcmWorkScrBuf_t *buf;
+    void *buf;
     void *entry;
 
     if (msg->kind == 1) {
         msg->data = fldLocation.cmbScriptBuf;
-        entry = fileBnpGetEntry(index);
         buf = fldLocation.cmbScriptBuf;
+        entry = fileBnpGetEntry(index);
         memcpy(buf, entry, fileBnpGetEntrySize(index));
         fileBnpFreeEntry(index);
         return 0;
@@ -1436,9 +1434,6 @@ s32 cmbLoadScriptCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadScriptCb);
-#endif
 
 s32 cmbGetScriptSpecial(void)
 {
