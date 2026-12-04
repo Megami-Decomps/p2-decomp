@@ -14,7 +14,7 @@ s32 frmFindModelIndex(s32 a1);
 s16 *itemGetPersonaStockMaxPreNopSet(s32 index);
 void itemGetPersonaStockMaxPreNop(void);
 void comSpriteLoadEntryProc(s32 a1);
-void itemGetPersonaStockMaxPreNopDraw(u32 a1, btlDrawPopupDigitsWork_t *a2, u32 a3, s16 a4);
+void itemGetPersonaStockMaxPreNopDraw(u32 a1, btlDrawPopupDigitsWork_t *a2, u32 a3, s32 a4);
 void itemGetPersonaStockMaxPreNopDrawB(POLY_FT4 *a1, u32 a2);
 void itemGetPersonaStockMaxDraw(efcUpdateSlotsWork_t *a1, u32 a2);
 u32 itemGetPersonaStockMax(void);

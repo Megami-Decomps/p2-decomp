@@ -34,6 +34,7 @@
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "lib/sceWave/sceWave.h"
 #include "menu/menuCommon.h"
 #include "menu/menuItem.h"
 #include "menu/menuPartyStatus.h"
@@ -44,6 +45,12 @@
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline u8 btlBoostPopupTint(u8 channel)
+{
+    s32 value = channel * 2;
+    return value < 255 ? value : 255;
+}
 
 static inline void gteRotMatrixStoreRow(f32 *dst, f32 x, f32 y, f32 z)
 {
@@ -256,7 +263,44 @@ void itemGetPersonaStockMaxPreNop(void)
 }
 
 INCLUDE_ASM(comSpriteLoadEntryProc);
-INCLUDE_ASM(itemGetPersonaStockMaxPreNopDraw);
+
+void itemGetPersonaStockMaxPreNopDraw(u32 layer, btlDrawPopupDigitsWork_t *work, u32 bank, s32 clutOffset)
+{
+    f32 quad[4][3];
+    u32 red = btlBoostPopupTint(work->tintR);
+    u32 green = btlBoostPopupTint(work->tintG);
+    u32 blue = btlBoostPopupTint(work->tintB);
+    s32 color = red | (green << 8) | (blue << 16) | 0xFF000000;
+
+    quad[0][0] = (s16)work->x;
+    quad[1][0] = (s16)work->xB;
+    quad[2][0] = work->corner2X;
+    quad[3][0] = work->corner3X;
+    quad[0][1] = (s16)work->y;
+    quad[1][1] = (s16)work->yB;
+    quad[2][1] = work->corner2Y;
+    quad[3][1] = work->corner3Y;
+    quad[0][2] = 0.0f;
+    quad[1][2] = 0.0f;
+    quad[2][2] = 0.0f;
+    quad[3][2] = 0.0f;
+    if (drawTexBankTable[bank].format & 0xF0) {
+        u8 u = work->redB;
+        u8 v = work->green;
+        drawCmd_t *cmd = drawCmdCreateSpriteScaled(-83, layer, color, &quad[0][0],
+                                                    work->valueI - u, work->valueJ - v, u, v);
+        cmd->clutOffset = clutOffset;
+        cmd->flags = bank;
+    } else {
+        u8 u = work->redB;
+        u8 v = work->green;
+        drawCmd_t *cmd = drawCmdCreateSpriteScaled(-80, layer, color, &quad[0][0],
+                                                    work->valueI - u, work->valueJ - v, u, v);
+        cmd->clutOffset = clutOffset;
+        cmd->flags = bank;
+    }
+}
+
 INCLUDE_ASM(itemGetPersonaStockMaxPreNopDrawB);
 INCLUDE_ASM(itemGetPersonaStockMaxDraw);
 INCLUDE_ASM(itemGetPersonaStockMax);

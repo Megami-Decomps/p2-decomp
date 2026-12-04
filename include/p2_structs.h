@@ -5127,7 +5127,15 @@ typedef struct btlAnalyzeWork_tag {  /* IS ptr 8e8cdc8 / 8f2f2d4 */
 
 typedef struct btlDrawPopupDigitsWork_tag {  /* btlEffectWork_t.field_40 */
     s32 value;  /* 4 */
-    s32 red;  /* 16 */
+    union {
+        s32 red;  /* 16 */
+        struct {
+            u8 tintR;
+            u8 tintG;
+            u8 tintB;
+            u8 tintA;
+        };
+    };
     u16 x;  /* 14 */
     u16 y;  /* 8 */
     u8 redB;  /* 12 */
@@ -5138,13 +5146,27 @@ typedef struct btlDrawPopupDigitsWork_tag {  /* btlEffectWork_t.field_40 */
     u8 redC;  /* 8 */
     u8 greenB;  /* 4 */
     u16 blueB;  /* 6 */
-    s32 xC;  /* 4 */
+    union {
+        s32 xC;  /* 4 */
+        struct {
+            s16 corner2X;
+            s16 corner2Y;
+        };
+    };
     u8 redD;  /* 6 */
     u8 greenC;  /* 4 */
     u16 blueC;  /* 2 */
-    u8 xD;  /* 4 */
-    u8 valueH;  /* 2 */
-    u16 yC;  /* 4 */
+    union {
+        struct {
+            u8 xD;  /* 4 */
+            u8 valueH;  /* 2 */
+            u16 yC;  /* 4 */
+        };
+        struct {
+            s16 corner3X;
+            s16 corner3Y;
+        };
+    };
     u8 valueI;  /* 6 */
     u8 valueJ;  /* 4 */
     u16 valueK;  /* 2 */
