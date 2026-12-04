@@ -16,8 +16,6 @@ INCLUDE_ASM(efcBufudyneUpdateHit);
 INCLUDE_ASM(efcBufudyneInitShard);
 INCLUDE_ASM(efcBufudyneUpdateShard);
 
-#ifdef NON_MATCHING
-/* 1 aligned diff: extra hit-pool pointer reload after frame parity guard */
 s32 efcSkillBufudyne(efcSys_t *sys)
 {
     enum { ELEM_SIZE = 24, SHARD_COUNT = 20 };
@@ -53,16 +51,17 @@ s32 efcSkillBufudyne(efcSys_t *sys)
         utlPoolAlloc(efcBufudynePool.hit);
     frame = efcBufudyneShardSlotCur->frame;
     if ((u16)(frame - 1) < 15) {
-        if (frame >= 4 || (frame & 1))
+        if (frame < 4) {
+            if (frame & 1)
+                utlPoolAlloc(efcBufudynePool.shards);
+        } else {
             utlPoolAlloc(efcBufudynePool.shards);
+        }
     }
     utlPoolUpdate(efcBufudynePool.hit);
     utlPoolUpdate(efcBufudynePool.shards);
     return utlPoolCount(efcBufudynePool.hit) || utlPoolCount(efcBufudynePool.shards);
 }
-#else
-INCLUDE_ASM(efcSkillBufudyne);
-#endif
 
 INCLUDE_ASM(efcZioInitHit);
 INCLUDE_ASM(efcSkillZio);
