@@ -709,9 +709,9 @@ extern u8 btlQueueUpdateFlagB[7];
 extern u8 btlBgmId[4];
 extern s16 D_08E66934[2];
 extern s32 btlFusionCutInSavedFlag;
-extern u8 btlOrderMenuMove[20];
-extern s32 btlOrderMenuWork[8];
-extern s32 cmpOrderWork[194];
+extern btlOrderMenuCurMove_t btlOrderMenuMove;
+extern s32 btlOrderMenuWork[8];  /* view starting at btlOrderMenuMove.xFixed */
+extern btlCmdMenuPersonaWork_t cmpOrderWork;
 extern s32 btlFusionCondCount;
 extern s16 modeBattleWork[5];
 extern s16 btlPlayIntroValueB;

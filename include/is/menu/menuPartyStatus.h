@@ -31,7 +31,7 @@ s32 evtGetPartyMoveStateDraw(u32 value, s32 x, s32 y, s32 a4, s32 dim, u32 tex, 
 void menuDrawPartyMoveStatusDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
 menuPartyMove_t *menuGetFacilityPartyStatus(s32 index);
 s32 mmpDrawFacilitySelectCalc(void);
-void menuInitOrderPartyPanels(s32 a1);
+void menuInitOrderPartyPanels(void);
 s32 menuPartyPanelsStartMoveOut(void);
 void menuPartyPanelsStartMoveIn(void);
 s32 menuPartyPanelsStartEnter(void);

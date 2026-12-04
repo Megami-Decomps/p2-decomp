@@ -44,6 +44,24 @@
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
 
+static inline void btlOrderMenuInitMove(btlOrderMenuCurMove_t *move, s32 *state)
+{
+    s32 x = -(432 << 16);
+    s32 y = 46 << 16;
+    s32 step = 5 << 16;
+
+    btlOrderMenuCurMove = move;
+    state[7] = 0;
+    move->valueD = step;
+    move->valueE = y;
+    move->valueF = 0;
+    /* The assembly clears state[0] immediately before this same slot is set. */
+    move->xFixed = x;
+    state[6] = 0;
+    move->yFixed = y;
+    move->valueC = 1;
+}
+
 static inline void btlSwapFormationGroups(btlFusionWork_t *fusion, s32 index, s32 previous)
 {
     btlOrderGroup_t *current = &fusion->order[index];
@@ -2511,7 +2529,67 @@ INCLUDE_ASM(btlOrderMenuUpdateIntro);
 INCLUDE_ASM(btlOrderMenuIntroStartRun);
 INCLUDE_ASM(cmpOrderUpdateRun);
 INCLUDE_ASM(btlOrderMenuIntroStart);
+
+#ifdef NON_MATCHING
+/* 14 aligned diffs: move-state setup schedule, including an original clear overwritten through an overlapping symbol */
+void btlOrderMenuInitWork(void)
+{
+    size_t size = 0x80000;
+    btlCmdMenuPersonaWork_t *work = &cmpOrderWork;
+    s32 i = 0;
+
+    mmpCondInitFlagB[0] = 1;
+    btlAllocWork(size);
+    btlInitPartyWork();
+    itemGetPersonaCarryMaxProcC();
+    btlReloadUnitCmds();
+    btlOrderMenuInitMove(&btlOrderMenuMove, btlOrderMenuWork);
+    itemGetPersonaCarryMaxProcC();
+    btlOrderMenuSaveOrder();
+    btlOrderMenuInit();
+    work->slide.x = 482 << 16;
+    work->recsIndex = 0x80;
+    work->slide.dstX = 444 << 16;
+    work->slide.stepX = 0;
+    work->slide.stepY = 0;
+    work->slide.y = 0;
+    work->slide.dstY = 0;
+    work->slide.state = 1;
+    work->slide.delay = 0;
+    work->valueF = 1;
+    work->orderMenuRebuildCount = 0;
+    work->orderMenuValue = 1;
+    btlCmdMenuPersonaWork = work;
+    btlOrderMenuBuildList(1, 1);
+    sysCallbackAdd(btlOrderMenuUpdateIntro, 0);
+    sysCallbackAdd(btlOrderMenuDrawList, 0);
+    menuSetPartyStatusShown(1);
+    menuInitOrderPartyPanels();
+    menuPartyPanelsStartMoveIn();
+    btlFusionSetGroupProc(0);
+    btlFusionSetGroupProc(1);
+
+    btlCmdMenuPersonaWork->index = -1;
+    do {
+        btlFusionDrawCondWork_t *rec = btlCmdMenuPersonaWork->recs[i].ptr;
+        if (rec == NULL) {
+            continue;
+        }
+        if ((rec->partySlotParamFlags & 0x1e) != 2) {
+            continue;
+        }
+        if (btlGetUnitRec(rec->partySlot)->gameRec.id != -1) {
+            continue;
+        }
+        btlCmdMenuPersonaWork->index = i;
+        return;
+    } while (++i != 11);
+    btlCmdMenuPersonaWork->index = -1;
+}
+#else
 INCLUDE_ASM(btlOrderMenuInitWork);
+#endif
+
 INCLUDE_ASM(btlCmdMenuRestoreSkillCursor);
 
 #ifdef NON_MATCHING
