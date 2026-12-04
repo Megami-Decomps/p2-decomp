@@ -1,6 +1,12 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "effect/efcOhm.h"
 #include "field/fldCamera.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "section/bss_0001.h"
 
@@ -31,7 +37,7 @@ INCLUDE_ASM(fldCameraWaitView);
 INCLUDE_ASM(fldCameraStepTurn);
 
 #ifdef NON_MATCHING
-/* 94 of 135 words differ: retest */
+/* 48 aligned diffs: delta registers and step arithmetic scheduling; distance uses the retail unscaled deltas and double conversion */
 void fldCameraSetCenter(s32 a1, s32 a2, s32 a3, s32 a4, fldCameraSetCenterWork_t *a5)
 {
     fldCameraMove_t *m = &fldCameraSetCenterValueB;
@@ -39,6 +45,9 @@ void fldCameraSetCenter(s32 a1, s32 a2, s32 a3, s32 a4, fldCameraSetCenterWork_t
     s32 dy;
     s32 dz;
     s32 dist;
+    s32 sum;
+    s16 speed;
+    fldCameraSetCenterWork_t *next;
 
     if (m->work != NULL) {
         m->work->value = 3;
@@ -57,22 +66,32 @@ void fldCameraSetCenter(s32 a1, s32 a2, s32 a3, s32 a4, fldCameraSetCenterWork_t
         a5->value = 3;
         return;
     }
-    dx = (a1 - dbgCameraMode.dbgHitEditMenuWork[0]) << 12;
-    dy = (a2 - dbgCameraMode.dbgHitEditMenuWork[1]) << 12;
-    dz = (a3 - dbgCameraMode.dbgHitEditMenuWork[2]) << 12;
-    dist = SquareRoot0((dx >> 12) * (dx >> 12) + (dy >> 12) * (dy >> 12) + (dz >> 12) * (dz >> 12));
-    m->dist = dist << 12;
+    dx = a1 - dbgCameraMode.dbgHitEditMenuWork[0];
+    dy = a2 - dbgCameraMode.dbgHitEditMenuWork[1];
+    dz = a3 - dbgCameraMode.dbgHitEditMenuWork[2];
+    sum = dy * dy + dx * dx + dz * dz;
+    dx = (u32)dx << 12;
+    dy = (u32)dy << 12;
+    dz = (u32)dz << 12;
+    dist = SquareRoot0((s32)(double)sum) << 12;
+    dz /= a4;
+    m->dist = dist;
+    speed = m->speed;
+    next = m->work;
     m->pos[0] = dbgCameraMode.dbgHitEditMenuWork[0] << 12;
     m->pos[1] = dbgCameraMode.dbgHitEditMenuWork[1] << 12;
     m->pos[2] = dbgCameraMode.dbgHitEditMenuWork[2] << 12;
     m->to[0] = a1;
     m->to[1] = a2;
     m->to[2] = a3;
-    m->step[2] = dz / a4 * m->speed;
-    m->distStep = (dist << 12) / a4 * m->speed;
-    m->step[0] = dx / a4 * m->speed;
-    m->step[1] = dy / a4 * m->speed;
-    m->work->value = 2;
+    dist /= a4;
+    dx /= a4;
+    dy /= a4;
+    m->step[2] = dz * speed;
+    m->distStep = dist * speed;
+    m->step[0] = dx * speed;
+    m->step[1] = dy * speed;
+    next->value = 2;
     dbgCameraMode.procA = fldCameraStepMove;
 }
 #else
