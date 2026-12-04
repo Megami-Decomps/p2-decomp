@@ -52,14 +52,13 @@ static inline void btlOrderMenuInitMove(btlOrderMenuCurMove_t *move, s32 *state)
     s32 step = 5 << 16;
 
     btlOrderMenuCurMove = move;
-    state[7] = 0;
-    move->valueD = step;
-    move->valueE = y;
+    memset(&state[6], 0, 2 * sizeof(*state));
     move->valueF = 0;
-    /* The assembly clears state[0] immediately before this same slot is set. */
+    move->valueD = step;
+    /* Retail clears state[0] before overwriting the same word through xFixed. */
     move->xFixed = x;
-    state[6] = 0;
     move->yFixed = y;
+    move->valueE = y;
     move->valueC = 1;
 }
 
@@ -2562,7 +2561,7 @@ INCLUDE_ASM(cmpOrderUpdateRun);
 INCLUDE_ASM(btlOrderMenuIntroStart);
 
 #ifdef NON_MATCHING
-/* 14 aligned diffs: move-state setup schedule, including an original clear overwritten through an overlapping symbol */
+/* 12 aligned diffs: move-state setup schedule and the clear overwritten through xFixed */
 void btlOrderMenuInitWork(void)
 {
     size_t size = 0x80000;
