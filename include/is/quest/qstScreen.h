@@ -7,7 +7,7 @@
 void qstDrawHelpBar(void);
 void qstClearHelpBarShown(void);
 s32 qstUpdateScreenMoves(void);
-s32 qstInitButtonMoves(void);
+void qstInitButtonMoves(void);
 void qstResetMoves(void);
 void qstMoveButtonCursor(s32 delta);
 void qstJumpButtonCursor(s32 a1);

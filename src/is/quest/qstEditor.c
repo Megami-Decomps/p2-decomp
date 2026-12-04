@@ -38,6 +38,7 @@
 #include "menu/menuItem.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
+#include "movie/movPlayer.h"
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "quest/qstScreen.h"
@@ -47,6 +48,12 @@
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlMessage.h"
+
+static inline qstPhaseBackup_t *qstEventSavePhase(qstDeletePhaseWork_t *work)
+{
+    u8 *base = (u8 *)work + work->cur_rec * (s32)sizeof(qstPhaseBackup_t);
+    return (qstPhaseBackup_t *)(base + __builtin_offsetof(qstDeletePhaseWork_t, rec));
+}
 
 static inline s32 qstFindPlaceMark(s32 x, s32 z)
 {
@@ -3537,7 +3544,62 @@ INCLUDE_ASM(qstEventDraw);
 INCLUDE_ASM(qstGetScene);
 INCLUDE_ASM(qstEventSceneDeleteUpdate);
 INCLUDE_ASM(qstEventInit);
-INCLUDE_ASM(qstEventSaveUpdate);
+
+void qstEventSaveUpdate(void)
+{
+    qstDeletePhaseWork_t *work;
+    qstPhaseBackup_t *phase;
+    s32 type;
+
+    if (saveSaveMain(SAVE_KIND_QM) == 0) {
+        return;
+    }
+    qstInitButtonMoves();
+    work = work1411E8Ptr;
+    phase = qstEventSavePhase(work);
+    if (phase->buf[2].dir == 0) {
+        qstButtonDisabled[1] = 1;
+        qstButtonDisabled[2] = 1;
+        qstButtonDisabled[3] = 1;
+        qstButtonDisabled[4] = 1;
+        qstButtonDisabled[5] = 1;
+        qstButtonDisabled[7] = 1;
+        qstButtonCursor = 0;
+        qstButtonDisabled[0] = 0;
+        goto finish;
+    }
+    if ((((u32)phase->buf[0].dir >> 8) & 0x7F) == 0) {
+        qstButtonDisabled[0] = 1;
+    } else {
+        qstButtonDisabled[0] = 0;
+    }
+    type = qstEventSavePhase(work)->buf[2].dir;
+    if (type == 4 || type == 1) {
+        qstButtonDisabled[1] = 0;
+        if (type == 1 && (qstEventSavePhase(work)->buf[0].roomId & 0x8000)) {
+            qstButtonDisabled[1] = type;
+        } else if ((((u32)qstEventSavePhase(work)->buf[0].dir >> 8) & 0x7F) == 0) {
+            qstButtonDisabled[1] = 1;
+        }
+    } else {
+        qstButtonDisabled[1] = 1;
+    }
+    qstButtonDisabled[2] = 0;
+    if (qstEventSavePhase(work)->buf_count == 0) {
+        qstButtonCursor = 2;
+        qstButtonDisabled[3] = 1;
+        qstButtonDisabled[4] = 1;
+        qstButtonDisabled[5] = 1;
+        goto finish;
+    }
+    qstButtonDisabled[3] = 0;
+    qstButtonDisabled[4] = 0;
+    qstButtonDisabled[5] = 0;
+finish:
+    qstEventNextSub = 8;
+    qstEventCurSub = 8;
+}
+
 INCLUDE_ASM(qstTriggerUpdate);
 INCLUDE_ASM(qstTriggerRunWidgets);
 INCLUDE_ASM(qstTriggerTypeInit);

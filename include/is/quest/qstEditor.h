@@ -274,7 +274,7 @@ void qstEventDraw(void);
 qstScene_t *qstGetScene(s32 index);
 s32 qstEventSceneDeleteUpdate(void);
 s32 qstEventInit(void);
-s32 qstEventSaveUpdate(void);
+void qstEventSaveUpdate(void);
 s32 qstTriggerUpdate(void);
 s32 qstTriggerRunWidgets(void);
 void qstTriggerTypeInit(void);
