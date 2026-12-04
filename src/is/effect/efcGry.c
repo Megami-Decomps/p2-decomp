@@ -3,6 +3,7 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "battle/frmForm.h"
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
@@ -10,14 +11,13 @@
 #include "effect/efcGry.h"
 #include "effect/efcSealsRaid.h"
 #include "facility/fclPersona.h"
-#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 
 #ifdef NON_MATCHING
-/* 23 words differ (6 register-only): aiming record base bias, texture page/CLUT register allocation, and model argument scheduling */
+/* 17 aligned diffs: aiming-record base bias and texture/model argument schedule */
 s32 efcSkillZan(efcSys_t *sys)
 {
     efcZanAngles_t rotation;
@@ -94,7 +94,7 @@ s32 efcSkillZan(efcSys_t *sys)
         tpageHigh = (tpageY & 0x200) << 2;
         tz = target->serialB;
         clutColumn = (clutX >> 4) & 0x3F;
-        tpage = tpageLow | tpageColumn | tpageHigh | 0xC0;
+        tpage = tpageColumn | tpageLow | tpageHigh | 0xC0;
         clut = (clutY << 6) | clutColumn;
         options = efcSkillZanBufB;
         matrix->t[2] = tz;

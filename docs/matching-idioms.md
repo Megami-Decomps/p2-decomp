@@ -6,6 +6,7 @@ the shape, and a function that shows it.
 
 | mnemonic | shape | example |
 |-|-|-|
+| `andi`/`sll` scheduling in texture-page packing | Put the X column first in the OR expression, before the two Y contributions. This kept the upper Y shift beside its mask and recovered the final OR order; starting with the low Y bit put an OR before the upper shift. | efcSkillZan |
 | Saved high-address copies in a retry loop | Use an unconditional `for` and break after snapshotting and checking the load status. A while-condition call shared the pack-address register with later loads and reused the earlier running flag's `1`; the explicit break recovered two address registers and independent status and flag constants. | sysInit |
 | Two `lh` loads around the sound trigger for a timed effect | Compare the local slot's frame to the table at the sound guard, then read the frame through the published slot and read the table again for the allocation guard. GCC forwards the pointer and table value on the no-sound edge while preserving the split frame loads. Carrying a local frame across the sound join created unsigned loads and extra sign extensions. | efcSkillWhateverDrill |
 | `bne` operand order in a pointer lookup | Compare the XOR of the two PSP word addresses against zero. GCC folded this to a direct branch on the two operands in the stated order; simply reversing a pointer-equality comparison still put the invariant pointer first. | sysMemFree_0 |
