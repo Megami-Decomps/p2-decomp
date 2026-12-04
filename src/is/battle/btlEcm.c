@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEcm.h"
@@ -11,6 +12,7 @@
 #include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcStagnantAir.h"
 #include "effect/efcSummonGuards.h"
@@ -18,6 +20,7 @@
 #include "event/evtScript.h"
 #include "field/fldGroup.h"
 #include "field/fldQuest.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
@@ -214,7 +217,81 @@ void btlEcmGetEventEnemyNop(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* 13 aligned differences: saved registers and single-bit test lowering */
+void btlEcmFreeEventObjs(void)
+{
+    frmCmdArgs_t args;
+    u8 units[32];
+    s32 i;
+    s32 count;
+    btlLoadPartyPersonaModelsWork_t *slot;
+
+    args.flag = 2;
+    args.skillTargetSide = -1;
+    args.list = units;
+    count = frmGetLivingUnitList(&args);
+    if (__builtin_expect(count > 0, 0)) {
+        const u8 *list = units;
+        s32 indexCursor = 0;
+        do {
+            u8 index = list[indexCursor];
+            frmUnit_t *unit = &frmUnitWork->unit[index];
+            s8 modelSlot = unit->modelSlot;
+            u16 flags;
+            u16 model;
+            s8 slotIndex;
+
+            indexCursor++;
+            unit->unitsFlags &= ~0x80;
+            slot = frmGetModelSlot(modelSlot);
+            flags = slot->flags;
+            if (flags & 0x4000) {
+                goto unmark;
+            }
+            if (!(flags & 0x2000)) {
+                continue;
+            }
+        unmark:
+            slot->modelSlotsFlags = 0;
+            if (!(flags & 0x2000)) {
+                continue;
+            }
+            frmCreateUnitShadowArg1(unit);
+            btlEcmFreeEventObjsProc(unit);
+            slot = frmGetModelSlot(frmFindModelSlotById(btlGetUnitRec(unit->index)->gameRec.personaChangeOldId));
+            model = slot->flags;
+            slot->modelSlotsFlags = 1;
+            unit->model = model;
+            slotIndex = slot->indexD;
+            unit->modelSlot = slotIndex;
+            frmCreateUnitShadowArg0(unit, frmFindModelSlotByStateCalc(unit->model));
+            frmCreateUnitSpr(unit);
+            args.unit = unit->unit;
+            frmResetUnitAnim(&args);
+        } while (indexCursor != count);
+    }
+    slot = frmGetModelSlot(0);
+    if (frmModelSlotWork->slotCount > 0) {
+        i = 0;
+        do {
+            s32 used = slot->modelSlotsFlags & 1;
+            ++i;
+            if (used) {
+                if (slot->flags & 0x4000) {
+                    slot->modelSlotsFlags = 0;
+                    continue;
+                }
+                if (slot->flags & 0x2000) {
+                    slot->modelSlotsFlags = 0;
+                }
+            }
+        } while (++slot, i < frmModelSlotWork->slotCount);
+    }
+}
+#else
 INCLUDE_ASM(btlEcmFreeEventObjs);
+#endif
 
 void btlEcmFreeEventObjsNop(void)
 {
