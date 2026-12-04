@@ -1732,7 +1732,7 @@ INCLUDE_DATA(lit_SIL02d_08c1373c);
 INCLUDE_DATA(lit_SCF02d_08c13744);
 
 #ifdef NON_MATCHING
-/* 60 of 205 words differ: 60 off: 14 are string literal relocs (lit_S* vs .rodata.str1.4, data unit); rest is a one word scheduling shift in the h:m:s divisions (retail mfhi before srl 11) that runs to the first sceGuGetMemory */
+/* 11 aligned diffs: time-format reciprocal registers and constant scheduling; seven string relocations also differ */
 s32 dbgOverlayDraw(void)
 {
     char buf[64];
@@ -1760,9 +1760,8 @@ s32 dbgOverlayDraw(void)
         load = sysCpuLoadPct;
         v = sceGuGetMemory(16);
         v[1] = 80;
-        v[4] = 0x8F00;
+        v[4] = v[0] = 0x8F00;
         v[5] = load + 80;
-        v[0] = 0x8F00;
         v[2] = 2;
         v[6] = 9;
         v[3] = 0;
@@ -1772,8 +1771,8 @@ s32 dbgOverlayDraw(void)
         load = sysGpuLoadPct;
         v = sceGuGetMemory(16);
         v[1] = 272;
-        v[4] = 0x800F;
         v[0] = 0x800F;
+        v[4] = 0x800F;
         v[2] = 2;
         v[5] = load + 272;
         v[6] = 9;
