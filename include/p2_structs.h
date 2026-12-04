@@ -45555,8 +45555,16 @@ typedef struct evtSelectPool_tag {  /* IS evtSelectWork, set up by evtSelectInit
     evtSelectNode_t nodes[4];  /* 0x24 evtPoolInit storage, 0x40 bytes */
 } evtSelectPool_t;  /* 0x64 */
 
+typedef union fldTexPageSource_tag {
+    s32 mem;  /* picture slot */
+    char *loadData;
+} fldTexPageSource_t;
+
 typedef struct fldTexPageEnt_tag {
-    s32 mem;  /* picture */
+    union {
+        s32 mem;  /* picture slot */
+        fldTexPageSource_t source;
+    };
     s16 x;
     s16 y;
     u8 pad_8[0x4];

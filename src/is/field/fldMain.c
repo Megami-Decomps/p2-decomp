@@ -5,19 +5,25 @@
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "camp/cmpTop.h"
 #include "casino/bjBlackjack.h"
 #include "casino/bngBingo.h"
 #include "contact/comSelect.h"
+#include "contact/emtEmotion.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
-#include "effect/efcSkill142.h"
 #include "effect/efcSummonGuards.h"
+#include "effect/efcUnderDrill.h"
 #include "encount/encRoll.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
 #include "facility/fclPersona.h"
-#include "facility/fclVelvetRoom.h"
 #include "field/fldAutoMap.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
@@ -35,7 +41,6 @@
 #include "quest/qstDraw.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
@@ -2466,7 +2471,86 @@ INCLUDE_ASM(fldLoadMapObjs);
 
 INCLUDE_ASM(fldChangeFloor);
 INCLUDE_ASM(cmbLoadExitRoomFloor);
-INCLUDE_ASM(fldLoadTexPage);
+
+void fldLoadTexPage(sysTim_t *tim, s32 pageIndex)
+{
+    size_t size;
+    GsIMAGE image;
+    char *data;
+    s32 picture;
+    fldTexPage_t *page;
+    fldTexPageSource_t cached;
+    s32 x, y;
+    u32 slot;
+    s32 index;
+
+    if (cmbGetMapFileFlag() == 0) {
+        goto loadTim;
+    }
+    page = &fldTexPageTable[pageIndex];
+    cached = page->ent[0].source;
+    if (cached.mem != 0) {
+        goto loadCached;
+    }
+finish:
+    return;
+
+loadCached:
+    picture = drawFindFreePictureSlot();
+    drawLoadPicture(picture, cached.loadData, 0);
+    sysMemFree(cached.loadData);
+    page->ent[0].mem = picture;
+    page->ent[0].x = 0;
+    page->ent[0].y = 0;
+    page->ent[2].mem = picture;
+    page->ent[2].x = 0;
+    page->ent[2].y = 0;
+    return;
+
+loadTim:
+    data = sysCreateGimFromTex(tim, &size, 8);
+    picture = drawFindFreePictureSlot();
+    drawLoadPicture(picture, data, size);
+    sysMemFree(data);
+    fldSetPrimPtrNopWProc(&tim->flags, &image);
+    x = image.px;
+    y = image.py;
+    index = (y / 256) * 16 + x / 64 - 23;
+    slot = ((x >> 5) & 1) + (((u32)(y - 256) >> 7) * 2);
+    fldTexPageTable[index].ent[slot].mem = picture;
+
+    if (slot == 0) {
+        page = &fldTexPageTable[index];
+        page->ent[0].x = 0;
+        page->ent[0].y = 0;
+        page->ent[2].mem = picture;
+        page->ent[2].x = 0;
+        page->ent[2].y = 0;
+        return;
+    }
+    if (slot == 1) {
+        page = &fldTexPageTable[index];
+        page->ent[1].x = -64;
+        page->ent[1].y = 0;
+        page->ent[3].mem = picture;
+        page->ent[3].x = -64;
+        page->ent[3].y = 0;
+        return;
+    }
+    if (slot == 2) {
+        page = &fldTexPageTable[index];
+        page->ent[2].x = 0;
+        page->ent[2].y = -128;
+        return;
+    }
+    if (slot == 3) {
+        page = &fldTexPageTable[index];
+        page->ent[3].x = -64;
+        page->ent[3].y = -128;
+    }
+    goto finish;
+}
+
 INCLUDE_ASM(fldMapViewInit);
 
 void fldAllocMapWorkLarge(void)
