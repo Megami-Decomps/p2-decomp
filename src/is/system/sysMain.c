@@ -12,6 +12,7 @@
 #include "contact/emtEmotion.h"
 #include "debug/dbgHit.h"
 #include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
@@ -1571,23 +1572,21 @@ void sysGuSetView(void)
 INCLUDE_ASM(sysGuSetView);
 #endif
 
-INCLUDE_DATA(lit_JtblGuBeginFrame_08b97cc4);
-INCLUDE_DATA(lit_F65536_08c11450);
-
-#ifdef NON_MATCHING
-/* 138 of 186 words differ: retest */
 void sysGuBeginFrame(void)
 {
-    s32 psm = GU_PSM_8888;
-    u32 fbp = 0;
+    s32 frame = sysFrameCount;
+    s32 psm;
+    void *fbp;
 
-    if (sysGuBeginFrameValueB)
-        psm = GU_PSM_5551;
-    if (sysFrameCount & 1)
-        fbp = 0x88000;
+    psm = sysGuBeginFrameValueB == 0 ? GU_PSM_8888 : GU_PSM_5551;
+    if ((frame ^ 1) & 1) {
+        fbp = NULL;
+    } else {
+        fbp = (void *)0x88000;
+    }
     sceGuStart(GU_DIRECT, sysGuBuf, 0x100000);
     sceGuClear(7);
-    sceGuDrawBuffer(psm, (void *)fbp, 512);
+    sceGuDrawBuffer(psm, fbp, 512);
     sceGuDepthBuffer((void *)0x110000, 512);
     sceGuOffset(2048 - 480 / 2, 2048 - 272 / 2);
     sceGuViewport(2048, 2048, 480, 272);
@@ -1610,19 +1609,21 @@ void sysGuBeginFrame(void)
     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
     sceGuTexWrap(1, 1);
-    switch (sysGuState) {
-    case 1: sceGuTexFilter(0, 0); break;
-    case 2: sceGuTexFilter(0, 1); break;
-    case 3: sceGuTexFilter(1, 0); break;
-    case 4: sceGuTexFilter(1, 1); break;
-    case 5: sceGuTexFilter(4, 0); break;
-    case 6: sceGuTexFilter(4, 1); break;
-    case 7: sceGuTexFilter(5, 0); break;
-    case 8: sceGuTexFilter(5, 1); break;
-    case 9: sceGuTexFilter(6, 0); break;
-    case 10: sceGuTexFilter(6, 1); break;
-    case 11: sceGuTexFilter(7, 0); break;
-    case 12: sceGuTexFilter(7, 1); break;
+    if (sysGuState != 0) {
+        switch (sysGuState) {
+        case 1: sceGuTexFilter(0, 0); break;
+        case 2: sceGuTexFilter(0, 1); break;
+        case 3: sceGuTexFilter(1, 0); break;
+        case 4: sceGuTexFilter(1, 1); break;
+        case 5: sceGuTexFilter(4, 0); break;
+        case 6: sceGuTexFilter(4, 1); break;
+        case 7: sceGuTexFilter(5, 0); break;
+        case 8: sceGuTexFilter(5, 1); break;
+        case 9: sceGuTexFilter(6, 0); break;
+        case 10: sceGuTexFilter(6, 1); break;
+        case 11: sceGuTexFilter(7, 0); break;
+        case 12: sceGuTexFilter(7, 1); break;
+        }
     }
     sceGuPatchDivide(sysGuPatchDivide, sysGuPatchDivide);
     sceGumMatrixMode(GU_MODEL);
@@ -1630,9 +1631,6 @@ void sysGuBeginFrame(void)
     if (!sysGuFlag)
         sceGuDisplay(1);
 }
-#else
-INCLUDE_ASM(sysGuBeginFrame);
-#endif
 
 void sysGuInit(void)
 {
