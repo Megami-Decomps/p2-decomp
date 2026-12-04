@@ -1,9 +1,13 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
 #include "effect/efcEclipseMirror.h"
+#include "effect/efcSummonGuards.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcOmniDimensionDrawTarget);
 
@@ -46,8 +50,6 @@ s32 efcEclipseMirrorUpdateModel(efcObj_t *a1)
     return v2;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 40 words differ: 1 off: header gap efcEclipseMirrorMirror_t.index u16 should be s16 (lh as obj index); expected match after the fix */
 s32 efcEclipseMirrorInitMirror(efcEclipseMirrorMirror_t *a1)
 {
     efcSlot_t *slot;
@@ -66,9 +68,6 @@ s32 efcEclipseMirrorInitMirror(efcEclipseMirrorMirror_t *a1)
     a1->vz = 0;
     return 0;
 }
-#else
-INCLUDE_ASM(efcEclipseMirrorInitMirror);
-#endif
 
 INCLUDE_ASM(efcEclipseMirrorUpdateMirror);
 INCLUDE_ASM(efcEclipseMirrorUpdateShardSlow);

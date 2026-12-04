@@ -17087,8 +17087,8 @@ typedef struct efcCrescentMirrorMirror_tag {
 
 typedef struct efcEclipseMirrorMirror_tag {
     utlPoolElem_t hdr;
-    s32 slot;  /* 2 */
-    u16 index;  /* 5 */
+    efcSlot_t *slot;  /* 2 */
+    s16 index;  /* 5 */
     u16 scale;  /* 2 */
     u16 vx;  /* 2 */
     u16 vy;  /* 2 */
