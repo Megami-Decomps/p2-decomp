@@ -27,6 +27,7 @@
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
@@ -40,6 +41,24 @@
 #include "shop/shopSell.h"
 #include "sound/sndControl.h"
 #include "system/sysMain.h"
+
+static inline void btlSpriteClearSharedAnimFlag(sprObj_t *dst, u16 *anim)
+{
+    sprPool_t *pool = fldCharaSprPool;
+    s32 count = pool->count;
+    sprObj_t *scan = pool->obj;
+    s32 i;
+
+    for (i = 0; i < count; ++i, ++scan) {
+        if (scan == dst || !(scan->flags & 1)) {
+            continue;
+        }
+        if (scan->anim == dst->anim) {
+            *anim &= 0x7fff;
+            return;
+        }
+    }
+}
 
 static inline s32 btlResultUpdateExpBar(btlResultRow_t *row)
 {
@@ -3349,7 +3368,78 @@ INCLUDE_ASM(sprObjFuncTableProcId8);
 INCLUDE_ASM(sprPoolInitProc);
 INCLUDE_ASM(sprPoolInit);
 INCLUDE_ASM(btlDrawSprObjs);
+
+#ifdef NON_MATCHING
+/* Pool reloads and aggregate copy scheduling (80 words differ; 127 vs 129 words) */
+s32 btlDrawSprObjsProc(s16 index)
+{
+    s32 srcOffset = index * (s32)sizeof(sprObj_t);
+    sprPool_t *pool = fldCharaSprPool;
+    sprObj_t *dst = pool->obj;
+    sprObj_t *src = (sprObj_t *)((u8 *)dst + srcOffset);
+    sprAnimEntry_t *entry = src->sprAnimEntry;
+    const sprVramPos_t *tex = &src->tex;
+    const sprVramPos_t *clut = &src->clut;
+    u16 *anim = src->anim;
+    s32 count = pool->count;
+    s32 i;
+    sprObj_t *base;
+    s32 dstOffset;
+    s16 id;
+
+    for (i = 0; i < count; i++, dst++) {
+        if (!(dst->flags & 1)) {
+            break;
+        }
+    }
+    dst->tintB = 128;
+    dst->colorB = 128;
+    dst->tintG = 128;
+    dst->colorG = 128;
+    dst->tintR = 128;
+    dst->scale = 4096;
+    dst->colorR = 128;
+    dst->baseScale = 4096;
+    dst->speed = -1;
+    dst->id = i;
+    dst->funcIndex = 0;
+    dst->sprObjCreateState = 0;
+    dst->x = 0;
+    dst->y = 0;
+    dst->counter = 0;
+    dst->frameFunc = 0;
+    dst->frame = 0;
+    dst->sprAnimEntryIndex = 0;
+    dst->flags = 5;
+    *anim &= 0x7fff;
+    dst->sprAnimEntry = entry;
+    dst->anim = anim;
+    dst->tex = *tex;
+    dst->clut = *clut;
+    dst->slot = 0;
+    dst->sprFlag = 0;
+    dst->sprObjCreateFlag = 0;
+    dst->pad_13[0] = 0;
+    dst->animEnabled = 0;
+    dst->baseSpeed = 0;
+    dst->timer = 0;
+    dst->pictureAttr = 0;
+
+    btlSpriteClearSharedAnimFlag(dst, anim);
+    id = dst->id;
+    base = fldCharaSprPool->obj;
+    src = (sprObj_t *)((u8 *)base + srcOffset);
+    dstOffset = id * (s32)sizeof(sprObj_t);
+    dst->sprObjCreateValueH = 0;
+    dst->hookArg = 0;
+    *(sprObj_t *)((u8 *)base + dstOffset) = *src;
+    ((sprObj_t *)((u8 *)fldCharaSprPool->obj + dstOffset))->id = id;
+    return id;
+}
+#else
 INCLUDE_ASM(btlDrawSprObjsProc);
+#endif
+
 INCLUDE_ASM(sprObjFuncTableUpdateId6);
 INCLUDE_ASM(sprObjFuncTableUpdateId10);
 INCLUDE_ASM(sprObjFuncTableInitId11);
