@@ -11,7 +11,7 @@ s32 *btlFusionCondSlideUpdate(btlFusionCondSlide_t *a1);
 void btlCmdMenuFusionSlideUpdate(menuWin_t *win);
 void btlCmdMenuFusionWaitOpen(menuWin_t *win);
 void btlCmdMenuOrderWaitOpen(btlCmdMenuOrderWaitOpenWork_t *);
-void btlCmdMenuFormationWaitOpen(s32 *a1);
+void btlCmdMenuFormationWaitOpen(menuWin_t *win);
 s32 comCmdDIALOGUEProc(void);
 void dbgGetMenuShowFlagProc(void);
 s32 dbgGetMenuShowFlag(void);

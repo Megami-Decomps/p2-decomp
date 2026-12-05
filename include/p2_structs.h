@@ -5150,30 +5150,46 @@ typedef struct dbgTimWork_tag {
 } dbgTimWork_t;  /* 0x109060 */
 #endif
 
+typedef struct btlOrderMenuSlide_tag {
+    s32 x, y;  /* 16.16 */
+    s32 state;
+    s32 toX, toY;
+    s32 wait;
+    s32 stepX, stepY;
+} btlOrderMenuSlide_t;
+
 typedef struct btlOrderMenuCurMove_tag {  /* IS ptr 8e66978 / 8ef8d9c */
     union {
         struct {
-            u8 pad_0[0x16];
-            s16 value;  /* 16 */
+            union {
+                struct {
+                    u8 pad_0[0x16];
+                    s16 value;  /* 16 */
+                };
+                struct {
+                    u8 unused[0x14];
+                    s32 xFixed;
+                };
+            };
+            union {
+                s32 yFixed;
+                struct {
+                    u8 pad_18[0x2];
+                    s16 valueB;  /* 14 */
+                };
+            };
+            s32 valueC;  /* 4 */
+            s32 valueD;  /* 4 */
+            s32 valueE;  /* 3 */
+            s32 valueF;  /* 4 */
+            s32 valueG;  /* 2 */
         };
         struct {
-            u8 unused[0x14];
-            s32 xFixed;
+            u8 slidePrefix[0x14];
+            btlOrderMenuSlide_t slide;
         };
     };
-    union {
-        s32 yFixed;
-        struct {
-            u8 pad_18[0x2];
-            s16 valueB;  /* 14 */
-        };
-    };
-    s32 valueC;  /* 4 */
-    s32 valueD;  /* 4 */
-    s32 valueE;  /* 3 */
-    s32 valueF;  /* 4 */
-    s32 valueG;  /* 2 */
-} btlOrderMenuCurMove_t;  /* 0x30 */
+} btlOrderMenuCurMove_t;  /* 0x34 */
 
 typedef struct btlResultDrawTimePtrB_tag {  /* IS ptr 8e8b2b0 / 8f2d7b0 */
     s16 value;  /* 2 */

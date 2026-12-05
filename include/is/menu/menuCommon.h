@@ -54,7 +54,7 @@ s32 menuGetBgOn();
 void menuClearBarMoves(void);
 s32 menuClearBarMovesProc(s32 a1, menuMove_t *move);
 s32 menuClearBarMovesProcB(u32 *a1);
-s32 menuWinUpdateOpenUpdate(u32 *a1, s32 a2);
+s32 menuWinUpdateOpenUpdate(menuWin_t *win, s32 frames);
 s32 menuWinUpdateOpen(menuWin_t *);
 s32 drawButtonPromptProc(menuWin_t *a1, s32 a2);
 s32 drawButtonPromptProcB(u32 *a1, s32 a2);

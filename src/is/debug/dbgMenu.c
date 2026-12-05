@@ -1,4 +1,6 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
@@ -11,12 +13,14 @@
 #include "debug/dbgTransTest.h"
 #include "debug/movTest.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
 #include "effect/efcHolySword.h"
 #include "effect/efcOhm.h"
 #include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtScript.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
@@ -39,6 +43,73 @@
 #include "system/sysMain.h"
 
 INCLUDE_DATA_CST4();
+static inline s32 btlCmdMenuUpdateFormationSlide(btlOrderMenuSlide_t *slide, btlOrderMenuCurMove_t *move)
+{
+    s32 state = slide->state;
+    s32 x, y, toX, toY, step;
+    s32 done;
+
+    if (state == 1) {
+        slide->stepY = (slide->toY - slide->y) / 5;
+        slide->stepX = (slide->toX - move->xFixed) / 5;
+        slide->state = 2;
+        return 1;
+    }
+    if (state != 2) {
+        return 0;
+    }
+    if (slide->wait != 0) {
+        slide->wait--;
+        return 1;
+    }
+    toX = slide->toX;
+    x = move->xFixed;
+    done = 1;
+    if ((x >> 16) != (toX >> 16)) {
+        step = slide->stepX;
+        x += step;
+        move->xFixed = x;
+        done = 0;
+        if (step > 0) {
+            if (x > toX) {
+                goto clampX;
+            }
+        } else if (step != 0) {
+            if (x < toX) {
+clampX:
+                done = 1;
+                slide->x = toX;
+            }
+        }
+    }
+    toY = slide->toY;
+    y = slide->y;
+    if ((y >> 16) == (toY >> 16)) {
+        done++;
+    } else {
+        step = slide->stepY;
+        y += step;
+        slide->y = y;
+        if (step > 0) {
+            if (y > toY) {
+                goto clampY;
+            }
+        } else if (step != 0) {
+            if (y < toY) {
+clampY:
+                done++;
+                slide->y = toY;
+            }
+        }
+    }
+    if (done == 2) {
+        slide->x = toX;
+        slide->y = toY;
+        slide->state = 0;
+    }
+    return 1;
+}
+
 static inline u8 *dbgTimIndexSprite(dbgTimSprite_t *sprite, dbgTimSprite_t **out)
 {
     u32 frame = 0;
@@ -448,7 +519,25 @@ INCLUDE_ASM(btlFusionCondSlideUpdate);
 INCLUDE_ASM(btlCmdMenuFusionSlideUpdate);
 INCLUDE_ASM(btlCmdMenuFusionWaitOpen);
 INCLUDE_ASM(btlCmdMenuOrderWaitOpen);
+
+#ifdef NON_MATCHING
+/* Slide setup division scheduling and coordinate register allocation (51 aligned diffs) */
+void btlCmdMenuFormationWaitOpen(menuWin_t *win)
+{
+    s32 opening = menuWinUpdateOpenUpdate(win, 5);
+    btlOrderMenuCurMove_t *move = btlOrderMenuCurMove;
+    s32 busy = btlCmdMenuUpdateFormationSlide(&move->slide, move);
+
+    busy |= opening;
+    busy |= menuUpdateBarMoves();
+    if (busy == 0) {
+        menuWinSetUpdate(win->index, btlCmdMenuFormationUpdate);
+    }
+}
+#else
 INCLUDE_ASM(btlCmdMenuFormationWaitOpen);
+#endif
+
 INCLUDE_ASM(comCmdDIALOGUEProc);
 INCLUDE_ASM(dbgGetMenuShowFlagProc);
 
