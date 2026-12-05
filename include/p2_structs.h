@@ -8580,9 +8580,14 @@ typedef struct btlResClearFieldCDrawWork_tag {
     u8 flagsUnused[0x4];
     s16 encounterResValueC;  /* 4 */
     u8 pad_12[0xa];
-    s32 seqCmdTableValue;  /* 5 */
-    s32 seqCmdTableValueB;  /* 5 */
-    void * unitTaskNop;  /* 6 */
+    union {
+        struct {
+            s32 seqCmdTableValue;  /* 5 */
+            s32 seqCmdTableValueB;  /* 5 */
+        };
+        SVECTOR encounterOffset;
+    };
+    void *unitTaskNop;  /* 6 */
 } btlResClearFieldCDrawWork_t;  /* 0x28, merged 3 */
 
 typedef struct comReqObjectMoveUpdateWorkStatus_tag {

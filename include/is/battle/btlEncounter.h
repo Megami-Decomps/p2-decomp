@@ -14,7 +14,7 @@ s32 btlFreeEncounterResClearFieldDraw(btlFusionUnit_t *a1);
 s32 btlFreeEncounterResClearFieldProc(btlVoiceLoadFuncsWork_t *a1);
 void btlFreeEncounterResClearField2(btlEncounterResClearField2Work_t *work);
 void btlFreeEncounterResSetField2(btlFreeEncounterResSetField2Work_t *a1);
-s32 btlFreeEncounterResSetFieldUpdate(btlFusionUnit_t *a1);
+void btlFreeEncounterResSetFieldUpdate(btlResClearFieldCDrawWork_t *work);
 s32 btlFreeEncounterResSetFieldUpdateB(btlResClearFieldCDrawWork_t *a1);
 void btlFreeEncounterResClearFieldBProc(btlVoiceLoadFuncsWork_t *a1);
 void btlFreeEncounterResClearField2B(btlEncounterResClearField2BWork_t *a1);
