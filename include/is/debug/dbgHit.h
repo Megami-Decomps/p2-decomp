@@ -6,10 +6,10 @@
 
 s32 *dbgEditorResetWork(void);
 void dbgHitDrawLineUpdate(void);
-drawCmd_t *dbgHitDrawLine(s16 **a1, u32 flags);
+drawCmd_t *dbgHitDrawLine(evtHitEndpoints_t *a1, u32 flags);
 drawCmd_t *dbgHitDrawRectDraw(s32 index);
 void dbgHitDrawRectUpdate(void);
-drawCmd_t *dbgHitDrawRect(dbgHitEditBoxWorkB_t *a1, s32 a2);
+drawCmd_t *dbgHitDrawRect(evtHitRect_t *a1, s32 a2);
 void dbgHitDrawRectList(s32 index);
 void dbgHitDrawBox(s16 **a1, s32 a2, s32 a3);
 void dbgHitDrawCursorUpdate();
@@ -25,7 +25,7 @@ void dbgHitEditBox(void);
 void dbgHitEditMenu(void);
 void dbgHitEditMenuNopInit(void);
 void dbgHitEditMenuNop(void);
-u32 *dbgModelPrintLoop(dbgModelPrintLoopWork_t *, s32, s32, s32, s32, s32, s32, s32);
+void dbgModelPrintLoop(mapDrawModelWorkB_t *model);
 void dbgAttrEditMenuUpdate(void);
 void dbgAttrEditMenuUpdateB(void);
 void dbgAttrEditMenuUpdateC(void);
@@ -35,7 +35,35 @@ void dbgAttrEditMenu(void);
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 D_08D371A4;
 extern s32 D_08D371A8;
-extern u8 D_08D371AC[188];
+typedef struct __attribute__((packed)) dbgHitDragWork_tag {
+    evtFadePos_t origin;
+    evtFadePos_t endpoint[2];
+} dbgHitDragWork_t;
+
+typedef struct dbgHitEditor_tag {
+    evtFadePos_t cursor;
+    s32 unk08[2];
+    s16 mode;
+    s16 menuCursor;
+    s16 flags;
+    s16 strokeCursor;
+    s16 unk18[2];
+    s16 dragging;
+    dbgHitDragWork_t drag;  /* 0x1e */
+    s16 unk36;
+    s32 unk38[4];
+    evtInitFadeWorkB_t *selectedLine;
+    evtInitFadeWork_t *pendingPoint[2];
+    s32 pendingPointCount;
+    s32 unk58[20];
+    s32 movementSpeed;
+    s32 unkAC;
+    s16 unkB0[2];
+    s32 previousMode;
+    s32 cursorBlink;
+} dbgHitEditor_t;  /* 0xbc */
+
+extern dbgHitEditor_t D_08D371AC;
 extern s32 D_08D37268;
 extern s32 D_08D3726C;
 extern s16 D_08D37270[24];

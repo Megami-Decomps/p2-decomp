@@ -8,6 +8,12 @@
     __asm__(".section .text\n.set push\n.set noat\n.set noreorder\n.include \"" ASM_DIR "/" #NAME ".s\"\n" \
             ".set pop\n.previous\n")
 #define INCLUDE_DATA(NAME) __asm__(".include \"" ASM_DIR "/" #NAME ".s\"\n")
+
+/* A C string need not leave trailing padding before the next fixed-slot asm string. */
+#define ALIGN_DATA_STR4() __asm__(".section .rodata.str1.4, \"a\"\n.align 2\n.previous\n")
+
+/* Fixed-slot float literals in a data unit must not be merged by the linker. */
+#define INCLUDE_DATA_CST4() __asm__(".section .rodata.cst4, \"a\"\n.previous\n")
 __asm__(".include \"build/include/labels.inc\"\n");
 
 #endif

@@ -54,7 +54,15 @@ extern efcSlot_t *efcHighEndCrusherSlot;
 extern efcSys_t *efcHighEndCrusherSys;
 extern efcSlot_t *efcHighEndCrusherSlotCopy;
 extern efcSys_t *efcHighEndCrusherSysCopy;
-extern utlPool_t *efcDeathsRoulettePools;
+typedef struct {
+    utlPool_t wheel;
+    u8 wheelElemData[36]; /* sizeof(efcDeathsRouletteInitWheelWork_t) - sizeof(utlPoolElem_t) */
+    utlPool_t death;
+    u8 deathElemData[12]; /* sizeof(efcDeathsRouletteDeath_t) - sizeof(utlPoolElem_t) */
+    s16 targetIndex;
+} efcDeathsRoulettePools_t;
+
+extern efcDeathsRoulettePools_t *efcDeathsRoulettePools;
 extern efcSlot_t *efcDeathsRouletteSlot;
 extern efcSys_t *efcDeathsRouletteSys;
 extern efcSlot_t *efcDeathsRouletteSlotCopy;
@@ -67,13 +75,16 @@ extern s32 efcHighTable[6];
 extern s32 efcAllOneHitFrame[3];
 extern s16 efcLowEndBreakerHitFrame[2];
 extern s16 efcHighEndCrusherHitFrame[2];
-extern u8 efcDeathsRouletteOfs[16];
+extern s16 efcDeathsRouletteOfs[2][4];
 extern u8 efcAllOneDrawMode[4];
 extern u16 efcAllOneVramRect[4];
-extern s32 efcAllOneWork;
+extern void *efcAllOneWork;
 extern s32 efcLowEndBreakerFirstHit;
 extern s32 efcHighEndCrusherFirstHit;
-extern u8 efcDeathsRouletteDrawMode[4];
+extern union {
+    s32 word;
+    s8 bytes[4];
+} efcDeathsRouletteDrawMode;
 extern u16 efcDeathsRouletteVramRect[4];
 
 #endif

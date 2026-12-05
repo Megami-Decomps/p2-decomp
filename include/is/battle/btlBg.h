@@ -6,7 +6,7 @@
 
 s32 btlSetResultScale(s32 a1, s32 a2);
 s32 btlGetResultScale(void);
-void j_btlUpdateResultFrame(s32 a1);
+void j_btlUpdateResultFrame(void);
 void btlSetResultActive(s32 a1);
 s32 btlGetResultActive(void);
 s32 btlResultShowBanner(s32 index);
@@ -16,7 +16,7 @@ s32 btlCheckPersonaNotOwned(s16 flags, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s
 s32 btlRollItemDrop(void);
 s32 btlAddTotalExpRecord(void);
 s16 btlCalcLevelUp(u8 unit, s32 apply);
-s32 btlResultCalcLevelUpGains(u8 index, s16 a2, u8 *a3);
+s32 btlResultCalcLevelUpGains(u8 index, s16 a2, btlLevelUpGains_t *a3);
 s32 btlSkipWinLearnSkillProc(s16 *a1, btlSkipWinLearnSkill_t *a2, u8 *a3, s32 a4, s32 a5);
 s32 btlResultExpWinResetCount(void);
 s32 btlSkipWin_LearnSkill(char index);
@@ -81,7 +81,7 @@ extern btlBgTable_t btlBgTable[32];
 extern u8 btlBgIndexTable[64];
 extern char btlGiveExpBuf[64];
 extern u16 btlMesBuf;
-extern u16 *btlSkipWinPersona;
+extern sysGameRec_t *btlSkipWinPersona;
 extern sysGameRec_t *sysGameRec;
 extern s32 btlBgFileAddrs[];
 
@@ -90,9 +90,9 @@ extern s32 btlResultCalcLevelUpGainsValueB[4];
 extern u16 D_08C0056C[2];
 extern u16 D_08C00570[2];
 extern u16 btlSkipWinMutateValueB[2];
-extern s32 btlResultGiveExpValueB[5];
-extern u8 btlGiveExpWork[40];
-extern u8 btlResultGiveExpBuf[116];
+extern s16 btlResultGiveExpValueB[5][2] __attribute__((aligned(4)));
+extern btlResultExpTextWork_t btlGiveExpWork;
+extern btlTextWorkUpdateWorkF_t btlResultGiveExpBuf[3];
 extern s32 btlResultScale;
 extern u8 btlLoadBgValueD[668];
 extern u8 btlBgEffectHandle[4];

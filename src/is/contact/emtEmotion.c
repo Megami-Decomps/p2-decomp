@@ -1,8 +1,214 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "contact/comCmd.h"
 #include "contact/emtEmotion.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "gte/gteMatrix.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+#include "status/stsStatus.h"
+
+/* Unroll the recursive list check before calling the public entry point again. */
+#define EMT_CHECK_TASKS_ACTIVE_BODY(nextCheck)                                 \
+    s32 active = 0;                                                           \
+    if (task != NULL) {                                                       \
+        s32 type = task->type;                                                \
+        if (type == 0) {                                                      \
+            active = 0;                                                       \
+        } else {                                                              \
+            active = 1;                                                       \
+            if (type == 5) {                                                  \
+                active = 0;                                                   \
+            }                                                                 \
+        }                                                                     \
+        task = task->next;                                                    \
+        if (task != NULL) {                                                   \
+            active |= nextCheck(task);                                        \
+        }                                                                     \
+    }                                                                         \
+    return active;
+
+static inline void emtSetFSpotImpl(s32 ix, s16 z, s16 x, s16 model, s16 r, s32 green, s32 blue, s32 frames)
+{
+    emtStage_t *stage = &emtStage;
+    s32 slotOffset = ix * (s32)sizeof(emtFSpot_t);
+    u8 *slotBase = (u8 *)stage + slotOffset;
+    emtFSpot_t *spot = (emtFSpot_t *)(slotBase + __builtin_offsetof(emtStage_t, fieldSpots));
+    emtStageMatrix_t *transform;
+    MATRIX *matrix;
+    s16 centerX, centerZ;
+    s32 *translation;
+
+    if (spot->flags & 1) {
+        return;
+    }
+    transform = &stage->fieldSpots[ix].transform;
+    matrix = &transform->matrix;
+    translation = matrix->t;
+    spot->flags |= 1;
+    transform->basis[0] = 4096;
+    transform->basis[2] = 4096;
+    transform->basis[4] = 4096;
+    transform->basis[1] = 0;
+    transform->basis[3] = 0;
+    matrix->t[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+    SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, matrix);
+    centerZ = stage->centerZ;
+    centerX = stage->centerX;
+    switch (emtStage.direction) {
+    case 0:
+        centerX = (s16)(x + centerX);
+        centerZ = (s16)(z + centerZ);
+        break;
+    case 1:
+        centerX = (s16)(centerX - z);
+        centerZ = (s16)(centerZ - x);
+        break;
+    case 2:
+        centerX = (s16)(centerX - x);
+        centerZ = (s16)(centerZ - z);
+        break;
+    case 3:
+        centerX = (s16)(z + centerX);
+        centerZ = (s16)(x + centerZ);
+        break;
+    }
+    matrix->t[0] = centerX * 8;
+    matrix->t[2] = -(centerZ * 8);
+    matrix->t[1] = 0;
+    emtStage.fieldSpots[ix].effect = comAddSpotEffect(model * 8, r, green, blue, matrix, frames);
+}
+
+static inline void emtStageTranslateMatrix(MATRIX *mat, s16 x, s16 z)
+{
+    emtStage_t *stage = &emtStage;
+    s32 direction = stage->direction;
+    u32 centerZ = (s32)stage->centerZ;
+    u32 centerX = (s32)stage->centerX;
+
+    switch (direction) {
+    case 0:
+        centerX = (s16)(centerX + x);
+        centerZ = (s16)(centerZ + z);
+        break;
+    case 1:
+        centerX = (s16)(centerX - z);
+        centerZ = (s16)(centerZ - x);
+        break;
+    case 2:
+        centerX = (s16)(centerX - x);
+        centerZ = (s16)(centerZ - z);
+        break;
+    case 3:
+        centerX = (s16)(centerX + z);
+        centerZ = (s16)(centerZ + x);
+        break;
+    }
+    mat->t[2] = -((s32)centerZ * 8);
+    mat->t[0] = (s32)centerX * 8;
+    mat->t[1] = 0;
+}
+static inline void emtSetStageMatrixImpl(s16 x, s16 z, emtStageMatrix_t *mat, s8 dir)
+{
+    s32 *translation = mat->matrix.t;
+    s32 direction;
+
+    mat->basis[0] = 4096;
+    mat->basis[1] = 0;
+    mat->basis[2] = 4096;
+    mat->basis[4] = 4096;
+    mat->basis[3] = 0;
+    translation[0] = 0;
+    translation[1] = 0;
+    translation[2] = 0;
+    direction = emtStage.direction;
+    if (direction == 1 || direction == 3) {
+        if (dir == 1 || dir == 3) {
+            dir = (dir + 2) % 4;
+        }
+    }
+    SetRotMatrixY(((direction + dir + 2) % 4) * 1024, &mat->matrix);
+    emtStageTranslateMatrix(&mat->matrix, x, z);
+}
+
+static inline __attribute__((always_inline)) s32 emtCheckRemainingTasks(emtTask_t *task)
+{
+    if (task != NULL) {
+        return emtCheckTasksActive(task);
+    }
+    return 0;
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask8(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckRemainingTasks)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask7(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask8)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask6(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask7)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask5(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask6)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask4(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask5)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask3(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask4)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask2(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask3)
+}
+static inline __attribute__((always_inline)) s32 emtCheckTask1(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask2)
+}
+
+static inline void emtPlaceESpot(s16 z, s16 x, emtSpot_t *spot)
+{
+    emtStage_t *stage = &emtStage;
+    s16 centerZ = stage->centerZ;
+    s16 centerX = stage->centerX;
+
+    switch (stage->direction) {
+    case 1:
+        centerZ -= x;
+        centerX -= z;
+        break;
+    case 0:
+        centerZ += z;
+        centerX += x;
+        break;
+    case 2:
+        centerX -= x;
+        centerZ -= z;
+        break;
+    case 3:
+        centerX += z;
+        centerZ += x;
+        break;
+    }
+    spot->matrix.t[0] = centerX * 8;
+    spot->matrix.t[2] = -centerZ * 8;
+    spot->matrix.t[1] = 0;
+    emtSpotInitTable[spot->kind](spot);
+}
 
 INCLUDE_ASM(emtInitTaskPool);
 
@@ -36,8 +242,6 @@ void emtUpdateTasksNopB(void)
 {
 }
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: gap closed; only diff: &emtTaskPool[8] vs retail emtTaskSpeed, same address 0x08CFCAA0 (check compares names); likely prx match */
 void emtClearTaskPool(void)
 {
     emtTask_t *task;
@@ -52,12 +256,16 @@ void emtClearTaskPool(void)
     }
     comTaskList = NULL;
 }
-#else
-INCLUDE_ASM(emtClearTaskPool);
-#endif
 
 INCLUDE_ASM(emtFreeTasks);
-INCLUDE_ASM(emtCheckTasksActive);
+
+s32 emtCheckTasksActive(emtTask_t *task)
+{
+    EMT_CHECK_TASKS_ACTIVE_BODY(emtCheckTask1)
+}
+
+#undef EMT_CHECK_TASKS_ACTIVE_BODY
+
 INCLUDE_ASM(emtClearEmotions);
 INCLUDE_ASM(emtAddEmotion);
 INCLUDE_ASM(emtGetEmotion);
@@ -121,7 +329,63 @@ void emtOpenHelpWindow(void)
 }
 
 INCLUDE_ASM(emtSetStage);
+
+#ifdef NON_MATCHING
+/* Independent offset multiplies are scheduled before the two divides; quotient temporaries differ (13 words). */
+void emtFindFreePos(emtPosition_t *pos, s16 dist, s16 size)
+{
+    enum { GRID_SIZE = 5, GRID_X, GRID_Z };
+    s16 candidate[16]; /* Grid-test work area; the callee writes its result in the first pair. */
+    s32 x, z;
+    s32 angle, length, radius;
+    s32 i;
+    s16 scaledZ, scaledX;
+
+    candidate[GRID_SIZE] = size / 8;
+    x = (s16)(pos->x - emtStage.centerX);
+    z = (s16)(pos->z - emtStage.centerZ);
+    if (x != 0) {
+        goto compute;
+    }
+    if (z == 0) {
+        goto useDirection;
+    }
+
+compute:
+    angle = ratan2(z, x);
+    length = csqrt(((u32)(x * x) + (u32)(z * z)) << 12) >> 12;
+    scaledZ = z * dist / length;
+    scaledX = x * dist / length;
+    radius = csqrt(((u32)(scaledX * scaledX) + (u32)(scaledZ * scaledZ)) << 12) >> 12;
+    i = 0;
+    do {
+        s32 sign = (i & 1) ? 1 : -1;
+        s32 step = sign * (i / 2);
+        s32 sample = angle + step * 113;
+        s32 sampleZ;
+
+        i++;
+        candidate[GRID_X] = ((radius * rcos(sample)) >> 12) + emtStage.centerX;
+        sampleZ = ((radius * rsin(sample)) >> 12) + (u16)emtStage.centerZ;
+        candidate[GRID_X] += 70;
+        candidate[GRID_Z] = sampleZ + 70;
+    } while (emtFindFreePosProc(candidate) != 1 && i != 36);
+
+    pos->x = candidate[GRID_X] - 70;
+    pos->z = candidate[GRID_Z] - 70;
+    return;
+
+useDirection: {
+        const emtPosition_t *dir = &emtDirVecTable[(emtStage.direction + 2) & 3];
+        z = dir->z;
+        x = dir->x;
+        goto compute;
+    }
+}
+#else
 INCLUDE_ASM(emtFindFreePos);
+#endif
+
 INCLUDE_ASM(emtGetCirclePos);
 INCLUDE_ASM(emtGetStageOffset);
 INCLUDE_ASM(emtAddDirOffset);
@@ -135,9 +399,51 @@ INCLUDE_ASM(emtUpdateSpotModels);
 INCLUDE_ASM(emtFreeSpotModels);
 INCLUDE_ASM(emtGetStagePos);
 INCLUDE_ASM(emtFreeSpots);
-INCLUDE_ASM(emtSetStageMatrix);
+
+void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z)
+{
+    emtSetStageMatrixImpl(x, z, mat, dir);
+}
+
+#ifdef NON_MATCHING
+/* 8 aligned diffs: matrix initialization uses a different biased base address */
+void emtSetFSpot(s32 ix, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 frames)
+{
+    emtSetFSpotImpl(ix, z, x, model, r, g, b, frames);
+}
+#else
 INCLUDE_ASM(emtSetFSpot);
+#endif
+
+#ifdef NON_MATCHING
+/* 36 aligned diffs: matrix store schedule and coordinate re-extension */
+void emtSetESpot(s16 kind, s16 x, s16 z, s16 p6, s16 p8, s16 frames)
+{
+    emtSpot_t *spot = &emtSpot;
+    union emtSpotMatrixView_tag *matrix = &D_08CFCABC;
+
+    if (spot->flags & 1) {
+        return;
+    }
+    spot->flags |= 1;
+    spot->kind = kind;
+    spot->p6 = p6;
+    spot->p8 = p8;
+    spot->frames = frames;
+    D_08CFCABC.words[0] = 4096;
+    matrix->words[1] = 0;
+    matrix->words[2] = 4096;
+    D_08CFCAC8[0] = 0;
+    matrix->words[4] = 4096;
+    spot->matrix.t[0] = 0;
+    spot->matrix.t[1] = 0;
+    spot->matrix.t[2] = 0;
+    SetRotMatrixY(((emtStage.direction + 2) & 3) << 10, &matrix->matrix);
+    emtPlaceESpot(z, x, spot);
+}
+#else
 INCLUDE_ASM(emtSetESpot);
+#endif
 
 void emtResetCameraSpeed(void)
 {

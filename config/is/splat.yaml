@@ -56,7 +56,9 @@ segments:
       - {start: 0x08C3C0, type: asmtu, name: menu/mmpAnalyzeMember}
       - {start: 0x09B98C, type: asmtu, name: system/sysItemCount}
       - {start: 0x09C448, type: asmtu, name: field/fldCityMap}
-      - {start: 0x09C6B4, type: asmtu, name: casino/bngBingo}
+      - {start: 0x09C6B4, type: asmtu, name: casino/casCommon}
+      - {start: 0x09D918, type: asmtu, name: casino/bngBingo}
+      - {start: 0x0A9CFC, type: asmtu, name: casino/pkrPoker}
       - {start: 0x0B0F00, type: asmtu, name: casino/bjBlackjack}
       - {start: 0x0BD348, type: asmtu, name: field/mapRoom}
       - {start: 0x0CA0C4, type: asmtu, name: event/evtAtex}
@@ -397,6 +399,7 @@ segments:
       - {start: 0x3F729C, type: .rodata, name: menu/mmpAnalyzeMember}
       - {start: 0x3F75F8, type: .rodata, name: system/sysItemCount}
       - {start: 0x3F8EC4, type: .rodata, name: casino/bngBingo}
+      - {start: 0x3F9588, type: .rodata, name: casino/pkrPoker}
       - {start: 0x3F9800, type: .rodata, name: casino/bjBlackjack}
       - {start: 0x3F9DB8, type: .rodata, name: event/evtModelList}
       - {start: 0x3FA470, type: .rodata, name: field/fldGroup}
@@ -621,7 +624,9 @@ segments:
       - {start: 0x40DF5C, type: .rodata, name: camp/cmpEquip, linker_section: .rodata.cst4}
       - {start: 0x40DF9C, type: .rodata, name: camp/cmpPersona, linker_section: .rodata.cst4}
       - {start: 0x40DFBC, type: .rodata, name: menu/mmpAnalyzeMember, linker_section: .rodata.cst4}
-      - {start: 0x40E18C, type: .rodata, name: casino/bngBingo, linker_section: .rodata.cst4}
+      - {start: 0x40E18C, type: .rodata, name: casino/casCommon, linker_section: .rodata.cst4}
+      - {start: 0x40E1E0, type: .rodata, name: casino/bngBingo, linker_section: .rodata.cst4}
+      - {start: 0x40E42C, type: .rodata, name: casino/pkrPoker, linker_section: .rodata.cst4}
       - {start: 0x40E504, type: .rodata, name: casino/bjBlackjack, linker_section: .rodata.cst4}
       - {start: 0x40E694, type: .rodata, name: field/mapRoom, linker_section: .rodata.cst4}
       - {start: 0x40E868, type: .rodata, name: field/fldCamera, linker_section: .rodata.cst4}
@@ -727,7 +732,9 @@ segments:
       - {start: 0x444E0C, type: .data, name: camp/cmpTop}
       - {start: 0x445608, type: .data, name: camp/cmpPersona}
       - {start: 0x44567C, type: .data, name: menu/mmpAnalyzeMember}
-      - {start: 0x4479F0, type: .data, name: casino/bngBingo}
+      - {start: 0x4479F0, type: .data, name: casino/casCommon}
+      - {start: 0x447A2C, type: .data, name: casino/bngBingo}
+      - {start: 0x447C94, type: .data, name: casino/pkrPoker}
       - {start: 0x44857C, type: .data, name: casino/bjBlackjack}
       - {start: 0x448C4C, type: .data, name: field/mapRoom}
       - {start: 0x44F0A8, type: .data, name: event/evtAtex}
@@ -926,6 +933,7 @@ segments:
       - {type: .bss, name: camp/cmpPersona, vram: 0x08CEBE90}
       - {type: .bss, name: menu/mmpAnalyzeMember, vram: 0x08CEC110}
       - {type: .bss, name: casino/bngBingo, vram: 0x08CEC88C}
+      - {type: .bss, name: casino/pkrPoker, vram: 0x08CECA00}
       - {type: .bss, name: casino/bjBlackjack, vram: 0x08CECB20}
       - {type: .bss, name: field/mapRoom, vram: 0x08CECCC4}
       - {type: .bss, name: event/evtAtex, vram: 0x08CEDD9C}

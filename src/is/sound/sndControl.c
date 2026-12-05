@@ -1,7 +1,20 @@
 #include "common.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "contact/comCmd.h"
+#include "contact/emtEmotion.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "facility/fclPersona.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/sceSas/sceSas.h"
@@ -9,6 +22,8 @@
 #include "lib/sceSs/sceSsKeyOffByID.h"
 #include "lib/sceSs/sceSsVoiceGetSendLevel.h"
 #include "lib/sceWave/sceWave.h"
+#include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "sound/sndControl.h"
@@ -16,9 +31,133 @@
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+static inline s32 sndStopEventBankNote(s32 note)
+{
+    sndNoteKey = (33 << 8) + note;
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    sceSsNoteOff(0, 0x40, sndNoteKey);
+    return sceKernelSignalSema(sndSema, 1);
+}
+
+static inline s16 sndVoiceBankSlot(s16 bank, s32 pos)
+{
+    return bank + pos * 2 - 2;
+}
+
+static inline s16 sndFindUnitVoiceIndex(s16 id)
+{
+    s16 i;
+
+    if ((u16)(id - 1) < 510) {
+        s32 count = sndUnitIdCount[0];
+
+        if (__builtin_expect(count > 0, 1)) {
+            for (i = 0; i != count; i++) {
+                if (sndUnitIdList[i] == id) {
+                    goto found;
+                }
+            }
+        }
+    }
+    return 0;
+found:
+    return i + 1;
+}
+static inline s32 sndRegisterUnitVoiceIndex(s16 id)
+{
+    s32 index = 0;
+    if ((u16)(id - 1) < 510) {
+        s16 found = sndFindUnitVoiceIndex(id);
+        if (found != 0) {
+            index = found - 1;
+        } else {
+            sndUnitIdList[sndUnitIdCount[0]] = id;
+            index = sndUnitIdCount[0];
+            sndUnitIdCount[0]++;
+        }
+    }
+    return index;
+}
+
+static inline s32 sndFadeKeyAvailable(s32 key)
+{
+    sndSeFade_t *scan = sndSeFadeList;
+
+    while (!scan->step || scan->note + (scan->bank << 8) != key) {
+        if (++scan == &sndSeFadeList[16]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static inline s32 sndFadeReadVoiceLevel(u32 voices, sndSeFade_t *fade)
+{
+    s32 bit = 0;
+    s32 level;
+    s32 levelR;
+
+    do {
+        if (voices & (1U << bit)) {
+            sceKernelWaitSemaCB(sndSema, 1, NULL);
+            sceSsVoiceGetLevel(bit, &level, &levelR);
+            sceKernelSignalSema(sndSema, 1);
+            fade->vol = level;
+            break;
+        }
+    } while (++bit != 32);
+    return fade->vol;
+}
+
+static inline sndSeFade_t *sndFadeFindFree(void)
+{
+    sndSeFade_t *scan = sndSeFadeList;
+
+    do {
+        if (scan->step == 0) {
+            return scan;
+        }
+    } while (++scan != &sndSeFadeList[16]);
+    return NULL;
+}
+
+static inline u32 sndFadeNonzeroVoiceBank(s32 slot)
+{
+    if (slot == 2) {
+        return 1;
+    }
+    if (slot == 3) {
+        return 2;
+    }
+    if ((u32)(slot - 4) < 12) {
+        return 3;
+    }
+    if ((u32)(slot - 16) < 16) {
+        return 4;
+    }
+    return 0;
+}
+
+static inline u32 sndFadeVoiceBank(s32 slot)
+{
+    return slot == 0 ? 0 : sndFadeNonzeroVoiceBank(slot);
+}
+
+static inline void sndFadeStopNote(s32 slot, s32 note)
+{
+    if (!sndBankBuf[slot]) {
+        return;
+    }
+    sndNoteKey = note + (slot << 8);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    sceSsNoteOff(sndFadeVoiceBank(slot), 0x40, sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+}
+
+
 #ifdef NON_MATCHING
 /* 53 of 54 words differ: retest */
-s32 sndThreadSndp(void)
+s32 sndThreadSndp(SceSize args, void *argp)
 {
     SceUID sema;
     s32 half;
@@ -42,41 +181,44 @@ s32 sndThreadSndp(void)
 INCLUDE_ASM(sndThreadSndp);
 #endif
 
-#ifdef NON_MATCHING
-/* 71 of 81 words differ: retest */
-void sndInit(void)
+s32 sndInit(void)
 {
     SceUID sema;
     u32 i;
     s32 thread;
 
-    sema = sceKernelCreateSema("PSN1_SND_SEMA", 0, 1, 1, NULL);
-    if (sema >= 0) {
-        sndSema = sema;
-        sndThreadRun[0] = 1;
-        sndInitUnreadB = -1;
-        sndLastBgmId = -1;
-        sndInitUnread = 0;
-        if (!sceWaveInit()) {
-            for (i = 0; i < 8; i++) {
-                sceWaveSetVolume(i, 0x7F, 0x7F);
-            }
-            sceWaveAudioSetVolume(0, 0x7FFF, 0x7FFF);
-            sceWaveAudioSetVolume(1, 0x7FFF, 0x7FFF);
-            sceWaveAudioSetVolume(2, 0x7FFF, 0x7FFF);
-            if (!sceSsInit(32)) {
-                thread = sceKernelCreateThread("sndp thread", sndThreadSndp, 16, 4096, 0, NULL);
-                sndThreadId = thread;
-                if (thread >= 0 && !sceKernelStartThread(thread, 0, NULL)) {
-                    sceWaveStart(18);
-                }
-            }
-        }
+    sema = sceKernelCreateSema(lit_SPSN1SNDSEMA_08c16524, 0, 1, 1, NULL);
+    if (sema < 0) {
+        return -1;
     }
+    sndSema = sema;
+    sndThreadRun[0] = 1;
+    sndLastBgmId = -1;
+    sndInitUnreadB = -1;
+    sndInitUnread = 0;
+    if (sceWaveInit() != 0) {
+        return -1;
+    }
+    for (i = 0; i < 8; i++) {
+        sceWaveSetVolume(i, 0x7F, 0x7F);
+    }
+    sceWaveAudioSetVolume(0, 0x7FFF, 0x7FFF);
+    sceWaveAudioSetVolume(1, 0x7FFF, 0x7FFF);
+    sceWaveAudioSetVolume(2, 0x7FFF, 0x7FFF);
+    if (sceSsInit(32) != 0) {
+        return -1;
+    }
+    thread = sceKernelCreateThread(lit_SSndpThread_08c16534, sndThreadSndp, 16, 0x1000, 0, NULL);
+    sndThreadId = thread;
+    if (thread < 0) {
+        return -1;
+    }
+    if (sceKernelStartThread(thread, 0, NULL) != 0) {
+        return -1;
+    }
+    sceWaveStart(18);
+    return 0;
 }
-#else
-INCLUDE_ASM(sndInit);
-#endif
 
 s32 sndInitRet0(void)
 {
@@ -103,7 +245,7 @@ s32 sndGetSeVolume(void)
     return sndSeVolume;
 }
 
-u32 sndCheckSe(s32 slot, s32 note)
+static inline u32 sndCheckSeForBank(s32 slot, s32 note)
 {
     u32 voice;
     u32 kind;
@@ -137,6 +279,11 @@ u32 sndCheckSe(s32 slot, s32 note)
         sceKernelSignalSema(sndSema, 1);
     }
     return voice;
+}
+
+u32 sndCheckSe(s32 slot, s32 note)
+{
+    return sndCheckSeForBank(slot, note);
 }
 
 INCLUDE_ASM(sndBindBankData);
@@ -213,11 +360,9 @@ void sndWaitStream(s32 ch)
     } while (sndStreamCheckActive(ch));
 }
 
-#ifdef NON_MATCHING
-/* 18 of 38 words differ: loop end is &sndBankStateSize (=sndBankLoadedId+66 reloc), ours uses array+66; sndEffectParam sym; 18 words */
-void sndInitWork(void)
+s32 sndInitWork(void)
 {
-    s32 *buf;
+    u32 **buf;
     s32 *id;
 
     sndInitWorkUnreadC = 1;
@@ -227,49 +372,42 @@ void sndInitWork(void)
     sndInitWorkUnread = 0;
     sndInitWorkUnreadD[0] = 0;
     do {
-        *buf++ = 0;
+        *buf++ = NULL;
         *id++ = 0;
     } while (buf != sndBankBuf + 66);
     memset(sndSeFadeList, 0, sizeof(sndSeFadeList));
     sndSeVolume = 3200;
-    sceSsSetEffectParam(sndEffectParam);
+    return sceSsSetEffectParam((const sceSsSetEffectParamWorkB_t *)
+            ((u32)&sndEffectParam + __builtin_offsetof(sndEffectParamFile_t, effect))) == 0;
 }
-#else
-INCLUDE_ASM(sndInitWork);
-#endif
 
-#ifdef NON_MATCHING
-/* 98 of 98 words differ: all words shifted by reg alloc: retail keeps only &pack in s2 and &size as move a2,sp, ours also holds &size in a saved reg; sndBankBuf is u32 *[66] now so no (s32) cast on it */
 void sndInitSystemSe(void)
 {
-    s32 size;
-    u32 *pack;
+    u32 size;
+    void *pack;
     void *data;
     void *body;
 
     do {
         sysWaitFrame(0);
-    } while (fileUpdateLoadByIdAlloc(0x32C9, (void **)&pack, &size, 0, 231280) != 1);
+    } while (fileUpdateLoadByIdAlloc(0x32C9, &pack, &size, 0, 231280) != 1);
     packGetEntry(pack, 0, &data, sndBankHeadSize);
     packGetEntry(pack, 1, &body, &sndBankBodySize);
-    sndBankBody[0] = (s32)body;
     sndBankBuf[0] = data;
-    sndBankHead[0] = (s32)data;
+    sndBankHead[0] = data;
+    sndBankBody[0] = body;
     sndBankState[0] = 0;
     sndBankSsId[0] = sceSsBindSoundData(&sndBankSsData, (s32)data, (s32)body);
     sndBankBuf[0] = pack;
     packGetEntry(pack, 2, &data, sndBankHeadSize);
     packGetEntry(pack, 3, &body, &sndBankBodySize);
-    sndBankBody[1] = (s32)body;
-    sndBankHead[1] = (s32)data;
+    sndBankHead[1] = data;
+    sndBankBody[1] = body;
     sndBankBuf[1] = data;
     sndBankState[1] = 0;
     sndBankSsId[1] = sceSsBindSoundData(&sndSystemSeWork, (s32)data, (s32)body);
     sndBankBuf[1] = pack;
 }
-#else
-INCLUDE_ASM(sndInitSystemSe);
-#endif
 
 INCLUDE_ASM(sndLoadVelvetBank);
 INCLUDE_ASM(sndLoadTimeaBank);
@@ -460,8 +598,6 @@ INCLUDE_ASM(sndPlaySe);
 INCLUDE_ASM(sndPlayExtraVoice);
 INCLUDE_ASM(sndPlayEventBankSe);
 
-#ifdef NON_MATCHING
-/* 2 of 53 words differ: retest */
 void sndPlayEventSe(s32 id)
 {
     s32 i;
@@ -483,9 +619,6 @@ void sndPlayEventSe(s32 id)
     }
     sndSeVolume = 3200;
 }
-#else
-INCLUDE_ASM(sndPlayEventSe);
-#endif
 
 s32 sndPlayTimeaSe(s32 note)
 {
@@ -503,64 +636,89 @@ INCLUDE_ASM(sndPlayUnitSe);
 INCLUDE_ASM(sndPlayVoice);
 INCLUDE_ASM(sndApplySeVolume);
 INCLUDE_ASM(sndCheckVoice);
-INCLUDE_ASM(sndCheckUnitSe);
-INCLUDE_ASM(sndCheckCasinoSe);
 
 #ifdef NON_MATCHING
-/* 115 of 125 words differ: retest */
+/* 6 aligned differences: branch-likely count guard and first-match register assignment */
+u32 sndCheckUnitSe(s16 id, u8 note)
+{
+    s32 key = note;
+    s16 slot;
+    s32 index;
+
+    if ((u16)(id - 160) < 59) {
+        slot = sndAltUnitSlotTable[key][1];
+    } else {
+        slot = sndUnitSlotTable[key][1];
+    }
+    index = sndRegisterUnitVoiceIndex(id);
+    slot += (s16)index;
+    return sndCheckSeForBank(slot, key);
+}
+#else
+INCLUDE_ASM(sndCheckUnitSe);
+#endif
+
+INCLUDE_ASM(sndCheckCasinoSe);
+
 s32 sndCheckEventSound(s32 id)
 {
     s32 bgm;
+    s32 config;
     s32 next;
-    s32 cur;
     s32 v;
     s32 i;
     s32 slot;
     u32 voice;
     s32 result;
-    s32 none = 0;
 
     if (fldLocation.sndEventSoundOn) {
-        return none;
+        result = 0;
+        goto done;
     }
-    if (id < 0) {
-        return none;
+    if (id >= 0) {
+        if ((u32)(id - 4096) < 0x803) {
+            result = 0;
+            goto done;
+        }
+        if ((id & 0x1FF) < 0x171) {
+            goto getTrack;
+        }
     }
-    if ((u32)(id - 4096) < 0x803) {
-        return none;
-    }
-    if ((id & 0x1FF) >= 0x171) {
-        return none;
-    }
+    goto idle;
+getTrack:
     bgm = sndEventBgmTable[id & 0x1FF];
     if (bgm >= 0) {
         next = sndStreamGetNextIndex(0);
-        if (sysGetConfig(1)) {
-            v = bgm + 144;
-            if ((u32)bgm >= 0x90) {
-                v = bgm;
-            }
-        } else {
-            v = bgm - 144;
-            if ((u32)(bgm - 144) >= 0x90) {
-                v = bgm;
-            }
+        if (sysGetConfig(1) != 0) {
+            goto nextAlternate;
         }
+        v = bgm - 144;
+        if ((u32)v >= 0x90) {
+            v = bgm;
+        }
+    compareNext:
+        result = 1;
         if (v == next) {
-            return 1;
+            goto done;
         }
-        cur = sndStreamGetIndex(0);
-        if (sysGetConfig(1)) {
-            if ((u32)bgm < 0x90) {
-                bgm += 144;
-            }
-        } else if ((u32)(bgm - 144) < 0x90) {
-            bgm -= 144;
+        result = sndStreamGetIndex(0);
+        config = sysGetConfig(1);
+        if (config != 0) {
+            goto currentAlternate;
         }
-        if (bgm == cur) {
+        v = bgm - 144;
+        if ((u32)v >= 0x90) {
+            goto compareCurrent;
+        }
+        bgm = v;
+        goto compareCurrent;
+    currentAlternate:
+        bgm = (u32)bgm < 0x90 ? bgm + 144 : bgm;
+    compareCurrent:
+        if (bgm == result) {
             return sndStreamCheckActive(0);
         }
-        return none;
+        goto idle;
     }
     for (i = 0; i < 32; i++) {
         if (sndEventSeSlots[i] != NULL && id == sndBankLoadedId[33 + i]) {
@@ -568,11 +726,11 @@ s32 sndCheckEventSound(s32 id)
         }
     }
     if (i == 32) {
-        return none;
+        goto idle;
     }
     slot = i + 33;
     if (slot < 0) {
-        return none;
+        goto idle;
     }
     sndNoteKey = slot << 8;
     sceKernelWaitSemaCB(sndSema, 1, NULL);
@@ -591,11 +749,21 @@ s32 sndCheckEventSound(s32 id)
     }
     result = sceSsGetVoice(voice, sndNoteKey);
     sceKernelSignalSema(sndSema, 1);
+    goto done;
+
+nextAlternate:
+    if ((u32)bgm >= 0x90) {
+        v = bgm;
+        goto compareNext;
+    }
+    v = bgm + 144;
+    goto compareNext;
+
+idle:
+    result = 0;
+done:
     return result;
 }
-#else
-INCLUDE_ASM(sndCheckEventSound);
-#endif
 
 #ifdef NON_MATCHING
 /* 173 of 187 words differ: retest */
@@ -663,152 +831,154 @@ INCLUDE_ASM(sndUpdateSeFades);
 #endif
 
 #ifdef NON_MATCHING
-/* 329 of 337 words differ: full C, structure follows pseudocode only loosely (merged duplicate bank checks and tail NoteOff); original has sysGetConfig(3) test first and separate no-config path; not tuned */
+/* One word shorter: shared scan end and the free-entry clear in the branch delay slot. */
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames)
 {
-    s32 key;
-    s32 stopSlot;
-    s32 stopNote;
-    s32 moved;
-    u32 voice;
-    s32 voices;
-    s32 bit;
+    s32 key = (slot << 8) + note;
+    s32 baseSlot;
     s32 target;
+    s32 moved;
+    s32 checkSlot;
+    s32 checkNote;
+    u32 voice;
+    u32 voices;
     s32 cur;
-    s32 level;
-    s32 levelR;
     s32 scaled;
+    s32 scaledTarget;
+    s32 volume;
+    s32 result;
     sndSeFade_t *fade;
 
-    key = (slot << 8) + note;
-    stopSlot = slot;
-    stopNote = note;
-    moved = slot == 0 && note >= 256;
-    if (moved) {
-        stopSlot = 1;
-        stopNote = note - 256;
-    }
-    if (!sndBankBuf[stopSlot]) {
+    if (sysGetConfig(3) == 0) {
+        if (slot == 0 && note >= 256) {
+            note -= 256;
+            slot = 1;
+        }
+        sndFadeStopNote(slot, note);
         return 0;
     }
+
+    baseSlot = slot == 0;
+    moved = baseSlot & (note >= 256);
+    checkSlot = slot;
+    checkNote = note;
+    if (!moved) {
+        goto checkBank;
+    }
+    checkNote = note - 256;
+    checkSlot = 1;
+checkBank:
+    if (sndBankBuf[checkSlot]) {
+        goto haveBank;
+    }
+failed:
+    result = 0;
+done:
+    return result;
+
+haveBank:
+    sndNoteKey = checkNote + (checkSlot << 8);
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voices = sceSsGetVoice(sndFadeVoiceBank(checkSlot), sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+    if (!voices) {
+        goto failed;
+    }
+    if (!sndFadeKeyAvailable(key)) {
+        goto failed;
+    }
+    target = vol << 12 >> 7;
+    fade = sndFadeFindFree();
+    if (!fade) {
+        goto failed;
+    }
+
+    memset(fade, 0, sizeof(*fade));
+    voice = 0;
+    if (!baseSlot) {
+        voice = sndFadeNonzeroVoiceBank(slot);
+    }
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voices = sceSsGetVoice(voice, key);
+    sceKernelSignalSema(sndSema, 1);
+    cur = sndFadeReadVoiceLevel(voices, fade);
+    scaled = 0;
     if (sysGetConfig(3)) {
-        sndNoteKey = stopNote + (stopSlot << 8);
-        sceKernelWaitSemaCB(sndSema, 1, NULL);
-        if (stopSlot != 0) {
-            voice = 1;
-            if (stopSlot != 2) {
-                voice = 2;
-                if (stopSlot != 3) {
-                    voice = 3;
-                    if ((u32)(stopSlot - 4) >= 12) {
-                        voice = 4;
-                        if ((u32)(stopSlot - 16) >= 16) {
-                            voice = 0;
-                        }
-                    }
-                }
-            }
-        } else {
+        if (cur) {
+            scaled = cur * sysGetConfig(3) / 4;
+        }
+    }
+    fade->vol = scaled;
+    volume = sndSeVolume;
+    if (volume != 3200) {
+        if (scaled) {
+            fade->vol = scaled * volume / 3200;
+        }
+    }
+    fade->target = target;
+    scaledTarget = 0;
+    if (sysGetConfig(3) != 0) {
+        if (target != 0) {
+            goto scaleTarget;
+        }
+    }
+targetReady:
+    cur = fade->vol;
+    fade->target = scaledTarget;
+    fade->bank = slot;
+    fade->note = note;
+    if (cur == scaledTarget) {
+        goto stopVoice;
+    }
+    if (cur < scaledTarget) {
+        goto rising;
+    }
+    result = 1;
+    fade->step = -((cur - scaledTarget) / frames);
+    goto done;
+
+rising:
+    result = 1;
+    fade->step = (scaledTarget - cur) / frames;
+    goto done;
+
+scaleTarget:
+    scaledTarget = target * sysGetConfig(3) / 4;
+    goto targetReady;
+
+stopVoice:
+    if (moved) {
+        note -= 256;
+        slot = 1;
+    }
+    if (sndBankBuf[slot]) {
+        SceUID sema = sndSema;
+        sndNoteKey = (slot << 8) + note;
+        sceKernelWaitSemaCB(sema, 1, NULL);
+        if (slot == 0) {
             voice = 0;
-        }
-        voices = sceSsGetVoice(voice, sndNoteKey);
-        sceKernelSignalSema(sndSema, 1);
-        if (!voices) {
-            return 0;
-        }
-        for (fade = sndSeFadeList; fade != &sndSeFadeList[16]; fade++) {
-            if (fade->step && key == fade->note + (fade->bank << 8)) {
-                return 0;
-            }
-        }
-        target = vol << 12 >> 7;
-        for (fade = sndSeFadeList; fade->step; fade++) {
-            if (fade == &sndSeFadeList[16]) {
-                return 0;
-            }
-        }
-        fade->step = 0;
-        fade->vol = 0;
-        fade->target = 0;
-        fade->bank = 0;
-        fade->note = 0;
-        if (slot != 0) {
-            voice = 1;
-            if (slot != 2) {
-                voice = 2;
-                if (slot != 3) {
-                    voice = 3;
-                    if ((u32)(slot - 4) >= 12) {
-                        voice = 4;
-                        if ((u32)(slot - 16) >= 16) {
-                            voice = 0;
-                        }
-                    }
-                }
-            }
         } else {
-            voice = 0;
-        }
-        sceKernelWaitSemaCB(sndSema, 1, NULL);
-        voices = sceSsGetVoice(voice, key);
-        sceKernelSignalSema(sndSema, 1);
-        for (bit = 0; bit != 32; bit++) {
-            if (voices & (1 << bit)) {
-                sceKernelWaitSemaCB(sndSema, 1, NULL);
-                sceSsVoiceGetLevel(bit, &level, &levelR);
-                sceKernelSignalSema(sndSema, 1);
-                fade->vol = level;
+            switch (slot) {
+            case 2:
+                voice = 1;
+                break;
+            case 3:
+                voice = 2;
+                break;
+            default:
+                if ((u32)(slot - 4) < 12) {
+                    voice = 3;
+                } else if ((u32)(slot - 16) < 16) {
+                    voice = 4;
+                } else {
+                    voice = 0;
+                }
                 break;
             }
         }
-        cur = fade->vol;
-        scaled = 0;
-        if (sysGetConfig(3) && cur) {
-            scaled = cur * sysGetConfig(3) / 4;
-        }
-        fade->vol = scaled;
-        if (sndSeVolume != 3200 && scaled) {
-            fade->vol = scaled * sndSeVolume / 3200;
-        }
-        fade->target = target;
-        scaled = 0;
-        if (sysGetConfig(3) && target) {
-            scaled = target * sysGetConfig(3) / 4;
-        }
-        cur = fade->vol;
-        fade->target = scaled;
-        fade->bank = slot;
-        fade->note = note;
-        if (cur != scaled) {
-            if (cur < scaled) {
-                fade->step = (scaled - cur) / frames;
-            } else {
-                fade->step = -((cur - scaled) / frames);
-            }
-            return 1;
-        }
+        sceSsNoteOff(voice, 0x40, sndNoteKey);
+        sceKernelSignalSema(sndSema, 1);
     }
-    sndNoteKey = stopNote + (stopSlot << 8);
-    sceKernelWaitSemaCB(sndSema, 1, NULL);
-    if (stopSlot != 0) {
-        voice = 1;
-        if (stopSlot != 2) {
-            voice = 2;
-            if (stopSlot != 3) {
-                voice = 3;
-                if ((u32)(stopSlot - 4) >= 12) {
-                    voice = 4;
-                    if ((u32)(stopSlot - 16) >= 16) {
-                        voice = 0;
-                    }
-                }
-            }
-        }
-    } else {
-        voice = 0;
-    }
-    sceSsNoteOff(voice, 0x40, sndNoteKey);
-    sceKernelSignalSema(sndSema, 1);
     return 0;
 }
 #else
@@ -820,7 +990,42 @@ INCLUDE_ASM(sndFadeOutTimeaSe);
 INCLUDE_ASM(sndStopCasinoSe);
 INCLUDE_ASM(sndStopVelvetSe);
 INCLUDE_ASM(sndStopAllEventSe);
-INCLUDE_ASM(sndStopFirstEventSe);
+
+s32 sndStopFirstEventSe(void)
+{
+    u32 **banks = sndBankBuf;
+    s32 result;
+
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(0);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(1);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(2);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(3);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(4);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    sndStopEventBankNote(5);
+    if ((u32)(result = (s32)banks[33]) == 0) {
+        return result;
+    }
+    return sndStopEventBankNote(6);
+}
+
 INCLUDE_ASM(sndStopVoice);
 
 void sndBindSeBank(s32 index, u32 *a2)
@@ -861,7 +1066,49 @@ void sndLoadFieldBank(s32 id)
     sndBankLoadedId[32] = id;
 }
 
+#ifdef NON_MATCHING
+/* 3 aligned register diffs: table base uses v0 instead of v1 */
+void sndLoadVoiceBank(s16 pos, s32 kind)
+{
+    enum { filesPerPosition = 9 };
+    sndVoiceEntry_t *voice = &sndVoiceTable[kind];
+    s32 bank = voice->bank;
+    s16 slot;
+    s16 fileIndex = voice->fileIndex;
+    s32 stopSlot;
+    const sndVoiceFileSpan_t *span;
+    const sndVoiceFileSpan_t *fileTable = sndVoiceFileTable;
+    s32 start, size;
+    u32 loaded;
+    void *buf;
+
+    slot = sndVoiceBankSlot(bank, pos);
+    if (sndBankBuf[slot] != NULL &&
+        (u32)sndBankLoadedId[slot] == (u32)(fileIndex + 1)) {
+        return;
+    }
+    if (slot == 0 && bank >= 256) {
+        bank -= 256;
+        stopSlot = 1;
+    } else {
+        stopSlot = slot;
+    }
+    sndFadeStopNote(stopSlot, bank);
+
+    /* Voice positions are one-based. */
+    span = &fileTable[(pos - 1) * filesPerPosition + fileIndex];
+    start = span->start;
+    size = span->end - start;
+    do {
+        sysWaitFrame(0);
+    } while (fileUpdateLoadByIdAlloc(0x3F0, &buf, &loaded, start, size) != 1);
+    sndBindSeBank(slot, buf);
+    sndBankLoadedId[slot] = fileIndex + 1;
+}
+#else
 INCLUDE_ASM(sndLoadVoiceBank);
+#endif
+
 INCLUDE_ASM(sndBindBank);
 INCLUDE_ASM(sndLoadBtlBank);
 
@@ -1404,8 +1651,8 @@ void sndFreeSubBank(void)
 }
 
 #ifdef NON_MATCHING
-/* 172 of 190 words differ: retest */
-void sndLoadEventBanks(u16 eventId)
+/* 174 of 190 words differ: retest */
+void sndLoadEventBanks(s16 eventId)
 {
     u32 size;
     void *pack;
@@ -1446,7 +1693,7 @@ void sndLoadEventBanks(u16 eventId)
     p = &sndEventBankList[2];
     n = 0;
     do {
-        if (id != eventId) {
+        if (id != (u16)eventId) {
             goto next;
         }
         for (i = 0; i < 32; i++) {
@@ -1488,7 +1735,7 @@ INCLUDE_ASM(sndLoadEventBanks);
 #endif
 
 #ifdef NON_MATCHING
-/* 133 of 149 words differ: retest */
+/* 147 of 149 words differ: functionally complete; target reads sndEventSoundOn via fldLocation base (+0x2474), ours separate lui: stack/regs shift everything */
 s32 sndRequestEventSound(s32 id, s32 vol)
 {
     s32 bgm;
@@ -1577,75 +1824,99 @@ void sndPlayEventSound(s32 id)
 }
 
 #ifdef NON_MATCHING
-/* 143 of 149 words differ: functionally complete draft; frame/saved regs differ (target 5 saved regs, ours fewer); loop shape (target v9 index) not tried */
+/* 35 words off; same size, with BGM table lookup scheduling and cold tail order differences */
 void sndControlEventSound(s32 id, s32 fade, s32 vol, s32 time)
 {
     s32 level = 0;
-    s32 slot;
+    s32 index;
+    s32 bank;
+    s32 bgmIndex;
+    void **slot;
+    s32 *loadedId;
     u32 voice;
 
-    if (vol) {
-        level = (vol << 15) / 127;
+    if (vol != 0) {
+        level = (s32)((u32)vol << 15) / 127;
     }
+    bgmIndex = id & 0xFFF;
     if ((id & 0xF000) == 0x1000) {
-        if (!vol) {
-            sndStreamStop(0);
-            return;
+        goto stream;
+    }
+    if (bgmIndex < 0x171) {
+        goto bgm;
+    }
+search:
+    slot = sndEventSeSlots;
+    loadedId = &sndBankLoadedId[33];
+    index = 0;
+    do {
+        bank = index + 33;
+        if (*slot++ != NULL && id == *loadedId) {
+            goto found;
         }
-        if (sndStreamCheckActive(0)) {
-            sndStreamFadeVolume(level, time, 0);
-        } else {
-            sndRequestEventSound(id, level);
-        }
+        ++loadedId;
+    } while (++index != 32);
+    return;
+
+found:
+    if (bank < 0) {
         return;
     }
-    if ((id & 0xFFF) < 0x171 && sndEventBgmTable[id & 0xFFF] >= 0) {
-        if (!vol) {
-            if (fade) {
-                sndStreamStopFade(0);
-            } else {
-                sndStreamStop(0);
-            }
-            return;
-        }
-        if (sndStreamCheckActive(0)) {
-            sndStreamFadeVolume(level, time, 0);
-        } else {
-            sndRequestEventSound(id, level);
-        }
+    if (fade != 0) {
+        sndFadeSe(bank, 0, vol, time);
         return;
     }
-    for (slot = 0; slot < 32; slot++) {
-        if (sndEventSeSlots[slot] != NULL && id == sndBankLoadedId[slot + 33]) {
-            break;
-        }
+    sndNoteKey = bank << 8;
+    sceKernelWaitSemaCB(sndSema, 1, NULL);
+    voice = 0;
+    if (bank == 0) {
+        goto noteOff;
     }
-    if (slot == 32) {
-        return;
+    voice = 1;
+    if (bank == 2) {
+        goto noteOff;
     }
-    if (slot + 33 >= 0) {
-        if (fade) {
-            sndFadeSe(slot + 33, 0, vol, time);
-        } else {
-            sndNoteKey = (slot + 33) << 8;
-            sceKernelWaitSemaCB(sndSema, 1, NULL);
-            if (slot == -33) {
-                voice = 0;
-            } else if (slot == -31) {
-                voice = 1;
-            } else if (slot == -30) {
-                voice = 2;
-            } else if ((u32)(slot + 29) < 12) {
-                voice = 3;
-            } else if ((u32)(slot + 17) < 16) {
-                voice = 4;
-            } else {
-                voice = 0;
-            }
-            sceSsNoteOff(voice, 0x40, sndNoteKey);
-            sceKernelSignalSema(sndSema, 1);
-        }
+    voice = 2;
+    if (bank == 3) {
+        goto noteOff;
     }
+    voice = 3;
+    if ((u32)(index + 29) < 12) {
+        goto noteOff;
+    }
+    voice = (u32)(index + 17) < 16 ? 4 : 0;
+noteOff:
+    sceSsNoteOff(voice, 0x40, sndNoteKey);
+    sceKernelSignalSema(sndSema, 1);
+    return;
+
+bgm:
+    if (__builtin_expect(sndEventBgmTable[bgmIndex] < 0, 0)) {
+        goto search;
+    }
+    if (__builtin_expect(vol != 0, 0)) {
+        goto changeVolume;
+    }
+    if (__builtin_expect(fade == 0, 0)) {
+        goto stop;
+    }
+    sndStreamStopFade(0);
+    return;
+stream:
+    if (vol == 0) {
+        goto stop;
+    }
+changeVolume:
+    if (sndStreamCheckActive(0) == 0) {
+        goto request;
+    }
+    sndStreamFadeVolume(level, time, 0);
+    return;
+stop:
+    sndStreamStop(0);
+    return;
+request:
+    sndRequestEventSound(id, level);
 }
 #else
 INCLUDE_ASM(sndControlEventSound);
@@ -1674,4 +1945,81 @@ void sndFreeSeBank()
 }
 
 INCLUDE_ASM(sndLoadEventBank);
+
+#ifdef NON_MATCHING
+/* 38 aligned diffs: bind setup scheduling, loop register allocation */
+void sndLoadCommonEventBanks(void)
+{
+    void **slot = sndEventSeSlots;
+    s32 *loaded = &sndBankLoadedId[33];
+    void **end = sndEventSeSlots + 32;
+    s32 *ssId = &sndBankSsId[33];
+    u16 id;
+    u16 file;
+    const sndCommonEventBank_t *entry;
+    const u8 *fileTable;
+    s32 count;
+
+    do {
+        if (*slot != NULL) {
+            sceSsUnbindSoundData(*ssId);
+            if (*slot != NULL) {
+                sysMemFree_0(*slot);
+            }
+            *slot = NULL;
+            *loaded = 0;
+        }
+        slot++;
+        loaded++;
+        ssId++;
+    } while (slot != end);
+
+    id = sndCommonBankList->id;
+    file = sndCommonBankList->file;
+    if (id == 0xFFFF) {
+        return;
+    }
+    fileTable = (const u8 *)&sndEventSeFileTable;
+    entry = sndCommonEventBanksTable;
+    count = 0;
+    do {
+        const s32 *range = (const s32 *)(fileTable + (file & 0xFFF) * sizeof(sndEventSeFileTable[0]));
+        s32 start = range[0];
+        if (start != 0) {
+            s32 length = range[1] - start;
+            s16 bank = count + 33;
+            if (count != 32) {
+                u32 size;
+                void *pack;
+                void *head;
+                void *body;
+                sceSsBindSoundDataWork_t *work;
+                u32 **buffer;
+                s32 ss;
+
+                do {
+                    sysWaitFrame(0);
+                } while (fileUpdateLoadByIdAlloc(0x1B5A, &pack, &size, start, length) != 1);
+                packGetEntry(pack, 0, &head, sndBankHeadSize);
+                packGetEntry(pack, 1, &body, &sndBankBodySize);
+                work = &sndBankSsData[bank];
+                buffer = &sndBankBuf[bank];
+                sndBankBody[bank] = body;
+                sndBankHead[bank] = head;
+                count++;
+                sndBankState[bank] = NULL;
+                *buffer = head;
+                ss = sceSsBindSoundData(work, head, body);
+                sndBankSsId[bank] = ss;
+                sndBankLoadedId[bank] = id;
+                *buffer = pack;
+            }
+        }
+        id = entry->id;
+        file = entry->file;
+        entry++;
+    } while (id != 0xFFFF);
+}
+#else
 INCLUDE_ASM(sndLoadCommonEventBanks);
+#endif

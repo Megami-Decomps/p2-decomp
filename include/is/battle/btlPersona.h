@@ -85,7 +85,7 @@ s32 btlFusionCondCheckAny(void);
 void btlFusionUpdateCombo(void);
 s32 btlFusionGetComboCount(void);
 s32 btlFusionCompareUnits(const void *a, const void *b);
-s32 btlFusionCheckNotMember(u8 unit);
+s32 btlFusionCheckNotMember(s8 unit);
 datSkill btlFusionFindMemberSkill(s16 req, u8 unit);
 s32 btlFusionCompareOrder(const void *a, const void *b);
 void btlFusionCondUpdateBattle(void);
@@ -96,8 +96,8 @@ s32 btlFusionCheckCastable(void);
 s32 btlFusionApplyMembers(void);
 void btlFusionCondUpdatePreview(void);
 void btlFusionCondUpdateTactics(void);
-s32 btlFusionCheckCandidate(u8 unit);
-s32 btlAnalyzeGetEffectBase(void);
+s32 btlFusionCheckCandidate(s8 unit);
+s32 *btlAnalyzeGetEffectBase(void);
 void btlAnalyzeUpdateUnit(void);
 void btlAnalyzeEnd(u8 flags);
 s32 btlAnalyzeUpdatePage(void);
@@ -121,9 +121,29 @@ extern u8 btlPersonaViewDescLabelMes[8];
 extern u8 btlOptionLabelMes[14];
 extern btlResistMesHdr_t btlResistMesTable;
 extern s32 btlFusionComboCursor;
-extern s32 btlPersonaChangeStock;
+typedef struct btlPersonaChangeStock_tag {
+    s32 index;
+    s32 scroll;
+    s32 maxIndex;
+} btlPersonaChangeStock_t;
+
+extern btlPersonaChangeStock_t btlPersonaChangeStock;
 extern s32 pos;
-extern u32 btlPersonaPicTexWords;
+typedef struct __attribute__((packed)) btlPersonaPicTexture_tag {
+    s16 x, y, w, h;
+} btlPersonaPicTexture_t;
+
+typedef struct btlPersonaPicImage_tag {
+    RECT screen;
+    btlPersonaPicTexture_t texture;
+} btlPersonaPicImage_t;
+
+typedef struct btlPersonaPicLayout_tag {
+    btlPersonaPicImage_t images[3];
+} btlPersonaPicLayout_t;
+
+extern const btlPersonaPicLayout_t lit_S4_08c0000c __attribute__((aligned(4)));
+extern btlPersonaPicTexture_t btlPersonaPicTexWords;
 extern s16 btlPersonaPicClutPos[2];
 extern s16 btlPersonaPicImagePos[2];
 extern s16 btlItemCursorItem;
@@ -159,19 +179,19 @@ extern u8 btlOptionTitlePos[8];
 extern u8 btlOptionLabelPos[56];
 extern u8 btlOptionTitleTexts[8];
 extern s32 btlPersonaPicScale[1];
-extern u8 btlPersonaPicFileTable[660];
+extern const u32 btlPersonaPicFileTable[165];
 extern s32 btlItemMenuSelected;
 extern s32 btlAnalyzeArrowSprites[2];
 extern s32 btlPersonaViewEndFlagB[1];
 extern s32 btlPersonaViewDrawBg;
 extern s32 btlPersonaPicOn;
 extern s32 btlPersonaViewActive;
-extern u8 btlPersonaPicTexRect[16];
-extern u8 btlPersonaPicQuads[64];
+extern btlPersonaPicTexture_t btlPersonaPicTexRect[2];
+extern SVECTOR btlPersonaPicQuads[2][4];
 extern s32 btlPersonaViewState;
 extern s32 btlItemTarget[1];
-extern u8 btlItemReserved[16];
-extern u8 btlItemUnitItem[2];
+extern s16 btlItemReserved[8];
+extern s16 btlItemUnitItem;
 extern s16 btlItemMenuItem;
 extern s16 btlFusionPreviewSlot_0;
 extern s16 btlFusionPreviewSlot_1;

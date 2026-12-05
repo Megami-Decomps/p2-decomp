@@ -1,16 +1,44 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
+#include "debug/dbgModelMenu.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "event/evtModel.h"
+#include "field/fldAutoMap.h"
 #include "gte/gteMatrix.h"
 #include "gte/gteRotMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
 #include "lib/libm/libm.h"
+#include "menu/menuCommon.h"
+#include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
+
+static inline u32 gteBlendAlpha(u32 color, u32 alphaShift)
+{
+    u8 r = color;
+    u8 g = color >> 8;
+    u8 b = color >> 16;
+    u8 a = color >> alphaShift;
+
+    if ((b | (r | g)) == 0)
+        a = 0;
+    return r | (g << 8) | (b << 16) | ((u32)a << 24);
+}
 
 INCLUDE_ASM(shopBuildCardList);
 
 void sysGetCardCountPreNop(void)
 {
 }
+
+INCLUDE_DATA(cmpItemListBuf);
 
 void sysGetCardCountPreNopInit(void)
 {
@@ -25,7 +53,82 @@ s16 *cmpGetItemListBuf(void)
 INCLUDE_ASM(sysGetCardCount);
 INCLUDE_ASM(cmpConsumableToggleMode);
 INCLUDE_ASM(cmpGetConsumableMode_0);
+
+INCLUDE_DATA(cmpCardSelectKindValueB);
+
+#ifdef NON_MATCHING
+/* Loop induction, setup scheduling and register allocation (101 words differ; 132 vs 131 words) */
+void cmpCardSelectKind(u8 kind)
+{
+    u32 limits[4];
+    u8 selected;
+    u32 count;
+    cmpCardRec_t *card;
+    s16 *owned;
+    s16 *list;
+    u32 i;
+
+    cmpCardBuf[0] = kind;
+    memset(cmpItemListBuf, -1, sizeof(cmpItemListBuf));
+    selected = cmpCardBuf[0];
+    memcpy(limits, cmpCardSelectKindValueB, sizeof(limits));
+    count = limits[selected];
+    if (count >= 2) {
+        card = cmpCardTable;
+        owned = &sysGameWork.cardCount[1];
+        list = cmpItemListBuf + 1;
+        i = 1;
+        for (; i < count; ++i, ++card, ++owned) {
+            cmpItemListBuf[0] = 0;
+            switch (selected) {
+            case 0:
+                if (card->kind != 0x60 || !sysGameWork.cardSeen[i - 1])
+                    break;
+                if (i == 0x16) {
+                    if (sysGameWork.flags[0x31] & 1)
+                        *list++ = 0x2016;
+                } else {
+                    *list++ = i | 0x2000;
+                }
+                break;
+            case 1: {
+                s16 quantity = *owned;
+                if (quantity != 0 && card->kind == 0x61) {
+                    *list++ = i | 0x2000;
+                    if (quantity >= 100)
+                        *owned = 99;
+                }
+                break;
+            }
+            case 2: {
+                s16 quantity = *owned;
+                if (quantity != 0 && card->kind == 0x62) {
+                    *list++ = i | 0x2000;
+                    if (quantity >= 100)
+                        *owned = 99;
+                }
+                break;
+            }
+            case 3: {
+                s16 specialQuantity = *owned;
+                if (specialQuantity != 0) {
+                    u8 flavor = card->kind;
+                    if (flavor == 0x63) {
+                        *list++ = i | 0x2000;
+                        if (specialQuantity >= 100)
+                            *owned = flavor;
+                    }
+                }
+                break;
+            }
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(cmpCardSelectKind);
+#endif
+
 INCLUDE_ASM(cmpCardBuildList);
 
 void cmpConsumableToggleModeNop(void)
@@ -47,10 +150,28 @@ s32 cmpGetAnalyzeEntryCount(void)
 }
 
 INCLUDE_ASM(itemFindArcanaByIndex);
+INCLUDE_DATA(mmpAnalyzeFlag);
+INCLUDE_DATA(mmpAnalyzeWork);
+INCLUDE_DATA(D_08CE5E4C);
+INCLUDE_DATA(mmpAnalyzeEnemyBufA);
+INCLUDE_DATA(mmpAnalyzeEnemyBufB);
+INCLUDE_DATA(D_08CE8458);
+INCLUDE_DATA(D_08CE8F08);
+INCLUDE_DATA(mmpAnalyzeEnemyId);
+INCLUDE_DATA(cmpAnalyzeEntryCount);
+
 INCLUDE_ASM(mmpAnalyzeLoadEnemy);
+INCLUDE_DATA(mmpAnalyzeFreeBufB);
+
 INCLUDE_ASM(mmpAnalyzeFree);
 INCLUDE_ASM(mmpAnalyzeDrawPicture);
 INCLUDE_ASM(mmpAnalyzeCountAnalyzed);
+INCLUDE_DATA(mmpAnalyzeSprObjId);
+INCLUDE_DATA(mmpAnalyzeInitListValueB);
+INCLUDE_DATA(D_08CE907D);
+INCLUDE_DATA(mmpAnalyzeInitListBufD);
+INCLUDE_DATA(mmpAnalyzeListMode);
+
 INCLUDE_ASM(mmpAnalyzeInitList);
 
 void mmpAnalyzeFreeNop(void)
@@ -63,7 +184,7 @@ void sysFindMemberByPersonaPreNop(void)
 
 INCLUDE_ASM(sysFindMemberByPersona);
 
-void shopRequestMenu(s32 a1)
+void shopRequestMenu(void)
 {
     fldLocation.sysGameResetStateValueB[0] = 1;
 }
@@ -179,7 +300,7 @@ s32 *SetRotMatrixX(s16 p0, s32 *p1)
 INCLUDE_ASM(SetRotMatrixX);
 #endif
 
-MATRIX *SetRotMatrixY(s16 p0, MATRIX *p1)
+MATRIX *SetRotMatrixY(s32 p0, MATRIX *p1)
 {
     RotMatrixY(p0 & 0xFFF, p1);
     gteRotMatrix = *p1;
@@ -316,16 +437,19 @@ s32 gteGetH(void)
 }
 
 #ifdef NON_MATCHING
-/* 6 of 9 words differ: SVECTOR draft with u16 locals vz,vx,vy */
-void gte_ldv0(SVECTOR *v)
+/* 6 of 9 words differ: retail loads z, pos, count as lhu (unsigned locals) and stores vz first, then vx, vy; gcc keeps the lhu order differently and stores vx first (6 words, 3 register). Proto: retail returns nothing, header says s32 (proto_fixes row needed for void) */
+void gte_ldv0(fldPlayerMove_t *a1)
 {
-    u16 z = v->vz;
-    u16 x = v->vx;
-    u16 y = v->vy;
+    u16 z;
+    u16 pos;
+    u16 count;
 
+    z = a1->z;
+    pos = a1->pos;
+    count = a1->count;
     gteV0.vz = z;
-    gteV0.vx = x;
-    gteV0.vy = y;
+    gteV0.vx = pos;
+    gteV0.vy = count;
 }
 #else
 INCLUDE_ASM(gte_ldv0);
@@ -333,20 +457,14 @@ INCLUDE_ASM(gte_ldv0);
 
 INCLUDE_ASM(gte_rtps);
 
-#ifdef NON_MATCHING
-/* 5 of 7 words differ: retail loads [1] then [0] as lhu (unsigned, gteSxy2 header is s16: needs u16 local) and stores [1] after the [0] load. Draft with u16 v2 reaches lhu; store/load order still off (5 words). header s16 vs lhu is the open part */
-s16 *gte_stsxy(s16 *a1)
+void gte_stsxy(s16 *a1)
 {
-    u16 v2;
+    u16 x = gteSxy2[0];
+    u16 y = gteSxy2[1];
 
-    a1[1] = gteSxy2[1];
-    v2 = gteSxy2[0];
-    *a1 = v2;
-    return gteSxy2;
+    a1[0] = x;
+    a1[1] = y;
 }
-#else
-INCLUDE_ASM(gte_stsxy);
-#endif
 
 void gte_stsz(u32 *a1)
 {
@@ -405,13 +523,19 @@ s32 SquareRoot0(s32 a)
     return sqrt(a);
 }
 
-u16 rcosRaw(s16 angle)
+INCLUDE_DATA(rcossin_tbl);
+
+u16 rcosRaw(s32 angle)
 {
     return rcossin_tbl[angle & 0xFFF][1];
 }
 
 INCLUDE_ASM(rsinRaw);
+INCLUDE_DATA(lit_F4096_08c11bf0);
+
 INCLUDE_ASM(csqrt);
+
+INCLUDE_DATA(ratan_tbl);
 
 #ifdef NON_MATCHING
 /* 126 of 126 words differ: full C from pseudocode with goto fold; target branch order differs (compares a1<=0 via copy), all words shifted */
@@ -664,7 +788,7 @@ void gte_stsxy3_g3(POLY_G3 *p)
     p->y2 = gteSxy2[1];
 }
 
-void gte_stsxy3_ft3(POLY_G3 *p)
+void gte_stsxy3_ft3(POLY_FT3 *p)
 {
     p->x0 = gteSxy0[0];
     p->y0 = gteSxy0[1];
@@ -804,20 +928,23 @@ void gte_strgb(CVECTOR *c)
     *c = gteRgb;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 5 words differ: only literal symbol name differs (lit_F0p275 vs .rodata.cst4); words same */
+INCLUDE_DATA(gteDepthScale);
+
 void gteInitDepthScale(void)
 {
     gteDepthScale = 0.275f;
 }
-#else
-INCLUDE_ASM(gteInitDepthScale);
-#endif
 
 void gteSetDepthScale(f32 scale)
 {
     gteDepthScale = scale;
 }
+
+INCLUDE_DATA(lit_F240_08c11bf8);
+INCLUDE_DATA(lit_F2048_08c11bfc);
+INCLUDE_DATA(lit_F1808_08c11c00);
+INCLUDE_DATA(D_08C11C04);
+INCLUDE_DATA(lit_F1912_08c11c08);
 
 #ifdef NON_MATCHING
 /* 110 of 156 words differ: px/py hoisted before the w/z test helped (150->110); left: proj load order, tail branch shape (bc1tl), lit_F* relocs (header_gaps) */
@@ -888,6 +1015,12 @@ void gteRtpsGumQuad(void)
     gteFlag = 0;
     gteTransPersGum(gteSxy2, gteSz3, gteV0.vx, gteV0.vy, gteV0.vz);
 }
+
+INCLUDE_DATA(lit_F240_08c11c0c);
+INCLUDE_DATA(lit_F2048_08c11c10);
+INCLUDE_DATA(lit_F1808_08c11c14);
+INCLUDE_DATA(D_08C11C18);
+INCLUDE_DATA(gteTransPersMapTable);
 
 #ifdef NON_MATCHING
 /* 116 of 152 words differ: same as mapTransPers: FPU reg allocation (f2/f3, f6/f7/f8) in view/proj sums; lit_F240/2048/1808 relocs (header_gaps) */
@@ -1024,13 +1157,9 @@ INCLUDE_ASM(gteSetPrimBlendProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 130 of 146 words differ: retest */
+/* Vertex-loop strength reduction and register scheduling (46 words differ) */
 void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
 {
-    s32 i;
-    u32 c, r, g, b, a;
-    s32 r2, g2, b2;
-
     cmd->blend_src = 10;
     cmd->blend_dst = 10;
     switch (mode) {
@@ -1039,78 +1168,115 @@ void gteSetPrimBlend(u16 mode, drawCmd_t *cmd, s32 count)
         cmd->blend_dst = 3;
         cmd->blend_op = 0;
         if (count != 0) {
-            for (i = 0; i < count; i++) {
-                c = cmd->vtx.tcv[i].color;
-                r = c & 0xFF;
-                g = (c >> 8) & 0xFF;
-                b = (c >> 16) & 0xFF;
-                a = c >> 25;
-                if ((r | g | b) == 0)
-                    a = 0;
-                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            const GuVertexTCV16 *vertex = cmd->vtx.tcv;
+            s32 i = 0;
+
+            if (count > 0) {
+                do {
+                    u32 color = gteBlendAlpha(vertex->color, 25);
+                    cmd->vtx.tcv[i++].color = color;
+                } while (++vertex, count != i);
             }
         } else {
-            c = cmd->color;
-            r = c & 0xFF;
-            g = (c >> 8) & 0xFF;
-            b = (c >> 16) & 0xFF;
-            a = c >> 25;
-            if ((r | g | b) == 0)
-                a = 0;
-            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+            cmd->color = gteBlendAlpha(cmd->color, 25);
         }
-        break;
+        return;
     case 1:
         cmd->blend_src = 6;
         cmd->blend_dst = 5;
         cmd->blend_op = 0;
         if (count != 0) {
-            for (i = 0; i < count; i++) {
-                c = cmd->vtx.tcv[i].color;
-                r = c & 0xFF;
-                g = (c >> 8) & 0xFF;
-                b = (c >> 16) & 0xFF;
-                a = c >> 24;
-                if ((r | g | b) == 0)
-                    a = 0;
-                cmd->vtx.tcv[i].color = r | (g << 8) | (b << 16) | (a << 24);
+            const GuVertexTCV16 *vertex = cmd->vtx.tcv;
+            s32 i = 0;
+
+            if (count > 0) {
+                do {
+                    u32 color = gteBlendAlpha(vertex->color, 24);
+                    cmd->vtx.tcv[i++].color = color;
+                } while (++vertex, count != i);
             }
         } else {
-            c = cmd->color;
-            r = c & 0xFF;
-            g = (c >> 8) & 0xFF;
-            b = (c >> 16) & 0xFF;
-            a = c >> 24;
-            if ((r | g | b) == 0)
-                a = 0;
-            cmd->color = r | (g << 8) | (b << 16) | (a << 24);
+            cmd->color = gteBlendAlpha(cmd->color, 24);
         }
-        break;
+        return;
     case 2:
-        cmd->blend_dstfix = -1;
-        cmd->blend_op = 2;
         cmd->blend_srcfix = -1;
-        break;
-    case 3:
-        c = cmd->color;
-        r2 = (c & 0xFF) * 2;
-        g2 = ((c >> 8) & 0xFF) * 2;
-        b2 = ((c >> 16) & 0xFF) * 2;
-        r = r2 < 256 ? r2 >> 2 : 63;
-        g = g2 < 256 ? g2 >> 2 : 63;
-        b = b2 < 256 ? b2 >> 2 : 63;
-        cmd->color = r | (g << 8) | (b << 16) | ((c >> 24) << 24);
+        cmd->blend_op = mode;
+        cmd->blend_dstfix = -1;
+        return;
+    case 3: {
+        u32 color = cmd->color;
+        s32 g2 = ((color >> 8) & 255) * 2;
+        s32 r2 = (color & 255) * 2;
+        s32 b2 = ((color >> 16) & 255) * 2;
+        u8 g = 63, r = 63, b = 63;
+        u8 a = color >> 24;
+
+        if (g2 < 256)
+            g = (u32)g2 >> 2;
+        if (r2 < 256)
+            r = (u32)r2 >> 2;
+        if (b2 < 256)
+            b = (u32)b2 >> 2;
+
+        cmd->color = r | (g << 8) | (b << 16) | ((u32)a << 24);
+        cmd->blend_srcfix = -1;
         cmd->blend_dstfix = -1;
         cmd->blend_op = 0;
-        cmd->blend_srcfix = -1;
-        break;
+        return;
+    }
     }
 }
 #else
 INCLUDE_ASM(gteSetPrimBlend);
 #endif
 
+#ifdef NON_MATCHING
+/* basis copy, multiply accumulator scheduling and register allocation (126 words differ; 128 vs 125 words) */
+s32 gteRotTransPers(const SVECTOR *vertex, s16 *screen, u32 *depthCue, u32 *flag)
+{
+    MATRIX rotation;
+    s16 x, y, z;
+    s32 tx, ty, tz;
+    s32 h, offsetX, offsetY;
+    s32 sx, sy, depth;
+    s16 depthQuarter;
+
+    __builtin_memcpy(&rotation, &gteRotMatrix, __builtin_offsetof(MATRIX, t));
+    y = vertex->vy;
+    x = vertex->vx;
+    z = vertex->vz;
+    tx = ((rotation.m[0][1] * y + rotation.m[0][0] * x + rotation.m[0][2] * z) >> 12) + gteTrans.vx;
+    ty = ((y * rotation.m[1][1] + x * rotation.m[1][0] + z * rotation.m[1][2]) >> 12) + gteTrans.vy;
+    tz = ((y * rotation.m[2][1] + x * rotation.m[2][0] + z * rotation.m[2][2]) >> 12) + gteTrans.vz;
+    h = gteH;
+    offsetX = gteOfx;
+    offsetY = gteOfy;
+    gteV0.vz = z;
+    gteV0.vy = y;
+    if (tz == 0) {
+        tz = 1;
+    }
+    gteFlag = 0;
+    sx = (tx * h) / tz;
+    gteV0.vx = x;
+    *flag = 0;
+    *depthCue = 0;
+    sy = (ty * h) / tz;
+    depth = tz > -tz ? tz : -tz;
+    gteSz3[0] = depth;
+    gteSz0 = depth;
+    depthQuarter = depth / 4;
+    gteOtz[0] = depthQuarter;
+    gteSxy2[0] = sx + offsetX;
+    screen[0] = sx + offsetX;
+    gteSxy2[1] = sy + offsetY;
+    screen[1] = sy + offsetY;
+    return depthQuarter;
+}
+#else
 INCLUDE_ASM(gteRotTransPers);
+#endif
 
 void gteRotTransPersNop(void)
 {
@@ -1280,7 +1446,7 @@ void fldSetPrimPtrNopW(void)
 }
 
 #ifdef NON_MATCHING
-/* 39 of 31 words differ: retest */
+/* retail copies each s16 pair with one lw/sw; field stores give lh/sh pairs */
 void fldSetPrimPtrNopWProc(u32 *tim, GsIMAGE *image)
 {
     u32 flags = *tim;
@@ -1408,6 +1574,8 @@ void fldSetPrimPtrNopAQ(void)
 {
 }
 
+INCLUDE_DATA(fldSetPrimPtrNopAQProcValue);
+
 INCLUDE_ASM(fldSetPrimPtrNopAQProc);
 
 s32 fldSetPrimPtrRet0E(void)
@@ -1531,7 +1699,15 @@ void fldGetPrimPtrNopH(void)
 {
 }
 
+INCLUDE_DATA(D_08C11C20);
+
 INCLUDE_ASM(fldGetPrimPtrNopHGet);
+INCLUDE_DATA(gteDegToRad);
+INCLUDE_DATA(gteAngleUnit);
+
 INCLUDE_ASM(gteSinDeg);
+INCLUDE_DATA(D_08C11C2C);
+INCLUDE_DATA(D_08C11C30);
+
 INCLUDE_ASM(gteCosDeg);
 INCLUDE_ASM(gteCosDegProc);

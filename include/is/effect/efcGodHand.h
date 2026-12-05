@@ -14,7 +14,20 @@ s32 efcGodHandUpdateHit(efcObj_t *);
 s32 efcGodHandInitHit2(efcGodHandHit2_t *a1);
 s32 efcGodHandUpdateHit2(efcObj_t *);
 s32 efcGodHandHitMain(efcSys_t *);
-extern utlPool_t *efcGodHandHitPool;
+typedef struct efcGodHandPoolStorage_tag {
+    utlPool_t pool;
+    u8 elementStorage[16]; /* Remaining bytes of the first 24-byte element. */
+} efcGodHandPoolStorage_t;
+
+typedef struct efcGodHandPools_tag {
+    efcGodHandPoolStorage_t model;
+    utlPool_t shards;
+    u8 shardStorage[184]; /* Eight 24-byte elements, minus the first embedded header. */
+    efcGodHandPoolStorage_t hit;
+    efcGodHandPoolStorage_t hit2;
+} efcGodHandPools_t;
+
+extern efcGodHandPools_t *efcGodHandHitPool;
 extern u32 *efcGodHandBuf;
 extern efcSlot_t *efcGodHandSlot;
 extern efcSys_t *efcGodHandSys;

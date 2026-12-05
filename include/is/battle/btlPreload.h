@@ -11,7 +11,7 @@ void *btlSetEffectSeenProc(void);
 void *btlSetEffectSeenProcB(void);
 s32 btlSetEffectSeen(s32 a1);
 void j_btlClearEncounter(void);
-u32 sysSetupPartyStats(s32 a1);
+void sysSetupPartyStats(s32 a1);
 s32 btlClearEffectSeen(s32);
 s32 btlCheckEffectSeen(s32);
 void sysGameResetUnits(void);
@@ -26,20 +26,35 @@ void sysGameResetUnitsNop(void);
 u16 *frmLoadModelCbProc(u32 a1, s32 *a2);
 void frmLoadModelCbProcB(u32 a1, s32 a2);
 void frmLoadModelCbProcC(u32 a1, s32 a2);
-s32 btlPreloadEntry(btlPreloadEntryWork_t *, unkWorkEp89A7EC4A1_t *);
+s32 btlPreloadEntry(fileBnpLoad_t *, fileBnpMsg_t *);
 void sysUpdatePartyList(void);
 void btlUpdatePreload(void);
 extern u8 sysGameResetUnitsBuf[20];
-extern sysGameRec_t sysGameResetUnitsBufB[6];
+typedef struct sysPartySetupEntry_tag {
+    s16 unit;
+    s16 persona;
+} sysPartySetupEntry_t;
+
+typedef struct sysGameResetUnitsData_tag {
+    sysGameRec_t member[6];
+    sysPartySetupEntry_t statSetup[4];
+} sysGameResetUnitsData_t;
+
+extern sysGameResetUnitsData_t sysGameResetUnitsBufB;
 extern s16 sysGameResetUnitsValueB[];
 extern u32 datSkillMesNames[1850];
 extern u32 datPersonaMesNames[677];
 extern u32 datDemonMesNames[737];
 extern u32 datItemTypeMesNames[14];
-extern u8 fclSummonTable[2];
+typedef struct fclSummonTableRec_tag {
+    u8 first;
+    u8 count;
+} fclSummonTableRec_t;
+
+extern fclSummonTableRec_t fclSummonTable[36];
 extern char mmpAnalyzeInitListBufC[];
 extern char datArcanaCodeNames[36][11];
-extern btlValueWorkRec_t btlValueWork[65];
+extern btlValueWorkRec_t btlValueWork[];
 extern u8 btlShouchikubaiData_0[8];
 extern u8 btlShouchikubaiData_1[2790];
 extern u8 btlActStartCrossFortuneProcBuf[62];
@@ -49,12 +64,24 @@ extern itemRec_t datItemRecs[714];
 extern btlAreaPackWork_t *btlAreaPackWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 sysSetupPartyStatsBuf[6];
-extern u8 sysGameResetUnitsValueBEnd[454];
+/* Persona halfwords are read at a two-halfword stride. This view extends
+   through the adjacent reset data for the ten-record persona search. */
+extern s16 sysSetupPartyStatsBuf[20];
+extern sysGameRec_t *lit_InitFuncIs088ff350_08c12a80;
+extern s16 sysGameResetUnitsValueBEnd[227];
 extern u8 D_08C61A37[69];
 extern u8 itemFindArcanaByIndexBuf[2];
 extern u8 D_08C61A7F[69];
-extern u8 cmpCardTable[644];
+typedef struct cmpCardRec_tag {
+    u8 kind;
+    u8 variant;
+    u16 id;
+    u32 flags[5];
+    u32 value;
+} cmpCardRec_t;
+
+/* The later card records continue at the cmpCardBuildListEndB label. */
+extern cmpCardRec_t cmpCardTable[124];
 extern u8 cmpCardBuildListEndB[2824];
 extern u8 cmpConsumableDefs[1256];
 extern s32 btlAreaPackLoadEntryValueB;

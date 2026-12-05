@@ -21,7 +21,7 @@ s32 evtModelListInitProc(s16 a1, s16 a2, s16 a3, s16 a4);
 s32 evtModelListInitProcB(s16 a1, u8 a2);
 void evtModelListInit(evtModelList_t *a1);
 s16 *evtModelListFind(s16 a1);
-void evtModelListAdd(s16 a1);
+evtModelListSetPosWork_t *evtModelListAdd(s16 id);
 void evtModelListSetPos(s16 a1, s16 a2, s16 a3, s16 a4);
 s16 *evtModelListDrawEntry(evtModelListSetPosWork_t *a1, s32 a2);
 void evtModelListDraw(void);
@@ -34,9 +34,16 @@ extern evtModelList_t *evtModelList;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtReturnLabelFrames[160];
 extern s32 evtDrawReturnLabelValueB;
-extern u8 evtMesIconTable[268];
+
+typedef union evtMesIconTable_tag {
+    u32 words[67];
+    u16 glyphs[67][2];
+} evtMesIconTable_t;
+
+extern const evtMesIconTable_t evtMesIconTable;
 extern s32 evtMesColorCodeTable[4];
-extern u16 evtMesSpaceWidths[2];
+extern const u8 evtMesSpaceWidths[3] __attribute__((aligned(2)));
+extern const s16 lit_InitFuncIs088dc1d8_08bfe458[2] __attribute__((aligned(4)));
 extern s32 evtMesSpaceStr;
 extern u8 evtMesGlyphTable[76];
 extern u8 evtMesAsciiKern[20];

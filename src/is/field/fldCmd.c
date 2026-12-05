@@ -1,14 +1,20 @@
 #include "common.h"
+#include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "dungeon/cmbMap.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldCmd.h"
 #include "field/fldCmdEffect.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
+#include "quest/qstDraw.h"
 #include "section/bss_0001.h"
 #include "system/sysMain.h"
 
@@ -233,10 +239,8 @@ INCLUDE_ASM(fldCmd_BSTFLIP);
 
 void fldCmd_WaitCameraView(s32 *a1, fldCameraStepTurnWork_t *unkWork8E65D78P)
 {
-    s16 ArgValue;
-
-    ArgValue = scrGetArgValue(*a1);
-    fldCameraWaitView(ArgValue, a1[1], unkWork8E65D78P);
+    s16 view = scrGetArgValue(*a1);
+    fldCameraWaitView(view, a1[1], unkWork8E65D78P);
 }
 
 INCLUDE_ASM(fldCmd_CAMERA2);
@@ -347,8 +351,6 @@ void fldCmd_ANIME(fldCmdANIMEWork_t *a1, u8 *a2)
     fldStartCharaAnime(obj, a1->loops, 0, a2);
 }
 
-#ifdef NON_MATCHING
-/* 1 of 24 words differ: matches after full export */
 void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
 {
     fldDrawObjsWork_t *obj = fldFindCharaObj(a1->id);
@@ -356,9 +358,6 @@ void fldCmd_PANIME(fldCmdPANIMEWork_t *a1, u8 *a2)
     fldObjSetAnime(obj, a1->anime, 1);
     fldStartCharaAnime(obj, 0, a1->loops, a2);
 }
-#else
-INCLUDE_ASM(fldCmd_PANIME);
-#endif
 
 void fldCmd_ANIMEOFF(s32 *a1, u8 *a2)
 {
@@ -391,7 +390,7 @@ void fldCmd_KAO(s32 *a1, u8 *a2)
   fldDrawObjsWork_t *CharaObj;
 
   CharaObj = fldFindCharaObj(*a1);
-  fldCmdKAOProc((fldObjTurnDirWork_t *)CharaObj, a1[1]);
+  fldCmdKAOProc(CharaObj, a1[1]);
   *a2 = 3;
 }
 
@@ -436,8 +435,6 @@ void fldCmd_UNFREE(s32 a1, u8 *a2)
 
 INCLUDE_ASM(fldCmd_FREESTP);
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: retest */
 void fldCmd_FREESTA(s32 a1, u8 *a2)
 {
     fldCmdJumpIfTrueWork_t *current;
@@ -455,16 +452,11 @@ void fldCmd_FREESTA(s32 a1, u8 *a2)
         *a2 = 3;
     }
 }
-#else
-INCLUDE_ASM(fldCmd_FREESTA);
-#endif
 
 INCLUDE_ASM(fldCmd_FREE2CHRSET);
 INCLUDE_ASM(fldCmd_EVENTOFF);
 INCLUDE_ASM(fldCmd_MUKIRESET);
 
-#ifdef NON_MATCHING
-/* 1 of 33 words differ: retest */
 void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
 {
     s32 node = a1->node;
@@ -480,9 +472,6 @@ void fldCmd_MUKIDIR(fldCmdMUKIDIRWork_t *a1, u8 *a2)
         *a2 = 3;
     }
 }
-#else
-INCLUDE_ASM(fldCmd_MUKIDIR);
-#endif
 
 INCLUDE_ASM(fldCmd_MUKIDIR8);
 

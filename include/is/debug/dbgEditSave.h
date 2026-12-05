@@ -19,7 +19,7 @@ void dbgEditorFree(void);
 void dbgEditorInit(void);
 s32 dbgModelMenu(void);
 s32 dbgAttrEditMenuGet(void);
-s32 dbgOfsEditMenuGet(void);
+u8 *dbgOfsEditMenuGet(void);
 void dbgEditSaveEmk(mapModel_t *mapModelWorkP);
 void dbgEditSaveAtr(mapModel_t *mapModelWorkP);
 void dbgEditSaveOfs(mapModel_t *mapModelWorkP);
@@ -30,7 +30,14 @@ s32 *dbgEditorLoadEvent(u16);
 extern u8 menuStaffCreditDrawEntryInit[1332];
 extern u8 menuStaffCreditUpdateParticlesInitB[88];
 extern u8 D_08C17324[28];
-extern u8 menuStaffCreditTable[1456];
+typedef struct menuStaffCreditPage_tag {
+    u32 entries[14];  /* text addresses or picture IDs */
+    u32 terminator;
+} menuStaffCreditPage_t;
+
+extern const menuStaffCreditPage_t menuStaffCreditTable[62];
+extern const f32 lit_F547_08c13524;
+extern const f32 lit_F57_08c13528;
 extern s32 D_08D36DF0;
 extern u8 D_08D36DF4;
 extern u8 D_08D36DF5[3];
@@ -41,6 +48,6 @@ extern u8 D_08D36E54[12];
 extern u8 D_08D36E60[200];
 extern u8 D_08D36F28[628];
 extern s32 D_08D3719C;
-extern s32 D_08D371A0;
+extern dbgModelWork_t *D_08D371A0;
 
 #endif

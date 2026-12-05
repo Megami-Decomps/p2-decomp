@@ -37,4 +37,16 @@ extern efcSys_t *efcGrydyneSys;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 efcSkillZanBufB[4];
 
+typedef union efcZanAngles_tag {
+    u32 words[2];
+    s16 axis[4];
+} efcZanAngles_t;
+
+typedef struct efcZanFrames_tag {
+    s32 frame[3];
+} efcZanFrames_t;
+
+extern const efcZanAngles_t lit_InitSkillZan_08c0e84c;
+extern const efcZanFrames_t lit_InitSkillZan_08c0e854;
+
 #endif

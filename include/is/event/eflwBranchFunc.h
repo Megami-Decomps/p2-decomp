@@ -4,14 +4,20 @@
 
 #include "common.h"
 
-s32 btlPlayColorFadeEnd(u8 a1, u8 a2, u8 a3);
+void btlPlayColorFadeEnd(s32 red, s32 green, s32 blue);
 s32 eflwBranchFuncTableDrawId0(void);
-s32 eflwBranchFuncTableDrawId1(void);
+void eflwBranchFuncTableDrawId1(void);
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 eflwBranchFuncTableDrawId0Value[4];
-extern u8 eflwBranchFuncTableDrawId0ValueB[256];
-extern u8 D_08CFB820[8];
+typedef union eflwBranchFadePrim_tag {
+    u8 buffer[256];
+    POLY_G4 quad;
+    unkWork8E915ACP0EP_t scratch;
+} eflwBranchFadePrim_t;
+
+extern eflwBranchFadePrim_t eflwBranchFuncTableDrawId0ValueB;
+extern u16 D_08CFB820[4];
 extern u8 D_08CFB828[32];
 
 #endif

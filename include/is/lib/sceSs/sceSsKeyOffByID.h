@@ -6,7 +6,7 @@
 
 void sceSsKeyOffByID(s32 a1);
 s32 sceSsVoiceSetPitchBend(u32 index, u32 a2);
-s32 sceSsSetEffectParam(sceSsSetEffectParamWorkB_t *a1);
+s32 sceSsSetEffectParam(const sceSsSetEffectParamWorkB_t *a1);
 s32 sceSsVoiceAllKeyOff(void);
 s32 sceSs_VoiceAllStop(void);
 s32 sceSsSMFBind(s32 a1, u8 *a2, u32 index);

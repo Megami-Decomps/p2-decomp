@@ -9,7 +9,7 @@ void evtDrawTkEffects(void);
 evtTkEffectNode_t *evtTkEffectFind(s16 a1);
 s32 evtTkEffectLoadFile(evtTkEffectLoadFileWorkB_t *a1, evtTkEffectLoadFileWork_t *a2);
 void evtTkEffectStartLoad(s32 index, s32 (*a2)(u32, u32));
-s32 evtTkEffectStart(s32 a1, s16 a2, s16 a3, s16 a4, s32 a5, u8 *a6);
+evtTkEffectNode_t *evtTkEffectStart(s32 id, s16 x, s16 y, s16 z, s32 state, u8 *owner);
 void evtTkEffectStop(s16 a1);
 void evtTkEffectLoad(s32 index, u8 *a2);
 s32 evtTkEffectCreate(void);
@@ -20,6 +20,6 @@ extern s16 evtTkEffectLoadFlagB[4];
 extern evtTkEffectPool_t *evtTkEffectPool;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 evtTkEffectPoolArg;
+extern evtTkEffectPool_t *evtTkEffectPoolArg;
 
 #endif

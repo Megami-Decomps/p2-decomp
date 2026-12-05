@@ -2,7 +2,7 @@
 #include "battle/btlCamera.h"
 #include "section/bss_0001.h"
 
-btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void)
+MATRIX *btlGetViewMatrix(void)
 {
     return &btlViewMatrix;
 }
@@ -27,23 +27,10 @@ INCLUDE_ASM(btlCameraSetShakeProc);
 INCLUDE_ASM(btlCameraSetShakeProcB);
 INCLUDE_ASM(btlCameraSetShake);
 
-#ifdef NON_MATCHING
-/* 3 of 11 words differ: nonmatch 3: store order only (retail sw 12,0,4,8 with load regs a1,a2,a3,v1); likely a 16-byte struct copy, needs btlDebugWork typed s32[4]/vector (header s32[1], header_gaps.tsv); tried Hex-Rays order and all-locals */
-void btlDrawEffectNodesSetB(s32 *a1)
+void btlDrawEffectNodesSetB(VECTOR *a1)
 {
-    s32 v0 = btlDebugWork[0];
-    s32 v1 = btlDebugWork[1];
-    s32 v2 = btlDebugWork[2];
-    s32 v3 = btlDebugWork[3];
-
-    a1[3] = v3;
-    a1[0] = v0;
-    a1[1] = v1;
-    a1[2] = v2;
+    *a1 = btlDebugWork;
 }
-#else
-INCLUDE_ASM(btlDrawEffectNodesSetB);
-#endif
 
 void btlCameraSetShakeNop(void)
 {

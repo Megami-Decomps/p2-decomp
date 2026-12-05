@@ -66,19 +66,19 @@ void fldObjSetShadowSize(s32 a1, char a2);
 s32 fldObjLoadBank(s32 a1, u8 *a2);
 void fldCmdTAIKIOFFALLProc(s32 a1);
 void *fldGetCharaBank(s32 a1);
-void fldCmdMOVEXYZProc(fldCmdMOVEXYZWorkB_t *, s16, s16, s16, s16, u8, u8 *);
+void fldCmdMOVEXYZProc(fldDrawObjsWork_t *obj, s16 x, s16 y, s16 z, s16 frames, s16 kind, u8 *status);
 s32 dbgEditorInitWorkProc(s32, s32);
 void dbgEditorInitWork(void);
 void fldCmdPEFECTProc(s32 a1, s32 a2);
 void fldObjLoadBankTaskProc(fldCmdTableWorkB_t *, s16, s16, s16, s32, s32, u8, u8, u8 *);
 s32 fldObjLoadBankTask(fldObjLoadBankTaskWorkB_t *, fldObjLoadBankTaskWork_t *);
 void fldObjLoadBankTaskProcB(fldDrawObjsWork_t *obj, s32 rgb, s16 mode, s32 frames, u8 *status);
-void fldStartCharaAnime(fldDrawObjsWork_t *obj, s16 loops, s32 a3, u8 *a4);
 s32 fldCmdALLMUKIProc(s32);
 void fclSummonEffectStartAnimeCalc(fclSummonEffectStartAnimeWork_t *);
+void fldStartCharaAnime(fldDrawObjsWork_t *obj, s16 loops, s16 frames, u8 *status);
 void fldObjSetAnime(fldDrawObjsWork_t *a1, s16 a2, s32 a3);
 void fldObjStartMove(fldDrawObjsWork_t *unkWork89AF69C, s16 p1, s16 p2, s16 p3, s32 p4, u8 *p5);
-void fldCmdKAOProc(char *a1, s32 index);
+void fldCmdKAOProc(fldDrawObjsWork_t *obj, s32 index);
 void fldCmdCHARAProc(fldDrawObjsWork_t *a1, s32 a2);
 void fldLoadCharaBank(fldDrawObjsWork_t *a1, s32 a2);
 void fldObjCreateSprite(s32);
@@ -101,7 +101,7 @@ void fldSetPictureState(s32 a1);
 void fldCreateCharaObjSetField6(fldCreateCharaObjSetField6Work_t *a1, char a2);
 void fldCreateCharaObjSetField7(fldCreateCharaObjSetField7Work_t *a1, char a2);
 void fldCreateCharaObjSetField8(fldCreateCharaObjSetField8Work_t *a1, char a2);
-void fldCreateCharaObjSetFieldSet(sysFlushWork_t *work, s16 id, s8 hold, s8 valueB, s8 stop);
+void fldCreateCharaObjSetFieldSet(sysFlushWork_t *work, u16 id, s8 hold, s8 valueB, s8 stop);
 void fldCreateCharaObjGetFieldSet(sysFlushWork_t *, s32, s32, s32);
 s32 fldCreateCharaObjGetField8(fldCreateCharaObjGetField8Work_t *a1);
 s32 fldCreateCharaObjGetField9(fldCreateCharaObjGetField9Work_t *a1);
@@ -126,7 +126,11 @@ extern fldDrawObjsWork_t *dbgEditorWork;
 extern u32 dbgEditorInitWorkValueB;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 fldObjDirTable[5];
+typedef struct fldObjDirTable_tag {
+    s32 directions[5];
+} fldObjDirTable_t;
+
+extern const fldObjDirTable_t fldObjDirTable;
 extern u8 fldCharaBank_0[1964];
 extern u8 fldCharaBank_1[2244];
 extern u8 fldObjCreateSpriteBuf[580];

@@ -19,6 +19,6 @@ extern efcSys_t *efcDarkVerdictSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcDarkVerdictTable[6];
-extern s32 efcDarkVerdictPools;
+extern void *efcDarkVerdictPools;
 
 #endif

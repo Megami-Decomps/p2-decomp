@@ -1,3 +1,39 @@
 # Units with their own build options: <unit> [data] [compiler flags]. data: the C file holds the unit's
 # data too (INCLUDE_DATA lines). Compiler flags replace the default CFLAGS of configure.cs.
 field/fldParty data
+gte/gteRotMatrix data
+movie/movPlayer data
+menu/menuWin data
+menu/menuCommon data
+event/evtScript data
+field/fldBg data
+system/sysBoot data
+title/ttlScreen data
+facility/fclPersona data
+menu/mmpAnalyzeMember data
+
+field/fldMain data
+casino/casCommon data
+casino/bngBingo data
+casino/pkrPoker data
+field/fldAutoMap data
+field/fldCamera data
+debug/dbgMenu data
+field/fldGroup data
+field/mapRoom data
+effect/efcBloodyHoneymoon data
+menu/menuPartyStatus data
+camp/cmpSkill data
+
+system/sysMain data
+
+# Inline item-count glyph and icon dimensions.
+menu/menuItem data
+
+battle/btlText data
+battle/btlBg data
+
+dungeon/cmbMap data
+gte/gteMatrix data
+battle/btlAct data
+event/evtTkEffect data

@@ -14,7 +14,7 @@ void casSlotMainLoop(void);
 void casSlotMain(s32 a1);
 void casHelpFree(void);
 void casHelpInit(s32 index, s32 a2);
-drawCmd_t *casHelpDraw(s32 a1);
+drawCmd_t *casHelpDraw(void);
 void casHelpUpdate(void);
 s32 *casHelpUpdateNopProc(void);
 void casHelpUpdateNop(void);
@@ -46,13 +46,13 @@ void mapLoadTexPages(mapLoadTexPagesWork_t *a1);
 void mapLoadTexPagesNop(void);
 void mapAllocPrimPreNop(void);
 void mapInitPrimWork(mapPrimWork_t *a1);
-void mapInitModelWorkProc(u32 *a1, u32 *a2, s32 a3);
+void mapInitModelWorkProc(mapModelDef_t *defs, mapModelNodeSlot_t *nodes, s32 count);
 void mapLoadTexPagesNopB(void);
 void mapLoadTexPagesNopC(void);
 s32 mapLoadTexPagesRet0(void);
 void *mapAllocPrim(s32 *id);
 drawCmd_t *mapInitModelWorkGet(s16 flags);
-void mapInitModelWork(mapInitModelWork_t *a1, mapModelData_t *a2);
+void mapInitModelWork(mapModelWork_t *work, mapModelData_t *data);
 void mapInitModelWorkNop(void);
 void mapMakeRotMatrixPreNop(void);
 void mapMakeRotMatrix(s32 m, s32 rot, s32 a3, float *a4, ScePspFMatrix4 *a5);
@@ -65,7 +65,7 @@ s32 fldMdlGetWaitState(mapGetModelRecWork_t *a1);
 void fldMdlGetWaitStateUpdate(evtDrawWork_t *a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void fldMdlGetWaitStateProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
 s32 mapGetBgGridSizeProc(evtDrawWork_t *a1, s16 a2, s16 a3, s16 a4, s32 a5);
-s32 mapGetBgGridSizeCalc(cmbExit_t *);
+s32 mapGetBgGridSizeCalc(u16 room);
 s32 qstGetRoomNameGet(u16 a1);
 s32 mapGetBgGridSizeGet(s32 a1, s32 a2);
 void mapGetBgGridSize(s32 bgId, s32 *width, s32 *depth);
@@ -83,8 +83,8 @@ void mapGetFiles(void **tex, void **model, void **ofs, void **atr, void **effect
 void mapGetFileSizes(s32 *tex, s32 *model, s32 *ofs, s32 *atr, s32 *effect, s32 *emk);
 void mapLoadBgPack(s32 pack);
 void mapFreeBgPack(void);
-s32 mapCheckInArea(s16 *rect, s32 *pos);
-s32 mapRequestExit(s32 dir, s32 exitNo);
+s32 mapCheckInArea(SVECTOR *rect, s32 *pos);
+void mapRequestExit(u8 dir, s32 exitNo);
 u16 mapGetRoomLink(s32 room, s32 exitNo);
 u16 *mapGetRoomInfo(s32 room);
 void mapRequestRoom(void);
@@ -98,7 +98,7 @@ void mapInitDraw(void);
 s32 mapStartDraw(void);
 s32 mapStopDraw(void);
 s32 mapSetBnpEntry(mapSetBnpEntryWork_t *req);
-s32 mapDrawModel(u8 *ofs, u16 *atr);
+void mapDrawModel(u8 *ofs, u16 *atr);
 void mapFreeAllBgPack(void);
 void mapFreeAll(void);
 void mapDrawFrame(void);
@@ -116,9 +116,9 @@ void mapInitPolyGT3(mapPrimCtx_t *ctx);
 void mapInitPolyFT4(mapPrimCtx_t *ctx);
 void mapInitPolyGT4(mapPrimCtx_t *ctx);
 void mapInitDrawParams(void);
-s32 mapDrawPolyFT3(mapPrimCtx_t *ctx);
+void mapDrawPolyFT3(mapPrimCtx_t *ctx);
 s32 mapDrawPolyGT3(mapPrimCtx_t *ctx);
-s32 mapDrawPolyG4(mapPrimCtx_t *ctx);
+void mapDrawPolyG4(mapPrimCtx_t *ctx);
 s32 mapDrawPolyFT4(mapPrimCtx_t *ctx);
 s32 mapDrawPolyGT4(mapPrimCtx_t *ctx);
 extern const f32 lit_F0p00024414062_08c127fc;
@@ -134,12 +134,12 @@ extern u32 casSlotPayoutRates[8];
 extern s16 casSlotDrawBufC[34];
 extern u16 casSlotMainLoopBufC[10];
 extern u16 casSlotMainLoopBufF[20];
-extern u32 casSlotTableSettings[7];
+extern s32 casSlotTableSettings[8];
 extern ScePspFVector3 mapViewCenter;
 extern u16 mapRoomTable[6960];
 extern s32 mapBgGridSizeTable[35][2];
 extern u16 mapGetBgGridSizeGetBuf[96];
-extern s32 casSlotBuf;
+extern s32 casSlotBuf[2];
 extern s32 casSlotDrawValueF;
 extern casHelpWork_t *casHelpWork;
 extern float mapViewEyeX[3];
@@ -161,7 +161,7 @@ extern void *mapEmkData;
 extern s32 mapMarkerState;
 extern s32 mapCursorState;
 extern mapPrimCtx_t mapPrimCtx;
-extern u8 *mapModelWorkPtr;
+extern mapModelWork_t *mapModelWorkPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern f32 D_08C127AC;
@@ -172,19 +172,55 @@ extern u8 casSlotPatternWeights[4];
 extern u8 casSlotSymbolWeights[40];
 extern u8 casSlotCountWeights[72];
 extern s16 casSlotDrawValueE[24];
-extern u8 casSlotRollSpinEndB[36];
+typedef struct casSlotReelPair_tag {
+    s16 first;
+    s16 second;
+} casSlotReelPair_t;
+
+extern const casSlotReelPair_t *casSlotRollSpinEndB[9];
 extern s32 casSlotRollSpinValueC;
-extern u8 casSlotRollSpinBuf[28];
-extern u8 casSlotRollSpinValueD[6];
-extern u8 casSlotRollSpinBufB[54];
-extern u8 casSlotMainLoopBufD[92];
-extern u8 casSlotMainLoopBufE[76];
-extern u8 casHelpTitleTable[16];
-extern u8 casHelpPageTable[16];
+extern s32 casSlotRollSpinBuf[7];
+/* The six winning codes include the first row of casSlotRollSpinBufB. */
+extern const s16 casSlotRollSpinValueD[6];
+extern const s16 casSlotRollSpinBufB[9][3];
+typedef struct casSlotSpinSymbols_tag {
+    s16 symbols[7];
+} casSlotSpinSymbols_t;
+
+extern const casSlotSpinSymbols_t lit_InitFuncIs088c3e50_08bfdc70 __attribute__((aligned(4)));
+extern const s16 *lit_InitFuncIs088c3e50_08c1273c;
+extern s32 casSlotMainLoopBufD[23];
+extern s32 casSlotMainLoopBufE[19];
+extern char *casHelpTitleTable[4];
+extern casHelpInit_t *casHelpPageTable[4];
+extern const f32 lit_F51_08c12740;
+extern const f32 lit_Fm255_08c12744;
+extern const f32 lit_F40_08c12748;
+extern const f32 lit_F15_08c1274c;
+extern const f32 lit_F25_08c12750;
+extern const f32 lit_F480_08c12754;
+extern const f32 lit_F83_08c12758;
 extern f32 mapInitViewValueB[3];
 extern u8 mapBgFileTable[280];
-extern s32 mapBgmKeepTable[2];
-extern u8 mapRequestExitTable[192];
+typedef struct mapBgmKeepEntry_tag {
+    s32 bgId;
+    s32 exitNo;
+} mapBgmKeepEntry_t;
+
+typedef struct mapBgmKeepStep_tag {
+    s32 exitNo;
+    s32 nextBg;
+} mapBgmKeepStep_t;
+
+extern union {
+    mapBgmKeepEntry_t entries[25];
+    struct {
+        s32 firstBg;
+        mapBgmKeepStep_t step[24];  /* current exit and following background ID */
+        s32 sentinelExit;
+    } scan;
+} mapBgmKeepTable;
+extern mapBgmKeepEntry_t mapRequestExitTable[24];  /* mapBgmKeepTable.entries + 1 */
 extern u8 mapBgSizeTable[280];
 extern s32 casSlotMainLoopFlagE;
 extern u16 casSlotRollSpinCountB[2];

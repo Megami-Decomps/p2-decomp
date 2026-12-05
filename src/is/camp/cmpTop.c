@@ -1,15 +1,37 @@
 #include "common.h"
+#include "battle/btlAct.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
 #include "camp/cmpEquip.h"
 #include "camp/cmpPersona.h"
+#include "camp/cmpSkill.h"
 #include "camp/cmpTop.h"
+#include "casino/bjBlackjack.h"
+#include "debug/dbgHit.h"
+#include "dungeon/cmbMap.h"
+#include "field/fldQuest.h"
 #include "menu/menuCommon.h"
 #include "menu/menuPartyStatus.h"
 #include "menu/menuWin.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
+#include "sound/sndControl.h"
+#include "status/stsStatus.h"
 #include "system/sysMain.h"
+#include "system/sysBoot.h"
+
+static inline u32 cmpGetTopOptions(u32 flags16, u32 flags24)
+{
+    u32 allowed = ((flags24 ^ 0x400) >> 10) & 1;
+
+    if ((flags16 & 0x200) || fldLocation.cmpSystemWin == 1)
+        allowed |= 2;
+    return allowed;
+}
 
 INCLUDE_ASM(cmpReturnTop);
 INCLUDE_ASM(cmpStart);
@@ -48,48 +70,80 @@ s32 *cmpTopWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpTopWaitOpen);
 #endif
 
-#ifdef NON_MATCHING
-/* 20 of 37 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 *cmpTopWaitOpenBarsDrop(menuWin_t *a1)
+void cmpTopWaitOpenBarsDrop(menuWin_t *win)
 {
-    s32 updated;
-    s32 v3;
-    s32 *result;
+    s32 opening = menuWinUpdateOpen(win);
+    s32 pictures;
+    s32 bars;
 
-    updated = menuWinUpdateOpen(a1);
     if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
-    v3 = updated | menuMesPicUpdateUpdate();
-    result = (s32 *)(menuUpdateBarMoves() | v3);
-    if (!result)
-        menuWinSetUpdate(a1->index, cmpTopUpdate);
-    return result;
+    pictures = menuMesPicUpdateUpdate();
+    bars = menuUpdateBarMoves();
+    if ((bars | (opening | pictures)) != 0)
+        return;
+    menuWinSetUpdate(win->index, cmpTopUpdate);
 }
-#else
-INCLUDE_ASM(cmpTopWaitOpenBarsDrop);
-#endif
 
-#ifdef NON_MATCHING
-/* 2 of 37 words differ: drafted void; retail ORs into v0 and keeps it at the non-zero exit, so it probably returns result in that path; also spurious symbol func_0887C4CC in target */
-void cmpTopWaitOpenBarsIn(menuWin_t *a1)
+void cmpTopWaitOpenBarsIn(menuWin_t *win)
 {
-    s32 busy;
+    s32 opening = menuWinUpdateOpen(win);
+    s32 pictures;
+    s32 bars;
 
-    busy = menuWinUpdateOpen(a1);
-    if (!evtGetPartyMoveState()) {
+    if (!evtGetPartyMoveState())
         menuSetPartyMoveStatusMode(1);
-    }
-    busy |= menuMesPicUpdateUpdate();
-    if (!(busy | menuUpdateBarMoves())) {
-        menuWinSetUpdate(a1->index, cmpTopUpdate);
-    }
+    pictures = menuMesPicUpdateUpdate();
+    bars = menuUpdateBarMoves();
+    if ((bars | (opening | pictures)) != 0)
+        return;
+    menuWinSetUpdate(win->index, cmpTopUpdate);
 }
-#else
-INCLUDE_ASM(cmpTopWaitOpenBarsIn);
-#endif
 
 INCLUDE_ASM(cmpTopUpdate);
-INCLUDE_ASM(cmpTopDraw);
+
+void cmpTopDraw(menuWin_t *win)
+{
+    struct {
+        cmpTopLabelSet_t text;
+        cmpTopLabelSet_t help;
+    } labels;
+    s32 cursor;
+    s32 count;
+
+    if (!win->shown)
+        return;
+
+    cursor = win->cursor;
+    labels.help.encoded = cmpTopHelpTexts.encoded;
+    menuDrawHelpBarPlain(cmpTopHelpLabel, 0, 0, labels.help.items[cursor]);
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+
+    count = win->state;
+    labels.text.encoded = cmpTopItemTexts.encoded;
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            s32 disabled = win->itemDisabled[i];
+            s32 unfocused = i ^ win->cursor;
+            s32 style = (unfocused == 0) ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            s16 alpha;
+            char *name;
+
+            if (disabled)
+                style = (unfocused == 0) ? -1 : 0;
+            name = labels.text.items[i];
+            alpha = win->itemAlphaList[i] >> 16;
+            ++i;
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, alpha);
+        } while (i < win->state);
+    }
+    menuStripDraw();
+}
+
 INCLUDE_ASM(cmpSkillWaitOpen);
 
 void cmpItemInit(menuWin_t *a1)
@@ -116,24 +170,18 @@ void cmpItemWaitOpen(menuWin_t *a1)
 INCLUDE_ASM(cmpItemDraw);
 INCLUDE_ASM(cmpConsumableInit);
 
-#ifdef NON_MATCHING
-/* 31 of 31 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
-s32 cmpConsumableWaitOpen(menuWin_t *a1)
+void cmpConsumableWaitOpen(menuWin_t *win)
 {
-    s32 updated;
-    s32 result;
-    s32 v4;
+    s32 bars;
+    s32 party;
+    s32 item;
 
-    updated = menuUpdateBarMoves();
-    v4 = menuUpdatePartyStatusSlide(5);
-    result = cmpItemMoveUpdate(5);
-    if (!(updated | v4 | result))
-        menuWinSetUpdate(a1->index, cmpConsumableUpdate);
-    return result;
+    bars = menuUpdateBarMoves();
+    party = menuUpdatePartyStatusSlide(5);
+    item = cmpItemMoveUpdate(5);
+    if (!(bars | (party | item)))
+        menuWinSetUpdate(win->index, cmpConsumableUpdate);
 }
-#else
-INCLUDE_ASM(cmpConsumableWaitOpen);
-#endif
 
 INCLUDE_ASM(cmpConsumableDraw);
 INCLUDE_ASM(cmpValuableInit);
@@ -203,7 +251,69 @@ void cmpAnalyzeDemonWaitOpen(menuWin_t *a1)
     }
 }
 
+#ifdef NON_MATCHING
+/* Argument setup after datGetName exchanges a move and the layout LO16 add (2 words differ) */
+void cmpAnalyzeDemonDraw(menuWin_t *win)
+{
+    s32 mode;
+    char *text;
+
+    if (!win->shown)
+        return;
+
+    mode = mmpAnalyzeGetMode();
+    switch (mode) {
+    default:
+        if (mmpAnalyzeGetArcanaFocus())
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeTable);
+        else
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonMesSelect);
+        drawButtonPrompt(20, 335, 6, 9);
+        if (mmpAnalyzeCheckArcanaFocus()) {
+            drawButtonPrompt(20, 383, 6, 0);
+        endPrompt:
+            drawButtonPrompt(20, 431, 6, 1);
+            menuStripDraw();
+        } else {
+            drawButtonPrompt(20, 383, 6, 10);
+            drawButtonPrompt(20, 431, 6, 1);
+            menuStripDraw();
+        }
+        return;
+    case 4:
+        menuDrawHelpBarPlain(cmpAnalyzeDemonHelpLabel, 0, 0, cmpAnalyzeDemonSelectHelp);
+        drawButtonPrompt(20, 323, 6, 11);
+        drawButtonPrompt(20, 383, 6, 10);
+        drawButtonPrompt(20, 431, 6, 1);
+        menuStripDraw();
+        return;
+    case 5:
+        menuDrawHelpBarPlain(cmpAnalyzeDemonHelpLabel, 0, 0, cmpAnalyzeDemonSelectHelp);
+        drawButtonPrompt(20, 323, 6, 11);
+        drawButtonPrompt(20, 383, 6, 10);
+        drawButtonPrompt(20, 431, 6, 1);
+        menuStripDraw();
+        return;
+    case 6:
+        if (mmpAnalyzeGetReturnMode() != 4)
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonMesDetail);
+        else
+            menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, cmpAnalyzeDemonContractedHelp);
+        if (stsGetFirstSkillId(0) == DAT_SKILL_NULL)
+            goto endPrompt;
+        goto skillPrompt;
+    case 7:
+        text = datGetName(21, 48);
+        menuDrawHelpBarPlain(btlCmdMenuAnalyzeHelpLabel, 0, 0, text);
+    skillPrompt:
+        drawButtonPrompt(20, 383, 6, 12);
+        goto endPrompt;
+    }
+}
+#else
 INCLUDE_ASM(cmpAnalyzeDemonDraw);
+#endif
+
 INCLUDE_ASM(cmpAnalyzePersonaInit);
 
 void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
@@ -220,29 +330,16 @@ void cmpAnalyzePersonaWaitOpen(menuWin_t *a1)
 
 INCLUDE_ASM(cmpAnalyzePersonaDraw);
 
-#ifdef NON_MATCHING
-/* 15 of 24 words differ: retest */
-s32 cmpTacticsInit(menuWin_t *a1)
+void cmpTacticsInit(menuWin_t *win)
 {
-  s32 result;
-
-  cmpInitSubMenuList(a1, 2, 98);
-  menuStartSideBarMoveIn();
-  result = 149291008;
-  if ( sysGameWork.cursorReset )
-  {
-    a1->cursor = 0;
-  }
-  else
-  {
-    a1->cursor = fldLocation.cmpTacticsSavedCursor;
-    return 149291008;
-  }
-  return result;
+    cmpInitSubMenuList(win, 2, 98);
+    menuStartSideBarMoveIn();
+    if (!sysGameWork.cursorReset) {
+        win->cursor = fldLocation.cmpTacticsSavedCursor;
+    } else {
+        win->cursor = 0;
+    }
 }
-#else
-INCLUDE_ASM(cmpTacticsInit);
-#endif
 
 #ifdef NON_MATCHING
 /* 30 of 30 words differ: target tail-calls j menuWinSetUpdate and returns v0 (or of results) otherwise: menuWinSetUpdate must return s32 (header void); prototype u32 *a1 kept as header */
@@ -296,7 +393,62 @@ void cmpSystemWaitOpen(menuWin_t *win)
 }
 
 INCLUDE_ASM(cmpSystemUpdate);
-INCLUDE_ASM(cmpSystemDraw);
+
+void cmpSystemDraw(menuWin_t *win)
+{
+    struct {
+        cmpSystemLabelPair_t soundText;
+        cmpSystemLabelPair_t soundHelp;
+        cmpSystemLabelSet_t normalText;
+        cmpSystemLabelSet_t normalHelp;
+    } labels;
+    char **text;
+    s32 count;
+    s32 cursor;
+
+    if (!win->shown)
+        return;
+
+    if (!fldLocation.sndEventSoundOn) {
+        cursor = win->cursor;
+        labels.normalHelp.encoded = cmpSystemHelpTexts.encoded;
+        menuDrawHelpBarPlain(cmpSystemHelpLabel, 0, 0, labels.normalHelp.items[cursor]);
+    } else {
+        cursor = win->cursor;
+        labels.soundHelp.encoded = D_08BFA930.encoded;
+        menuDrawHelpBarPlain(cmpSystemHelpLabel, 0, 0, labels.soundHelp.items[cursor]);
+    }
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+
+    count = win->state;
+    labels.normalText.encoded = cmpSystemTexts2.encoded;
+    labels.soundText.encoded = cmpSystemTexts.encoded;
+    text = labels.normalText.items;
+    if (fldLocation.sndEventSoundOn)
+        text = labels.soundText.items;
+    if (count > 0) {
+        s32 i = 0;
+        do {
+            s32 disabled = win->itemDisabled[i];
+            s32 unfocused = i ^ win->cursor;
+            s32 style = (unfocused == 0) ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            s16 alpha;
+            char *name;
+
+            if (disabled)
+                style = (unfocused == 0) ? -1 : 0;
+            name = text[i];
+            alpha = win->itemAlphaList[i] >> 16;
+            ++i;
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, alpha);
+        } while (i < win->state);
+    }
+    menuStripDraw();
+}
+
 INCLUDE_ASM(cmpConfigInit);
 
 void cmpConfigWaitOpen(btlCmdMenuPersona_t *a1)
@@ -357,9 +509,175 @@ void cmpRetireDraw(menuWin_t *menuWin)
 }
 
 INCLUDE_ASM(cmpStatusDraw);
-INCLUDE_ASM(cmpItemUpdate);
-INCLUDE_ASM(cmpAnalyzeUpdate);
-INCLUDE_ASM(cmpTacticsUpdate);
+
+void cmpItemUpdate(menuWin_t *win)
+{
+    if (!win->input)
+        return;
+
+    if (menuCheckConfirm(win, 1, 1)) {
+        s32 index = win->index + 1;
+        s32 cursor;
+
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        menuSetBgOn(1);
+        menuSetSubPanelOn(0);
+        menuGetMoneyShownSet(0);
+        menuSetPartyMoveStatusMode(0);
+        menuStartBarMoveIn();
+        cursor = win->cursor;
+        cmpSubCursor = cursor;
+        switch (cursor) {
+        case 0:
+            menuWinOpen(index, cmpConsumableInit, cmpConsumableWaitOpen, cmpConsumableDraw);
+            break;
+        case 1:
+            menuWinOpen(index, cmpValuableInit, cmpValuableWaitOpen, cmpValuableDraw);
+            break;
+        case 2:
+            menuWinOpen(index, cmpCardInit, cmpCardWaitOpen, cmpCardDraw);
+            break;
+        }
+        menuWinSetActive(win->index, 0, 0);
+        menuStripInit(0);
+        drawFadeInBlack(32);
+        drawFadeWait();
+    } else if (menuCheckCancel(win, 0, 1)) {
+        menuWin_t *top;
+        s32 moving;
+
+        menuStartSideBarMoveOut();
+        do {
+            moving = drawButtonPromptProc(win, -92);
+        } while ((moving | menuUpdateBarMoves()) != 0);
+        win->active = 0;
+        menuWinSetActive(0, 1, 1);
+        top = menuGetWin(0);
+        top->list.topFlag = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpItemSavedCursor = win->cursor;
+        } else {
+            u32 flags24 = sysGameWork.flags[24];
+            u32 flags16 = sysGameWork.flags[16];
+
+            top->cursor = 0;
+            if (cmpGetTopOptions(flags16, flags24) & 1)
+                top->cursor = 7;
+        }
+    } else {
+        menuWinResetCursorRepeat(win);
+    }
+}
+
+void cmpAnalyzeUpdate(menuWin_t *win)
+{
+    if (!win->input)
+        return;
+
+    if (menuCheckConfirm(win, 1, 1)) {
+        s32 index = win->index + 1;
+        s32 cursor;
+
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        menuSetBgOn(1);
+        menuSetSubPanelOn(0);
+        menuGetMoneyShownSet(0);
+        menuSetPartyMoveStatusMode(0);
+        menuStartBarMoveIn();
+        cursor = win->cursor;
+        cmpSubCursor = cursor;
+        switch (cursor) {
+        case 0:
+            menuWinOpen(index, cmpAnalyzeDemonInit, cmpAnalyzeDemonWaitOpen, cmpAnalyzeDemonDraw);
+            break;
+        case 1:
+            menuWinOpen(index, cmpAnalyzePersonaInit, cmpAnalyzePersonaWaitOpen, cmpAnalyzePersonaDraw);
+            break;
+        }
+        menuWinSetActive(win->index, 0, 0);
+        drawFadeInBlack(32);
+        drawFadeWait();
+    } else if (menuCheckCancel(win, 0, 1)) {
+        menuWin_t *top;
+        s32 moving;
+
+        menuStartSideBarMoveOut();
+        do {
+            moving = drawButtonPromptProc(win, -92);
+        } while ((moving | menuUpdateBarMoves()) != 0);
+        win->active = 0;
+        menuWinSetActive(0, 1, 1);
+        top = menuGetWin(0);
+        top->list.topFlag = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpAnalyzeSavedCursor = win->cursor;
+        } else {
+            u32 flags24 = sysGameWork.flags[24];
+            u32 flags16 = sysGameWork.flags[16];
+
+            top->cursor = 0;
+            if (cmpGetTopOptions(flags16, flags24) & 1)
+                top->cursor = 7;
+        }
+    } else {
+        menuWinResetCursorRepeat(win);
+    }
+}
+
+void cmpTacticsUpdate(menuWin_t *win)
+{
+    if (!win->input)
+        return;
+
+    if (menuCheckConfirm(win, 1, 1)) {
+        s32 index = win->index + 1;
+        s32 cursor;
+
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        menuSetBgOn(1);
+        menuSetSubPanelOn(0);
+        menuGetMoneyShownSet(0);
+        menuSetPartyMoveStatusMode(0);
+        menuStartBarMoveIn();
+        cursor = win->cursor;
+        cmpSubCursor = cursor;
+        if (cursor == 1)
+            menuWinOpen(index, cmpCondInit, cmpCondWaitOpen, cmpCondDraw);
+        else
+            menuWinOpen(index, cmpOrderInit, cmpOrderWaitOpen, cmpOrderDraw);
+        menuWinSetActive(win->index, 0, 0);
+        drawFadeInBlack(32);
+        drawFadeWait();
+    } else if (menuCheckCancel(win, 0, 1)) {
+        menuWin_t *top;
+        s32 moving;
+
+        menuStartSideBarMoveOut();
+        do {
+            moving = drawButtonPromptProc(win, -92);
+        } while ((moving | menuUpdateBarMoves()) != 0);
+        win->active = 0;
+        menuWinSetActive(0, 1, 1);
+        top = menuGetWin(0);
+        top->list.topFlag = 1;
+        if (!sysGameWork.cursorReset) {
+            fldLocation.cmpTacticsSavedCursor = win->cursor;
+        } else {
+            u32 flags24 = sysGameWork.flags[24];
+            u32 flags16 = sysGameWork.flags[16];
+
+            top->cursor = 0;
+            if (cmpGetTopOptions(flags16, flags24) & 1)
+                top->cursor = 7;
+        }
+    } else {
+        menuWinResetCursorRepeat(win);
+    }
+}
+
 INCLUDE_ASM(cmpSystemInit);
 INCLUDE_ASM(cmpTopInit);
 INCLUDE_ASM(cmpTopInitBarsIn);
@@ -428,56 +746,98 @@ INCLUDE_ASM(cmpConfigUpdate);
 INCLUDE_ASM(cmpCondUpdate);
 INCLUDE_ASM(cmpOrderUpdate);
 
-#ifdef NON_MATCHING
-/* 20 of 25 words differ: target keeps mmpAnalyzeMain result in v0 (no move v1); early-return and result-var shapes tried */
-s32 cmpAnalyzePersonaUpdate(menuWin_t *win)
+void cmpAnalyzePersonaUpdate(menuWin_t *win)
 {
-    s32 result;
-
-    result = win->input;
-    if (result) {
-        result = mmpAnalyzeMain();
-        if (result == 1) {
-            drawFadeOutBlack(32);
-            drawFadeWait();
-            win->active = 0;
-            mmpAnalyzeFreePicture();
-            return cmpReturnToSubMenu();
-        }
+    if (win->input && mmpAnalyzeMain() == 1) {
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        mmpAnalyzeFreePicture();
+        cmpReturnToSubMenu();
     }
-    return result;
 }
-#else
-INCLUDE_ASM(cmpAnalyzePersonaUpdate);
-#endif
 
-#ifdef NON_MATCHING
-/* 20 of 25 words differ: nonmatch: 20 words, extra frame word, lw register order */
-s32 cmpAnalyzeDemonUpdate(menuWin_t *win)
+void cmpAnalyzeDemonUpdate(menuWin_t *win)
 {
-  s32 result;
-
-  result = win->input;
-  if ( result )
-  {
-    result = mmpAnalyzeMain();
-    if ( result == 1 )
-    {
-      drawFadeOutBlack(32);
-      drawFadeWait();
-      win->active = 0;
-      mmpAnalyzeFreePicture();
-      return cmpReturnToSubMenu();
+    if (win->input && mmpAnalyzeMain() == 1) {
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        mmpAnalyzeFreePicture();
+        cmpReturnToSubMenu();
     }
-  }
-  return result;
 }
-#else
-INCLUDE_ASM(cmpAnalyzeDemonUpdate);
-#endif
 
 INCLUDE_ASM(cmpCardUpdate);
-INCLUDE_ASM(cmpValuableUpdate);
+
+void cmpValuableUpdate(menuWin_t *win)
+{
+    menuWinList_t *list = &win->list;
+
+    if (__builtin_expect(list->flags != 0, 0))
+        return;
+
+    if (__builtin_expect(list->previewPercent != 0, 1)) {
+        list->pressAnim = 0;
+        if (sysPadCheckTrigger(0xF000))
+            goto dismissPreview;
+        return;
+
+    dismissPreview:
+        sndPlaySe(0, 1);
+        cmpValuableUpdateList(win);
+        return;
+    }
+    if (sysPadCheckTrigger(0x2000)) {
+        if (cmpDrawItemWinProc()) {
+            sndPlaySe(0, 0);
+            menuRunFlashSync(&win->list.pressFlash);
+            cmpValuableUpdateList(win);
+        }
+        return;
+    }
+    if (menuCheckCancel(win, 0, 1))
+        goto cancel;
+    if (__builtin_expect(sysPadCheckRepeat(0x10) != 0, 1)) {
+        if (__builtin_expect(cmpItemDrawListRet1(win, -1) != 0, 0))
+            goto up;
+        list->cursorRepeat = 0;
+        return;
+
+    cancel:
+        drawFadeOutBlack(32);
+        drawFadeWait();
+        win->active = 0;
+        cmpReturnToSubMenu();
+        return;
+
+    up:
+        cmpItemListUpdateCursor(win, -1);
+        list->cursorRepeat = 0;
+        return;
+    }
+    if (sysPadCheckRepeat(0x40)) {
+        if (cmpItemDrawListRet1(win, 1))
+            cmpItemListUpdateCursor(win, 1);
+        list->cursorRepeat = 0;
+        return;
+    }
+    if (sysPadCheckRepeatDir(0x80)) {
+        if (cmpItemDrawListRet1(win, -9))
+            cmpItemListUpdateCursor(win, -9);
+        return;
+    }
+    if (sysPadCheckRepeatDir(0x20)) {
+        if (cmpItemDrawListRet1(win, 9))
+            cmpItemListUpdateCursor(win, 9);
+        return;
+    }
+    if (!sysPadCheckHeld(0x10) && !sysPadCheckHeld(0x40)) {
+        menuUpdateCursorRepeat();
+        list->cursorRepeat = 1;
+    }
+}
+
 INCLUDE_ASM(cmpConsumableUpdate);
 INCLUDE_ASM(cmpReturnToTop);
 INCLUDE_ASM(cmpStatusUpdate);
@@ -511,6 +871,67 @@ s32 cmpEquipUpdate(menuWin_t *win)
 }
 
 INCLUDE_ASM(cmpSkillUpdate);
+
+#ifdef NON_MATCHING
+/* 13 words differ: s5/s6 assignments swapped for window pointer and party slot cursor */
+void cmpSkillDraw(menuWin_t *win)
+{
+    const u8 *party = perPartyList.slot;
+    s32 mode = cmpGetSkillMode();
+
+    switch (mode) {
+    default:
+    drawSkillHelp:
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpSkillSelectHelpText);
+        drawButtonPrompt(20, 383, 6, 0);
+        drawButtonPrompt(20, 431, 6, 1);
+        if (win->state > 0) {
+            goto drawRows;
+        }
+        cmpSkillDrawPanel();
+        menuStripDraw();
+        return;
+    case 0:
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpSkillUserHelpText);
+        break;
+    case 2:
+        if (!cmpSkillGetDrawFlag()) {
+            goto drawSkillHelp;
+        }
+        menuDrawHelpBarPlain(btlCmdMenuSkillHelpLabel, 0, 0, cmpTargetHelpText);
+        break;
+    }
+    drawButtonPrompt(20, 383, 6, 0);
+    drawButtonPrompt(20, 431, 6, 1);
+    if (win->state <= 0) {
+        goto finish;
+    }
+drawRows: {
+        s32 i = 0;
+        sysGameRec_t *members = sysGameWork.member;
+        do {
+            s32 style = i == win->cursor ? 2 : 1;
+            s16 x = win->itemCurrentX[i] >> 16;
+            s16 y = win->itemCurrentY[i] >> 16;
+            char *name;
+            u8 memberIndex;
+
+            if (win->itemDisabled[i]) {
+                style = i == win->cursor ? -1 : 0;
+            }
+            memberIndex = *party;
+            name = menuGetCharName(members[memberIndex].id);
+            ttlDrawLogoArg0(win, style, 26, x, y, 90, 16, name, 2, 0, win->itemAlphaList[i] >> 16);
+            ++party;
+        } while (++i < win->state);
+    }
+finish:
+    cmpSkillDrawPanel();
+    menuStripDraw();
+}
+#else
 INCLUDE_ASM(cmpSkillDraw);
+#endif
+
 INCLUDE_ASM(cmpEquipDraw);
 INCLUDE_ASM(cmpPersonaDraw);

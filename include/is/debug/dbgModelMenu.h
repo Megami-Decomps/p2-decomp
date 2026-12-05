@@ -12,9 +12,17 @@ void dbgModelEditUpdate(void);
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 D_08D372C0;
 extern s32 D_08D372C4[7];
-extern u8 D_08D372E0[4];
-extern u8 D_08D372E4[16];
-extern u8 D_08D372F4[8];
-extern u8 D_08D372FC[4];
+typedef struct dbgModelEditor_tag {
+    u8 state;
+    u8 pad_1[3];
+    evtBgObjDraw_t preview;
+    evtCModelEdit_t *selected;
+} dbgModelEditor_t;
+
+extern dbgModelEditor_t D_08D372E0;
+/* The assembly also labels these members separately. */
+extern evtBgObjDraw_t D_08D372E4;
+extern s8 D_08D372F4[8];
+extern evtCModelEdit_t *D_08D372FC;
 
 #endif

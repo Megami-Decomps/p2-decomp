@@ -65,7 +65,13 @@ extern efcTargetList_t *efcFireBreathTargetList;
 extern efcTargetList_t *efcIceBreathTargetList;
 extern efcTargetList_t *efcPoisonBreathTargetList;
 extern efcTargetList_t *efcMirageBreathTargetList;
-extern utlPool_t *efcOmniDimensionPools;
+typedef struct efcOmniDimensionPools_tag {
+    utlPool_t sprite;
+    u8 spriteElems[0x14];
+    utlPool_t target;
+    u8 targetElems[0x14];
+} efcOmniDimensionPools_t;
+extern efcOmniDimensionPools_t *efcOmniDimensionPools;
 extern efcSlot_t *efcOmniDimensionSlot;
 extern efcSys_t *efcOmniDimensionSys;
 extern efcSlot_t *efcOmniDimensionSlotCopy;

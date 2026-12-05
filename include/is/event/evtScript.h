@@ -5,7 +5,7 @@
 #include "common.h"
 
 void evtQuakeInit(evtQuakeMove_t *a1);
-evtMainWork_t **evtQuakeGetCamera(void);
+MATRIX *evtQuakeGetCamera(void);
 void evtQuakeSetTarget(s32 level);
 void evtQuakeSetLevel(s32 level);
 void evtQuakeUpdate(void);
@@ -18,7 +18,7 @@ void dbgEventSelectInit(void);
 void evtMesFadeReset(void);
 void evtMesClearChars(void);
 void evtClearMesBandActive(void);
-s32 evtMesAddChar(ScreenChar *);
+void evtMesAddChar(ScreenChar *);
 void evtSelectOpenMesBox(void);
 void evtPicAlloc(void);
 void evtWorkFree(void);
@@ -59,8 +59,8 @@ void eflwRestoreEventId(void);
 s32 evtPicInit(evtPicWork_t *, void *buf, u8 *mem, s32, s16, s16, s16, s16, s16, s16);
 void *evtPicRequestLoad(s16 id, u8 *status);
 void evtPicUpdateLoad(void);
-s32 fldCmdTableProcId32Core(evtPicCreateWork_t *pic, s32 rgb, s32 a3, u8 *status);
-s32 evtPicCreate(evtPicCreateWorkB_t *, u16, u16, s32, u16, u8, u8);
+void fldCmdTableProcId32Core(evtPicCreateWork_t *pic, u32 rgb, s32 fade, u8 *status);
+evtPicCreateWork_t *evtPicCreate(evtPicCreateWorkB_t *, s16, s16, u32, u16, u8, u8);
 s32 fldMovePicToPos(evtPicCreateWork_t *pic, s16 x, s16 y, u8 *status);
 void evtPicDraw(s32 a1);
 u16 *evtGetQuestRankName(u16 count);
@@ -70,16 +70,16 @@ void evtMesCtrl_Result(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_SetAttr(evtMesWin_t *win);
 void evtMesCtrl_LineSpace(evtMesWin_t *win);
 void evtMesCtrl_Color(evtMesWin_t *win);
-s32 evtMesCtrl_Icon(evtMesWin_t *win, s32 a2, u32 *a3);
+void evtMesCtrl_Icon(evtMesWin_t *win, void *buf, s32 *flush);
 s32 evtMesCtrl_ColorCode(evtMesWin_t *win);
 s32 evtMesCtrl_Speed(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_Space(evtMesWin_t *win);
 void evtMesCtrl_SetPos(evtMesWin_t *win);
 s32 evtMesGetFlag(void);
-s32 evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2);
+void evtMesCtrl_NewLine(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_NewPage(evtMesWin_t *win, u32 *a2);
 void evtMesCtrl_End(evtMesWin_t *win, u32 *a2);
-s32 evtMesCtrl_Wait(evtMesWin_t *win, s32 a2, u32 *a3);
+void evtMesCtrl_Wait(evtMesWin_t *win, void *buf, s32 *flush);
 void evtMesCtrl_KeyWait(evtMesWin_t *win);
 s32 evtMesCtrl_Select(evtMesWin_t *win);
 s32 evtMesCtrl_RegStr(evtMesWin_t *win, s32 a2, u32 *a3);
@@ -100,7 +100,7 @@ void evtMesSetGlyphSpacing(s32 spacing);
 s32 evtMesGetRunLength(u16 *str);
 s32 evtMesGetStrLength(u16 *str);
 void *evtMesSetTextMode(u8 mode, u8 flags);
-void evtMesTextSetSpeed(cmbTextWork_t *text, s16 n);
+void evtMesTextSetSpeed(cmbTextWork_t *text, u16 n);
 void evtMesTextSetDelay(cmbTextWork_t *text, s16 n);
 s32 evtMesTextAppend(cmbTextWork_t *dst, cmbTextWork_t *src);
 s32 evtMesTextCheckDone(cmbTextWork_t *text);
@@ -118,17 +118,17 @@ s32 fontGetEventStrWidth2(u16 *a1);
 s32 evtMesUpdateTexts(void);
 void evtMesTextDraw(void **list, cmbTextWork_t *text);
 cmbTextWork_t *evtMesTextCreate(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
-cmbTextWork_t *evtMesTextCreateEvent(u16 *str, u16 x, s16 y, u8 mode, u8 flags);
+cmbTextWork_t *evtMesTextCreateEvent(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 cmbTextWork_t *evtMesTextCreateSwap(u16 *str, s16 x, s16 y, u8 mode, u8 flags);
 s32 evtMesWinCheckFlag(s32 win, u8 bit);
-void evtMesWinInit(void *mem, s32 size, s32 count);
+void evtMesWinInit(void *mem, void *memB, s32 count);
 void evtMesWinSetPos(s32 index, s32 a2, s32 a3);
 s32 evtMesWinCreate(u16 *str, s16 x, s16 y);
 void evtMesWinClose(s32 index);
 s32 evtMesWinSetFlags(s32 index, u8 a2);
 s32 emtUpdateMesWindowGet(s32 index);
 void evtMesWinClearFlagBit(s32 index, u8 a2);
-s16 *evtMesWinUpdate(char a1);
+void evtMesWinUpdate(char a1);
 void evtSelectInitWork(evtSelectPool_t *pool, s32 *items, s32 count);
 evtSelectNode_t *evtSelectInitWorkInit(u16 *a1, s16 *a2, s32 a3, u8 *a4);
 void evtSelectUpdateSet(void);
@@ -295,7 +295,21 @@ void fldCmd_NopId162(s32 *a1, u8 *a2);
 void fldCmd_TAIKIONALL(s32 a1, u8 *a2);
 extern u32 evtPicCreateTable[294];
 extern evtMesCtrlFunc_t evtMesCtrlTable[65];
-extern u16 evtQuestRankTable[][6];
+typedef struct {
+    u16 *name;
+    u32 minClears;
+    s16 rank;
+} evtQuestRankEntry_t;
+
+typedef struct {
+    u32 minClears;
+    s16 rank;
+    u16 *nextName;
+} evtQuestRankScanEntry_t;
+
+extern evtQuestRankEntry_t evtQuestRankTable[32];
+/* Scan view starting at the first entry's minClears. */
+extern evtQuestRankScanEntry_t evtQuestRankFuncTable[];
 extern u16 *evtQuestRankDefault;
 extern s16 evtPicPosTable[14];
 extern fldCmdEntry_t fldCmdTable[267];
@@ -312,14 +326,13 @@ extern evtPicWork_t *evtPicWork;
 extern s32 evtMesTPage;
 extern s32 evtMesTextList;
 extern evtMesPoolInitWork_t evtMesPool;
-extern s32 evtMesWinSaveTable[10];
+extern evtMesLink_t evtMesWinSaveTable[10];
 extern u8 evtMesWinBuf[10];
 extern evtMesWin_t *evtMesWinTable[10];
 extern evtSelectPool_t *evtSelectWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtAtexEmptyTable[16];
-extern u8 evtQuestRankFuncTable[368];
 extern u8 fldCmdPicPosTable[28];
 extern s32 evtAtexFrame;
 extern s32 dbgEventSelectMax;
@@ -347,5 +360,6 @@ extern s32 evtSelectInitWorkFlagB;
 extern s32 scrProcFlag;
 extern s32 scrStartProcName;
 extern u16 fclSavedBgmId[2];
+extern const char lit_SSTART_08c16720[];
 
 #endif

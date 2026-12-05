@@ -16,7 +16,7 @@ void ttlNameEntryConfirm(void);
 void ttlMessageSetKeyText(u8 *a1, s32 a2);
 void ttlMessageUpdateInput(void);
 void ttlMessageEnd(void);
-s32 ttlMessageRun(s32, char *);
+s32 ttlMessageRun(s32 mode, u8 *text, s32 a3, s32 a4, s32 a5);
 s32 ttlRunMessageFaded(void);
 s32 ttlNameEntryRun(void);
 void ttlMessageDraw(void);
@@ -24,16 +24,25 @@ s32 qstClearSlot(s32 a1);
 s32 *qstResetNpcState(s32 index);
 void *qstClearEntry(s32 index);
 extern u16 ttlMessageCharTable[28][6];
-extern char ttlTextListBuf[][8];
+typedef struct ttlTextListIndex_tag {
+    s8 keyHi;
+    u8 keyLo;
+    u16 reserved;
+    u32 textPos;
+} ttlTextListIndex_t;
+
+extern ttlTextListIndex_t ttlTextListBuf[70];
 extern u8 ttlTextListTable[559];
-extern char ttlTextAltListBuf[][8];
+extern ttlTextListIndex_t ttlTextAltListBuf[65];
 extern u8 ttlTextAltListTable[519];
 extern u16 ttlMessageTable;
 extern u16 ttlYesNoChoiceTable;
 extern u16 ttlYesNoTitleTable;
-extern u8 ttlEntryBuf;
+extern u8 ttlEntryBuf[32];
 extern ttlMessageWork_t ttlMessageWork;
 extern s32 ttlBufTimer;
+extern s32 lit_InitMessageDraw_08c1316c;
+extern u32 lit_InitMessageDraw_08c13170;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 ttlMessageDrawValueB[5];

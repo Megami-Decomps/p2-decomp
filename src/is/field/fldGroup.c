@@ -1,22 +1,99 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "contact/comCmd.h"
+#include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcPegasusStrike.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
+#include "event/eflwBranchFunc.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "field/fldCamera.h"
-#include "field/fldChara.h"
 #include "field/fldCityMap.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
 #include "menu/mmpAnalyzeMember.h"
 #include "section/bss_0001.h"
 #include "shop/shopMain.h"
 #include "sound/sndControl.h"
+#include "status/stsStatus.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
+#include "field/fldChara.h"
+
+static inline void fldResetGroupImages(fldGroupWork_t *data, s16 y, s16 x)
+{
+    fldGroupPictures_t *pic;
+    fldGroupClut_t *clut;
+    fldGroupBlitWork_t *fade;
+    s32 i;
+    s16 baseY = y;
+    s16 baseX = x;
+    u16 picX;
+
+    picX = baseX;
+    pic = data->pictures;
+    i = 2;
+    do {
+        i--;
+        pic->x = picX;
+        picX += 160;
+        pic->id = -1;
+        pic->value = 0;
+        pic->y = baseY;
+        pic++;
+    } while (i);
+    clut = data->cluts;
+    i = 0;
+    do {
+        clut->x = baseX + ((i / 8) << 8);
+        clut->y = baseY + i % 8 + 240;
+        clut->id = -1;
+        clut->state = 0;
+        clut++;
+        i++;
+    } while (i != 2);
+    fade = data->fades;
+    i = 2;
+    do {
+        i--;
+        fade->flags = 0;
+        fade++;
+    } while (i);
+}
+
+static inline void evtRunFadeSetSlot(evtRunFadeWork_t *fade, fldFadeSetTargetWork_t *target, s32 slot)
+{
+    target->r[slot] = fade->colorR;
+    target->g[slot] = fade->colorG;
+    target->b[slot] = fade->colorB;
+    *fade->fadeStatus = 3;
+    if (fade->hold) {
+        target->flags |= 4;
+    }
+}
 
 void fldCmd_FADEINSIDE_t3(s32 *a1, u8 *a2)
 {
@@ -83,13 +160,15 @@ void fldFadeInitWork(fldFadeSetParamsPtrC_t *fadeWork8CEDF08, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEventSelectInitDraw);
 
-s32 fldFadeSetParamsProc(s32 a1)
+void fldFadeSetParamsProc(s32 frames)
 {
-    return drawFadeSetParams(0, 255, a1, 0x21);
+    drawFadeSetParams(0, 255, frames, 0x21);
 }
 
+INCLUDE_DATA(fldFadeSetParamsValueB);
+
 #ifdef NON_MATCHING
-/* 23 of 25 words differ: retest */
+/* 23 of 25 words differ: proto per proof row */
 void fldFadeSetParams(s16 a1, s16 a2, s32 a3, s32 a4, s32 a5)
 {
     fldFadeSetTargetWork_t *target;
@@ -127,11 +206,84 @@ s32 fldFadeCheckBusy(s32 a1)
     return 0;
 }
 
+INCLUDE_DATA(lit_JtblFuncIs088e17e8_08bfe470);
+
 INCLUDE_ASM(fldFadeSetTargetProc);
-INCLUDE_ASM(fldFadeSetTarget);
+INCLUDE_DATA(evtFadeFrames);
+INCLUDE_DATA(evtFadeState);
+INCLUDE_DATA(fldFadeSetParamsPtrC);
+INCLUDE_DATA(fldFadeSetParamsPtrD);
 
 #ifdef NON_MATCHING
-/* 38 of 94 words differ: retest */
+/* RGB division/store scheduling (8 words differ) */
+void fldFadeSetTarget(s32 index, s32 color, s16 state, s32 speed, u8 *status)
+{
+    s32 r = color & 0xFF;
+    s32 g = ((u32)color >> 8) & 0xFF;
+    u8 *curB;
+    s32 b = ((u32)color >> 16) & 0xFF;
+    fldFadeSetTargetWork_t *target = fldFadeSetParamsPtrD->target;
+    evtRunFadeWork_t *old = target->fade[index];
+    u8 *curR = &target->r[index];
+    u8 *curG = &target->g[index];
+    evtRunFadeWork_t *fade;
+    s32 dr, dg, db;
+    s32 rr, rg, rb;
+    s32 ar, ag, ab;
+    s32 distance;
+    s32 frames;
+
+    curB = &target->b[index];
+    if (old != NULL) {
+        *old->fadeStatus = 3;
+    } else {
+        target->fade[index] = &fldFadeSetParamsPtrC->fadeWork[index];
+    }
+    fade = target->fade[index];
+    if ((u32)*curR == (u32)r && (u32)*curG == (u32)g && (u32)*curB == (u32)b) {
+        target->fade[index] = NULL;
+        *status = 3;
+        return;
+    }
+
+    fade->hold = state;
+    dr = r - *curR;
+    dg = g - *curG;
+    db = b - *curB;
+    ar = dr > -dr ? dr : -dr;
+    ag = dg > -dg ? dg : -dg;
+    ab = db > -db ? db : -db;
+    fade->frames = speed * 2;
+    distance = (u32)evtInitObjPoolCalcB(ar, ag, ab) << 12;
+    frames = distance / fade->frames;
+    fade->frameStep = distance;
+    dr *= 4096;
+    dg *= 4096;
+    db *= 4096;
+    rr = dr / frames;
+    rg = dg / frames;
+    rb = db / frames;
+    fade->stepR = rr;
+    fade->stepG = rg;
+    fade->stepB = rb;
+    if (index == 0) {
+        evtFadeState = state;
+        evtFadeFrames = frames;
+        fldFadeSetTargetProc(fldFadeSetParamsValueB);
+    }
+    fade->colorR = r;
+    fade->colorG = g;
+    fade->colorB = b;
+    fade->curR = *curR << 12;
+    fade->curG = *curG << 12;
+    fade->curB = *curB << 12;
+    *status = 2;
+    fade->fadeStatus = status;
+}
+#else
+INCLUDE_ASM(fldFadeSetTarget);
+#endif
+
 void evtRunFade(s32 a1)
 {
     fldFadeSetParamsPtrD_t *params = fldFadeSetParamsPtrD;
@@ -149,24 +301,14 @@ void evtRunFade(s32 a1)
         return;
     }
     if (fade != NULL) {
-        target->r[0] = fade->colorR;
-        target->g[0] = fade->colorG;
-        target->b[0] = fade->colorB;
-        *fade->fadeStatus = 3;
-        if (fade->hold) {
-            target->flags |= 4;
-        }
+        evtRunFadeSetSlot(fade, target, 0);
+        fade = target->fade[1];
         target->fade[0] = NULL;
+    } else {
+        fade = target->fade[1];
     }
-    fade = target->fade[1];
     if (fade != NULL) {
-        target->r[1] = fade->colorR;
-        target->g[1] = fade->colorG;
-        target->b[1] = fade->colorB;
-        *fade->fadeStatus = 3;
-        if (fade->hold) {
-            target->flags |= 4;
-        }
+        evtRunFadeSetSlot(fade, target, 1);
         target->fade[1] = NULL;
     }
     if (evtFadeState == 1) {
@@ -178,20 +320,13 @@ void evtRunFade(s32 a1)
     }
     evtFadeState = -1;
 }
-#else
-INCLUDE_ASM(evtRunFade);
-#endif
 
-#ifdef NON_MATCHING
-/* 74 of 83 words differ: compiles, loops do-while match; retail has double seh on x,y (seh r,a; seh r,r) and different s0-s3 allocation/prologue order; not tuned */
+INCLUDE_DATA(fldGroupData);
+INCLUDE_DATA(fldGroupWork);
+
 void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y)
 {
-    fldGroupPictures_t *pic;
-    fldGroupClut_t *clut;
-    fldGroupBlitWork_t *fade;
     fldGroupWork_t *data;
-    s32 i;
-    u16 picX;
 
     fldGroupData = work;
     fldGroupWork = work;
@@ -199,41 +334,10 @@ void fldInitGroupWork(fldGroupWork_t *work, u32 *ot, s32 depth, s16 x, s16 y)
     data = fldGroupData;
     work->head = NULL;
     work->tail = (fldGroupDeleteWork_t *)work;
-    picX = x;
-    pic = data->pictures;
-    i = 2;
-    do {
-        i--;
-        pic->x = picX;
-        picX += 160;
-        pic->id = -1;
-        pic->value = 0;
-        pic->y = y;
-        pic++;
-    } while (i);
-    clut = data->cluts;
-    i = 0;
-    do {
-        clut->x = x + ((i / 8) << 8);
-        clut->y = y + i % 8 + 240;
-        clut->id = -1;
-        clut->state = 0;
-        clut++;
-        i++;
-    } while (i != 2);
-    fade = data->fades;
-    i = 2;
-    do {
-        i--;
-        fade->flags = 0;
-        fade++;
-    } while (i);
-    work->otEnd = &ot[depth];
+    fldResetGroupImages(data, (s32)y, (s32)x);
     work->ot = ot;
+    work->otEnd = &ot[depth];
 }
-#else
-INCLUDE_ASM(fldInitGroupWork);
-#endif
 
 INCLUDE_ASM(fldGroupFind);
 INCLUDE_ASM(fldGroupLoad);
@@ -242,6 +346,12 @@ INCLUDE_ASM(fldGroupSetProc);
 INCLUDE_ASM(fldGroupSet);
 INCLUDE_ASM(fldGroupDelete);
 INCLUDE_ASM(fldGroupBlit);
+
+INCLUDE_DATA(lit_Fm36_08c128a8);
+INCLUDE_DATA(lit_Fm20_08c128ac);
+INCLUDE_DATA(lit_F552_08c128b0);
+INCLUDE_DATA(lit_F312_08c128b4);
+INCLUDE_DATA(lit_InitFuncIs088e245c_08c128b8);
 
 #ifdef NON_MATCHING
 /* 308 of 306 words differ: nonmatch: target keeps cur in s0 plus a stack mirror, hoists 240/136 into s5/s6 and loads &fldLocation from a literal; ptr/cur split tried (310 vs 306 words) */
@@ -346,6 +456,9 @@ void fldGroupDrawPictures(s32 a1)
 INCLUDE_ASM(fldGroupDrawPictures);
 #endif
 
+INCLUDE_DATA(fldSpriteWork);
+INCLUDE_DATA(fldSpriteWorkPtr);
+
 void fldSpriteInitWork(fldSpriteList_t *list)
 {
     fldSpriteWorkPtr = list;
@@ -355,20 +468,20 @@ void fldSpriteInitWork(fldSpriteList_t *list)
     list->tail = (fldSpriteAllLocal_t *)list;
 }
 
-#ifdef NON_MATCHING
-/* 23 of 115 words differ: nonmatch 69: &list->free for pool; alpha*229 is li/mult in retail vs our shifts (known const-multiply cost idiom); s0/s1 swap */
 void fldSpriteDrawAll(void)
 {
-    fldSpriteAllLocal_t *prev;
     fldSpriteList_t *list;
+    fldSpriteAllLocal_t *prev;
     fldSpriteAllLocal_t *cur;
     s32 x;
     s32 y;
     s32 alpha;
+    s32 scaled;
 
     list = fldSpriteWork;
+    cur = list->head;
     prev = (fldSpriteAllLocal_t *)list;
-    for (cur = list->head; cur != NULL; prev = cur, cur = cur->local) {
+    while (cur != NULL) {
         if (cur->flags & 1) {
             x = cur->x;
             y = cur->y;
@@ -383,25 +496,72 @@ void fldSpriteDrawAll(void)
             }
             alpha = cur->alpha * 100 / 4096;
             if (alpha > 100) {
-                alpha = 22900;
+                scaled = 100;
             } else if (alpha < 0) {
-                alpha = 0;
+                scaled = 0;
             } else {
-                alpha *= 229;
+                scaled = alpha;
             }
-            drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((alpha / 100) << 24) | 0xFFFFFF, 0.0f, 0.0f, 18.0f, 18.0f, x, y);
+            scaled *= 229;
+            drawCmdCreateSpriteDstAlpha(0xC1, 0x96, ((u32)(scaled / 100) << 24) | 0xFFFFFF,
+                                        0.0f, 0.0f, 18.0f, 18.0f, x, y);
         }
         if (cur->flags & 4) {
             evtPoolFree(&cur, &list->tail, &list->free, prev, sizeof(fldSpriteAllLocal_t));
         }
+        prev = cur;
+        cur = cur->local;
     }
 }
-#else
-INCLUDE_ASM(fldSpriteDrawAll);
-#endif
 
 INCLUDE_ASM(fldSpriteFind);
+
+#ifdef NON_MATCHING
+/* load/store scheduling in both initialization paths (28 aligned differences) */
+fldSpriteAllLocal_t *fldSpriteSet(s32 id, s16 x, s16 y, s16 width, s16 height,
+                                  s16 u, s16 v, u16 a8, u16 a9, u32 color, s32 a11, s32 a12)
+{
+    s16 key = id;
+    fldSpriteList_t *list = fldSpriteWork;
+    fldSpriteAllLocal_t **tail = &list->tail;
+    fldSpriteAllLocal_t *cur;
+    fldSpriteAllLocal_t *last;
+
+    for (cur = list->head; cur != NULL; cur = cur->local) {
+        if ((s8)cur->set.value == key) {
+            goto setup;
+        }
+    }
+
+    last = *tail;
+    last->local = evtPoolAlloc(1, &list->free, sizeof(*cur));
+    cur = (*tail)->local;
+    *tail = cur;
+    cur->local = NULL;
+    cur = *tail;
+
+setup:
+    cur->set.value = id;
+    cur->set.flag = 1;
+    cur->set.valueC = a12;
+    cur->set.valueB = a11;
+    cur->set.valueH = color;
+    cur->set.valueI = color >> 8;
+    cur->set.valueJ = color >> 16;
+    cur->set.valueE = y;
+    cur->set.valueF = width;
+    cur->set.valueG = height;
+    cur->set.valueN = a8;
+    cur->set.valueM = a9;
+    cur->set.valueD = x;
+    cur->set.valueK = u;
+    cur->set.valueL = v;
+    return cur;
+}
+#else
 INCLUDE_ASM(fldSpriteSet);
+#endif
+
 INCLUDE_ASM(fldSpriteStartBlink);
 INCLUDE_ASM(fldSpriteStopBlink);
 
@@ -457,6 +617,10 @@ void evtStartScriptsSet(void)
 {
     evtFadeWork->buf[evtFadeWork->workBufIndex] = 0;
 }
+
+INCLUDE_DATA(evtStartScriptsFlagB);
+INCLUDE_DATA(fldSpriteFlag);
+INCLUDE_DATA(evtFadeWork);
 
 #ifdef NON_MATCHING
 /* 250 of 253 words differ: retest */
@@ -773,7 +937,59 @@ s32 fldObjCheckHitInRangeProc(s16 *a1, s16 *a2, s16 *a3, s16 *a4, u16 *a5, s32 a
 INCLUDE_ASM(fldObjCheckHitInRangeProc);
 #endif
 
+#ifdef NON_MATCHING
+/* Packed corner load scheduling and register allocation (11 aligned words differ) */
+evtInitFadeWorkE_t *fldObjCheckHitInRangeProcB(fldObjCheckHitInRangeWork_t *point, s32 unused, s32 listIndex)
+{
+    evtInitFadeWorkE_t *node = evtFadeWork->head4[listIndex].next;
+    s32 position = ((u32)point->z << 16) | point->value;
+
+    while (node != NULL) {
+        evtInitFadeWork_t *p0 = node->p[0];
+        evtInitFadeWork_t *p1 = node->p[1];
+        evtInitFadeWork_t *p2 = node->p[2];
+        evtInitFadeWork_t *p3 = node->p[3];
+        s32 xz[4];
+        s32 i;
+
+        s32 z0 = p0->pos.vz;
+        s32 z1 = p1->pos.vz;
+        s32 z2 = p2->pos.vz;
+        s32 z3 = p3->pos.vz;
+        u16 x0 = p0->pos.vx;
+        u16 x1 = p1->pos.vx;
+        u16 x2 = p2->pos.vx;
+        u16 x3 = p3->pos.vx;
+        s32 xz3 = ((u32)z3 << 16) | x3;
+        s32 xz0 = ((u32)z0 << 16) | x0;
+        s32 xz1 = ((u32)z1 << 16) | x1;
+        s32 xz2 = ((u32)z2 << 16) | x2;
+
+        xz[0] = xz0;
+        xz[1] = xz1;
+        xz[2] = xz2;
+        xz[3] = xz3;
+        for (i = 0; i < 4; i++) {
+            if (NormalClip(xz[(i + 1) % 4], xz[i], position) < 0)
+                break;
+        }
+        if (i == 4)
+            return node;
+        for (i = 0; i < 4; i++) {
+            if (NormalClip(xz[(i + 1) % 4], position, xz[i]) < 0)
+                goto next;
+        }
+        return node;
+
+    next:
+        node = node->next;
+    }
+    return node;
+}
+#else
 INCLUDE_ASM(fldObjCheckHitInRangeProcB);
+#endif
+
 INCLUDE_ASM(fldObjCheckHitInRange);
 
 s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
@@ -803,74 +1019,87 @@ s32 fldObjSetWalkOnHitProc(s16 **a1, s32 a2, s32 a3)
 
 INCLUDE_ASM(dbgEditorCheckPictureHitProc);
 
-#ifdef NON_MATCHING
-/* 3 of 8 words differ: store order only (target 4,1,2 ours 2,4,1); tried source orders and chained assignment */
 void fldCreateCharaObjSet(fldCreateCharaObjWork_t *a1)
 {
     a1->script = -1;
     a1->flagA = 3;
-    a1->flagB = 0;
     a1->triggerMask = 0;
     a1->active = 0;
+    a1->flagB = 0;
 }
-#else
-INCLUDE_ASM(fldCreateCharaObjSet);
-#endif
+
+static inline __attribute__((always_inline)) void fldQueueHitScriptIndex(evtFadePair_t *script, void *hit, s32 kind)
+{
+    evtFadeWork_t *work = evtFadeWork;
+    s32 count = work->buf[work->workBufIndex];
+    s32 id;
+
+    if (script == NULL) {
+        return;
+    }
+    if (((script->w[0].b[1] >> kind) ^ 1) & 1) {
+        return;
+    }
+    if (script->w[0].b[2] == 0) {
+        return;
+    }
+    id = script->w[0].b[0];
+    if (id == 255 || id >= scrSetProcFlagGet() || count == 3) {
+        return;
+    }
+    work->buf[work->workBufIndex] = count + 1;
+    work->scriptsPtr[work->workBufIndex][count] = script;
+    work->scriptsBuf[work->workBufIndex][count] = hit;
+}
+
+static inline __attribute__((always_inline)) void fldQueueHitScript(evtFadePair_t *script, void *hit, u8 kind)
+{
+    fldQueueHitScriptIndex(script, hit, kind);
+}
 
 #ifdef NON_MATCHING
-/* 84 of 87 words differ: retest */
-s32 fldObjCheckHitInRangeProcC(s16 *a1, u8 a2, s32 a3)
+/* 14 aligned diffs: prologue scheduling and saved-register swap */
+evtInitFadeWorkB_t *fldObjCheckHitInRangeProcC(SVECTOR *pos, u8 direction, s32 listIndex)
 {
     evtInitFadeWorkB_t *next;
-    evtFadeWork_t *fade;
-    s32 n;
-    s32 idx;
-    s32 pri;
+    s32 kind = direction;
+    s32 queueKind = (u8)kind;
 
-    for (next = evtFadeWork->head1[a3].next; next != NULL; next = next->next) {
-        if (next->flag == 0 && evtGetFadeWorkProcB(next, (SVECTOR *)a1)) {
-            break;
-        }
-    }
-    if (next == NULL) {
-        return 0;
-    }
-    fade = evtFadeWork;
-    if (a2 != 255) {
-        n = fade->buf[fade->workBufIndex];
-        if ((&next->d8 != NULL) && ((next->d8.w[0].b[1] >> a2) & 1) && next->d8.w[0].b[2]) {
-            pri = next->d8.w[0].b[0];
-            if (pri != 255 && pri < scrSetProcFlagGet() && n != 3) {
-                idx = fade->workBufIndex;
-                fade->buf[idx] = n + 1;
-                fade->scriptsPtr[idx][n] = &next->d8;
-                fade->scriptsBuf[idx][n] = next;
-            }
-        }
+    next = evtFadeWork->head1[listIndex].next;
+    if (next == NULL)
+        return NULL;
+    do {
+        if (next->flag == 0 && evtGetFadeWorkProcB(next, pos))
+            goto hit;
+        next = next->next;
+    } while (next != NULL);
+    return next;
+
+hit:
+    if (kind != 255) {
+        fldQueueHitScriptIndex(&next->d8, next, queueKind);
     }
     next->flag = 1;
-    return (s32)next;
+    return next;
 }
 #else
 INCLUDE_ASM(fldObjCheckHitInRangeProcC);
 #endif
 
 #ifdef NON_MATCHING
-/* 65 of 182 words differ: retest */
+/* 5 register/scheduling diffs: Z register at final X/Z gate and two reversed independent height loads */
 s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkB_t *seg;
-    evtFadeWork_t *work;
     s16 *p0;
     s16 *p1;
     s32 minX;
     s32 maxX;
     s32 minZ;
     s32 maxZ;
+    s32 z;
     s32 y;
-    s32 n;
-    s32 id;
-    evtFadePair_t *script;
+    s32 upperY;
 
     for (seg = evtFadeWork->head1[a5].next; seg != NULL; seg = seg->next) {
         if (seg->flag) {
@@ -892,33 +1121,45 @@ s32 dbgEditorMoveCharaRunTableProcId0(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
             minZ = (s16)(p1[2] - 64);
             maxZ = (s16)(p0[2] + 64);
         }
-        if (!(((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
-            && !(a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)
-            && !(a2[0] >= minX && a2[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+        if ((((a1[0] >= minX && a1[0] <= maxX) || (a2[0] >= minX && a2[0] <= maxX)) && a1[2] >= minZ && a1[2] <= maxZ)
+            || (a1[0] >= minX && a1[0] <= maxX && a2[2] >= minZ && a2[2] <= maxZ)) {
+            goto height;
+        }
+        if (a2[0] < minX || a2[0] > maxX) {
             continue;
         }
+        z = a2[2];
+        if (z < minZ || z > maxZ) {
+            continue;
+        }
+        upperY = p0[1];
         y = a2[1];
-        if (p0[1] < y || y < p0[1] - 170 || p1[1] < y || y < p1[1] - 170) {
+        if (y <= upperY) {
+            goto lowerHeight;
+        }
+        continue;
+
+height:
+        y = a2[1];
+        upperY = p0[1];
+        if (y > upperY) {
+            continue;
+        }
+lowerHeight:
+        if (y < upperY - 170 || p1[1] < y || y < p1[1] - 170) {
             continue;
         }
         if (!fldObjCheckHitInRangeProc(a1, a2, p0, p1, a3, 0)) {
             continue;
         }
-        work = evtFadeWork;
-        n = work->buf[work->workBufIndex];
-        script = &seg->d8;
-        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
-            id = script->w[0].b[0];
-            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
-                work->buf[work->workBufIndex] = n + 1;
-                work->scriptsPtr[work->workBufIndex][n] = script;
-                work->scriptsBuf[work->workBufIndex][n] = seg;
-            }
-        }
-        seg->flag = 1;
-        return 1;
+        goto selected;
     }
     return 0;
+
+selected:
+    fldQueueHitScript(&seg->d8, seg, a4);
+    seg->flag = 1;
+    return 1;
 }
 #else
 INCLUDE_ASM(dbgEditorMoveCharaRunTableProcId0);
@@ -975,7 +1216,7 @@ INCLUDE_ASM(dbgEditorMoveCharaProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 229 of 249 words differ: retest */
+/* 229 of 249 words differ: compiles from pseudocode (circle test); register allocation and stack layout differ everywhere, not tuned; proto a4 u8 matches header */
 s32 dbgEditorMoveCharaRunTableProcId2(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkC_t *seg;
@@ -1157,18 +1398,19 @@ INCLUDE_ASM(fldObjCheckHitInRangeUpdate);
 #endif
 
 #ifdef NON_MATCHING
-/* 203 of 216 words differ: retest */
+/* 48 aligned diffs: loop cursor and script queue register selection */
 s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     evtInitFadeWorkD_t *rect;
     evtFadeWork_t *work;
     s16 pts[8][4];
     s16 (*e)[4];
+    s16 (*edges)[4];
     s16 x0;
     s16 x1;
-    s32 y;
-    s32 z0;
-    s32 z1;
+    s16 y;
+    s16 z0;
+    s16 z1;
     s32 minX;
     s32 maxX;
     s32 minZ;
@@ -1178,7 +1420,10 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
     s32 id;
     evtFadePair_t *script;
 
-    for (rect = evtFadeWork->head3[a5].next; rect != NULL; rect = rect->next) {
+    rect = evtFadeWork->head3[a5].next;
+    if (rect == NULL)
+        return 0;
+    do {
         if (rect->flag) {
             continue;
         }
@@ -1218,25 +1463,31 @@ s32 dbgEditorMoveCharaRunTableProcId4(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
         pts[5][0] = x0; pts[5][1] = y; pts[5][2] = z1;
         pts[6][0] = x0; pts[6][1] = y; pts[6][2] = z1;
         pts[7][0] = x0; pts[7][1] = y; pts[7][2] = z0;
-        for (e = pts; e != &pts[8]; e += 2) {
-            if (!fldObjCheckHitInRangeProc(a1, a2, e[0], e[1], a3, 1)) {
-                continue;
+        edges = pts;
+        e = edges;
+        do {
+            s32 hit = fldObjCheckHitInRangeProc(a1, a2, e[0], e[1], a3, 1);
+            e += 2;
+            if (hit)
+                goto registerHit;
+        } while (e != edges + 8);
+        continue;
+
+    registerHit:
+        work = evtFadeWork;
+        n = work->buf[work->workBufIndex];
+        script = &rect->d8;
+        if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
+            id = script->w[0].b[0];
+            if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
+                work->buf[work->workBufIndex] = n + 1;
+                work->scriptsPtr[work->workBufIndex][n] = script;
+                work->scriptsBuf[work->workBufIndex][n] = rect;
             }
-            work = evtFadeWork;
-            n = work->buf[work->workBufIndex];
-            script = &rect->d8;
-            if (script != NULL && ((script->w[0].b[1] >> a4) & 1) && script->w[0].b[2]) {
-                id = script->w[0].b[0];
-                if (id != 255 && id < scrSetProcFlagGet() && n != 3) {
-                    work->buf[work->workBufIndex] = n + 1;
-                    work->scriptsPtr[work->workBufIndex][n] = script;
-                    work->scriptsBuf[work->workBufIndex][n] = rect;
-                }
-            }
-            rect->flag = 1;
-            return 1;
         }
-    }
+        rect->flag = 1;
+        return 1;
+    } while ((rect = rect->next) != NULL);
     return 0;
 }
 #else
@@ -1250,9 +1501,10 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
     evtFadeWork_t *work;
     evtInitFadeWorkE_t *next;
     evtInitFadeWorkE_t *obj;
+    evtStartScriptsWorkB_t *best;
     evtFadePair_t *p_d10;
-    SVECTOR *pa;
-    SVECTOR *pb;
+    s16 *pa;
+    s16 *pb;
     u32 pos;
     u32 quad[4];
     u32 tri[4];
@@ -1312,7 +1564,7 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         total += count;
     }
     if (total == 0) {
-        return -a1[1];
+        return (s16)-a1[1];
     }
 
     obj = NULL;
@@ -1326,8 +1578,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
         bx = obj->p[0]->pos.vx;
         by = obj->p[0]->pos.vy;
         bz = obj->p[0]->pos.vz;
-        pa = &obj->p[1]->pos;
-        pb = &obj->p[2]->pos;
+        pa = (s16 *)obj->p[1];
+        pb = (s16 *)obj->p[2];
         ok = 1;
         for (i = 1; i <= 3; i++) {
             if (NormalClip(tri[i % 3], tri[i - 1], pos) < 0) {
@@ -1344,8 +1596,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                 }
             }
             if (ok) {
-                pa = &obj->p[2]->pos;
-                pb = &obj->p[1]->pos;
+                pa = (s16 *)obj->p[2];
+                pb = (s16 *)obj->p[1];
             } else {
                 ok = 1;
                 for (i = 1; i <= 3; i++) {
@@ -1355,8 +1607,8 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                     }
                 }
                 if (ok) {
-                    pa = &obj->p[3]->pos;
-                    pb = &obj->p[2]->pos;
+                    pa = (s16 *)obj->p[3];
+                    pb = (s16 *)obj->p[2];
                 } else {
                     ok = 1;
                     for (i = 1; i <= 3; i++) {
@@ -1366,18 +1618,18 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
                         }
                     }
                     if (ok) {
-                        pa = &obj->p[2]->pos;
-                        pb = &obj->p[3]->pos;
+                        pa = (s16 *)obj->p[2];
+                        pb = (s16 *)obj->p[3];
                     }
                 }
             }
         }
-        sub[0] = pa->vx - bx;
-        sub[1] = pa->vy - by;
-        sub[2] = pa->vz - bz;
-        sub2[0] = pb->vx - bx;
-        sub2[1] = pb->vy - by;
-        sub2[2] = pb->vz - bz;
+        sub[0] = pa[0] - bx;
+        sub[1] = pa[1] - by;
+        sub[2] = pa[2] - bz;
+        sub2[0] = pb[0] - bx;
+        sub2[1] = pb[1] - by;
+        sub2[2] = pb[2] - bz;
         OuterProduct0(sub, sub2, normal);
         if (normal[1] != 0) {
             h = (by * normal[1] + bx * normal[0] + bz * normal[2] - normal[0] * a1[0] - normal[2] * a1[2]) / normal[1];
@@ -1400,47 +1652,36 @@ s16 sysRequestClearProc(s16 *a1, u8 a2, s32 a3)
             work->scriptsPtr[slot][buf] = p_d10;
         }
     }
-    return bestH - a1[1];
+    return (s16)(bestH - a1[1]);
 }
 #else
 INCLUDE_ASM(sysRequestClearProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 62 of 92 words differ: retest */
+/* 4 aligned instructions differ: order of the two height comparisons and their temporaries */
 evtInitFadeWorkF_t *dbgEditorMoveCharaProcB(SVECTOR *a1, u8 a2, s32 a3, s32 a4)
 {
     evtInitFadeWorkF_t *node;
     evtInitFadeWork_t *p;
-    evtFadePair_t *scr;
-    evtFadeWork_t *work;
-    s32 count;
     s32 dz;
     s32 dx;
     s32 dist;
 
     for (node = evtFadeWork->head5[a3].next; node != NULL; node = node->next) {
         p = node->p0;
-        if (p->pos.vy < a1->vy || a1->vy < p->pos.vy - 170)
+        if (a1->vy < p->pos.vy - 170 || p->pos.vy < a1->vy)
             continue;
-        dz = a1->vz - p->pos.vz;
         dx = a1->vx - p->pos.vx;
-        dist = SquareRoot0(dz * dz + dx * dx);
+        dz = a1->vz - p->pos.vz;
+        dist = SquareRoot0(dx * dx + dz * dz);
         if (node->radius >= dist)
             break;
     }
     if (node == NULL)
         return NULL;
     node->d8.w[1].b[2] = a4;
-    scr = &node->d8;
-    work = evtFadeWork;
-    count = work->buf[work->workBufIndex];
-    if (scr != NULL && ((scr->w[0].b[1] >> a2) & 1) && scr->w[0].b[2] && scr->w[0].b[0] != 255
-        && scr->w[0].b[0] < scrSetProcFlagGet() && count != 3) {
-        work->buf[work->workBufIndex] = count + 1;
-        work->scriptsPtr[work->workBufIndex][count] = (evtStartScriptsWork_t *)scr;
-        work->scriptsBuf[work->workBufIndex][count] = (s32)node;
-    }
+    fldQueueHitScript(&node->d8, node, a2);
     return node;
 }
 #else
@@ -1449,23 +1690,18 @@ INCLUDE_ASM(dbgEditorMoveCharaProcB);
 
 INCLUDE_ASM(dbgEditorMoveCharaProcC);
 
-#ifdef NON_MATCHING
-/* 2 of 7 words differ: store order only; args,subKind,exitDisabled,kind gives 2 off; target order subKind,kind,exitDisabled,args */
 void sysRequestClear(void)
 {
-    sysRequestKind.args = 0;
     sysRequestKind.subKind = 0;
+    sysRequestKind.args = 0;
     sysRequestKind.exitDisabled = 0;
     sysRequestKind.kind = 0;
 }
-#else
-INCLUDE_ASM(sysRequestClear);
-#endif
 
 INCLUDE_ASM(sysRequestField);
 INCLUDE_ASM(sysRequestMode3);
 
-void mapRequestExitSet(s32 a1, s32 a2)
+void mapRequestExitSet(void)
 {
     sysRequestKind.kind = 17;
 }
@@ -1482,8 +1718,79 @@ INCLUDE_ASM(sysRequestMovie);
 INCLUDE_ASM(sysRequestMovieReturnEvent);
 INCLUDE_ASM(sysRequestTitle);
 INCLUDE_ASM(sysRequestEvent);
+
+#ifdef NON_MATCHING
+/* District and field-quest blocks reordered (12 aligned diffs) */
+void sysRequestPrepare(void)
+{
+    s32 sound;
+
+    switch (fldLocation.sysModeRequest) {
+    default:
+        break;
+    case 1:
+        if (__builtin_expect(fldLocation.sndEventSoundOn == fldLocation.sysModeRequest, 0)) {
+            goto eventQuest;
+        }
+        if (fldLocation.eflwEventId == -1) {
+            eflwRunBranchEvent();
+        }
+        break;
+    case 2:
+        btlAllocWork(0x200000);
+        sysUpdatePartyList();
+        goto checkLoad;
+    case 0:
+        sound = fldLocation.sndEventSoundOn;
+        if (__builtin_expect(sound == 1, 0) && fldLocation.field_2484 == sound) {
+            fldStartQuest(fldLocation.field_247c);
+            fldLocation.field_2484 = 0;
+            fldAllocMapWorkLarge();
+            cmbLoadMapFiles();
+            goto checkLoad;
+        }
+        fldAllocMapWorkLarge();
+        cmbLoadMapFiles();
+        goto checkLoad;
+    case 0x1002:
+        sysGameResetUnitsNop();
+        break;
+    case 3:
+        mmpStartLoadDistrict();
+checkLoad:
+        sysWaitFrame(0);
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy() == 0) {
+            goto clear;
+        }
+        break;
+eventQuest:
+        if (fldLocation.field_2484 != fldLocation.sndEventSoundOn) {
+            fldReloadQuest(fldGetQuestId(), 0);
+        } else {
+            fldStartQuest(fldLocation.field_247c);
+            fldLocation.field_2484 = 0;
+        }
+        break;
+    }
+
+    do {
+        sysWaitFrame(0);
+        fileBnpUpdateLoad();
+    } while (fileGetBnpBusy() != 0);
+clear:
+    fldLocation.field_1171 = 0;
+}
+#else
 INCLUDE_ASM(sysRequestPrepare);
+#endif
+
 INCLUDE_ASM(fldRequestSave);
+
+INCLUDE_DATA(shopEventFileFlag2c);
+INCLUDE_DATA(shopEventFileFlag30);
+INCLUDE_DATA(shopEventFileFlag34);
+INCLUDE_DATA(sysRequestKind);
 
 void shopSetEventFileFlagSet(void)
 {
@@ -1507,6 +1814,8 @@ void shopSetEventFileFlag2c(s32 a1)
     shopEventFileFlag2c = a1;
 }
 
+INCLUDE_DATA(lit_JtblLoadForEvent_08bfe4a0);
+
 INCLUDE_ASM(shopLoadForEvent);
 INCLUDE_ASM(fldRequestShop);
 
@@ -1527,7 +1836,6 @@ void sysRequestCasino(void)
 {
     sysRequestKind.kind = 10;
 }
-
 INCLUDE_ASM(sysRequestCasinoSet);
 
 void eflwDisableExitMap(void)
@@ -1535,7 +1843,19 @@ void eflwDisableExitMap(void)
     sysRequestKind.exitDisabled = 1;
 }
 
+INCLUDE_DATA(eflwBranchTable);
+INCLUDE_DATA(eflwExitMapOverrides);
+INCLUDE_DATA(eflwExitMapOverridesEnd);
+INCLUDE_DATA(D_08C56894);
+INCLUDE_DATA(sndCommonBankList);
+INCLUDE_DATA(sndCommonEventBanksTable);
+INCLUDE_DATA(sndEventBankList);
+INCLUDE_DATA(sndEventBanksTable);
+INCLUDE_DATA(D_08C57000);
+
 INCLUDE_ASM(eflwRequestExitMap);
 INCLUDE_ASM(eflwGetBranchEntry);
+INCLUDE_DATA(lit_JtblFuncIs088e7728_08bfe74c);
+
 INCLUDE_ASM(sysRunRequest);
 INCLUDE_ASM(evtInitScriptWork);

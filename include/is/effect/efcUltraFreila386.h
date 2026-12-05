@@ -21,6 +21,6 @@ extern efcSys_t *efcUltraFreilaSysCopy_386;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcUltraFreilaTable_386[6];
 extern s32 efcUltraFreilaPos_386;
-extern s32 efcUltraFreilaPools_386;
+extern void *efcUltraFreilaPools_386;
 
 #endif

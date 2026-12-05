@@ -32,9 +32,9 @@ void cmpSkillInitCursor(void);
 void cmpSkillDrawList(u32 a1, s32 a2, s32 a3, s32 a4);
 void cmpPlayFlashWipe(s32 a1);
 s32 cmpSkillSetupParty(void);
-s32 cmpSkillUpdateList(void);
-s32 cmpSkillUpdateCast(void);
-s32 *cmpSkillUpdateTarget(void);
+void cmpSkillUpdateList(void);
+void cmpSkillUpdateCast(void);
+void cmpSkillUpdateTarget(void);
 void cmpConsumableClearBuf(void);
 extern s32 (*cmpSkillFuncTable[4])(void);
 extern u32 menuTextColorTable[14];
@@ -44,30 +44,36 @@ extern cmpConsumablePair_t cmpConsumablePairTable[2];
 extern u8 evtMesBuf[32];
 extern s32 cmpSkillUserId[3];
 extern datSkill cmpSkillCastSkill;
-extern cmpSkillStatsWork_t *cmpSkillStatsLast;
+extern s32 cmpSkillStatsLast;
 extern u32 cmpSkillSetupPartyValueB;
 extern s32 cmpSkillPartyBuf[4];
 extern s32 cmpSkillCount;
-extern cmpSkillStatsWork_t *cmpSkillStatsWork;
+extern s32 cmpSkillStatsWork;
 extern cmpSkillEntry_t cmpSkillEntries[];
-extern u16 cmpSkillGameRecBuf[210];
+extern sysGameRec_t cmpSkillGameRecBuf[5];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 evtSkillIconCodes[40];
 extern u8 evtSkillIconText[44];
-extern u8 cmpSkillTable[40];
+typedef struct cmpSkillCostScale_tag {
+    s32 numerator;
+    s32 denominator;
+} cmpSkillCostScale_t;
+
+extern cmpSkillCostScale_t cmpSkillTable[5];
 extern f32 D_08C11B80;
 extern u8 D_08C25C44[72];
-extern u8 comItemCatPrefixes[72];
+extern u8 comItemCatPrefixes[18][4];
 extern u8 cmpSkillListActive[4];
 extern s32 cmpSkillSetupPartyFlagC;
 extern s32 cmpSkillDrawListValueB;
 extern s32 cmpSkillUpdateCastFlagD;
 extern s32 cmpSkillUpdateCastFlagE;
 extern s32 cmpSkillUpdateCastFlagF;
-extern s32 cmpSkillWipeWork[12];
+extern f32 cmpSkillWipeWork[12];
 extern u8 cmpSkillMode[4];
-extern u8 cmpSkillInitCursorBuf[88];
+/* Halfword view starting at cmpSkillEntries[0].value. */
+extern u16 cmpSkillInitCursorBuf[44];
 extern s32 cmpSkillSetupPartyUnread;
 
 #endif

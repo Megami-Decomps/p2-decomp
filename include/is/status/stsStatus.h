@@ -8,7 +8,7 @@ void stsSetupStatusObjsCore(u8 unit, s8 kind);
 void stsDrawStatusResist(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
 void stsDrawStatusResistNop(void);
 void stsDrawStatusBasicPreNop(void);
-s32 stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32 alpha);
+void stsDrawStatusBasic(u32 layer, s32 x, s32 y, u8 unit, u8 kind, s32 full, s32 alpha);
 s32 stsDrawStatusCardFullAlpha(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
 void stsDrawStatusCardFull(u32 layer, s32 x, s32 y, u8 unit, s8 kind);
 s32 stsDrawStatusCardAlpha(u32 layer, s32 x, s32 y, u8 unit, s8 kind, s32 alpha);
@@ -27,7 +27,7 @@ s32 stsDrawStatusParamsAlpha(u8 unit, u32 layer, s32 x, s32 y, s32 alphaPercent)
 void stsDrawStatusParams(u8 unit, u32 layer, s32 x, s32 y);
 s32 stsDrawStatusPersonalityCore(u32, s16, s16, u8, u8, s32);
 void stsDrawStatusPersonalityAlpha(u32 layer, s16 x, s16 y, u8 unit, u8 kind, s32 alphaPercent);
-s32 stsDrawStatusPersonality(u32 layer, s16 x, s16 y, u8 unit, u8 kind);
+void stsDrawStatusPersonality(u32 layer, s16 x, s16 y, u8 unit, u8 kind);
 void stsSetStatusHelp(s8 kind, s32 window, s32 baseId);
 void stsSetStatusHelpNop(void);
 void stsBuildSkillListPreNop(void);
@@ -75,7 +75,7 @@ extern const float p6;
 extern u32 stsSkillRowColor[8];
 extern s32 stsSkillHelpFrame;
 extern datSkill stsSkillList[16];
-extern s32 stsStatusEmptyObj[2];
+extern cmbTextWork_t *stsStatusEmptyObj[2];
 extern s32 stsStatusClassObj[2];
 
 /* no IDA type: inferred from the load and store widths in the asm */

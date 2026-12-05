@@ -12,7 +12,7 @@ s32 stsSetPartyUnit(s32 index);
 void cmpSetStatusPersonaId(s32 index, s32 index2);
 s32 stsSetSelectedPartyUnit(void);
 void stsSetSelectedPartyUnitNop(void);
-void stsPreviewPartyEquip(s32 index, s16 flags, s32 a3);
+void stsPreviewPartyEquip(s32 index, s16 flags, sysGameRec_t *a3);
 s32 cmpGetPersonaCompat(s16 flags, s16 index);
 void cmpEquipUpdateListUpdate(void *a1, s32 index);
 s32 cmpSetStatusMember(s32);

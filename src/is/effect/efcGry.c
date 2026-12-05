@@ -1,14 +1,113 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
+#include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
+#include "debug/dbgHit.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcGry.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
+#include "gte/gteMatrix.h"
 #include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 
+#ifdef NON_MATCHING
+/* 17 aligned diffs: aiming-record base bias and texture/model argument schedule */
+s32 efcSkillZan(efcSys_t *sys)
+{
+    efcZanAngles_t rotation;
+    efcZanFrames_t frames = lit_InitSkillZan_08c0e854;
+    union {
+        MATRIX matrix;
+        struct {
+            s32 basis[5];
+            s32 translation[3];
+        } words;
+    } transform;
+    efcSlot_t *slot;
+
+    efcZanSysB = sys;
+    efcZanSlotCurB = sys->slotCur;
+    efcZanSys = sys;
+    efcZanSlotCur = sys->slotCur;
+    if (efcZanSlotCur->frame == frames.frame[0]) {
+        efcRec44_t (*records)[16];
+        efcRec44_t *target, *origin;
+        efcSys_t *system;
+        s32 group, index, offset;
+        s32 dx, dz;
+        s32 tpageY;
+        u32 tpageX;
+        s16 tpage, clut, clutY, clutX;
+        s32 tpageLow, tpageHigh, tpageColumn, clutColumn;
+        s32 tx, ty, tz;
+        MATRIX *matrix;
+        const u8 *options;
+
+        slot = efcZanSlotCur;
+        sys->checkRunningNopCB(slot->group, slot->index);
+        efcZanSys->playSe(NULL);
+
+        slot = efcZanSlotCur;
+        system = efcZanSys;
+        group = slot->group;
+        index = slot->index;
+        offset = index * (s32)sizeof(**records) + group * (s32)sizeof(*records);
+        target = (efcRec44_t *)((u8 *)system + offset + __builtin_offsetof(efcSys_t, rec));
+        origin = &system->rec[0][0];
+        dx = target->obj - origin->obj;
+        dz = target->serialB - origin->serialB;
+        rotation = lit_InitSkillZan_08c0e84c;
+        rotation.axis[1] = ratan2((s16)dx, (s16)dz);
+        transform.words.basis[0] = 4096;
+        transform.words.basis[2] = 4096;
+        transform.words.basis[4] = 4096;
+        transform.words.basis[1] = 0;
+        transform.words.basis[3] = 0;
+        transform.words.translation[0] = 0;
+        transform.words.translation[1] = 0;
+        transform.words.translation[2] = 0;
+        gteLoadRotMatrixZYX(rotation.axis, &transform.matrix);
+
+        matrix = &transform.matrix;
+        slot = efcZanSlotCur;
+        records = efcZanSys->rec;
+        index = slot->index;
+        group = slot->group;
+        offset = index * (s32)sizeof(**records) + group * (s32)sizeof(*records);
+        target = (efcRec44_t *)((u8 *)records + offset);
+        tx = target->obj;
+        tpageY = slot->tpageY;
+        tpageX = slot->tpageX;
+        matrix->t[0] = tx;
+        tpageColumn = (tpageX >> 6) & 0xF;
+        ty = target->countB;
+        clutY = slot->clutY;
+        clutX = slot->clutX;
+        matrix->t[1] = ty;
+        tpageLow = (tpageY & 0x100) >> 4;
+        tpageHigh = (tpageY & 0x200) << 2;
+        tz = target->serialB;
+        clutColumn = (clutX >> 4) & 0x3F;
+        tpage = tpageColumn | tpageLow | tpageHigh | 0xC0;
+        clut = (clutY << 6) | clutColumn;
+        options = efcSkillZanBufB;
+        matrix->t[2] = tz;
+        btlCheckEffectSlotUsedSet(btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage, clut, matrix, (s32)options));
+    }
+    return btlCheckEffectSlotUsedCalc();
+}
+#else
 INCLUDE_ASM(efcSkillZan);
+#endif
+
 INCLUDE_ASM(efcSkillGry);
 
-#ifdef NON_MATCHING
-/* 6 of 54 words differ: header gap: efcGrySprite_t.slotCur void * aliases the void * anim load, so gcc keeps the sw above the loads (inline-args form, as efcKingFrostInitShard which matches with an s32 slot); locals form also 6 */
 s32 efcGryInitSprite(efcGrySprite_t *a1)
 {
     efcSlot_t *slot = efcGrySpriteSlotCur;
@@ -26,42 +125,30 @@ s32 efcGryInitSprite(efcGrySprite_t *a1)
     a1->offsetZ = rand() % 24 + 12;
     return 0;
 }
-#else
-INCLUDE_ASM(efcGryInitSprite);
-#endif
 
 INCLUDE_ASM(efcGryUpdateSprite);
 INCLUDE_ASM(efcGryHitMain);
 INCLUDE_ASM(efcSkillGryva);
 INCLUDE_ASM(efcGryvaInitSprite);
 
-#ifdef NON_MATCHING
-/* 34 of 49 words differ: 34 of 49 off, 12 register-only: retail keeps a0 in t0 (p_offsetX = a0+14) and object in a3; ours swaps them. Object pointer taken once (v3->sprObjCreateState) fixed the index reloads */
-s32 efcGryvaUpdateSprite(efcGryvaSprite_t *a1)
+s32 efcGryvaUpdateSprite(efcGryvaSprite_t *sprite)
 {
-    s32 sprObj;
-    sprObj_t *v3;
-    u16 *p_offsetX;
-    s16 *slotCur;
-    efcSys_t *v6;
+    s16 index = sprite->sprObj;
+    sprObj_t *obj = &fldCharaSprPool->obj[index];
+    efcSlot_t *slot;
+    efcSys_t *sys;
 
-    sprObj = a1->sprObj;
-    v3 = &fldCharaSprPool->obj[sprObj];
-    if (!v3->sprObjCreateState
-        || (p_offsetX = &a1->offsetX, v3->sprObjCreateState == 3)) {
-        sprObjFree(sprObj);
+    if (!obj->sprObjCreateState || obj->sprObjCreateState == 3) {
+        sprObjFree(index);
         return -1;
-    } else {
-        slotCur = a1->slotCur;
-        v6 = efcGryvaSpriteSys;
-        v3->flags |= 0x80000000;
-        v6->checkRunningNop(v3, &v6->rec[16 * slotCur[2] + slotCur[3]], p_offsetX);
-        return 0;
     }
+
+    slot = sprite->slotCur;
+    sys = efcGryvaSpriteSys;
+    obj->flags |= 0x80000000;
+    sys->checkRunningNop(obj, &(sys->rec[slot->group] + slot->index)->efcRec44P4, &sprite->offsetX);
+    return 0;
 }
-#else
-INCLUDE_ASM(efcGryvaUpdateSprite);
-#endif
 
 INCLUDE_ASM(efcGryvaHitMain);
 INCLUDE_ASM(efcSkillGrydyne);

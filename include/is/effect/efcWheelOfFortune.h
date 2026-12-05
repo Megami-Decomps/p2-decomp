@@ -46,12 +46,12 @@ s32 efcSkillWheelOfTime(efcSys_t *);
 s32 efcWheelOfTimeUpdateModel(efcWheelOfTimeModel_t *a1);
 s32 efcDynamicAgilaoInitCore_368(efcDynamicAgilaoInitCore368Work_t *a1);
 s32 efcDynamicAgilaoInitBlast_368(efcObj_t *obj);
-s32 efcDynamicAgilaoUpdateBlast_368(efcObj_t *obj);
+s32 efcDynamicAgilaoUpdateBlast_368(efcBlastCore_t *obj);
 s32 efcSkillDynamicAgilao_368(efcSys_t *);
 s32 efcDynamicAgilaoUpdateCore_368(efcObj_t *);
 s32 efcDynamicAgilaoInitCore_369(efcDynamicAgilaoInitCore369Work_t *a1);
 s32 efcDynamicAgilaoInitBlast_369(efcObj_t *obj);
-s32 efcDynamicAgilaoUpdateBlast_369(efcObj_t *obj);
+s32 efcDynamicAgilaoUpdateBlast_369(efcBlastCore_t *obj);
 s32 efcSkillDynamicAgilao_369(efcSys_t *);
 s32 efcDynamicAgilaoUpdateCore_369(efcObj_t *);
 s32 efcDynamicAgilaoInitCore_370(efcDynamicAgilaoInitCore370Work_t *a1);
@@ -140,8 +140,8 @@ extern s16 efcSkillHellFlowerValueB[2];
 extern u8 efcSkillDynamicAgilaoTable_368[8];
 extern u8 efcSkillDynamicAgilaoTable_369[8];
 extern u8 efcSkillDynamicAgilaoTable_370[8];
-extern s32 efcDynamicAgilaoBlast_368;
-extern s32 efcDynamicAgilaoBlast_369;
+extern s32 *efcDynamicAgilaoBlast_368;
+extern s32 *efcDynamicAgilaoBlast_369;
 extern s32 efcDynamicAgilaoBlast_370;
 
 #endif

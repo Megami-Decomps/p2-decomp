@@ -5,20 +5,32 @@
 #include "common.h"
 
 s32 efcSkillSealsRaid(efcSys_t *);
-s32 efcSealsRaidInitShard(efcSealsRaidInitShardWork_t *);
-s32 efcSealsRaidUpdateShard(efcSealsRaidUpdateShardWork_t *p0);
-s32 efcSealsRaidInitHit(efcSealsRaidHit_t *);
-s32 efcSealsRaidInitSprite(efcSealsRaidSprite_t *);
-s32 efcSealsRaidUpdateSprite(efcSealsRaidSprite_t *a1);
-s32 efcSealsRaidHitMain(efcSys_t *, s32, s32, s32, s32, s32, s32);
-s32 efcSealsRaidUpdateHit(efcObj_t *);
+s32 efcSealsRaidInitShard(void *elem);
+s32 efcSealsRaidUpdateShard(void *elem);
+s32 efcSealsRaidInitHit(void *elem);
+s32 efcSealsRaidInitSprite(void *elem);
+s32 efcSealsRaidUpdateSprite(void *elem);
+s32 efcSealsRaidHitMain(efcSys_t *sys);
+s32 efcSealsRaidUpdateHit(void *elem);
 s32 efcToweringInfernoInitSprite(efcToweringInfernoSprite_t *a1);
 s32 efcToweringInfernoUpdateSprite(efcInfernoSprite_t *p0);
 s32 efcToweringInfernoInitHit(efcToweringInfernoHit_t *a1);
 s32 efcSkillToweringInferno(efcSys_t *);
 s32 efcToweringInfernoUpdateHit(efcObj_t *);
 extern efcSealsRaid_t *efcSealsRaidWork;
-extern utlPool_t *efcSealsRaidPool;
+enum { EFC_SEALS_RAID_ELEM_SIZE = sizeof(efcSealsRaidInitShardWork_t) };
+
+typedef struct efcSealsRaidHitPools_tag {
+    utlPool_t shard;
+    u8 shardElemData[8 * EFC_SEALS_RAID_ELEM_SIZE - sizeof(utlPoolElem_t)];
+    utlPool_t hit;
+    u8 hitElemData[EFC_SEALS_RAID_ELEM_SIZE - sizeof(utlPoolElem_t)];
+    utlPool_t sprite;
+    u8 spriteElemData[EFC_SEALS_RAID_ELEM_SIZE - sizeof(utlPoolElem_t)];
+    s16 deltaX, deltaY, deltaZ;
+} efcSealsRaidHitPools_t;
+
+extern efcSealsRaidHitPools_t *efcSealsRaidPool;
 extern efcSlot_t *efcSealsRaidSlot;
 extern efcSys_t *efcSealsRaidSys;
 extern efcSlot_t *efcSealsRaidSlotCopy;
@@ -33,6 +45,6 @@ extern efcSys_t *efcToweringInfernoSysCopy;
 extern s32 efcSealsRaidTable[6];
 extern s32 efcSkillToweringInfernoValueB[4];
 extern s16 efcToweringInfernoOffset[6];
-extern s32 efcSealsRaidPools;
+extern s32 *efcSealsRaidPools;
 
 #endif

@@ -13,8 +13,10 @@ s32 efcRHitMain_426(efcSys_t *);
 s32 efcRInitShard_426(efcRInitShard426Work_t *);
 s32 efcREmitParticle_426(s16, s16, s16, s16, s16, s16, s16, s16, s16, u16 *, efcField06Particle_t *, u16 *);
 s32 efcRUpdateShard_426(efcRInitShard426Work_t *);
+typedef efcRHitPools_t efcRHitPools426_t;
+
 extern efcRWork426_t *efcRWork_426;
-extern utlPool_t *efcRHitPool_426;
+extern efcRHitPools426_t *efcRHitPool_426;
 extern efcSlot_t *efcRSlot_426;
 extern efcSys_t *efcRSys_426;
 extern efcSlot_t *efcRSlotCopy_426;
@@ -23,6 +25,6 @@ extern efcSys_t *efcRSysCopy_426;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcRHitTable_426[3];
 extern u8 efcRModelColor_426[8];
-extern s32 efcRPools_426;
+extern void *efcRPools_426;
 
 #endif

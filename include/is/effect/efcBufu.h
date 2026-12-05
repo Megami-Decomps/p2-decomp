@@ -10,8 +10,21 @@ s32 efcBufuInitShard(efcBufuShard_t *);
 s32 efcBufuUpdateShard(efcObj_t *a1);
 s32 efcSkillBufu(efcSys_t *);
 extern u16 efcBufuHitScales[6];
-extern s32 efcBufuPool;
-extern s32 efcBufuElem;
+typedef struct efcBufuPools_tag {
+    utlPool_t *hit;
+    utlPool_t *shards;
+} efcBufuPools_t;
+
+typedef union efcBufuFrames_tag {
+    struct {
+        s32 hitFrame;
+        s32 otherFrames[4];
+    };
+    s32 frames[5];
+} efcBufuFrames_t;
+
+extern efcBufuPools_t efcBufuPool;
+extern utlPool_t *efcBufuElem;
 extern efcSlot_t *efcBufuHitSlot;
 extern efcSys_t *efcBufuHitSys;
 extern efcSlot_t *efcBufuSlotCur;
@@ -19,5 +32,6 @@ extern efcSys_t *efcBufuSys;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 efcBufuHitOffsets[40];
+extern const efcBufuFrames_t lit_InitSkillBufu_08c0e754;
 
 #endif

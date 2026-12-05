@@ -6,9 +6,9 @@
 
 s32 sysCountEquippedItem(s16 a1);
 s32 sysGetItemCount(s16 flags);
-s32 sysPreviewMemberEquip(sysPreviewMemberEquipWork_t *a1, sysPreviewMemberEquipWorkB_t *a2, s16 flags);
+s32 sysPreviewMemberEquip(sysGameRec_t *a1, sysGameRec_t *a2, s16 flags);
 s32 datRefreshMemberStatsInit(sysGameRec_t *a1, u16 *a2);
-s32 datRefreshMemberStats(datRefreshMemberStatsWork_t *);
+s32 datRefreshMemberStats(sysGameRec_t *);
 s32 sysAddItemCount(s16, s16);
 s32 sysCheckItemCountAdd(s16 flags, s16 a2);
 s32 fldCmdRTNNKMProc(fldCmdRTNNKMWork_t *);

@@ -14,7 +14,7 @@ void btlSetEffectPoolTableNopSetB(void);
 s32 btlSetEffectPoolTableNopRun(btlSetEffectPoolTableWorkB_t *a1, btlSetEffectPoolTableWork_t *a2);
 void btlDebugRunActTestProc(s16 index);
 s32 btlSetEffectPoolTableNopProcB(s32 a1, s16 *a2, u32 *a3, s32 *a4);
-s32 btlUpdateFrameDraw(s32, s32);
+btlUpdateLightsWork_t *btlUpdateFrameDraw(btlUpdateLightsWork_t *primBuf, s32 frame, s32 sceneBuf);
 s32 btlResetEffectTable(void);
 s32 btlDebugRunActTestProcB(s32 a1, s16 *a2);
 s32 btlMenuSetEndProc(s32 a1, s16 *a2);

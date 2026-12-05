@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-btlCalcEffectNodeMatrixWork_t *btlGetViewMatrix(void);
+MATRIX *btlGetViewMatrix(void);
 s32 btlGetViewMatrixSet(s32 a1, s32 a2, s32 a3);
 void btlGetCameraPos(s16 *pos);
 void btlCameraUpdate(void);
@@ -19,7 +19,7 @@ s32 btlCameraMoveToProcB(s32 **a1, s32 *a2, s32 *a3, s32 a4);
 u32 *btlCameraSetShakeProc(u32 *a1, s32 a2);
 u32 *btlCameraSetShakeProcB(s32 a1, s32 *a2, u32 *a3);
 void btlCameraSetShake(s32 a1, u8 a2, s16 a3, s16 a4, u8 a5, u8 a6);
-void btlDrawEffectNodesSetB(s32 *a1);
+void btlDrawEffectNodesSetB(VECTOR *a1);
 void btlCameraSetShakeNop(void);
 void btlCameraInit(s32 a1);
 void btlCameraStopShake(s32 index);
@@ -40,8 +40,8 @@ s32 btlGetBgmStartChannel(void);
 s32 btlGetBgmStartChannelCalc(void);
 extern btlClearLightsPtr_t *btlClearLightsPtr;
 extern u8 btlDemonSeTable[10912];
-extern s32 btlDebugWork[4];
-extern btlCalcEffectNodeMatrixWork_t btlViewMatrix;
+extern VECTOR btlDebugWork;
+extern MATRIX btlViewMatrix;
 extern s16 btlPlayIntroProcValue[5];
 extern s32 *btlQueueUpdateValueH;
 extern s32 btlQueueBuf[16][33];

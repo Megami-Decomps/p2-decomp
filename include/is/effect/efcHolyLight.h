@@ -12,10 +12,19 @@ s32 efcHolyLightInitShard(efcHolyLightInitShardWork_t *a1);
 s32 efcHolyLightUpdateShard(efcHolyLightUpdateShardWork_t *a1);
 s32 efcSkillHolyLight(efcSys_t *);
 s32 efcHolyLightUpdateHit(efcObj_t *);
-extern s32 efcHolyLightPool;
-extern efcHolyLightSlotCur_t *efcHolyLightSlotCur;
+typedef struct efcHolyLightPools_tag {
+    utlPool_t model;
+    u8 modelElemData[16];  /* One 24-byte element minus utlPoolElem_t. */
+    utlPool_t hit;
+    u8 hitElemData[16];
+    utlPool_t shards;
+    u8 shardElemData[184];  /* Eight 24-byte elements minus utlPoolElem_t. */
+} efcHolyLightPools_t;
+
+extern efcHolyLightPools_t *efcHolyLightPool;
+extern efcSlot_t *efcHolyLightSlotCur;
 extern efcSys_t *efcHolyLightHitSys;
-extern s32 efcHolyLightSlotCurB;
+extern efcSlot_t *efcHolyLightSlotCurB;
 extern efcSys_t *efcHolyLightSys;
 
 /* no IDA type: inferred from the load and store widths in the asm */

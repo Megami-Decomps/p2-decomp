@@ -5,11 +5,12 @@
 #include "common.h"
 
 void evtInitBgWork(evtBgWork_t *a1);
-s32 dbgModelEditUpdateInit(s16 a1, s16 a2, s16 a3, char a4, char a5, char a6, char a7, char a8, char a9, s16 a10, u32 *a11);
+evtCModelEdit_t *dbgModelEditUpdateInit(s16 x, s16 y, s16 z, s16 direction, u8 width, u8 height,
+                                       u8 blue, u8 green, u8 red, u16 hiddenViews, const s8 *offsets);
 evtCModelEdit_t *dbgModelEditUpdateProc(s16 p0, s16 p1, s16 p2);
 void mapDrawBgObjCalc(u8 a1);
 s32 dbgEditSaveEmkProc(u32 *a1);
-drawCmd_t *mapDrawBgObj(evtCModelEdit_t *obj, s16 scale);
+drawCmd_t *mapDrawBgObj(evtBgObjDraw_t *obj, s16 scale);
 void evtDrawBgObjs(void);
 void evtInitBgEntries(s32 *a1);
 void evtInitBgEntriesProc(void);
@@ -27,22 +28,22 @@ s32 fldStartRaster(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void mapSetProjection(void);
 void dbgBattleInit(void);
 s32 dbgBattleFindFormation(s32);
-s32 dbgBattleMenu(void);
+void dbgBattleMenu(void);
 void dbgBattleStart(void);
 void frmConvertModelClutSet(s32 a1, s32 a2, char a3);
 s32 *frmConvertModelClutSetB(s32, s32, u8);
 void frmConvertModelClutSetC(s32 a1, s32 a2);
 char *frmConvertModelClut(s32 a1);
 s32 frmConvertModelClutCalc(void);
-s32 *frmConvertModelClutSetD(s32, s32);
-s32 *frmConvertModelClutSetE(s32, s32);
+void frmConvertModelClutSetD(s32 bank, void *data);
+void frmConvertModelClutSetE(s32 bank, void *data);
 s32 frmConvertModelClutGet(s32 a1);
 s32 drawCmdDrawBankTexGet(s32);
 void frmLoadModelEntryProc(s32 a1);
 s32 drawCmdDrawBankTex(drawCmd_t *, s32);
 s32 drawCmdDrawBankTexFlat(drawCmd_t *a1);
 s32 drawCmdDrawBankTexGouraud(drawCmd_t *a1);
-s32 drawCmdDrawPictureTex(drawCmd_t *);
+void drawCmdDrawPictureTex(drawCmd_t *cmd);
 s32 btlFreeBnpEntryCalc(s32);
 extern const f32 lit_F0p00024414062_08c128d8;
 extern const f32 lit_F3p1415927_08c128dc;

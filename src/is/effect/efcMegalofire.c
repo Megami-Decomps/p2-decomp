@@ -1,8 +1,27 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "contact/emtEmotion.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcHolyArk.h"
 #include "effect/efcMegalofire.h"
-#include "system/sysBoot.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
+#include "field/fldQuest.h"
+#include "gte/gteMatrix.h"
+#include "menu/menuCommon.h"
+#include "section/bss_0001.h"
+
+static inline efcRec44_t *efcMaelstromGetRecord(efcRec44_t (*records)[16], efcSlot_t *slot)
+{
+    s16 group = slot->group;
+    s16 index = slot->index;
+    s32 offset = index * (s32)sizeof((*records)[0]) + group * (s32)sizeof(*records);
+    return (efcRec44_t *)((u8 *)records + offset);
+}
 
 INCLUDE_ASM(efcBlazingBurstRotateVec);
 INCLUDE_ASM(efcBlazingBurstInitSprite);
@@ -36,7 +55,7 @@ INCLUDE_ASM(efcMegalofireUpdateSprite);
 s32 efcMaelstromInitModel(efcMaelstromModel_t *a1)
 {
     efcSlot_t *slot;
-    s32 valueB;
+    btlEffectNodeMatrixArgB_t *valueB;
     s32 *ptrC;
     s32 tpage;
     s32 clut;
@@ -85,7 +104,50 @@ s32 efcMaelstromInitHit(efcMaelstromHit_t *a1)
   return 0;
 }
 
-INCLUDE_ASM(efcMaelstromInitTarget);
+s32 efcMaelstromInitTarget(efcMaelstromTarget_t *target)
+{
+    efcSlot_t *slot = efcMaelstromSlot;
+    efcRec44_t (*records)[16] = efcMaelstromSys->rec;
+    efcRec44_t *record;
+    s32 result = -1;
+
+    target->slot = slot;
+    record = efcMaelstromGetRecord(records, slot);
+    if (record->unit != -1) {
+        s8 mode = record->mode;
+        if (mode != 0) {
+            if (mode != 127) {
+                const MATRIX *center = &efcMaelstromWork;
+                s32 dy = record->countB - center->t[1];
+                s32 dx = record->obj - center->t[0];
+                s32 dz = record->serialB - center->t[2];
+                frmUnit_t *unit;
+                frmSprObj_t *subSprite;
+                sprObj_t *sprites;
+                s32 spriteIndex;
+
+                target->dx = 0;
+                target->dy = 64;
+                target->dz = SquareRoot0(dx * dx + dy * dy + dz * dz);
+                target->posX = 0;
+                target->posY = ratan2(dx, dz);
+                target->posZ = 0;
+                result = 0;
+                unit = &frmUnitWork->unit[(u8)efcMaelstromGetRecord(efcMaelstromSys->rec, target->slot)->unit];
+                subSprite = unit->sprObj[0].subSprObj;
+                sprites = fldCharaSprPool->obj;
+                spriteIndex = unit->sprObj[0].sprObj->index;
+                sprites[spriteIndex].flags = (sprites[spriteIndex].flags & ~0x300) | 0x180;
+                if (subSprite != (frmSprObj_t *)-1) {
+                    spriteIndex = subSprite->index;
+                    sprites[spriteIndex].flags = (sprites[spriteIndex].flags & ~0x300) | 0x180;
+                }
+            }
+        }
+    }
+    return result;
+}
+
 INCLUDE_ASM(efcMaelstromUpdateTarget);
 INCLUDE_ASM(efcMaelstromHitMain);
 INCLUDE_ASM(efcMaelstromUpdateHit);

@@ -27955,6 +27955,7 @@ data	08cfbaf0	comResetRequestQueueBuf	accessor	accessor=comResetRequestQueue;rol
 data	08cfbaf2	comResetRequestQueueBufEnd	accessor	accessor=comResetRequestQueue;role=end
 data	08cfbaf4	comRequestQueue	reader	refs=comAddRequest
 data	08cfbb14	comReqWork	unrecorded	
+data	08cfbb18	comReqDrawLists	reader	refs=comReqTextUpdate
 data	08cfbcdc	comInitRequestFuncsValueE	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbcfc	comInitRequestFuncsValueF	accessor	accessor=comInitRequestFuncs;role=value
 data	08cfbd24	comInitForBattleValueB	accessor	accessor=comInitForBattle;role=value
@@ -33244,7 +33245,7 @@ type	comAddRequestWorkB_t	comAddRequestWorkB_t	accessor	accessor=comAddRequestRe
 type	comAddRequestWork_t	comAddRequestWork_t	accessor	accessor=comAddRequestRetDraw
 type	comCmdERRORJMPWork_t	comCmdERRORJMPWork_t	accessor	accessor=comAddRequestRun
 type	comCmdEntry_t	comCmdEntry_t	layout	
-type	comCmdPRSCLSWork_t	comCmdPRSCLSWork_t	accessor	accessor=comCmdPRSCLSProc
+type	comCmdPRSCLSWork_t	comCmdPRSCLSWork_t	accessor	accessor=comCmdPRSDSPProc
 type	comCmdSPRRESETWork_t	comCmdSPRRESETWork_t	accessor	accessor=comCmd_SPRRESET
 type	comCmdScriptWork_t	comCmdScriptWork_t	global	global=comCmdScriptWork
 type	comCmdWork_t	comCmdWork_t	layout	

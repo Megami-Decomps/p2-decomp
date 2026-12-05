@@ -1,55 +1,71 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
+#include "battle/frmForm.h"
+#include "contact/emtEmotion.h"
 #include "effect/efcBufu.h"
+#include "effect/efcBufula.h"
+#include "effect/efcEclipseMirror.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
+#include "effect/efcUnderDrill.h"
 #include "gte/gteMatrix.h"
-#include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 #include "title/ttlScreen.h"
 
 INCLUDE_ASM(efcBufuInitHit);
 INCLUDE_ASM(efcBufuUpdateHit);
 
-#ifdef NON_MATCHING
-/* 52 of 69 words differ: 52 of 69 differ at best. Retail stores v9 as s16 halves (sw zero + sh 8 at +2, sh rand at +4) with the rand after PushMatrix; s16 v9[4] version gave 60 of 69. Also memset(&pos,0,12) in retail is not a memset call (sw/sh zero), and sysRand order differs. Needs a shape for the s16 zero stores. */
-s32 efcBufuInitShard(efcBufuShard_t *a1)
+s32 efcBufuInitShard(efcBufuShard_t *shard)
 {
-    efcSlot_t *v2;
-    evtInitAtexListWork_t *animData;
-    s16 *anim;
-    s16 v5;
-    s32 serial;
-    s32 v7;
-    u32 v9[2];
-    efcField06Particle_t v10;
+    efcSlot_t *slot = efcBufuSlotCur;
+    s16 sprite;
+    union {
+        SVECTOR vector;
+        u32 packed[2];
+    } local;
+    union {
+        MATRIX matrix;
+        struct {
+            u32 basis[5];
+            s32 trans[3];
+        } words;
+    } rotation;
+    s16 angle;
+    s32 jitter;
 
-    v2 = efcBufuSlotCur;
-    animData = efcBufuSlotCur->animData;
-    anim = (s16 *)efcBufuSlotCur->anim;
-    a1->slotCur = (s32)efcBufuSlotCur;
-    v5 = sprObjCreate(&v2->x, &v2->attr, anim, animData);
-    a1->sprObj = v5;
-    sprObjSetAnim(v5, 1, 0);
-    v9[0] = 0x80000;
-    v9[1] = (u16)(sysRand() % 8 + 12);
+    shard->slotCur = slot;
+    sprite = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
+    shard->sprObj = sprite;
+    sprObjSetAnim(sprite, 1, 0);
+
+    local.packed[0] = 0;
+    local.packed[1] = 0;
+    local.vector.vy = 8;
+    local.vector.vz = sysRand() % 8 + 12;
     PushMatrix();
-    serial = a1->hdr.serial;
-    *(u32 *)&v10.valueH = 4096;
-    *(u32 *)&v10.rec44P4 = 4096;
-    *(u32 *)&v10.valueB = 0;
-    *(u32 *)&v10.valueD = 4096;
-    *(u32 *)&v10.valueF = 0;
-    memset(&v10.pos, 0, 12);
-    v7 = sysRand();
-    SetRotMatrixY((((u16)serial << 10) + v7 % 1024 - 512) & 0xFFF, (s32 *)&v10.rec44P4);
-    ApplyMatrixSV(&v10, (s16 *)v9, (efcAsteroidBombShard_t *)&a1->offset);
+    angle = (u32)shard->hdr.serial << 10;
+    rotation.words.basis[0] = 4096;
+    rotation.words.basis[1] = 0;
+    rotation.words.basis[2] = 4096;
+    rotation.words.basis[3] = 0;
+    rotation.words.basis[4] = 4096;
+    rotation.words.trans[0] = 0;
+    rotation.words.trans[1] = 0;
+    rotation.words.trans[2] = 0;
+    jitter = sysRand() % 1024;
+    angle += jitter - 512;
+    SetRotMatrixY(angle & 0xFFF, &rotation.matrix);
+    ApplyMatrixSV(&rotation.matrix, &local.vector, &shard->offset);
     PopMatrix();
     return 0;
 }
-#else
-INCLUDE_ASM(efcBufuInitShard);
-#endif
 
 s32 efcBufuUpdateShard(efcObj_t *a1)
 {
@@ -66,4 +82,49 @@ s32 efcBufuUpdateShard(efcObj_t *a1)
     return 0;
 }
 
-INCLUDE_ASM(efcSkillBufu);
+s32 efcSkillBufu(efcSys_t *sys)
+{
+    enum { SHARD_COUNT = 20 };
+    typedef struct {
+        utlPool_t hit;
+        u8 hitElems[16];
+        utlPool_t shards;
+        u8 shardElems[472];
+    } BufuPools;
+    efcBufuFrames_t frames;
+    efcSlot_t *slot = sys->slotCur;
+    s16 frame;
+
+    frame = slot->frame;
+    frames = lit_InitSkillBufu_08c0e754;
+    efcBufuSys = sys;
+    efcBufuHitSys = sys;
+    efcBufuHitSlot = slot;
+    efcBufuSlotCur = slot;
+    if (frame == 0) {
+        BufuPools *pools;
+        sys->alloc(sizeof(*pools));
+        pools = efcBufuHitSlot->pool;
+        efcBufuPool.shards = &pools->shards;
+        efcBufuPool.hit = &pools->hit;
+        utlPoolInit(&pools->hit, 1, sizeof(efcBufuHit_t),
+                    (s32 (*)(void *))efcBufuInitHit, (s32 (*)(void *))efcBufuUpdateHit);
+        utlPoolInit(efcBufuPool.shards, SHARD_COUNT, sizeof(efcBufuShard_t),
+                    (s32 (*)(void *))efcBufuInitShard, (s32 (*)(void *))efcBufuUpdateShard);
+    }
+    slot = efcBufuHitSlot;
+    if (slot->frame == frames.hitFrame)
+        utlPoolAlloc(efcBufuPool.hit);
+    frame = efcBufuSlotCur->frame;
+    if ((u16)(frame - 1) < 13) {
+        if (frame < 4) {
+            if (frame & 1)
+                utlPoolAlloc(efcBufuPool.shards);
+        } else {
+            utlPoolAlloc(efcBufuPool.shards);
+        }
+    }
+    utlPoolUpdate(efcBufuPool.hit);
+    utlPoolUpdate(efcBufuPool.shards);
+    return utlPoolCount(efcBufuPool.hit) || utlPoolCount(efcBufuPool.shards);
+}

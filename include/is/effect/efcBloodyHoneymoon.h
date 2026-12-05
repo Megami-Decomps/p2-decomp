@@ -17,7 +17,17 @@ s32 efcKillerWindUpdateHit(efcObj_t *);
 s32 efcKillerWindInitShard(efcKillerWindShard_t *);
 s32 efcKillerWindUpdateShard(efcObj_t *);
 s32 efcSkillKillerWind(efcSys_t *);
-extern s32 efcBloodyHoneymoonPool;
+/* Each pool holds one 24-byte element, including the header's elem slot. */
+typedef struct efcBloodyHoneymoonPools_tag {
+    utlPool_t sprite;
+    u8 spriteElemTail[16];
+    utlPool_t hit2;
+    u8 hit2ElemTail[16];
+    utlPool_t hit;
+    u8 hitElemTail[16];
+} efcBloodyHoneymoonPools_t;
+
+extern efcBloodyHoneymoonPools_t *efcBloodyHoneymoonPool;
 extern s32 *efcBloodyHoneymoonRunning;
 extern efcSlot_t *efcBloodyHoneymoonSlotCur;
 extern efcSys_t *efcBloodyHoneymoonSys;
@@ -31,6 +41,6 @@ extern efcSys_t *efcKillerWindSys;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcBloodyHoneymoonTable[4];
-extern u8 efcBloodyHoneymoonHitTable[12];
+extern s32 efcBloodyHoneymoonHitTable[3];
 
 #endif

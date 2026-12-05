@@ -1,6 +1,16 @@
 #include "common.h"
 #include "battle/btlCamera.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "battle/btlText.h"
+#include "casino/bngBingo.h"
+#include "effect/efcOhm.h"
+#include "field/fldBg.h"
+#include "field/fldQuest.h"
+#include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
+#include "section/bss_0001.h"
+#include "system/sysBoot.h"
 
 INCLUDE_ASM(btlPlayIntroProc);
 INCLUDE_ASM(btlPlayIntroProcB);
@@ -21,32 +31,20 @@ s32 btlGetDemonSe(s16 flags, s32 a2)
     return btlDemonSeTable[40 * (flags & 0x1FF) + 416 + 2 * a2];
 }
 
-#ifdef NON_MATCHING
-/* 2 of 11 words differ: nonmatch 2: sll a0 scheduled after lui instead of after addiu; tried grouped index (x*20+a2)*2, pointer local (worse); likely needs a struct type for btlDemonSeTable (u8[10912] in btlCamera.h, 40-byte rows of u8 pairs at +0x1A0) */
-u8 *btlGetDemonSeSet(s16 a1, s32 a2, u8 a3)
+void btlGetDemonSeSet(s16 flags, s32 index, u8 value)
 {
-    btlDemonSeTable[40 * (a1 & 0x1FF) + 416 + 2 * a2] = a3;
-    return btlDemonSeTable;
+    btlDemonSeTable[40 * (flags & 0x1FF) + 416 + 2 * index] = value;
 }
-#else
-INCLUDE_ASM(btlGetDemonSeSet);
-#endif
 
 s32 btlGetDemonSeGet(s16 a1, s32 a2)
 {
     return btlDemonSeTable[40 * (a1 & 0x1FF) + 417 + 2 * a2];
 }
 
-#ifdef NON_MATCHING
-/* 2 of 11 words differ: nonmatch 2: same scheduling as btlGetDemonSeSet; needs struct type for btlDemonSeTable */
-u8 *btlGetDemonSeSetB(s16 a1, s32 a2, u8 a3)
+void btlGetDemonSeSetB(s16 flags, s32 index, u8 bank)
 {
-    btlDemonSeTable[40 * (a1 & 0x1FF) + 417 + 2 * a2] = a3;
-    return btlDemonSeTable;
+    btlDemonSeTable[40 * (flags & 0x1FF) + 417 + 2 * index] = bank;
 }
-#else
-INCLUDE_ASM(btlGetDemonSeSetB);
-#endif
 
 INCLUDE_ASM(btlGetDemonSeSetC);
 INCLUDE_ASM(btlGetDemonSeGetB);
@@ -59,6 +57,8 @@ INCLUDE_ASM(btlGetDemonSeCalcB);
 INCLUDE_ASM(btlGetDemonSeNopGet);
 INCLUDE_ASM(btlGetDemonSeNopProc);
 INCLUDE_ASM(btlGetDemonSeNopProcB);
+INCLUDE_DATA(lit_JtblFuncIs0891d38c_08bffc5c);
+
 INCLUDE_ASM(btlGetDemonSeNopProcC);
 INCLUDE_ASM(btlSeqCmdLoadUnitVoiceProc);
 INCLUDE_ASM(btlGetDemonSeNopSet);
@@ -79,6 +79,9 @@ INCLUDE_ASM(btlTextWorkUpdateProc);
 INCLUDE_ASM(btlTextWorkUpdateProcB);
 INCLUDE_ASM(btlTextWorkUpdateUpdate);
 INCLUDE_ASM(btlTextWorkUpdateProcC);
+INCLUDE_DATA(evtMesTextCreateTable);
+INCLUDE_DATA(lit_JtblFuncIs0891d92c_08bffcb8);
+
 INCLUDE_ASM(btlTextWorkUpdate);
 INCLUDE_ASM(btlTextWorkUpdateProcD);
 INCLUDE_ASM(btlRetLayoutArgAddProc);
@@ -187,6 +190,26 @@ INCLUDE_ASM(btlRetLayoutArgAddSetK);
 INCLUDE_ASM(btlRetLayoutArgAddProcF);
 INCLUDE_ASM(btlInitTextWorkSet);
 INCLUDE_ASM(btlInitTextWorkSetB);
+INCLUDE_DATA(btlInitTextWorkUnread);
+INCLUDE_DATA(btlInitTextWorkUnused);
+INCLUDE_DATA(lit_STrem_08c168cc);
+INCLUDE_DATA(lit_SHeader_08c168d8);
+INCLUDE_DATA(lit_SSprt_08c168e4);
+INCLUDE_DATA(lit_SDrTpage_08c168f0);
+INCLUDE_DATA(lit_STile_08c168fc);
+INCLUDE_DATA(lit_SLineF2_08c16908);
+INCLUDE_DATA(lit_SSNum_08c16914);
+INCLUDE_DATA(lit_SPolyG4_08c16920);
+INCLUDE_DATA(lit_SFont_08c1692c);
+INCLUDE_DATA(lit_SMes_08c16938);
+INCLUDE_DATA(lit_SOffset_08c16944);
+INCLUDE_DATA(lit_SWindow_08c16950);
+INCLUDE_DATA(lit_SExFont_08c1695c);
+INCLUDE_DATA(lit_SListWin_08c16968);
+INCLUDE_DATA(lit_SCursor_08c16974);
+INCLUDE_DATA(lit_SMagicN_08c16980);
+INCLUDE_DATA(lit_SJp_08c16988);
+
 INCLUDE_ASM(btlInitTextWork);
 INCLUDE_ASM(btlInitTextWorkRetProc);
 INCLUDE_ASM(btlInitTextWorkRetCalc);
@@ -220,7 +243,69 @@ void btlQueuePeekNop(void)
 {
 }
 
-INCLUDE_ASM(btlLoadBnpEntry);
+s32 btlLoadBnpEntry(evtAtexStopByIdWork_t *request, unkWorkEp89A7EC4A1_t *entry)
+{
+    s32 bank;
+    void *data;
+    btlLoadWork_t *work;
+    s32 index = (s16)request->state - 1;
+
+    switch (index) {
+    case 0:
+        fileBnpFreeEntry(0);
+        break;
+    case 7:
+        fileBnpFreeEntry(7);
+        break;
+    case 6:
+        entry->modelSlotData = (void *)(((u32)btlQueueUpdateValueJ.high << 16) | btlQueueUpdateValueJ.low);
+        btlStoreBnpEntry(6);
+        bank = btlLoadWork->bnpEntryPtr + 72;
+        data = fileBnpGetEntry(6);
+        frmConvertModelClutSetC(bank, (s32)data);
+        break;
+    case 5:
+        entry->modelSlotData = (void *)(((u32)btlQueueUpdateValueI.high << 16) | btlQueueUpdateValueI.low);
+        btlStoreBnpEntry(5);
+        bank = btlLoadWork->bnpEntryPtr + 72;
+        data = fileBnpGetEntry(5);
+        frmConvertModelClutSetB(bank, (s32)data, 1);
+        break;
+    case 4:
+        entry->modelSlotData = btlQueueUpdatePtrG;
+        fileBnpCopyEntry(entry, 4);
+        fileBnpFreeEntry(4);
+        break;
+    case 3:
+        entry->modelSlotData = btlQueueUpdatePtrH;
+        fileBnpCopyEntry(entry, 3);
+        fileBnpFreeEntry(3);
+        break;
+    case 2:
+        work = btlLoadWork;
+        entry->modelSlotData = btlQueueUpdatePtrE;
+        bank = work->bnpEntryPtr + 72;
+        data = (u8 *)btlGetWorkMem() + 0x13D680;
+        frmConvertModelClutSetE(bank, data);
+        fileBnpCopyEntry(entry, 2);
+        fileBnpFreeEntry(2);
+        break;
+    case 1:
+        work = btlLoadWork;
+        entry->modelSlotData = btlQueueUpdatePtrF;
+        bank = work->bnpEntryPtr + 72;
+        data = (u8 *)btlGetWorkMem() + 0x13D000;
+        frmConvertModelClutSetD(bank, data);
+        fileBnpCopyEntry(entry, 1);
+        fileBnpFreeEntry(1);
+        break;
+    default:
+        fileBnpFreeEntry(index);
+        break;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(btlQueueStoreBnpEntry);
 INCLUDE_ASM(btlQueueFree);
 INCLUDE_ASM(btlQueuePushProc);
@@ -228,7 +313,13 @@ INCLUDE_ASM(btlSeqCmdFusionActionSet);
 INCLUDE_ASM(btlQueuePush);
 INCLUDE_ASM(btlQueuePushProcB);
 INCLUDE_ASM(btlEffectLoadNextSet);
+INCLUDE_DATA(btlQueueUpdateValueF);
+INCLUDE_DATA(btlQueueUpdateValueG);
+INCLUDE_DATA(btlActTurnResult);
+
 INCLUDE_ASM(btlQueueUpdate);
 INCLUDE_ASM(btlQueueWaitDrain);
 INCLUDE_ASM(btlQueueInit);
+INCLUDE_DATA(lit_JtblFuncIs0891f214_08bffcf4);
+
 INCLUDE_ASM(btlEffectLoadData);

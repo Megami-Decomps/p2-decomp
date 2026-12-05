@@ -23,8 +23,8 @@ btlAddEffectFuncWork_t *btlRayEffectDrawProc(s16 *, s32);
 s32 btlRayEffectDrawDraw(fldPlayerMove_t *unkWork8991C84A1);
 btlAddEffectFuncWork_t *btlRayEffectDrawProcB(s16 *, s32);
 s32 btlRayEffectDraw(btlRayEffect_t *a1);
-void btlAddRayEffect(u32 *a1, s32 *a2, s16 a3, s32 a4);
-s32 btlAddRayEffectDraw(s16 *a1);
+void btlAddRayEffect(const SVECTOR *origin, const CVECTOR *color, s16 length, s32 lengthStep);
+s32 btlAddRayEffectDraw(btlFusionAddLineEffectWork_t *effect);
 s32 btlAddRayEffectDrawB(btlFusionAddLineEffectWork_t *a1);
 s32 btlFusionAddLineEffectDraw(btlFusionAddLineEffectWork_t *a1);
 s32 btlFusionAddLineEffectDrawB(btlFusionAddLineEffectWorkB_t *a1);
@@ -45,7 +45,8 @@ s32 btlPlayUnitSeRandProcE(s32 a1);
 s32 btlPlayUnitSeRand(s16, s32);
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 btlFusionAddLineEffectDrawValue[4];
+extern const SVECTOR btlFusionAddLineEffectDrawValue[2] __attribute__((aligned(4)));
+extern const u32 lit_InitFuncIs08955df8_08c00548;
 extern u8 btlPopupDigitOffsets[64];
 extern u8 btlPopupDigitWidths[20];
 extern u8 btlDamageDigitsDrawDrawBuf[32];
@@ -57,7 +58,9 @@ extern u8 btlActRunTurnSetCUnread[4];
 extern s32 btlActRunTurnSetCUnreadB;
 extern s32 btlActRunTurnSetCUnreadC;
 extern s32 btlActRunTurnSetCUnreadD;
-extern s32 btlAddRayEffectDrawValue[6];
+extern GuVertexCV16 btlAddRayEffectDrawValue[2];
+extern const SVECTOR lit_InitAddRayEffect_08c0052c __attribute__((aligned(4)));
+extern const btlEffectDrawRgb_t lit_InitFuncIs089553c0_08c00534[2];
 extern u16 btlAddSpriteEffectRunValue;
 extern u16 btlFusionCreateUnitsTaskRunValue;
 

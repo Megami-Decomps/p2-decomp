@@ -11,7 +11,7 @@ void cmpEquipSetWinNop(void);
 void cmpSetEquipWinShown(s32 a1);
 s32 cmpEquipGetBuf();
 void cmpEquipDrawList(void);
-s32 cmpEquipDrawItemList(void);
+void cmpEquipDrawItemList(void);
 void cmpEquipDrawArrows(void);
 void cmpEquipDrawScreen(void);
 s32 cmpUpdateEquipTopMove(s32 unused);
@@ -23,10 +23,20 @@ s32 cmpEquipUpdateList(void);
 extern cmpEquipWork_t cmpEquipWork;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 cmpEquipListTexts[320];
-extern u8 cmpEquipItemLayout_0[100];
-extern u8 cmpEquipItemLayout_1[180];
-extern u8 cmpEquipItemLayout_2[100];
+typedef struct cmpEquipListTexts_tag {
+    char *names[20];
+} cmpEquipListTexts_t;
+extern cmpEquipListTexts_t cmpEquipListTexts;
+typedef struct cmpEquipItemLayout_tag {
+    s32 sprite;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+} cmpEquipItemLayout_t;
+extern cmpEquipItemLayout_t cmpEquipItemLayout_0[5];
+extern cmpEquipItemLayout_t cmpEquipItemLayout_1[9];
+extern cmpEquipItemLayout_t cmpEquipItemLayout_2[5];
 extern s32 cmpEquipResetWorkValueC;
 extern s32 cmpEquipResetWorkFlagB;
 extern s32 cmpPersonaMoveResult[1];

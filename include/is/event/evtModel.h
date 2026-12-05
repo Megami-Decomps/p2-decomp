@@ -10,16 +10,16 @@ s32 fldRollPerNum(void);
 void fldResetSpotlightIndex(void);
 void fldDrawSpotlight(void);
 void fldSpotlightSet(s32 index);
-s32 evtDrawModelProc(s32 a1, s32 a2, newWork8CA30B4PC_t *newWork8CA30B4PC);
+s32 evtDrawModelProc(s32 a1, s32 a2, s32 frameIncrement);
 s32 evtDrawModelProcB(s32 *);
 s32 evtDrawModelSet(s32);
 evtModelNode_t *evtDrawModelCalc(s16 id);
 s32 fldFindModelAnim(s16);
-void evtDrawModel(evtDrawModelWork_t *a1);
+s32 evtDrawModel(evtDrawModelWork_t *a1);
 POLY_G4 *evtDrawModelObj(POLY_G4 *newWork8CA30B4P4, s32 a2);
 s32 evtModelPoolInit(evtModelPool_t *pool);
 s32 evtModelPoolInitProc(s32 *);
-s32 evtModelPoolInitInit(s16, s16, s16, s16);
+void evtModelPoolInitInit(s16, s16, s16, s16);
 void evtDrawModels(void);
 extern evtModelWork_t *evtModelWork;
 extern fldSpotlight_t fldSpotlightRecs[16];
@@ -38,10 +38,22 @@ extern s32 fldSpotlightSetValueC[4];
 extern s32 fldSpotlightAlpha;
 extern u8 fldSpotlightRecsEndB[384];
 extern s32 fldSpotlightSetValueD[8];
-extern u8 fldSpotlightPool[8];
-extern u8 fldSpotlightNodes[280];
-extern u8 fldSpotlightPoolEnd[8];
-extern u8 fldSpotlightNodesEnd[280];
-extern s32 evtModelLineColors[6];
+/* Draw cursor runs from x0 through each polygon and the next polygon's header. */
+typedef struct fldSpotlightNode_tag {
+    s16 x0, y0;
+    CVECTOR color1;
+    s16 x1, y1;
+    CVECTOR color2;
+    s16 x2, y2;
+    CVECTOR color3;
+    s16 x3, y3;
+    u32 nextTag;
+    CVECTOR nextColor;
+} fldSpotlightNode_t;
+extern POLY_G4 fldSpotlightPool[8];
+extern fldSpotlightNode_t fldSpotlightNodes[];
+extern POLY_G4 fldSpotlightPoolEnd[8];
+extern fldSpotlightNode_t fldSpotlightNodesEnd[];
+extern GuVertexCV16 evtModelLineColors[2];
 
 #endif

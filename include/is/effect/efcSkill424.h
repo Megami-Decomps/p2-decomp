@@ -12,7 +12,17 @@ s32 efcSkillR_424(efcSys_t *);
 s32 efcRInitShard_424(efcRInitShard424Work_t *);
 s32 efcREmitParticle_424(s16, s16, s16, s16, s16, s16, s16, s16, s16, u16 *, efcField06Particle_t *, u16 *);
 s32 efcRUpdateShard_424(efcRInitShard424Work_t *);
-extern utlPool_t *efcRPools_424;
+typedef struct efcRPools424_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRPools424_t;
+
+extern efcRPools424_t *efcRPools_424;
 extern efcSlot_t *efcRSlot_424;
 extern efcSys_t *efcRSys_424;
 extern efcSlot_t *efcRSlotCopy_424;

@@ -15,7 +15,17 @@ s32 efcREmitParticle_437(s16, s16, s16, s16, s16, s16, s16, s16, s16, u16 *, efc
 s32 efcRUpdateShard_437(efcRInitShard437Work_t *);
 s64 __divdi3(s64 a, s64 b);
 extern efcRWork437_t *efcRWork_437;
-extern utlPool_t *efcRHitPool_437;
+typedef struct efcRHitPools437_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRHitPools437_t;
+
+extern efcRHitPools437_t *efcRHitPool_437;
 extern efcSlot_t *efcRSlot_437;
 extern efcSys_t *efcRSys_437;
 extern efcSlot_t *efcRSlotCopy_437;
@@ -25,6 +35,6 @@ extern efcSys_t *efcRSysCopy_437;
 extern s32 efcRBuf_437[3];
 extern s32 efcRHitTable_437[3];
 extern u8 efcRModelColor_437[12];
-extern s32 efcRPools_437;
+extern void *efcRPools_437;
 
 #endif

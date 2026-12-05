@@ -18,6 +18,6 @@ extern efcSys_t *efcHeavenlyDanceSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcHeavenlyDanceTable[6];
 extern s32 efcHeavenlyDanceHitFrame;
-extern s32 efcHeavenlyDanceBuf;
+extern s32 *efcHeavenlyDanceBuf;
 
 #endif

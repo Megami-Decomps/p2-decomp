@@ -4,7 +4,8 @@
 
 #include "common.h"
 
-u32 *shopSellBuildList(s32 index);
+struct shopSellList_tag;
+struct shopSellList_tag *shopSellBuildList(s32 index);
 s32 shopSellRunState(void);
 void shopSellStartInit(void);
 void shopSellStartUpdate(void);
@@ -36,12 +37,12 @@ extern s32 casBuyCost;
 extern s32 fclSummonPreview[];
 extern s16 fclSummonSetPreviewValueB;
 extern s16 fclSummonSetPreviewFlagB;
-extern u16 fclSummonStatItems[1];
-extern u16 fclSummonItems[1];
-extern u16 fclSummonPersonas[12];
+extern s16 fclSummonStatItems[8];
+extern s16 fclSummonItems[75];
+extern s16 fclSummonPersonas[12];
 extern s16 *fclSummonStatItemList;
 extern s16 *fclSummonItemList;
-extern fclSummonPersonaListP_t *fclSummonPersonaList;
+extern s16 *fclSummonPersonaList;
 extern s16 *fclSummonArcanaList;
 extern s16 fclSummonUsedItem;
 extern s16 fclSummonUsedStatItem;
@@ -55,10 +56,29 @@ extern void *fclSummonEffectBuf_1;
 extern s32 *fclSummonEffectInitPtrB;
 extern s16 fclSummonEffectSprImage[6144];
 
-/* no IDA type: inferred from the load and store widths in the asm */
-extern u8 shopDrawSellInitB[64];
-extern u8 shopSellTotalTable[80];
-extern u8 shopSellInputPosTable[24];
+typedef struct shopSellEquipSlots_tag {
+    s32 slot[2][8];
+} shopSellEquipSlots_t;
+
+typedef struct shopSellStatNames_tag {
+    char *name[20];
+} shopSellStatNames_t;
+
+typedef struct shopSellTotalWork_tag {
+    s32 memberId[6];
+    s32 memberIndex[12];  /* 0x18, D_08D07814; shopSellInit fills up to six */
+    u32 memberCount;  /* 0x48 */
+} shopSellTotalWork_t;
+
+extern shopSellEquipSlots_t shopDrawSellInitB;
+extern shopSellStatNames_t shopSellTotalTable;
+
+typedef struct shopSellInputRange_tag {
+    u16 first;
+    u16 count;
+} shopSellInputRange_t;
+
+extern shopSellInputRange_t shopSellInputPosTable[6];
 extern s32 shopSellListId;
 extern s32 shopSellFlags;
 extern s32 shopSellOpenFlags;
@@ -68,8 +88,8 @@ extern u8 shopSellStateBuf[2048];
 extern u8 shopSellStateBufIndex[4];
 extern s32 shopSellInputFlag;
 extern u8 shopSellTotalFlag[4];
-extern u8 shopSellTotalWork[24];
-extern u8 D_08D07814[52];
+extern shopSellTotalWork_t shopSellTotalWork;
+extern s32 D_08D07814[12];
 extern s32 casCounterInitUnread;
 extern s32 casCounterInitUnreadB;
 extern s32 casCoinPanelFlag;
@@ -89,7 +109,8 @@ extern s32 casDigitPrevPos[1];
 extern s32 casKeyRepeat;
 extern s32 casPrizeKeyHeld;
 extern u8 casMembers[24];
-extern u8 D_08D078B4[48];
+extern s32 D_08D078B4[12];
+extern u32 casMemberCount;
 extern s32 casCoinRate;
 extern s32 casPrizeSet;
 extern s32 casPanelFlags;
@@ -99,24 +120,30 @@ extern s32 casState;
 extern s32 fclSummonHelp;
 extern s32 fclSummonResetWorkUnread;
 extern s32 fclSummonResetWorkUnreadB;
-extern u8 fclSummonResetWorkFlagL[8];
+extern s32 fclSummonResetWorkFlagL[2];
 extern s32 fclSummonResetWorkFlagM[1];
-extern u8 fclSummonResetWorkFlagN[8];
+extern s32 fclSummonResetWorkFlagN[2];
 extern s32 fclSummonResetWorkFlagO[1];
 extern s32 fclSummonResetWorkUnreadC;
 extern s32 fclSummonResetWorkUnreadD;
-extern u8 fclSummonResetWorkFlagR[8];
+extern s32 fclSummonResetWorkFlagR[2];
 extern u8 fclSummonSetPreviewBuf[16];
 extern u8 fclSummonWork[12];
-extern u8 fclSummonArcanaBuf[2];
-extern u8 fclSummonPanelsBuf[46];
+extern s16 fclSummonArcanaBuf[24];
+extern s16 fclSummonPanelsBuf[23]; /* aliases fclSummonArcanaBuf[1..23] */
 extern s32 fclSummonDecideInitUnread;
 extern s32 fclSummonItemStep;
 extern s32 fclSummonNgShown;
 extern s8 fclSummonPreviewRank[2];
 extern u8 fclSummonScrStatus[2];
 extern s32 fclSummonModelWait;
-extern u16 fclSummonArcana[1];
+extern struct fclSummonArcanaWork_tag {
+    u16 arcana;
+    u16 persona;
+    u16 value4;
+    u16 item;
+    u16 statItem;
+} fclSummonArcana;
 extern s32 fclSummonLevelCap;
 extern s32 fclSummonPanelFlags;
 extern s32 fclSummonFlags;
@@ -124,20 +151,27 @@ extern s32 fclSummonNextState;
 extern s32 fclSummonState[2];
 extern s16 fclSummonItemStepUpdateUnread[4];
 extern s32 mdlUpdateNodesValueB;
-extern s32 fclEffectDrawModelValueD[8];
+extern MATRIX fclEffectDrawModelValueD;
 extern u8 D_08D07B24[32];
 extern s32 fclAllocEffectWorkUnread;
 extern s32 fclAllocEffectWorkUnreadB;
 extern s32 fclSummonEffectFadeOutFlag;
-extern s32 fclSummonEffectWaitCount;
+extern u32 fclSummonEffectWaitCount;
 extern s32 fclSummonEffectEndAtexFlag;
 extern s32 fclSummonEffectDrawCountB;
 extern s32 fclSummonEffectMainFlagD;
-extern s32 fclSummonEffectModelWork[3];
+extern fclSummonEffectModelWorkPtr_t fclSummonEffectModelWork;
 extern s32 fclSummonEffectInitModelUnread[12];
-extern s32 fclSummonEffectInitFlagB[7];
+typedef struct fclSummonEffectInitFlags_tag {
+    s32 initFlags[7];
+    s32 stockVisible;
+    s32 stockFrame;
+    s32 stockDuration;
+} fclSummonEffectInitFlags_t;
+
+extern fclSummonEffectInitFlags_t fclSummonEffectInitFlagB;
 extern s32 fclPersonaStockWork[3];
-extern s32 fclSummonEffectFadeOutValueB[3];
+extern fclSummonEffectModelSetup_t fclSummonEffectFadeOutValueB;
 extern s32 fclSummonEffectFadeOutFlagC[9];
 extern u8 fclSummonEffectEndBuf[108];
 extern s32 fclSummonEffectInitValueF[4];

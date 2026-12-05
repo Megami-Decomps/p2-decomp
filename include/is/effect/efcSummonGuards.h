@@ -4,15 +4,15 @@
 
 #include "common.h"
 
-s32 efcExplosiveGetawayInitParticle(efcGetawayParticle_t *a1);
-s32 efcExplosiveGetawayInitMove(efcExplosiveGetawayMove_t *a1);
-s32 efcExplosiveGetawayUpdateMove(efcExplosiveGetawayMove_t *obj);
-s32 efcExplosiveGetawayInitHit(efcExplosiveGetawayInitHitWork_t *a1);
-s32 efcExplosiveGetawayUpdateHit(efcObj_t *p0);
-s32 efcExplosiveGetawayInitCamera(efcGetawayInitCameraWork_t *a1);
-s32 efcExplosiveGetawayUpdateCamera(efcGetawayUpdateCameraWork_t *p0);
+s32 efcExplosiveGetawayInitParticle(void *elem);
+s32 efcExplosiveGetawayInitMove(void *elem);
+s32 efcExplosiveGetawayUpdateMove(void *elem);
+s32 efcExplosiveGetawayInitHit(void *elem);
+s32 efcExplosiveGetawayUpdateHit(void *elem);
+s32 efcExplosiveGetawayInitCamera(void *elem);
+s32 efcExplosiveGetawayUpdateCamera(void *elem);
 s32 efcSkillExplosiveGetaway(efcSys_t *);
-s32 efcExplosiveGetawayUpdateParticle(efcGetawayParticle_t *a1);
+s32 efcExplosiveGetawayUpdateParticle(void *elem);
 void efcSummonGuardsDrawTarget(efcSummonGuardsDrawTargetWork_t *);
 s32 efcSummonGuardsInitTarget(efcSummonGuardsInitTargetWork_t *);
 s32 efcSummonGuardsInitHit(efcSummonGuardsHit_t *);
@@ -39,18 +39,47 @@ s32 efcChillDrillUpdateAttack(efcObj_t *obj);
 s32 efcSkillChillDrill(efcSys_t *);
 extern efcExplosiveGetawayHit_t efcExplosiveGetawayHitTable[128];
 extern u32 efcChillDrillHitTable[3];
-extern utlPool_t *efcExplosiveGetawayPool;
+typedef struct efcExplosiveGetawayPools_tag {
+    utlPool_t move;
+    u8 moveElemData[0x10];
+    utlPool_t hit;
+    u8 hitElemData[0x10];
+    utlPool_t particle;
+    u8 particleElemData[0x2F8];
+    utlPool_t camera;
+    u8 cameraElemData[0x10];
+    u8 drawFlags;
+} efcExplosiveGetawayPools_t;  /* 0x38c */
+
+extern efcExplosiveGetawayPools_t *efcExplosiveGetawayPool;
 extern efcSlot_t *efcExplosiveGetawaySlot;
 extern efcSys_t *efcExplosiveGetawaySys;
 extern efcSlot_t *efcExplosiveGetawaySlotCopy;
 extern efcSys_t *efcExplosiveGetawaySysCopy;
-extern utlPool_t *efcSummonGuardsPools;
+typedef struct efcSummonGuardsPools_tag {
+    utlPool_t target;
+    u8 targetElemData[0x30];  /* 1 * 0x38 minus the first 8 bytes in utlPool_t */
+    utlPool_t sprite;
+    u8 spriteElemData[0x238];  /* 24 * 0x18 minus 8 */
+    utlPool_t shard;
+    u8 shardElemData[0xb8];  /* 8 * 0x18 minus 8 */
+    utlPool_t hit;
+    u8 hitElemData[0xb8];  /* 8 * 0x18 minus 8 */
+} efcSummonGuardsPools_t;  /* 0x438 */
+
+extern efcSummonGuardsPools_t *efcSummonGuardsPools;
 extern u16 *efcSummonGuardsBuf;
 extern efcSlot_t *efcSummonGuardsSlot;
 extern efcSys_t *efcSummonGuardsSys;
 extern efcSlot_t *efcSummonGuardsSlotCopy;
 extern efcSys_t *efcSummonGuardsSysCopy;
-extern utlPool_t *efcWhateverDrillPools;
+typedef struct efcWhateverDrillPools_tag {
+    utlPool_t hit;
+    u8 hitStorage[120];  /* Eight hit elements minus the embedded header. */
+    utlPool_t fade;
+    u8 fadeStorage[8];  /* One fade element minus the embedded header. */
+} efcWhateverDrillPools_t;
+extern efcWhateverDrillPools_t *efcWhateverDrillPools;
 extern efcSlot_t *efcWhateverDrillSlot;
 extern efcSys_t *efcWhateverDrillSys;
 extern efcSlot_t *efcWhateverDrillSlotCopy;
@@ -66,8 +95,13 @@ extern s32 efcExplosiveGetawayParticleTable[6];
 extern s32 efcSummonGuardsHitTable[6];
 extern s32 efcWhateverDrillHitTable[6];
 extern s32 efcExplosiveGetawayFrames[7];
+typedef union {
+    SVECTOR vector;
+    u32 words[2];
+} efcExplosiveGetawayOffset_t;
+extern const efcExplosiveGetawayOffset_t lit_InitExplosiveGetawayUpdateCa_08c0f9d8;
 extern s32 efcSummonGuardsFrames[6];
-extern u8 efcSkillWhateverDrillTable[12];
+extern s32 efcSkillWhateverDrillTable[3];
 extern u8 efcSkillChillDrillTable[20];
 extern s32 efcSummonGuardsTargetState;
 extern u16 efcSummonGuardsWork[4];

@@ -93,7 +93,7 @@ extern u8 efcRSpriteTable_149[24];
 extern u8 efcRSpriteTable_150[24];
 extern u8 efcDarkYoungLegendFrames[16];
 extern u8 efcDarkMamagnaHitTable[24];
-extern s32 efcHulaOfMisfortunePools;
+extern void *efcHulaOfMisfortunePools;
 extern s32 efcDarkMamagnaHitDone[3];
 
 #endif

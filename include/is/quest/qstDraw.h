@@ -16,7 +16,7 @@ s32 qstGetItemSceneAllowed(void);
 void qstDrawEventListFrame(u32 layer, s32 x, s32 y, s32 alpha);
 void qstDrawDecimal(s32 whole, u32 frac, u32 layer, s16 x, s16 y, u32 color);
 void qstDrawSceneHelp(s32 type, u32 layer, s16 x, s16 y, u32 color);
-drawCmd_t *qstDrawIcon(s32 a1, u32 a2, s64 a3, s32 a4);
+drawCmd_t *qstDrawIcon(s32 icon, u32 layer, s32 x, s32 y, s32 color);
 drawCmd_t *qstDrawSceneIcon(s32 a1, s32 a2, u32 a3, u32 a4, u32 a5, s32 a6);
 s32 qstCountSlots(void);
 s32 qstCountSlotValues(void);
@@ -32,12 +32,12 @@ char *qstGetDirName(u32 dir);
 u8 *qstGetSpeakerBuf(void);
 u8 *qstGetTextBuf(u32 index);
 s32 qstCheckHasEndScene(void);
-void qstBuildSaveData(s32 write, s32 *size);
+s32 qstBuildSaveData(s32 write, s32 *size);
 s32 qstCalcPrice(void);
 s32 qstCalcLevel(void);
 s32 qstCountItemScenes(void);
-s32 qstFlashHelpBar(void);
-s32 qstFlashValue(s32 *value);
+void qstFlashHelpBar(void);
+void qstFlashValue(s32 *value);
 void qstFreeStartImage(void);
 u8 *qstFormatNumber(s32 n);
 void qstLoadPhaseImages(void);
@@ -49,14 +49,14 @@ void qstClearEntries(void);
 void qstFreeRoomImages(void);
 void qstUpdateItemSceneAllowed(void);
 void qstDrawSceneSummary(s32 a1, s32 a2, qstDrawSceneSummaryWork_t *a3, u32 a4, s32 a5, s32 a6, u32 a7);
-void qstDrawSceneDetail(s32 a1, s32 a2, qstDrawSceneDetailWork_t *a3, u32 a4, s32 a5, s16 a6, u32 a7);
-s32 qstDrawTriggerPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
+void qstDrawSceneDetail(s32 a1, s32 a2, qstScene_t *a3, u32 a4, s32 a5, s32 a6, u32 a7);
+void qstDrawTriggerPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 drawCmd_t *qstDrawNpcCount(s32 a1, s32 a2, s32 a3, s32 a4);
 void qstDrawStartPanel(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 s32 qstDrawPhasePanels(u32 layer, u32 index, s32 x, s32 y, s32 alpha, s32 edit);
 void qstDrawPhaseTitle(u32 layer, s32 x, s32 y, s32 alpha, s32 edit, s32 small);
 void qstDrawEventSummary(u32 layer, s32 x, s32 y, s32 alpha);
-s32 qstDrawSceneList(u32 layer, s32 x, s32 y, s32 alpha);
+void qstDrawSceneList(u32 layer, s32 x, s32 y, s32 alpha);
 void qstDrawSpriteDecimal(s32 whole, s32 frac, u32 layer, s32 x, s32 y, s32 color);
 void qstDrawSpriteFraction(s32 a, s32 b, u32 layer, s32 x, s32 y, s32 color);
 drawCmd_t *qstDrawSpriteNumUnit(s32 a1, u32 a2, s32 a3, s32 a4, s32 a5);
@@ -67,7 +67,7 @@ extern char qstMesFloorNone[];
 extern char *qstMapNameTable[14];
 extern char qstMesMapKarukoInfo[60];
 extern char qstMesMapErminInfo[60];
-extern char qstAttrNames[24];
+extern char qstAttrNames[3][8];
 extern char qstMesUnregistered[];
 extern char qstMesNpcNo[12];
 extern char qstMesUnregisteredLine[12];
@@ -76,8 +76,8 @@ extern char qstMesStart[];
 extern qstDrawSceneSummaryWork_t *qstHoverScene;
 extern s32 qstHoverSceneFlag;
 extern s32 qstHoverSceneType;
-extern char qstSceneLine2[44];
-extern char qstSceneLine1[44];
+extern u16 qstSceneLine2[64];
+extern u16 qstSceneLine1[64];
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 qstOverviewDrawMapValueB[2];
@@ -87,15 +87,46 @@ extern u8 qstSceneNameTable[168];
 extern s32 qstDecimalPoint;
 extern u8 qstSceneHelpTable[168];
 extern u8 qstIconTable[320];
-extern u8 qstSceneIconTable[168];
+typedef struct {
+    s32 kind;
+    s32 icon;
+} qstSceneIconEntry_t;
+
+typedef struct {
+    qstSceneIconEntry_t entries[21];
+} qstSceneIconTable_t;
+
+extern const qstSceneIconTable_t qstSceneIconTable;
 extern s32 qstLevelTable[8];
-extern u8 qstTriggerPanelLayout[112];
-extern u8 qstTriggerPanelLayout2[140];
+typedef struct {
+    s32 texture;
+    s32 u;
+    s32 v;
+    s32 width;
+    s32 height;
+    s32 x;
+    s32 y;
+} qstTriggerPanelTile_t;
+
+typedef struct {
+    qstTriggerPanelTile_t tiles[4];
+} qstTriggerPanelLayout_t;
+
+typedef struct {
+    qstTriggerPanelTile_t tiles[5];
+} qstTriggerPanelLayout2_t;
+
+extern const qstTriggerPanelLayout_t qstTriggerPanelLayout;
+extern const qstTriggerPanelLayout2_t qstTriggerPanelLayout2;
 extern s32 qstPanelFuncTable[12];
-extern u8 qstStartPanelLayout[168];
-extern u8 qstStartPanelLayout2[552];
+typedef struct {
+    qstTriggerPanelTile_t tiles[6];
+} qstStartPanelLayout_t;
+
+extern const qstStartPanelLayout_t qstStartPanelLayout;
+extern const qstStartPanelLayout_t qstStartPanelLayout2; /* start panel prefix */
 extern s32 qstFloorNames[4];
-extern u8 qstEventSummaryLayout[140];
+extern const qstTriggerPanelLayout2_t qstEventSummaryLayout;
 extern u8 qstDirNames[32];
 extern u8 qstMesHelpNpcHide[32];
 extern u8 qstMesHelpNpcShow[36];
@@ -132,10 +163,10 @@ extern u8 qstMesSceneQuestEnd[24];
 extern u8 qstMesSceneTalk[44];
 extern u8 qstMesSceneSysLong[48];
 extern u8 qstMesSceneSysShort[44];
-extern u8 qstMesMapStateNone[8];
-extern u8 qstMesMapStateNormal[8];
-extern u8 qstMesMapStateAlt1[12];
-extern u8 qstMesMapStateAlt2[12];
+extern char qstMesMapStateNone[8];
+extern char qstMesMapStateNormal[8];
+extern char qstMesMapStateAlt1[12];
+extern char qstMesMapStateAlt2[12];
 extern s32 qstSceneNameWork[4];
 extern s32 qstNpcListArgs[4];
 extern s32 qstNpcCountArgs[4];

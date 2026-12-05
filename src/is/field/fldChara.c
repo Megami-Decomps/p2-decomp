@@ -1,26 +1,51 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
 #include "event/evtModelList.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldBg.h"
 #include "field/fldCamera.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
+#include "field/fldMain.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
+#include "menu/menuCommon.h"
 #include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
+
+static inline fldDrawObjsWorkC_t *fldCmdUnsharedAnimSlot(fldDrawObjsWorkC_t *slot, fldDrawObjsWork_t *obj)
+{
+    if (obj->animSlot == slot) {
+        return NULL;
+    }
+    return slot;
+}
 
 INCLUDE_ASM(fldDrawObjsProc);
 INCLUDE_ASM(fldDrawObjsSet);
@@ -154,7 +179,7 @@ INCLUDE_ASM(fldDrawObjsProcI);
 INCLUDE_ASM(fldDrawObjsProcJ);
 
 #ifdef NON_MATCHING
-/* 24 of 123 words differ: body right up to the shadow loop (otz + 255 in a local fixed the s1 save); left: lit_F24 literal (header gap) and the flag-clear loop: retail keeps i and a byte offset apart with slt and lh flags (s16), rec[i]/pointer forms give one IV with bne */
+/* 12 aligned diffs: shadow loop still advances a record pointer instead of a byte offset */
 void fldDrawObjs(s32 a1)
 {
     dbgEditorMoveCharaWork_t *chara;
@@ -183,17 +208,25 @@ void fldDrawObjs(s32 a1)
             y = obj->y - 80;
             prio = otz + 255;
             alpha = 255 - (sysTaskFrameCount & 0x3F) * 4;
-            drawCmdCreateSprite(0xC3, prio, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
-            drawCmdCreateSprite(0xC4, prio, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
+            drawCmdCreateSprite(0xC3, prio, -1, 0.0f, 0.0f, lit_F24_08c12c74, lit_F24_08c12c74, x, y);
+            drawCmdCreateSprite(0xC4, prio, (alpha << 24) | 0xFFFFFF, 0.0f, 0.0f, lit_F24_08c12c74, lit_F24_08c12c74, x, y);
         }
     }
     PopMatrix();
-    count = fldObjShadows->count;
-    for (i = 0; i < count; i++) {
-        rec = &fldObjShadows->rec[i];
-        if (rec->flags & 1) {
-            rec->flags &= ~2;
-        }
+    fldObjShadowTable_t *table = fldObjShadows;
+    count = table->count;
+    if (count > 0) {
+        fldObjShadow_t *base = table->rec;
+        i = 0;
+        do {
+            s32 flags;
+
+            rec = &base[i++];
+            flags = (s16)rec->flags;
+            if (flags & 1) {
+                rec->flags = flags & ~2;
+            }
+        } while (i < table->count);
     }
 }
 #else
@@ -225,7 +258,7 @@ s32 fldCmdGETDISTANSGet(s32 a1, s32 a2)
 }
 
 #ifdef NON_MATCHING
-/* 157 of 188 words differ: retest */
+/* 158 of 188 words differ: branchy: Hex-Rays gotos (animeDirLock odd-dir flip) merged into one structure; word count 155 off, shape not tuned */
 void fldObjSetAnimeDir(fldDrawObjsWork_t *a1)
 {
     fldObjSprites_t *parent;
@@ -479,7 +512,7 @@ void dbgClearEditorExitId(void)
 INCLUDE_ASM(dbgEditorRequestExit);
 
 #ifdef NON_MATCHING
-/* 236 of 257 words differ: retest */
+/* 236 of 257 words differ: nonmatch 236: first draft is 92% off (structured rewrite of Hex-Rays gotos: box test as (a1x||a2x)&&(a1z||a2z), per-object size 32/64/128); a1,a2,a3 are s16 xyz triples (proto_fixes row, now indexed s16[0..2]) */
 s32 dbgEditorCheckPictureHit(s16 *a1, s16 *a2, u16 *a3, u8 a4, s32 a5)
 {
     fldDrawObjsWork_t *obj;
@@ -725,35 +758,124 @@ void *fldGetCharaBank(s32 a1)
 INCLUDE_ASM(fldGetCharaBank);
 #endif
 
+#ifdef NON_MATCHING
+/* 13 words differ: quotient stores are scheduled before the following signed divides instead of after them */
+void fldCmdMOVEXYZProc(fldDrawObjsWork_t *obj, s16 x, s16 y, s16 z, s16 frames, s16 kind, u8 *status)
+{
+    fldObjStartMoveWork_t *move;
+    SVECTOR *pos;
+    s32 dx, dy, dz;
+    s32 remain;
+    s32 dstX = x;
+    s32 dstY = y;
+    s32 dstZ = z;
+    s32 duration = frames;
+
+    if (!obj) {
+        return;
+    }
+    pos = &obj->pos;
+    if (obj->move) {
+        *obj->move->status = 3;
+        move = obj->move;
+    } else {
+        fldObjStartMoveWork_t *slot = unkWork7Copy->movePool;
+        s32 i = 0;
+        do {
+            if (!slot->used) {
+                slot->used = 1;
+                goto gotSlot;
+            }
+            ++slot;
+        } while (++i != 32);
+        slot = NULL;
+    gotSlot:
+        move = slot;
+        obj->move = slot;
+    }
+    dx = dstX - pos->vx;
+    dy = dstY - pos->vy;
+    dz = dstZ - pos->vz;
+    if (duration != 0) {
+        if (dx != 0) {
+            goto startMove;
+        }
+        if (dy != 0) {
+            goto startMove;
+        }
+        if (dz != 0) {
+            goto startMove;
+        }
+    }
+    move->used = 0;
+    obj->move = NULL;
+    *status = 3;
+    return;
+
+startMove:
+    move->bankLoaded = 0;
+    move->mode = 1;
+    move->frames = duration;
+    move->kind = kind;
+    remain = (u32)SquareRoot0((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) << 12;
+    move->remain = remain;
+    move->w = dstX;
+    move->count = dstY;
+    move->dstZ = dstZ;
+    move->curX = (u32)pos->vx << 12;
+    move->curY = (u32)pos->vy << 12;
+    move->curZ = (u32)pos->vz << 12;
+    move->speed = remain / duration;
+    move->stepX = (s32)((u32)dx << 12) / duration;
+    move->stepY = (s32)((u32)dy << 12) / duration;
+    move->stepZ = (s32)((u32)dz << 12) / duration;
+    *status = 2;
+    move->status = status;
+}
+#else
 INCLUDE_ASM(fldCmdMOVEXYZProc);
+#endif
 
 #ifdef NON_MATCHING
-/* 45 of 84 words differ: retest */
-s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
+/* 1 aligned instruction differs: bank-scan branch operands are reversed; its end pointer is the adjacent symbol */
+s32 dbgEditorInitWorkProc(s32 id, s32 special)
 {
     s32 i;
     s32 r;
 
     if (fldLocation.sndEventSoundOn) {
-        if (a1 == 1) {
+        if (id == 1) {
             return 13;
         }
-        if (a1 == 38 || a1 == 36 || a1 == 58) {
+        if (id == 38 || id == 36 || id == 58) {
             return 0;
         }
-        if (a2 && a1 == 163) {
-            return 0;
+        if (special) {
+            goto checkSpecific;
         }
-        if ((u32)(a1 - 379) < 29) {
+checkRange:
+        if (((u32)id - 379) < 29) {
             return 7;
         }
-        if (a1 == 40 || a1 == 39 || a1 == 90 || a1 == 453 || (u32)(a1 - 450) < 3 || a1 == 108
-            || (u32)(a1 - 355) < 24 || (u32)(a1 - 412) < 41) {
+        if (id == 40) {
+            goto zero;
+        }
+        if (id == 39) {
+            goto zero;
+        }
+        if (id == 90) {
+            goto zero;
+        }
+        if (id == 453) {
+            goto zero;
+        }
+        if (((u32)id - 450) < 3 || id == 108
+            || ((u32)id - 355) < 24 || ((u32)id - 412) < 41) {
             return 0;
         }
     }
     for (i = 0; i < 24; i++) {
-        if (a1 == fldCharaBankIdList[i]) {
+        if (id == fldCharaBankIdList[i]) {
             return 13;
         }
     }
@@ -762,6 +884,13 @@ s32 dbgEditorInitWorkProc(s32 a1, s32 a2)
         return r % 6 + 30;
     }
     return 30;
+
+checkSpecific:
+    if (id != 163) {
+        goto checkRange;
+    }
+zero:
+    return 0;
 }
 #else
 INCLUDE_ASM(dbgEditorInitWorkProc);
@@ -778,23 +907,18 @@ INCLUDE_ASM(fclSummonEffectStartAnimeCalc);
 INCLUDE_ASM(fldObjSetAnime);
 INCLUDE_ASM(fldObjStartMove);
 
-#ifdef NON_MATCHING
-/* 3 of 36 words differ: retest */
-void fldCmdKAOProc(char *a1, s32 index)
+void fldCmdKAOProc(fldDrawObjsWork_t *obj, s32 index)
 {
-    s32 dir[5] = { 4, 3, 0, 1, 2 };
-    s32 v;
+    fldObjDirTable_t dir = fldObjDirTable;
+    s32 value;
 
-    if (a1) {
-        v = dir[index];
-        fldObjSetAnime((fldDrawObjsWork_t *)a1, v, 1);
-        a1[1] = v;
-        fldObjSetAnimeDir((fldDrawObjsWork_t *)a1);
+    if (obj) {
+        value = dir.directions[index];
+        fldObjSetAnime(obj, value, 1);
+        obj->animeDirLock = value;
+        fldObjSetAnimeDir(obj);
     }
 }
-#else
-INCLUDE_ASM(fldCmdKAOProc);
-#endif
 
 INCLUDE_ASM(fldCmdCHARAProc);
 INCLUDE_ASM(fldLoadCharaBank);
@@ -803,7 +927,7 @@ INCLUDE_ASM(fldObjInitSprites);
 INCLUDE_ASM(fldObjSetAllDir);
 
 #ifdef NON_MATCHING
-/* 30 of 99 words differ: nonmatch 30: scheduling of the slot loads around the list-walk entry (retail lw charaList before sb bank store, lw a3 in the delay slot of the empty-list branch); locals declared clut,tex,bank,anim fixed the registers, Hex-Rays while/else shape kept */
+/* 8 aligned diffs: bank/list load scheduling and CLUT slot loop tail */
 void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
 {
     fldWork_t *work;
@@ -825,8 +949,8 @@ void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
         if (obj == a1) {
             obj = a1->next;
         } else {
-            if (animSlot && animSlot == obj->animSlot) {
-                animSlot = NULL;
+            if (animSlot) {
+                animSlot = fldCmdUnsharedAnimSlot(animSlot, obj);
             }
             if (bankSlot && obj->bankSlot == bankSlot) {
                 bankSlot = NULL;
@@ -835,10 +959,11 @@ void fldCmdBANKPARGProc(fldDrawObjsWork_t *a1)
                 texSlot = NULL;
             }
             if (clutSlot) {
-                if (obj->clutSlot == clutSlot) {
+                fldVram8_t *other = obj->clutSlot;
+                obj = obj->next;
+                if (other == clutSlot) {
                     clutSlot = NULL;
                 }
-                obj = obj->next;
             } else {
                 obj = obj->next;
             }
@@ -889,10 +1014,12 @@ INCLUDE_ASM(fldCmdBANKPARGProc);
 #endif
 
 #ifdef NON_MATCHING
-/* 449 of 464 words differ: retest */
+/* 42 aligned differences: rotation and record-init scheduling; fallback bank address temporaries */
 fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, s16 a6, s16 a7)
 {
     fldWork_t *w = unkWork7;
+    fldDrawObjsWork_t **last = &w->self;
+    fldDrawObjsWork_t *tail;
     fldWork_t *slots;
     fldDrawObjsWork_t *obj;
     fldObjSprites_t *parent;
@@ -905,6 +1032,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     void *data;
     s16 rot;
     s16 pictureId;
+    const u8 *bankId;
     s16 dx;
     s16 dz;
     s8 idleAnime;
@@ -914,7 +1042,7 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
     s32 sprIndex;
     s32 shadowIndex;
     s32 attr;
-    s32 floorY;
+    u16 floorY;
     s32 dirBase;
     s32 dir;
 
@@ -928,11 +1056,11 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         obj->shownDir = -1;
         obj->pos.vx = a3;
         obj->pos.vy = a4;
-        obj->cmdCHARADELFlags |= a7 * 4;
         obj->pos.vz = a5;
         dir = (dirBase + (rot + 128) / 512 % 8) % 8;
         obj->dir = dir;
-        obj->floorY = sysRequestClearProc(&obj->pos.vx, dir, 1);
+        obj->cmdCHARADELFlags |= a7 * 4;
+        obj->floorY = sysRequestClearProc(&obj->pos.vx, obj->dir, 1);
         if (!(obj->cmdCHARADELFlags & 4))
             obj->pos.vy += obj->floorY;
         parent = obj->parent;
@@ -944,58 +1072,64 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         c = rcos(parent->flags);
         dz = obj->pos.vz - parent->valueC;
         dx = obj->pos.vx - parent->value;
+        obj->localPos.vx = (c * dx >> 12) - (s * dz >> 12);
         obj->localPos.vz = (c * dz >> 12) + (s * dx >> 12);
         obj->localPos.vy = obj->pos.vy - parent->valueB;
-        obj->localPos.vx = (c * dx >> 12) - (s * dz >> 12);
         return obj;
     }
 
-    w->self->next = evtPoolAlloc(1, &w->pool, sizeof(fldDrawObjsWork_t));
-    w->self = w->self->next;
-    w->self->next = NULL;
-    obj = w->self;
+    tail = *last;
+    tail->next = evtPoolAlloc(1, &w->pool, sizeof(fldDrawObjsWork_t));
+    *last = (*last)->next;
+    (*last)->next = NULL;
+    obj = *last;
     obj->id = a1;
     obj->hidden = 0;
     obj->pictureId = index;
     obj->anime = 0;
     obj->animEntryIndex = 0;
-    obj->idleTimer = -3600;
     dirBase = a6 * 2 + 1;
-    obj->dir = obj->baseDir = (dirBase + (dbgCameraMode.fldCameraRotY + 128) / 512 % 8) % 8;
+    dir = (dirBase + (dbgCameraMode.fldCameraRotY + 128) / 512 % 8) % 8;
+    obj->idleTimer = -3600;
+    obj->dir = dir;
     obj->idleState = 3;
+    obj->baseDir = dir;
     obj->shownDir = -1;
     obj->animeDirLock = -1;
     obj->animeSet = -1;
-    obj->hitRadius = 32;
     obj->depthBias = 0;
+    obj->hitRadius = 32;
     obj->bank = NULL;
     obj->subSpr = NULL;
     obj->pictureAttr = 0;
-    obj->tintB = 0x80;
-    obj->walkSe = w->walkSe;
-    obj->shadowSize = 44;
+    {
+        u8 walkSe = w->walkSe;
+        obj->tintB = 0x80;
+        obj->walkSe = walkSe;
+    }
     obj->fixedDir = -1;
-    obj->tintR = 0x80;
+    obj->shadowSize = 44;
     obj->tintG = 0x80;
+    obj->tintR = 0x80;
     obj->blend = 0;
     obj->parent = NULL;
     fldCreateCharaObjSet(&obj->charaSet);
     obj->charaSet.valueT = 6;
     obj->cmdCHARADELFlags = a7 * 4 | 2;
-    obj->pos.vz = a5;
     obj->pos.vx = a3;
     obj->pos.vy = a4;
+    obj->pos.vz = a5;
     obj->charaSet.valueU = 0;
     floorY = sysRequestClearProc(&obj->pos.vx, obj->dir, 1);
+    obj->floorY = floorY;
     if (!(obj->cmdCHARADELFlags & 4))
         obj->pos.vy += floorY;
-    obj->floorY = floorY;
     slots = unkWork7Copy;
     obj->localPos = obj->pos;
     obj->parent = NULL;
 
-    for (i = 0, tex = slots->vram; i < 32; i++, tex++)
-        if (tex->id == index)
+    for (i = 0, tex = slots->vram; i != 32; ++i, ++tex)
+        if (index == tex->id)
             break;
     if (i == 32)
         tex = NULL;
@@ -1025,13 +1159,13 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
         bank = NULL;
     obj->bankSlot = bank;
 
-    if (bank != NULL) {
-        bank->used = 1;
-        if (!bank->common) {
-            data = bank->entries;
-            obj->bank = NULL;
-            goto loaded;
-        }
+    if (bank == NULL)
+        goto missingBank;
+    bank->used = 1;
+    if (!bank->common) {
+        data = bank->entries;
+        obj->bank = NULL;
+        goto loaded;
     }
     pictureId = obj->pictureId;
     for (i = 0; i < 24; i++) {
@@ -1041,8 +1175,8 @@ fldDrawObjsWork_t *fldCreateCharaObj(s32 a1, s32 index, s32 a3, s32 a4, s32 a5, 
             goto loaded;
         }
     }
-    data = fldCharaBank_1;
-    obj->bank = fldCharaBank_1;
+otherBank:
+    data = obj->bank = fldCharaBank_1;
 loaded:
     obj->move = NULL;
     obj->jump = NULL;
@@ -1080,6 +1214,18 @@ loaded:
     shadow->flags |= 8;
     shadow->shade = ((obj->tintR + obj->tintG + obj->tintB) / 3 * (128 - obj->floorY) * 32 >> 12) * 3510 >> 12;
     return obj;
+
+missingBank:
+    pictureId = obj->pictureId;
+    bankId = fldCharaBankIdList;
+    for (;;) {
+        if (pictureId == *bankId) {
+            data = obj->bank = fldCharaBank_0;
+            goto loaded;
+        }
+        if (++bankId == fldCharaBankIdList + 24)
+            goto otherBank;
+    }
 }
 #else
 INCLUDE_ASM(fldCreateCharaObj);
@@ -1087,13 +1233,300 @@ INCLUDE_ASM(fldCreateCharaObj);
 
 INCLUDE_ASM(fldCmdMOVEXYZProcB);
 INCLUDE_ASM(fldSetFreeInit);
+
+#ifdef NON_MATCHING
+/* 93 aligned instruction differences: rotation and speed scheduling, cold audio branches and the zero-vector literal relocation */
+s32 dbgEditorMoveChara(fldDrawObjsWork_t *chara)
+{
+    s16 objIndex = chara->objIndex;
+    sprObj_t *sprites = fldCharaSprPool->obj;
+    sprObj_t *sprite;
+    s32 idleTimer = chara->idleTimer;
+    fldWork_t *work = unkWork7;
+    s32 oldDir;
+    s32 walkSe;
+    s32 viewDir;
+    u8 objFlags;
+
+    dbgEditorWork = chara;
+    oldDir = work->editorValue;
+    sprite = sprites + objIndex;
+    walkSe = chara->walkSe;
+    if (idleTimer >= 181) {
+        objFlags = work->objFlags;
+        work->value = 3;
+        if (objFlags & 2) {
+            goto rotateCamera;
+        }
+    } else {
+        objFlags = work->objFlags;
+        work->value = 0;
+        if (objFlags & 2) {
+        rotateCamera:
+            dbgEventBgRotateCamera();
+            objFlags = work->objFlags;
+        }
+    }
+    if (!(objFlags & 1)) {
+        chara->idleTimer = 0;
+    } else {
+        SVECTOR *pos;
+        s16 rotation;
+        fldWork_t *moveWork;
+        s32 motion[4] = { 0, 0, 0, 0 };
+        s32 rotated[4];
+        s32 speed;
+        u8 dir;
+        fldDrawObjsWork_t *node;
+        fldObjSprites_t *parent;
+        s16 floorY;
+
+        chara->idleTimer += 2;
+        rotation = dbgCameraMode.fldCameraRotY;
+        moveWork = unkWork7;
+        pos = &chara->pos;
+        dbgEditorPictureHit = 0;
+        speed = sysPadCheckHeld(0x4000) ? 3 : 2;
+        if (fldCheckAnalogTilt() == 0) {
+            if (sysPadCheckHeld(0x80)) {
+                motion[0] = -8;
+            }
+            if (sysPadCheckHeld(0x20)) {
+                motion[0] = 8;
+            }
+            if (sysPadCheckHeld(0x40)) {
+                motion[2] = -8;
+            }
+            if (sysPadCheckHeld(0x10)) {
+                motion[2] = 8;
+            }
+        } else {
+            u32 axis;
+            if (sysPadGetAnalogX() == 0 || sysPadGetAnalogX() == 255 ||
+                sysPadGetAnalogY() == 0 || sysPadGetAnalogY() == 255) {
+                speed = 3;
+            }
+            axis = sysPadGetAnalogX();
+            if (axis < (u32)fldGetAnalogMin()) {
+                motion[0] = -8;
+            }
+            axis = sysPadGetAnalogX();
+            if (axis > (u32)fldGetAnalogMax()) {
+                motion[0] = 8;
+            }
+            axis = sysPadGetAnalogY();
+            if (axis < (u32)fldGetAnalogMin()) {
+                motion[2] = 8;
+            }
+            axis = sysPadGetAnalogY();
+            if (axis > (u32)fldGetAnalogMax()) {
+                motion[2] = -8;
+            }
+        }
+        dbgRotVecY(motion, rotated, rotation);
+        if (rotated[0] != 0 || rotated[2] != 0) {
+            s32 direction = (u8)fldGetDirFromVector(motion[0], motion[2]);
+            chara->dir = (direction + unkWork7->editorValue) % 8;
+            dbgEditorMoveCharaValueB[0] = rotated[0];
+            dbgEditorMoveCharaValueB[2] = rotated[2];
+        }
+        if (speed != 3) {
+            motion[0] = (s32)((u32)motion[0] * speed);
+            motion[2] *= speed;
+        } else {
+            s32 z = motion[2] * 250;
+            s32 x = motion[0] * 250;
+
+            motion[2] = z / 100;
+            motion[0] = x / 100;
+        }
+        dbgRotVecY(motion, rotated, rotation);
+        if (motion[0] != 0 || motion[2] != 0) {
+            moveWork->value = 1;
+            if (speed == 3) {
+                moveWork->value = 2;
+            }
+            chara->idleTimer = 0;
+        }
+        dir = chara->dir;
+        /* Clear the per-frame trigger hits before rechecking the new position. */
+        evtStartScriptsSet();
+        evtClearStartScriptsFlagCalc(0);
+        evtClearStartScriptsFlagCalc(1);
+        evtClearStartScriptsFlagCalcB(0);
+        evtClearStartScriptsFlagCalcB(1);
+        evtFadeLoadListsCalc(0);
+        evtFadeLoadListsCalc(1);
+        for (node = unkWork7->charaList; node != NULL; node = node->next) {
+            node->editorFlag = 0;
+        }
+        if (!(moveWork->objFlags & 4)) {
+            SVECTOR resolved __attribute__((aligned(4)));
+            SVECTOR grounded __attribute__((aligned(4)));
+            SVECTOR target;
+            s16 y;
+            target.vx = pos->vx + rotated[0];
+            target.vy = pos->vy;
+            target.vz = pos->vz + rotated[2];
+            target.pad = pos->pad;
+            dbgEditorMoveCharaRun(&pos->vx, &target.vx, &resolved, &pos->vx);
+            grounded = resolved;
+            y = grounded.vy;
+            grounded.vy = y + sysRequestClearProc(&grounded.vx, 0, 0);
+            dbgEditorMoveCharaRun(&grounded.vx, &grounded.vx, &resolved, &pos->vx);
+            *pos = resolved;
+            if (!(moveWork->objFlags & 4)) {
+                SVECTOR probe __attribute__((aligned(4)));
+                u16 hit[4];
+                probe = *pos;
+                probe.vx += dbgEditorMoveCharaValueB[0] * 10;
+                probe.vz += dbgEditorMoveCharaValueB[2] * 10;
+                if (!dbgEditorCheckPictureHit(&pos->vx, &probe.vx, hit, dir, 0) &&
+                    fldObjCheckHitInRangeProcC(&probe, dir, 1) == NULL &&
+                    fldObjCheckHitInRangeProcC(&probe, dir, 0) == NULL &&
+                    !dbgEditorMoveCharaProc(&probe, dir, 1) &&
+                    !dbgEditorMoveCharaProc(&probe, dir, 0) &&
+                    fldObjCheckHitInRangeUpdate(&probe, dir, 1) == NULL) {
+                    fldObjCheckHitInRangeUpdate(&probe, dir, 0);
+                }
+            }
+        }
+        floorY = sysRequestClearProc(&pos->vx, dir, 1);
+        chara->floorY = floorY;
+        if (!(chara->cmdCHARADELFlags & 4)) {
+            pos->vy += floorY;
+        }
+        dbgEditorMoveCharaProcB(pos, dir, 1, 0);
+        dbgEditorMoveCharaProcC(pos, dir, 1, 0);
+        dbgEditorFlag = dir;
+        dbgEditorExitId = 0;
+        if (fldLocation.sndEventSoundOn != 0) {
+            mapAreaData_t *areas = mapGetAreaData();
+            if (areas != NULL) {
+                s32 packedPos = ((u32)pos->vz << 16) | (u16)pos->vx;
+                s32 count = areas->count;
+                mapArea_t *area = areas->entries;
+                if (count != 0) {
+                    u32 dirMask = 1u << (dir & 31);
+                    u32 i = 0;
+                    do {
+                        if (mapCheckInArea(area->rect, &packedPos) && ((s32)area->dirMask & (s32)dirMask)) {
+                            dbgEditorExitId = i + 1;
+                            break;
+                        }
+                        ++area;
+                        ++i;
+                    } while ((s32)i != count);
+                }
+            }
+        }
+        parent = chara->parent;
+        if (parent != NULL) {
+            s32 sine = rsin(parent->flags);
+            s32 cosine = rcos(parent->flags);
+            s32 parentZ = parent->valueC;
+            s32 parentX = parent->value;
+            s16 dz = chara->pos.vz - parentZ;
+            s16 dx = chara->pos.vx - parentX;
+            s32 cosZ = (cosine * dz) >> 12;
+            s32 sinX = (sine * dx) >> 12;
+            s32 cosX = (cosine * dx) >> 12;
+            s32 sinZ = (sine * dz) >> 12;
+
+            chara->localPos.vy = chara->pos.vy - parent->valueB;
+            chara->localPos.vz = cosZ + sinX;
+            chara->localPos.vx = cosX - sinZ;
+        } else {
+            chara->localPos = chara->pos;
+        }
+    }
+
+    if (work->editorValueB != oldDir % 8) {
+        chara->idleTimer = 0;
+    }
+    if (work->editorValueD != -1) {
+        chara->viewDir = work->editorValueD;
+    }
+    viewDir = chara->viewDir;
+    if (chara->viewDirPrev != viewDir || work->value != work->objValue) {
+        const s16 *animation = dbgEditorMoveOffsets[work->value][dbgEditorMoveDirIdx[viewDir]];
+        fldDrawObjsWorkE_t *texture;
+        fldDrawObjsWorkD_t *bank;
+        s8 index;
+
+        if ((viewDir / 2) & 1) {
+            sprite->flags |= 8;
+        } else {
+            sprite->flags &= ~8;
+        }
+        if (chara->viewDir == 2) {
+            sprite->flags &= ~8;
+        }
+        sprite->tex = work->playerTexSlot[animation[0]]->pos;
+        sprite->clut = work->playerClutSlot[animation[0]]->pos;
+        texture = work->playerTexSlot[animation[0]];
+        sprite->anim = work->playerAnimSlot[animation[0]]->anim;
+        if (texture != NULL) {
+            sprite->slot = texture->index;
+            sprite->pictureAttr = chara->pictureAttr;
+        }
+        bank = work->playerBankSlot[animation[0]];
+        if (bank != NULL) {
+            sprite->sprAnimEntry = bank->entries;
+        } else {
+            sprite->sprAnimEntry = chara->bank;
+        }
+        if (work->value != work->objValue) {
+            sprObjSetAnim(chara->objIndex, 0, 2);
+        }
+        index = animation[1] * 2 + fldObjAnimeDirOffsets[chara->viewDir / 2];
+        chara->animEntryIndex = index;
+        sprite->sprAnimEntryIndex = index;
+        chara->viewDirPrev = chara->viewDir;
+        work->objValue = work->value;
+    }
+    if (work->value == 3 && sprite->sprObjCreateState == 0) {
+        chara->idleTimer = 0;
+    }
+    if (fldLocation.sndEventSoundOn != 0) {
+        walkSe = 15;
+    }
+    if (walkSe != -1) {
+        if (work->value == 1) {
+            s32 frame = sprite->frame;
+            s32 frames = sprite->sprAnimEntry[chara->animEntryIndex].frameCount;
+            if (frame == frames - 1 || frame == frames / 2 - 1) {
+                goto playFootstep;
+            }
+        } else if (work->value == 2) {
+            s32 frame = sprite->frame;
+            s32 frames = sprite->sprAnimEntry[chara->animEntryIndex].frameCount;
+            if (frame == 0 || frame == frames / 2) {
+                s32 se;
+            playFootstep:
+                se = (u32)(walkSe - 10) < 24 ? walkSe + 0x100 : 0x10a;
+                if (!sndCheckSe(0, se)) {
+                    sndPlaySe(0, se);
+                }
+            }
+        }
+    }
+    chara->viewDir = (chara->dir - unkWork7->editorValue + 8) % 8;
+    if (work->editorValueD != -1) {
+        chara->viewDir = work->editorValueD;
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM(dbgEditorMoveChara);
+#endif
+
 INCLUDE_ASM(evtMainProc);
 INCLUDE_ASM(dbgEditorMoveCharaProcD);
 INCLUDE_ASM(dbgEditorMoveCharaProcE);
 
 #ifdef NON_MATCHING
-/* 2031 of 2052 words differ: 1996 vs 2052 words, block layout differs (4 float literals cannot match). Done: node in a local per section, parent and pos locals, s16 scale (spilled like target), release !hidden first, floorY<=128 first, memset vtx (12 sw zero). Open: walk-sound play and 3D-move blocks inline in ours but out of line in target (target duplicates the step code there), ProcB/C tail duplicated in ours, f25 not hoisted, rsin needs s32 arg, fldObjShadow_t.valueC likely s16 */
+/* stack layout, block layout, scheduling and float literal pool (1984 words differ; 1994/2052 words) */
 void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
 {
     s32 otz;
@@ -1103,9 +1536,10 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
     s16 quadXY[4][2];
     VECTOR out;
     s32 quadZ[4];
-    MATRIX lm;
+    VECTOR local;
     MATRIX m;
-    ScePspFMatrix4 proj;
+    f32 vtx[12];
+    ScePspFMatrix4 proj __attribute__((aligned(16)));
     fldWork_t *work;
     fldWork_t *w;
     void *prev;
@@ -1123,11 +1557,13 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
     fldCmdANIMEWorkB_t *cmd;
     sprObj_t *spr;
     sprObj_t *sub;
-    s32 *cam;
+    MATRIX *cam;
     s32 turn;
-    s16 scale;
     s32 dirMod;
-    s32 mask;
+    s16 scale;
+    s32 hidden;
+    s32 visible;
+    s32 mask = 0;
     s32 walkSe;
     s32 se;
     s32 s;
@@ -1149,6 +1585,10 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
     f32 x1;
     f32 z0;
     f32 z1;
+    f32 worldX;
+    f32 worldZ;
+    f32 halfWidth = 50.0f;
+    f32 margin = 1.0f;
 
     work = unkWork7;
     prev = work;
@@ -1172,13 +1612,24 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
     proj = sysGuProjMatrix;
     mapSetProjection();
     dirMod = turn % 8;
-    for (; cur != NULL; prev = cur, cur = cur->next) {
-        if (!cur->hidden && !a2 && !(cur->cmdCHARADELFlags & 1)) {
-            continue;
+    if (cur == NULL) {
+        goto finished;
+    }
+    do {
+        hidden = cur->hidden;
+        visible = hidden == 0;
+        if (visible && !a2) {
+            if (!(cur->cmdCHARADELFlags & 1)) {
+                goto nextChara;
+            }
         }
-        if (cur->hidden == 1 && a2 && !(cur->cmdCHARADELFlags & 1)) {
-        } else if (cur->cmdCHARADELFlags & 1) {
-            if (!cur->hidden) {
+        if (hidden == 1 && a2) {
+            if (!(cur->cmdCHARADELFlags & 1)) {
+                goto drawChara;
+            }
+        }
+        if (cur->cmdCHARADELFlags & 1) {
+            if (visible) {
                 obj = cur;
                 obj->pictureId = -1;
                 node = unkWork7->charaList;
@@ -1320,10 +1771,10 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
             }
             cur->id = -1;
             evtPoolFree(&cur, &work->self, &work->pool, prev, 108);
-            continue;
+            goto nextChara;
         } else if (cur->pictureId == -1) {
-            continue;
-        } else if (cur->hidden) {
+            goto nextChara;
+        } else if (!visible) {
             dbgEditorMoveChara(cur);
         } else {
             obj = cur;
@@ -1476,8 +1927,8 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
                     pos->vx = move->curX / 4096;
                     pos->vy = move->curY / 4096;
                     pos->vz = move->curZ / 4096;
-                    obj->floorY = sysRequestClearProc(&pos->vx, 0, 0);
                     parent = obj->parent;
+                    obj->floorY = sysRequestClearProc(&pos->vx, 0, 0);
                     if (parent) {
                         s = rsin(parent->flags);
                         c = rcos(parent->flags);
@@ -1532,8 +1983,8 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
                 pos->vx = (dist * c >> 12) + jump->originX;
                 pos->vy = dy + jump->originY;
                 pos->vz = (dist * s >> 12) + jump->originZ;
-                obj->floorY = sysRequestClearProc(&pos->vx, 0, 0);
                 parent = obj->parent;
+                obj->floorY = sysRequestClearProc(&pos->vx, 0, 0);
                 if (parent) {
                     s = rsin(parent->flags);
                     c = rcos(parent->flags);
@@ -1575,11 +2026,11 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
                 spr = &fldCharaSprPool->obj[obj->objIndex];
                 fade->tintR += fade->stepR;
                 fade->count -= fade->rate;
-                spr->tintR = obj->tintR = fade->tintR >> 12;
+                obj->tintR = spr->tintR = fade->tintR >> 12;
                 fade->tintG += fade->stepG;
-                spr->tintG = obj->tintG = fade->tintG >> 12;
+                obj->tintG = spr->tintG = fade->tintG >> 12;
                 fade->tintB += fade->stepB;
-                spr->tintB = obj->tintB = fade->tintB >> 12;
+                obj->tintB = spr->tintB = fade->tintB >> 12;
                 fldObjShadows->rec[obj->shadowIndex].shade =
                     ((obj->tintR + obj->tintG + obj->tintB) / 3 * (128 - obj->floorY) * 32 >> 12) * 3510 >> 12;
                 if (fade->count < 0) {
@@ -1662,10 +2113,11 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
             dbgEditorMoveCharaProcB(&cur->pos, cur->dir, 1, 1);
             dbgEditorMoveCharaProcC(&cur->pos, cur->dir, 1, 1);
         }
+    drawChara:
         spr = &fldCharaSprPool->obj[cur->objIndex];
         if (!(cur->cmdCHARADELFlags & 2)) {
             spr->flags &= ~2;
-            continue;
+            goto nextChara;
         }
         spr->flags |= 2;
         cam = evtQuakeGetCamera();
@@ -1677,18 +2129,18 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
             vec.vx = 0;
             vec.vz = 0;
             gteLoadRotMatrix(&vec, &m);
-            lm.t[0] = cur->localPos.vx;
-            lm.t[1] = cur->localPos.vy;
-            lm.t[2] = cur->localPos.vz;
-            ApplyMatrixLV(&m, (VECTOR *)lm.t, &out);
+            local.vx = cur->localPos.vx;
+            local.vy = cur->localPos.vy;
+            local.vz = cur->localPos.vz;
+            ApplyMatrixLV(&m, &local, &out);
             x = out.vx + cur->parent->value;
             y = out.vy + cur->parent->valueB;
             z = out.vz + cur->parent->valueC;
         }
         if (cam) {
-            x += cam[5];
-            y += cam[6];
-            z += cam[7];
+            x += cam->t[0];
+            y += cam->t[1];
+            z += cam->t[2];
         }
         gteRtpsMapClip(x, y, z);
         gte_stsxy(sxy);
@@ -1699,9 +2151,9 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
             vec = cur->localPos;
             vec.vy += cur->floorY;
             if (cam) {
-                vec.vx += cam[5];
-                vec.vy += cam[6];
-                vec.vz += cam[7];
+                vec.vx += cam->t[0];
+                vec.vy += cam->t[1];
+                vec.vz += cam->t[2];
             }
             if (cur->floorY <= 128) {
                 fldObjShadows->rec[cur->shadowIndex].shade =
@@ -1744,26 +2196,26 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
                 }
             }
             if (qstGetPictureHitType(cur->pictureId) == 2 && !fldLocation.field_23f0) {
-                f32 vtx[12];
-
+                worldZ = cur->pos.vz;
+                worldX = cur->pos.vx;
                 memset(vtx, 0, sizeof(vtx));
-                x0 = (f32)cur->pos.vx - 50.0f;
-                z0 = (f32)cur->pos.vz - 50.0f;
-                x1 = (f32)cur->pos.vx + 50.0f;
-                z1 = (f32)cur->pos.vz + 50.0f;
-                gteRtpsMapClip(x0 - 1.0f, 0.0f, z0);
+                z0 = worldZ - halfWidth;
+                x0 = worldX - halfWidth;
+                gteRtpsMapClip(x0 - margin, 0.0f, z0);
                 gte_stsxy(quadXY[0]);
                 gte_stszotz(&quadZ[0]);
                 gte_stszotz(&quadZ[0]);
-                gteRtpsMapClip(x1, 0.0f, z0 - 1.0f);
+                x1 = worldX + halfWidth;
+                gteRtpsMapClip(x1, 0.0f, z0 - margin);
                 gte_stsxy(quadXY[1]);
                 gte_stszotz(&quadZ[1]);
                 gte_stszotz(&quadZ[1]);
-                gteRtpsMapClip(x1 + 1.0f, 0.0f, z1);
+                z1 = worldZ + halfWidth;
+                gteRtpsMapClip(x1 + margin, 0.0f, z1);
                 gte_stsxy(quadXY[2]);
                 gte_stszotz(&quadZ[2]);
                 gte_stszotz(&quadZ[2]);
-                gteRtpsMapClip(x0, 0.0f, z1 + 1.0f);
+                gteRtpsMapClip(x0, 0.0f, z1 + margin);
                 gte_stsxy(quadXY[3]);
                 gte_stszotz(&quadZ[3]);
                 gte_stszotz(&quadZ[3]);
@@ -1819,17 +2271,23 @@ void dbgEditorMoveCharaLoad(s32 slot, s32 a2)
                 break;
             }
             sub->scale = scale;
-            sub->prio = otz - ((mask >> cur->anime) & 1) * 4 + 4;
+            sub->prio = otz - ((mask >> (cur->anime & 31)) & 1) * 4 + 4;
         }
         if (cur->shadowSize) {
-            v = (spr->anim[*(u16 *)((u8 *)spr->sprAnimEntry + spr->sprAnimEntry[spr->sprAnimEntryIndex].frameOffset +
-                                     spr->frame * 8) * 2] & 0x7FFF) + 256;
+            sprAnimEntry_t *entries = spr->sprAnimEntry;
+            const sprAnimFrame_t *frames = (const sprAnimFrame_t *)((const u8 *)entries +
+                entries[spr->sprAnimEntryIndex].frameOffset);
+            v = (spr->anim[frames[spr->frame].tileIndex * 2] & 0x7FFF) + 256;
             if (v < 260) {
                 v = 260;
             }
             fldObjShadows->rec[cur->shadowIndex].valueC = v + otz / 4;
         }
-    }
+    nextChara:
+        prev = cur;
+        cur = cur->next;
+    } while (cur != NULL);
+finished:
     work->editorValueB = dirMod;
     sysGuProjMatrix = proj;
     mapLoadTexPagesNopC();

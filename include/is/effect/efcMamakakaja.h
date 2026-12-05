@@ -14,6 +14,6 @@ extern efcSys_t *efcMamakakajaSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 efcMamakakajaSprParams[12];
-extern s32 efcMamakakajaPools;
+extern void *efcMamakakajaPools;
 
 #endif

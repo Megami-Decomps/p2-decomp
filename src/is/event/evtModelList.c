@@ -1,9 +1,25 @@
 #include "common.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "casino/bjBlackjack.h"
+#include "debug/dbgModelMenu.h"
+#include "effect/efcRagnarok.h"
 #include "event/evtModelList.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
+
+static inline s32 evtModelListReadId(s16 id)
+{
+    return id;
+}
 
 void evtPoolAllocPreNop(void)
 {
@@ -58,13 +74,16 @@ INCLUDE_ASM(evtPoolInit);
 #endif
 
 #ifdef NON_MATCHING
-/* 8 of 21 words differ: nonmatch: target duplicates tail per path (21 words), ours shares; void* params use local void** copies */
+/* 2 real diffs: swapped independent loads after the tail update */
 void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size)
 {
-    void **curp = cur;
-    void **tailp = tail;
-    void **poolp = pool;
+    typedef void *PoolLink __attribute__((may_alias));
+    PoolLink *curp = cur;
+    PoolLink *tailp = tail;
+    PoolLink *poolp = pool;
     void *c = *curp;
+    PoolLink *prevEnd = (PoolLink *)((u8 *)prev + size);
+    PoolLink *end = (PoolLink *)((u8 *)c + size);
     void *t;
     void *n;
 
@@ -72,11 +91,11 @@ void evtPoolFree(void *cur, void *tail, void *pool, void *prev, s32 size)
         *tailp = prev;
     }
     t = *poolp;
-    n = *(void **)(size - 4 + (u8 *)c);
-    *poolp = c;
-    *(void **)((u8 *)prev + size - 4) = n;
+    n = end[-1];
+    *poolp = *curp;
+    prevEnd[-1] = n;
     *curp = prev;
-    *(void **)((u8 *)c + size - 4) = t;
+    end[-1] = t;
 }
 #else
 INCLUDE_ASM(evtPoolFree);
@@ -190,7 +209,7 @@ void evtModelListInit(evtModelList_t *a1)
     evtModelList = a1;
     a1->pool = evtPoolInit(a1->nodes, 0x380, 28);
     a1->head = NULL;
-    a1->tail = a1;
+    a1->tail = &a1->sentinel;
 }
 
 #ifdef NON_MATCHING
@@ -219,7 +238,148 @@ s16 *evtModelListFind(s16 a1)
 INCLUDE_ASM(evtModelListFind);
 #endif
 
+#ifdef NON_MATCHING
+/* 67 real positional diffs: primitive-copy block and register order; two jump tables still need data handling. */
+evtModelListSetPosWork_t *evtModelListAdd(s16 id)
+{
+    evtModelList_t *list = evtModelList;
+    evtModelListSetPosWork_t *entry = list->head;
+    evtModelListSetPosWork_t **tail = &list->tail;
+    evtDrawWork_t *model;
+    u32 *prim;
+    u32 *colors;
+    u32 *colorBuf;
+    s32 count;
+    s32 bytes;
+    s32 searchId = evtModelListReadId(id);
+    s32 i;
+    s32 words;
+    u32 header;
+    s32 size;
+
+    for (; entry != NULL; entry = entry->next) {
+        if (entry->id == searchId) {
+            return entry;
+        }
+    }
+    entry = evtPoolAlloc(1, &list->pool, sizeof(*entry));
+    entry->next = NULL;
+    entry->id = id;
+    (*tail)->next = entry;
+    *tail = entry;
+    model = mapGetModelRec(id);
+    entry->state = 0;
+    count = model->primCount;
+    entry->ptr = model;
+    prim = model->prims;
+    bytes = 0;
+    /* A primitive header packs the kind and payload length into its first two bytes. */
+    if (count > 0) {
+        i = 0;
+        words = 0;
+        do {
+            header = *prim++;
+            size = (u8)(header >> 8);
+            switch (header & 0xFF) {
+            case 0:
+                words++;
+                break;
+            case 2:
+                words++;
+                break;
+            case 4:
+                words++;
+                break;
+            case 6:
+                words++;
+                break;
+            case 5:
+                goto countFour;
+            case 7:
+                goto countFour;
+            case 1:
+                goto countThree;
+            case 3:
+                goto countThree;
+            }
+        countNext:
+            prim += size;
+        } while (++i != count);
+        bytes = words * sizeof(*colors);
+    }
+
+    /* Preserve the original colors for the model-list draw pass. */
+    list = evtModelList;
+    colorBuf = list->add;
+    list->count -= bytes;
+    list->add = (u32 *)((u8 *)colorBuf + bytes);
+    model = entry->ptr;
+    count = model->primCount;
+    entry->colors = colorBuf;
+    entry->colorBytes = bytes;
+    colors = colorBuf;
+    prim = model->prims;
+    if (count > 0) {
+        i = 0;
+        do {
+            header = *prim++;
+            size = (u8)(header >> 8);
+            switch (header & 0xFF) {
+            case 0:
+                *colors++ = prim[1];
+                break;
+            case 2:
+                *colors++ = prim[1];
+                break;
+            case 4:
+                *colors++ = prim[1];
+                break;
+            case 6:
+                *colors++ = prim[1];
+                break;
+            case 5:
+                colors[0] = prim[1];
+                colors[1] = prim[3];
+                colors[2] = prim[5];
+                colors[3] = prim[7];
+                colors += 4;
+                break;
+            case 1:
+                colors[0] = prim[1];
+                colors[1] = prim[3];
+                colors[2] = prim[5];
+                colors += 3;
+                break;
+            case 7:
+                colors[0] = prim[1];
+                colors[1] = prim[4];
+                colors[2] = prim[7];
+                colors[3] = prim[10];
+                colors += 4;
+                break;
+            case 3:
+                colors[0] = prim[1];
+                colors[1] = prim[4];
+                colors[2] = prim[7];
+                colors += 3;
+                break;
+            }
+            prim += size;
+        } while (++i != count);
+    }
+    return entry;
+
+countFour:
+    words += 4;
+    goto countNext;
+countThree:
+    words += 3;
+    goto countNext;
+}
+#else
 INCLUDE_ASM(evtModelListAdd);
+#endif
+
 INCLUDE_ASM(evtModelListSetPos);
 INCLUDE_ASM(evtModelListDrawEntry);
 

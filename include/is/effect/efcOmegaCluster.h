@@ -25,6 +25,6 @@ extern efcSys_t *efcPoisonGasSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcPoisonGasTable[6];
-extern s32 efcOmegaClusterPools;
+extern void *efcOmegaClusterPools;
 
 #endif

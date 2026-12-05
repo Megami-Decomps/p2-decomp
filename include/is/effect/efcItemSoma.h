@@ -44,7 +44,17 @@ s32 efcItemSpiritRibInitModel(efcSpiritRibModel_t *);
 s32 efcItemSpiritRib(efcSys_t *);
 s32 efcItemSpiritRibUpdateModel(efcObj_t *);
 extern efcRWork427_t *efcRWork_427;
-extern utlPool_t *efcRHitPool_427;
+typedef struct efcRHitPools427_tag {
+    /* Each utlPool_t includes the first element's 8-byte header. */
+    utlPool_t model;
+    u8 modelElemData[0x18];
+    utlPool_t shard;
+    u8 shardElemData[0x78];
+    utlPool_t hit;
+    u8 hitElemData[0x18];
+} efcRHitPools427_t;
+
+extern efcRHitPools427_t *efcRHitPool_427;
 extern efcSlot_t *efcRSlot_427;
 extern efcSys_t *efcRSys_427;
 extern efcSlot_t *efcRSlotCopy_427;
@@ -97,7 +107,7 @@ extern s32 efcItemBacchusDrinkUpdateModelValueB[6];
 extern s32 efcItemSpiritRibTable[6];
 extern s32 efcRHitTable_427[3];
 extern u8 efcRModelColor_427[8];
-extern s32 efcRPools_427;
+extern void *efcRPools_427;
 extern u8 efcItemMiracleSodaTargetState[4];
 extern u16 efcItemMiracleSodaWork[4];
 extern u8 efcItemSomaTargetState[4];

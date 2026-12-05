@@ -2,7 +2,9 @@
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
 #include "effect/efcHeatWave.h"
-#include "system/sysBoot.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
+#include "shop/shopSell.h"
 
 INCLUDE_ASM(efcSkillHeatWave);
 INCLUDE_ASM(efcHeatWaveInitModel);
@@ -43,10 +45,9 @@ INCLUDE_ASM(efcDeathboundUpdateHit);
 INCLUDE_ASM(efcDoublePierceInitAttack);
 INCLUDE_ASM(efcDoublePierceUpdateAttack);
 
-#ifdef NON_MATCHING
-/* 2 of 60 words differ: retest */
-s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
+s32 efcDoublePierceInitHit(void *elem)
 {
+    efcDoublePierceHit_t *a1 = elem;
     efcSlot_t *slot;
     efcRec44_t *rec;
     s16 id;
@@ -55,7 +56,7 @@ s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
     efcDoublePierceSys->checkRunningNopCB(efcDoublePierceSlot->group, efcDoublePierceSlot->index);
     slot = a1->slot;
     rec = &efcDoublePierceSys->rec[slot->group][0] + slot->index;
-    if (rec->unit != 0xFF && rec->mode != 0 && rec->mode != 127) {
+    if (rec->unit != -1 && rec->mode != 0 && rec->mode != 127) {
         id = sprObjCreate(&slot->x, &slot->attr, slot->anim, slot->animData);
         a1->sprObj = id;
         sprObjSetAnim(id, 0, 0);
@@ -65,50 +66,24 @@ s32 efcDoublePierceInitHit(efcDoublePierceHit_t *a1)
     }
     return -1;
 }
-#else
-INCLUDE_ASM(efcDoublePierceInitHit);
-#endif
 
-#ifdef NON_MATCHING
-/* 47 of 70 words differ: 47 of 70, size 74 vs 70: ours keeps extra saves and the pool pointer in s0 across the calls. Retail stores SysCopy, Sys, then SlotCopy, Slot; ours reorders. Try the pool pointer without a local v3 (reload slot after the alloc branch). */
-s32 efcSkillDoublePierce(efcSys_t *a1)
+s32 efcSkillDoublePierce(efcSys_t *sys)
 {
-    efcSlot_t *slotCur;
-    s32 frame;
-    efcSlot_t *v3;
-    s32 v4;
-    s32 v6;
-
-    slotCur = a1->slotCur;
-    efcDoublePierceSysCopy = a1;
-    efcDoublePierceSys = a1;
-    frame = slotCur->frame;
-    efcDoublePierceSlotCopy = slotCur;
-    v3 = slotCur;
-    efcDoublePierceSlot = slotCur;
-    if (!frame) {
-        ((void (*)(s32))a1->alloc)(176);
-        efcDoublePiercePool = (utlPool_t *)efcDoublePierceSlot->pool;
-        utlPoolInit(efcDoublePiercePool, 1, 16, (s32 (*)(void *))efcDoublePierceInitAttack, (s32 (*)(void *))efcDoublePierceUpdateAttack);
-        utlPoolAlloc(efcDoublePiercePool);
-        utlPoolInit((utlPool_t *)((char *)efcDoublePiercePool + 32), 8, 16, (s32 (*)(void *))efcDoublePierceInitHit, (s32 (*)(void *))efcDoublePierceUpdateHit);
-        v3 = efcDoublePierceSlot;
+    efcDoublePierceSysCopy = sys;
+    efcDoublePierceSlotCopy = sys->slotCur;
+    efcDoublePierceSys = sys;
+    efcDoublePierceSlot = sys->slotCur;
+    if (efcDoublePierceSlot->frame == 0) {
+        sys->alloc(sizeof(*efcDoublePiercePool));
+        efcDoublePiercePool = (efcDoublePiercePools_t *)efcDoublePierceSlot->pool;
+        utlPoolInit(&efcDoublePiercePool->attack, 1, 16, efcDoublePierceInitAttack, efcDoublePierceUpdateAttack);
+        utlPoolAlloc(&efcDoublePiercePool->attack);
+        utlPoolInit(&efcDoublePiercePool->hit, 8, sizeof(efcDoublePierceHit_t), efcDoublePierceInitHit, efcDoublePierceUpdateHit);
     }
-    efcDoublePiercePool = (utlPool_t *)v3->pool;
-    utlPoolUpdate(efcDoublePiercePool);
-    utlPoolUpdate((utlPool_t *)((char *)efcDoublePiercePool + 32));
-    if (utlPoolCount(efcDoublePiercePool)) {
-        return 1;
-    }
-    v6 = utlPoolCount((utlPool_t *)((char *)efcDoublePiercePool + 32));
-    v4 = 0;
-    if (v6) {
-        return 1;
-    }
-    return v4;
+    efcDoublePiercePool = (efcDoublePiercePools_t *)efcDoublePierceSlot->pool;
+    utlPoolUpdate(&efcDoublePiercePool->attack);
+    utlPoolUpdate(&efcDoublePiercePool->hit);
+    return utlPoolCount(&efcDoublePiercePool->attack) || utlPoolCount(&efcDoublePiercePool->hit);
 }
-#else
-INCLUDE_ASM(efcSkillDoublePierce);
-#endif
 
 INCLUDE_ASM(efcDoublePierceUpdateHit);

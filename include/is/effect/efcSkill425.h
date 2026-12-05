@@ -12,7 +12,7 @@ s32 efcSkillR_425(efcSys_t *);
 s32 efcRInitShard_425(efcRInitShard425Work_t *);
 s32 efcREmitParticle_425(s16, s16, s16, s16, s16, s16, s16, s16, s16, u16 *, efcField06Particle_t *, u16 *);
 s32 efcRUpdateShard_425(efcRInitShard425Work_t *);
-extern utlPool_t *efcRPools_425;
+extern efcRHitPools_t *efcRPools_425;
 extern efcSlot_t *efcRSlot_425;
 extern efcSys_t *efcRSys_425;
 extern efcSlot_t *efcRSlotCopy_425;

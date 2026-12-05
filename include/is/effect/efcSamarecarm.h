@@ -12,7 +12,7 @@ s32 efcSkillSamarecarm(efcSys_t *);
 s32 efcSamarecarmInitShard(efcSamarecarmShard_t *a1);
 void efcSamarecarmEmitParticle(s16 a1, s16 flags, s16 a3, s16 flags2, s16 a5, s16 a6, s16 a7, s16 a8, s16 a9, u16 *a10, efcField06Particle_t *a11, u16 *a12);
 s32 efcSamarecarmUpdateShard(efcSamarecarmShard_t *);
-extern struct utlPool_tag *efcSamarecarmPool;
+extern efcRHitPools_t *efcSamarecarmPool;
 extern struct efcSlot_tag *efcSamarecarmSlot;
 extern struct efcSys_tag *efcSamarecarmSys;
 extern struct efcSlot_tag *efcSamarecarmSlotCur;

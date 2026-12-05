@@ -1,10 +1,92 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcDarkThunder.h"
-#include "system/sysBoot.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "field/fldAutoMap.h"
+#include "quest/qstEditor.h"
+#include "shop/shopSell.h"
 
-INCLUDE_ASM(efcSkillDarkThunderInferno);
+static inline void efcDarkThunderInfernoPrepare(void)
+{
+    void *buf = efcDarkThunderInfernoSlot->pool;
+    efcDarkThunderInferno_t *work;
+    efcTargetRec_t *entry;
+    const s8 *units;
+    s32 i;
+
+    efcDarkThunderInfernoPools = buf;
+    work = efcDarkThunderInfernoWork;
+    entry = work->rec;
+    work->hitFunc = efcDarkThunderInfernoHitMain;
+    work->flag = 0;
+    work->count = 0;
+    work->targetCount = 0;
+    for (i = 0; i < 16; i++) {
+        entry[i].frame = -1;
+    }
+    units = (const s8 *)efcDarkThunderInfernoSys + __builtin_offsetof(efcSys_t, rec[2][0].unit);
+    i = 0;
+    do {
+        if (units[i * sizeof(efcRec44_t)] == -1) {
+            break;
+        }
+        (entry++)->frame = 2 * i;
+    } while (++i != 16);
+    work->targetCount = i;
+}
+static inline s32 efcDarkThunderInfernoFrameIsDue(const efcTargetRec_t *entry, const s16 *current)
+{
+    return entry->frame == *current;
+}
+static inline s32 efcDarkThunderInfernoCheck(void *buf, s16 frame)
+{
+    efcDarkThunderInferno_t *work;
+    efcTargetRec_t *entry;
+    s32 i = 0;
+
+    efcDarkThunderInfernoPools = buf;
+    work = efcDarkThunderInfernoWork;
+    entry = work->rec;
+    while (i < work->targetCount) {
+        s32 due = efcDarkThunderInfernoFrameIsDue(entry, &frame);
+        ++entry;
+        if (due) {
+            efcSys_t *sys = efcDarkThunderInfernoSys;
+            efcRec44_t *target = sys->rec[2] + i;
+            if (target->unit != -1 && (work->flag == 0 || target->mode != 0)) {
+                s32 hitSlot = sys->initPoolsProcB(0, work->hitFunc);
+                if (hitSlot != -1) {
+                    efcDarkThunderInfernoSys->slotList[hitSlot].index = i;
+                }
+            }
+            efcDarkThunderInfernoWork->count++;
+        }
+        work = efcDarkThunderInfernoWork;
+        ++i;
+    }
+    return work->count < work->targetCount;
+}
+
+s32 efcSkillDarkThunderInferno(efcSys_t *sys)
+{
+    efcDarkThunderInfernoSysCopy = sys;
+    efcDarkThunderInfernoSlotCopy = sys->slotCur;
+    efcDarkThunderInfernoSys = sys;
+    efcDarkThunderInfernoSlot = sys->slotCur;
+    if (!efcDarkThunderInfernoSlot->frame) {
+        sys->alloc(4);
+        efcDarkThunderInfernoPrepare();
+    }
+    return efcDarkThunderInfernoCheck(efcDarkThunderInfernoSlot->pool, efcDarkThunderInfernoSlot->frame);
+}
+
 INCLUDE_ASM(efcDarkThunderInfernoInitSprite);
 
 s32 efcDarkThunderInfernoInitHit(efcDarkThunderInfernoHit_t *a1)
@@ -34,26 +116,21 @@ INCLUDE_ASM(efcFaerieWindUpdateShard);
 INCLUDE_ASM(efcSkillFaerieWind);
 INCLUDE_ASM(efcFaerieWindUpdateSprite);
 
-#ifdef NON_MATCHING
-/* 26 of 40 words differ: 26 of 40: compiles with rec[0][0]; retail schedules slot/sys loads and arg setup earlier, 0 arg in call delay slot; slot store moved, no change */
 s32 efcUnseasonableBloomInitModel(efcBloomModel_t *a1)
 {
-    efcSlot_t *slot;
+    efcSlot_t *slot = efcUnseasonableBloomSlot;
+    efcSys_t *sys = efcUnseasonableBloomSys;
+    s32 tpage = ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX >> 6) & 0xF) | ((slot->tpageY & 0x200) << 2);
+    s16 clut = (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F);
     s16 index;
 
-    slot = efcUnseasonableBloomSlot;
     a1->slot = slot;
-    index = btlDebugFuncTableProcId0(slot->valueB, (u32 *)slot->ptrC,
-        ((slot->tpageY & 0x100) >> 4) | ((slot->tpageX & 0x3FF) >> 6) | ((slot->tpageY & 0x200) << 2) | 0xC0,
-        (slot->clutY << 6) | ((slot->clutX >> 4) & 0x3F), &efcUnseasonableBloomSys->rec[0][0].efcRec44S24.p4, 0);
+    index = btlDebugFuncTableProcId0(slot->valueB, slot->ptrC, tpage | 0xC0, clut, &sys->rec[0][0].efcRec44S24.p4, 0);
     a1->scale = index;
     btlCheckEffectSlotUsedSet(index);
     a1->sprObj = 4096;
     return 0;
 }
-#else
-INCLUDE_ASM(efcUnseasonableBloomInitModel);
-#endif
 
 INCLUDE_ASM(efcSkillUnseasonableBloom);
 

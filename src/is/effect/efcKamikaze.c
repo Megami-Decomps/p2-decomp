@@ -1,8 +1,18 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/frmForm.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
 #include "effect/efcKamikaze.h"
-#include "system/sysBoot.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "menu/menuCommon.h"
 
 INCLUDE_ASM(efcKamikazeInitModel);
 
@@ -90,4 +100,42 @@ s32 efcMegatonInitHit(efcMegatonHit_t *a1)
 INCLUDE_ASM(efcMegatonUpdateHit);
 INCLUDE_ASM(efcMegatonInitFade);
 INCLUDE_ASM(efcMegatonUpdateFade);
-INCLUDE_ASM(efcSkillMegaton);
+
+s32 efcSkillMegaton(efcSys_t *sys)
+{
+    efcSlot_t *slot;
+    efcMegatonPools_t *pools;
+    s32 *frames = efcMegatonFrames;
+
+    efcMegatonSysCopy = sys;
+    efcMegatonSlotCopy = sys->slotCur;
+    efcMegatonSys = sys;
+    efcMegatonSlot = sys->slotCur;
+    if (efcMegatonSlot->frame == 0) {
+        sys->alloc(sizeof(*pools));
+        pools = efcMegatonSlot->pool;
+        efcMegatonPools = pools;
+        utlPoolInit(&pools->model.pool, 1, 24, efcMegatonInitModel, efcMegatonUpdateModel);
+        utlPoolInit(&efcMegatonPools->sprite.pool, 1, 24, efcMegatonInitSprite, efcMegatonUpdateSprite);
+        utlPoolInit(&efcMegatonPools->hit.pool, 1, 24, efcMegatonInitHit, efcMegatonUpdateHit);
+        utlPoolInit(&efcMegatonPools->fade.pool, 1, 24, efcMegatonInitFade, efcMegatonUpdateFade);
+        utlPoolAlloc(&efcMegatonPools->fade.pool);
+        efcMegatonSys->playSe(NULL);
+    }
+    slot = efcMegatonSlot;
+    pools = slot->pool;
+    efcMegatonPools = pools;
+    if (slot->frame == frames[0]) {
+        utlPoolAlloc(&pools->sprite.pool);
+    }
+    if (efcMegatonSlot->frame == frames[1]) {
+        utlPoolAlloc(&efcMegatonPools->model.pool);
+        utlPoolAlloc(&efcMegatonPools->hit.pool);
+    }
+    utlPoolUpdate(&efcMegatonPools->model.pool);
+    utlPoolUpdate(&efcMegatonPools->sprite.pool);
+    utlPoolUpdate(&efcMegatonPools->hit.pool);
+    utlPoolUpdate(&efcMegatonPools->fade.pool);
+    return utlPoolCount(&efcMegatonPools->model.pool) || utlPoolCount(&efcMegatonPools->sprite.pool) ||
+           utlPoolCount(&efcMegatonPools->hit.pool) || utlPoolCount(&efcMegatonPools->fade.pool);
+}

@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-void fldParseQuestChunks(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+void fldParseQuestChunks(void);
 s32 fldRestoreReturnLocation(void);
 void mapRequestReload();
 s32 fldSetupQuestPackUpdate(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7);
@@ -24,27 +24,121 @@ void fldFreeStartEvent(void);
 void fldFreeStartEventProc(void);
 void fldSetupQuestPackBuild(void);
 void fldLoadQuest(s32);
-s32 fldSetupQuestPack(void);
+void fldSetupQuestPack(void);
 void sysReturnToField(void);
-s16 *fldSetReturnLocation(s16 id, s16 arg);
-s16 *fldStartQuest(s32 a1);
+void fldSetReturnLocation(s16 id, s16 arg);
+void fldStartQuest(s32 index);
 void fldInitQuest(void);
 void fldReloadQuest(s32 a1, s32 a2);
 extern btlEcmWorkScrBuf_t *utlZallocWork;
 extern u32 fldInitQuestBufD[32];
 extern u32 fldInitQuestBufE[32];
 extern u32 fldInitQuestBufF[32];
-extern u32 utlDataWork[32];
+extern fldGetQuestDataWork_t utlDataWork;
 extern fldQuestObjRec_t fldQuestObjs[32];
 extern s32 fldQuestId;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 fldSetupQuestPackInitC[24];
-extern u8 fldSetupQuestPackInitD[72];
+extern const fldSetupQuestPackLocal_t fldSetupQuestPackInitC[3];
+extern const fldSetupQuestPackLocal_t fldSetupQuestPackInitD[9];
 extern u8 fldSetupQuestPackBuildInit[44];
 extern s32 fldQuestPackFlag;
 extern s32 fldStoreReturnPosValueB;
-extern u8 fldDataBuf[8];
+/* Quest pack file words are read bytewise, then patched with aligned stores. */
+typedef union fldQuestFileWord_tag {
+    u8 bytes[4];
+    s32 word;
+} fldQuestFileWord_t;
+
+typedef struct fldQuestFileHdr_tag {
+    fldQuestFileWord_t sectionOffsets[3];
+    fldQuestFileWord_t commandOffset;
+    fldQuestFileWord_t dataOffset;
+    fldQuestFileWord_t textOffset;
+} fldQuestFileHdr_t;
+
+typedef struct fldQuestFileProc_tag {
+    u8 nameAndData[0x40];
+    fldQuestFileWord_t commandIndex;
+    fldQuestFileWord_t flags;
+} fldQuestFileProc_t;
+
+typedef struct fldQuestFileCmd_tag {
+    fldQuestFileWord_t opcode;
+    fldQuestFileWord_t argumentOffset;
+} fldQuestFileCmd_t;
+
+typedef struct fldQuestPackSizes_tag {
+    s32 procCount;
+    s32 commandIndices[64];
+    s32 baseCmdSize;
+    s32 baseDataSize;
+    s32 baseTextSize;
+    s32 addedCmdSize;
+    s32 addedDataSize;
+    s32 addedTextSize;
+} fldQuestPackSizes_t;
+
+typedef struct fldQuestFileIndex_tag {
+    s32 header;
+    s32 offsets[64];
+} fldQuestFileIndex_t;
+
+/* Field work at 08D30A24. The split also labels members separately:
+ * pack (+0x8) is utlZallocWork, sizes (+0x26B0) begins at fldSetupQuestPackValueC,
+ * altPic (+0x27CC) is evtPicAltWork, and +0x27F0/+0x27F8 are the FlagC/FlagD pairs.
+ */
+typedef struct fldQuestDataBuf_tag {
+    u8 pad_0[4];
+    fldQuestFileIndex_t *questFileIndex;
+    union {
+        u8 *packData;
+        fldQuestFileHdr_t *pack;
+    };
+    fldQuestFileCmd_t *commands;
+    u8 *data;
+    s16 *text;
+    u8 *unk18;  /* Encoded quest chunk buffer. */
+    s32 packLoaded;
+    u8 pad_20[8];
+    s32 firstCommand;
+    s32 unk2C;
+    u16 mapFloor;
+    u8 pad_32[4];
+    u16 returnChunk;
+    s32 returnX;
+    s32 unk3C;
+    u8 pad_40[0x208];
+    s32 parsedReturnX;
+    s32 parsedReturnY;
+    u16 parsedMapFloor;
+    u16 parsedReturnChunk;
+    u8 pad_254[0x24];
+    s32 objectCount;
+    fldQuestObjRec_t objects[32];
+    s32 chunkCount;
+    fldQuestChunkTable_t chunks[16];
+    s32 mode;
+    s32 specialMapFloor;
+    s32 specialChunkSource;
+    s32 specialChunkId;
+    s32 specialCmdParameter;
+    s32 specialArgA;
+    s32 specialArgB;
+    u8 pad_269C[8];
+    s32 scriptChunkCount;
+    fldParseQuestChunksWork_t *chunk;
+    s32 scriptQuestIndex;
+    fldQuestPackSizes_t sizes;
+    evtPicAltWork_t altPic[3];
+    s32 eventLoaded;
+    s32 eventId;
+    s32 unk27F8;
+    s32 unk27FC;
+} fldQuestDataBuf_t;
+
+extern fldQuestDataBuf_t fldDataBuf;
+extern fldQuestDataBuf_t * const lit_InitSetupQuestPack_08c13440;
 extern u16 fldReturnMapFloor[8];
 extern s32 qstBgmId;
 extern u16 fldQuestReturnMapFloor[4];
@@ -59,7 +153,7 @@ extern u8 fldSetupQuestPackValueC[4];
 extern u8 fldSetupQuestPackBufB[4];
 extern u8 fldSetupQuestPackCountB[132];
 extern u8 fldSetupQuestPackValueD[144];
-extern s32 evtPicAltWork[9];
+extern evtPicAltWork_t evtPicAltWork[3];
 extern s32 fldSetupQuestPackFlagC[2];
 extern s32 fldSetupQuestPackFlagD[2];
 

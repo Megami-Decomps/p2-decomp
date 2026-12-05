@@ -27628,6 +27628,7 @@ comResetRequestQueueBuf = 0x08CFBAF0; // size:0x2
 comResetRequestQueueBufEnd = 0x08CFBAF2;
 comRequestQueue = 0x08CFBAF4;
 comReqWork = 0x08CFBB14; // size:0x1C8
+comReqDrawLists = 0x08CFBB18; // size:0xC8
 comInitRequestFuncsValueE = 0x08CFBCDC;
 comInitRequestFuncsValueF = 0x08CFBCFC;
 comInitForBattleValueB = 0x08CFBD24; // size:0x2

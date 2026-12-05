@@ -29,13 +29,21 @@ extern void *shopSellMenuTexts;
 extern u32 shopBuyMarks[64];
 extern s32 shopPressCount;
 extern s16 shopBuyItemList[512];
-extern u32 shopEquipMembers[16];
+typedef struct shopBuyEquipMembers_tag {
+    s32 memberId[6];
+    s32 memberIndex[12];  /* 0x18; shopBuyInit fills up to six */
+    u32 memberCount;  /* 0x48 */
+} shopBuyEquipMembers_t;
+extern shopBuyEquipMembers_t shopEquipMembers;
 extern s32 shopBuyTotal;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 shopEquipStatBuf[64];
 extern s32 shopGetEquipStatDeltaValueB[3];
-extern u8 shopBuyTotalTable[100];
+typedef struct shopBuyStatNames_tag {
+    char *name[20];
+} shopBuyStatNames_t;
+extern shopBuyStatNames_t shopBuyTotalTable;
 extern s32 shopBuyOpen;
 extern s32 shopBuyInputFlag;
 extern s32 shopBuyListId;

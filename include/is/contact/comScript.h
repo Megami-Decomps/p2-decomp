@@ -6,7 +6,7 @@
 
 void comInitForBattle(void);
 void comUpdateFrame(void);
-s32 btlUpdateFrameProcC(char a1);
+s32 btlUpdateFrameProcC(s32 flags);
 void comInit(void);
 void j_comAddScriptLoadEntry(void);
 s32 btlPlayIntroProcC(s32 a1);

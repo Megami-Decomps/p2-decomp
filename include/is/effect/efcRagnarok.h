@@ -12,8 +12,8 @@ s32 efcBlackHoleInitLight(efcSlotElem_t *elem);
 s32 efcBlackHoleUpdateLight(efcObj_t *obj);
 s32 efcSkillBlackHole(efcSys_t *);
 void efcBlackHoleDrawSprite(s32 *ctx);
-s32 efcBlackHoleInitPull(efcObj_t *);
-s32 efcBlackHoleUpdatePull(efcObj_t *);
+s32 efcBlackHoleInitPull(efcBlackHolePull_t *obj);
+s32 efcBlackHoleUpdatePull(efcBlackHolePull_t *obj);
 s32 efcBlackHoleHitMain(efcSys_t *);
 s32 efcDevilsReelsStepStart(s32 arg);
 s32 efcDevilsReelsStepWait(s32 frame);
@@ -35,19 +35,19 @@ s32 efcTrimurtiInitSprite(efcTrimurtiSprite_t *a1);
 s32 efcTrimurtiUpdateSprite(efcObj_t *obj);
 s32 efcSkillTrimurti(efcSys_t *);
 s32 efcTrimurtiUpdateModel(efcObj_t *);
-s32 efcDeathSpiritInitModel(efcObj_t *obj);
-s32 efcDeathSpiritUpdateSprite(efcObj_t *obj);
-s32 efcDeathSpiritInitSpirit(efcDeathSpiritSpirit_t *a1);
-s32 efcDeathSpiritUpdateSpirit(efcObj_t *obj);
+s32 efcDeathSpiritInitModel(void *elem);
+s32 efcDeathSpiritUpdateSprite(void *elem);
+s32 efcDeathSpiritInitSpirit(void *elem);
+s32 efcDeathSpiritUpdateSpirit(void *elem);
 s32 efcSkillDeathSpirit(efcSys_t *);
 s32 efcDeathSpiritInitHit(efcObj_t *obj);
 s32 efcDeathSpiritInitHitSpirit(efcDeathSpiritHitSpirit_t *a1);
 s32 efcDeathSpiritUpdateHitSpirit(efcObj_t *obj);
 s32 efcDeathSpiritHitMain(efcSys_t *);
-s32 efcDeathSpiritInitSprite(efcDeathSpiritSprite_t *a1);
-void efcEmitParticle(s16 emitter, s16 rotX, s16 rotXRand, s16 rotY, s16 rotYRand, s16 dist, s16 height, s16 speed, s16 accel, SVECTOR *ofs, efcRec44_t *rec, SVECTOR *size);
+s32 efcDeathSpiritInitSprite(void *elem);
+void efcEmitParticle(s16 emitter, s16 rotX, s16 rotXRand, s16 rotY, s16 rotYRand, s16 dist, s16 height, s16 speed, s16 accel, SVECTOR *ofs, const void *position, SVECTOR *size);
 s32 efcDeathSpiritUpdateHit(efcObj_t *);
-s32 efcDeathSpiritUpdateModel(efcDeathSpiritModel_t *a1);
+s32 efcDeathSpiritUpdateModel(void *elem);
 s32 efcRagnarokInitModel(efcObj_t *obj);
 s32 efcRagnarokUpdateModel(efcObj_t *obj);
 s32 efcRagnarokInitSprite(efcRagnarokSprite_t *a1);
@@ -85,7 +85,17 @@ extern efcSys_t *efcTrimurtiSys;
 extern efcSlot_t *efcTrimurtiSlotCopy;
 extern efcSys_t *efcTrimurtiSysCopy;
 extern utlPool_t *efcDeathSpiritHitPools;
-extern utlPool_t *efcDeathSpiritPools;
+typedef struct efcDeathSpiritPools_tag {
+    utlPool_t model;
+    u8 modelElemData[32 - sizeof(utlPoolElem_t)];
+    utlPool_t sprite;
+    u8 spriteElemData[32 * 32 - sizeof(utlPoolElem_t)];
+    utlPool_t spirit;
+    u8 spiritElemData[32 * 32 - sizeof(utlPoolElem_t)];
+    s32 targetsPending;
+} efcDeathSpiritPools_t;  /* 0x854 */
+
+extern efcDeathSpiritPools_t *efcDeathSpiritPools;
 extern efcTargetList_t efcDeathSpiritTargets;
 extern efcSlot_t *efcDeathSpiritSlot;
 extern efcSys_t *efcDeathSpiritSys;
@@ -107,10 +117,25 @@ extern u16 efcBlackHoleOfs[4];
 extern s32 efcDevilsReelsOfs[6];
 extern u8 efcDevilsReelsReelOfs[12];
 extern s32 efcTrimurtiFrames[3];
-extern u8 efcDeathSpiritFrames[16];
+extern s32 efcDeathSpiritFrames[4];
+
+typedef union efcDeathSpiritColor_tag {
+    struct __attribute__((packed)) {
+        u32 firstTwo;
+        u16 last;
+    } words;
+    u16 channels[3];
+} efcDeathSpiritColor_t;
+
+extern const efcDeathSpiritColor_t lit_InitDeathSpiritUpdateModel_08c0fce4 __attribute__((aligned(4)));
+extern const SVECTOR lit_InitDeathSpiritUpdateModel_08c0fcec __attribute__((aligned(4)));
+extern const SVECTOR lit_InitDeathSpiritUpdateModel_08c0fcf4 __attribute__((aligned(4)));
 extern s32 efcRagnarokFrames[4];
 extern u16 efcRagnarokOfs[8];
-extern u8 efcBlackHoleDrawMode[4];
+extern union {
+    s32 mode;
+    s8 spriteMode;
+} efcBlackHoleDrawMode;
 extern u16 efcBlackHoleVramRect[4];
 extern s32 efcBlackHoleCenter[8];
 

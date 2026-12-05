@@ -1,12 +1,35 @@
 #include "common.h"
+#include "battle/btlPreload.h"
+#include "casino/bngBingo.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldQuest.h"
 #include "lib/libc/libc.h"
 #include "movie/movPlayer.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "system/sysBoot.h"
 #include "system/sysMain.h"
 #include "title/ttlScreen.h"
 
+INCLUDE_DATA(lit_InitBnpUnpack_08c11ab0);
+
 INCLUDE_ASM(fileBnpUnpack);
+
+INCLUDE_DATA(fileBnpLoading);
+INCLUDE_DATA(fileBnpUnpackFlag);
+INCLUDE_DATA(fileBnpUnpackPtrs);
+INCLUDE_DATA(D_08CE51A4);
+INCLUDE_DATA(fileBnpEntrySizeTable);
+INCLUDE_DATA(fileBnpEntryTable);
+INCLUDE_DATA(fileBnpUnpackIndex);
+INCLUDE_DATA(fileBnpCurList);
+INCLUDE_DATA(fileBnpStartLoadPackedValueC);
+INCLUDE_DATA(fileBnpStartLoadPackedValueD);
+INCLUDE_DATA(fileBnpRestSize);
+INCLUDE_DATA(fileBnpHeadSize);
+INCLUDE_DATA(fileBnpLoadBuf);
+INCLUDE_DATA(fileBnpUnpackIdBuf);
+INCLUDE_DATA(fileBnpFileId);
 
 void fileBnpUpdateUnpackLoad(void)
 {
@@ -56,28 +79,29 @@ INCLUDE_ASM(fileBnpStartLoadWithFunc);
 INCLUDE_ASM(fileBnpStartLoadAlloc);
 
 #ifdef NON_MATCHING
-/* 43 of 64 words differ: retest */
-void fileBnpStartLoad(s32 a1, s16 *a2, fileBnpCallback_t a3)
+/* 14 real diffs: saved-register allocation and initialization-store scheduling */
+void fileBnpStartLoad(s32 fileId, s16 *entry, fileBnpCallback_t callback)
 {
-    s32 index = a2[0];
-    s32 rest = a2[2];
-    s32 head = (u16)a2[1];
+    s16 index = entry[0];
+    s32 rest = entry[2];
+    s32 head = (u16)entry[1];
+    fileBnpLoad_t *work = &fileBnpUnpackFunc;
 
-    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpStartLoadPackedValueC = entry[3];
     fileBnpCurList = NULL;
-    j_memset(&fileBnpUnpackFunc, 0, 0x48);
-    fileBnpStartLoadPackedValueD = 1;
-    fileBnpUnpackFunc.count = 1;
-    fileBnpUnpackIndex = index;
-    fileBnpLoading = 1;
-    fileBnpUnpackFunc.callback = a3;
-    fileBnpFileId = a1;
-    fileBnpUnpackFunc.field_1c = 0;
+    j_memset(work, 0, sizeof(*work));
+    work->count = 1;
+    fileBnpStartLoadPackedValueD = fileBnpLoading = 1;
+    fileBnpFileId = fileId;
+    work->callback = callback;
+    work->field_1c = 0;
     fileBnpUnpackFlag = 0;
     fileBnpHeadSize = head << 11;
-    fileBnpRestSize = rest << 11;
+    fileBnpRestSize = (u32)rest << 11;
+    fileBnpUnpackIndex = index;
     fileBnpUnpackIdBuf = NULL;
-    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileUpdateLoadByIdAlloc(fileId, &fileBnpUnpackIdBuf, &fileBnpLoadBuf,
+                            fileBnpHeadSize, fileBnpRestSize);
     fileSetBnpBusy(1);
 }
 #else
@@ -85,28 +109,29 @@ INCLUDE_ASM(fileBnpStartLoad);
 #endif
 
 #ifdef NON_MATCHING
-/* 51 of 65 words differ: retest */
-void fileBnpStartLoadAt(s32 a1, s16 *a2, fileBnpCallback_t a3, s32 a4)
+/* 14 real diffs: saved-register allocation and initialization-store scheduling */
+void fileBnpStartLoadAt(s32 fileId, s16 *entry, fileBnpCallback_t callback, s32 offset)
 {
-    s32 head = (u16)a2[1] + a4;
-    s32 index = a2[0];
-    s32 rest = a2[2];
+    fileBnpLoad_t *work = &fileBnpUnpackFunc;
+    u32 head = (u16)entry[1] + (u32)offset;
+    s32 rest = entry[2];
+    s16 index = entry[0];
 
-    fileBnpStartLoadPackedValueC = a2[3];
+    fileBnpStartLoadPackedValueC = entry[3];
     fileBnpCurList = NULL;
-    j_memset(&fileBnpUnpackFunc, 0, 0x48);
-    fileBnpStartLoadPackedValueD = 1;
-    fileBnpUnpackFunc.count = 1;
+    j_memset(work, 0, sizeof(*work));
+    work->count = 1;
+    fileBnpStartLoadPackedValueD = fileBnpLoading = 1;
     fileBnpUnpackIndex = index;
-    fileBnpLoading = 1;
-    fileBnpUnpackFunc.callback = a3;
-    fileBnpFileId = a1;
-    fileBnpUnpackFunc.field_1c = 0;
+    work->callback = callback;
+    fileBnpFileId = fileId;
+    work->field_1c = 0;
     fileBnpUnpackFlag = 0;
     fileBnpHeadSize = head << 11;
-    fileBnpRestSize = rest << 11;
+    fileBnpRestSize = (u32)rest << 11;
     fileBnpUnpackIdBuf = NULL;
-    fileUpdateLoadByIdAlloc(a1, &fileBnpUnpackIdBuf, &fileBnpLoadBuf, head << 11, rest << 11);
+    fileUpdateLoadByIdAlloc(fileId, &fileBnpUnpackIdBuf, &fileBnpLoadBuf,
+                            fileBnpHeadSize, fileBnpRestSize);
     fileSetBnpBusy(1);
 }
 #else
@@ -189,6 +214,8 @@ void sysSetImageFlag(s32 id)
 INCLUDE_ASM(sysGameInitWorkDefaultsInit);
 INCLUDE_ASM(sysGameInitWorkDefaults);
 
+INCLUDE_DATA(sysBootSaveText);
+
 void sysBootDrawSaveText(void)
 {
     saveDrawText(sysBootSaveText, sysBootSaveTextX, sysBootSaveTextY);
@@ -239,15 +266,10 @@ void sysSetSysFlag2(s32 id)
 INCLUDE_ASM(sysSetSysFlag2);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 19 words differ: 3 words differ: asm adds 0x80 to the index then loads at +0x100; folded constant 0x180 gives addiu 384 (not 128), pointer and local forms tried */
 void sysSetSysFlag3(s32 id)
 {
-  sysFlags.data[0x180 + id / 8] |= 1 << (id % 8);
+    sysFlags.systemFlags23[0x80 + id / 8] |= 1 << (id % 8);
 }
-#else
-INCLUDE_ASM(sysSetSysFlag3);
-#endif
 
 #ifdef NON_MATCHING
 /* 17 of 19 words differ: 17 words differ: the compiler schedules the sign and shift code (sra, movz) before the lui; the read-modify-write forms (&=, = a & b) gave the same order. Check forms match (sysCheckSysFlag1 at 0x80) so the store path is the cause */
@@ -259,15 +281,10 @@ void sysClearSysFlag2(s32 id)
 INCLUDE_ASM(sysClearSysFlag2);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 20 words differ: 3 words differ: asm is index id/8+0x80 with the load at +0x100; 0x180 folds to addiu 384. Same as sysSetSysFlag3 */
 void sysClearSysFlag3(s32 id)
 {
-  sysFlags.data[0x180 + id / 8] &= ~(1 << (id % 8));
+    sysFlags.systemFlags23[0x80 + id / 8] &= ~(1 << (id % 8));
 }
-#else
-INCLUDE_ASM(sysClearSysFlag3);
-#endif
 
 INCLUDE_ASM(sysClearMusicFlag);
 
@@ -276,8 +293,6 @@ s32 sysClearMusicFlagGetValue()
   return sysClearMusicFlagValue;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 54 words differ: only the switch jump table reloc (lit_JtblGetConfig vs .rodata): needs sysBoot as a data unit */
 s32 sysGetConfig(s32 opt)
 {
     switch (opt) {
@@ -306,9 +321,10 @@ s32 sysGetConfig(s32 opt)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(sysGetConfig);
-#endif
+
+INCLUDE_DATA(sysDifficulty);
+INCLUDE_DATA(sysBootSaveTextY);
+INCLUDE_DATA(sysBootSaveTextX);
 
 void sysSetDifficulty(s32 a1)
 {
@@ -331,7 +347,23 @@ void sysScaleMovieSize(u32 *a1, u32 *a2)
 INCLUDE_ASM(sysScaleByDifficulty);
 INCLUDE_ASM(sysModeNewGame);
 INCLUDE_ASM(sysGameResetState);
+INCLUDE_DATA(sysGameLoopFlag);
+INCLUDE_DATA(sysModeRequestCur);
+INCLUDE_DATA(lit_F320_08c11ab4);
+INCLUDE_DATA(lit_F480_08c11ab8);
+INCLUDE_DATA(lit_F360_08c11abc);
+INCLUDE_DATA(lit_F240_08c11ac0);
+INCLUDE_DATA(lit_F352_08c11ac4);
+INCLUDE_DATA(lit_F272_08c11ac8);
+INCLUDE_DATA(lit_InitGameMainLoop_08c11acc);
+
 INCLUDE_ASM(sysGameMainLoop);
+
+INCLUDE_DATA(sysTaskBootTextTable);
+INCLUDE_DATA(ttlMovieTable);
+INCLUDE_DATA(sysTaskBootMesAutoSave);
+INCLUDE_DATA(sysModeTable);
+INCLUDE_DATA(stsPersonaPersonality);
 
 void sysTaskBoot(void)
 {
@@ -343,7 +375,7 @@ void sysTaskBoot(void)
         sysWaitFrame(0);
         main = saveAutoLoadMain(SAVE_KIND_SYSI, 0);
     } while (!main);
-    sysBootSaveText = (u16 *)sysTaskBootMesAutoSave;
+    sysBootSaveText = sysTaskBootMesAutoSave;
     sysBootSaveTextX = 48;
     sysBootSaveTextY = 101;
     sysCallbackAdd(sysBootDrawSaveText, 0);
@@ -364,7 +396,7 @@ void sysTaskBoot(void)
         do {
             sysWaitFrame(0);
             n--;
-            saveDrawText((const u16 *)sysTaskBootTextTable, 128, 128);
+            saveDrawText(sysTaskBootTextTable, 128, 128);
         } while (n);
     }
     drawFadeOutBlack(16);

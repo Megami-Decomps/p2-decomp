@@ -23,7 +23,23 @@ extern efcSlot_t *efcStagnantAirSlot;
 extern efcSys_t *efcStagnantAirSys;
 extern efcSlot_t *efcStagnantAirSlotCopy;
 extern efcSys_t *efcStagnantAirSysCopy;
-extern utlPool_t *efcMedusasEyePools;
+/* Each pool holds one 0x18-byte element; the header includes its first 8 bytes. */
+typedef struct efcMedusasEyePoolSet_tag {
+    utlPool_t model;
+    u8 modelElem[0x10];
+    utlPool_t sprite;
+    u8 spriteElem[0x10];
+    utlPool_t target;
+    u8 targetElem[0x10];
+} efcMedusasEyePoolSet_t;
+
+typedef union efcMedusasEyeDirections_tag {
+    s16 direction[4];
+    u32 words[2];
+} efcMedusasEyeDirections_t;
+
+extern const efcMedusasEyeDirections_t lit_InitSkillMedusasEye_08c0ed5c;
+extern efcMedusasEyePoolSet_t *efcMedusasEyePools;
 extern efcSlot_t *efcMedusasEyeSlot;
 extern efcSys_t *efcMedusasEyeSys;
 extern efcSlot_t *efcMedusasEyeSlotCopy;
@@ -31,7 +47,7 @@ extern efcSys_t *efcMedusasEyeSysCopy;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcMedusasEyeEndFrame[2];
-extern u8 efcCursedNameHitTable[12];
+extern s32 efcCursedNameHitTable[3];
 extern s32 efcStagnantAirPools;
 
 #endif

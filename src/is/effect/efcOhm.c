@@ -1,10 +1,79 @@
 #include "common.h"
+#include "battle/btlCamera.h"
 #include "battle/btlEffectCalc.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/frmForm.h"
+#include "effect/efcAtomicDestruction.h"
 #include "effect/efcFadeEntry.h"
+#include "effect/efcGry.h"
 #include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "facility/fclPersona.h"
+#include "menu/menuCommon.h"
 
 INCLUDE_ASM(efcSkillMeteorCrushRun);
-INCLUDE_ASM(efcSkillMeteorCrush);
+
+s32 efcSkillMeteorCrush(efcSys_t *sys)
+{
+    efcMeteorCrushPool_t *pool;
+
+    efcMeteorCrushSysCopy = sys;
+    efcMeteorCrushSlotCopy = sys->slotCur;
+    efcMeteorCrushSys = sys;
+    efcMeteorCrushSlot = sys->slotCur;
+    if (efcMeteorCrushSlot->frame == 0) {
+        u32 position[3];
+        efcRec44_t *source;
+
+        sys->alloc(sizeof(efcMeteorCrushPool_t));
+        pool = efcMeteorCrushSlot->pool;
+        pool->work.running = pool->work.spawning = 1;
+        efcMeteorCrushPools = pool;
+        utlPoolInit(&pool->pool, 32, sizeof(efcMeteorCrushShard_t),
+                    (s32 (*)(void *))efcMeteorCrushInitShard, (s32 (*)(void *))efcSkillMeteorCrushRun);
+        efcMeteorCrushSys->playSe(NULL);
+        source = &efcMeteorCrushSys->recEnd[2];
+        position[0] = source->obj + efcMeteorCrushTable[0];
+        position[1] = source->countB + efcMeteorCrushTable[1];
+        position[2] = source->serialB + efcMeteorCrushTable[2];
+        btlCameraMoveTo(position, 512);
+    }
+
+    if (efcMeteorCrushPools->work.spawning)
+        utlPoolAlloc(&efcMeteorCrushPools->pool);
+    utlPoolUpdate(&efcMeteorCrushPools->pool);
+    pool = efcMeteorCrushPools;
+    if (pool->work.spawning) {
+        s32 frame = efcMeteorCrushSlot->frame;
+        s32 elapsed, index;
+        if (__builtin_expect(frame < efcMeteorCrushStartFrame, 0))
+            goto done;
+        elapsed = frame - efcMeteorCrushStartFrame;
+        if (__builtin_expect((elapsed & 7) != 0, 0))
+            goto done;
+        index = elapsed / 8;
+        if (__builtin_expect(efcMeteorCrushSys->rec[2][index].unit != -1, 1)) {
+            s32 slot = efcMeteorCrushSys->initPoolsProcB(0, efcMeteorCrushHitMain);
+            efcMeteorCrushSys->slotList[slot].index = index;
+        } else {
+            pool->work.spawning = 0;
+        }
+        pool = efcMeteorCrushPools;
+        if (pool->work.spawning)
+            goto done;
+    }
+    if (utlPoolCount(&pool->pool) == 0) {
+        s32 *running;
+        efcMeteorCrushSys->checkRunningNopBB(0);
+        running = &efcMeteorCrushPools->work.running;
+        *running = 0;
+    }
+done:
+    return efcMeteorCrushPools->work.running;
+}
+
 INCLUDE_ASM(efcMeteorCrushInitModel);
 
 s32 efcMeteorCrushUpdateModel(efcHamaModel_t *a1)
@@ -23,7 +92,55 @@ INCLUDE_ASM(efcMeteorCrushUpdateShard);
 INCLUDE_ASM(efcMeteorCrushInitHit);
 INCLUDE_ASM(efcMeteorCrushUpdateHit);
 INCLUDE_ASM(efcMeteorCrushInitHit2);
-INCLUDE_ASM(efcMeteorCrushHitMain);
+
+s32 efcMeteorCrushHitMain(efcSys_t *sys)
+{
+    enum { ELEM_SIZE = 32, SHARD_COUNT = 8 };
+    efcMeteorCrushHitPools_t *pools;
+    efcSlot_t *slot;
+    s32 se;
+
+    efcMeteorCrushSysCopy = sys;
+    efcMeteorCrushSlotCopy = sys->slotCur;
+    efcMeteorCrushSys = sys;
+    efcMeteorCrushSlot = sys->slotCur;
+    if (efcMeteorCrushSlot->frame == 0) {
+        sys->alloc(0x280);
+        pools = efcMeteorCrushSlot->pool;
+        efcMeteorCrushHitPool = pools;
+        utlPoolInit(&pools->model, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcMeteorCrushInitModel, (s32 (*)(void *))efcMeteorCrushUpdateModel);
+        utlPoolInit(&efcMeteorCrushHitPool->shards, SHARD_COUNT, ELEM_SIZE,
+                    (s32 (*)(void *))efcMeteorCrushInitHitShard, (s32 (*)(void *))efcMeteorCrushUpdateShard);
+        utlPoolInit(&efcMeteorCrushHitPool->hit, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcMeteorCrushInitHit, (s32 (*)(void *))efcMeteorCrushUpdateHit);
+        utlPoolAlloc(&efcMeteorCrushHitPool->hit);
+        utlPoolInit(&efcMeteorCrushHitPool->hit2, 1, ELEM_SIZE,
+                    (s32 (*)(void *))efcMeteorCrushInitHit2, (s32 (*)(void *))efcMeteorCrushUpdateHit2);
+        se = 1;
+        efcMeteorCrushSys->playSe(&se);
+    }
+    slot = efcMeteorCrushSlot;
+    efcMeteorCrushHitPool = slot->pool;
+    if (slot->frame == 1) {
+        s32 remaining = SHARD_COUNT;
+        utlPoolAlloc(&efcMeteorCrushHitPool->model);
+        do {
+            --remaining;
+            utlPoolAlloc(&efcMeteorCrushHitPool->shards);
+        } while (remaining != 0);
+        utlPoolAlloc(&efcMeteorCrushHitPool->hit2);
+    }
+    utlPoolUpdate(&efcMeteorCrushHitPool->model);
+    utlPoolUpdate(&efcMeteorCrushHitPool->shards);
+    utlPoolUpdate(&efcMeteorCrushHitPool->hit);
+    utlPoolUpdate(&efcMeteorCrushHitPool->hit2);
+    return utlPoolCount(&efcMeteorCrushHitPool->model) ||
+           utlPoolCount(&efcMeteorCrushHitPool->shards) ||
+           utlPoolCount(&efcMeteorCrushHitPool->hit) ||
+           utlPoolCount(&efcMeteorCrushHitPool->hit2);
+}
+
 INCLUDE_ASM(efcMeteorCrushInitShard);
 INCLUDE_ASM(efcMeteorCrushInitHitShard);
 INCLUDE_ASM(efcMeteorCrushUpdateHit2);

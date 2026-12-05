@@ -10,8 +10,13 @@ s32 efcBladeOfFuryUpdateModel(efcBladeOfFuryModel_t *a1);
 s32 efcBladeOfFuryInitHit(efcBladeOfFuryHit_t *a1);
 s32 efcBladeOfFuryHitMain(efcSys_t *);
 s32 efcBladeOfFuryUpdateHit(efcObj_t *);
+typedef efcDirectedModelPools_t efcBladeOfFuryHitPools_t;
+typedef efcDirectedModelVectorInit_t efcBladeOfFuryVectorInit_t;
+
 extern efcBladeOfFuryWork_t *efcBladeOfFuryWork;
-extern utlPool_t *efcBladeOfFuryPool;
+extern efcBladeOfFuryHitPools_t *efcBladeOfFuryPool;
+extern const efcBladeOfFuryVectorInit_t lit_InitBladeOfFuryInitModel_08c0f484;
+extern const efcBladeOfFuryVectorInit_t lit_InitBladeOfFuryInitModel_08c0f48c;
 extern efcSlot_t *efcBladeOfFurySlot;
 extern efcSys_t *efcBladeOfFurySys;
 extern efcSlot_t *efcBladeOfFurySlotCopy;

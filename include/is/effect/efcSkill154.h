@@ -14,8 +14,13 @@ extern efcSlot_t *efcRSlot_154;
 extern efcSys_t *efcRSys_154;
 extern efcSlot_t *efcRSlotCopy_154;
 extern efcSys_t *efcRSysCopy_154;
+typedef union efcRMoveAngles154_tag {
+    s16 axis[4];
+    u32 words[2];
+} efcRMoveAngles154_t;
+extern const efcRMoveAngles154_t lit_InitRInitMove154_08c0effc;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern s32 efcRPools_154;
+extern void *efcRPools_154;
 
 #endif

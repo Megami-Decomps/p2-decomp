@@ -171,7 +171,7 @@ SceVoid sceMpegFreeAvcEsBuf(SceMpeg *Mpeg, ScePVoid pBuf);
 SceInt32 sceMpegRingbufferQueryMemSize(SceInt32 iPackets);
 SceInt32 sceMpegCreate(SceMpeg *Mpeg, ScePVoid pData, SceInt32 iSize, SceMpegRingbuffer *Ringbuffer, SceInt32 iFrameWidth, SceInt32 iUnk1, SceInt32 iUnk2);
 SceInt32 sceMpegGetAtracAu(SceMpeg *Mpeg, SceMpegStream *pStream, SceMpegAu *pAu, ScePVoid pUnk);
-s32 sceMpegAvcDecodeYCbCr(u32 mpeg, void *auAddr, void *bufferAddr, void *initAddr);
+SceInt32 sceMpegAvcDecodeYCbCr(SceMpeg *mpeg, SceMpegAu *au, void **buffer, SceInt32 *status);
 u32 sceMpegAvcDecodeStopYCbCr(u32 mpeg, void *bufferAddr, void *statusAddr);
 SceInt32 sceMpegQueryAtracEsSize(SceMpeg *Mpeg, SceInt32 *iEsSize, SceInt32 *iOutSize);
 SceInt32 sceMpegGetAvcAu(SceMpeg *Mpeg, SceMpegStream *pStream, SceMpegAu *pAu, SceInt32 *iUnk);

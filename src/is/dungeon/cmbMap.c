@@ -1,33 +1,355 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlOrder.h"
 #include "battle/btlPersona.h"
 #include "battle/btlPreload.h"
+#include "battle/btlProject.h"
+#include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
+#include "casino/bngBingo.h"
+#include "contact/comCmd.h"
 #include "contact/comSelect.h"
+#include "contact/emtEmotion.h"
+#include "dungeon/cmbFrontEvent.h"
 #include "dungeon/cmbMap.h"
+#include "effect/efcAtomicDestruction.h"
+#include "effect/efcGry.h"
+#include "effect/efcHolyArk.h"
+#include "effect/efcHolySword.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRecarmdra.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcStagnantAir.h"
+#include "effect/efcSummonGuards.h"
+#include "effect/efcUnderDrill.h"
+#include "event/evtModel.h"
 #include "event/evtScript.h"
+#include "facility/fclPersona.h"
 #include "field/fldAutoMap.h"
 #include "field/fldChara.h"
 #include "field/fldGroup.h"
 #include "field/fldMain.h"
+#include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "gte/gteMatrix.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
-#include "lib/sceGu/sceGuSetCallback2.h"
 #include "lib/sceGum/sceGum.h"
 #include "lib/sceGum/sceGumScale.h"
+#include "menu/menuCommon.h"
+#include "menu/menuPartyStatus.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 #include "system/sysBoot.h"
+#include "system/sysItemCount.h"
 #include "system/sysMain.h"
+#include "lib/sceGu/sceGuSetCallback2.h"
+
+static inline void cmbCharaSetMoveAnime(cmbChara_t *chara, s32 kind, s32 moveKind)
+{
+    s32 step = cmbCharaMoveSpeeds[moveKind] >> 12;
+    chara->step = step * 2;
+    if ((kind & 16) != 0) {
+        return;
+    }
+    chara->anim = fldObjMoveAnimeIds[kind];
+    chara->animFlags = 0x80000000;
+    if (kind == 3) {
+        s32 dir = chara->dir;
+        chara->prevDir = dir;
+        chara->dir = (dir + 4) & 7;
+    }
+}
+
+static inline void cmbSetOffsetPosition(SVECTOR *offset, u16 y, u16 x, u16 z)
+{
+    offset->vx = x;
+    offset->vy = y - 256;
+    offset->vz = z;
+}
+
+static inline s8 cmbHitCellX(s32 center, s32 edge)
+{
+    s32 pos = (center + edge > 0 ? 255 : 0) + center;
+    return (pos + edge) / 256;
+}
+static inline s8 cmbHitCellZ(s32 center, s32 edge)
+{
+    s32 pos = (center + edge < 0 ? -255 : 0) + center;
+    return -((pos + edge) / 256);
+}
+static inline s32 cmbHitCellEdge(s32 pos)
+{
+    return (pos < 0 ? pos + 255 : pos) & ~255;
+}
+static inline s32 cmbHitMin(s32 a, s32 b)
+{
+    return a < b ? a : b;
+}
+static inline s32 cmbHitShapeAt(u16 tile, s32 cellX, s32 cellZ, s32 x, s32 z)
+{
+    s32 row = cmbHitMin((256 - cellZ * 256 - z) / 128, 1);
+    s32 col = cmbHitMin((256 + x - cellX * 256) / 128, 1);
+    return cmbHitShapeTable[((tile & 15) * 2 + row) * 2 + col];
+}
+
+static inline __attribute__((always_inline)) void cmbSetFloorSlide(u8 dir, s16 *pos)
+{
+    s32 speed;
+    const s16 *step;
+    if (fldLoadMapValueE != 0) {
+        cmbPlayerSprPos.fldPlayerDir = cmbSlideDirTable[dir];
+        cmbPlayerSprPos.cmbPlayerIdleCount = 1;
+        cmbPlayerSprPos.cmbPlayerSprFlags = (cmbPlayerSprPos.cmbPlayerSprFlags & 0x7FFFFFF8) | 0x100;
+        cmbSlideSpeed = speed = 48;
+    } else {
+        cmbPlayerSprPos.cmbPlayerIdleCount = 0;
+        cmbSlideSpeed = speed = 16;
+    }
+    step = cmbSlideStepTable[sysGameWork.slideDir];
+    cmbMoveActive.step.vz = speed * step[2];
+    cmbMoveActive.step.vx = step[0] * speed;
+    pos[0] = fldLocation.x;
+    cmbMoveActive.step.vy = speed * step[1];
+    pos[1] = fldLocation.y;
+    cmbSetMapCellBits(pos);
+}
+static inline __attribute__((always_inline)) void cmbMarkFloorTrap(s16 x, s16 z)
+{
+    s32 row = 0;
+    do {
+        s32 col = 0;
+        do {
+            s32 bit = x + col;
+            u8 *column = &fldMapBits[bit / 8];
+            column[(z + row) * fldMapBitsStride] |= cmbMapBitMaskRect[bit % 8];
+        } while (++col != 2);
+    } while (++row != 2);
+}
+static inline __attribute__((always_inline)) void cmbAdvanceFloorTrap(s32 corner)
+{
+    fldMapWork_t *work = fldGetMapWork();
+    u16 x = cmbFloorHit.cellX[corner];
+    u16 z = cmbFloorHit.cellZ[corner];
+    fldMapObj_t *obj = &work->cellObjs[(x >> 1) + (z >> 1) * fldLocation.field_5];
+    fldMapHdr_t *map = fldGetMapHdr();
+    fldSetObjFrame(map->objData, obj, obj->index + 1);
+}
+
+static inline __attribute__((always_inline)) void cmbFreeEffectSprites(void)
+{
+    cmbSpriteRec_t *part;
+
+    if (cmbEffectObj.sprite != -1) {
+        sprObjFree(cmbEffectObj.sprite);
+        cmbEffectObj.sprite = -1;
+    }
+    for (part = cmbEffectParts; part != cmbEffectParts + 32; part++) {
+        if (part->sprite != -1) {
+            sprObjFree(part->sprite);
+            part->sprite = -1;
+        }
+    }
+}
+static inline u8 cmbScaleCharaTint(u32 factor, u8 color)
+{
+    s32 scaled = (factor * color) >> 12;
+    return scaled < color ? scaled : color;
+}
+static inline __attribute__((always_inline)) void cmbStepCharaTowardTarget(cmbChara_t *chara)
+{
+    s32 angle = ratan2(chara->z - chara->targetZ, chara->targetX - chara->x);
+    s32 step = chara->step;
+    s16 pos = chara->x;
+    s32 dx = step * rcos(angle);
+    s16 z = chara->z;
+    step = chara->step;
+    chara->x = pos + (dx >> 12);
+    chara->z = z - ((step * rsin(angle)) >> 12);
+}
+
+#ifdef NON_MATCHING
+static inline s32 cmbFrontFlagSet(u32 flag)
+{
+    return (sysGameWork.flags[flag >> 5] & (1u << (flag & 31))) != 0;
+}
+static inline fldMapObj_t *cmbFrontCellObj(s32 corner)
+{
+    fldMapWork_t *work = fldGetMapWork();
+    u16 x = cmbFrontHit.cellX[corner];
+    u16 z = cmbFrontHit.cellZ[corner];
+    return &work->cellObjs[(x >> 1) + (z >> 1) * fldLocation.field_5];
+}
+static inline void cmbFrontMarkCell(s16 x, s16 z)
+{
+    u8 *column = &fldMapBits[(s16)(x / 8)];
+    column[z * fldMapBitsStride] |= cmbMapBitMask[(s16)(x % 8)];
+}
+static inline void cmbFrontMarkExitRect(cmbExit_t *exit)
+{
+    s32 x = exit->rectX;
+    s32 z = exit->rectZ;
+    s32 w = exit->exitRectZ;
+    s32 h = exit->rect3;
+    s32 i, j;
+
+    for (j = 0; j < h; j++) {
+        for (i = 0; i < w; i++) {
+            s32 xPos = x + i;
+            u8 *column = &fldMapBits[xPos / 8];
+            column[(z + j) * fldMapBitsStride] |= cmbMapBitMaskRect[xPos % 8];
+        }
+    }
+}
+static inline void cmbFrontAnimateDoor(fldMapObj_t *obj, s32 event)
+{
+    fldMapWork_t *work;
+    fldMapObj_t *link;
+    s32 map;
+    s32 index;
+    s32 sound;
+
+    if (fldLocation.sndEventSoundOn != 0) {
+        map = fldLocation.map;
+        index = obj->index;
+        sound = 1;
+        if (map == 39 || map == 40 || map == 43) {
+            if (index == 0x4F || index == 0x51 || index == 0x52 || index == 0x53 || index == 0x6F) {
+                sound = 0;
+            }
+        } else if (map == 41 || map == 42 || map == 44) {
+            if (index == 0x2F || index == 0x30) {
+                sound = 0;
+            }
+        }
+        sndPlayEventSe(sound);
+    } else {
+        sndPlaySe(0x20, cmbGetFrontEventId(event));
+    }
+
+    link = obj;
+    while ((s16)link->objsIndex != -1) {
+        work = fldGetMapWork();
+        link = &work->objs[(s16)link->objsIndex];
+        link->flags = 1;
+    }
+    fldWaitFrames(2);
+wait:
+    fldWaitFrames(1);
+    link = obj;
+    while ((s16)link->objsIndex != -1) {
+        work = fldGetMapWork();
+        link = &work->objs[(s16)link->objsIndex];
+        if (link->flags >= 0) {
+            goto wait;
+        }
+    }
+}
+#endif
 
 INCLUDE_ASM(fldDrawEncounterBars);
 INCLUDE_ASM(fldInitEncounterShards);
+INCLUDE_DATA(fldPlayEncounterTransitionUnread);
+INCLUDE_DATA(D_08D00D49);
+INCLUDE_DATA(fldPlayEncounterTransitionCountC);
+INCLUDE_DATA(D_08D00D50);
+INCLUDE_DATA(fldPlayEncounterTransitionUnreadB);
+INCLUDE_DATA(fldPlayEncounterTransitionUnreadC);
+INCLUDE_DATA(fldEncounterBarsOn);
+INCLUDE_DATA(fldPlayEncounterTransitionFlagF);
+INCLUDE_DATA(fldPlayEncounterTransitionValueG);
+INCLUDE_DATA(fldPlayEncounterTransitionValueH);
+INCLUDE_DATA(fldPlayEncounterTransitionValueI);
+INCLUDE_DATA(fldEncounterTransitionTime);
+INCLUDE_DATA(fldInitEncounterShardsValueB);
+INCLUDE_DATA(fldEncounterShards);
+INCLUDE_DATA(fldEncounterBars);
+INCLUDE_DATA(fldInitEncounterShardsEndB);
+INCLUDE_DATA(D_08D01B94);
+INCLUDE_DATA(fldDrawEncounterBarsEndB);
+INCLUDE_DATA(D_08D01ECC);
+INCLUDE_DATA(fldPlayEncounterTransitionValueJ);
+INCLUDE_DATA(fldInitEncounterShardsBuf);
+INCLUDE_DATA(fldPlayEncounterTransitionCountD);
+
 INCLUDE_ASM(fldPlayEncounterTransition);
 INCLUDE_ASM(fldPlayEncounterTransitionArg0Arg0);
 INCLUDE_ASM(fldPlayEncounterTransitionArg1Arg0);
+INCLUDE_DATA(fldEncounterTransitionSteps);
+
 INCLUDE_ASM(fldDrawEncounterTransition);
 INCLUDE_ASM(evtAtexUpdateGet);
-INCLUDE_ASM(fldDngEfctDraw);
+
+void fldDngEfctDraw(fldPrimList_t *params)
+{
+    GuVertexCV16 quad[4];
+    const fldSpotlightNode_t *node;
+    const void *end;
+    const fldDngEfctPoly_t *rec;
+    s32 i;
+    s32 opacity;
+    u8 alpha;
+    u32 tint;
+
+    opacity = (fldDngEfctLevel * 255) / 128;
+    alpha = opacity < 256 ? (u8)opacity : 255;
+    tint = (u32)alpha << 24;
+
+    node = (const fldSpotlightNode_t *)&fldDngEfctPolys[0].x0;
+    /* The biased cursor ends at the address of the following warp entry. */
+    end = &cmbWarpEntry;
+    do {
+        quad[0].x = node->x0;
+        quad[0].y = node->y0;
+        quad[1].x = node->x1;
+        quad[1].y = node->y1;
+        quad[2].x = node->x2;
+        quad[2].y = node->y2;
+        quad[3].x = node->x3;
+        quad[3].y = node->y3;
+        quad[0].color = 0;
+        quad[1].color = tint;
+        quad[2].color = tint;
+        quad[3].color = tint;
+        quad[3].z = 0;
+        quad[2].z = 0;
+        quad[1].z = 0;
+        quad[0].z = 0;
+        drawCmdCreatePolyG4(0x93, quad);
+    } while (++node != end);
+
+    rec = fldDngEfctDrawBuf;
+    for (i = 0; i != 16; i++, rec++) {
+        if (rec->id != -1) {
+            quad[0].color = tint;
+            quad[1].color = 0xFF000000;
+            quad[0].x = rec->x0;
+            quad[0].y = rec->y0;
+            quad[2].color = tint;
+            quad[3].color = 0xFF000000;
+            if (i == 6)
+                quad[0].y = -13;
+            quad[1].x = rec->x1;
+            quad[1].y = rec->y1;
+            quad[2].x = rec->x2;
+            quad[2].y = rec->y2;
+            if (i == 1)
+                quad[2].y = -13;
+            quad[3].x = rec->x3;
+            quad[3].y = rec->y3;
+            quad[3].z = 0;
+            quad[2].z = 0;
+            quad[1].z = 0;
+            quad[0].z = 0;
+            drawCmdCreatePolyG4(0x93, quad);
+        }
+    }
+}
+
+INCLUDE_DATA(fldTexAnimLists);
 
 #ifdef NON_MATCHING
 /* 130 of 135 words differ: retest */
@@ -114,15 +436,15 @@ void fldInitProjectionSteps(void)
     fldInitProjectionStepsValueB = -(rand() % 8) - 8;
 }
 
-#ifdef NON_MATCHING
-/* 156 of 207 words differ: retest */
-s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
-{
-    s32 result;
+INCLUDE_DATA(cmbProjectionPos);
+INCLUDE_DATA(fldTexAnimTable);
+INCLUDE_DATA(fldTexAnimStepBuf);
 
-    cmbProjectionPos[2] += cmbProjectionStep[2];
-    cmbProjectionPos[1] += cmbProjectionStep[1];
+void cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
+{
     cmbProjectionPos[0] += cmbProjectionStep[0];
+    cmbProjectionPos[1] += cmbProjectionStep[1];
+    cmbProjectionPos[2] += cmbProjectionStep[2];
     if (cmbProjectionPos[0] >= 4225) {
         cmbProjectionStep[0] = -(rand() % 4) - 4;
         cmbProjectionPos[0] = 4224;
@@ -144,33 +466,29 @@ s32 cmbDrawMapUpdate(fldObjCalcMatrixWork_t *p0)
         cmbProjectionStep[2] = rand() % 4 + 4;
         cmbProjectionPos[2] = 4096;
     }
-    p0->scale.vx = cmbProjectionPos[0];
-    p0->scale.vy = cmbProjectionPos[1];
-    p0->scale.vz = cmbProjectionPos[2];
-    p0->scale.pad = cmbProjectionPos[3];
-    cmbSelectDrawPromptProc((SVECTOR *)&p0->rot.vx, (VECTOR *)&p0->scale.vx, p0);
+    {
+        s32 x = cmbProjectionPos[0];
+        s32 y = cmbProjectionPos[1];
+        s32 z = cmbProjectionPos[2];
+        s32 pad = cmbProjectionPos[3];
+        p0->scale.vx = x;
+        p0->scale.vy = y;
+        p0->scale.vz = z;
+        p0->scale.pad = pad;
+    }
+    cmbSelectDrawPromptProc(&p0->rot, &p0->scale, &p0->coord2);
     D_08E93E08[2] += fldInitProjectionStepsValueB;
     D_08E93E08[1] = D_08E93E08[2];
     if (D_08E93E08[2] < 1024) {
         fldInitProjectionStepsValueB = rand() % 8 + 8;
-        D_08E93E08[1] = 1024;
-        D_08E93E08[2] = 1024;
+        D_08E93E08[1] = D_08E93E08[2] = 1024;
     }
-    result = D_08E93E08[1] < 2049;
     if (D_08E93E08[1] >= 2049) {
         fldInitProjectionStepsValueB = -(rand() % 8) - 8;
-        result = 2048;
-        D_08E93E08[1] = 2048;
-        D_08E93E08[2] = 2048;
+        D_08E93E08[1] = D_08E93E08[2] = 2048;
     }
-    return result;
 }
-#else
-INCLUDE_ASM(cmbDrawMapUpdate);
-#endif
 
-#ifdef NON_MATCHING
-/* 6 of 52 words differ: nonmatch 6: only float literal reloc symbol names differ (lit_F* vs .rodata.cst4); code identical */
 void cmbSetProjection(void)
 {
     ScePspFVector3 scale;
@@ -188,12 +506,16 @@ void cmbSetProjection(void)
     sceGumMatrixMode(GU_MODEL);
     sceGumLoadIdentity();
 }
-#else
-INCLUDE_ASM(cmbSetProjection);
-#endif
 
 INCLUDE_ASM(fldFadeSet);
 INCLUDE_ASM(fldFadeInsideSet);
+INCLUDE_DATA(fldFadeFrames);
+INCLUDE_DATA(fldFadeMode);
+INCLUDE_DATA(D_08D01FF8);
+INCLUDE_DATA(fldLastMapId);
+INCLUDE_DATA(fldInitProjectionStepsValueB);
+INCLUDE_DATA(cmbProjectionStep);
+
 INCLUDE_ASM(fldFadeOutsideSet);
 INCLUDE_ASM(fldFadeInsideWait);
 
@@ -207,9 +529,19 @@ void fldDngEfctStartPreNop(void)
 
 INCLUDE_ASM(fldDngEfctStart);
 
+INCLUDE_DATA(fldTexAnimInitBuf);
+INCLUDE_DATA(fldTexAnimInitBufB);
+INCLUDE_DATA(fldTexAnimStepBufB);
+INCLUDE_DATA(fldTexAnimStepBufC);
+INCLUDE_DATA(fldTexAnimStepBufD);
+INCLUDE_DATA(fldTexAnimStepEndB);
+INCLUDE_DATA(fldTexAnimStepBufE);
+INCLUDE_DATA(fldDngEfctDrawBuf);
+INCLUDE_DATA(fldDngEfctPolys);
+
 #ifdef NON_MATCHING
 /* 341 of 348 words differ: nonmatch 341 (shifted layout, 16 reg-only): compiles on current headers, no new header gap beyond fldTexAnim_t.mode u8 (lbu, andi 0x40, seb; header_gaps.tsv). Retail walks 6 parallel pointers (InitBufB, InitBuf, StepBufB..E) and does not peel the first slot; the indexed for(;;i++) form peels it (first id check reused) and uses sll/addu. Next: pointer walk form or while(1) with the counter in a local stored after the body */
-void fldTexAnimInit(s32 a1)
+void fldTexAnimInit(void)
 {
     s32 i;
     s32 first;
@@ -442,6 +774,8 @@ void fldUpdateWarpFade(fldPrimList_t *a1)
 INCLUDE_ASM(fldUpdateWarpFade);
 #endif
 
+INCLUDE_DATA(fldDngEfctTable);
+
 INCLUDE_ASM(fldDngEfctInit);
 
 #ifdef NON_MATCHING
@@ -540,23 +874,31 @@ void cmbUpdatePoison(void)
     }
 }
 
+INCLUDE_DATA(cmbRunMemberScriptBuf);
+
 INCLUDE_ASM(cmbRunMemberScript);
 
 #ifdef NON_MATCHING
-/* 35 of 100 words differ: retest */
-void cmbUpdateMemberTimers(s32 a1)
+/* 4 aligned diffs: swapped count and script ID base materialization in prologue */
+void cmbUpdateMemberTimers(s32 delta)
 {
-    u32 *count = sysGameWork.count;
-    s32 *flag = cmbUpdateMemberTimersBufB;
-    s32 *limit = cmbUpdateMemberTimersBuf;
-    s32 *id = cmbRunMemberScriptBuf;
+    sysGameWork_t *game = &sysGameWork;
+    const s32 *flag = cmbUpdateMemberTimersBufB;
+    const s32 *id = cmbRunMemberScriptBuf;
+    const s32 *limit = cmbUpdateMemberTimersBuf;
+    u32 *count = game->count;
     s32 i;
     s32 j;
-    s32 t;
+    s32 time;
 
-    for (i = 0; i != 6; i++, flag++, count++, limit++, id++) {
-        if (!(sysGameWork.flags[*flag / 32] & (1 << (*flag & 31)))) {
-            continue;
+    i = 0;
+    do {
+        s32 bit = *flag;
+        s32 wordOffset = (bit / 32) * (s32)sizeof(game->flags[0]);
+        const u32 *word = (const u32 *)((s32)game + wordOffset
+                                       + (s32)__builtin_offsetof(sysGameWork_t, flags));
+        if (!(*word & (1 << (bit & 31)))) {
+            goto advance;
         }
         for (j = 0; j != 6; j++) {
             if (sysGameWork.member[j].id == *id) {
@@ -564,23 +906,27 @@ void cmbUpdateMemberTimers(s32 a1)
             }
         }
         if (j == 6 || (sysGameWork.member[j].flags & 0x11) != 0x11) {
-            continue;
+            goto advance;
         }
-        t = *count + a1;
-        *count = t;
-        if (t >= *limit) {
+        time = *count + delta;
+        *count = time;
+        if (time >= *limit) {
             cmbRunMemberScript(i);
             *count = 0;
-            sysGameWork.flags[*flag / 32] &= ~(1 << (*flag & 31));
+            game->flags[*flag / 32] &= ~(1U << (*flag & 31));
         }
-    }
+advance:
+        ++i;
+        ++flag;
+        ++count;
+        ++limit;
+        ++id;
+    } while (i != 6);
 }
 #else
 INCLUDE_ASM(cmbUpdateMemberTimers);
 #endif
 
-#ifdef NON_MATCHING
-/* 5 of 34 words differ: loop matches; lbu vs lb at +8 is a header gap (s8 member); tail if/else block order: found-first form 8 off, !found-first 6 off (branch senses swapped) */
 void cmbRefreshAilmentSpr(void)
 {
     sysGameRec_t *member;
@@ -591,21 +937,88 @@ void cmbRefreshAilmentSpr(void)
             found = 1;
         }
     }
-    if (!found) {
-        if (cmbAilmentSprAnim.active) {
-            cmbFreeAilmentSpr();
+    if (found) {
+        if (__builtin_expect(cmbAilmentSprAnim.active == 0, 0)) {
+            goto start;
         }
-    } else if (!cmbAilmentSprAnim.active) {
-        cmbStartAilmentSpr();
+        return;
     }
+    if (__builtin_expect(cmbAilmentSprAnim.active != 0, 1)) {
+        cmbFreeAilmentSpr();
+    }
+    return;
+start:
+    cmbStartAilmentSpr();
 }
-#else
-INCLUDE_ASM(cmbRefreshAilmentSpr);
-#endif
+
+INCLUDE_DATA(fldEndEncTable);
+INCLUDE_DATA(fldEndEncAvoidTable);
+INCLUDE_DATA(cmbWarpDestTable);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB4FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB4F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId19);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId19);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently5FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo5F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId17);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId17);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently3FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo3F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently2FChooseFloorId15);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo2FId15);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently1FChooseFloorId14);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo1FId14);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB8FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB8F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB5FChooseFloor);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB5F);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId11);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId11);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId10);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId10);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently4FChooseFloorId9);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo4FId9);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently2FChooseFloorId8);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo2FId8);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrently1FChooseFloorId7);
+INCLUDE_DATA(cmbWarpDestLabel_GoTo1FId7);
+INCLUDE_DATA(cmbWarpDestPrompt_ElevatorCurrentlyB1FChooseFloorId6);
+INCLUDE_DATA(cmbWarpDestLabel_GoToB1FId6);
+INCLUDE_DATA(cmbWarpDestLabel_3FId5);
+INCLUDE_DATA(cmbWarpDestLabel_3FId4);
+INCLUDE_DATA(cmbWarpDestLabel_3FId3);
+INCLUDE_DATA(cmbWarpDestLabel_3FId2);
+INCLUDE_DATA(cmbWarpDestLabel_2F);
+INCLUDE_DATA(cmbWarpDestLabel_1F);
+INCLUDE_DATA(cmbWarpSelectTable);
+INCLUDE_DATA(cmbWarpSelectRecs);
+INCLUDE_DATA(cmbWarpText_StopRiding);
+INCLUDE_DATA(cmbDamagePartyTable);
+INCLUDE_DATA(cmbDrainPartySpTable);
+INCLUDE_DATA(cmbScriptTable);
+INCLUDE_DATA(cmbUpdateMemberTimersBuf);
+INCLUDE_DATA(cmbUpdateMemberTimersBufB);
 
 INCLUDE_ASM(fldEndEncAvoid);
 INCLUDE_ASM(fldEndEncRate);
+INCLUDE_DATA(cmbGetMemberTimerLeftBufC);
+INCLUDE_DATA(cmbGetMemberTimerLeftBufD);
+
 INCLUDE_ASM(cmbGetMemberTimerLeft);
+INCLUDE_DATA(cmbRunWarpSelectUnread);
+INCLUDE_DATA(fldEndEncCurTable);
+INCLUDE_DATA(cmbWarpEntry);
+INCLUDE_DATA(cmbWarpWork);
+INCLUDE_DATA(cmbRunWarpSelectUnreadB);
+INCLUDE_DATA(cmbRunWarpSelectUnreadC);
+INCLUDE_DATA(cmbWarpRow);
+INCLUDE_DATA(cmbWarpCol);
+INCLUDE_DATA(cmbWarpSelectCursor);
+INCLUDE_DATA(cmbWarpCursor);
+INCLUDE_DATA(cmbRunWarpSelectValueF);
+INCLUDE_DATA(cmbWarpSelectId);
+INCLUDE_DATA(cmbRoomIndex);
+
 INCLUDE_ASM(cmbRunWarpSelect);
 
 #ifdef NON_MATCHING
@@ -647,15 +1060,22 @@ void fldObjCalcMatrix(fldObjCalcMatrixWork_t *a1, GsCOORDINATE2 *a2, VECTOR *a3,
 INCLUDE_ASM(fldObjCalcMatrix);
 #endif
 
+INCLUDE_DATA(cmbRoomNameFlag);
+INCLUDE_DATA(cmbSetRoomNameValueC);
+INCLUDE_DATA(cmbSetRoomNameValueD);
+INCLUDE_DATA(cmbTextWork);
+
 INCLUDE_ASM(cmbSetRoomName);
 
-void fldInitMes(fldInitMesWork_t *a1)
+void fldInitMes(fldPrimList_t *a1)
 {
     evtMesInit(fldGetMapWork()->mem, 0x15000, 0x130, 496);
-    evtMesWinInit(a1->mem, a1->size, 2);
+    evtMesWinInit(a1[0].buf, a1[1].buf, 2);
 }
 
-void cmbInitScript(void *ctx)
+INCLUDE_DATA(cmbScriptSpecial);
+
+void cmbInitScript(void *ctx, u8 *script)
 {
     cmbScriptCtx = ctx;
     cmbScriptFirstRun = 1;
@@ -669,6 +1089,8 @@ void cmbInitScript(void *ctx)
 }
 
 INCLUDE_ASM(cmbSaveMesArg);
+
+INCLUDE_DATA(cmbScriptFileTable);
 
 #ifdef NON_MATCHING
 /* 125 of 129 words differ: target tests mode==0 before id==cmbScriptId and keeps state stores in a different order; switch of mode/id branch shapes not matched (1 check) */
@@ -764,78 +1186,90 @@ s32 cmbWaitFade(void)
 
 INCLUDE_ASM(cmbWaitScript);
 
-void cmbUpdateMes(void)
+void cmbUpdateMes(s32 arg)
 {
     evtMesUpdateTexts();
     evtMesWinUpdate(0);
 }
 
-#ifdef NON_MATCHING
-/* 141 of 154 words differ: retest */
 void cmbUpdateScript(s32 a1)
 {
-    if (cmbScriptState) {
-        if (cmbScriptState == 2) {
-            fileBnpUpdateLoad();
-            if (!fileGetBnpBusy())
-                cmbScriptState = 0;
-        } else if (cmbScriptState >= 3) {
-            if (cmbScriptState == 3) {
-                if (!fldPlayerTurnReq[0]) {
-                    cmbMoveActive[0] = 0;
-                    cmbBankLoadActive[0] = 0;
-                    fldFadeActive.outside.active = 0;
-                    fldFadeActive.inside.active = 0;
-                    cmbTurnActive[0] = 0;
-                    cmbUpdateScriptUnread = 0;
-                    fldFadeActive.active = 0;
-                    cmbFreeAilmentSpr();
-                    cmbStartScript(fldLocation.cmbScriptBuf, cmbScriptMode);
-                }
-            } else if (cmbScriptState == 4) {
-                if (cmbBankLoadActive[0])
-                    cmbUpdateBankLoad();
-                scrRunThreads();
-                evtPicUpdateLoad();
-                evtPicDraw(a1);
-                evtSelectUpdate();
-                if (cmbScriptSpecial) {
-                    sysRunRequest();
-                    fldRequestShopProc();
-                }
-                if (cmbScriptProcStatus[0] == 3) {
-                    cmbScriptSpecial = 0;
-                    cmbScriptState = 0;
-                    cmbFreePlayerChara();
-                    fldPlayerTurnStep = 85;
-                    if (cmbMesArgSaved) {
-                        cmbMesArgSaved = 0;
-                        fldLocation.evtMesArg = cmbMesArgSave;
-                    }
-                    if (cmbScriptMode == 1) {
-                        fldSetupFloorFlagB = 1;
-                    } else if (cmbScriptMode == 2) {
-                        cmbRunObjChain(&cmbSavedObj);
-                        fldSetupFloorFlagB = 1;
-                    }
-                    if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
-                        cmbSlideResume[0] = 1;
-                        cmbSlideDirSaved = scrWork->bank.vars[0];
-                    }
-                }
-            }
-        } else if (cmbScriptState == 1) {
-            fileBnpUpdateLoad();
-            if (!fileGetBnpBusy())
-                cmbScriptState = 3;
+    if (!cmbScriptState)
+        return;
+
+    switch (cmbScriptState) {
+    case 4:
+        if (cmbBankLoadActive[0])
+            cmbUpdateBankLoad();
+        scrRunThreads();
+        evtPicUpdateLoad();
+        evtPicDraw(a1);
+        evtSelectUpdate();
+        if (cmbScriptSpecial) {
+            sysRunRequest();
+            fldRequestShopProc();
         }
+        if (cmbScriptProcStatus[0] != 3)
+            return;
+        cmbScriptSpecial = 0;
+        cmbScriptState = 0;
+        cmbFreePlayerChara();
+        fldPlayerTurnStep = 85;
+        if (cmbMesArgSaved) {
+            cmbMesArgSaved = 0;
+            fldLocation.evtMesArg = cmbMesArgSave;
+        }
+        switch (cmbScriptMode) {
+        case 2:
+            cmbRunObjChain(&cmbSavedObj);
+            fldSetupFloorFlagB = 1;
+            break;
+        case 1:
+            fldSetupFloorFlagB = 1;
+            break;
+        }
+        if (fldLoadMapValueE && !cmbRunMemberScriptFlagB[0]) {
+            cmbSlideResume[0] = 1;
+            cmbSlideDirSaved = scrWork->bank.vars[0];
+        }
+        return;
+
+    case 2:
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy())
+            return;
+        cmbScriptState = 0;
+        return;
+
+    case 1:
+        fileBnpUpdateLoad();
+        if (fileGetBnpBusy())
+            return;
+        cmbScriptState = 3;
+        return;
+
+    case 3:
+        if (fldPlayerTurnReq[0])
+            return;
+        cmbMoveActive.active = 0;
+        cmbTurnActive.active = 0;
+        cmbBankLoadActive[0] = 0;
+        fldFadeActive.inside.active = 0;
+        fldFadeActive.outside.active = 0;
+        cmbUpdateScriptUnread = 0;
+        fldFadeActive.active = 0;
+        cmbFreeAilmentSpr();
+        cmbStartScript(fldLocation.cmbScriptBuf, cmbScriptMode);
+        return;
     }
 }
-#else
-INCLUDE_ASM(cmbUpdateScript);
-#endif
 
 INCLUDE_ASM(cmbStartScriptProc);
+
+INCLUDE_DATA(lit_SSTART_08c16abc);
+INCLUDE_DATA(lit_SNOMONEY_08c16ac4);
+INCLUDE_DATA(lit_SDECIDEROHA_08c16acc);
+INCLUDE_DATA(lit_SDECIDE_08c16ad8);
 
 #ifdef NON_MATCHING
 /* 45 of 106 words differ: retest */
@@ -923,6 +1357,17 @@ void cmbRequestEvent(void)
     cmbEventReq = 1;
 }
 
+INCLUDE_DATA(cmbZoom);
+INCLUDE_DATA(cmbZoomStatus);
+INCLUDE_DATA(cmbZoomFrames);
+INCLUDE_DATA(cmbMesArgSave);
+INCLUDE_DATA(cmbMesArgSaved);
+INCLUDE_DATA(D_08D0247C);
+INCLUDE_DATA(cmbScriptId);
+INCLUDE_DATA(cmbScriptFirstRun);
+INCLUDE_DATA(cmbScriptCtx);
+INCLUDE_DATA(cmbScriptProcStatus);
+
 INCLUDE_ASM(cmbStartZoom);
 
 void cmbClearZoom(void)
@@ -932,20 +1377,23 @@ void cmbClearZoom(void)
     cmbZoomStatus = 0;
 }
 
-#ifdef NON_MATCHING
-/* 20 of 67 words differ: 6 float literal relocs (lit_F* vs .rodata.cst4) and 4096 - cmbZoom gives li/subu, retail negu/addiu (tried -cmbZoom + 4096) */
 void cmbUpdateZoom(void)
 {
     ScePspFVector3 scale;
+    s32 zoom;
+    f32 amount;
 
     if (cmbZoomStatus == NULL)
         return;
     sceGumMatrixMode(GU_PROJECTION);
     sceGumPushMatrix();
     sceGumLoadIdentity();
-    scale.z = (f32)(-cmbZoom + 4096) * 0.00024414062f;
-    scale.x = scale.z;
-    scale.y = scale.z;
+    zoom = -(u32)cmbZoom;
+    zoom += 4096;
+    amount = (f32)zoom * 0.00024414062f;
+    scale.x = amount;
+    scale.y = amount;
+    scale.z = amount;
     sceGumPerspective(sysGuGetFovDeg() * 3.1415927f / 180.0f, 1.7647059f, 1.0f, 1000000.0f);
     sceGumScale(&scale);
     sceGumStoreMatrix(&sysGuProjMatrix);
@@ -957,9 +1405,6 @@ void cmbUpdateZoom(void)
         cmbZoomStatus = NULL;
     }
 }
-#else
-INCLUDE_ASM(cmbUpdateZoom);
-#endif
 
 s32 cmbGetZoom(void)
 {
@@ -973,18 +1418,16 @@ s32 cmbGetZoom(void)
 
 INCLUDE_ASM(cmbRequestBattle);
 
-#ifdef NON_MATCHING
-/* 12 of 42 words differ: nonmatch 12 words: retail loads fldLocation.cmbScriptBuf twice before the call (store to msg->data void* does not alias btlEcmWorkScrBuf_t * so gcc CSEs/hoists the base to s0); cmbScriptBuf is likely void * in retail (header gap, no proposal covers fldLocation.cmbScriptBuf type; 01-fldLocation.h not checked). Tried: kind==1 early-return form for layout, load order swaps */
 s32 cmbLoadScriptCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
-    btlEcmWorkScrBuf_t *buf;
+    void *buf;
     void *entry;
 
     if (msg->kind == 1) {
         msg->data = fldLocation.cmbScriptBuf;
-        entry = fileBnpGetEntry(index);
         buf = fldLocation.cmbScriptBuf;
+        entry = fileBnpGetEntry(index);
         memcpy(buf, entry, fileBnpGetEntrySize(index));
         fileBnpFreeEntry(index);
         return 0;
@@ -992,9 +1435,6 @@ s32 cmbLoadScriptCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadScriptCb);
-#endif
 
 s32 cmbGetScriptSpecial(void)
 {
@@ -1009,9 +1449,7 @@ void cmbSetMapBitNop(s32 a1, s32 a2)
 
 INCLUDE_ASM(cmbSetMapBitRect);
 
-#ifdef NON_MATCHING
-/* 18 of 158 words differ: retest */
-s32 cmbSetMapCellBits(s16 *pos)
+void cmbSetMapCellBits(s16 *pos)
 {
     fldGetFloorInfoWork_t *work;
     s32 x;
@@ -1020,7 +1458,6 @@ s32 cmbSetMapCellBits(s16 *pos)
     s32 cy;
     u16 *cells;
     u16 *row;
-    s32 result;
 
     x = pos[0] / 2;
     y = pos[1] / 2;
@@ -1038,15 +1475,10 @@ s32 cmbSetMapCellBits(s16 *pos)
     if (row[(cy + 1) * work->width] != 0x8000) {
         (fldMapBits + cx / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[cx % 8];
     }
-    result = work->width;
     if (row[(cy + 1) * work->width + 1] != 0x8000) {
-        result = (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
+        (fldMapBits + (cx + 1) / 8)[(cy + 1) * fldMapBitsStride] |= cmbMapBitMaskCell[(cx + 1) % 8];
     }
-    return result;
 }
-#else
-INCLUDE_ASM(cmbSetMapCellBits);
-#endif
 
 s32 cmbGetExitReturn(void)
 {
@@ -1058,10 +1490,14 @@ void cmbSetExitReturn(s32 value)
     cmbExitReturn = value;
 }
 
+INCLUDE_DATA(cmbExitEvent);
+
 s32 cmbGetExitEvent(void)
 {
     return cmbExitEvent;
 }
+
+INCLUDE_DATA(cmbExitTarget);
 
 void cmbClearExitEvent(void)
 {
@@ -1077,7 +1513,389 @@ s32 cmbGetExitTarget(void)
 INCLUDE_ASM(cmbRunObjChain);
 INCLUDE_ASM(cmbStopObjChain);
 INCLUDE_ASM(cmbPlayAmbientSe);
+
+#ifdef NON_MATCHING
+/* Register allocation and branch scheduling around tile scans and overlap caps (1018 words differ) */
+s32 cmbCheckMapHit(cmbCheckMapHitWork_t *hit, fldPlayerMove_t *move, s32 direct)
+{
+    struct {
+        SVECTOR delta;
+        u16 oldTile[4];
+    } __attribute__((aligned(4))) scratch;
+    const u16 *cells = fldGetMapWork()->cells;
+    s8 oldLeft, oldRight, oldTop, oldBottom;
+    s8 left, right, top, bottom;
+    s32 active;
+    s32 eventHit = 0;
+    s32 blocked = 0;
+    s16 x, z;
+    s16 xMin, xMax, zMax, zMin;
+    s32 i;
+    u16 *tile;
+    u16 overlap;
+
+    if (direct) {
+        scratch.delta.vx = move->pos;
+        scratch.delta.vy = move->count;
+        scratch.delta.vz = move->z;
+    } else {
+        gte_ldv0(&move->vector);
+        gte_rt();
+        gte_stsv(&scratch.delta);
+    }
+    hit->pos3 = scratch.delta;
+
+    if (fldLocation.sndEventSoundOn) {
+        goto previousTiles;
+    }
+    active = 1;
+
+nextTiles:
+    x = fldInitPlayerValueB.camOffset[0] + (u16)scratch.delta.vx;
+    z = fldInitPlayerValueB.camOffset[2] + (u16)scratch.delta.vz;
+    left = cmbHitCellX(x, -95);
+    xMin = x - 96;
+    xMax = x + 96;
+    zMax = z + 96;
+    zMin = z - 96;
+    hit->corners[0].vx = xMin;
+    hit->corners[1].vx = xMax;
+    hit->corners[0].vz = zMax;
+    hit->corners[2].vz = zMin;
+    hit->pos.vx = x;
+    hit->pos.vz = z;
+    hit->corners[2].vx = xMin;
+    hit->corners[3].vx = xMax;
+    hit->corners[1].vz = zMax;
+    hit->corners[3].vz = zMin;
+    hit->corners[3].vy = 0;
+    hit->corners[2].vy = 0;
+    hit->corners[1].vy = 0;
+    hit->corners[0].vy = 0;
+
+    if (left < 0 || left >= fldLocation.cellWidth) {
+        return 0xFFFF;
+    }
+    right = cmbHitCellX(x, 96);
+    if (right < 0 || right >= fldLocation.cellWidth) {
+        return 0xFFFF;
+    }
+    top = cmbHitCellZ(z, 96);
+    if (top < 0 || top >= fldLocation.cellHeight) {
+        return 0xFFFF;
+    }
+    bottom = cmbHitCellZ(z, -95);
+    if (bottom < 0 || bottom >= fldLocation.cellHeight) {
+        return 0xFFFF;
+    }
+    hit->cellX[0] = left;
+    hit->cellZ[2] = bottom;
+    hit->cellX[2] = left;
+    hit->cellZ[3] = bottom;
+    hit->cellX[1] = right;
+    hit->cellZ[0] = top;
+    hit->cellX[3] = right;
+    hit->cellZ[1] = top;
+    hit->w[0] = cells[left + top * fldLocation.cellWidth];
+    hit->w[1] = cells[right + top * fldLocation.cellWidth];
+    hit->w[2] = cells[left + bottom * fldLocation.cellWidth];
+    hit->w[3] = cells[right + bottom * fldLocation.cellWidth];
+
+    if (fldLocation.sndEventSoundOn) {
+        if (direct && !active) {
+            hit->cellX[0] = oldLeft;
+            hit->cellX[2] = oldLeft;
+            hit->cellX[1] = oldRight;
+            hit->cellZ[0] = oldTop;
+            hit->cellZ[2] = oldBottom;
+            hit->cellX[3] = oldRight;
+            hit->cellZ[1] = oldTop;
+            hit->cellZ[3] = oldBottom;
+            hit->w[0] = cells[oldLeft + oldTop * fldLocation.cellWidth];
+            hit->w[1] = cells[oldRight + oldTop * fldLocation.cellWidth];
+            hit->w[2] = cells[oldLeft + oldBottom * fldLocation.cellWidth];
+            hit->w[3] = cells[oldRight + oldBottom * fldLocation.cellWidth];
+            active = 1;
+        }
+    }
+
+    for (tile = hit->w, i = 0; i != 4; i++, tile++) {
+        u16 cell = *tile;
+        if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+            const fldMapEventsHdr_t *event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[cell & 0x3FF];
+            u16 flag = event->flag;
+            if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31)))) {
+                if (fldLocation.sndEventSoundOn && !direct) {
+                    if (qstGetPictureHitType((u16)event->bank)) {
+                        active = 0;
+                        *tile = 0;
+                        continue;
+                    }
+                }
+                if (!active) {
+                    *tile = 0;
+                } else {
+                    eventHit |= 0x4000;
+                    *tile |= 0x8000;
+                }
+            }
+        }
+    }
+
+    x = hit->corners[0].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap > 192) {
+        goto capWidth0;
+    }
+    hit->h[0] = overlap;
+    z = hit->corners[0].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap > 192) {
+        goto capHeight0;
+    }
+storeHeight0:
+    hit->areaA[0] = overlap;
+    x = hit->corners[1].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap > 192) {
+        goto capWidth1;
+    }
+storeWidth1:
+    hit->h[1] = overlap;
+    z = hit->corners[1].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap > 192) {
+        goto capHeight1;
+    }
+storeHeight1:
+    hit->areaA[1] = overlap;
+    x = hit->corners[2].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap > 192) {
+        goto capWidth2;
+    }
+storeWidth2:
+    hit->h[2] = overlap;
+    z = hit->corners[2].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap > 192) {
+        goto capHeight2;
+    }
+storeHeight2:
+    hit->areaA[2] = overlap;
+    x = hit->corners[3].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap > 192) {
+        goto capWidth3;
+    }
+storeWidth3:
+    hit->h[3] = overlap;
+    z = hit->corners[3].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap > 192) {
+        goto capHeight3;
+    }
+storeHeight3:
+    hit->areaA[3] = overlap;
+
+testMovement:
+    if (scratch.delta.vx != 0) {
+        s32 row = -((hit->pos.vz < 0 ? hit->pos.vz - 255 : hit->pos.vz) / 256);
+        s32 col;
+        s16 edgeX;
+        u16 cell;
+
+        if (scratch.delta.vx < 0) {
+            cell = cells[left + row * fldLocation.cellWidth];
+            if ((cell & 0x6000) != 0x6000) {
+                goto testZMovement;
+            }
+            col = left;
+            edgeX = cmbHitWork.pos.vx - 96;
+        } else {
+            cell = cells[right + row * fldLocation.cellWidth];
+            if ((cell & 0x6000) != 0x6000) {
+                goto testZMovement;
+            }
+            col = right;
+            edgeX = cmbHitWork.pos.vx + 96;
+        }
+        if (cmbHitShapeAt(cell, col, row, edgeX, cmbHitWork.pos.vz)) {
+            blocked = 0x8000;
+        }
+    }
+
+testZMovement:
+    if (scratch.delta.vz != 0) {
+        s32 col = (hit->pos.vx > 0 ? hit->pos.vx + 255 : hit->pos.vx) / 256;
+        if (scratch.delta.vz < 0) {
+            u16 cell = cells[col + bottom * fldLocation.cellWidth];
+            if ((cell & 0x6000) == 0x6000 &&
+                cmbHitShapeAt(cell, col, bottom, cmbHitWork.pos.vx, (s16)(cmbHitWork.pos.vz - 96))) {
+                blocked |= 0x8000;
+            }
+        } else {
+            u16 cell = cells[col + top * fldLocation.cellWidth];
+            if ((cell & 0x6000) == 0x6000 &&
+                cmbHitShapeAt(cell, col, top, cmbHitWork.pos.vx, (s16)(cmbHitWork.pos.vz + 96))) {
+                blocked |= 0x8000;
+            }
+        }
+    }
+
+    for (i = 0, tile = hit->w; i != 4; i++, tile++) {
+        u16 cell = *tile;
+        if ((cell & 0x6000) == 0x6000) {
+            const SVECTOR *corner = &hit->corners[i];
+            if (!cmbHitShapeAt(cell, hit->cellX[i], hit->cellZ[i], corner->vx, corner->vz)) {
+                *tile = cell & 0x7FFF;
+            }
+        }
+    }
+    return ((hit->w[0] | hit->w[1] | hit->w[2] | hit->w[3]) & 0x8000) | blocked | eventHit;
+
+capWidth0:
+    hit->h[0] = 192;
+    z = hit->corners[0].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap <= 192) {
+        goto storeHeight0;
+    }
+    goto capHeight0;
+
+capHeight0:
+    hit->areaA[0] = 192;
+    x = hit->corners[1].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap <= 192) {
+        goto storeWidth1;
+    }
+    goto capWidth1;
+
+capWidth1:
+    hit->h[1] = 192;
+    z = hit->corners[1].vz;
+    overlap = 256 - (cmbHitCellEdge(z) - z);
+    if (overlap <= 192) {
+        goto storeHeight1;
+    }
+    goto capHeight1;
+
+capHeight1:
+    hit->areaA[1] = 192;
+    x = hit->corners[2].vx;
+    overlap = cmbHitCellEdge(x) - x + 256;
+    if (overlap <= 192) {
+        goto storeWidth2;
+    }
+    goto capWidth2;
+
+capWidth2:
+    hit->h[2] = 192;
+    z = hit->corners[2].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap <= 192) {
+        goto storeHeight2;
+    }
+    goto capHeight2;
+
+capHeight2:
+    hit->areaA[2] = 192;
+    x = hit->corners[3].vx;
+    overlap = x - cmbHitCellEdge(x);
+    if (overlap <= 192) {
+        goto storeWidth3;
+    }
+    goto capWidth3;
+
+capWidth3:
+    hit->h[3] = 192;
+    z = hit->corners[3].vz;
+    overlap = cmbHitCellEdge(z) - z;
+    if (overlap <= 192) {
+        goto storeHeight3;
+    }
+    goto capHeight3;
+
+capHeight3:
+    hit->areaA[3] = 192;
+    goto testMovement;
+
+previousTiles:
+    {
+        u16 *oldTile = scratch.oldTile;
+        u16 *p;
+
+        x = fldInitPlayerValueB.camOffset[0];
+        z = fldInitPlayerValueB.camOffset[2];
+        oldLeft = cmbHitCellX(x, -95);
+        hit->pos.vx = x;
+        hit->pos.vz = z;
+        if (oldLeft < 0 || oldLeft >= fldLocation.cellWidth) {
+            oldLeft = -1;
+        }
+        oldRight = cmbHitCellX(x, 96);
+        if (oldRight < 0 || oldRight >= fldLocation.cellWidth) {
+            oldRight = -1;
+        }
+        oldTop = cmbHitCellZ(z, 96);
+        if (oldTop < 0 || oldTop >= fldLocation.cellHeight) {
+            oldTop = -1;
+        }
+        oldBottom = cmbHitCellZ(z, -95);
+        if (oldBottom < 0 || oldBottom >= fldLocation.cellHeight) {
+            oldBottom = -1;
+        }
+
+        oldTile[0] = 0;
+        oldTile[1] = 0;
+        oldTile[2] = 0;
+        oldTile[3] = 0;
+        if (oldLeft >= 0 && oldTop >= 0) {
+            oldTile[0] = cells[oldLeft + oldTop * fldLocation.cellWidth];
+        }
+        if (oldTop >= 0 && oldRight >= 0) {
+            oldTile[1] = cells[oldRight + oldTop * fldLocation.cellWidth];
+        }
+        if (oldLeft >= 0 && oldBottom >= 0) {
+            oldTile[2] = cells[oldLeft + oldBottom * fldLocation.cellWidth];
+        }
+        if (oldRight >= 0 && oldBottom >= 0) {
+            oldTile[3] = cells[oldRight + oldBottom * fldLocation.cellWidth];
+        }
+
+        p = oldTile;
+        active = 1;
+        if (direct) {
+            do {
+                u16 cell = *p++;
+                if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+                    const fldMapEventsHdr_t *event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[cell & 0x3FF];
+                    u16 flag = event->flag;
+                    if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31)))) {
+                        active = 0;
+                    }
+                }
+            } while (p != oldTile + 4);
+        } else {
+            do {
+                u16 cell = *p++;
+                if ((cell & 0x6000) == 0x2000 && (cell & 0x1C00) == 0xC00) {
+                    s32 index = cell & 0x3FF;
+                    s32 type = qstGetPictureHitType((u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank);
+                    u16 flag = FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].flag;
+                    if (!(sysGameWork.flags[flag >> 5] & (1U << (flag & 31))) && type == 0) {
+                        active = 0;
+                    }
+                }
+            } while (p != oldTile + 4);
+        }
+    }
+    goto nextTiles;
+}
+#else
 INCLUDE_ASM(cmbCheckMapHit);
+#endif
 
 #ifdef NON_MATCHING
 /* 338 of 350 words differ: retest */
@@ -1201,9 +2019,11 @@ void cmbMovePlayerHit(void)
 #else
 INCLUDE_ASM(cmbMovePlayerHit);
 #endif
-
 INCLUDE_ASM(cmbRunExit);
 INCLUDE_ASM(cmbRunExitEntry);
+
+INCLUDE_DATA(lit_JtblCheckWallExit_08c00b18);
+INCLUDE_DATA(lit_JtblCheckWallExit_08c00b38);
 
 #ifdef NON_MATCHING
 /* 331 of 344 words differ: nonmatch 331 (15 reg-only): compiles on current headers but fldPlayerMove writes use a separate base: header gap proposal 31 (fldInitPlayerValueB members); cmbHitWork.w/h/areaA hold flags/area words (proposal 21 renames). Retail tests corner[3] with blez (<= 0), keeps dir as s8 plus an s32 index, and the kind 0x800 branch calls cmbGetMapWork twice; layout of the first dir decision differs (retail beqz vz with li s0,2 in the delay slot, ours bnez) */
@@ -1393,13 +2213,761 @@ void cmbCheckWallExit(fldPlayerMove_t *a1)
 INCLUDE_ASM(cmbCheckWallExit);
 #endif
 
+INCLUDE_DATA(lit_InitCheckFloorEvent_08c00b58);
+INCLUDE_DATA(cmbSlideSpeed);
+INCLUDE_DATA(cmbExitReturn);
+INCLUDE_DATA(cmbFrontTile);
+
+#ifdef NON_MATCHING
+/* slide tail merging, stack/register scheduling and local initializer relocation (1032 words differ; 1048/1103 words) */
+void cmbCheckFloorEvent(void)
+{
+    u8 turnStatus;
+    s16 slidePos[2];
+    fldPlayerMove_t move = { 0, 0, 0, { 0, 0 } };
+    cmbExit_t exit;
+    s32 corner = 0;
+    s32 best = 0;
+    s32 i;
+    u16 tile = 0;
+    u16 kind;
+
+    if (fldLocation.mapFloor == 0x316 && !(sysGameWork.flags[2] & 0x100000))
+        return;
+
+    cmbCheckMapHit(&cmbFloorHit, &move, 1);
+    for (i = 0; i != 4; i++) {
+        s32 area = cmbFloorHit.h[i] * (u32)cmbFloorHit.areaA[i];
+        if (best < area || (cmbFloorHit.w[i] & 0x6000) == 0x6000) {
+            best = area;
+            corner = i;
+        }
+    }
+    if (best != 0)
+        tile = cmbFloorHit.w[corner];
+
+    if (cmbSlideResume[0] != 0) {
+        if ((tile & 0x7C00) != 0x3400) {
+            u8 dir = cmbSlideDirSaved + 1;
+            sysGameWork.slideDir = dir;
+            sysGameWork.setupFloorState = 1;
+            cmbSetFloorSlide(dir, slidePos);
+        } else {
+            cmbSlideResume[0] = 0;
+            sysGameWork.slideDir = tile;
+            sysGameWork.setupFloorState = 0;
+            sysGameWork.slideTile = tile;
+            cmbSetFloorSlide(tile, slidePos);
+            sysGameWork.setupFloorState = 1;
+        }
+    } else {
+        u8 state;
+        s32 crossed;
+        if (sysGameWork.setupFloorState == 1) {
+            if (cmbFloorHit.w[0] != sysGameWork.slideTile && cmbFloorHit.w[1] != sysGameWork.slideTile &&
+                cmbFloorHit.w[2] != sysGameWork.slideTile && cmbFloorHit.w[3] != sysGameWork.slideTile) {
+                sysGameWork.setupFloorState = 2;
+            } else {
+                sysGameWork.slideDir = sysGameWork.slideTile;
+                cmbSetFloorSlide(sysGameWork.slideTile, slidePos);
+            }
+        }
+        state = sysGameWork.setupFloorState;
+        crossed = state == 2;
+        if (state == 0 || crossed) {
+            if ((tile & 0x7C00) != 0x3400) {
+                sysGameWork.setupFloorState = 0;
+            } else if (!crossed) {
+                sysGameWork.slideDir = tile;
+                sysGameWork.slideTile = tile;
+                cmbSetFloorSlide(tile, slidePos);
+                sysGameWork.setupFloorState = 1;
+            } else {
+                sysGameWork.slideDir = sysGameWork.slideTile;
+                cmbSetFloorSlide(sysGameWork.slideTile, slidePos);
+                sysGameWork.slideTile = tile;
+                sysGameWork.setupFloorState = 1;
+            }
+        }
+    }
+
+    if (cmbTileSeEnable != 0) {
+        if ((tile & 0x7800) == 0x4000) {
+            u32 sound = (tile >> 9) & 3;
+            if (sound != sysGameWork.ambientSe) {
+                if (fldLocation.map != 12 && sndCheckSe(0x20, 14) == 0)
+                    sndPlaySe(0x20, 14);
+                sysGameWork.ambientSe = sound;
+            }
+        } else if ((cmbFloorHit.w[0] & 0x7800) != 0x4000 && (cmbFloorHit.w[1] & 0x7800) != 0x4000 &&
+                   (cmbFloorHit.w[2] & 0x7800) != 0x4000 && (cmbFloorHit.w[3] & 0x7800) != 0x4000 &&
+                   sysGameWork.ambientSe != (u32)-1) {
+            if (fldLocation.map != 12)
+                sndFadeSe(0x20, 14, 0, 30);
+            sysGameWork.ambientSe = -1;
+        }
+    }
+
+    kind = tile & 0x7C00;
+    if (kind == 0x3800) {
+        s16 x, z;
+        cmbStartFallEffect();
+        while (cmbEffectKind != 0)
+            fldWaitFrames(2);
+        fldWaitFrames(30);
+        x = cmbFloorHit.cellX[corner];
+        z = cmbFloorHit.cellZ[corner];
+        fldMapBits[(s16)(x / 8) + z * fldMapBitsStride] |= cmbMapBitMask[(s16)(x % 8)];
+        cmbExitByWall[0] = 0;
+        cmbRunExitEntry(&FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[tile & 0x3FF], 2);
+    } else if ((tile & 0x6FFF) == 5) {
+        u16 x = cmbFloorHit.cellX[corner];
+        u16 z = cmbFloorHit.cellZ[corner];
+        if (!(cmbFloorHit.w[corner] & 0x1000) || fldCheckMapBit((s8)x, (s8)z) == 0) {
+            s32 step;
+            s32 heading;
+            cmbMarkFloorTrap(x & 0xFFFE, z & 0xFFFE);
+            cmbAdvanceFloorTrap(corner);
+            fldInitPlayerValueB.camOffset[2] = 128 - (cmbFloorHit.cellZ[corner] << 8);
+            fldInitPlayerValueB.camOffset[0] = (cmbFloorHit.cellX[corner] << 8) - 128;
+            cmbPlayerBusy[0] = 1;
+            while (fldPlayerTurnReq[0] != 0)
+                cmbUpdatePlayerFrame();
+            cmbTurnActive.active = 2;
+            cmbPlayerBusy[0] = 1;
+            step = (rand() & 1) ? -1 : 1;
+            heading = fldLocation.dir + step * 8;
+            cmbTurnActive.initialRotation = fldInitPlayerValueB.rotation;
+            cmbTurnActive.status = &turnStatus;
+            cmbTurnActive.frames = 60;
+            cmbTurnActive.heading = heading * 512;
+            cmbTurnActive.step = step;
+            fldLocation.field_20 = -128;
+            cmbStartSpinEffect();
+            while (cmbTurnActive.active != 0)
+                cmbUpdatePlayerFrame();
+            cmbUpdatePlayerFrame();
+            cmbTurnActive.active = 0;
+            cmbPlayerBusy[0] = 0;
+            exit.entry = 0;
+            exit.entryFlag = 0xFFFF;
+            exit.kind = 0;
+            exit.map = fldLocation.map;
+            if (fldLocation.map == 0x2A || fldLocation.map == 0x2C) {
+                const cmbFloorDest_t *table = fldLocation.map == 0x2A ? cmbFallDestTable : cmbFloorEventTable;
+                const cmbFloorDest_t *dest = table;
+                while (dest->mapFloor != -1) {
+                    if (dest->floor == fldLocation.floor && dest->x == fldLocation.x && dest->z == fldLocation.y) {
+                        table = dest;
+                        break;
+                    }
+                    dest++;
+                }
+                fldLocation.floor = table->destFloor;
+                fldLocation.x = table->destX;
+                fldLocation.y = table->destZ;
+                exit.floor = (u8)table->destFloor;
+                exit.x = (s8)table->destX;
+                exit.z = (s8)table->destZ;
+            } else {
+                exit.floor = fldLocation.floor + 1;
+                exit.x = fldLocation.x;
+                exit.z = fldLocation.y;
+            }
+            exit.dir = cmbPlayerSprPos.fldPlayerDir;
+            exit.mode = 0;
+            cmbRunExit(&exit, 2);
+        }
+    } else if (!(tile & 0x6000)) {
+        s32 index = tile & 0xFFF;
+        if ((u32)(index - 1) < 4 || index == 6) {
+            u16 x = cmbFloorHit.cellX[corner];
+            u16 z = cmbFloorHit.cellZ[corner];
+            if (sysGameWork.hitTileX != x >> 1 || sysGameWork.hitTileY != z >> 1 ||
+                sysGameWork.slideDirTableCount != cmbFloorHit.w[corner]) {
+                u16 attr = cmbFloorHit.w[corner];
+                s32 trap = cmbFloorTrapKinds[(attr & 0xFFF) - 1];
+                s16 evenX = x & 0xFFFE;
+                s16 evenZ = z & 0xFFFE;
+                if (!(attr & 0x1000) || fldCheckMapBit((s8)x, (s8)z) == 0) {
+                    if (attr & 0x1000)
+                        cmbAdvanceFloorTrap(corner);
+                    cmbMarkFloorTrap(evenX, evenZ);
+                    cmbStartTrapEffect(trap);
+                    while (cmbEffectKind != 0)
+                        fldWaitFrames(2);
+                    if (trap == 5)
+                        cmbInflictPoison();
+                    else if ((u32)(trap - 1) < 2)
+                        cmbDamageParty(trap - 1);
+                    else
+                        cmbDrainPartySp(trap - 3);
+                }
+                sysGameWork.slideDirTableCount = cmbFloorHit.w[corner];
+                sysGameWork.hitTileX = cmbFloorHit.cellX[corner] >> 1;
+                sysGameWork.hitTileY = cmbFloorHit.cellZ[corner] >> 1;
+            }
+        } else {
+            sysGameWork.slideDirTableCount = cmbFloorHit.w[corner];
+        }
+    } else if (kind == 0x2000 && sysGameWork.slideDirTableCount != tile) {
+        s32 index = tile & 0x3FF;
+        u16 flag = FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].flag;
+        if (sysGameWork.flags[flag >> 5] & (1u << (flag & 31))) {
+            u16 script;
+            if (sysGameWork.setupFloorState != 0 && fldLoadMapValueE != 0) {
+                sysGameWork.setupFloorState = 0;
+                cmbPlayerBusy[0] = 1;
+                while (fldPlayerTurnReq[0] != 0)
+                    cmbUpdatePlayerFrame();
+                cmbPlayerBusy[0] = 0;
+                if (fldLocation.dir != 0) {
+                    cmbPlayerBusy[0] = 1;
+                    cmbTurnCamera(0, 30, &turnStatus);
+                    while (cmbTurnActive.active != 0)
+                        cmbUpdatePlayerFrame();
+                    cmbUpdatePlayerFrame();
+                    cmbTurnActive.active = 0;
+                    cmbPlayerBusy[0] = 0;
+                }
+            }
+            script = FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].script;
+            cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+            sysGameWork.slideDirTableCount = tile;
+        }
+    }
+
+    if (sysGameWork.slideDirTableCount == 0 ||
+        (sysGameWork.slideDirTableCount != cmbFloorHit.w[0] && sysGameWork.slideDirTableCount != cmbFloorHit.w[1] &&
+         sysGameWork.slideDirTableCount != cmbFloorHit.w[2] && sysGameWork.slideDirTableCount != cmbFloorHit.w[3])) {
+        sysGameWork.slideDirTableCount = tile;
+    }
+}
+#else
 INCLUDE_ASM(cmbCheckFloorEvent);
+#endif
+
+INCLUDE_DATA(cmbItemTakenScript);
+INCLUDE_DATA(cmbDirHitCorners);
+INCLUDE_DATA(cmbHitShapeTable);
+INCLUDE_DATA(cmbRandomItemTable);
+INCLUDE_DATA(D_08C9B04E);
+INCLUDE_DATA(cmbItemFullScripts_2);
+INCLUDE_DATA(cmbItemFullScripts_1);
+INCLUDE_DATA(cmbItemFullScripts_0);
+INCLUDE_DATA(cmbGetItemScripts_2);
+INCLUDE_DATA(cmbGetItemScripts_1);
+INCLUDE_DATA(cmbGetItemScripts_0);
+INCLUDE_DATA(cmbMoneyFullScript);
+INCLUDE_DATA(cmbGetMoneyScript);
+INCLUDE_DATA(cmbNothingScript);
+INCLUDE_DATA(cmbChestTable);
+INCLUDE_DATA(D_08C9C0BA);
+INCLUDE_DATA(cmbFloorEventTable);
+INCLUDE_DATA(cmbFallDestTable);
+INCLUDE_DATA(cmbPlayerHitTable);
+INCLUDE_DATA(cmbMapBitMask);
+INCLUDE_DATA(cmbMapBitMaskRect);
+INCLUDE_DATA(D_08C9D501);
+INCLUDE_DATA(cmbMapBitMaskCell);
+INCLUDE_DATA(cmbFloorTrapKinds);
+INCLUDE_DATA(cmbSlideDirTable);
+INCLUDE_DATA(cmbSlideStepTable);
+INCLUDE_DATA(cmbGetItemScripts);
+INCLUDE_DATA(cmbItemFullScripts);
+INCLUDE_DATA(cmbDirOffsets);
+INCLUDE_DATA(fldMapTextureBnpTable);
+INCLUDE_DATA(cmbMapFileTable_45);
+INCLUDE_DATA(cmbMapFileTable_44);
+INCLUDE_DATA(cmbMapFileTable_43);
+INCLUDE_DATA(cmbMapFileTable_42);
+INCLUDE_DATA(cmbMapFileTable_41);
+INCLUDE_DATA(cmbMapFileTable_40);
+INCLUDE_DATA(cmbMapFileTable_39);
+INCLUDE_DATA(cmbMapFileTable_38);
+INCLUDE_DATA(cmbMapFileTable_37);
+INCLUDE_DATA(cmbMapFileTable_36);
+INCLUDE_DATA(cmbMapFileTable_35);
+INCLUDE_DATA(cmbMapFileTable_34);
+INCLUDE_DATA(cmbMapFileTable_33);
+INCLUDE_DATA(cmbMapFileTable_32);
+INCLUDE_DATA(cmbMapFileTable_31);
+INCLUDE_DATA(cmbMapFileTable_30);
+INCLUDE_DATA(cmbMapFileTable_29);
+INCLUDE_DATA(cmbMapFileTable_28);
+INCLUDE_DATA(cmbMapFileTable_27);
+INCLUDE_DATA(cmbMapFileTable_26);
+INCLUDE_DATA(cmbMapFileTable_25);
+INCLUDE_DATA(cmbMapFileTable_24);
+INCLUDE_DATA(cmbMapFileTable_23);
+INCLUDE_DATA(cmbMapFileTable_22);
+INCLUDE_DATA(cmbMapFileTable_21);
+INCLUDE_DATA(cmbMapFileTable_20);
+INCLUDE_DATA(cmbMapFileTable_19);
+INCLUDE_DATA(cmbMapFileTable_18);
+INCLUDE_DATA(cmbMapFileTable_17);
+INCLUDE_DATA(cmbMapFileTable_16);
+INCLUDE_DATA(cmbMapFileTable_15);
+INCLUDE_DATA(cmbMapFileTable_14);
+INCLUDE_DATA(cmbMapFileTable_13);
+INCLUDE_DATA(cmbMapFileTable_12);
+INCLUDE_DATA(cmbMapFileTable_11);
+INCLUDE_DATA(cmbMapFileTable_10);
+INCLUDE_DATA(cmbMapFileTable_9);
+INCLUDE_DATA(cmbMapFileTable_8);
+INCLUDE_DATA(cmbMapFileTable_7);
+INCLUDE_DATA(cmbMapFileTable_6);
+INCLUDE_DATA(cmbMapFileTable_5);
+INCLUDE_DATA(cmbMapFileTable_4);
+INCLUDE_DATA(cmbMapFileTable_3);
+INCLUDE_DATA(cmbMapFileTable_2);
+INCLUDE_DATA(cmbMapFileTable_1);
+INCLUDE_DATA(cmbMapFileTable_0);
+INCLUDE_DATA(lit_JtblCheckFrontEvent_08c00b60);
+
+#ifdef NON_MATCHING
+/* branch layout, tail merging, register allocation and chest jump table in a non-data unit (1396 words differ; size 1449 vs 1501) */
+u32 cmbCheckFrontEvent(s32 checkOnly)
+{
+    fldPlayerMove_t move;
+    MATRIX mat;
+    u8 *corners;
+    u8 *corner;
+    const s8 *offset;
+    s32 count, i;
+    s32 unionFlags = 0;
+    s32 best = 0;
+    s32 bestArea = 0;
+    s32 area;
+    u16 tile;
+    s32 type;
+    s32 kind;
+    s32 index;
+    u32 flag;
+    s32 script;
+    cmbExit_t *exit;
+    fldMapObj_t *obj;
+    fldMapEventsHdr_t *event;
+    fldSwitchEvent_t *switchEvent;
+
+    fldInitPlayerValueB.dirRot.vx = 0;
+    fldInitPlayerValueB.dirRot.vy = fldInitPlayerValueB.rot[1];
+    fldInitPlayerValueB.dirRot.vz = 0;
+    mat.t[2] = 0;
+    mat.t[1] = 0;
+    mat.t[0] = 0;
+    fldRotateByPlayerDir(&mat);
+    SetRotMatrix(&mat);
+    SetTransMatrix(&mat);
+    offset = cmbDirOffsets[cmbPlayerSprPos.fldPlayerDir];
+    move.count = 0;
+    move.pos = offset[0] * 96;
+    move.z = offset[1] * 96;
+    cmbCheckMapHit(&cmbFrontHit, &move, 1);
+
+    corners = cmbDirHitCorners[cmbPlayerSprPos.fldPlayerDir];
+    count = corners[3];
+    if (count <= 0) {
+        goto clearLastTile;
+    }
+    corner = corners;
+    for (i = 0; i < count; i++, corner++) {
+        unionFlags |= cmbFrontHit.w[*corner];
+    }
+    if (unionFlags == 0) {
+        goto clearLastTile;
+    }
+    corner = corners;
+    for (i = 0; i < count; i++, corner++) {
+        s32 index = *corner;
+        area = cmbFrontHit.h[index] * cmbFrontHit.areaA[index];
+        if (area <= bestArea) {
+            continue;
+        }
+        if (cmbFrontHit.w[index] != 0) {
+            if ((cmbFrontHit.w[index] & 0x6000) != 0x6000) {
+                bestArea = area;
+                best = index;
+            }
+        }
+    }
+    tile = cmbFrontHit.w[best];
+    cmbFrontTile[0] = tile;
+    type = tile & 0x6000;
+    if (tile == 0x8000 || type == 0x6000) {
+        goto clearLastTile;
+    }
+
+    /* The prompt probe still starts status-4 quest events, but only once per tile. */
+    if (checkOnly) {
+        if (type == 0x2000) {
+            kind = tile & 0x1C00;
+            index = tile & 0x3FF;
+            if (kind != 0xC00) {
+                cmbLastProcTile = 0;
+            }
+            switch (kind) {
+            case 0:
+                if ((s16)tile < 0 && cmbFrontFlagSet(FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index].flag)) {
+                    return tile;
+                }
+                break;
+            case 0x400:
+                if (FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[index].kind == 3) {
+                    return tile;
+                }
+                break;
+            case 0xC00:
+                if (fldLocation.sndEventSoundOn != 0) {
+                    if (cmbGetEventStatus(index) == 4) {
+                        if (cmbLastProcTile != tile) {
+                            btlEcmWorkScrBuf_t *pack = fldGetQuestPack();
+                            mapRequestReload();
+                            script = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].script;
+                            cmbStartScriptProc(pack, script, 0);
+                            cmbLastProcTile = tile;
+                        }
+                        return 0;
+                    }
+                    cmbLastProcTile = 0;
+                }
+                flag = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].flag;
+                if (!cmbFrontFlagSet(flag)) {
+                    return tile;
+                }
+                break;
+            case 0x1000:
+                if (!(sysGameWork.chestOpened[index >> 3] & cmbFlagBitMask[index & 7])) {
+                    return tile;
+                }
+                break;
+            }
+            return 0;
+        }
+        if (type == 0x4000) {
+            cmbLastProcTile = 0;
+            if ((tile & 0x1800) == 0x800) {
+                return tile;
+            }
+            return 0;
+        }
+        goto clearLastTile;
+    }
+
+    if (type == 0x2000) {
+        kind = tile & 0x1C00;
+        index = tile & 0x3FF;
+        switch (kind) {
+        case 0:
+            if ((s16)tile < 0) {
+                switchEvent = &FLD_SWITCHES_FROM_LINK(fldMapEvents->valueD)[index];
+                if (cmbFrontFlagSet(switchEvent->flag)) {
+                    script = switchEvent->script;
+                    goto loadScript;
+                }
+            }
+            return 0;
+        case 0x400: {
+            s16 warpMap;
+            exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[index];
+            if (exit->kind != 3) {
+                return 0;
+            }
+            cmbFrontMarkExitRect(exit);
+            fldGetMapWork();
+            flag = exit->entryFlag;
+            script = exit->entry & 0x0FFFFFFF;
+            if (flag != 0xFFFF && !cmbFrontFlagSet(flag) && ((u32)exit->entry >> 30) == 0) {
+                goto loadScript;
+            }
+            obj = cmbFrontCellObj(best);
+            cmbFrontAnimateDoor(obj, (s16)exit->floor);
+            warpMap = exit->map;
+            cmbRunWarpSelect(warpMap, obj);
+            return 0;
+        }
+        case 0xC00:
+            if (fldLocation.sndEventSoundOn == 0) {
+                event = &FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index];
+                if (!cmbFrontFlagSet((u16)event->flag)) {
+                    script = (u16)event->script;
+                    cmbFrontMarkCell(cmbFrontHit.cellX[best], cmbFrontHit.cellZ[best]);
+                    cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+                }
+                return 0;
+            }
+
+            if (qstCheckNoPicture(FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].bank)) {
+                u16 id = FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].id;
+                s16 entries = 0;
+                s16 total = 0;
+                s16 roll, weight;
+                s16 item = 1;
+                s32 category;
+                const cmbRandomItem_t *entry = cmbRandomItemTable;
+
+                if (fldCheckItemTaken(fldLocation.floor, id)) {
+                    goto itemTaken;
+                }
+                while (entry->item != -1) {
+                    total += cmbRandomItemTable[entries].weight;
+                    entries++;
+                    entry++;
+                }
+                roll = rand() % total;
+                if (entries > 0) {
+                    weight = cmbRandomItemTable[0].weight;
+                    if (roll < weight) {
+                        item = cmbRandomItemTable[0].item;
+                    } else {
+                        s16 j;
+                        for (j = 1; j != entries; j++) {
+                            s32 nextWeight = cmbRandomItemTable[j].weight + weight;
+                            if (roll < nextWeight) {
+                                item = cmbRandomItemTable[j].item;
+                                break;
+                            }
+                            weight = nextWeight;
+                        }
+                    }
+                }
+                cmbScriptRegs[0] = item & 0xFFF;
+                cmbScriptRegs[1] = 1;
+                category = item & 0xF000;
+                if (category != 0x1000 && sysCheckItemCountAdd(item, 1) == -1) {
+                    cmbSetScript(cmbItemFullScripts[category >> 12], 0, 3);
+                    cmbWaitScript();
+                    return 0;
+                }
+                cmbSetScript(cmbGetItemScripts[category >> 12], 0, 3);
+                cmbWaitScript();
+                sysAddItemCount(item, 1);
+                fldSetItemTaken(fldLocation.floor, id);
+            } else if (cmbGetEventStatus(index) != 4) {
+                btlEcmWorkScrBuf_t *pack = fldGetQuestPack();
+                mapRequestReload();
+                script = (u16)FLD_EVENTS_FROM_LINK(fldMapEvents->hdr)[index].script;
+                cmbStartScriptProc(pack, script, 0);
+            }
+            return 0;
+        case 0x1000: {
+            cmbChest_t *chest;
+            s32 byte = index >> 3;
+            s32 bit = index & 7;
+            u16 flags;
+            u8 amount;
+            void *fullScript;
+            u32 fullMask;
+            fldMapHdr_t *hdr;
+
+            if (sysGameWork.chestOpened[byte] & cmbFlagBitMask[bit]) {
+                goto itemTaken;
+            }
+            cmbFrontMarkCell(cmbFrontHit.cellX[best], cmbFrontHit.cellZ[best]);
+            obj = cmbFrontCellObj(best);
+            sndPlaySe(0, 0x107);
+            hdr = fldGetMapHdr();
+            fldSetObjFrame(hdr->objData, obj, obj->index + 1);
+            chest = &cmbChestTable[index];
+            switch (chest->kind) {
+            case 0:
+                cmbSetScript(cmbNothingScript, 0, 0);
+                break;
+            case 1:
+                flags = chest->flags;
+                amount = chest->count;
+                cmbScriptRegs[0] = flags & 0xFFF;
+                cmbScriptRegs[1] = amount;
+                if ((flags & 0xF000) != 0x1000 && sysCheckItemCountAdd(flags, amount) == -1) {
+                    fullScript = cmbItemFullScripts[(u16)chest->flags >> 12];
+                    fullMask = 3;
+                    goto chestFull;
+                }
+                cmbSetScript(cmbGetItemScripts[(u16)chest->flags >> 12], 0, 3);
+                cmbWaitScript();
+                sysAddItemCount(chest->flags, chest->count);
+                break;
+            case 2:
+                flags = chest->flags;
+                cmbScriptRegs[0] = flags;
+                if (sysGameWork.money + flags > 999999999) {
+                    fullScript = cmbMoneyFullScript;
+                    fullMask = 1;
+                    goto chestFull;
+                }
+                cmbSetScript(cmbGetMoneyScript, 0, 1);
+                cmbWaitScript();
+                sysAddMoney((u16)chest->flags);
+                break;
+            case 3:
+                cmbStartTrapEffect(1);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbDamageParty(0);
+                break;
+            case 4:
+                cmbStartTrapEffect(3);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbDrainPartySp(0);
+                break;
+            case 5:
+                cmbStartTrapEffect(5);
+                while (cmbEffectKind != 0) {
+                    fldWaitFrames(2);
+                }
+                cmbInflictPoison();
+                break;
+            case 6:
+                cmbBattleReq[0] = 1;
+                fldLocation.sysBattleArea = chest->flags;
+                break;
+            default:
+                return 0;
+            }
+            sysGameWork.chestOpened[byte] |= cmbFlagBitMask[bit];
+            return 0;
+
+        chestFull:
+            cmbSetScript(fullScript, 0, fullMask);
+            cmbWaitScript();
+            hdr = fldGetMapHdr();
+            fldSetObjFrame(hdr->objData, obj, obj->index - 1);
+            return 0;
+        }
+        }
+        return 0;
+    }
+
+    if (type == 0x4000) {
+        s32 exitType = tile & 0x1800;
+        s32 entry;
+        s16 x, z;
+
+        /* A quest map can restrict doors by the room the player is leaving. */
+        if (fldLocation.sndEventSoundOn != 0) {
+            u16 room = fldGetCellRoom(fldLocation.floor, fldLocation.x, fldLocation.y) - 1;
+            if (room != 0xFFFF) {
+                room += mapGetBgGridSizeGet(fldLocation.map, fldLocation.floor);
+                if (mapGetRoomInfo(room)[10] == 0) {
+                    fldGetQuestDataWork_t *quest = fldGetQuestData();
+                    fldQuestObjRec_t *roomObj;
+                    s32 objects;
+                    s32 mode;
+                    if ((s16)quest->value >= 0 && room == quest->value) {
+                        goto runDoor;
+                    }
+                    roomObj = quest->objects;
+                    objects = quest->objectCount;
+                    for (i = 0; i < objects; i++, roomObj++) {
+                        if (room == roomObj->valueE && (s16)room >= 0) {
+                            goto runDoor;
+                        }
+                    }
+                    mode = quest->mode;
+                    if (mode != 2 && mode != 3 && mode != 1) {
+                        goto blockedDoor;
+                    }
+                    if ((s16)quest->valueE < 0 || room != quest->valueE) {
+                    blockedDoor:
+                        cmbSaveMesArg();
+                        cmbLoadScript(fldGetMapHdr()->scriptBuf, 14, 0, 0);
+                        return 0;
+                    }
+                }
+            }
+        }
+
+    runDoor:
+        if (exitType != 0x800) {
+            return 0;
+        }
+        exit = &FLD_EXITS_FROM_LINK(fldMapEvents->cmbExit)[tile & 0x1FF];
+        obj = cmbFrontCellObj(best);
+        entry = exit->entry;
+        flag = exit->entryFlag;
+        script = entry & 0x0FFFFFFF;
+        if (flag != 0xFFFF && !cmbFrontFlagSet(flag)) {
+            switch ((u32)entry >> 30) {
+            case 2:
+                cmbFrontAnimateDoor(obj, (tile >> 9) & 3);
+                cmbRunExit(exit, 1);
+                if (cmbExitPending == -1) {
+                    fldLocation.id = script;
+                    return 0;
+                }
+                /* fall through */
+            case 0:
+                cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+                return 0;
+            case 1:
+                bcopy(exit, &cmbSavedExit, sizeof(cmbSavedExit));
+                bcopy(obj, &cmbSavedObj, sizeof(cmbSavedObj));
+                cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 2);
+                return 0;
+            }
+        } else {
+            cmbFrontAnimateDoor(obj, (tile >> 9) & 3);
+            if (exit->entry & 0x20000000) {
+                switch (fldLocation.map) {
+                case 23:
+                case 27:
+                case 28:
+                    fldLocation.field_10c0 = exit->map;
+                    fldLocation.field_10b4 = 13;
+                    fldLocation.field_10bc = 1;
+                    fldLocation.field_10b8 = 0;
+                    break;
+                case 24:
+                    fldLocation.field_10c0 = exit->map;
+                    fldLocation.field_10b4 = 3;
+                    fldLocation.field_10bc = 1;
+                    fldLocation.field_10b8 = 0;
+                    break;
+                }
+                if (exit->exitRectZ != 0 && exit->rect3 != 0) {
+                    cmbFrontMarkExitRect(exit);
+                }
+                fldLocation.sysModeRequest = 11;
+                fldLocation.sysModeTransId = -1;
+                cmbExitPending = -1;
+                cmbExitPendingFlag[0] = 0;
+                return 0;
+            }
+        }
+        z = cmbFrontHit.cellZ[best];
+        x = cmbFrontHit.cellX[best];
+        if (mapGetTileAttr(x, z) == 0x30) {
+            cmbFrontMarkCell(x, z);
+        }
+        cmbRunExit(exit, 1);
+    }
+    return 0;
+
+clearLastTile:
+    cmbLastProcTile = 0;
+    return 0;
+
+loadScript:
+    cmbLoadScript(fldGetMapHdr()->scriptBuf, script, 0, 0);
+    return 0;
+
+itemTaken:
+    cmbSetScript(cmbItemTakenScript, 0, 0);
+    return 0;
+}
+#else
 INCLUDE_ASM(cmbCheckFrontEvent);
+#endif
 
 s32 cmbGetMapFileFlag(void)
 {
     return cmbMapFileFlag;
 }
+
+INCLUDE_DATA(cmbMapFileTable);
 
 void cmbLoadMapFiles(void)
 {
@@ -1432,10 +3000,12 @@ s32 cmbLoadMapFilesRet0(void)
 
 INCLUDE_ASM(cmbLoadFloorFiles);
 
-#ifdef NON_MATCHING
-/* 41 of 100 words differ: nonmatch 41 words (4 reg-only, 2 jump table hi/lo): retail lays the case blocks out in the order 4/7, 5/8, 2, 1, 0, 6 with the null check and memcpy tail after the first block; gcc sorts them 0,1,2,4.. whatever the source order. kind switch with case 2 and 3 free+return, u8 slot local reproduce the head. No header gap */
 s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
+    static void *const sectionTable[9] = {
+        &&section0, &&section1, &&section2, &&release, &&section4,
+        &&section5, &&section6, &&section4, &&section5,
+    };
     s32 index = req->index - 1;
     s16 id;
     u8 slot;
@@ -1467,41 +3037,43 @@ s32 cmbLoadMapDataCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         return 1;
     }
     fldLocation.field_28[slot] = (id >> 8) & 0xFF;
-    switch (slot) {
-    case 4:
-    case 7:
-        dst = fldGetMapHdr()->data107A78;
-        break;
-    case 5:
-    case 8:
-        dst = fldGetMapHdr()->data108A78;
-        break;
-    case 2:
-        dst = fldGetMapHdr()->texPageOffsets;
-        break;
-    case 1:
-        dst = fldGetMapHdr()->objData;
-        break;
-    case 0:
-        dst = fldGetMapHdr();
-        break;
-    case 6:
-        dst = fldGetMapHdr()->dataE3658;
-        break;
-    default:
+    if (slot >= 9) {
         fileBnpFreeEntry(index);
         return 0;
     }
+    goto *sectionTable[slot];
+
+section4:
+    dst = fldGetMapHdr()->data107A78;
+copy:
     if (dst != NULL) {
         entry = fileBnpGetEntry(index);
         memcpy(dst, entry, fileBnpGetEntrySize(index));
     }
+release:
     fileBnpFreeEntry(index);
     return 0;
+
+section5:
+    dst = fldGetMapHdr()->data108A78;
+    goto copy;
+section2:
+    dst = fldGetMapHdr()->texPageOffsets;
+    goto copy;
+section1:
+    dst = fldGetMapHdr()->objData;
+    goto copy;
+section0:
+    dst = fldGetMapHdr();
+    goto copy;
+section6:
+    dst = fldGetMapHdr()->dataE3658;
+    goto copy;
 }
-#else
-INCLUDE_ASM(cmbLoadMapDataCb);
-#endif
+
+INCLUDE_DATA(cmbEffectTex);
+INCLUDE_DATA(cmbMapFileFlag);
+INCLUDE_DATA(cmbMapAltFiles);
 
 s32 cmbGetEffectTex(void)
 {
@@ -1521,78 +3093,77 @@ void cmbFreeEffectTex(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* 86 of 117 words differ: nonmatch (see result): retail checks cmbMapAltFiles with bnez to an out of line v2<6 test and the raw index (addiu -7) for the non-alt test; retail lays out the free+return 0 block before the free+return 1 block and the case blocks in order 5/8, 6/9, 10, 1-4, 7 (gcc sorts them); ?: and goto forms for the head were worse (107, 109 words). No header gap: fldMapHdr_t data107A78/data108A78 exist now */
 s32 cmbLoadMapTexCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
+    static void *const sectionTable[10] = {
+        &&texture, &&texture, &&texture, &&texture, &&section4,
+        &&section5, &&extraTexture, &&section4, &&section5, &&effectTexture,
+    };
     s32 raw = req->index;
     s32 index = raw - 1;
     s32 slot;
     void *dst;
     void *entry;
 
-    if (cmbMapAltFiles != 0) {
-        if ((u32)index < 6) {
-            fileBnpFreeEntry(index);
-            return 1;
-        }
-    } else if ((u32)(raw - 7) < 3) {
-        fileBnpFreeEntry(index);
-        return 1;
-    }
-    switch (index) {
-    case 4:
-    case 7:
-        dst = fldGetMapHdr()->data107A78;
-        if (dst != NULL) {
-            entry = fileBnpGetEntry(index);
-            memcpy(dst, entry, fileBnpGetEntrySize(index));
-        }
-        break;
-    case 5:
-    case 8:
-        dst = fldGetMapHdr()->data108A78;
-        if (dst != NULL) {
-            entry = fileBnpGetEntry(index);
-            memcpy(dst, entry, fileBnpGetEntrySize(index));
-        }
-        break;
-    case 9:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(9);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(9));
-        cmbEffectTex = slot;
-        break;
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(index);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(index));
-        fldSetTexture(index + 5, slot);
-        break;
-    case 6:
-        slot = drawFindFreePictureSlot();
-        entry = fileBnpGetEntry(6);
-        drawLoadPicture(slot, entry, fileBnpGetEntrySize(6));
-        fldSetTexture(5, slot);
-        break;
-    }
+    if (cmbMapAltFiles != 0)
+        goto alternate;
+    if (__builtin_expect((u32)(raw - 7) < 3, 0))
+        goto skip;
+
+dispatch:
+    if ((u32)index < 10)
+        goto *sectionTable[index];
+release:
     fileBnpFreeEntry(index);
     return 0;
+
+alternate:
+    if (__builtin_expect((u32)index >= 6, 0))
+        goto dispatch;
+skip:
+    fileBnpFreeEntry(index);
+    return 1;
+
+section4:
+    dst = fldGetMapHdr()->data107A78;
+copy:
+    if (dst != NULL) {
+        entry = fileBnpGetEntry(index);
+        memcpy(dst, entry, fileBnpGetEntrySize(index));
+    }
+    goto release;
+
+section5:
+    dst = fldGetMapHdr()->data108A78;
+    goto copy;
+
+effectTexture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(9);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(9));
+    cmbEffectTex = slot;
+    goto release;
+
+texture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(index);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(index));
+    fldSetTexture(index + 5, slot);
+    goto release;
+
+extraTexture:
+    slot = drawFindFreePictureSlot();
+    entry = fileBnpGetEntry(6);
+    drawLoadPicture(slot, entry, fileBnpGetEntrySize(6));
+    fldSetTexture(5, slot);
+    goto release;
 }
-#else
-INCLUDE_ASM(cmbLoadMapTexCb);
-#endif
 
 s32 cmbLoadMapTexCbRet0(void)
 {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 79 words differ: retest */
 s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
@@ -1663,9 +3234,6 @@ s32 cmbLoadMapEntry(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadMapEntry);
-#endif
 
 INCLUDE_ASM(cmbLoadFloorDataCb);
 INCLUDE_ASM(sndStopEventSounds);
@@ -1681,7 +3249,49 @@ void cmbDrawSprites(s32 arg)
     fldPrimPtr = btlClearEncounterProc(fldPrimPtr, arg);
 }
 
-INCLUDE_ASM(cmbCreateAilmentSpr);
+void cmbCreateAilmentSpr(void)
+{
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    cmbSprAnim_t *anim = &cmbAilmentSprAnim;
+    sprPool_t *pool;
+    sprObj_t *sprites, *ailment, *colored;
+    s32 index;
+    s16 markIndex, scale, ailmentIndex;
+    s32 flags, markFlags;
+
+    index = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord,
+                            player->animTable, player->animData);
+    pool = fldCharaSprPool;
+    sprites = pool->obj;
+    anim->sprIndex = index;
+    scale = sprites[player->sprIndex].scale;
+    sprites[index].scale = scale;
+
+    ailment = sprites + anim->sprIndex;
+    markIndex = player->sprIndex;
+    anim->base = scale;
+    pool->obj[anim->sprIndex].x = player->screenX;
+    pool->obj[anim->sprIndex].y = player->screenY;
+    sprites[anim->sprIndex].scale = sprites[player->sprIndex].scale;
+    markFlags = sprites[markIndex].flags;
+    flags = ailment->flags;
+    colored = sprites + anim->sprIndex;
+    pool->obj[anim->sprIndex].sprFlag = 1;
+    flags |= markFlags & 8;
+    fldCharaSprPool->obj[anim->sprIndex].tintR = 0;
+    ailment->flags = flags;
+    fldCharaSprPool->obj[anim->sprIndex].tintG = 0;
+    flags = colored->flags;
+    flags |= 0x80;
+    flags &= ~0x300;
+    fldCharaSprPool->obj[anim->sprIndex].tintB = 0;
+    colored->flags = flags;
+
+    ailmentIndex = anim->sprIndex;
+    sprObjSetAnim(ailmentIndex, player->animId, player->depth - 1);
+    fldCharaSprPool->obj[ailmentIndex].animEnabled = 1;
+}
+
 INCLUDE_ASM(cmbUpdateBankLoad);
 INCLUDE_ASM(cmbCellToPos);
 INCLUDE_ASM(cmbGetCharaPos);
@@ -1693,8 +3303,9 @@ s32 cmbGetEventStatus(s32 index)
 
 INCLUDE_ASM(cmbSetCharaEventScript);
 
-#ifdef NON_MATCHING
-/* 16 of 121 words differ: retest */
+INCLUDE_DATA(cmbBankTex);
+INCLUDE_DATA(cmbEventStatus);
+
 s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
 {
     s32 index = req->index - 1;
@@ -1703,6 +3314,8 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     s32 slot;
     s32 page;
     s32 tex;
+    fldMapWork_t *work;
+    s32 offset;
 
     switch (index) {
     case 1:
@@ -1711,7 +3324,9 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         drawSetPictureClut(tex, sysConvertRgb555To8888(entry, 16, 16), 16, 16);
         break;
     case 2:
-        dst = fldGetMapWork()->bankEx[fldLocation.cmbBankLoadIndex[0]];
+        work = fldGetMapWork();
+        offset = fldLocation.cmbBankLoadIndex[0] * sizeof(work->bankEx[0]);
+        dst = (u8 *)work + offset + __builtin_offsetof(fldMapWork_t, bankEx);
         entry = fileBnpGetEntry(2);
         memcpy(dst, entry, fileBnpGetEntrySize(2));
         break;
@@ -1724,7 +3339,9 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
         cmbBankTex = slot;
         break;
     case 3:
-        dst = fldGetMapWork()->banks[fldLocation.cmbBankLoadIndex[0]];
+        work = fldGetMapWork();
+        offset = fldLocation.cmbBankLoadIndex[0] * sizeof(work->banks[0]);
+        dst = (u8 *)work + offset + __builtin_offsetof(fldMapWork_t, banks);
         entry = fileBnpGetEntry(3);
         memcpy(dst, entry, fileBnpGetEntrySize(3));
         break;
@@ -1732,9 +3349,8 @@ s32 cmbLoadBankCb(fileBnpLoad_t *req, fileBnpMsg_t *msg)
     fileBnpFreeEntry(index);
     return 0;
 }
-#else
-INCLUDE_ASM(cmbLoadBankCb);
-#endif
+
+INCLUDE_DATA(lit_JtblLoadBankExCb_08c00c48);
 
 INCLUDE_ASM(cmbLoadBankExCb);
 INCLUDE_ASM(cmbStartSpinEffect);
@@ -1749,13 +3365,63 @@ void cmbFreeAilmentSpr(void)
 }
 
 INCLUDE_ASM(cmbCreateMapEffect);
-INCLUDE_ASM(cmbDrawCharas);
-INCLUDE_ASM(cmbStartFallEffect);
-INCLUDE_ASM(cmbStartTrapEffect);
-INCLUDE_ASM(cmbCreatePoisonSpr);
+INCLUDE_DATA(lit_F64_08c12bc4);
+INCLUDE_DATA(lit_F128_08c12bc8);
 
-#ifdef NON_MATCHING
-/* 5 of 13 words differ: gap closed (cmbPoisonSprAnim); 5 reg-only (v0/v1 swap); try after proto fix cmbCreatePoisonSpr void */
+INCLUDE_ASM(cmbDrawCharas);
+INCLUDE_DATA(cmbEffectParts);
+INCLUDE_DATA(cmbEffectObj);
+INCLUDE_DATA(lit_InitStartFallEffect_08c12bcc);
+
+INCLUDE_ASM(cmbStartFallEffect);
+INCLUDE_DATA(lit_InitStartTrapEffect_08c12bd0);
+INCLUDE_DATA(lit_InitStartTrapEffect_08c12bd4);
+
+INCLUDE_ASM(cmbStartTrapEffect);
+
+void cmbCreatePoisonSpr(void)
+{
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    cmbSprAnim_t *anim = &cmbPoisonSprAnim;
+    sprPool_t *pool;
+    sprObj_t *sprites, *poison, *colored;
+    s32 index;
+    s16 markIndex, scale, poisonIndex;
+    s32 flags, markFlags;
+
+    index = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord,
+                            player->animTable, player->animData);
+    pool = fldCharaSprPool;
+    sprites = pool->obj;
+    anim->sprIndex = index;
+    scale = sprites[player->sprIndex].scale;
+    sprites[index].scale = scale;
+
+    poison = sprites + anim->sprIndex;
+    markIndex = player->sprIndex;
+    anim->base = scale;
+    pool->obj[anim->sprIndex].x = player->screenX;
+    pool->obj[anim->sprIndex].y = player->screenY;
+    sprites[anim->sprIndex].scale = sprites[player->sprIndex].scale;
+    markFlags = sprites[markIndex].flags;
+    flags = poison->flags;
+    colored = sprites + anim->sprIndex;
+    pool->obj[anim->sprIndex].sprFlag = 1;
+    flags |= markFlags & 8;
+    fldCharaSprPool->obj[anim->sprIndex].tintR = 128;
+    poison->flags = flags;
+    fldCharaSprPool->obj[anim->sprIndex].tintG = 0;
+    flags = colored->flags;
+    flags |= 0x80;
+    flags &= ~0x300;
+    fldCharaSprPool->obj[anim->sprIndex].tintB = 128;
+    colored->flags = flags;
+
+    poisonIndex = anim->sprIndex;
+    sprObjSetAnim(poisonIndex, player->animId, player->depth - 1);
+    fldCharaSprPool->obj[poisonIndex].animEnabled = 1;
+}
+
 void cmbStartPoisonSpr(void)
 {
     cmbSprAnim_t *anim;
@@ -1766,9 +3432,6 @@ void cmbStartPoisonSpr(void)
     anim->state = 1;
     anim->active = 1;
 }
-#else
-INCLUDE_ASM(cmbStartPoisonSpr);
-#endif
 
 #ifdef NON_MATCHING
 /* 105 of 124 words differ: pos/attr are halves of cmbPlayerSpr_t at 0x18/0x1c passed as s32* /u32* (callee reads word via lwl/lwr); regalloc and schedule differ; not tuned */
@@ -1783,7 +3446,7 @@ void cmbSetPlayerAnim(s32 index)
     cmbPlayerSprPos.cmbPlayerSprPosArg = v % 704 + 320;
     cmbPlayerSprPos.cmbPlayerSprAttr = 16712000;
     sprObjFree(cmbPlayerSprPos.sprIndex);
-    slot = cmbCreateSprObj(&cmbPlayerSprPos.cmbPlayerSprPosArg, &cmbPlayerSprPos.cmbPlayerSprAttr, cmbPlayerSprPos.animTable, cmbPlayerSprPos.animData);
+    slot = cmbCreateSprObj(&cmbPlayerSprPos.spritePosWord, &cmbPlayerSprPos.spriteAttrWord, cmbPlayerSprPos.animTable, cmbPlayerSprPos.animData);
     cmbPlayerSprPos.sprIndex = slot;
     fldCharaSprPool->obj[slot].x = cmbPlayerSprPos.screenX;
     fldCharaSprPool->obj[cmbPlayerSprPos.sprIndex].y = cmbPlayerSprPos.screenY;
@@ -1804,11 +3467,15 @@ void cmbSetPlayerAnim(s32 index)
 INCLUDE_ASM(cmbSetPlayerAnim);
 #endif
 
+INCLUDE_DATA(cmbViewDir);
+INCLUDE_DATA(cmbViewDirPrev);
+INCLUDE_DATA(cmbPlayerCharaIndex);
+INCLUDE_DATA(cmbMapCharaSlots);
+INCLUDE_DATA(cmbBanks);
+
 INCLUDE_ASM(cmbClearCharas);
 INCLUDE_ASM(cmbInitPlayerSpr);
 
-#ifdef NON_MATCHING
-/* 2 of 54 words differ: only the loop end symbol differs: &cmbMapCharaSlots[64] is named cmbBanks in retail (next global), code identical */
 void cmbFreeMapCharas(void)
 {
     cmbMapCharaSlot_t *slot;
@@ -1835,23 +3502,67 @@ void cmbFreeMapCharas(void)
         }
     }
 }
-#else
-INCLUDE_ASM(cmbFreeMapCharas);
-#endif
 
-INCLUDE_ASM(cmbResetPlayerSpr);
+void cmbResetPlayerSpr(void)
+{
+    struct {
+        s16 screen[2];
+        SVECTOR offset;
+    } projected;
+    cmbPlayerSpr_t *player = &cmbPlayerSprPos;
+    u32 flags;
+    s16 screenX;
+    u16 screenY;
+    s32 depth;
 
-#ifdef NON_MATCHING
-/* 54 of 94 words differ: alpha/li scheduling and call order differ; computing alpha inline was worse (89) */
-void cmbDrawPlayerMark(s32 arg)
+    if (fldLoadMapValueE == 0) {
+        cmbSetPlayerAnim(cmbPlayerAnimTable[player->cmbPlayerSprDir]);
+        flags = player->cmbPlayerSprFlags;
+        player->cmbPlayerSprFlags &= 0x7FFFFCFFU;
+        player->field_48 = flags;
+        gte_ldv0(&player->worldPos);
+        gteRtpsGum();
+        gte_stsxy(projected.screen);
+        cmbSetOffsetPosition(&projected.offset, player->y, cmbPlayerSprPos.x, player->z);
+        gte_ldv0(&projected.offset);
+        gteRtpsGum();
+        gte_stsz(&cmbPlayerSprPos.cmbPlayerSprScreen);
+        gte_stszotz(&cmbPlayerSprPos.otz);
+
+        screenX = projected.screen[0];
+        screenY = projected.screen[1];
+        player->screenX = screenX;
+        fldCharaSprPool->obj[player->sprIndex].x = screenX;
+        player->screenY = screenY;
+        fldCharaSprPool->obj[player->sprIndex].y = (u16)projected.screen[1];
+        depth = player->otz + player->otzBias;
+        player->depth = depth;
+        if (player->field_4e != -1) {
+            fldObjShadowSetPos(player->field_4e, &player->worldPos);
+            fldObjShadowSetParam(player->field_4e, &cmbPlayerSprPos.depth, 0);
+        }
+
+        if (cmbPoisonSprAnim.active) {
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = player->screenX;
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = player->screenY;
+        }
+        if (cmbAilmentSprAnim.active) {
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = player->screenX;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = player->screenY;
+        }
+    }
+}
+
+void cmbDrawPlayerMark(void)
 {
     SVECTOR a;
     SVECTOR b;
     s32 otz;
-    f32 x;
     f32 y;
+    f32 x;
     s32 layer;
-    s32 alpha;
+    s32 bias;
+    u32 alpha;
 
     if (cmbPlayerMarkOn) {
         a.vx = cmbPlayerSprPos.x;
@@ -1866,8 +3577,10 @@ void cmbDrawPlayerMark(s32 arg)
         gteRtpsGum();
         gte_stszotz(&otz);
         x = cmbPlayerSprPos.screenX - 12;
+        bias = cmbPlayerSprPos.otzBias;
         y = cmbPlayerSprPos.screenY - 80;
-        otz += cmbPlayerSprPos.otzBias;
+        bias += otz;
+        otz = bias;
         layer = otz / 4;
         alpha = 255 - 4 * (sysTaskFrameCount & 0x3F);
         drawCmdCreateSprite(195, layer + 255, -1, 0.0f, 0.0f, 24.0f, 24.0f, x, y);
@@ -1875,9 +3588,6 @@ void cmbDrawPlayerMark(s32 arg)
     }
     cmbPlayerMarkOn = 0;
 }
-#else
-INCLUDE_ASM(cmbDrawPlayerMark);
-#endif
 
 #ifdef NON_MATCHING
 /* 463 of 486 words differ: retest */
@@ -2018,10 +3728,379 @@ void cmbUpdatePlayerSpr(s32 arg)
 INCLUDE_ASM(cmbUpdatePlayerSpr);
 #endif
 
-INCLUDE_ASM(cmbUpdateSprites);
+INCLUDE_DATA(lit_JtblUpdateSprites_08c00c5c);
+INCLUDE_DATA(lit_JtblUpdateSprites_08c00c84);
 
 #ifdef NON_MATCHING
-/* 181 of 182 words differ: retest */
+/* 507 aligned diffs: character projection, animation and tint scheduling */
+void cmbUpdateSprites(s32 arg)
+{
+    ScePspFMatrix4 savedProjection __attribute__((aligned(16))) = sysGuProjMatrix;
+    cmbSpriteRec_t *part;
+    cmbChara_t *chara;
+    s32 i;
+
+    if (fldLocation.map == 12 || fldLocation.map == 40 || fldLocation.map == 42 ||
+        fldLocation.map == 43 || fldLocation.map == 44)
+        cmbSetProjection();
+
+    /* Advance the current dungeon effect before projecting the player. */
+    switch (cmbEffectKind) {
+    case 1:
+    case 3:
+    case 4:
+    case 5:
+        if (cmbEffectObj.flags & 1) {
+            s32 step = cmbEffectObj.step;
+            if (step == 0) {
+                sprObj_t *sprite = &fldCharaSprPool->obj[cmbEffectObj.sprite];
+                if (sprite->scale > 4096)
+                    sprite->scale -= 256;
+            } else {
+                sprObj_t *sprite = &fldCharaSprPool->obj[cmbEffectObj.sprite];
+                cmbEffectObj.step = step - 1;
+                sprite->scale += 256;
+            }
+        }
+        if (fldCharaSprPool->obj[cmbEffectObj.sprite].frameFunc != 0) {
+            cmbPlayerSprPos.cmbPlayerSprFlags &= ~0x4100;
+            cmbFreeEffectSprites();
+            cmbEffectKind = 0;
+            *D_08E93E10 = 3;
+        }
+        break;
+    case 2:
+        if (cmbEffectParts[4].sprite != -1 && fldCharaSprPool->obj[cmbEffectParts[4].sprite].frameFunc != 0) {
+            cmbPlayerSprPos.cmbPlayerSprFlags &= ~0x4100;
+            cmbFreeEffectSprites();
+            cmbEffectKind = 0;
+        }
+        for (part = cmbEffectParts; part != cmbEffectParts + 5; part++) {
+            if (part->timer == 0) {
+                s16 index = part->sprite;
+                sprObjSetAnim(index, 1, cmbPlayerSprPos.depth - 1);
+                fldCharaSprPool->obj[index].animEnabled = 1;
+                part->timer = -1;
+            } else if (part->timer > 0) {
+                part->timer--;
+            } else if (part->flags & 1) {
+                s32 step = part->step;
+                if (step != 0) {
+                    sprObj_t *sprite = &fldCharaSprPool->obj[part->sprite];
+                    part->step = step - 1;
+                    sprite->scale += 256;
+                } else {
+                    sprObj_t *sprite = &fldCharaSprPool->obj[part->sprite];
+                    if (sprite->scale > 4096)
+                        sprite->scale -= 256;
+                }
+            }
+        }
+        break;
+    case 8:
+        if (cmbPlayerSprPos.field_28 == 0)
+            cmbPlayerSprPos.cmbPlayerSprFlags |= 0x1000;
+        if (fldCharaSprPool->obj[cmbEffectObj.sprite].frameFunc != 0) {
+            cmbEffectKind = 0;
+            cmbFreeEffectSprites();
+        } else {
+            for (part = cmbEffectParts; part != cmbEffectParts + 16; part++) {
+                if (part->timer == -1) {
+                    s16 y;
+                    fldCharaSprPool->obj[part->sprite].x = part->objZ;
+                    y = part->objCount - part->step;
+                    part->objCount = y;
+                    fldCharaSprPool->obj[part->sprite].y = y;
+                } else {
+                    if (part->timer == 0) {
+                        s16 index = part->sprite;
+                        sprObjSetAnim(index, 8, cmbPlayerSprPos.depth - 1);
+                        fldCharaSprPool->obj[index].animEnabled = 1;
+                    }
+                    part->timer--;
+                }
+            }
+        }
+        break;
+    case 9:
+        cmbPlayerSprPos.y += 50;
+        break;
+    }
+    cmbUpdatePlayerSpr(arg);
+
+    /* Pulse the two status effects at the player's screen position. */
+    if (cmbPoisonSprAnim.active) {
+        if (cmbPoisonSprAnim.state == 1) {
+            cmbPoisonSprAnim.offset += 64;
+            if (cmbPoisonSprAnim.offset >= 512)
+                cmbPoisonSprAnim.state = 2;
+        } else if (cmbPoisonSprAnim.state == 2) {
+            cmbPoisonSprAnim.offset -= 64;
+            if (cmbPoisonSprAnim.offset == 0) {
+                cmbPoisonSprAnim.active = 0;
+                sprObjFree(cmbPoisonSprAnim.sprIndex);
+            }
+        }
+        if (cmbPoisonSprAnim.active) {
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].scale = cmbPoisonSprAnim.base + cmbPoisonSprAnim.offset;
+            if (cmbEffectKind != 8 && !cmbPlayerSprPos.field_54 && !(cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000)) {
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            } else {
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].x = 512;
+                fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+            }
+            fldCharaSprPool->obj[cmbPoisonSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
+        }
+    }
+    if (cmbAilmentSprAnim.active) {
+        if (cmbAilmentSprAnim.state == 1) {
+            cmbAilmentSprAnim.offset += 4;
+            if (cmbAilmentSprAnim.offset >= 128)
+                cmbAilmentSprAnim.state = 2;
+        } else if (cmbAilmentSprAnim.state == 2) {
+            cmbAilmentSprAnim.offset -= 4;
+            if (cmbAilmentSprAnim.offset == 0)
+                cmbAilmentSprAnim.state = 1;
+        }
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintR = cmbAilmentSprAnim.offset;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintG = 128;
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].tintB = cmbAilmentSprAnim.offset;
+        if (cmbEffectKind != 8 && !cmbPlayerSprPos.field_54 && !(cmbPlayerSprPos.cmbPlayerSprFlags & 0x1000)) {
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = cmbPlayerSprPos.screenX;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+        } else {
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].x = 512;
+            fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].y = cmbPlayerSprPos.screenY;
+        }
+        fldCharaSprPool->obj[cmbAilmentSprAnim.sprIndex].prio = cmbPlayerSprPos.depth - 1;
+    }
+
+    /* Move and project each character before updating its animation. */
+    chara = cmbCharas;
+    for (i = 0; i < 32; i++, chara++) {
+        SVECTOR raised;
+        s16 screen[2];
+        s32 priority;
+        s32 viewDir, spriteDir, prevViewDir;
+        u8 blue;
+        u32 tintFactor;
+
+        if (chara->sprite == -1)
+            continue;
+
+        if (chara->state == 11 || chara->state == 12) {
+            s32 dz = chara->targetZ - chara->z;
+            s32 dx = chara->targetX - chara->x;
+            s32 distance;
+            dz = dz > -dz ? dz : -dz;
+            dx = dx > -dx ? dx : -dx;
+            distance = SquareRoot0(dz * dz + dx * dx);
+            if (chara->step >= distance) {
+                s32 speed = chara->speed;
+                chara->x = chara->targetX;
+                chara->z = chara->targetZ;
+                switch (speed & 0xF) {
+                case 0:
+                    chara->prevDir = chara->dir;
+                    chara->dir = ((fldLocation.dir + 4) & 7) + ((((speed >> 4) * 2) + 1) & 7);
+                    chara->animFlags = 0x80000000;
+                    chara->state = 1;
+                    chara->anim = 0;
+                    break;
+                case 1:
+                    fldCharaSprPool->obj[chara->sprite].flags &= ~2;
+                    chara->state = 10;
+                    break;
+                case 2:
+                    chara->animFlags = 0x80000000;
+                    chara->state = 7;
+                    chara->anim = 0;
+                    break;
+                }
+            } else if (chara->state == 12) {
+                if (chara->count != 0) {
+                    if (--chara->count == 0)
+                        chara->animFlags |= 0x80000000;
+                } else {
+                    cmbStepCharaTowardTarget(chara);
+                    if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0)
+                        chara->count = 16;
+                }
+            } else {
+                cmbStepCharaTowardTarget(chara);
+            }
+        }
+
+        gte_ldv0(&cmbCharas[i].pos);
+        gteRtpsGum();
+        gte_stsxy(screen);
+        raised.vx = cmbCharas[i].x;
+        raised.vy = cmbCharas[i].y - 256;
+        raised.vz = cmbCharas[i].z;
+        gte_ldv0(&raised);
+        gteRtpsGum();
+        gte_stsz(&cmbCharas[i].screenZ);
+        fldCharaSprPool->obj[chara->sprite].scale = 4096;
+        gte_stszotz(&cmbCharas[i].otz);
+        chara->screenX = screen[0];
+        fldCharaSprPool->obj[chara->sprite].x = screen[0];
+        chara->screenY = screen[1];
+        fldCharaSprPool->obj[chara->sprite].y = screen[1];
+        priority = chara->otz + chara->otzBias;
+        fldCharaSprPool->obj[chara->sprite].prio = priority;
+        chara->depth = priority;
+        if (fldLocation.sndEventSoundOn && chara->bankId == 442)
+            cmbUpdateSpritesSet(chara->shadow, 2);
+        fldObjShadowSetPos(chara->shadow, &cmbCharas[i].pos);
+        fldObjShadowSetParam(chara->shadow, &cmbCharas[i].depth, arg);
+
+        viewDir = ((fldInitPlayerValueB.rot[1] + 256) / 512) & 7;
+        spriteDir = (chara->dir - viewDir) & 7;
+        prevViewDir = cmbViewDirPrev;
+        cmbViewDir = viewDir;
+        cmbViewDirPrev = viewDir;
+        if (chara->flags != spriteDir) {
+            s32 flags = chara->animFlags;
+            chara->flags = spriteDir;
+            chara->animFlags = flags | 0x80000000;
+            if (prevViewDir != viewDir)
+                chara->animFlags = flags | 0xC0000000;
+        }
+        if (__builtin_expect(chara->animFlags < 0, 0)) {
+            const u8 *direction = &cmbCharaDirAnims[chara->flags & ~1];
+            s16 oldIndex = chara->sprite;
+            s32 index;
+            u8 oldFrame;
+            chara->sprAnim = chara->anim * 2 + direction[0];
+            oldFrame = fldCharaSprPool->obj[oldIndex].frame;
+            if (oldIndex != -1)
+                sprObjFree(oldIndex);
+            index = cmbCreateSprObj(&cmbCharas[i].spritePos, &cmbCharas[i].spriteAttr, chara->animB, chara->animData);
+            chara->sprite = index;
+            fldCharaSprPool->obj[index].x = chara->screenX;
+            fldCharaSprPool->obj[chara->sprite].y = chara->screenY;
+            fldCharaSprPool->obj[chara->sprite].scale = 4096;
+            fldCharaSprPool->obj[index].flags |= direction[1] * 8;
+            index = chara->sprite;
+            sprObjSetAnim(index, chara->sprAnim, 0);
+            fldCharaSprPool->obj[index].animEnabled = 1;
+            if (chara->animFlags & 0x40000000)
+                fldCharaSprPool->obj[chara->sprite].frame = oldFrame;
+            chara->animFlags &= 0x3FFFFFFF;
+        }
+
+        switch (chara->state) {
+        case 2:
+            if (--chara->count == 0)
+                chara->state = 1;
+            break;
+        case 3:
+            if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState != 1) {
+                if (--chara->count == 0)
+                    chara->state = 1;
+                else
+                    chara->animFlags |= 0x80000000;
+            }
+            break;
+        case 4:
+            if (chara->count == -1) {
+                if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0)
+                    chara->state = 1;
+            } else if (chara->count != 0) {
+                if (fldCharaSprPool->obj[chara->sprite].sprObjCreateState == 0 && --chara->count == 0) {
+                    chara->state = 1;
+                    chara->animFlags |= 0x80000000;
+                }
+            }
+            break;
+        case 5:
+            blue = chara->tintB + 4;
+            chara->tintR = blue;
+            chara->tintG = blue;
+            chara->tintB = blue;
+            if (blue == 128) {
+                chara->state = 2;
+                chara->count = 2;
+            }
+            tintFactor = fldLoadMapFlagD;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+            goto finishFadeTint;
+        case 6:
+            blue = chara->tintB + 4;
+            chara->tintR = blue;
+            chara->tintG = blue;
+            chara->tintB = blue;
+            if (blue == 128) {
+                chara->state = 2;
+                chara->count = 2;
+                fldCharaSprPool->obj[chara->sprite].flags &= ~0x80;
+                blue = chara->tintB;
+            }
+            goto fadeTint;
+        case 7:
+        case 8:
+            blue = chara->tintB - 4;
+            chara->tintR = blue;
+            chara->tintB = blue;
+            chara->tintG = blue;
+            if (blue == 0) {
+                chara->state = 9;
+                chara->count = 2;
+                fldCharaSprPool->obj[chara->sprite].flags &= ~2;
+                blue = chara->tintB;
+            }
+        fadeTint:
+            tintFactor = fldLoadMapFlagD;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+        finishFadeTint:
+            fldCharaSprPool->obj[chara->sprite].tintB = cmbScaleCharaTint(tintFactor, blue);
+            fldCharaSprPool->obj[chara->sprite].tintR = 128;
+            fldCharaSprPool->obj[chara->sprite].tintG = 128;
+            fldCharaSprPool->obj[chara->sprite].tintB = 128;
+            break;
+        case 9:
+            if (--chara->count == 0)
+                chara->state = 10;
+            break;
+        }
+        if (fldLocation.field_20) {
+            u32 tintFactor = fldLoadMapFlagD;
+            u8 blue = chara->tintB;
+            fldCharaSprPool->obj[chara->sprite].tintR = cmbScaleCharaTint(tintFactor, chara->tintR);
+            fldCharaSprPool->obj[chara->sprite].tintG = cmbScaleCharaTint(tintFactor, chara->tintG);
+            fldCharaSprPool->obj[chara->sprite].tintB = cmbScaleCharaTint(tintFactor, blue);
+            fldCharaSprPool->obj[chara->sprite].tintR = 128;
+            fldCharaSprPool->obj[chara->sprite].tintG = 128;
+            fldCharaSprPool->obj[chara->sprite].tintB = 128;
+        }
+    }
+
+    if (cmbPlayerSprPos.field_54 == 1) {
+        fldUpdateTurnAngle(&cmbCharas[cmbPlayerCharaIndex]);
+        cmbCharas[cmbPlayerCharaIndex].prevDir = cmbCharas[cmbPlayerCharaIndex].dir;
+    }
+    sysGuProjMatrix = savedProjection;
+}
+#else
+INCLUDE_ASM(cmbUpdateSprites);
+#endif
+
+INCLUDE_DATA(cmbBankFiles);
+INCLUDE_DATA(cmbMapBanksBuf);
+INCLUDE_DATA(cmbCharas);
+INCLUDE_DATA(D_08D02E19);
+INCLUDE_DATA(D_08D02E64);
+INCLUDE_DATA(D_08D02E6A);
+INCLUDE_DATA(D_08D02E88);
+INCLUDE_DATA(D_08D02E8C);
+INCLUDE_DATA(D_08D038C7);
+INCLUDE_DATA(cmbPlayerSprArg);
+
+#ifdef NON_MATCHING
+/* 180 of 182 words differ: restructured loops; target clears cmbBanks by pointer up to &cmbCharas and walks cmbMapBanksBuf(u8[62]) as u16 = &cmbBanks[1]; goto-style control flow */
 void cmbLoadMapBanks(void)
 {
     s32 count;
@@ -2096,17 +4175,129 @@ INCLUDE_ASM(cmbLoadMapBanks);
 #endif
 
 INCLUDE_ASM(cmbLoadBank);
+INCLUDE_DATA(cmbCharaFuncTable);
+INCLUDE_DATA(cmbMapEffectTable);
+INCLUDE_DATA(cmbEffectSprAttr);
+INCLUDE_DATA(cmbEffectSprPos);
+INCLUDE_DATA(cmbEffectSprData);
+INCLUDE_DATA(cmbEffectSprAnim);
+INCLUDE_DATA(cmbCharaDirAnims);
+INCLUDE_DATA(cmbPlayerAnimTable);
+INCLUDE_DATA(cmbPlayerAnimDefs);
+INCLUDE_DATA(cmbTrapSeTable);
+INCLUDE_DATA(cmbTrapTimeTable);
+INCLUDE_DATA(cmbTrapParamTable);
+INCLUDE_DATA(cmbTrapOffsetYTable);
+INCLUDE_DATA(cmbTrapAnimTable);
+
 INCLUDE_ASM(cmbSetChara);
 INCLUDE_ASM(cmbGetChara);
+
+#ifdef NON_MATCHING
+/* order and register assignment of the initial work address (3 words differ) */
+void cmbMoveChara(s32 id, s32 x, s32 z, s32 speed, s32 kind)
+{
+    s32 moveKind = kind & 15;
+    s32 i = cmbGetChara(id, 0);
+    cmbChara_t *chara;
+    s32 offset;
+    s32 angle;
+
+    if (moveKind != 2) {
+        cmbCharas[i].state = 11;
+    } else {
+        cmbCharas[i].state = 12;
+        cmbCharas[i].count = 0;
+    }
+    offset = i * (s32)sizeof(*chara);
+    chara = (cmbChara_t *)((u8 *)cmbCharas + offset);
+    chara->prevDir = chara->dir;
+    angle = ratan2(z - chara->z, chara->x - x);
+    chara->dir = ((angle + 4096) / 512 + 2) & 7;
+    chara->targetX = x;
+    chara->targetZ = z;
+    if (speed < 4) {
+        chara->speed = speed * 16;
+    } else if (speed == 4) {
+        chara->speed = 1;
+    } else if (speed == 5) {
+        chara->speed = 2;
+    }
+    cmbCharaSetMoveAnime((cmbChara_t *)(i * sizeof(*chara) + (u32)cmbCharas), kind, moveKind);
+}
+#else
 INCLUDE_ASM(cmbMoveChara);
+#endif
+
 INCLUDE_ASM(cmbSetCharaPal);
-INCLUDE_ASM(cmbDeleteChara);
+
+void cmbDeleteChara(s32 id, s32 mode)
+{
+    s32 rec = cmbGetChara(id, 0);
+    cmbChara_t *chara;
+    cmbMapCharaSlot_t *slot;
+    s32 i;
+
+    switch (mode) {
+    case 0:
+        cmbCharas[rec].state = 0;
+        for (i = 0; i != 64; i++) {
+            if (cmbMapCharaSlots[i].rec == rec) {
+                break;
+            }
+        }
+        if (i == 64) {
+            i = -1;
+        }
+        if (i >= 0) {
+            slot = &cmbMapCharaSlots[i];
+            chara = &cmbCharas[slot->rec];
+            if (chara->sprite != -1) {
+                sprObjFree(chara->sprite);
+                chara->sprite = -1;
+                fldObjShadowReset(chara->shadow);
+            }
+            slot->rec = 0x3FFF;
+            slot->id = -1;
+            slot->bank = -1;
+            slot->anim = -1;
+        } else {
+            chara = &cmbCharas[rec];
+            if (chara->sprite != -1) {
+                sprObjFree(chara->sprite);
+                chara->sprite = -1;
+                fldObjShadowReset(chara->shadow);
+            }
+        }
+        break;
+    case 1:
+        cmbCharas[rec].state = 7;
+        break;
+    case 2:
+        {
+            s16 index;
+            sprObj_t *sprites;
+
+            chara = &cmbCharas[rec];
+            index = chara->sprite;
+            sprites = fldCharaSprPool->obj;
+            chara->state = 8;
+            sprites[index].flags |= 0x80;
+            sprites[index].flags &= ~0x300;
+        }
+        break;
+    }
+}
+
 INCLUDE_ASM(cmbPurgeBank);
 INCLUDE_ASM(cmbSetCharaBank);
 INCLUDE_ASM(cmbWaitChara);
 INCLUDE_ASM(cmbStopCharaAnime);
 INCLUDE_ASM(cmbSetCharaPanime);
 INCLUDE_ASM(cmbTurnChara);
+INCLUDE_DATA(D_08C00CAC);
+INCLUDE_DATA(D_08C00CB4);
+
 INCLUDE_ASM(cmbSetCharaFace);
 INCLUDE_ASM(cmbSetCharaAnime);
 INCLUDE_ASM(cmbTurnCharaToChara);
@@ -2115,7 +4306,7 @@ INCLUDE_ASM(cmbFreePlayerChara);
 INCLUDE_ASM(cmbCreateChara);
 
 #ifdef NON_MATCHING
-/* 176 of 133 words differ: retest */
+/* 173 of 133 words differ: correct C per pseudocode; retail addresses sndEventSoundOn off the fldLocation base (one lui), ours separate global: 173 vs 133 words, likely header gap (sndEventSoundOn member of fldLocation_t) */
 void cmbSetMapChara(u8 index, s8 x, s8 z)
 {
     cmbMapCharaSlot_t *slot = &cmbMapCharaSlots[index];
@@ -2160,7 +4351,7 @@ INCLUDE_ASM(cmbSetMapChara);
 #endif
 
 #ifdef NON_MATCHING
-/* 246 of 247 words differ: retest */
+/* 246 of 247 words differ: 246 off (frame 48 vs 32, flag test not hoisted in retail: hdr flag read inside each branch); sprObj +0x2C u16==512 compared as frameFunc==2 (header gap); D_08D02E64 is cmbCharas[i].sprite scan */
 void cmbUpdateMapChara(u8 index, s8 x, s8 z)
 {
     cmbMapCharaSlot_t *slot;
@@ -2500,7 +4691,6 @@ cmbAddPrimWork_t *cmbDrawObjPolyFT4(cmbDrawObjPolyFT4Work_t *a1, SVECTOR *a2, SV
 #else
 INCLUDE_ASM(cmbDrawObjPolyFT4);
 #endif
-
 INCLUDE_ASM(cmbDrawObjPolyFT3);
 INCLUDE_ASM(cmbDrawRotPolyF4);
 INCLUDE_ASM(cmbDrawRotPolyF3);
@@ -2738,4 +4928,6 @@ INCLUDE_ASM(cmbCreateSprObj);
 INCLUDE_ASM(cmbDrawSprObj);
 INCLUDE_ASM(cmbDrawSprObjFrame);
 INCLUDE_ASM(cmbDrawSprObjFrameDraw);
+INCLUDE_DATA(cmbSprDrawMatrix);
+
 INCLUDE_ASM(cmbDrawSprObjs);

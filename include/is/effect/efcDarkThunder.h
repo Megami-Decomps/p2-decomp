@@ -100,6 +100,6 @@ extern s32 efcFloralProfusionTable[5];
 extern s32 efcRHitTable_163[6];
 extern s32 efcRModelTable_163[5];
 extern s32 efcRHitStartFrame_163;
-extern s32 efcDarkThunderInfernoPools;
+extern void *efcDarkThunderInfernoPools;
 
 #endif

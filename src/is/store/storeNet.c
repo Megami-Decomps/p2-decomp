@@ -1,7 +1,53 @@
 #include "common.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "contact/comCmd.h"
+#include "effect/efcOhm.h"
+#include "effect/efcRagnarok.h"
+#include "effect/efcSealsRaid.h"
+#include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
+#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
 #include "section/sceStub_text.h"
 #include "store/storeNet.h"
+
+static inline u32 storeCountCartEntries(void)
+{
+    storePsnCartEntry_t *entry = storePsnWork.cartEntries;
+    u32 count = 0;
+
+    do {
+        count += entry++->active == 1;
+    } while (entry != storePsnWork.cartEntries + 16);
+    return count;
+}
+
+static inline void adhocSetTransferWorkState(adhocTransferWork_t *work, s32 state)
+{
+    s32 previous = work->state;
+    work->state = state;
+    work->previousState = previous;
+}
+static inline void adhocReportTransferError(adhocTransferWork_t *work, s32 error)
+{
+    s32 result = adhocStartMsgDialog(error);
+    printf(lit_SStartErrorDiarogXN_08c16fa8, result);
+    if (result >= 0) {
+        adhocSetTransferWorkState(work, 9);
+    } else {
+        adhocTermTransfer();
+        if (work->sema >= 0) {
+            sceKernelDeleteSema(work->sema);
+            work->sema = -1;
+        }
+        if (adhocDisconnect() >= 0) {
+            adhocSetTransferWorkState(work, 8);
+        } else {
+            adhocSetTransferWorkState(work, 0);
+        }
+    }
+}
 
 INCLUDE_ASM(dbgTransTestUpdate);
 INCLUDE_ASM(adhocSetTransferState);
@@ -19,7 +65,46 @@ s32 adhocGetSendSize(void)
 INCLUDE_ASM(adhocUpdateTransferInputProc);
 INCLUDE_ASM(adhocStopTransfer);
 INCLUDE_ASM(adhocInitTransfer);
+
+#ifdef NON_MATCHING
+/* Duplicated poll and error blocks are laid out in a different order, and transfer-work registers differ (113 positional words; size +1). */
+s32 adhocUpdateTransfer(void)
+{
+    adhocTransferWork_t *work = &adhocTransferWork;
+    s32 result;
+
+    switch (work->state) {
+    case 3:
+        result = adhocCheckChildRequest();
+        if (result < 0) {
+            adhocReportTransferError(work, result);
+        } else if (result == 0) {
+            goto delay;
+        } else if (result == 1) {
+            adhocSetTransferWorkState(work, 10);
+        }
+        break;
+    case 5:
+        result = adhocGetParentList();
+        if (result < 0) {
+            adhocReportTransferError(work, result);
+        } else if (result == 0) {
+            goto delay;
+        } else if (result == 1) {
+            adhocTransferInitChild();
+        }
+        break;
+    }
+    return work->state == 0;
+
+delay:
+    sceKernelDelayThread(100000);
+    return work->state == 0;
+}
+#else
 INCLUDE_ASM(adhocUpdateTransfer);
+#endif
+
 INCLUDE_ASM(adhocStartSend);
 INCLUDE_ASM(adhocStartReceive);
 INCLUDE_ASM(adhocRunNetconf);
@@ -357,7 +442,44 @@ void storeCheckApctlErrorArg5_1(void)
     storeCheckApctlError(5);
 }
 
+#ifdef NON_MATCHING
+/* 62 aligned differences: cart scan and memcpy loop scheduling */
+s32 storeCheckApctlErrorArgInit(u32 index)
+{
+    u32 last = storeCountCartEntries() - 1;
+    u32 clearIndex = index;
+    u32 count;
+
+    if (index < last)
+        goto shift;
+clear:
+    memset(&storePsnWork.cartEntries[clearIndex], 0, sizeof(storePsnCartEntry_t));
+    count = storeCountCartEntries();
+    if ((u32)storePsnWork.cartCursor >= count)
+        storePsnWork.cartCursor = storeCountCartEntries() - 1;
+    return 0;
+
+shift:
+    {
+        u32 offset = index * sizeof(storePsnCartEntry_t);
+        u8 *dst = (u8 *)&storePsnWork.cartEntries + offset;
+        const storePsnCartEntry_t *src = &storePsnWork.cartEntries[index + 1];
+        u32 remaining = last - index;
+        u32 i = 0;
+
+        do {
+            memcpy(dst, src, sizeof(*src));
+            ++src;
+            dst += sizeof(*src);
+        } while (++i != remaining);
+        clearIndex = index + remaining;
+    }
+    goto clear;
+}
+#else
 INCLUDE_ASM(storeCheckApctlErrorArgInit);
+#endif
+
 INCLUDE_ASM(storeChangeStepProc);
 INCLUDE_ASM(storeChangeStep);
 

@@ -42,7 +42,10 @@ s32 emtUpdateSpot(void);
 void emtSetSpotSpeed(s32 speed);
 void emtOpenHelpWindow(void);
 s32 emtSetStage(char, s32 *, s16);
-void emtFindFreePos(s16 *pos, s16 dist, s32 size);
+typedef struct emtPosition_tag {
+    s16 x, z;
+} emtPosition_t;
+void emtFindFreePos(emtPosition_t *pos, s16 dist, s16 size);
 void emtGetCirclePos(s16 *pos, s8 slot, s16 radius);
 void emtGetStageOffset(s16 *pos);
 void emtAddDirOffset(s16 *pos, s16 x, s16 z);
@@ -56,7 +59,11 @@ void emtUpdateSpotModels(emtSpot_t *spot);
 void emtFreeSpotModels(emtSpot_t *spot);
 s32 emtGetStagePos(s16 *out, s16 *in, s32 unused);
 void emtFreeSpots(s16 frames);
-void emtSetStageMatrix(s32 *mat, s8 dir, s16 x, s16 z);
+typedef union emtStageMatrix_tag {
+    MATRIX matrix;
+    s32 basis[5];
+} emtStageMatrix_t;
+void emtSetStageMatrix(emtStageMatrix_t *mat, s8 dir, s16 x, s16 z);
 void emtSetFSpot(s32 idx, s16 x, s16 z, s16 model, s16 r, s16 g, s16 b, s16 frames);
 void emtSetESpot(s16 kind, s16 x, s16 z, s16 a4, s16 a5, s16 frames);
 void emtResetCameraSpeed(void);
@@ -75,19 +82,43 @@ extern emtPartyCaseTableP_t *emtPartyCaseTable;
 extern emtTask_t emtTaskPool[8];
 extern char emtEmotionEnabled[];
 extern u8 emtEmotions;
-extern char emtStage[];
+typedef struct emtFSpot_tag {
+    u32 flags;
+    s32 effect;
+    emtStageMatrix_t transform;
+} emtFSpot_t;
+
+typedef struct emtStage_tag {
+    u8 direction;
+    union {
+        struct {
+            s16 centerX;
+            s16 centerZ;
+        };
+        struct {
+            s32 centerData[10];
+            emtFSpot_t fieldSpots[1];
+        };
+        s32 center[20];
+    };
+} emtStage_t;
+
+extern emtStage_t emtStage;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 emtDefaultThresholdTable[264];
-extern u8 emtDirVecTable[16];
+extern emtPosition_t emtDirVecTable[4];
 extern u8 emtSpotColorTable[24];
 extern u8 emtFindPartyCaseTable[240];
 extern s32 emtTaskSpeed[1];
 extern s8 emtEmotionMax[3];
 extern s32 emtThresholdTable[1];
-extern s32 emtSpot[3];
-extern s32 D_08CFCABC[3];
-extern s32 D_08CFCAC8[50];
+extern emtSpot_t emtSpot;
+extern union emtSpotMatrixView_tag {
+    s32 words[8];
+    MATRIX matrix;
+} D_08CFCABC;  /* emtSpot.matrix, split at its first word */
+extern s32 D_08CFCAC8[50];  /* starts at emtSpot.mat[3] */
 extern s32 emtStageCenter[20];
 extern s32 emtCameraSpeed;
 

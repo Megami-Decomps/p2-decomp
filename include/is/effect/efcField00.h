@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-s32 efcField_00(efcSys_t *, s32, s32, s32, s32);
+s32 efcField_00(efcSys_t *);
 extern char efcField00SprParams[];
 extern efcSlot_t *efcField00Slot;
 extern efcSys_t *efcField00Sys;

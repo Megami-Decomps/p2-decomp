@@ -5,15 +5,15 @@
 #include "common.h"
 
 s32 *btlBgTableProcId22(void);
-void btlBgDrawNopIdDraw(s32 *a1);
-s32 btlBgTableDrawId22(void);
+void btlBgDrawNopIdDraw(MATRIX *a1);
+void btlBgTableDrawId22(void);
 void btlBgDrawNopId23(void);
 void btlBgDrawNopId24(void);
 extern u16 btlResistRateTable[14];
 extern u16 btlRateTable[10];
 extern u8 btlMemberAttackAttr[8];
 extern u8 stsRankExpTable[8][7];
-extern char btlFusionSpellTable[];
+extern btlFusionRecipe_t btlFusionSpellTable[];
 extern u8 btlSkillActFlags[80];
 extern u8 btlAttackAttrTable[244];
 extern u16 btlResultTable[126];
@@ -25,8 +25,8 @@ extern u8 frmEnemySkillRankTable[1284];
 extern s16 btlIdAliasTable[256];
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 btlBgTableDrawId22Buf[10];
-extern u8 btlBgTableDrawId22BufB[20];
+extern s16 btlBgTableDrawId22Buf[5];
+extern u16 btlBgTableDrawId22BufB[5][2];
 extern s8 btlBgTableDrawId22Value[4];
 extern u8 btlLevelWorkInit_0[8];
 extern u8 btlLevelWorkInit_1[8];
@@ -37,7 +37,14 @@ extern s16 btlRollItemDropTable[72];
 extern u8 btlQuoteTable[288];
 extern u8 btlPersonaLearnTable[1200];
 extern u8 btlEnemyActRateTable[972];
-extern u8 btlBgTableDrawId22BufC[40];
+typedef struct btlBgTableDrawId22Layer_tag {
+    btlBgTableDrawId22Matrix_t transform __attribute__((packed));
+    SVECTOR angles;
+    s32 phase;
+} btlBgTableDrawId22Layer_t;  /* 0x2c */
+
+extern btlBgTableDrawId22Layer_t btlBgTableDrawId22BufC[3];
+/* Split data label for btlBgTableDrawId22BufC[0].phase. */
 extern u8 btlBgTableProcId22Flag[92];
 
 #endif

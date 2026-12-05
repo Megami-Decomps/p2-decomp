@@ -19,7 +19,16 @@ extern efcSlot_t *efcExtremeMelodySlot;
 extern efcSys_t *efcExtremeMelodySys;
 extern efcSlot_t *efcExtremeMelodySlotCopy;
 extern efcSys_t *efcExtremeMelodySysCopy;
-extern utlPool_t *efcAtomicDestructionPools;
+typedef struct efcAtomicDestructionPools_tag {
+    utlPool_t sprite;
+    u8 spriteElemData[16];  /* 24-byte element minus utlPoolElem_t */
+    utlPool_t shards;
+    u8 shardElemData[376];  /* 16 24-byte elements minus utlPoolElem_t */
+    utlPool_t target;
+    u8 targetElemData[16];  /* 24-byte element minus utlPoolElem_t */
+} efcAtomicDestructionPools_t;
+
+extern efcAtomicDestructionPools_t *efcAtomicDestructionPools;
 extern efcSlot_t *efcAtomicDestructionSlot;
 extern efcSys_t *efcAtomicDestructionSys;
 extern efcSlot_t *efcAtomicDestructionSlotCopy;
@@ -28,7 +37,7 @@ extern efcSys_t *efcAtomicDestructionSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcExtremeMelodySpriteTable[6];
 extern s32 efcExtremeMelodyTable[2];
-extern u8 efcAtomicDestructionFrames[12];
+extern s32 efcAtomicDestructionFrames[3];
 extern s16 efcAtomicDestructionOffset[4];
 
 #endif

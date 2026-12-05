@@ -101,7 +101,16 @@ extern efcSlot_t *efcBarrageSlot;
 extern efcSys_t *efcBarrageSys;
 extern efcSlot_t *efcBarrageSlotCopy;
 extern efcSys_t *efcBarrageSysCopy;
-extern utlPool_t *efcMyriadArrowsHitPool;
+typedef struct efcMyriadArrowsHitPools_tag {
+    utlPool_t hit;
+    u8 hitElemData[88]; /* Four 24-byte elements, less the head in utlPool_t. */
+    utlPool_t sprite;
+    u8 spriteElemData[88];
+    utlPool_t shard;
+    u8 shardElemData[184]; /* Eight 24-byte elements, less the head in utlPool_t. */
+} efcMyriadArrowsHitPools_t;
+
+extern efcMyriadArrowsHitPools_t *efcMyriadArrowsHitPool;
 extern efcSlot_t *efcMyriadArrowsSlot;
 extern efcSys_t *efcMyriadArrowsSys;
 extern efcSlot_t *efcMyriadArrowsSlotCopy;
@@ -125,7 +134,7 @@ extern u8 efcPralayaHitTable[8];
 extern s32 efcTripleDownSpriteOffset[2];
 extern u8 efcSharpshootUpdateCameraBufB[20];
 extern s32 efcSharpshootSpriteOffset[2];
-extern u8 efcBreikonzertShotTable[32];
+extern efcDirectedModelVectorInit_t efcBreikonzertShotTable[4];
 extern s32 efcPralayaPools;
 extern s32 efcMyriadArrowsPools;
 

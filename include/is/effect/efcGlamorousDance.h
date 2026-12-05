@@ -18,6 +18,6 @@ extern efcSys_t *efcGlamorousDanceSysCopy;
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 efcGlamorousDanceTable[6];
 extern s32 efcGlamorousDanceHitFrame;
-extern s32 efcGlamorousDanceBuf;
+extern s32 *efcGlamorousDanceBuf;
 
 #endif

@@ -1,10 +1,22 @@
 #include "common.h"
+#include "battle/btlPreload.h"
+#include "casino/bngBingo.h"
+#include "debug/dbgModelMenu.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSkill142.h"
 #include "event/evtAtex.h"
 #include "event/evtModelList.h"
+#include "facility/fclVelvetRoom.h"
+#include "field/fldAutoMap.h"
 #include "field/fldCamera.h"
+#include "field/fldQuest.h"
 #include "field/mapRoom.h"
 #include "lib/crt/crt0.h"
 #include "lib/libc/libc.h"
+#include "quest/qstDraw.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
+#include "system/sysBoot.h"
 
 void evtInitAtexList(evtAtexList_t *list)
 {
@@ -48,7 +60,82 @@ evtAtexNode_t *evtAtexFind(s16 id)
 }
 
 INCLUDE_ASM(fldTodLoadAtex);
+
+#ifdef NON_MATCHING
+/* 4 real diffs: heap count and entry block stores trade slots in both reservation tails */
+s32 evtAtexLoadDone(evtAtexLoadDoneWorkB_t *bnp, evtAtexLoadDoneWork_t *work)
+{
+    s32 index = bnp->value - 1;
+    s32 id;
+    s32 size;
+    u32 alignedSize;
+    evtAtexList_t *list;
+    evtAtexList_t *storage;
+    evtInitAtexListWorkB_t *first;
+    evtInitAtexListWorkB_t *entry;
+    u8 *dest;
+    s32 i;
+
+    if (work->state != 1) {
+        fileBnpFreeEntry(index);
+        return 0;
+    }
+
+    id = work->id;
+    size = fileBnpGetEntrySize(index);
+    storage = evtAtexListPtr;
+    list = evtAtexList;
+    alignedSize = (u32)size + 3;
+    first = storage->entries;
+    alignedSize &= ~3U;
+    entry = first;
+    for (i = 0; i < 4; i++, entry++) {
+        if (entry->flag == 0) {
+            break;
+        }
+    }
+
+    if ((u32)list->heapLeft < alignedSize) {
+        dest = evtAtexListPtr->heapBuf;
+        list->heapLeft = sizeof(list->heapBuf);
+        list->heap = dest;
+        i = 4;
+        do {
+            if (first->flag == 0) {
+                first->id = (u16)-1;
+                first->block = NULL;
+                first->size = 0;
+            } else if (evtAtexListPtr->heapBuf != (u8 *)first->block) {
+                s32 delta;
+
+                u8 *heap;
+
+                memcpy(list->heap, first->block, first->size);
+                list->heapLeft -= first->size;
+                heap = list->heap;
+                delta = ((u8 *)first->block - heap) & ~3;
+                first->block = (evtAtexFile_t *)heap;
+                first->data = (s16 *)((u8 *)first->data - delta);
+                list->heap = heap + first->size;
+            }
+            first++;
+        } while (--i != 0);
+    }
+    dest = list->heap;
+    entry->size = alignedSize;
+    list->heapLeft -= alignedSize;
+    list->heap = dest + alignedSize;
+    entry->flag = 1;
+    entry->id = id;
+    work->data = entry->block = (evtAtexFile_t *)dest;
+    memcpy(dest, fileBnpGetEntry(index), size);
+    fileBnpFreeEntry(index);
+    return 0;
+}
+#else
 INCLUDE_ASM(evtAtexLoadDone);
+#endif
+
 INCLUDE_ASM(evtAtexStopById);
 
 #ifdef NON_MATCHING

@@ -9,7 +9,7 @@ s32 btlSetActTurnFlagProc(s32);
 void btlSetActTurnFlag(s32 a1);
 s32 btlCheckEffectSeenArg6(void);
 s32 btlGetActTurnFlag();
-void btlGetActTurnFlagProc(s32 a1);
+void btlGetActTurnFlagProc(void);
 void btlInitUnitWork(btlUnitWork_t *btlWork8E8B104, btlActRecoverHpSpWork_t *btlWork8E8B104P14, s32 a3);
 void btlSeqStop(void);
 

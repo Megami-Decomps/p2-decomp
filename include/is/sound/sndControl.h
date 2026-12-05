@@ -4,9 +4,11 @@
 
 #include "common.h"
 
-s32 sndThreadSndp(void);
-void sndInit(void);
+s32 sndThreadSndp(SceSize args, void *argp);
+s32 sndInit(void);
 s32 sndInitRet0(void);
+extern const char lit_SPSN1SNDSEMA_08c16524[];
+extern const char lit_SSndpThread_08c16534[];
 s32 sndResetSeVolumePreRet0(void);
 void sndResetSeVolume(void);
 void sndSetSeVolume(s32 vol);
@@ -20,7 +22,7 @@ s32 sndStopSe(s32 slot, s32 note);
 s32 sndEnd(void);
 s32 sndGetBgmId(void);
 void sndWaitStream(s32 ch);
-void sndInitWork(void);
+s32 sndInitWork(void);
 void sndInitSystemSe(void);
 void sndLoadVelvetBank(s32 kind);
 s32 sndLoadTimeaBank(s32 kind);
@@ -36,7 +38,7 @@ void sndPlayEventBankSe(s32 id);
 void sndPlayEventSe(s32 id);
 s32 sndPlayTimeaSe(s32 note);
 s32 sndPlayVelvetSe(s32 note);
-s32 sndPlayCasinoSe(u8 note);
+void sndPlayCasinoSe(u32 note);
 s32 sndSetBgmVolume(s16, s32);
 s32 sndPlayUnitSe(s16 id, u32 index);
 s32 sndPlayVoice(s16 pos, s32 kind);
@@ -49,10 +51,10 @@ void sndUpdateSeFades(void);
 s32 sndFadeSe(s32 slot, s32 note, s32 vol, s32 frames);
 s32 sndFadeEventBankSe(s32 id, s32 vol, s32 frames);
 void sndFadeOutTimeaSe(s32 note);
-void sndStopCasinoSe(u8 note);
+void sndStopCasinoSe(u32 note);
 void sndStopVelvetSe(s32 note);
 void sndStopAllEventSe(void);
-void sndStopFirstEventSe(void);
+s32 sndStopFirstEventSe(void);
 void sndStopVoice(s16 pos, s32 kind);
 void sndBindSeBank(s32 index, u32 *a2);
 void sndLoadExtraVoiceBank(s16 pos, s32 kind);
@@ -69,7 +71,7 @@ void sndLoadBtlBanks(void);
 void sndFreeFieldBank(void);
 void sndFreeSubBanks(void);
 void sndFreeSubBank(void);
-void sndLoadEventBanks(u16 eventId);
+void sndLoadEventBanks(s16 eventId);
 s32 sndRequestEventSound(s32 id, s32 vol);
 void sndPlayEventSoundVol(s32 id, s32 vol);
 void sndPlayEventSound(s32 id);
@@ -81,8 +83,20 @@ void *sndLoadEventBank(s32 slot, s16 id);
 void sndLoadCommonEventBanks(void);
 extern s32 sndEventSeFileTable[512][2];
 extern s32 sndFieldFileTable[][2];
-extern char *dbgTimFileTable;
-extern s16 sndVoiceTable[88];
+typedef struct dbgTimFileEntry_tag {
+    const char *firstTim;
+    const char *secondTim;
+    const char *animation;
+    const char *sequence;
+} dbgTimFileEntry_t;
+extern const dbgTimFileEntry_t dbgTimFileTable[21];
+typedef struct sndVoiceEntry_tag {
+    s16 fileIndex;
+    s16 bank;
+    s16 note;
+} sndVoiceEntry_t;
+
+extern sndVoiceEntry_t sndVoiceTable[29];
 extern s32 sndEventBgmTable[369];
 extern u16 sndUnitSlotTable[12][3];
 extern s16 sndUnitBankTable[480];
@@ -104,17 +118,30 @@ extern u32 sndBankStateSize;
 extern u32 sndBankBodySize;
 extern u32 sndBankHeadSize[3];
 
+/* Header and first effect record of the embedded PPEF data. */
+typedef struct sndEffectParamFile_tag {
+    char signature[8];
+    u32 version;
+    sceSsSetEffectParamWorkB_t effect;
+} sndEffectParamFile_t;
+
+extern const sndEffectParamFile_t sndEffectParam;
+
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 sndBtlBankFileTable[8192];
 extern u8 sndUnitBankFileTable[4096];
-extern u8 sndVoiceFileTable[2048];
-extern u8 sndEffectParam[128];
+typedef struct sndVoiceFileSpan_tag {
+    s32 start;
+    s32 end;
+} sndVoiceFileSpan_t;
+
+extern const sndVoiceFileSpan_t sndVoiceFileTable[256];
 extern s32 D_08BF5494[2];
 extern s32 sndCasinoFileTable[8];
-extern u8 dbgBgmArrangeNameTable[576];
-extern u8 dbgBgmNameTable[580];
-extern s32 dbgTimList;
-extern u8 sndAltUnitSlotTable[56];
+extern const char *dbgBgmArrangeNameTable[144];
+extern const char *dbgBgmNameTable[145];
+extern const char *dbgTimList;
+extern s16 sndAltUnitSlotTable[9][3];
 extern s16 D_08C24744[32];
 extern s32 sndInitWorkUnread;
 extern s16 sndUnitIdCount[2];

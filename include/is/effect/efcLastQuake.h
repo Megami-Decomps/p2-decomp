@@ -72,7 +72,7 @@ extern efcSys_t *efcDragonFlightSys;
 extern efcSlot_t *efcDragonFlightSlotCopy;
 extern efcSys_t *efcDragonFlightSysCopy;
 extern utlPool_t *efcNightmareStormHitPool;
-extern s32 efcNightmareStormCenter;
+extern MATRIX efcNightmareStormCenter;
 extern utlPool_t *efcNightmareStormPools;
 extern efcTargetList_t efcNightmareStormTargets;
 extern efcSlot_t *efcNightmareStormSlot;
@@ -86,12 +86,27 @@ extern efcSlot_t *efcLastQuakeSlot;
 extern efcSys_t *efcLastQuakeSys;
 extern efcSlot_t *efcLastQuakeSlotCopy;
 extern efcSys_t *efcLastQuakeSysCopy;
-extern utlPool_t *efcBoulderSmashPools;
+typedef struct efcBoulderSmashPools_tag {
+    utlPool_t rock;
+    u8 rockElemData[16];  /* One 24-byte element minus the first utlPoolElem_t. */
+    utlPool_t shards;
+    u8 shardElemData[376];  /* Sixteen 24-byte elements minus the first utlPoolElem_t. */
+} efcBoulderSmashPools_t;
+
+extern efcBoulderSmashPools_t *efcBoulderSmashPools;
 extern efcSlot_t *efcBoulderSmashSlot;
 extern efcSys_t *efcBoulderSmashSys;
 extern efcSlot_t *efcBoulderSmashSlotCopy;
 extern efcSys_t *efcBoulderSmashSysCopy;
-extern utlPool_t *efcCraggyFangHitPools;
+
+typedef struct efcCraggyFangHitPools_tag {
+    utlPool_t rock;
+    u8 rockElemData[16];  /* One 24-byte element minus the first utlPoolElem_t. */
+    utlPool_t shards;
+    u8 shardElemData[376];  /* Sixteen 24-byte elements minus the first utlPoolElem_t. */
+} efcCraggyFangHitPools_t;
+
+extern efcCraggyFangHitPools_t *efcCraggyFangHitPools;
 extern efcCraggyFangBurst_t *efcCraggyFangRec;
 extern utlPool_t *efcCraggyFangPools;
 extern efcTargetList_t efcCraggyFangTargets;

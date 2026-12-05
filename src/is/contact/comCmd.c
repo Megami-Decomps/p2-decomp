@@ -1,15 +1,42 @@
 #include "common.h"
+#include "battle/btlAct.h"
 #include "battle/btlCmdMenu.h"
 #include "battle/btlEncounter.h"
+#include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
+#include "battle/btlPreload.h"
+#include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "casino/bjBlackjack.h"
 #include "contact/comCmd.h"
 #include "contact/comScript.h"
 #include "contact/comUnitLists.h"
 #include "contact/emtEmotion.h"
+#include "effect/efcBufu.h"
+#include "effect/efcEclipseMirror.h"
+#include "effect/efcOhm.h"
+#include "effect/efcSealsRaid.h"
+#include "effect/efcSummonGuards.h"
+#include "event/evtScript.h"
+#include "facility/fclPersona.h"
+#include "field/fldQuest.h"
 #include "lib/crt/crt0.h"
+#include "lib/libc/libc.h"
+#include "menu/menuCommon.h"
+#include "menu/menuWin.h"
+#include "menu/mmpAnalyzeMember.h"
+#include "quest/qstEditor.h"
+#include "quest/qstTopMenu.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
-#include "system/sysBoot.h"
+#include "system/sysMain.h"
+
+static inline void comCmdNeutralizeSpot(comCmdScriptWork_t *script)
+{
+    script->spotGreen = 128;
+    script->spotBlue = 128;
+    script->r = 128;
+}
 
 INCLUDE_ASM(comInitLoadQueue);
 INCLUDE_ASM(comAddLoadQueue);
@@ -217,9 +244,138 @@ INCLUDE_ASM(comUpdateWinFuncsDraw);
 INCLUDE_ASM(comUpdateWinFuncsProc);
 INCLUDE_ASM(comUpdateWinFuncs);
 INCLUDE_ASM(comResetSceneRun);
-INCLUDE_ASM(comReqTextUpdate);
+
+s32 comReqTextUpdate(comReqText_t *a1)
+{
+    comReqWork_t *state = &comReqWork;
+    u32 flags;
+    u32 mask;
+    s32 bit;
+
+    if (state->curWork->flags & 8) {
+        a1->flags |= 8;
+    }
+    for (bit = 0; bit != 13; bit++) {
+        flags = a1->flags;
+        mask = 1u << bit;
+        switch (flags & mask) {
+        case 1:
+            if (flags & 0x1000) {
+                evtMesTextAdd(a1->text);
+                a1->text = NULL;
+                a1->flags &= ~0x1000;
+                flags = a1->flags;
+            }
+            a1->flags = flags & ~mask;
+            break;
+        case 2: {
+            s32 str = a1->str;
+
+            if (flags & 0x1000) {
+                evtMesTextAdd(a1->text);
+                a1->text = NULL;
+                a1->flags &= ~0x1000;
+            }
+            a1->str = str;
+            comReqTextCreate(a1);
+            a1->flags &= ~mask;
+            break;
+        }
+        case 8:
+        case 16:
+        case 32:
+            if (!(flags & 0x1000)) {
+                break;
+            }
+            /* fall through */
+        case 64:
+            a1->flags = flags & ~mask;
+            break;
+        case 128:
+            if (flags & 0x1000) {
+                evtMesTextSetSpeed(a1->text, (u16)a1->n);
+                a1->flags &= ~mask;
+            }
+            break;
+        case 4096:
+            if (flags & 0x20000) {
+                comReqCurWork_t *cur = state->curWork;
+
+                if (cur->flags & 0x20000) {
+                    evtMesTextDraw(&comReqDrawLists[state->drawFlag][cur->value][cur->valueB], a1->text);
+                }
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(comReqObjectMoveUpdate);
-INCLUDE_ASM(comUpdateMesWindows);
+
+s32 comUpdateMesWindows(emtUpdateMesWindowWork_t *a1)
+{
+    comReqWork_t *work = &comReqWork;
+    s32 bit;
+    u32 flags;
+    u32 mask;
+
+    for (bit = 0; bit != 13; bit++) {
+        flags = a1->mesFlags;
+        mask = 1u << bit;
+        switch (flags & mask) {
+        case 1:
+            if (flags & 0x1000) {
+                comUpdateMesWindowsWork_t *windows;
+
+                evtMesWinClose(a1->index);
+                windows = a1->windows;
+                a1->index = 0;
+                if (windows != NULL) {
+                    windows->flags |= 0x200;
+                }
+                a1->mesFlags &= ~0x1000u;
+            }
+            a1->mesFlags &= ~mask;
+            break;
+        case 2: {
+            u16 *message = a1->message;
+
+            if (flags & 0x1000) {
+                comUpdateMesWindowsWork_t *windows;
+
+                evtMesWinClose(a1->index);
+                windows = a1->windows;
+                a1->index = 0;
+                if (windows != NULL) {
+                    windows->flags |= 0x200;
+                }
+                flags = a1->mesFlags & ~0x1000u;
+                a1->mesFlags = flags;
+            }
+            a1->message = message;
+            if ((flags & 0x10000) && !(flags & 0x1000) && message != NULL) {
+                a1->index = evtMesWinCreate(message, a1->x + work->rect[0], a1->y + work->rect[1]);
+                a1->mesFlags = (a1->mesFlags & ~2u) | 0x1000;
+            }
+            a1->mesFlags &= ~mask;
+            break;
+        }
+        case 0x400:
+            if (flags & 0x1000) {
+                emtUpdateMesWindow(a1);
+            }
+            break;
+        case 0x800:
+            if (flags & 0x1000) {
+                emtSetMesKeyFlags(a1);
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
 INCLUDE_ASM(comInitForBattleTable);
 INCLUDE_ASM(comGetBattleSetRec);
 
@@ -464,22 +620,17 @@ char *comCmd_PRSDSP(void)
 INCLUDE_ASM(comCmd_PRSDSP);
 #endif
 
-#ifdef NON_MATCHING
-/* 3 of 33 words differ: 3 words (2 reg): retail reloads count into v1 and uses bnez with &units[i] in v0 (delay slot), ours bnezl; drafted void, return type char* likely void (proto); tried do-while (worse); comGetTargetUnits args should be char* */
 void comCmd_PRSCLS(void)
 {
-    s8 count;
-    s8 units[15];
+    u8 count;
+    u8 units[15];
     s32 i;
 
-    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, (u8 *)&count, (u8 *)units);
-    for (i = 0; i < count; i++) {
+    comGetTargetUnits((s16)comCmdScriptWork->cardLabel, &count, units);
+    for (i = 0; i < (s8)count; i++) {
         comResetUnitAnim(units[i], NULL);
     }
 }
-#else
-INCLUDE_ASM(comCmd_PRSCLS);
-#endif
 
 INCLUDE_ASM(comCmd_PRSJMP);
 INCLUDE_ASM(comCmd_RESETANM);
@@ -601,8 +752,6 @@ s32 comCmd_PLRNUMJMP(void)
 INCLUDE_ASM(comCmd_PLRNUMJMP);
 #endif
 
-#ifdef NON_MATCHING
-/* 12 of 17 words differ: nonmatch: 13 words, comCmdScriptWork base register order */
 s32 comCmd_CMDJMP(void)
 {
   s32 result;
@@ -614,9 +763,6 @@ s32 comCmd_CMDJMP(void)
   emtTask->script = (u8 *)result;
   return result;
 }
-#else
-INCLUDE_ASM(comCmd_CMDJMP);
-#endif
 
 INCLUDE_ASM(comCmd_DIALOGUE);
 
@@ -686,7 +832,95 @@ INCLUDE_ASM(comCmd_ABITON);
 INCLUDE_ASM(comCmd_BGMVOL);
 INCLUDE_ASM(comCmd_BGBRGHT);
 INCLUDE_ASM(comCmd_UNTBRGHT);
+
+#ifdef NON_MATCHING
+/* 59 aligned diffs: color dispatch layout, neutralization tails and saved registers */
+void comCmd_USPOTON(void)
+{
+    u8 count;
+    u8 ids[15];
+    comCmdScriptWork_t *script;
+    s32 color, messageColor;
+    s32 i;
+    s32 message;
+
+    comGetTargetUnits(comCmdScriptWork->targetId, &count, ids);
+    script = comCmdScriptWork;
+    if (script->targetId != 0)
+        goto testTargets;
+    color = script->frames;
+    switch (color) {
+    case 0x000080:
+    case 0x800000:
+        if (script->r == 0)
+            goto neutralize;
+        break;
+    }
+    switch (color) {
+    case 0:
+        if (script->r == 128)
+            goto neutralize;
+        break;
+    case 0x800080:
+        if (script->r == 0)
+            goto neutralize;
+        break;
+    }
+
+testTargets:
+    i = 0;
+    if (__builtin_expect((s8)count > 0, 0))
+        goto applyLoop;
+    return;
+
+neutralize:
+    message = evtMesGetFlag();
+    script = comCmdScriptWork;
+    if (!message)
+        goto setNeutral;
+    messageColor = comCmdScriptWork->frames;
+    if (messageColor == 0x000080)
+        goto angerSpot;
+    if (__builtin_expect(messageColor != 0x800000, 0))
+        goto fearSpot;
+    if (comCmdScriptWork->r == 0)
+        emtAddEmotion(1, 2);
+    script = comCmdScriptWork;
+setNeutral:
+    comCmdNeutralizeSpot(script);
+neutralTargets:
+    if ((s8)count <= 0)
+        return;
+    i = 0;
+applyLoop:
+    do {
+        s8 id = ids[i++];
+        script = comCmdScriptWork;
+        comCmdUSPOTONProc(id, script->x, script->spotGreen, script->spotBlue,
+                        script->r, script->framesB, NULL);
+    } while (i < (s8)count);
+    return;
+
+fearSpot:
+    if (messageColor != 0)
+        goto setNeutral;
+    if (comCmdScriptWork->r != 128)
+        goto setNeutral;
+    emtAddEmotion(3, 2);
+    comCmdNeutralizeSpot(comCmdScriptWork);
+    goto neutralTargets;
+
+angerSpot:
+    if (comCmdScriptWork->r != 0)
+        goto setNeutral;
+    emtAddEmotion(2, 2);
+    comCmdNeutralizeSpot(comCmdScriptWork);
+    goto neutralTargets;
+}
+#else
 INCLUDE_ASM(comCmd_USPOTON);
+#endif
+
 INCLUDE_ASM(comCmd_USPOTOFF);
 INCLUDE_ASM(comCmd_FSPOTON);
 INCLUDE_ASM(comCmd_FSPOTOFF);
@@ -756,7 +990,90 @@ INCLUDE_ASM(comRunPlayerAnimCmdsProcB);
 INCLUDE_ASM(comRunPlayerAnimCmds);
 INCLUDE_ASM(comUpdatePlayerAnims);
 INCLUDE_ASM(comInitUnitMoves);
+
+#ifdef NON_MATCHING
+/* Typed clear callback dispatch plus loop induction and scheduling (132 positional words differ; 144 vs 140 words) */
+void comUpdateUnitMoves(void)
+{
+    comUnitMove_t *move = comUnitMoves;
+
+    do {
+        comUnitMovePayload_t *payload = &move->payload;
+        u8 *active = &move->active;
+        u8 index = payload->index;
+        frmUnit_t *unit = &frmUnitWork->unit[index];
+        u8 state = *active;
+        comUnitMoveUpdateFn update;
+        comUnitMoveEndFn end;
+
+        if (state == 1) {
+            s32 *busy = comUnitMoveBusy;
+            union {
+                btlVoiceLoadFuncsWork_t voice;
+                btlEncounterResClearField2Work_t clear;
+            } args;
+            s32 frames, x, z, y, pad;
+            u8 type;
+            comUnitMoveStartEntry_t *entry;
+            s32 finished;
+
+            if (busy[0] & (s32)(1u << (index & 31)))
+                continue;
+            frames = payload->frames * busy[1];
+            type = move->type;
+            entry = &comUnitMoveStartTable[type];
+            z = payload->target.z * 8;
+            x = payload->target.x * 8;
+            pad = unit->drawPosition.pad;
+            y = unit->drawPosition.vy;
+            args.voice.fusionUnits = index;
+            args.voice.movePosition.pad = pad;
+            args.voice.movePosition.vy = y;
+            args.voice.movePosition.vz = -z;
+            args.voice.movePosition.vx = x;
+            args.voice.moveFrames = frames;
+            if (type == 4) {
+                /* The clear thunk leaves the nonzero call target in v0. */
+                entry->clear(&args.clear);
+                finished = 1;
+            } else {
+                finished = entry->start(&args.voice);
+            }
+            if (finished)
+                unit->unitsFlags |= 0x80;
+            comUnitMoveBusy[0] |= 1u << (payload->index & 31);
+            move->active = 2;
+        } else if (state != 2) {
+            continue;
+        }
+
+        if (!(unit->unitsFlags & 0x80)) {
+            update = comUnitMoveUpdateTable[move->type];
+            if (update != NULL)
+                update(move);
+        } else {
+            u8 *status;
+            s32 busy;
+
+            end = comUnitMoveEndTable[move->type];
+            if (end != NULL)
+                end(move);
+            unit->unitsFlags &= ~0x80;
+            busy = comUnitMoveBusy[0];
+            status = move->status;
+            memcpy(&unit->w, &payload->target, sizeof(unit->w));
+            comUnitMoveBusy[0] = busy & ~(1u << (payload->index & 31));
+            if (status != NULL) {
+                *status = 2;
+                move->status = NULL;
+            }
+            *active = 0;
+        }
+    } while (++move != &comUnitMoves[10]);
+}
+#else
 INCLUDE_ASM(comUpdateUnitMoves);
+#endif
 
 s32 comSetUnitMoveSpeed(s32 speed)
 {
@@ -768,29 +1085,29 @@ s32 comSetUnitMoveSpeed(s32 speed)
 
 INCLUDE_ASM(comSetUnitMoveSpeedProc);
 
-s32 comUnitMoveStartId0(u8 *a1)
+s32 comUnitMoveStartId0(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId0(a1);
+    return btlVoiceLoadFuncsProcId0(work);
 }
 
-s32 comUnitMoveStartId1(u8 *a1)
+s32 comUnitMoveStartId1(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId1(a1);
+    return btlVoiceLoadFuncsProcId1(work);
 }
 
-s32 comUnitMoveStartId2(u8 *a1)
+s32 comUnitMoveStartId2(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId2(a1);
+    return btlVoiceLoadFuncsProcId2(work);
 }
 
-s32 comUnitMoveStartId3(u8 *a1)
+s32 comUnitMoveStartId3(btlVoiceLoadFuncsWork_t *work)
 {
-    return btlVoiceLoadFuncsProcId3(a1);
+    return btlVoiceLoadFuncsProcId3(work);
 }
 
-void comUnitMoveStartId4(s32 a1)
+void comUnitMoveStartId4(btlEncounterResClearField2Work_t *work)
 {
-    btlFreeEncounterResClearField2(a1);
+    btlFreeEncounterResClearField2(work);
 }
 
 INCLUDE_ASM(comUpdateUnitWalkStep);
@@ -879,7 +1196,60 @@ void comGetSelWinResultNopB(s32 a1, s32 a2, s32 a3)
 {
 }
 
+#ifdef NON_MATCHING
+/* personality flag loads and counted-loop scheduling (18 aligned differences) */
+void btlDrawTargetPersonality(s32 shown, s32 x, s32 y, s16 id, u32 layer, u32 color)
+{
+    u16 index = id;
+    stsDemonPersonalityRec_t *demon;
+    u16 flags;
+    char *name;
+    s16 drawX;
+
+    if (shown == 0) {
+        goto hidden;
+    }
+    demon = &stsDemonPersonality[index & 0x7FFF];
+    flags = demon->value;
+    if ((s16)flags < 0) {
+        goto special;
+    }
+    if (flags == 0) {
+        goto empty;
+    }
+    {
+        s32 i = 0;
+        s32 count = 8;
+        s32 limit = 255;
+        do {
+            s32 which = i++;
+            if (((s32)demon->value >> which) & 1) {
+                s32 width = fontDrawMesStr(datGetName(22, which + 61), x, y, 14, 19, layer, color, -1, limit);
+                x = x + width * 14 + 14;
+            }
+        } while (i != count);
+    }
+    return;
+
+hidden:
+    name = datGetName(21, 11);
+    drawX = x + 63;
+drawPlain:
+    fontDrawStr(name, drawX, y, 14, 19, layer, color, -1, 255);
+    return;
+
+empty:
+    name = datGetName(22, 100);
+    drawX = x;
+    goto drawPlain;
+
+special:
+    name = datGetName(22, ((flags >> 8) & 0x7F) + 113);
+    fontDrawMesStr(name, x, y, 14, 19, layer, color, -1, 255);
+}
+#else
 INCLUDE_ASM(btlDrawTargetPersonality);
+#endif
 
 s32 comEselWinFuncIdSet(s16 a1)
 {
@@ -887,12 +1257,12 @@ s32 comEselWinFuncIdSet(s16 a1)
 }
 
 #ifdef NON_MATCHING
-/* 10 of 9 words differ: nonmatch 10: retail loads &comSelWinState first (a0), then &comSelWinBuf, and stores cur before the three field stores; gcc loads comSelWinBuf first and keeps the return in v1. Sonnet: try a comSelWinState local pointer */
+/* Instruction scheduling in the state and cursor initialization */
 void *comResetSelWin_0(void)
 {
-    u8 *buf = comSelWinBuf;
+    comCurSelWin_t *buf = &comSelWinBuf;
 
-    comSelWinState.cur = (comCurSelWin_t *)buf;
+    comSelWinState.cur = buf;
     comSelWinState.resetFlag = 0;
     comSelWinState.result = 0;
     comSelWinState.entryResult = 0;

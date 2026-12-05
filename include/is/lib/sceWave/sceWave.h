@@ -20,7 +20,7 @@ void sceWaveStop(u32 a1);
 s32 sceWaveAudioSetSample(u32 a1, s32 a2);
 void sceWaveAudioSetVolume(u32 a1, u32 a2, u32 a3);
 s32 sceWaveAudioWrite(u32 index, u32 a2, u32 a3, void *a4);
-void sceWaveAudioWriteBlocking(u32 index, u32 a2, u32 a3, void *a4);
+s32 sceWaveAudioWriteBlocking(u32 index, u32 a2, u32 a3, void *a4);
 s32 sceWaveExit(void);
 s32 sceWaveSetLoopMode(u32 a1, s32 a2);
 s32 sceWavePause(u32 a1);

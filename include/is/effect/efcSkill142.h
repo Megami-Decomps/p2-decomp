@@ -5,15 +5,26 @@
 #include "common.h"
 
 s32 efcSkillR_142(efcSys_t *);
-s32 efcRInitModel_142(efcObj_t *);
-s32 efcRUpdateModel_142(efcRUpdateModel142Work_t *a1);
-s32 efcRUpdateShard_142(efcRUpdateShard142Work_t *);
-s32 efcRInitHitShard_142(efcRInitHitShard142Work_t *);
-s32 efcRUpdateHitShard_142(efcRUpdateHitShard142Work_t *);
+s32 efcRInitModel_142(void *);
+s32 efcRUpdateModel_142(void *);
+s32 efcRUpdateShard_142(void *);
+s32 efcRInitHitShard_142(void *);
+s32 efcRUpdateHitShard_142(void *);
 s32 efcRHitMain_142(efcSys_t *);
-s32 efcRInitShard_142(efcRInitShard142Work_t *);
+s32 efcRInitShard_142(void *);
+
+/* Three contiguous pools, with one model and eight elements in each shard pool. */
+typedef struct efcRHitPools142_tag {
+    utlPool_t model;
+    u8 modelElems[0x10]; /* remaining bytes after utlPool_t.elem[0] */
+    utlPool_t shard;
+    u8 shardElems[0xB8];
+    utlPool_t hit;
+    u8 hitElems[0xB8];
+} efcRHitPools142_t;
+
 extern u32 efcRAnimTable_142[6];
-extern utlPool_t *efcRHitPool_142;
+extern efcRHitPools142_t *efcRHitPool_142;
 extern u32 *efcRBuf_142;
 extern efcSlot_t *efcRSlot_142;
 extern efcSys_t *efcRSys_142;
@@ -21,7 +32,7 @@ extern efcSlot_t *efcRSlotCopy_142;
 extern efcSys_t *efcRSysCopy_142;
 
 /* no IDA type: inferred from the load and store widths in the asm */
-extern u8 efcRHitTable_142[20];
+extern s32 efcRHitTable_142[5];
 extern u8 efcRModelTable_142[8];
 
 #endif

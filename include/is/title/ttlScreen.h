@@ -15,9 +15,9 @@ void ttlUpdateFlash(void);
 void ttlUpdateCursorMove(void);
 void ttlDrawParticles(void);
 void ttlDraw(void);
-s32 ttlInitConfigWin(menuWin_t *win);
+void ttlInitConfigWin(menuWin_t *win);
 void ttlUpdateConfigWin(menuWin_t *win);
-drawCmd_t *ttlDrawConfigWin(ttlDrawConfigWinWork_t *a1);
+void ttlDrawConfigWin(menuWin_t *win);
 void ttlDrawInstall(void);
 void ttlPlayMovie(s32 index);
 void ttlSetReturnFlag(void);
@@ -71,7 +71,7 @@ void ttlQuestNetWaitSearch(void);
 void ttlQuestNetRequestFrom(void);
 void ttlQuestNetWaitSend(void);
 s32 ttlQuestNetWaitReceive(s32);
-void *j_memset(void *s, s32 c, size_t n);
+void j_memset(void *s, s32 c, size_t n);
 void *j_memcpy(void *a1, const void *a2, size_t a3);
 s32 ttlQuestNetRequestFromRet0(s32 a1);
 void ttlQuestNetRequestFromNop(void);
@@ -90,9 +90,13 @@ void sysRandNop(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 void sysRandNopB(void);
 void sysRandNopC(void);
 void sysRandNopD(void);
-void sysRandNopE(s32 a1, s32 a2, s32 a3);
+void sysRandNopE(s32 archiveId, const u32 *file, s32 (*callback)(void *, void *));
 void comUpdateLoadQueueProc(comUpdateLoadQueueWork_t *a1, s32 a2, s32 a3, s16 a4, s32 a5);
-extern char *ttlHelpTextTable[9];
+typedef struct ttlHelpTextTable_tag {
+    char *text[9];
+} ttlHelpTextTable_t;
+
+extern ttlHelpTextTable_t ttlHelpTextTable;
 extern SceUID sndSema;
 extern s32 ttlDrawBuf[6][4];
 extern s32 ttlDrawBufB[3][4];
@@ -137,17 +141,39 @@ extern s32 ttlPageTex[6];
 extern ttlQuestNetLoadDataWork_t *btlReceiveWork;
 extern u8 btlCatBuf[512];
 extern u8 btlCatWork;
-extern s32 btlTextBuf;
+extern qstShopLoadUpdateWork_t btlTextBuf;
 extern size_t ttlNetStateWorkSize;
 extern qstSceneItemWork_t *btlMoveWork;
 extern btlResultStopTimerProcPtr_t *btlResultStopTimerProcPtr;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern u8 ttlConfigHelpTable[44];
-extern u8 sysModeTitleInitB[80];
-extern s32 ttlExtraTextTable[4];
-extern s32 ttlQuestNetHelpTable[5];
-extern s32 ttlQuestRoomNames[8];
+
+typedef struct {
+    f32 x;
+    f32 y;
+} ttlInstallPoint_t;
+
+typedef struct {
+    ttlInstallPoint_t points[11];
+} ttlInstallPath_t;
+
+/* The last point has the label sysModeTitleBuf in the data split. */
+extern const ttlInstallPath_t sysModeTitleInitB;
+
+typedef union ttlExtraTextTable_tag {
+    char *items[4];
+    struct { u32 words[4]; } encoded;
+} ttlExtraTextTable_t;
+
+typedef union ttlQuestNetHelpTable_tag {
+    char *items[5];
+    struct { u32 words[5]; } encoded;
+} ttlQuestNetHelpTable_t;
+
+extern const ttlExtraTextTable_t ttlExtraTextTable;
+extern const ttlQuestNetHelpTable_t ttlQuestNetHelpTable;
+extern char *ttlQuestRoomNames[8];
 extern f32 D_08C1198C;
 extern u8 ttlQuestNetText_SendDone[32];
 extern u8 ttlQuestNetText_Cancel[16];

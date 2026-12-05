@@ -84,14 +84,28 @@ extern efcSlot_t *efcUndineSlot;
 extern efcSys_t *efcUndineSys;
 extern efcSlot_t *efcUndineSlotCopy;
 extern efcSys_t *efcUndineSysCopy;
-extern utlPool_t *efcSylphHitPools;
+typedef struct efcSylphHitPools_tag {
+    utlPool_t hit;
+    u8 hitElems[0x10];     /* one 0x18-byte element, first 8 bytes in pool header */
+    utlPool_t blade;
+    u8 bladeElems[0x178];  /* sixteen 0x18-byte elements, first 8 bytes in pool header */
+} efcSylphHitPools_t;
+
+extern efcSylphHitPools_t *efcSylphHitPools;
 extern utlPool_t *efcSylphPools;
 extern efcTargetList_t efcSylphTargets;
 extern efcSlot_t *efcSylphSlot;
 extern efcSys_t *efcSylphSys;
 extern efcSlot_t *efcSylphSlotCopy;
 extern efcSys_t *efcSylphSysCopy;
-extern utlPool_t *efcGnomeHitPools;
+typedef struct efcGnomeHitPools_tag {
+    utlPool_t hit;
+    u8 hitElems[0x10];  /* first 8 bytes of the element overlap the pool header */
+    utlPool_t rock;
+    u8 rockElems[0x178];  /* first 8 bytes of the array overlap the pool header */
+} efcGnomeHitPools_t;
+
+extern efcGnomeHitPools_t *efcGnomeHitPools;
 extern utlPool_t *efcGnomePools;
 extern efcTargetList_t efcGnomeTargets;
 extern efcSlot_t *efcGnomeSlot;

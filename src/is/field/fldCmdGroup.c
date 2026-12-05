@@ -1,8 +1,10 @@
 #include "common.h"
 #include "event/evtModel.h"
 #include "event/evtScript.h"
+#include "facility/fclVelvetRoom.h"
 #include "field/fldCmdGroup.h"
 #include "field/fldGroup.h"
+#include "field/fldQuest.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
 
@@ -21,16 +23,11 @@ void fldCmdTableSetId140(u32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 12 words differ: retest */
 void fldCmdTableSetId141(u32 *a1, u8 *a2)
 {
-    scrWork->bank.vars[*a1] = (s16)(sysGameWork.flags[52] >> 16);
+    scrWork->bank.vars[*a1] = sysGameWork.fieldStepTicks;
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmdTableSetId141);
-#endif
 
 INCLUDE_ASM(fldCmd_LOADGRP);
 INCLUDE_ASM(fldCmd_SETGRP);
@@ -45,16 +42,11 @@ void fldCmd_DELGRP(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-#ifdef NON_MATCHING
-/* 2 of 17 words differ: proto fix fldFadeSetParams a5 s32 (lw not lb); u32 reads of a1[1] via cast pending header gap */
 void fldCmd_FADESET(fldCmdFADESETWork_t *a1, u8 *a2)
 {
-    fldFadeSetParams(a1->value, a1->valueB, a1->color, *(u32 *)&a1[1].value, *(u32 *)&a1[1].valueB);
+    fldFadeSetParams(a1->value, a1->valueB, a1->color, a1->valueC, a1->valueD);
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmd_FADESET);
-#endif
 
 void fldCmdTableProcId147(fldCmdTableWorkE_t *a1, u8 *a2)
 {
@@ -89,16 +81,11 @@ void fldCmd_PlayEventSoundVol(s32 *a1, u8 *a2)
     *a2 = 3;
 }
 
-#ifdef NON_MATCHING
-/* 1 of 13 words differ: nonmatch: asm names symbol eflwEventId (separate global, 2 bytes at fldLocation+0x1166), draft uses fldLocation.eflwEventId; target lh, ours lhu (u16 param) */
 void fldCmd_LoadEventBanks(s32 a1, u8 *a2)
 {
     sndLoadEventBanks(fldLocation.eflwEventId);
     *a2 = 3;
 }
-#else
-INCLUDE_ASM(fldCmd_LoadEventBanks);
-#endif
 
 void fldCmd_BGMLOADSet0(s32 a1, u8 *a2)
 {

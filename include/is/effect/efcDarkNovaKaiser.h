@@ -5,7 +5,7 @@
 #include "common.h"
 
 s32 efcSkillR_165(efcSys_t *);
-s32 efcDarkNovaKaiserDrawSprite(efcDarkNovaKaiserSprite_t *);
+void efcDarkNovaKaiserDrawSprite(efcDarkNovaKaiserSprite_t *);
 s32 efcDarkNovaKaiserInitModel(efcDarkNovaKaiserModel_t *);
 s32 efcDarkNovaKaiserUpdateModel(efcObj_t *a1);
 s32 efcDarkNovaKaiserInitHit(efcDarkNovaKaiserHit_t *);
@@ -33,6 +33,6 @@ extern s32 efcDarkNovaKaiserHitTable[6];
 extern u8 efcDarkNovaKaiserUpdateFadeTable[8];
 extern s32 efcDarkNovaKaiserVolume;
 extern s32 efcDarkNovaKaiserStart;
-extern u16 efcDarkNovaKaiserWork[4];
+extern efcDarkNovaKaiserRect_t efcDarkNovaKaiserWork;
 
 #endif

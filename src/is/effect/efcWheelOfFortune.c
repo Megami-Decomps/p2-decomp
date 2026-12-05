@@ -1,10 +1,12 @@
 #include "common.h"
+#include "battle/btlCmdMenu.h"
 #include "battle/btlEffectCalc.h"
 #include "battle/btlOrder.h"
+#include "battle/btlPersona.h"
 #include "effect/efcWheelOfFortune.h"
 #include "lib/crt/crt0.h"
+#include "menu/menuCommon.h"
 #include "section/bss_0001.h"
-#include "system/sysBoot.h"
 
 INCLUDE_ASM(efcTripleChargeRotateVec);
 INCLUDE_ASM(efcTripleChargeInitModel);
@@ -113,57 +115,30 @@ INCLUDE_ASM(efcWheelOfTimeUpdateModel);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_368);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_368);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: lui of the global scheduled before addiu a0,44; address in a local and pool local tried, no change. obj[1].atomicBufulaBlast371 means the param type is wrong (bigger struct, member at 0x2C) */
-s32 efcDynamicAgilaoUpdateBlast_368(efcObj_t *obj)
+s32 efcDynamicAgilaoUpdateBlast_368(efcBlastCore_t *obj)
 {
-    u8 *blast = obj[1].atomicBufulaBlast371;
-    utlPool_t *pool = (utlPool_t *)&obj->index;
-
-    efcDynamicAgilaoBlast_368 = (s32)blast;
-    utlPoolUpdate(pool);
-    if (utlPoolCount(pool)) {
-        return 0;
-    }
-    return -1;
+    efcDynamicAgilaoBlast_368 = obj->rec;
+    utlPoolUpdate(&obj->core);
+    return utlPoolCount(&obj->core) ? 0 : -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_368);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_368);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_368);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_369);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_369);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: nonmatch: 2 words, efcDynamicAgilaoBlast lo offset (link layout) */
-s32 efcDynamicAgilaoUpdateBlast_369(efcObj_t *obj)
+s32 efcDynamicAgilaoUpdateBlast_369(efcBlastCore_t *obj)
 {
-  utlPool_t *p_index;
-  s32 v2;
-  s32 v3;
-
-  p_index = (utlPool_t *)&obj->index;
-  efcDynamicAgilaoBlast_369 = (s32)obj[1].atomicBufulaBlast371;
-  utlPoolUpdate((utlPool_t *)&obj->index);
-  v2 = utlPoolCount(p_index);
-  v3 = -1;
-  if ( v2 )
-    return 0;
-  return v3;
+    efcDynamicAgilaoBlast_369 = obj->rec;
+    utlPoolUpdate(&obj->core);
+    return utlPoolCount(&obj->core) ? 0 : -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_369);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_369);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_369);
 INCLUDE_ASM(efcDynamicAgilaoInitCore_370);
 INCLUDE_ASM(efcDynamicAgilaoInitBlast_370);
 
-#ifdef NON_MATCHING
-/* 2 of 18 words differ: header gap: efcObj_t lacks index (0xC) and atomicBufulaBlast371 (0x2C) (header_gaps.tsv) */
 s32 efcDynamicAgilaoUpdateBlast_370(efcObj_t *obj)
 {
   utlPool_t *p_index;
@@ -177,9 +152,6 @@ s32 efcDynamicAgilaoUpdateBlast_370(efcObj_t *obj)
     return 0;
   return -1;
 }
-#else
-INCLUDE_ASM(efcDynamicAgilaoUpdateBlast_370);
-#endif
 
 INCLUDE_ASM(efcSkillDynamicAgilao_370);
 INCLUDE_ASM(efcDynamicAgilaoUpdateCore_370);

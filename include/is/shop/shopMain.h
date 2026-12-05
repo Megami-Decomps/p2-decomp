@@ -25,7 +25,7 @@ s32 shopNoItemInit(void);
 s32 shopEndInit(void);
 s32 shopHit2Update(void);
 s32 shopRefreshPartyStats(void);
-void shopHit2UpdateNop(s32 a1, s32 a2);
+void shopHit2UpdateNop(u8 *a1, u8 *a2);
 s32 shopReturnToMenu(void);
 s32 menuPowInt(s32, s32);
 u32 sysGetMaxMemberLevel(void);
@@ -42,9 +42,9 @@ s32 shopFacilityMain(s32 a1);
 void shopLoadPicture(void);
 s32 shopSetListArrows(s32 a1, s32 a2);
 void shopSetCountArrows(s32 a1, s32 a2);
-void shopSetCountArrowsDraw(u32 a1, s16 a2, s16 a3, s16 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, u8 a10);
+void shopSetCountArrowsDraw(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, u8 a10);
 void shopSetPicture(s32, s32, s32);
-s32 shopPictureMoveStart(s32);
+void shopPictureMoveStart(s32);
 s32 shopUpdatePictureMove(void);
 void shopDrawPicture(void);
 void shopDrawBlinkSprite(u32 a1, s32 a2, s32 a3);
@@ -107,7 +107,14 @@ extern s32 shopDrawBlinkSpriteValueB;
 extern s32 shopFreePicturesValueD;
 extern u8 cmbNameFlag;
 extern s32 shopBuyOneMember;
-extern u32 shopDrawOneTimeListBufB[4][6];
+typedef struct shopOneTimeParty_tag {
+    s32 unitId[6];
+    s32 partyIndex[6];
+    s32 statusHi[6];
+    s32 statusLo[6];
+    s32 count;
+} shopOneTimeParty_t;
+extern shopOneTimeParty_t shopDrawOneTimeListBufB;
 
 /* no IDA type: inferred from the load and store widths in the asm */
 extern s32 shopOneTimeListTable[5];
@@ -122,14 +129,16 @@ extern s32 shopCountArrowDown;
 extern s32 shopCountArrowUp;
 extern s32 shopListArrowDown;
 extern s32 shopListArrowUp;
+extern const f32 lit_F16_08c12d00;
+extern const f32 lit_F14_08c12d04;
 extern s32 shopArrowPhase_0[12];
 extern s32 shopInitWorkFlagB[1];
 extern s32 shopStockIndex[2];
 extern s32 shopInitWorkValueC[3];
 extern s32 shopInitWorkValueD;
 extern s32 shopBuyOneExitUpdateUnread;
-extern u8 shopBuyOneExitUpdateBuf[24];
-extern u8 shopBuyOneExitUpdateBufB[24];
+extern s32 shopBuyOneExitUpdateBuf[6];
+extern s32 shopBuyOneExitUpdateBufB[6];
 extern s32 shopBuyOneExitUpdateFlagE[1];
 extern s32 shopBuyOneInputFlag;
 extern u8 shopBuyOneInputNameFlag[4];
@@ -139,6 +148,15 @@ extern s32 shopBuyOneInitUnread;
 extern s32 shopBuyOneState;
 extern s32 shopBuyOneCurState;
 extern s32 shopBuyOneExitUpdateUnreadB;
-extern u8 shopBuyOneInputWork[2048];
+typedef struct shopBuyOneInputBank_tag {
+    u8 header[16];
+    u8 data[1008];
+} shopBuyOneInputBank_t;
+extern shopBuyOneInputBank_t shopBuyOneInputWork[2];
+
+typedef struct shopBuyOneStatusFlags_tag {
+    u32 flag[7];
+} shopBuyOneStatusFlags_t;
+extern const shopBuyOneStatusFlags_t lit_InitBuyOneInit_08c01a14;
 
 #endif

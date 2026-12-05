@@ -26,7 +26,16 @@ s32 efcVenomBiteEXUpdateHit(efcObj_t *);
 s32 efcStunBiteEXInitHit(efcStunBiteEXHit_t *);
 s32 efcSkillStunBiteEX(efcSys_t *);
 s32 efcStunBiteEXUpdateHit(efcObj_t *);
-extern utlPool_t *efcPegasusStrikePools;
+typedef struct efcPegasusStrikePools_tag {
+    utlPool_t model;
+    u8 modelElems[0x34];           /* one 0x3c-byte element, including the prefix in model */
+    utlPool_t hit;
+    u8 hitElems[0x1d8];            /* eight 0x3c-byte elements, including the prefix in hit */
+    s16 unused;
+    s16 targetIndex;
+} efcPegasusStrikePools_t;         /* 0x240 */
+
+extern efcPegasusStrikePools_t *efcPegasusStrikePools;
 extern efcSlot_t *efcPegasusStrikeSlot;
 extern efcSys_t *efcPegasusStrikeSys;
 extern efcSlot_t *efcPegasusStrikeSlotCopy;
@@ -58,6 +67,6 @@ extern s32 efcVenomNeedleEXTable[6];
 extern s32 efcDreamNeedleEXTable[6];
 extern s32 efcVenomBiteEXTable[6];
 extern s32 efcStunBiteEXTable[6];
-extern u8 efcSkillPegasusStrikeTable[12];
+extern s32 efcSkillPegasusStrikeTable[3];
 
 #endif

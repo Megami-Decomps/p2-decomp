@@ -7,12 +7,12 @@
 void qstDrawHelpBar(void);
 void qstClearHelpBarShown(void);
 s32 qstUpdateScreenMoves(void);
-s32 qstInitButtonMoves(void);
+void qstInitButtonMoves(void);
 void qstResetMoves(void);
 void qstMoveButtonCursor(s32 delta);
 void qstJumpButtonCursor(s32 a1);
 void qstGetSaveQuestFilePtrSet(void);
-s32 qstGetSaveQuestFilePtr(s32 a1);
+u8 *qstGetSaveQuestFilePtr(s32 a1);
 void qstScreenInitNopId4(void);
 void qstScreenUpdateNopId4(void);
 s32 qstScreenRunWidgetsRet0Id4(void);
