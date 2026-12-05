@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle/btlAct.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlAttack.h"
 #include "battle/btlBgTable22.h"
 #include "battle/btlCmdMenu.h"
@@ -19,10 +20,11 @@
 #include "debug/dbgHit.h"
 #include "debug/dbgModelMenu.h"
 #include "dungeon/cmbMap.h"
-#include "effect/efcAtomicDestruction.h"
+#include "effect/efcEclipseMirror.h"
 #include "effect/efcOhm.h"
 #include "effect/efcRagnarok.h"
 #include "effect/efcSealsRaid.h"
+#include "event/evtModelList.h"
 #include "facility/fclPersona.h"
 #include "field/fldBg.h"
 #include "field/fldQuest.h"
@@ -30,9 +32,8 @@
 #include "lib/libc/libc.h"
 #include "menu/menuCommon.h"
 #include "menu/mmpAnalyzeMember.h"
-#include "quest/qstEditor.h"
 #include "section/bss_0001.h"
-#include "shop/shopSell.h"
+#include "sound/sndControl.h"
 #include "system/sysItemCount.h"
 #include "title/ttlScreen.h"
 
@@ -160,7 +161,56 @@ INCLUDE_ASM(btlAnalyzeCloseDescPage);
 INCLUDE_ASM(btlAnalyzeCloseItemPage);
 INCLUDE_ASM(btlAnalyzeHideMarks);
 INCLUDE_ASM(btlAnalyzeShowInfo);
+
+#ifdef NON_MATCHING
+/* 8 aligned differences: skill-test load scheduling and coordinate temporaries */
+void btlAnalyzeOpenSkillPage(u8 unit)
+{
+    btlPartyRec_t *record = btlGetUnitRec((s8)frmUnitWork->unit[(u8)unit].index);
+    const s16 *skill = record->skills;
+    btlAnalyzeWork_t *work = btlAnalyzeWork;
+    btlAnalyzeOpenSkillPageWork_t *row = work->bufC;
+    s32 i = 0;
+    s32 count = 6;
+    s32 id;
+    s32 demon;
+
+    for (; i != count; i++, skill++, row++) {
+        s32 x = (i & 1) * 128 + 22;
+        s32 y = (i >> 1) * 13 + 22;
+        if (*skill == 0) {
+            row->flags |= 0x100;
+        } else {
+            row->valueB = x;
+            row->valueC = y;
+            row->buf |= 5;
+            row->flags &= ~0x100;
+            row->skillMesName = datGetSkillMesName(*skill);
+        }
+    }
+
+    id = record->gameRec.id;
+    demon = id & 0x1ff;
+    work = btlAnalyzeWork;
+    row = work->bufC;
+    if (demon >= 224 || !(sysGameWork.demonAnalyzed[demon] & 2)) {
+        for (i = 0; i < 6; i++, row++) {
+            if (i == 0) {
+                row->flags &= ~0x100;
+                row->buf |= 5;
+                row->skillMesName = btlGetMemberListName(60);
+            } else {
+                row->flags |= 0x100;
+            }
+        }
+        work = btlAnalyzeWork;
+    }
+    btlLinkTextWork(work->skillPage);
+}
+#else
 INCLUDE_ASM(btlAnalyzeOpenSkillPage);
+#endif
+
 INCLUDE_ASM(btlAnalyzeOpenStatsPage);
 
 void btlAnalyzeOpenDescPage(u8 unit)

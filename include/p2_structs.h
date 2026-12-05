@@ -5206,7 +5206,7 @@ typedef struct btlAnalyzeOpenSkillPageWork_tag {  /* element of btlAnalyzeWork_t
     s32 flags;  /* 14 */
     u8 buf;  /* 6 */
     u8 pad_5[0x3];
-    s32 skillMesName;  /* 4 */
+    const void *skillMesName;  /* 4 */
     u16 valueB;  /* 2 */
     u16 valueC;  /* 2 */
     u8 pad_10[0xc];
@@ -5246,8 +5246,20 @@ typedef struct btlAnalyzeWork_tag {  /* IS ptr 8e8cdc8 / 8f2f2d4 */
     u8 pad_105[0x5];
     s16 flag;  /* 4 */
     u8 pad_10c[0x18];
-    btlAnalyzeOpenItemPageWork_t bufB[9];
-    u8 pad_220[0x8];
+    union {
+        struct {
+            btlAnalyzeOpenItemPageWork_t bufB[9];
+            u8 pad_220[0x8];
+        };
+        struct {
+            btlAnalyzeOpenItemPageWork_t skillPrefixRows[8];
+            s32 skillPrefixAttrs;
+            u8 skillPrefixFlags;
+            u8 pad_209[0x3];
+            char *skillPrefixValue;
+            u32 skillPage[6];
+        };
+    };
     btlAnalyzeOpenSkillPageWork_t bufC[29];  /* 28 */
     u8 pad_554[0x4];
     s32 analyzeHideMarksFlags;  /* 2 */

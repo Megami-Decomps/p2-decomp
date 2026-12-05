@@ -639,3 +639,5 @@ the shape, and a function that shows it.
 
 | Default fallthrough with a duplicated empty-mode epilogue | Write the default return first in the switch and put the zero-mode store/return before the two drawing cases. GCC still compared the two drawing modes first, but emitted the zero test as an outlined branch-likely and kept the distinct return epilogues. | fldCmd_CHARASET_0x52 |
 | Base-first `addu` after a reloaded sprite pool | Use the signed sizeof-based byte displacement for the initial access and ordinary typed indexing after reloading the pool. GCC shares the same scaled index, but ordinary indexing put the reloaded base first and retained its register for the final address. | fldCmd_CHARASET_0x52 |
+
+| Flag load in a branch-likely delay slot in a text-row loop | Clear the word flag directly before setting the byte attributes. GCC retained the word load before the byte load and placed its duplicate in the first-row branch delay slot; snapshots and byte-first updates instead duplicated the byte load. | btlAnalyzeOpenSkillPage |
