@@ -641,3 +641,5 @@ the shape, and a function that shows it.
 | Base-first `addu` after a reloaded sprite pool | Use the signed sizeof-based byte displacement for the initial access and ordinary typed indexing after reloading the pool. GCC shares the same scaled index, but ordinary indexing put the reloaded base first and retained its register for the final address. | fldCmd_CHARASET_0x52 |
 
 | Flag load in a branch-likely delay slot in a text-row loop | Clear the word flag directly before setting the byte attributes. GCC retained the word load before the byte load and placed its duplicate in the first-row branch delay slot; snapshots and byte-first updates instead duplicated the byte load. | btlAnalyzeOpenSkillPage |
+
+| Ordered paired mode guards and two cold animation tails | Write the mode tests separately and hint the second restart guard and later frame-completion test unlikely. GCC kept both timer loads in branch-likely delay slots and put the restart block before the frame-completion block. | btlEcmSetCharAnim |

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "battle/btlActEffect.h"
 #include "battle/btlAttack.h"
 #include "battle/btlCamera.h"
 #include "battle/btlCmdMenu.h"
@@ -9,6 +10,7 @@
 #include "battle/btlPreload.h"
 #include "battle/btlProject.h"
 #include "battle/frmForm.h"
+#include "effect/efcBufu.h"
 #include "effect/efcEclipseMirror.h"
 #include "effect/efcGry.h"
 #include "effect/efcHolyArk.h"
@@ -20,6 +22,7 @@
 #include "event/evtScript.h"
 #include "field/fldGroup.h"
 #include "field/fldQuest.h"
+#include "field/mapRoom.h"
 #include "menu/menuCommon.h"
 #include "section/bss_0001.h"
 #include "sound/sndControl.h"
@@ -409,7 +412,69 @@ INCLUDE_ASM(btlEcmCmdBukiset);
 INCLUDE_ASM(btlEcmWaitPcome);
 INCLUDE_ASM(btlEcmCmdCharawait);
 INCLUDE_ASM(btlEcmCmdAnime);
+
+#ifdef NON_MATCHING
+/* 16 aligned differences: occurrence-loop pointer advance and animation setup register allocation */
+s32 btlEcmSetCharAnim(btlEcmSetCharAnimWork_t *args)
+{
+    struct {
+        union {
+            u16 ids[2];
+            s16 criteria[2];
+        } resolved;
+        frmCmdArgs_t anim;
+    } local;
+    frmUnit_t *unit = frmUnitWork->unit;
+    frmUnitWork_t *work;
+    frmSprObj_t *sprite;
+    s8 index;
+    u8 state;
+    const sprAnimEntry_t *entries;
+    const sprAnimFrame_t *frame;
+    s32 entryIndex, frameIndex, offset;
+    s16 animation;
+
+    btlEcmResolveCharId(args->charId, local.resolved.ids);
+    work = frmUnitWork;
+    index = btlEcmFindOccurrence(unit, work, local.resolved.criteria);
+    unit = &work->unit[(u8)index];
+    sprite = unit->sprObj[0].sprObj;
+    state = sprite->ecmState;
+    if (state == 3)
+        goto restart;
+    if (__builtin_expect(state == 0, 0))
+        goto restart;
+    entryIndex = sprite->unitAnimFlags;
+    entries = sprite->animEntries;
+    frameIndex = sprite->ecmSetCharAnimValue;
+    offset = entries[entryIndex].frameOffset;
+    frame = &((const sprAnimFrame_t *)((const u8 *)entries + offset))[frameIndex];
+    if (__builtin_expect((frame->attributes[0] >> 4) == 3, 0))
+        goto check_complete;
+    return 1;
+
+restart:
+    if (--args->value <= 0)
+        return 0;
+    local.anim.unit = unit->unit;
+    animation = unit->drawState;
+    sprite = unit->sprObj[0].sprObj;
+    local.anim.animId = animation;
+    sprite->ecmState = 1;
+    frmSetUnitAnim(&local.anim);
+    return 1;
+
+check_complete:
+    if (sprite->ecmCharValue != 0)
+        return 1;
+    if (--args->value > 0)
+        return 1;
+    return 0;
+}
+#else
 INCLUDE_ASM(btlEcmSetCharAnim);
+#endif
+
 INCLUDE_ASM(btlEcmCmdBankparg);
 INCLUDE_ASM(btlEcmCmdMove);
 INCLUDE_ASM(btlEcmWaitMove);
